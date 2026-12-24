@@ -123,7 +123,7 @@ python3 verification/run_dom_smoke.py
 ## 5. PR 요약
 
 - 브랜치: `feat/pplan-p0-inline-dashboard` → base `main`
-- PR: _(PR 생성 후 URL 기재)_
+- PR: https://github.com/NYUNYU004/life-os-v3/pull/1 (base `main` ← head `feat/pplan-p0-inline-dashboard`, 병합 안 함)
 - 요약: 피플랜(PPLAN) 브랜딩 통일 + PC/모바일 요약 스트립 + 항목 속성 인라인 편집(카테고리·상태·예정일·마감일·중요) + 문서/검증 3종·테스트 추가. `main` 병합 없음.
 
 ---
