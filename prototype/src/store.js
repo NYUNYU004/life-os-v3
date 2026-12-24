@@ -1,0 +1,1542 @@
+/*
+ * Life OS v3.0 — prototype store (single source of truth)
+ * ---------------------------------------------------------------------------
+ * 순수 데이터 계층. DOM / IndexedDB 에 직접 의존하지 않는다.
+ *  - 영구 저장은 adapter(load/save/clear)로 주입 (브라우저: IndexedDB, 테스트: 메모리)
+ *  - 단일 itemId 모델: 리스트·캔버스 노드·하위 작업·질문이 모두 같은 item 을 참조
+ *  - 3종 엣지: related(관련 정보) / parent_child(상위·하위) / sequence(선행·후속)
+ *  - 진행률은 parent_child 로 이어진 "말단(leaf) 작업"만으로 계산
+ *  - Undo/Redo: 스냅샷 스택(최대 60단계)
+ */
+
+export const VERSION = 3;
+export const STORAGE_KEY = 'life-os-v3';
+export const DB_NAME = 'life-os-v3-db';
+
+export const EDGE_TYPES = {
+  related: '관련 정보',
+  parent_child: '상위·하위',
+  sequence: '선행·후속',
+};
+
+export const STATUS_LABEL = {
+  todo: '예정',
+  done: '완료',
+  optional: '선택',
+  archived: '보관',
+  cancelled: '취소',
+};
+
+export const CATEGORY_LABEL = {
+  shopping: '장보기',
+  work: '업무',
+  life: '생활',
+  health: '건강',
+  admin: '행정',
+  study: '공부',
+  event: '일정',
+  idea: '아이디어',
+};
+
+export const EXCLUDED_STATUSES = ['optional', 'archived', 'cancelled'];
+
+/* ------------------------------------------------------------------ */
+/* 유틸                                                                */
+/* ------------------------------------------------------------------ */
+
+let _seq = 0;
+export function uid(prefix = 'id') {
+  _seq += 1;
+  return `${prefix}_${Date.now().toString(36)}_${Math.floor(Math.random() * 1e9).toString(36)}${_seq.toString(36)}`;
+}
+
+export function pad2(n) {
+  return n < 10 ? '0' + n : '' + n;
+}
+
+/** 로컬 날짜 기준 YYYY-MM-DD */
+export function toDateStr(d) {
+  const dt = d instanceof Date ? d : new Date(d);
+  return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+}
+
+/** 'YYYY-MM-DD' → 로컬 자정 Date */
+export function parseDateStr(s) {
+  if (!s) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s));
+  if (!m) return null;
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 0, 0, 0, 0);
+}
+
+export function addDaysStr(dateStr, days) {
+  const d = parseDateStr(dateStr) || new Date();
+  d.setDate(d.getDate() + days);
+  return toDateStr(d);
+}
+
+export function diffDays(fromStr, toStr) {
+  const a = parseDateStr(fromStr);
+  const b = parseDateStr(toStr);
+  if (!a || !b) return null;
+  return Math.round((b.getTime() - a.getTime()) / 86400000);
+}
+
+/** 그 주의 월요일 (한국식 주: 월~일) */
+export function mondayOf(dateStr) {
+  const d = parseDateStr(dateStr) || new Date();
+  const dow = d.getDay(); // 0=일
+  const diff = dow === 0 ? -6 : 1 - dow;
+  d.setDate(d.getDate() + diff);
+  return toDateStr(d);
+}
+
+export function weekRange(dateStr) {
+  const mon = mondayOf(dateStr);
+  return { start: mon, end: addDaysStr(mon, 6) };
+}
+
+export function monthEnd(dateStr) {
+  const d = parseDateStr(dateStr) || new Date();
+  const e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  return toDateStr(e);
+}
+
+export function clone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+export function isExcludedStatus(status) {
+  return EXCLUDED_STATUSES.indexOf(status) !== -1;
+}
+
+/* ------------------------------------------------------------------ */
+/* 기본 상태 생성                                                      */
+/* ------------------------------------------------------------------ */
+
+export function createEmptyState() {
+  return {
+    version: VERSION,
+    items: {},
+    edges: [],
+    canvas: {
+      nodes: {},
+      groups: [],
+      view: { zoom: 1, panX: 24, panY: 16 },
+      connectType: 'related',
+      showMinimap: true,
+      showDone: true,
+    },
+    questions: [],
+    rawCaptures: [], // 자연어 원문 보존
+    settings: {
+      leftWidthPct: 22,
+      leftCollapsed: false,
+      mobilePreview: false,
+      activeFilter: null, // {kind:'week'|'today'|'search'|'notes', label, ...}
+    },
+    meta: { createdAt: new Date().toISOString(), seed: null },
+  };
+}
+
+function blankItem(partial, clock) {
+  const nowIso = (clock ? clock() : new Date()).toISOString();
+  return {
+    id: partial.id || uid('itm'),
+    type: partial.type || 'task', // task | note | event
+    title: partial.title || '제목 없음',
+    memo: partial.memo || '',
+    status: partial.status || 'todo', // todo | done | optional | archived | cancelled
+    important: !!partial.important,
+    category: partial.category || 'life',
+    scheduledAt: partial.scheduledAt || null, // 실행 예정일 YYYY-MM-DD
+    dueAt: partial.dueAt || null, // 마감일 YYYY-MM-DD
+    remindAt: partial.remindAt || null, // 알림 시점 ISO datetime (독립)
+    createdAt: partial.createdAt || nowIso,
+    updatedAt: partial.updatedAt || nowIso,
+    completedAt: partial.completedAt || null,
+    source: partial.source || 'manual', // manual | nlp | demo | subtask | note
+    rawText: partial.rawText || null,
+    autoDone: !!partial.autoDone,
+  };
+}
+
+function addRawItem(state, partial, clock) {
+  const it = blankItem(partial, clock);
+  state.items[it.id] = it;
+  return it;
+}
+
+function rawEdge(state, from, to, type) {
+  const e = { id: uid('edg'), from, to, type, createdAt: new Date().toISOString() };
+  state.edges.push(e);
+  return e;
+}
+
+function addQuestion(state, q) {
+  const item = Object.assign(
+    {
+      id: uid('q'),
+      text: '',
+      hint: '',
+      choices: [],
+      linkedItemId: null,
+      createdAt: new Date().toISOString(),
+      remindAt: null,
+      remindMode: 'inapp', // inapp | push | email
+      status: 'open', // open | snoozed | archived | dismissed | answered
+      snoozeUntil: null,
+      answer: null,
+      answeredAt: null,
+      dismissedPermanently: false,
+    },
+    q
+  );
+  state.questions.push(item);
+  return item;
+}
+
+/* ------------------------------------------------------------------ */
+/* 진행률 (leaf 기반)                                                  */
+/* ------------------------------------------------------------------ */
+
+export function getChildrenIds(state, itemId) {
+  const out = [];
+  for (const e of state.edges) {
+    if (e.type === 'parent_child' && e.from === itemId && state.items[e.to]) out.push(e.to);
+  }
+  return out;
+}
+
+export function getParentIds(state, itemId) {
+  const out = [];
+  for (const e of state.edges) {
+    if (e.type === 'parent_child' && e.to === itemId && state.items[e.from]) out.push(e.from);
+  }
+  return out;
+}
+
+/**
+ * itemId 아래의 "말단 작업(leaf)" itemId 집합.
+ *  - parent_child 자식이 없으면 자기 자신이 leaf
+ *  - 자식이 모두 제외 상태(선택/보관/취소)면 빈 배열
+ *  - cycle 방어: visited
+ */
+export function collectLeafIds(state, itemId, visited) {
+  const seen = visited || new Set();
+  if (seen.has(itemId)) return [];
+  seen.add(itemId);
+  const item = state.items[itemId];
+  if (!item) return [];
+  const rawChildren = getChildrenIds(state, itemId).filter((cid) => !!state.items[cid]);
+  if (rawChildren.length === 0) return [itemId];
+  // 자식이 모두 제외 상태(선택/보관/취소)면 이 항목은 집계에서 빠진다(빈 배열)
+  const children = rawChildren.filter((cid) => !isExcludedStatus(state.items[cid].status));
+  if (children.length === 0) return [];
+  const leaves = [];
+  for (const c of children) {
+    for (const l of collectLeafIds(state, c, seen)) {
+      if (leaves.indexOf(l) === -1) leaves.push(l);
+    }
+  }
+  return leaves;
+}
+
+/**
+ * 진행률: 말단 작업 기준. 중간 단계(parent)의 status 는 분모/분자에 직접 들어가지 않는다.
+ * 반환: { done, total, pct, excluded, allExcluded, hasChildren, leafIds }
+ */
+export function getProgress(state, itemId) {
+  const item = state.items[itemId];
+  if (!item) return null;
+  const children = getChildrenIds(state, itemId);
+  if (children.length === 0) {
+    if (isExcludedStatus(item.status)) {
+      return { done: 0, total: 0, pct: null, excluded: true, allExcluded: true, hasChildren: false, leafIds: [] };
+    }
+    const done = item.status === 'done' ? 1 : 0;
+    return { done, total: 1, pct: done * 100, excluded: false, allExcluded: false, hasChildren: false, leafIds: [itemId] };
+  }
+  const leafIds = collectLeafIds(state, itemId);
+  const total = leafIds.length;
+  const done = leafIds.filter((id) => state.items[id] && state.items[id].status === 'done').length;
+  return {
+    done,
+    total,
+    pct: total === 0 ? null : Math.round((done / total) * 100),
+    excluded: false,
+    allExcluded: total === 0,
+    hasChildren: true,
+    leafIds,
+  };
+}
+
+/**
+ * 이번 주/오늘 같은 날짜 범위에 걸리는 작업(마감일 또는 실행 예정일이 범위 안) — 목록 필터용
+ */
+export function filterItemsByRange(state, range) {
+  const start = range.start;
+  const end = range.end;
+  return Object.values(state.items)
+    .filter(
+      (i) =>
+        i.type !== 'note' &&
+        i.status !== 'cancelled' &&
+        i.status !== 'archived' &&
+        ((i.scheduledAt && i.scheduledAt >= start && i.scheduledAt <= end) || (i.dueAt && i.dueAt >= start && i.dueAt <= end))
+    )
+    .sort((a, b) => String(a.scheduledAt || a.dueAt).localeCompare(String(b.scheduledAt || b.dueAt)));
+}
+
+/* ------------------------------------------------------------------ */
+/* 엣지 검증                                                           */
+/* ------------------------------------------------------------------ */
+
+export function hasPath(state, src, dst, type, ignoreEdgeId) {
+  if (src === dst) return true;
+  const adj = new Map();
+  for (const e of state.edges) {
+    if (e.type !== type) continue;
+    if (ignoreEdgeId && e.id === ignoreEdgeId) continue;
+    if (!adj.has(e.from)) adj.set(e.from, []);
+    adj.get(e.from).push(e.to);
+  }
+  const q = [src];
+  const seen = new Set([src]);
+  while (q.length) {
+    const cur = q.shift();
+    if (cur === dst) return true;
+    const next = adj.get(cur) || [];
+    for (const n of next) {
+      if (!seen.has(n)) {
+        seen.add(n);
+        q.push(n);
+      }
+    }
+  }
+  return false;
+}
+
+export function canAddEdge(state, from, to, type, ignoreEdgeId) {
+  if (!state.items[from] || !state.items[to]) return { ok: false, reason: '존재하지 않는 항목에는 연결할 수 없습니다.' };
+  if (from === to) return { ok: false, reason: '같은 항목에는 연결할 수 없습니다.' };
+  if (!EDGE_TYPES[type]) return { ok: false, reason: '알 수 없는 연결 유형입니다.' };
+  const dup = state.edges.find(
+    (e) =>
+      e.id !== ignoreEdgeId &&
+      e.type === type &&
+      (type === 'sequence'
+        ? e.from === from && e.to === to
+        : (e.from === from && e.to === to) || (e.from === to && e.to === from))
+  );
+  if (dup) return { ok: false, reason: '이미 같은 유형으로 연결되어 있어 중복 연결을 막았습니다.' };
+  if (type === 'parent_child' || type === 'sequence') {
+    if (hasPath(state, to, from, type, ignoreEdgeId)) {
+      return {
+        ok: false,
+        reason:
+          type === 'parent_child'
+            ? '순환 상위·하위가 되어 연결할 수 없습니다(이미 내 하위/상위로 이어져 있음).'
+            : '순환 의존성이 생겨 연결할 수 없습니다(후속 작업이 이미 선행으로 이어져 있음).',
+      };
+    }
+  }
+  return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/* 자동 배치 (수동 위치·잠금 존중)                                       */
+/* ------------------------------------------------------------------ */
+
+export const LAYOUT = { nodeW: 300, nodeH: 140, gapX: 96, gapY: 28, originX: 48, originY: 48 };
+
+/**
+ * parent_child 깊이로 열(column)을 정하고, 같은 열에서 세로로 쌓는다.
+ *  - locked 또는 manual=true 인 노드는 절대 이동하지 않는다(장애물로만 취급)
+ *  - 부모 노드가 있으면 부모의 y 에 맞추려 시도하고, 겹치면 아래로 내린다
+ * 반환: { moved: {nodeId:{x,y}}, skipped: [nodeId], columns }
+ */
+export function computeAutoLayout(state, layout) {
+  const L = Object.assign({}, LAYOUT, layout || {});
+  const nodes = Object.values(state.canvas.nodes);
+  const nodeByItem = new Map();
+  for (const n of nodes) nodeByItem.set(n.itemId, n);
+
+  // item 깊이 계산 (parent_child 역방향 그래프)
+  const depthCache = new Map();
+  function depthOfItem(itemId, stack) {
+    if (depthCache.has(itemId)) return depthCache.get(itemId);
+    const s = stack || new Set();
+    if (s.has(itemId)) return 0;
+    s.add(itemId);
+    const parents = getParentIds(state, itemId);
+    let d = 0;
+    for (const p of parents) d = Math.max(d, depthOfItem(p, s) + 1);
+    depthCache.set(itemId, d);
+    return d;
+  }
+
+  const fixed = nodes.filter((n) => n.locked || n.manual);
+  const movable = nodes.filter((n) => !(n.locked || n.manual));
+  const occupied = fixed.map((n) => ({ x: n.x, y: n.y, w: L.nodeW, h: L.nodeH }));
+
+  const cols = new Map(); // depth -> movable nodes
+  for (const n of movable) {
+    const d = depthOfItem(n.itemId);
+    if (!cols.has(d)) cols.set(d, []);
+    cols.get(d).push(n);
+  }
+
+  const moved = {};
+  const skipped = fixed.map((n) => n.id);
+
+  function overlaps(x, y) {
+    for (const r of occupied) {
+      if (x < r.x + r.w + 12 && x + L.nodeW + 12 > r.x && y < r.y + r.h + 12 && y + L.nodeH + 12 > r.y) return true;
+    }
+    return false;
+  }
+
+  function resolveY(x, preferredY) {
+    let y = Math.max(L.originY, preferredY);
+    let guard = 0;
+    while (overlaps(x, y) && guard < 200) {
+      y += 24;
+      guard += 1;
+    }
+    return y;
+  }
+
+  const depths = Array.from(cols.keys()).sort((a, b) => a - b);
+  for (const d of depths) {
+    const list = cols.get(d);
+    list.sort((a, b) => {
+      const pa = getParentIds(state, a.itemId)[0];
+      const pb = getParentIds(state, b.itemId)[0];
+      const ya = pa && nodeByItem.get(pa) ? nodeByItem.get(pa).y : 0;
+      const yb = pb && nodeByItem.get(pb) ? nodeByItem.get(pb).y : 0;
+      if (ya !== yb) return ya - yb;
+      const ca = state.items[a.itemId] ? state.items[a.itemId].createdAt : '';
+      const cb = state.items[b.itemId] ? state.items[b.itemId].createdAt : '';
+      return String(ca).localeCompare(String(cb));
+    });
+    let cursorY = L.originY;
+    for (const n of list) {
+      const x = L.originX + d * (L.nodeW + L.gapX);
+      const parentItemId = getParentIds(state, n.itemId)[0];
+      let preferredY = cursorY;
+      if (parentItemId) {
+        const pn = nodeByItem.get(parentItemId);
+        if (pn) preferredY = pn.y;
+      }
+      const y = resolveY(x, preferredY);
+      moved[n.id] = { x, y };
+      occupied.push({ x, y, w: L.nodeW, h: L.nodeH });
+      cursorY = y + L.nodeH + L.gapY;
+    }
+  }
+
+  return { moved, skipped, columns: depths.length };
+}
+
+/* ------------------------------------------------------------------ */
+/* 초기 시드 / 데모 데이터                                              */
+/* ------------------------------------------------------------------ */
+
+function seededRandom(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function seedInitialState(clock) {
+  const now = clock ? clock() : new Date();
+  const today = toDateStr(now);
+  const state = createEmptyState();
+  state.meta.createdAt = now.toISOString();
+  state.meta.seed = 'default';
+
+  // --- 프로젝트 1: Life OS v3 출시 준비 ---
+  const p1 = addRawItem(state, { title: 'Life OS v3 출시 준비', type: 'task', category: 'work', important: true, scheduledAt: today }, clock);
+  const p1c1 = addRawItem(state, { title: '벤치마킹 문서 정리', category: 'work', status: 'done', source: 'subtask', completedAt: now.toISOString() }, clock);
+  const p1c2 = addRawItem(state, { title: '프로토타입 버그 수정', category: 'work', scheduledAt: today, source: 'subtask' }, clock);
+  const p1c3 = addRawItem(state, { title: '사용성 검증 리포트 작성', category: 'work', dueAt: addDaysStr(today, 2), important: true, source: 'subtask' }, clock);
+  const p1c4 = addRawItem(state, { title: 'README 작성', category: 'work', source: 'subtask' }, clock);
+  rawEdge(state, p1.id, p1c1.id, 'parent_child');
+  rawEdge(state, p1.id, p1c2.id, 'parent_child');
+  rawEdge(state, p1.id, p1c3.id, 'parent_child');
+  rawEdge(state, p1.id, p1c4.id, 'parent_child');
+  rawEdge(state, p1c1.id, p1c2.id, 'sequence');
+
+  // --- 프로젝트 2: 이사 준비 ---
+  const p2 = addRawItem(state, { title: '이사 준비', category: 'life', important: true }, clock);
+  const p2c1 = addRawItem(state, { title: '전입신고', category: 'admin', dueAt: addDaysStr(today, 7), source: 'subtask' }, clock);
+  const p2c2 = addRawItem(state, { title: '인터넷 설치 예약', category: 'admin', status: 'done', source: 'subtask', completedAt: now.toISOString() }, clock);
+  const p2c3 = addRawItem(state, { title: '가전 구매 견적', category: 'shopping', status: 'optional', source: 'subtask' }, clock);
+  rawEdge(state, p2.id, p2c1.id, 'parent_child');
+  rawEdge(state, p2.id, p2c2.id, 'parent_child');
+  rawEdge(state, p2.id, p2c3.id, 'parent_child');
+
+  // --- 프로젝트 3: 연말 정산 ---
+  const p3 = addRawItem(state, { title: '연말 정산', category: 'admin', dueAt: monthEnd(today) }, clock);
+  const p3c1 = addRawItem(state, { title: '연말 정산 서류 모으기', category: 'admin', scheduledAt: addDaysStr(mondayOf(today), 7), source: 'subtask' }, clock);
+  const p3c2 = addRawItem(state, { title: '카드 사용 내역 정리', category: 'admin', important: true, source: 'subtask' }, clock);
+  rawEdge(state, p3.id, p3c1.id, 'parent_child');
+  rawEdge(state, p3.id, p3c2.id, 'parent_child');
+
+  // --- 장보기 (자연어 예시 “쌀 떨어짐 / 쌀 샀어”가 새로 만들 수 있도록 쌀은 시드에서 뺀다) ---
+  const g1 = addRawItem(state, { title: '두부', category: 'shopping', important: true, source: 'demo' }, clock);
+  const g2 = addRawItem(state, { title: '계란', category: 'shopping', source: 'demo' }, clock);
+  const g3 = addRawItem(state, { title: '우유', category: 'shopping', status: 'done', source: 'demo', completedAt: now.toISOString() }, clock);
+  const g4 = addRawItem(state, { title: '김치', category: 'shopping', source: 'demo' }, clock);
+
+  // --- 오늘 일정 ---
+  addRawItem(state, { title: '오전 팀 회의', type: 'event', category: 'event', scheduledAt: today, source: 'demo' }, clock);
+  addRawItem(state, { title: '치과 예약', type: 'event', category: 'health', scheduledAt: today, source: 'demo' }, clock);
+
+  // --- 일반 할 일 / 메모 ---
+  addRawItem(state, { title: '운동 30분', category: 'health', scheduledAt: today, source: 'demo' }, clock);
+  const note1 = addRawItem(state, {
+    title: '디자인 아이디어 — 좌측 리스트는 얇게, 캔버스는 여백을 넓게',
+    type: 'note',
+    category: 'idea',
+    memo: '아까 적은 디자인 아이디어: 좌측 리스트는 큰 카드 금지, 얇은 행 구조. 캔버스 노드는 그림자 최소화. 보라색은 선택/연결에만.',
+    source: 'demo',
+  }, clock);
+  addRawItem(state, {
+    title: '벤치마킹 메모 — Tree Todo 의 분기 작업',
+    type: 'note',
+    category: 'idea',
+    memo: '작업을 하위 노드로 분기하면 그 자체가 체크 가능한 노드가 된다. Life OS 는 같은 itemId 를 노드가 참조하는 방식으로 단순화.',
+    source: 'demo',
+  }, clock);
+
+  // --- 캔버스 배치 (manual=false → 자동 정렬 대상) ---
+  function node(item, x, y, extra) {
+    const id = uid('nod');
+    state.canvas.nodes[id] = Object.assign({ id, itemId: item.id, x, y, locked: false, manual: false, collapsed: false, groupId: null }, extra || {});
+    return state.canvas.nodes[id];
+  }
+  node(p1, 48, 48);
+  node(p1c1, 444, 48);
+  node(p1c2, 444, 220);
+  node(p1c3, 444, 392);
+  node(p1c4, 444, 564);
+  node(p2, 48, 380, { collapsed: false });
+  node(p2c1, 444, 760);
+  node(p2c2, 444, 930);
+  node(p2c3, 444, 1100, { collapsed: true });
+  node(p3, 48, 760);
+  node(p3c1, 444, 1270);
+  node(p3c2, 444, 1440);
+  node(g1, 840, 48);
+  node(g2, 840, 220);
+  node(g3, 840, 392);
+  node(g4, 840, 564);
+  node(note1, 840, 736);
+
+  // --- AI 질문 시드 ---
+  addQuestion(state, {
+    text: '‘이사 준비’의 ‘전입신고’는 어느 날 하면 좋을까요?',
+    hint: '마감일은 12/31 로 잡혀 있어요. 실행 예정일만 비어 있습니다.',
+    choices: ['오늘', '내일', '다음 주 월요일'],
+    linkedItemId: p2c1.id,
+    remindMode: 'inapp',
+  });
+  addQuestion(state, {
+    text: '‘카드 사용 내역 정리’는 오늘 할까요, 내일로 미룰까요?',
+    hint: '할 일 기한과 별개로 이 질문의 재질문 시점을 정할 수 있어요.',
+    choices: ['오늘', '내일', '이번 주말'],
+    linkedItemId: p3c2.id,
+    remindMode: 'push',
+  });
+  addQuestion(state, {
+    text: '장보기 목록에 ‘양파’도 추가할까요?',
+    hint: '최근 장보기 패턴에서 감지한 제안입니다(규칙 기반 시뮬레이션).',
+    choices: ['추가', '아니요'],
+    linkedItemId: g2.id,
+    remindMode: 'inapp',
+  });
+
+  // 초기 자동 배치 적용(manual=false 노드만 이동)
+  const layout = computeAutoLayout(state);
+  for (const [nid, pos] of Object.entries(layout.moved)) {
+    state.canvas.nodes[nid].x = pos.x;
+    state.canvas.nodes[nid].y = pos.y;
+  }
+
+  return state;
+}
+
+/**
+ * 부하 테스트용 프리셋: 총 count 개 아이템(프로젝트+하위+장보기+메모+일정)을 결정적으로 생성.
+ */
+export function seedPresetState(count, clock) {
+  const now = clock ? clock() : new Date();
+  const today = toDateStr(now);
+  const rnd = seededRandom(count * 7919 + 13);
+  const state = createEmptyState();
+  state.meta.createdAt = now.toISOString();
+  state.meta.seed = 'preset-' + count;
+
+  const topics = ['출시', '마케팅', '디자인', '개발', '재무', '여행', '건강', '공부', '집안일', '행사'];
+  const verbs = ['기획', '검토', '정리', '작성', '확인', '예약', '구매', '점검', '공유', '업로드', '테스트', '회의'];
+  const groceries = ['쌀', '계란', '우유', '김치', '두부', '양파', '사과', '생수', '휴지', '세제', '커피', '빵', '고기', '채소', '과일'];
+  const cats = ['work', 'life', 'admin', 'health', 'study'];
+
+  let made = 0;
+  const canvasItems = [];
+  const projects = Math.max(3, Math.round(count / 9));
+  for (let p = 0; p < projects && made < count; p++) {
+    const topic = topics[p % topics.length];
+    const parent = addRawItem(
+      state,
+      {
+        title: `${topic} 프로젝트 ${p + 1}`,
+        category: 'work',
+        important: rnd() < 0.3,
+        scheduledAt: rnd() < 0.4 ? today : null,
+        dueAt: addDaysStr(today, 3 + Math.floor(rnd() * 20)),
+        source: 'demo',
+      },
+      clock
+    );
+    made += 1;
+    canvasItems.push(parent);
+    const kids = 3 + Math.floor(rnd() * 4);
+    for (let k = 0; k < kids && made < count; k++) {
+      const verb = verbs[Math.floor(rnd() * verbs.length)];
+      const doneRoll = rnd();
+      const child = addRawItem(
+        state,
+        {
+          title: `${topic} ${verb} ${k + 1}`,
+          category: cats[Math.floor(rnd() * cats.length)],
+          status: doneRoll < 0.35 ? 'done' : doneRoll < 0.42 ? 'optional' : 'todo',
+          important: rnd() < 0.25,
+          scheduledAt: rnd() < 0.35 ? addDaysStr(today, Math.floor(rnd() * 7)) : null,
+          dueAt: rnd() < 0.45 ? addDaysStr(today, 1 + Math.floor(rnd() * 14)) : null,
+          source: 'subtask',
+        },
+        clock
+      );
+      rawEdge(state, parent.id, child.id, 'parent_child');
+      made += 1;
+      if (k === 0) canvasItems.push(child);
+    }
+  }
+
+  // 장보기
+  let gi = 0;
+  while (made < count && gi < groceries.length * 3) {
+    const name = groceries[gi % groceries.length];
+    addRawItem(
+      state,
+      {
+        title: gi < groceries.length ? name : `${name} (재구매 ${Math.floor(gi / groceries.length)})`,
+        category: 'shopping',
+        status: rnd() < 0.25 ? 'done' : 'todo',
+        important: rnd() < 0.2,
+        source: 'demo',
+      },
+      clock
+    );
+    made += 1;
+    gi += 1;
+  }
+
+  // 나머지: 할 일 / 메모 / 일정
+  let guard = 0;
+  while (made < count && guard < count * 4) {
+    guard += 1;
+    const topic = topics[Math.floor(rnd() * topics.length)];
+    const verb = verbs[Math.floor(rnd() * verbs.length)];
+    const roll = rnd();
+    if (roll < 0.12) {
+      addRawItem(state, { title: `메모 — ${topic} 아이디어 ${made + 1}`, type: 'note', category: 'idea', memo: `${topic} 관련 아이디어 메모`, source: 'demo' }, clock);
+    } else if (roll < 0.22) {
+      addRawItem(state, { title: `${topic} 일정 ${made + 1}`, type: 'event', category: 'event', scheduledAt: addDaysStr(today, Math.floor(rnd() * 10)), source: 'demo' }, clock);
+    } else {
+      addRawItem(
+        state,
+        {
+          title: `${topic} ${verb} (일반) ${made + 1}`,
+          category: cats[Math.floor(rnd() * cats.length)],
+          status: rnd() < 0.3 ? 'done' : 'todo',
+          important: rnd() < 0.2,
+          scheduledAt: rnd() < 0.3 ? addDaysStr(today, Math.floor(rnd() * 7)) : null,
+          dueAt: rnd() < 0.35 ? addDaysStr(today, 1 + Math.floor(rnd() * 20)) : null,
+          source: 'demo',
+        },
+        clock
+      );
+    }
+    made += 1;
+  }
+
+  // 캔버스: 프로젝트/첫 하위 + 장보기 일부
+  let col = 0;
+  const placed = canvasItems.slice(0, 24);
+  for (let i = 0; i < placed.length; i++) {
+    const item = placed[i];
+    const depth = getParentIds(state, item.id).length > 0 ? 1 : 0;
+    const id = uid('nod');
+    state.canvas.nodes[id] = {
+      id,
+      itemId: item.id,
+      x: 48 + depth * 396 + (col % 3) * 0,
+      y: 48 + Math.floor(i / (depth === 0 ? 1 : 1)) * 0 + i * 0,
+      locked: false,
+      manual: false,
+      collapsed: false,
+      groupId: null,
+    };
+    col += 1;
+  }
+  const layout = computeAutoLayout(state);
+  for (const [nid, pos] of Object.entries(layout.moved)) {
+    state.canvas.nodes[nid].x = pos.x;
+    state.canvas.nodes[nid].y = pos.y;
+  }
+
+  addQuestion(state, {
+    text: `‘${Object.values(state.items).find((i) => i.title.includes('프로젝트'))?.title || '프로젝트'}’을 이번 주에 어디까지 진행할까요?`,
+    hint: '프리셋 데모 질문입니다.',
+    choices: ['계획까지', '절반까지', '전부'],
+    remindMode: 'inapp',
+  });
+
+  return state;
+}
+
+/* ------------------------------------------------------------------ */
+/* Store                                                               */
+/* ------------------------------------------------------------------ */
+
+export function createStore(options) {
+  const opts = options || {};
+  const clock = opts.now || (() => new Date());
+  const adapter = opts.adapter || null;
+
+  let state = opts.initial ? clone(opts.initial) : seedInitialState(clock);
+  const listeners = new Set();
+  const history = { past: [], future: [] };
+  const MAX_HISTORY = 60;
+  let batch = null; // beginBatch ~ endBatch 사이의 여러 커밋을 Undo 1단계로 묶는다
+
+  function currentStateSnapshot() {
+    return clone({ items: state.items, edges: state.edges, canvas: state.canvas, questions: state.questions });
+  }
+  function applySnapshot(snap) {
+    state.items = snap.items;
+    state.edges = snap.edges;
+    state.canvas = snap.canvas;
+    state.questions = snap.questions;
+  }
+  function pushHistory(label) {
+    if (batch) {
+      batch.dirty = true;
+      return;
+    }
+    history.past.push({ snap: currentStateSnapshot(), label: label || '' });
+    if (history.past.length > MAX_HISTORY) history.past.shift();
+    history.future = [];
+  }
+  /** 여러 커밋(예: 자연어 입력 1문장 → 3건 추가)을 Undo 1단계로 묶는다 */
+  function beginBatch(label) {
+    if (batch) return;
+    batch = { snap: currentStateSnapshot(), label: label || '', dirty: false };
+  }
+  function endBatch() {
+    if (!batch) return;
+    const b = batch;
+    batch = null;
+    if (b.dirty) {
+      history.past.push({ snap: b.snap, label: b.label });
+      if (history.past.length > MAX_HISTORY) history.past.shift();
+      history.future = [];
+    }
+  }
+
+  let saveTimer = null;
+  function persistNow() {
+    if (!adapter) return;
+    try {
+      const p = adapter.save(clone(state));
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch (e) {
+      /* 저장 실패는 화면 상태를 막지 않는다 */
+    }
+  }
+  function persist() {
+    if (!adapter) return;
+    if (saveTimer) clearTimeout(saveTimer);
+    if (typeof setTimeout === 'function') {
+      saveTimer = setTimeout(persistNow, 120);
+    } else {
+      persistNow();
+    }
+  }
+  function emit() {
+    for (const fn of Array.from(listeners)) {
+      try {
+        fn(state);
+      } catch (e) {
+        // 리스너 오류가 다른 리스너를 막지 않게
+        if (typeof console !== 'undefined') console.error(e);
+      }
+    }
+  }
+  function commit(mutator, meta) {
+    const m = meta || {};
+    if (m.history !== false) pushHistory(m.label);
+    const result = mutator(state);
+    if (m.silent !== true) emit();
+    persist();
+    return result;
+  }
+  /** 드래그처럼 연속 변경 전에 한 번만 스냅샷을 쌓는다 */
+  function checkpoint(label) {
+    pushHistory(label || '');
+  }
+  function touch(meta) {
+    if (!meta || meta.history !== false) pushHistory(meta && meta.label);
+    emit();
+    persist();
+  }
+
+  function recomputeAncestorsFrom(itemId) {
+    let queue = getParentIds(state, itemId);
+    const seen = new Set();
+    while (queue.length) {
+      const pid = queue.shift();
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      const p = state.items[pid];
+      if (!p) continue;
+      const prog = getProgress(state, pid);
+      if (prog && prog.hasChildren && prog.total > 0) {
+        if (prog.done === prog.total && p.status !== 'done') {
+          p.status = 'done';
+          p.autoDone = true;
+          p.completedAt = clock().toISOString();
+          p.updatedAt = p.completedAt;
+        } else if (prog.done < prog.total && p.status === 'done' && p.autoDone) {
+          p.status = 'todo';
+          p.autoDone = false;
+          p.completedAt = null;
+          p.updatedAt = clock().toISOString();
+        }
+      }
+      queue = queue.concat(getParentIds(state, pid));
+    }
+  }
+
+  const store = {
+    /* ---------- 조회 ---------- */
+    getState() {
+      return state;
+    },
+    subscribe(fn) {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    now() {
+      return clock();
+    },
+    today() {
+      return toDateStr(clock());
+    },
+    beginBatch(label) {
+      beginBatch(label);
+    },
+    endBatch() {
+      endBatch();
+    },
+    canUndo() {
+      return history.past.length > 0;
+    },
+    canRedo() {
+      return history.future.length > 0;
+    },
+    historyLabels() {
+      return { past: history.past.map((h) => h.label), future: history.future.map((h) => h.label) };
+    },
+
+    /* ---------- Undo / Redo ---------- */
+    undo() {
+      if (!history.past.length) return false;
+      history.future.push({ snap: currentStateSnapshot(), label: '' });
+      const prev = history.past.pop();
+      applySnapshot(prev.snap);
+      emit();
+      persist();
+      return true;
+    },
+    redo() {
+      if (!history.future.length) return false;
+      history.past.push({ snap: currentStateSnapshot(), label: '' });
+      const next = history.future.pop();
+      applySnapshot(next.snap);
+      emit();
+      persist();
+      return true;
+    },
+
+    /* ---------- 전체 교체/로드 ---------- */
+    replaceState(nextState, meta) {
+      pushHistory((meta && meta.label) || '전체 교체');
+      applySnapshot(clone({ items: nextState.items, edges: nextState.edges, canvas: nextState.canvas, questions: nextState.questions }));
+      state.rawCaptures = clone(nextState.rawCaptures || []);
+      state.settings = Object.assign({}, state.settings, nextState.settings || {});
+      state.meta = clone(nextState.meta || state.meta);
+      emit();
+      persist();
+    },
+    loadState(loaded) {
+      // 저장본 복원: history 초기화
+      const merged = Object.assign(createEmptyState(), loaded || {});
+      if (!merged.items) merged.items = {};
+      if (!Array.isArray(merged.edges)) merged.edges = [];
+      if (!merged.canvas) merged.canvas = createEmptyState().canvas;
+      if (!merged.canvas.nodes) merged.canvas.nodes = {};
+      if (!Array.isArray(merged.canvas.groups)) merged.canvas.groups = [];
+      if (!merged.canvas.view) merged.canvas.view = { zoom: 1, panX: 24, panY: 16 };
+      if (!merged.canvas.connectType) merged.canvas.connectType = 'related';
+      if (!Array.isArray(merged.questions)) merged.questions = [];
+      if (!Array.isArray(merged.rawCaptures)) merged.rawCaptures = [];
+      if (!merged.settings) merged.settings = createEmptyState().settings;
+      state = merged;
+      history.past = [];
+      history.future = [];
+      emit();
+      return state;
+    },
+    resetTo(seedFn) {
+      pushHistory('초기화');
+      const fresh = typeof seedFn === 'function' ? seedFn(clock) : createEmptyState();
+      applySnapshot(clone({ items: fresh.items, edges: fresh.edges, canvas: fresh.canvas, questions: fresh.questions }));
+      state.rawCaptures = [];
+      state.meta = clone(fresh.meta);
+      state.settings.activeFilter = null;
+      state.settings.leftCollapsed = false;
+      emit();
+      persistNow();
+      return state;
+    },
+
+    /* ---------- item ---------- */
+    addItem(partial, meta) {
+      const m = meta || {};
+      return commit(
+        (s) => {
+          const it = blankItem(Object.assign({ source: m.source || 'manual' }, partial), clock);
+          s.items[it.id] = it;
+          return it;
+        },
+        { label: m.label || '항목 추가' }
+      );
+    },
+    updateItem(id, patch, meta) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return null;
+          Object.assign(it, patch, { updatedAt: clock().toISOString() });
+          return it;
+        },
+        { label: (meta && meta.label) || '항목 수정' }
+      );
+    },
+    toggleImportant(id) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return;
+          it.important = !it.important;
+          it.updatedAt = clock().toISOString();
+        },
+        { label: '중요 표시' }
+      );
+    },
+    setStatus(id, status, meta) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return;
+          it.status = status;
+          it.autoDone = false;
+          it.completedAt = status === 'done' ? clock().toISOString() : null;
+          it.updatedAt = clock().toISOString();
+          if (status === 'done') {
+            // 상위는 leaf 완료 시 자동 동기화
+            recomputeAncestorsFrom(id);
+          } else {
+            recomputeAncestorsFrom(id);
+          }
+        },
+        { label: (meta && meta.label) || '상태 변경' }
+      );
+    },
+    /** 체크 토글: 하위가 있으면 모든 하위 leaf 까지 완료 처리(상위→하위 연동) */
+    toggleDone(id) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return null;
+          const nowIso = clock().toISOString();
+          if (it.status !== 'done') {
+            // 하위 전체 완료
+            const stack = [id];
+            const seen = new Set();
+            while (stack.length) {
+              const cur = stack.pop();
+              if (seen.has(cur)) continue;
+              seen.add(cur);
+              const ci = s.items[cur];
+              if (!ci) continue;
+              // 선택(optional)·보관·취소 작업은 건드리지 않는다 (진행률에서도 제외되므로 부모 완료에 방해되지 않음)
+              if (ci.status !== 'archived' && ci.status !== 'cancelled' && ci.status !== 'optional') {
+                ci.status = 'done';
+                ci.completedAt = nowIso;
+                ci.updatedAt = nowIso;
+              }
+              for (const c of getChildrenIds(s, cur)) stack.push(c);
+            }
+            it.autoDone = false;
+            recomputeAncestorsFrom(id);
+          } else {
+            it.status = 'todo';
+            it.autoDone = false;
+            it.completedAt = null;
+            it.updatedAt = nowIso;
+            recomputeAncestorsFrom(id);
+          }
+          return it;
+        },
+        { label: '완료 체크' }
+      );
+    },
+    deleteItem(id, meta) {
+      return store.deleteItems([id], meta);
+    },
+    deleteItems(ids, meta) {
+      return commit(
+        (s) => {
+          let n0 = 0;
+          for (const id of ids) {
+            if (!s.items[id]) continue;
+            delete s.items[id];
+            n0 += 1;
+          }
+          if (!n0) return 0;
+          const set = new Set(ids);
+          s.edges = s.edges.filter((e) => !set.has(e.from) && !set.has(e.to));
+          for (const n of Object.values(s.canvas.nodes)) {
+            if (set.has(n.itemId)) {
+              delete s.canvas.nodes[n.id];
+              for (const g of s.canvas.groups) g.nodeIds = g.nodeIds.filter((nid) => nid !== n.id);
+            }
+          }
+          s.canvas.groups = s.canvas.groups.filter((g) => g.nodeIds.length > 0);
+          for (const q of s.questions) {
+            if (q.linkedItemId && set.has(q.linkedItemId)) q.linkedItemId = null;
+          }
+          return n0;
+        },
+        { label: (meta && meta.label) || '데이터 영구 삭제' }
+      );
+    },
+
+    /* ---------- 엣지 ---------- */
+    tryAddEdge(from, to, type, meta) {
+      const check = canAddEdge(state, from, to, type);
+      if (!check.ok) return { ok: false, reason: check.reason, edge: null };
+      const edge = commit(
+        (s) => {
+          const e = rawEdge(s, from, to, type);
+          return e;
+        },
+        { label: (meta && meta.label) || '연결 추가' }
+      );
+      if (type === 'parent_child') {
+        commit(
+          (s) => {
+            recomputeAncestorsFrom(to);
+            recomputeAncestorsFrom(from);
+          },
+          { history: false, silent: false }
+        );
+      }
+      return { ok: true, edge, reason: null };
+    },
+    trySetEdgeType(edgeId, type) {
+      const e = state.edges.find((x) => x.id === edgeId);
+      if (!e) return { ok: false, reason: '연결을 찾을 수 없습니다.' };
+      const check = canAddEdge(state, e.from, e.to, type, edgeId);
+      if (!check.ok) return { ok: false, reason: check.reason };
+      commit(
+        (s) => {
+          const t = s.edges.find((x) => x.id === edgeId);
+          if (t) t.type = type;
+          if (type === 'parent_child') {
+            recomputeAncestorsFrom(e.to);
+            recomputeAncestorsFrom(e.from);
+          }
+        },
+        { label: '연결 유형 변경' }
+      );
+      return { ok: true, reason: null };
+    },
+    removeEdge(edgeId) {
+      return store.removeEdges([edgeId]);
+    },
+    removeEdges(edgeIds) {
+      return commit(
+        (s) => {
+          const set = new Set(edgeIds);
+          const removed = s.edges.filter((x) => set.has(x.id));
+          s.edges = s.edges.filter((x) => !set.has(x.id));
+          for (const e of removed) {
+            if (e.type === 'parent_child') {
+              recomputeAncestorsFrom(e.to);
+              recomputeAncestorsFrom(e.from);
+            }
+          }
+        },
+        { label: '연결 삭제' }
+      );
+    },
+
+    /* ---------- 캔버스 노드 ---------- */
+    placeOnCanvas(itemId, x, y, meta) {
+      if (!state.items[itemId]) return null;
+      const dup = Object.values(state.canvas.nodes).find((n) => n.itemId === itemId);
+      if (dup) {
+        // 이미 올라와 있으면 새 노드를 만들지 않고 그 노드를 돌려준다(동일 itemId 참조).
+        return dup;
+      }
+      return commit(
+        (s) => {
+          const id = uid('nod');
+          const n = { id, itemId, x: Math.round(x), y: Math.round(y), locked: false, manual: true, collapsed: false, groupId: null };
+          s.canvas.nodes[id] = n;
+          return n;
+        },
+        { label: (meta && meta.label) || '캔버스에 노드 배치' }
+      );
+    },
+    moveNode(nodeId, x, y, opts) {
+      const o = opts || {};
+      if (o.checkpoint) checkpoint('노드 이동');
+      const n = state.canvas.nodes[nodeId];
+      if (!n || n.locked) return false;
+      n.x = Math.round(x);
+      n.y = Math.round(y);
+      if (o.manual !== false) n.manual = true;
+      if (o.defer !== true) {
+        emit();
+        persist();
+      }
+      return true;
+    },
+    moveNodes(moves, opts) {
+      // moves: [{nodeId,x,y}] — 드래그용, checkpoint 는 한 번만
+      const o = opts || {};
+      if (o.checkpoint) checkpoint('노드 이동');
+      for (const mv of moves) {
+        const n = state.canvas.nodes[mv.nodeId];
+        if (!n || n.locked) continue;
+        n.x = Math.round(mv.x);
+        n.y = Math.round(mv.y);
+        if (o.manual !== false) n.manual = true;
+      }
+      if (o.defer !== true) {
+        emit();
+        persist();
+      }
+    },
+    setNodeLocked(nodeId, locked) {
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          if (!n) return;
+          n.locked = !!locked;
+        },
+        { label: locked ? '위치 고정' : '위치 고정 해제' }
+      );
+    },
+    setNodesLocked(nodeIds, locked) {
+      return commit(
+        (s) => {
+          let n0 = 0;
+          for (const id of nodeIds) {
+            const n = s.canvas.nodes[id];
+            if (!n) continue;
+            n.locked = !!locked;
+            n0 += 1;
+          }
+          return n0;
+        },
+        { label: locked ? '위치 고정' : '위치 고정 해제' }
+      );
+    },
+    toggleNodeCollapsed(nodeId) {
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          if (!n) return;
+          n.collapsed = !n.collapsed;
+        },
+        { label: '노드 접기/펼치기' }
+      );
+    },
+    setNodeCollapsed(nodeId, collapsed) {
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          if (!n) return;
+          n.collapsed = !!collapsed;
+        },
+        { label: collapsed ? '노드 접기' : '노드 펼치기' }
+      );
+    },
+    setNodesCollapsed(nodeIds, collapsed) {
+      return commit(
+        (s) => {
+          for (const id of nodeIds) {
+            const n = s.canvas.nodes[id];
+            if (n) n.collapsed = !!collapsed;
+          }
+        },
+        { label: collapsed ? '노드 접기' : '노드 펼치기' }
+      );
+    },
+    removeNodeFromCanvas(nodeId) {
+      return this.removeNodesFromCanvas([nodeId]);
+    },
+    removeNodesFromCanvas(nodeIds) {
+      return commit(
+        (s) => {
+          let n0 = 0;
+          for (const nodeId of nodeIds) {
+            if (!s.canvas.nodes[nodeId]) continue;
+            delete s.canvas.nodes[nodeId];
+            for (const g of s.canvas.groups) g.nodeIds = g.nodeIds.filter((nid) => nid !== nodeId);
+            n0 += 1;
+          }
+          s.canvas.groups = s.canvas.groups.filter((g) => g.nodeIds.length > 0);
+          return n0;
+        },
+        { label: '캔버스에서 노드 제거' }
+      );
+    },
+    groupNodes(nodeIds, title) {
+      const ids = nodeIds.filter((id) => state.canvas.nodes[id]);
+      if (ids.length < 2) return { ok: false, reason: '그룹은 노드 2개 이상을 선택해야 만들 수 있습니다.' };
+      // 이미 다른 그룹에 속한 노드는 빼고
+      const fresh = ids.filter((id) => !state.canvas.nodes[id].groupId);
+      if (fresh.length < 2) return { ok: false, reason: '이미 그룹에 속한 노드입니다.' };
+      const g = commit(
+        (s) => {
+          const grp = { id: uid('grp'), title: title || `그룹 ${s.canvas.groups.length + 1}`, nodeIds: fresh.slice(), collapsed: false };
+          s.canvas.groups.push(grp);
+          for (const nid of fresh) s.canvas.nodes[nid].groupId = grp.id;
+          return grp;
+        },
+        { label: '그룹화' }
+      );
+      return { ok: true, group: g };
+    },
+    ungroup(groupId) {
+      return commit(
+        (s) => {
+          const g = s.canvas.groups.find((x) => x.id === groupId);
+          if (!g) return;
+          for (const nid of g.nodeIds) {
+            if (s.canvas.nodes[nid]) s.canvas.nodes[nid].groupId = null;
+          }
+          s.canvas.groups = s.canvas.groups.filter((x) => x.id !== groupId);
+        },
+        { label: '그룹 해제' }
+      );
+    },
+    toggleGroupCollapsed(groupId) {
+      return commit(
+        (s) => {
+          const g = s.canvas.groups.find((x) => x.id === groupId);
+          if (!g) return;
+          g.collapsed = !g.collapsed;
+        },
+        { label: '그룹 접기/펼치기' }
+      );
+    },
+    autoArrange() {
+      return commit(
+        (s) => {
+          const res = computeAutoLayout(s);
+          for (const [nid, pos] of Object.entries(res.moved)) {
+            s.canvas.nodes[nid].x = pos.x;
+            s.canvas.nodes[nid].y = pos.y;
+            s.canvas.nodes[nid].manual = false;
+          }
+          return res;
+        },
+        { label: '자동 정렬' }
+      );
+    },
+    setView(view) {
+      Object.assign(state.canvas.view, view);
+      emit();
+      persist();
+    },
+    setConnectType(type) {
+      if (!EDGE_TYPES[type]) return;
+      state.canvas.connectType = type;
+      emit();
+      persist();
+    },
+    setSetting(key, value) {
+      state.settings[key] = value;
+      emit();
+      persist();
+    },
+
+    /* ---------- 하위 작업 / 메모→할 일 ---------- */
+    addSubtask(parentId, title, extra) {
+      const t = String(title || '').trim();
+      if (!t) return { ok: false, reason: '제목이 비어 있습니다.' };
+      if (!state.items[parentId]) return { ok: false, reason: '상위 항목이 없습니다.' };
+      return commit(
+        (s) => {
+          const child = blankItem(Object.assign({ title: t, source: 'subtask', category: s.items[parentId].category }, extra || {}), clock);
+          s.items[child.id] = child;
+          rawEdge(s, parentId, child.id, 'parent_child');
+          recomputeAncestorsFrom(child.id);
+          return { ok: true, item: child };
+        },
+        { label: '하위 작업 추가' }
+      );
+    },
+    convertNoteToTask(noteId) {
+      return commit(
+        (s) => {
+          const it = s.items[noteId];
+          if (!it) return null;
+          it.type = 'task';
+          if (it.status === 'archived') it.status = 'todo';
+          it.category = it.category === 'idea' ? 'life' : it.category;
+          it.updatedAt = clock().toISOString();
+          return it;
+        },
+        { label: '메모를 할 일로 전환' }
+      );
+    },
+
+    /* ---------- 질문 / AI 알림센터 ---------- */
+    addQuestion(q) {
+      return commit(
+        (s) => {
+          return addQuestion(s, q);
+        },
+        { label: '질문 추가' }
+      );
+    },
+    answerQuestion(id, answer) {
+      return commit(
+        (s) => {
+          const q = s.questions.find((x) => x.id === id);
+          if (!q) return;
+          q.answer = answer;
+          q.status = 'answered';
+          q.answeredAt = clock().toISOString();
+        },
+        { label: '질문 답변' }
+      );
+    },
+    /** mode: 1h | 3h | tomorrow | custom | archive | dismiss */
+    snoozeQuestion(id, mode, customUntil) {
+      return commit(
+        (s) => {
+          const q = s.questions.find((x) => x.id === id);
+          if (!q) return;
+          const now = clock();
+          if (mode === '1h' || mode === '3h') {
+            const mins = mode === '1h' ? 60 : 180;
+            q.status = 'snoozed';
+            q.snoozeUntil = new Date(now.getTime() + mins * 60000).toISOString();
+          } else if (mode === 'tomorrow') {
+            const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0, 0);
+            q.status = 'snoozed';
+            q.snoozeUntil = d.toISOString();
+          } else if (mode === 'custom') {
+            q.status = 'snoozed';
+            q.snoozeUntil = customUntil || new Date(now.getTime() + 3600000).toISOString();
+          } else if (mode === 'archive') {
+            q.status = 'archived';
+            q.snoozeUntil = null;
+          } else if (mode === 'dismiss') {
+            q.status = 'dismissed';
+            q.dismissedPermanently = true;
+            q.snoozeUntil = null;
+          }
+        },
+        { label: '질문 보류' }
+      );
+    },
+    restoreQuestion(id) {
+      return commit(
+        (s) => {
+          const q = s.questions.find((x) => x.id === id);
+          if (!q) return;
+          q.status = 'open';
+          q.snoozeUntil = null;
+        },
+        { label: '질문 복원' }
+      );
+    },
+    setRemindMode(id, mode) {
+      return commit(
+        (s) => {
+          const q = s.questions.find((x) => x.id === id);
+          if (!q) return;
+          q.remindMode = mode;
+        },
+        { label: '알림 방식 변경' }
+      );
+    },
+    /** 지금 울려야 하는 질문(open 이거나 snoozed 인데 snoozeUntil <= now) */
+    dueQuestions(nowDate) {
+      const now = nowDate || clock();
+      return state.questions.filter((q) => {
+        if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= now.getTime();
+        if (q.status === 'snoozed') return q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= now.getTime();
+        return false;
+      });
+    },
+    openQuestionCount(nowDate) {
+      const now = nowDate || clock();
+      return state.questions.filter((q) => q.status === 'open' || q.status === 'snoozed').filter((q) => {
+        if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= now.getTime();
+        return q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= now.getTime();
+      }).length;
+    },
+
+    /* ---------- 검색 ---------- */
+    search(query) {
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) return { items: [], questions: [], notes: [] };
+      const terms = q.split(/\s+/).filter(Boolean);
+      const match = (it) => {
+        const hay = `${it.title} ${it.memo || ''} ${CATEGORY_LABEL[it.category] || ''} ${it.rawText || ''}`.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      };
+      const items = Object.values(state.items).filter(match);
+      const notes = items.filter((i) => i.type === 'note');
+      const questions = state.questions.filter((x) => {
+        const hay = `${x.text} ${x.hint || ''} ${x.answer || ''}`.toLowerCase();
+        return terms.every((t) => hay.includes(t));
+      });
+      return { items, notes, questions };
+    },
+
+    /* ---------- 원문 보존 ---------- */
+    recordRawCapture(text, result) {
+      state.rawCaptures.unshift({
+        id: uid('raw'),
+        text,
+        at: clock().toISOString(),
+        summary: result && result.summary ? result.summary : '',
+      });
+      if (state.rawCaptures.length > 200) state.rawCaptures.length = 200;
+      persist();
+    },
+  };
+
+  return store;
+}
+
+/* ------------------------------------------------------------------ */
+/* IndexedDB 어댑터 (브라우저 전용; 테스트에서는 사용 안 함)            */
+/* ------------------------------------------------------------------ */
+
+export function createIndexedDbAdapter(dbName, storeName) {
+  const DB = dbName || DB_NAME;
+  const STORE = storeName || 'kv';
+  const KEY = STORAGE_KEY;
+
+  function open() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') {
+        reject(new Error('IndexedDB unavailable'));
+        return;
+      }
+      const req = indexedDB.open(DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function tx(mode, fn) {
+    return open().then(
+      (db) =>
+        new Promise((resolve, reject) => {
+          const t = db.transaction(STORE, mode);
+          const os = t.objectStore(STORE);
+          const r = fn(os);
+          t.oncomplete = () => {
+            db.close();
+            resolve(r && r.result !== undefined ? r.result : undefined);
+          };
+          t.onerror = () => {
+            db.close();
+            reject(t.error);
+          };
+          t.onabort = () => {
+            db.close();
+            reject(t.error || new Error('aborted'));
+          };
+        })
+    );
+  }
+
+  return {
+    load() {
+      return tx('readonly', (os) => os.get(KEY)).catch(() => null);
+    },
+    save(state) {
+      return tx('readwrite', (os) => os.put(state, KEY)).catch(() => null);
+    },
+    clear() {
+      return tx('readwrite', (os) => os.delete(KEY)).catch(() => null);
+    },
+  };
+}
+
+export function createMemoryAdapter(initial) {
+  let saved = initial || null;
+  return {
+    load() {
+      return Promise.resolve(saved ? clone(saved) : null);
+    },
+    save(state) {
+      saved = clone(state);
+      return Promise.resolve(true);
+    },
+    clear() {
+      saved = null;
+      return Promise.resolve(true);
+    },
+    _peek() {
+      return saved;
+    },
+  };
+}

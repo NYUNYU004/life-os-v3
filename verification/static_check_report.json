@@ -1,0 +1,690 @@
+{
+  "generatedAt": "2026-12-24 16:23:17",
+  "total": 84,
+  "failed": 0,
+  "checks": [
+    {
+      "name": "파일 존재: prototype/index.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/styles.css",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/store.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/nlp.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/canvas.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/mobile.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/app.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/README.md",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/tests/browser-selftest.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 참조 존재: ./styles.css",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 참조 존재: ./assets/fonts/Pretendard-Regular.otf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 참조 존재: ./src/app.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CSS 폰트 존재: ./assets/fonts/Pretendard-Regular.otf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CSS 폰트 존재: ./assets/fonts/Pretendard-Medium.otf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CSS 폰트 존재: ./assets/fonts/Pretendard-SemiBold.otf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "CSS 폰트 존재: ./assets/fonts/Pretendard-Bold.otf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "JS 문법 파싱: src/store.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
+      "name": "JS 문법 파싱: src/nlp.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
+      "name": "JS 문법 파싱: src/canvas.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
+      "name": "JS 문법 파싱: src/mobile.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
+      "name": "JS 문법 파싱: src/app.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
+      "name": "import 대조: nlp.js ← ./store.js (9개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: canvas.js ← ./store.js (7개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: mobile.js ← ./store.js (5개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./store.js (12개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./nlp.js (3개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./canvas.js (1개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./mobile.js (1개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "DOM id 존재: app.js (49개 참조)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "DOM id 존재: canvas.js (16개 참조)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "DOM id 존재: mobile.js (2개 참조)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "캔버스 내부 id 존재 (16개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "좌측 리스트 기본 22% (.left-panel width: 22%)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "좌측 접기(.left-panel.collapsed → display:none)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "리사이저 커서(col-resize)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "반응형 브레이크포인트 768px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "모바일 프레임 390px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "리스트 행 얇은 구조(30px)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "다크 차콜 배경 토큰(--bg)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "보라 강조 토큰(--accent)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "상단바 자연어 입력창(#nlp-input)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "AI 알림 벨·배지(#bell-btn/#bell-badge)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "질문함 컨테이너(#question-box)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "모바일 뷰 컨테이너(#mobile-view)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "엣지 메뉴(#edge-menu)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "미니맵(#minimap-canvas)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "통합 검색 오버레이(#search-overlay)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "설정: 50개 프리셋 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "설정: 100개 프리셋 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "설정: 초기화 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "설정: PC/모바일 미리보기 토글",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "보류 6옵션(1h/3h/tomorrow/custom/archive/dismiss) 렌더",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "알림 방식 3종(inapp/push/email)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "상단바·툴바 높이 토큰",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "캔버스 SVG 엣지 레이어",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WCAG 대비 본문 text / bg: 16.14:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ecedf1 on #101114"
+    },
+    {
+      "name": "WCAG 대비 text / panel: 14.69:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ecedf1 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 text / node: 14.08:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ecedf1 on #1d1f25"
+    },
+    {
+      "name": "WCAG 대비 text-2 / panel: 10.39:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 text-2 / node: 9.95:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1d1f25"
+    },
+    {
+      "name": "WCAG 대비 text-2 / top: 10.72:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #17181c"
+    },
+    {
+      "name": "WCAG 대비 muted / panel: 6.55:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 muted / top: 6.76:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #17181c"
+    },
+    {
+      "name": "WCAG 대비 muted / node: 6.28:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #1d1f25"
+    },
+    {
+      "name": "WCAG 대비 faint / panel: 5.1:1 (≥4.5)",
+      "ok": true,
+      "detail": "#868c99 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 accent-text / panel: 8.48:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #272246"
+    },
+    {
+      "name": "WCAG 대비 accent-text / top: 8.75:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #17181c"
+    },
+    {
+      "name": "WCAG 대비 on-accent / accent (버튼): 5.67:1 (≥4.5)",
+      "ok": true,
+      "detail": "#101114 on #8b7cf6"
+    },
+    {
+      "name": "WCAG 대비 on-accent / accent-strong (hover): 7.33:1 (≥4.5)",
+      "ok": true,
+      "detail": "#101114 on #a293ff"
+    },
+    {
+      "name": "WCAG 대비 done 체크 / done: 9.3:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0c1a15 on #34d399"
+    },
+    {
+      "name": "WCAG 대비 warn / warn-soft: 8.26:1 (≥4.5)",
+      "ok": true,
+      "detail": "#fbbf24 on #352c16"
+    },
+    {
+      "name": "WCAG 대비 urgent / panel: 6.21:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f87171 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 urgent / urgent-soft: 5.24:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f87171 on #3a2326"
+    },
+    {
+      "name": "WCAG 대비 chip #ffc0c0 / urgent-soft: 9.36:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ffc0c0 on #3a2326"
+    },
+    {
+      "name": "WCAG 대비 btn-danger #ffffff / #b23c43: 5.8:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ffffff on #b23c43"
+    },
+    {
+      "name": "WCAG 대비 text / fill (버튼): 11.9:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ecedf1 on #2a2c34"
+    },
+    {
+      "name": "WCAG 대비 text-2 / panel-2: 9.84:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1e2026"
+    },
+    {
+      "name": "WCAG 대비 node border / canvas: 3.53:1 (≥3.0)",
+      "ok": true,
+      "detail": "#646979 on #0d0e11"
+    },
+    {
+      "name": "WCAG 대비 node border / node: 3.01:1 (≥3.0)",
+      "ok": true,
+      "detail": "#646979 on #1d1f25"
+    },
+    {
+      "name": "WCAG 대비 toolbar 경계 line / top: 1.31:1 (≥1.0)",
+      "ok": true,
+      "detail": "#2c2e36 on #17181c"
+    },
+    {
+      "name": "WCAG 대비 control / panel (체크박스 경계): 4.79:1 (≥3.0)",
+      "ok": true,
+      "detail": "#828796 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 accent / panel (선택 경계): 5.17:1 (≥3.0)",
+      "ok": true,
+      "detail": "#8b7cf6 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 muted / canvas (그리드 대비 아님): 7.36:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #0d0e11"
+    }
+  ],
+  "contrast": [
+    {
+      "label": "본문 text / bg",
+      "fg": "#ecedf1",
+      "bg": "#101114",
+      "ratio": 16.14,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text / panel",
+      "fg": "#ecedf1",
+      "bg": "#1a1b20",
+      "ratio": 14.69,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text / node",
+      "fg": "#ecedf1",
+      "bg": "#1d1f25",
+      "ratio": 14.08,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text-2 / panel",
+      "fg": "#c6c9d2",
+      "bg": "#1a1b20",
+      "ratio": 10.39,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text-2 / node",
+      "fg": "#c6c9d2",
+      "bg": "#1d1f25",
+      "ratio": 9.95,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text-2 / top",
+      "fg": "#c6c9d2",
+      "bg": "#17181c",
+      "ratio": 10.72,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "muted / panel",
+      "fg": "#9aa0ad",
+      "bg": "#1a1b20",
+      "ratio": 6.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "muted / top",
+      "fg": "#9aa0ad",
+      "bg": "#17181c",
+      "ratio": 6.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "muted / node",
+      "fg": "#9aa0ad",
+      "bg": "#1d1f25",
+      "ratio": 6.28,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "faint / panel",
+      "fg": "#868c99",
+      "bg": "#1a1b20",
+      "ratio": 5.1,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "accent-text / panel",
+      "fg": "#b7acff",
+      "bg": "#1a1b20",
+      "ratio": 8.48,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "accent-text / top",
+      "fg": "#b7acff",
+      "bg": "#17181c",
+      "ratio": 8.75,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "on-accent / accent (버튼)",
+      "fg": "#101114",
+      "bg": "#8b7cf6",
+      "ratio": 5.67,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "on-accent / accent-strong (hover)",
+      "fg": "#101114",
+      "bg": "#a293ff",
+      "ratio": 7.33,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "done 체크 / done",
+      "fg": "#0c1a15",
+      "bg": "#34d399",
+      "ratio": 9.3,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "warn / warn-soft",
+      "fg": "#fbbf24",
+      "bg": "#352c16",
+      "ratio": 8.26,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "urgent / panel",
+      "fg": "#f87171",
+      "bg": "#1a1b20",
+      "ratio": 6.21,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "urgent / urgent-soft",
+      "fg": "#f87171",
+      "bg": "#3a2326",
+      "ratio": 5.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "chip #ffc0c0 / urgent-soft",
+      "fg": "#ffc0c0",
+      "bg": "#3a2326",
+      "ratio": 9.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "btn-danger #ffffff / #b23c43",
+      "fg": "#ffffff",
+      "bg": "#b23c43",
+      "ratio": 5.8,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text / fill (버튼)",
+      "fg": "#ecedf1",
+      "bg": "#2a2c34",
+      "ratio": 11.9,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "text-2 / panel-2",
+      "fg": "#c6c9d2",
+      "bg": "#1e2026",
+      "ratio": 9.84,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "node border / canvas",
+      "fg": "#646979",
+      "bg": "#0d0e11",
+      "ratio": 3.53,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "node border / node",
+      "fg": "#646979",
+      "bg": "#1d1f25",
+      "ratio": 3.01,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "toolbar 경계 line / top",
+      "fg": "#2c2e36",
+      "bg": "#17181c",
+      "ratio": 1.31,
+      "min": 1.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "control / panel (체크박스 경계)",
+      "fg": "#828796",
+      "bg": "#1a1b20",
+      "ratio": 4.79,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "accent / panel (선택 경계)",
+      "fg": "#8b7cf6",
+      "bg": "#1a1b20",
+      "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "muted / canvas (그리드 대비 아님)",
+      "fg": "#9aa0ad",
+      "bg": "#0d0e11",
+      "ratio": 7.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    }
+  ]
+}

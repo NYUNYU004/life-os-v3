@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Life OS v3.0 — 브라우저 자가 검증 (수동 실행용)</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        background: #101114;
+        color: #ecedf1;
+        font-family: system-ui, 'Malgun Gothic', sans-serif;
+        font-size: 13px;
+      }
+      header {
+        padding: 14px 18px;
+        border-bottom: 1px solid #2c2e36;
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      h1 {
+        font-size: 15px;
+        margin: 0;
+      }
+      button {
+        height: 32px;
+        padding: 0 12px;
+        border-radius: 8px;
+        border: 1px solid #544891;
+        background: #272246;
+        color: #b7acff;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #summary {
+        font-weight: 700;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 350px minmax(1050px, 1fr);
+        gap: 14px;
+        padding: 14px 18px;
+        align-items: start;
+      }
+      #log {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        max-height: 78vh;
+        overflow: auto;
+      }
+      .item {
+        padding: 6px 8px;
+        border-radius: 8px;
+        border: 1px solid #2c2e36;
+        background: #1a1b20;
+        line-height: 1.45;
+      }
+      .ok {
+        border-color: #256551;
+        background: #17332a;
+      }
+      .fail {
+        border-color: #7b3c40;
+        background: #3a2326;
+      }
+      .pending {
+        opacity: 0.6;
+      }
+      iframe {
+        width: 100%;
+        height: 820px;
+        border: 1px solid #3e414c;
+        border-radius: 12px;
+        background: #0d0e11;
+      }
+      .note {
+        font-size: 11.5px;
+        color: #9aa0ad;
+        line-height: 1.6;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Life OS v3.0 — 브라우저 자가 검증</h1>
+      <button type="button" id="run">검증 실행</button>
+      <span id="summary">대기 중</span>
+      <span class="note">※ 반드시 <code>python3 -m http.server</code> 로 연 뒤 이 페이지를 여세요 (file:// 에서는 IndexedDB 가 막힐 수 있음)</span>
+    </header>
+    <main>
+      <div id="log"></div>
+      <iframe id="app" src="../index.html" title="Life OS v3.0 프로토타입"></iframe>
+    </main>
+    <script>
+      /*
+       * 원격 브라우저에서 localhost 에 접근할 수 없어 이 페이지는 자동화로 실행하지 못했습니다.
+       * 사용자가 실제 브라우저에서 열어 [검증 실행] 을 누르면 DOM·IndexedDB·이벤트가 실제로 동작하는지 확인합니다.
+       */
+      const logEl = document.getElementById('log');
+      const summaryEl = document.getElementById('summary');
+      const iframe = document.getElementById('app');
+      let passed = 0;
+      let failed = 0;
+
+      function add(name, ok, detail) {
+        const div = document.createElement('div');
+        div.className = 'item ' + (ok ? 'ok' : 'fail');
+        div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+        logEl.appendChild(div);
+        if (ok) passed++;
+        else failed++;
+        summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+      }
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function waitFor(fn, timeout) {
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+          (function loop() {
+            let v = false;
+            try {
+              v = fn();
+            } catch (e) {
+              v = false;
+            }
+            if (v) return resolve(true);
+            if (Date.now() - t0 > (timeout || 5000)) return resolve(false);
+            setTimeout(loop, 60);
+          })();
+        });
+      }
+      function loadIframe() {
+        return new Promise((resolve) => {
+          iframe.addEventListener('load', () => resolve(), { once: true });
+          iframe.src = '../index.html?selftest=' + Date.now();
+        });
+      }
+
+      async function run() {
+        logEl.innerHTML = '';
+        passed = 0;
+        failed = 0;
+        summaryEl.textContent = '실행 중…';
+
+        const booted = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS, 8000);
+        add('앱 부팅(__lifeOS 노출)', booted);
+        if (!booted) return;
+        const win = iframe.contentWindow;
+        const doc = win.document;
+        const api = win.__lifeOS;
+        const store = api.store;
+        const canvas = api.canvas;
+
+        // 1. 초기 렌더
+        add('초기 시드: 캔버스 노드 DOM 존재', doc.querySelectorAll('#node-layer .node').length > 0, doc.querySelectorAll('#node-layer .node').length + '개');
+        add('초기 시드: 좌측 리스트 행 존재', doc.querySelectorAll('#left-scroll .row').length > 0, doc.querySelectorAll('#left-scroll .row').length + '개');
+        const leftW = doc.querySelector('#left-panel').getBoundingClientRect().width / doc.querySelector('.workspace').getBoundingClientRect().width;
+        add('좌측 리스트 기본 너비 ≈ 22%', leftW > 0.18 && leftW < 0.26, (leftW * 100).toFixed(1) + '%');
+
+        // 2. IndexedDB 저장 확인
+        const idbOk = await waitFor(() => !!win.indexedDB, 1000);
+        add('IndexedDB 사용 가능', idbOk);
+        const readIdb = () =>
+          new Promise((resolve) => {
+            const req = win.indexedDB.open('life-os-v3-db', 1);
+            req.onsuccess = () => {
+              const db = req.result;
+              try {
+                const tx = db.transaction('kv', 'readonly');
+                const g = tx.objectStore('kv').get('life-os-v3');
+                g.onsuccess = () => resolve(g.result || null);
+                g.onerror = () => resolve(null);
+              } catch (e) {
+                resolve(null);
+              }
+            };
+            req.onerror = () => resolve(null);
+          });
+        await sleep(400);
+        const saved0 = await readIdb();
+        add('IndexedDB life-os-v3-db/kv/life-os-v3 레코드 존재', !!saved0 && !!saved0.items, saved0 ? Object.keys(saved0.items).length + ' items' : 'null');
+
+        // 3. 노드 생성(동일 itemId 참조)
+        const st = store.getState();
+        const candidate = Object.values(st.items).find((i) => i.title === '운동 30분') || Object.values(st.items).find((i) => i.type === 'task' && !Object.values(st.canvas.nodes).some((n) => n.itemId === i.id));
+        const before = Object.keys(st.items).length;
+        const node = store.placeOnCanvas(candidate.id, 640, 420);
+        await sleep(80);
+        add('노드 생성: DOM 에 새 노드 반영', !!doc.querySelector(`#node-layer .node[data-node-id="${node.id}"]`));
+        add('노드가 같은 itemId 참조(데이터 복제 없음)', store.getState().canvas.nodes[node.id].itemId === candidate.id && Object.keys(store.getState().items).length === before);
+
+        // 4. 체크 동기화
+        const wr = store.getState().canvas.nodes[node.id];
+        store.toggleDone(candidate.id);
+        await sleep(80);
+        add('리스트 체크 ↔ 캔버스 노드 완료 클래스 동기화', doc.querySelector(`#node-layer .node[data-node-id="${node.id}"]`).classList.contains('is-done') && store.getState().items[candidate.id].status === 'done');
+        store.toggleDone(candidate.id);
+        await sleep(80);
+        add('완료 취소 동기화', !doc.querySelector(`#node-layer .node[data-node-id="${node.id}"]`).classList.contains('is-done'));
+
+        // 5. Undo / Redo
+        const u = store.undo();
+        await sleep(60);
+        add('Undo 동작(마지막 체크 취소)', u === true);
+        const r = store.redo();
+        await sleep(60);
+        add('Redo 동작', r === true);
+
+        // 6. 수동 위치 보존
+        store.moveNode(node.id, 777, 555, { checkpoint: true });
+        await sleep(60);
+        store.autoArrange();
+        await sleep(80);
+        const afterArrange = store.getState().canvas.nodes[node.id];
+        add('자동 정렬 후 수동 위치 보존', afterArrange.x === 777 && afterArrange.y === 555, `${afterArrange.x},${afterArrange.y}`);
+
+        // 7. 자연어 입력 폼
+        const nlpInput = doc.querySelector('#nlp-input');
+        nlpInput.value = '두부 샀어';
+        doc.querySelector('#nlp-form').dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+        await sleep(150);
+        const tofu = Object.values(store.getState().items).find((i) => i.title === '두부');
+        add('자연어 “두부 샀어” → 완료 처리 + 토스트', tofu?.status === 'done' && doc.querySelectorAll('#toast-container .toast').length > 0);
+
+        // 8. 통합 검색
+        doc.querySelector('#search-open').click();
+        await sleep(100);
+        add('통합 검색 오버레이 열림', !doc.querySelector('#search-overlay').hidden);
+        const si = doc.querySelector('#search-input');
+        si.value = '디자인';
+        si.dispatchEvent(new win.Event('input', { bubbles: true }));
+        await sleep(80);
+        add('검색 결과 렌더', doc.querySelectorAll('#search-results .sr-item').length > 0);
+        si.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        doc.querySelector('#search-close').click();
+        await sleep(80);
+
+        // 9. AI 알림센터 + 보류
+        doc.querySelector('#bell-btn').click();
+        await sleep(100);
+        const popupVisible = !doc.querySelector('#question-popup').hidden;
+        add('벨 클릭 → 질문 팝업 표시', popupVisible);
+        const qView = doc.querySelectorAll('#question-now .q-snooze button').length;
+        add('보류 6옵션 버튼 렌더', qView === 6, qView + '개');
+        add('알림 방식 3종 라디오', doc.querySelectorAll('#question-now input[name="q-remind-mode"]').length === 3);
+        const qBefore = store.getState().questions.filter((q) => q.status === 'open').length;
+        const firstSnooze = doc.querySelector('#question-now [data-q-snooze="1h"]');
+        if (firstSnooze) firstSnooze.click();
+        await sleep(100);
+        const qAfter = store.getState().questions.filter((q) => q.status === 'open').length;
+        add('“1시간 뒤” 보류 동작', qAfter === qBefore - 1, `${qBefore} → ${qAfter}`);
+        doc.querySelector('#question-popup-close').click();
+
+        // 10. 좌측 접기
+        doc.querySelector('#left-collapse-btn').click();
+        await sleep(80);
+        add('좌측 리스트 접기', doc.querySelector('#left-panel').classList.contains('collapsed'));
+        doc.querySelector('#left-expand-btn').click();
+        await sleep(80);
+        add('좌측 리스트 펼치기', !doc.querySelector('#left-panel').classList.contains('collapsed'));
+
+        // 11. 모바일 390px
+        const tgl = doc.querySelector('#toggle-mobile');
+        tgl.click();
+        await sleep(150);
+        add('모바일 390px 보기 전환', doc.body.classList.contains('mobile-mode') && !doc.querySelector('#mobile-view').hidden);
+        add('모바일 프레임 390px 폭', Math.round(doc.querySelector('.mobile-frame').getBoundingClientRect().width) === 390, doc.querySelector('.mobile-frame').getBoundingClientRect().width + 'px');
+        add('모바일: 프로젝트 하위 작업 직접 노출', doc.querySelectorAll('#mobile-frame .m-card[data-m-project] .m-row').length > 0);
+        add('모바일: 자연어 입력창 존재', !!doc.querySelector('#m-nlp-input'));
+        const tgl2 = doc.querySelector('#toggle-mobile');
+        tgl2.click();
+        await sleep(120);
+        add('PC 보기로 복귀', !doc.body.classList.contains('mobile-mode'));
+
+        // 12. 새로고침 유지 (같은 origin 재로드)
+        const marker = '새로고침 유지 확인 ' + Date.now();
+        store.updateItem(candidate.id, { title: marker });
+        await sleep(500);
+        await loadIframe();
+        const booted2 = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS, 8000);
+        await sleep(300);
+        const st2 = booted2 ? iframe.contentWindow.__lifeOS.store.getState() : null;
+        add('새로고침 후 상태 유지(항목 제목)', !!st2 && st2.items[candidate.id] && st2.items[candidate.id].title === marker);
+        add('새로고침 후 노드 위치 유지(777,555)', !!st2 && !!st2.canvas.nodes[node.id] && st2.canvas.nodes[node.id].x === 777 && st2.canvas.nodes[node.id].y === 555, st2 && st2.canvas.nodes[node.id] ? st2.canvas.nodes[node.id].x + ',' + st2.canvas.nodes[node.id].y : 'missing');
+
+        summaryEl.textContent = `완료 — 통과 ${passed} · 실패 ${failed}`;
+      }
+
+      document.getElementById('run').addEventListener('click', run);
+      window.addEventListener('load', () => {
+        // 자동 실행 (준비되면)
+        setTimeout(run, 600);
+      });
+    </script>
+  </body>
+</html>

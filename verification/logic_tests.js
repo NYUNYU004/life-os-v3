@@ -1,0 +1,476 @@
+/* eslint-disable */
+/* Life OS v3.0 — 순수 로직 자동 검증 (QuickJS, DOM/IndexedDB 없음)
+ * store.js + nlp.js 를 그대로 로드해 실행한다. (run_logic_tests.py 가 import/export 를 strip)
+ */
+(function () {
+  var NOW = new Date(2026, 11, 24, 15, 43, 0); // 2026-12-24 15:43 (로컬)
+  function nowFn() {
+    return NOW;
+  }
+  var results = [];
+  var failed = 0;
+  function check(name, cond, detail) {
+    results.push({ name: name, ok: !!cond, detail: detail == null ? '' : String(detail) });
+    if (!cond) failed++;
+  }
+  function eq(name, a, b) {
+    check(name, JSON.stringify(a) === JSON.stringify(b), 'got=' + JSON.stringify(a) + ' expected=' + JSON.stringify(b));
+  }
+  function section(id, title) {
+    results.push({ section: true, id: id, title: title });
+  }
+  function freshEmpty() {
+    return createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
+  }
+  function freshSeed() {
+    return createStore({ now: nowFn, adapter: createMemoryAdapter() });
+  }
+
+  /* ====================================================================== */
+  section('1', '[1] 드래그 노드 생성 — 동일 itemId 참조, 데이터 복제 없음');
+  try {
+    var s1 = freshSeed();
+    var st = s1.getState();
+    var itemCount0 = Object.keys(st.items).length;
+    var target = Object.values(st.items).filter(function (i) {
+      return i.title === '운동 30분';
+    })[0];
+    check('시드에 운동 30분 존재(캔버스에 아직 없는 항목)', !!target && !Object.values(st.canvas.nodes).some(function (n) { return n.itemId === (target && target.id); }));
+    var node = s1.placeOnCanvas(target.id, 500, 300);
+    check('placeOnCanvas → 노드 생성', !!node && !!s1.getState().canvas.nodes[node.id]);
+    check('노드가 같은 itemId 를 참조', s1.getState().canvas.nodes[node.id].itemId === target.id);
+    check('항목 데이터 복제 없음(항목 수 불변)', Object.keys(s1.getState().items).length === itemCount0, 'items=' + Object.keys(s1.getState().items).length);
+    check('노드 좌표 = 드롭 위치', node.x === 500 && node.y === 300);
+    var nodeAgain = s1.placeOnCanvas(target.id, 10, 10);
+    check('같은 itemId 재배치 → 노드 중복 생성 없이 기존 노드 반환', nodeAgain.id === node.id && Object.keys(s1.getState().canvas.nodes).filter(function (k) { return s1.getState().canvas.nodes[k].itemId === target.id; }).length === 1);
+    s1.updateItem(target.id, { title: '운동 30분 (수정)' });
+    check('리스트↔캔버스 즉시 동기화(단일 itemId)', s1.getState().items[target.id].title === '운동 30분 (수정)' && s1.getState().canvas.nodes[node.id].itemId === target.id);
+  } catch (e) {
+    check('시나리오 1 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('2', '[2] 연결·하위 작업 — 3종 엣지, 중복/순환 차단, 상위·하위만 진행률 반영');
+  try {
+    var s2 = freshEmpty();
+    var P = s2.addItem({ title: '프로젝트 P' });
+    var rA = s2.addSubtask(P.id, '하위 A');
+    var rB = s2.addSubtask(P.id, '하위 B');
+    check('하위 작업 추가 → item 생성', rA.ok && !!s2.getState().items[rA.item.id] && rB.ok);
+    var pcEdges = s2.getState().edges.filter(function (e) { return e.type === 'parent_child'; });
+    check('하위 작업은 parent_child 엣지로 연결', pcEdges.length === 2);
+    var pr0 = getProgress(s2.getState(), P.id);
+    eq('진행률 분모 = 말단 2개', pr0.total, 2);
+    eq('초기 진행률 0%', pr0.pct, 0);
+
+    var N = s2.addItem({ title: '관련 메모' });
+    var rr = s2.tryAddEdge(N.id, P.id, 'related');
+    check('related 엣지 추가 가능', rr.ok);
+    eq('related 는 진행률에 영향 없음', getProgress(s2.getState(), P.id).total, 2);
+
+    var sq = s2.tryAddEdge(rA.item.id, rB.item.id, 'sequence');
+    check('sequence 엣지 추가 가능', sq.ok);
+    eq('sequence 도 진행률에 영향 없음', getProgress(s2.getState(), P.id).total, 2);
+
+    var dup = s2.tryAddEdge(P.id, rA.item.id, 'parent_child');
+    check('같은 parent_child 중복 연결 차단', !dup.ok && /중복/.test(dup.reason), dup.reason);
+    var dupRev = s2.tryAddEdge(rA.item.id, P.id, 'parent_child');
+    check('역방향(자식→부모) parent_child 도 차단(중복/순환)', !dupRev.ok, dupRev.reason);
+    var selfEdge = s2.tryAddEdge(P.id, P.id, 'related');
+    check('자기 자신 연결 차단', !selfEdge.ok, selfEdge.reason);
+    var dupSeq = s2.tryAddEdge(rA.item.id, rB.item.id, 'sequence');
+    check('sequence 중복 차단', !dupSeq.ok, dupSeq.reason);
+    var dupRel = s2.tryAddEdge(N.id, P.id, 'related'); // N→P 는 이미 rr 로 연결됨
+    var dupRelRev = s2.tryAddEdge(P.id, N.id, 'related');
+    check('related 양방향 중복 차단', !dupRel.ok && !dupRelRev.ok, dupRel.reason + ' / ' + dupRelRev.reason);
+
+    // 순환: P → A → C (parent_child) 후 C → P 시도
+    var C = s2.addSubtask(rA.item.id, '손자 C');
+    check('3단계 하위 추가', C.ok);
+    var cyc = s2.tryAddEdge(C.item.id, P.id, 'parent_child');
+    check('parent_child 순환(손자→조부모) 차단', !cyc.ok && /순환/.test(cyc.reason), cyc.reason);
+    eq('3단계 계층: 말단은 B, C (2개) — 중간 단계 A 는 분모에서 제외', getProgress(s2.getState(), P.id).total, 2);
+
+    // sequence 순환: A→B 있음, B→C 추가 후 C→A 시도
+    var s1b = s2.tryAddEdge(rB.item.id, C.item.id, 'sequence');
+    var seqCyc = s2.tryAddEdge(C.item.id, rA.item.id, 'sequence');
+    check('sequence 순환(A→B→C→A) 차단', s1b.ok && !seqCyc.ok && /순환/.test(seqCyc.reason), seqCyc.reason);
+
+    // 엣지 유형 전환 + 삭제 (방향: from=P → to=N 인 related 를 parent_child 로)
+    s2.removeEdge(rr.edge.id);
+    var relPN = s2.tryAddEdge(P.id, N.id, 'related');
+    check('엣지 삭제 후 related 재연결 가능(P→N)', relPN.ok, relPN.reason);
+    var toPc = s2.trySetEdgeType(relPN.edge.id, 'parent_child');
+    check('엣지 유형 전환(related→parent_child)로 N 이 P 의 하위가 됨', toPc.ok && getProgress(s2.getState(), P.id).leafIds.indexOf(N.id) !== -1, toPc.reason);
+    eq('전환 후 말단 = B, C, N (3개)', getProgress(s2.getState(), P.id).total, 3);
+    s2.removeEdge(relPN.edge.id);
+    eq('엣지 삭제 후 말단 = B, C (2개)', getProgress(s2.getState(), P.id).total, 2);
+    var backToRel = s2.tryAddEdge(P.id, N.id, 'related');
+    check('엣지 삭제 후 같은 related 재연결 가능', backToRel.ok);
+  } catch (e) {
+    check('시나리오 2 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('3', '[3] 완료·진행률 연동 — 하위↔상위, 제외 상태 처리');
+  try {
+    var s3 = freshEmpty();
+    var P3 = s3.addItem({ title: 'P3' });
+    var c1 = s3.addSubtask(P3.id, 'c1');
+    var c2 = s3.addSubtask(P3.id, 'c2');
+    var c3 = s3.addSubtask(P3.id, 'c3', { status: 'optional' });
+    eq('선택(optional) 하위는 분모에서 제외 → total 2', getProgress(s3.getState(), P3.id).total, 2);
+
+    s3.toggleDone(c1.item.id);
+    eq('하나 완료 → 1/2 (50%)', getProgress(s3.getState(), P3.id).pct, 50);
+    eq('아직 다 안 끝났으므로 상위는 todo', s3.getState().items[P3.id].status, 'todo');
+    s3.toggleDone(c2.item.id);
+    check('말단 2개 모두 완료 → 상위 자동 완료', s3.getState().items[P3.id].status === 'done' && s3.getState().items[P3.id].autoDone === true);
+    eq('진행률 100%', getProgress(s3.getState(), P3.id).pct, 100);
+
+    s3.toggleDone(c2.item.id); // 완료 취소
+    check('하위 완료 취소 → 상위 자동 완료도 해제', s3.getState().items[P3.id].status === 'todo' && s3.getState().items[P3.id].autoDone === false);
+    eq('진행률 50% 로 복귀', getProgress(s3.getState(), P3.id).pct, 50);
+
+    s3.toggleDone(P3.id); // 상위에서 체크 → 하위 전체 완료
+    check('상위 체크 → 하위 leaf 전체 완료', s3.getState().items[c1.item.id].status === 'done' && s3.getState().items[c2.item.id].status === 'done' && s3.getState().items[P3.id].status === 'done');
+    check('상위 체크 시 선택(optional) 하위는 그대로 유지', s3.getState().items[c3.item.id].status === 'optional');
+    eq('진행률 100%', getProgress(s3.getState(), P3.id).pct, 100);
+
+    // 보관/취소/선택 제외
+    s3.setStatus(c1.item.id, 'archived');
+    eq('보관 상태 leaf 제외 → total 1 (c2)', getProgress(s3.getState(), P3.id).total, 1);
+    s3.setStatus(c2.item.id, 'cancelled');
+    var pr3 = getProgress(s3.getState(), P3.id);
+    check('모든 leaf 가 보관/취소/선택 → pct null(집계 제외)', pr3.total === 0 && pr3.pct === null && pr3.allExcluded === true, JSON.stringify(pr3));
+
+    // 중간 단계(parent) status 는 분모/분자에 직접 들어가지 않음
+    var s3b = freshEmpty();
+    var Q = s3b.addItem({ title: 'Q' });
+    var q1 = s3b.addSubtask(Q.id, 'q1');
+    s3b.updateItem(Q.id, { status: 'done' }); // 강제로 parent 만 done
+    eq('상위 status 만 done 이어도 진행률은 leaf 기준 0%', getProgress(s3b.getState(), Q.id).pct, 0);
+    s3b.addSubtask(Q.id, 'q1b');
+    var deep = s3b.addSubtask(q1.item.id, 'q1-1');
+    eq('중간 노드는 분모에서 빠짐(말단 q1-1, q1b = 2)', getProgress(s3b.getState(), Q.id).total, 2);
+  } catch (e) {
+    check('시나리오 3 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('4', '[4] 자동배치 후 수동위치 보존 — 잠금/수동 위치 존중');
+  try {
+    var s4 = freshSeed();
+    var st4 = s4.getState();
+    var nodes4 = Object.values(st4.canvas.nodes);
+    var nManual = nodes4[0];
+    var nLocked = nodes4[1];
+    var nAuto = nodes4[2];
+    s4.moveNode(nManual.id, 1234, 777, { checkpoint: true });
+    check('드래그 이동 → manual=true 로 저장', s4.getState().canvas.nodes[nManual.id].manual === true);
+    s4.setNodeLocked(nLocked.id, true);
+    var lockPos = { x: s4.getState().canvas.nodes[nLocked.id].x, y: s4.getState().canvas.nodes[nLocked.id].y };
+    var res4 = s4.autoArrange();
+    var after4 = s4.getState().canvas.nodes;
+    check('자동 정렬 후에도 수동 위치 노드 보존', after4[nManual.id].x === 1234 && after4[nManual.id].y === 777, after4[nManual.id].x + ',' + after4[nManual.id].y);
+    check('잠금 노드 위치 보존', after4[nLocked.id].x === lockPos.x && after4[nLocked.id].y === lockPos.y);
+    check('자동(manual=false) 노드는 재배치 대상', !!res4.moved[nAuto.id] && res4.skipped.indexOf(nAuto.id) === -1);
+    check('잠금/수동 노드는 skipped', res4.skipped.indexOf(nManual.id) !== -1 && res4.skipped.indexOf(nLocked.id) !== -1);
+
+    // 잠금 노드로 이동 시도 무시
+    s4.moveNode(nLocked.id, 5, 5, { checkpoint: true });
+    check('잠금 노드는 moveNode 무시', s4.getState().canvas.nodes[nLocked.id].x === lockPos.x);
+
+    // 자동 배치 결과가 서로 겹치지 않는지(단순 겹침 검사: 같은 열 간격 ≥ nodeH)
+    var movedNodes = Object.keys(res4.moved).map(function (id) { return res4.moved[id]; });
+    var overlap = false;
+    for (var i = 0; i < movedNodes.length; i++) {
+      for (var j = i + 1; j < movedNodes.length; j++) {
+        var a = movedNodes[i];
+        var b = movedNodes[j];
+        if (Math.abs(a.x - b.x) < 50 && Math.abs(a.y - b.y) < 100) overlap = true;
+      }
+    }
+    check('자동 정렬 결과 노드 겹침 없음', !overlap);
+    check('자동 정렬 후 manual=false 로 되돌림', after4[nAuto.id].manual === false);
+  } catch (e) {
+    check('시나리오 4 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('5', '[5] 한국어 자연어 입력 (규칙 기반 시뮬레이션)');
+  try {
+    var s5 = freshEmpty();
+    var ex1 = '아 맞다 담주에 홈택스 확인해야 하고 쌀 떨어짐. 온누리맵 지도 오류는 급한 거 아니야.';
+    var res1 = applyParsedInput(s5, ex1, NOW);
+    var adds = res1.actions.filter(function (a) { return a.type === 'add' && a.ok; });
+    eq('예시 1 → 3건 자동 분리 저장', adds.length, 3);
+    eq('예시 1 → 확인 모달 대기 없음', res1.pendingConfirm.length, 0);
+    var items5 = Object.values(s5.getState().items);
+    var home = items5.filter(function (i) { return i.title === '홈택스 확인'; })[0];
+    var rice = items5.filter(function (i) { return i.title === '쌀 사기'; })[0];
+    var map = items5.filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0];
+    check('홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28', !!home && home.scheduledAt === '2026-12-28' && home.dueAt === null, home ? JSON.stringify(home) : 'missing');
+    check('쌀 떨어짐 → 장보기 "쌀 사기"', !!rice && rice.category === 'shopping', rice ? JSON.stringify(rice) : 'missing');
+    check('온누리맵 지도 오류 → 비급함(important=false) + 메모', !!map && map.important === false && /급하지 않음/.test(map.memo), map ? JSON.stringify(map) : 'missing');
+    check('원문 보존(rawText)', home && home.rawText && home.rawText.indexOf('홈택스') !== -1 && rice.rawText.indexOf('쌀 떨어짐') !== -1);
+    check('원문 캡처(rawCaptures)에 전체 문장 보존', s5.getState().rawCaptures.length === 1 && s5.getState().rawCaptures[0].text === ex1);
+    check('Undo 가능', s5.canUndo());
+
+    // Undo → 3건 제거
+    s5.undo();
+    eq('Undo → 항목 0개', Object.keys(s5.getState().items).length, 0);
+    s5.redo();
+    eq('Redo → 3개 복원', Object.keys(s5.getState().items).length, 3);
+
+    var res2 = applyParsedInput(s5, '쌀 샀어', NOW);
+    var riceNow = Object.values(s5.getState().items).filter(function (i) { return i.title === '쌀 사기'; })[0];
+    check('“쌀 샀어” → 장보기 쌀 완료', res2.actions[0].type === 'complete' && res2.actions[0].ok === true && riceNow.status === 'done', JSON.stringify(res2.actions[0]));
+
+    var mapBefore = JSON.parse(JSON.stringify(Object.values(s5.getState().items).filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0]));
+    var res3 = applyParsedInput(s5, '지도 오류 내일로 미뤄줘', NOW);
+    var mapAfter = Object.values(s5.getState().items).filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0];
+    check('“지도 오류 내일로 미뤄줘” → 실행 예정일만 내일(2026-12-25)로 변경', res3.actions[0].type === 'reschedule' && res3.actions[0].ok && mapAfter.scheduledAt === '2026-12-25' && res3.actions[0].field === 'scheduledAt', JSON.stringify(res3.actions[0]));
+    check('일정 변경 시 dueAt/remindAt 등 다른 날짜 필드는 유지', mapAfter.dueAt === mapBefore.dueAt && mapAfter.remindAt === mapBefore.remindAt && mapAfter.important === mapBefore.important);
+
+    var res4 = applyParsedInput(s5, '이번 주에 뭐 해야 하지?', NOW);
+    check('“이번 주에 뭐 해야 하지?” → 이번 주 필터(12/21–12/27)', res4.filter && res4.filter.kind === 'range' && res4.filter.range.start === '2026-12-21' && res4.filter.range.end === '2026-12-27', JSON.stringify(res4.filter));
+    check('필터가 store.settings.activeFilter 에 적용', s5.getState().settings.activeFilter && s5.getState().settings.activeFilter.kind === 'range');
+    var weekItems = filterItemsByRange(s5.getState(), res4.filter.range);
+    check('이번 주 필터 결과: 내일로 미룬 지도 오류 포함', weekItems.some(function (i) { return i.title === '온누리맵 지도 오류'; }), JSON.stringify(weekItems.map(function (i) { return i.title; })));
+    s5.setSetting('activeFilter', null);
+
+    var noteItem = s5.addItem({ title: '디자인 아이디어 — 좌측 리스트는 얇게, 캔버스는 여백', type: 'note', category: 'idea', memo: '아까 적은 디자인 아이디어: 얇은 행, 큰 카드 금지.' });
+    var res5 = applyParsedInput(s5, '아까 적은 디자인 아이디어 보여줘', NOW);
+    check('“아까 적은 디자인 아이디어 보여줘” → 메모 검색 의도', res5.noteSearch && res5.noteSearch.terms === '디자인 아이디어', JSON.stringify(res5.noteSearch));
+    var notesFound = s5.search(res5.noteSearch.terms).notes;
+    check('메모 검색 결과에 해당 메모 포함', notesFound.length >= 1 && notesFound.some(function (n) { return n.id === noteItem.id; }), JSON.stringify(notesFound.map(function (n) { return n.title; })));
+
+    // 날짜 표현
+    eq('오늘', parseWhen('오늘 해야 해', '2026-12-24').dateStr, '2026-12-24');
+    eq('내일', parseWhen('내일 할 일', '2026-12-24').dateStr, '2026-12-25');
+    eq('낼', parseWhen('낼 볼게', '2026-12-24').dateStr, '2026-12-25');
+    eq('모레', parseWhen('모레 예약', '2026-12-24').dateStr, '2026-12-26');
+    eq('다음 주', parseWhen('다음 주에 확인', '2026-12-24').dateStr, '2026-12-28');
+    eq('담주', parseWhen('담주에 홈택스', '2026-12-24').dateStr, '2026-12-28');
+    eq('월말', parseWhen('월말까지 정산', '2026-12-24').dateStr, '2026-12-31');
+
+    // 날짜 필드 분리: dueAt / remindAt / scheduledAt
+    var resD = applyParsedInput(s5, '세금 신고 내일까지 해야 해', NOW);
+    var dueItem = s5.getState().items[resD.actions[0].itemId];
+    check('“~까지” → 마감일(dueAt)로 분리, scheduledAt 없음', dueItem.dueAt === '2026-12-25' && dueItem.scheduledAt === null, JSON.stringify({ dueAt: dueItem.dueAt, sched: dueItem.scheduledAt, title: dueItem.title }));
+    var resR = applyParsedInput(s5, '치과 예약 모레 오전 9시에 알려줘', NOW);
+    var remItem = s5.getState().items[resR.actions[0].itemId];
+    var remDate = remItem && remItem.remindAt ? new Date(remItem.remindAt) : null;
+    check('“알려줘” → 알림 시점(remindAt)으로 분리(2026-12-26 09:00)', !!remDate && remDate.getFullYear() === 2026 && remDate.getMonth() === 11 && remDate.getDate() === 26 && remDate.getHours() === 9 && remItem.scheduledAt === null, remItem ? remItem.remindAt + ' / ' + remItem.title : 'missing');
+
+    // 중복 → 확인 모달
+    var resDup = applyParsedInput(s5, ex1, NOW);
+    check('중복(같은 문장 재입력) → 자동 저장 안 하고 확인 대기', resDup.pendingConfirm.length >= 1 && resDup.pendingConfirm.every(function (p) { return p.type === 'add' && p.intent.confirmReason === 'duplicate'; }), JSON.stringify(resDup.pendingConfirm.map(function (p) { return p.intent.title; })));
+    var countBefore = Object.keys(s5.getState().items).length;
+    confirmPending(s5, resDup.pendingConfirm[0], { accept: false });
+    check('확인 모달 “취소” → 항목 수 불변', Object.keys(s5.getState().items).length === countBefore);
+
+    // 삭제 → 확인 모달 필수
+    var resDel = applyParsedInput(s5, '홈택스 확인 지워줘', NOW);
+    check('삭제는 확인 모달 필수(pendingConfirm type=delete)', resDel.pendingConfirm.length === 1 && resDel.pendingConfirm[0].type === 'delete');
+    check('확인 전에는 삭제되지 않음', Object.values(s5.getState().items).some(function (i) { return i.title === '홈택스 확인'; }));
+    confirmPending(s5, resDel.pendingConfirm[0], { accept: true });
+    check('확인 후 삭제됨', !Object.values(s5.getState().items).some(function (i) { return i.title === '홈택스 확인'; }));
+
+    // 모호한 변경: 대상 없음
+    var resMiss = applyParsedInput(s5, '없는일 내일로 미뤄줘', NOW);
+    check('대상 없는 일정 변경 → 실패 안내(자동 변경 없음)', resMiss.actions[0].type === 'reschedule' && resMiss.actions[0].ok === false && /찾지 못했/.test(resMiss.actions[0].message));
+    check('NLP_ENGINE 표기 = rule-based-simulation', NLP_ENGINE === 'rule-based-simulation');
+  } catch (e) {
+    check('시나리오 5 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('6', '[6] AI 알림센터·보류 — 6옵션, 알림 방식 3종, 기한 독립');
+  try {
+    var s6 = freshSeed();
+    var due0 = s6.dueQuestions(NOW);
+    eq('시드 질문 3개 모두 지금 도래', due0.length, 3);
+    check('openQuestionCount = 3', s6.openQuestionCount(NOW) === 3);
+    var q = due0[0];
+    check('질문에 선택지가 있다', Array.isArray(q.choices) && q.choices.length > 0);
+
+    s6.snoozeQuestion(q.id, '1h');
+    var qq = s6.getState().questions.filter(function (x) { return x.id === q.id; })[0];
+    check('1시간 뒤 보류 → snoozed + snoozeUntil = +60분', qq.status === 'snoozed' && new Date(qq.snoozeUntil).getTime() === NOW.getTime() + 3600000);
+    eq('보류 직후 도래 질문 3 → 2', s6.dueQuestions(NOW).length, 2);
+    eq('61분 뒤 다시 도래', s6.dueQuestions(new Date(NOW.getTime() + 61 * 60000)).length, 3);
+
+    s6.restoreQuestion(q.id);
+    eq('다시 열기 → open 복원', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].status, 'open');
+
+    s6.snoozeQuestion(q.id, '3h');
+    check('3시간 뒤 보류', new Date(s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].snoozeUntil).getTime() === NOW.getTime() + 3 * 3600000);
+    s6.snoozeQuestion(q.id, 'tomorrow');
+    var tm = new Date(s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].snoozeUntil);
+    check('내일 보류 → 다음날 09:00', tm.getDate() === 25 && tm.getHours() === 9 && tm.getMonth() === 11, tm.toString());
+    var customIso = new Date(2026, 11, 28, 14, 30).toISOString();
+    s6.snoozeQuestion(q.id, 'custom', customIso);
+    eq('직접 지정 보류 → 지정 시각', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].snoozeUntil, customIso);
+    s6.snoozeQuestion(q.id, 'archive');
+    check('알림 없이 보관 → archived, 도래 아님', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].status === 'archived' && s6.dueQuestions(NOW).every(function (x) { return x.id !== q.id; }));
+    check('보관된 질문도 질문함에 남아 있음', s6.getState().questions.some(function (x) { return x.id === q.id && x.status === 'archived'; }));
+
+    s6.restoreQuestion(q.id);
+    s6.snoozeQuestion(q.id, 'dismiss');
+    check('다시 묻지 않기 → dismissed + dismissedPermanently', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].status === 'dismissed' && s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].dismissedPermanently === true);
+
+    s6.restoreQuestion(q.id);
+    s6.setRemindMode(q.id, 'push');
+    eq('알림 방식 3종 중 push 로 변경', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].remindMode, 'push');
+    s6.setRemindMode(q.id, 'email');
+    eq('알림 방식 email 로 변경', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].remindMode, 'email');
+
+    // 질문 보류가 할 일 기한과 독립적인지
+    var linkedId = q.linkedItemId;
+    var linkedBefore = linkedId ? JSON.parse(JSON.stringify(s6.getState().items[linkedId])) : null;
+    s6.snoozeQuestion(q.id, 'tomorrow');
+    var linkedAfter = linkedId ? s6.getState().items[linkedId] : null;
+    check('질문 보류가 연결된 할 일의 기한(dueAt/scheduledAt)을 바꾸지 않음(독립 관리)', !!linkedBefore && linkedBefore.dueAt === linkedAfter.dueAt && linkedBefore.scheduledAt === linkedAfter.scheduledAt);
+
+    s6.answerQuestion(q.id, '내일');
+    var ansQ = s6.getState().questions.filter(function (x) { return x.id === q.id; })[0];
+    check('답변 → answered + answer 저장', ansQ.status === 'answered' && ansQ.answer === '내일' && !!ansQ.answeredAt);
+  } catch (e) {
+    check('시나리오 6 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('7', '[7] Undo / Redo');
+  try {
+    var s7 = freshEmpty();
+    var it7 = s7.addItem({ title: 'A' });
+    s7.addSubtask(it7.id, 'a1');
+    s7.addSubtask(it7.id, 'a2');
+    eq('항목 3개', Object.keys(s7.getState().items).length, 3);
+    s7.undo();
+    eq('Undo 1회 → 항목 2개', Object.keys(s7.getState().items).length, 2);
+    s7.undo();
+    eq('Undo 2회 → 항목 1개', Object.keys(s7.getState().items).length, 1);
+    s7.undo();
+    eq('Undo 3회 → 항목 0개', Object.keys(s7.getState().items).length, 0);
+    check('더 이상 Undo 없음', s7.canUndo() === false);
+    s7.redo();
+    s7.redo();
+    s7.redo();
+    eq('Redo 3회 → 항목 3개 복원', Object.keys(s7.getState().items).length, 3);
+    check('Redo 소진', s7.canRedo() === false);
+
+    var nd7 = s7.placeOnCanvas(it7.id, 10, 10);
+    s7.moveNode(nd7.id, 300, 400, { checkpoint: true });
+    eq('드래그 이동(체크포인트) 반영', s7.getState().canvas.nodes[nd7.id].x, 300);
+    s7.undo();
+    eq('Undo → 드래그 이전 위치', s7.getState().canvas.nodes[nd7.id].x, 10);
+    s7.redo();
+    eq('Redo → 이동 후 위치', s7.getState().canvas.nodes[nd7.id].x, 300);
+
+    var labels = s7.historyLabels();
+    check('히스토리 라벨 유지', Array.isArray(labels.past) && labels.past.length >= 1);
+    check('Undo 후 새 작업 → Redo 스택 비움', (function () { s7.undo(); s7.addItem({ title: 'B' }); return s7.canRedo() === false; })());
+  } catch (e) {
+    check('시나리오 7 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('8', '[8] 새로고침 유지 — IndexedDB 어댑터 라운드트립(직렬화)');
+  try {
+    var mem8 = createMemoryAdapter();
+    var s8 = createStore({ now: nowFn, adapter: mem8 });
+    var note8 = s8.addItem({ title: '새로고침 테스트 메모', type: 'note', memo: '메모 내용 유지 확인' });
+    var nid8 = Object.keys(s8.getState().canvas.nodes)[0];
+    s8.moveNode(nid8, 999, 888, { checkpoint: true });
+    var doneTarget = Object.values(s8.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    s8.toggleDone(doneTarget.id);
+    var q8 = s8.addQuestion({ text: '새로고침 후에도 남아 있나요?', choices: ['예', '아니요'], remindMode: 'email' });
+    s8.snoozeQuestion(q8.id, '1h');
+    s8.recordRawCapture('원문 보존 테스트', { summary: 'x' });
+    var saved8 = JSON.parse(JSON.stringify(mem8._peek())); // 구조화 복제 시뮬레이션
+
+    var s8b = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
+    s8b.loadState(saved8);
+    var st8b = s8b.getState();
+    check('복원: 항목 수 동일', Object.keys(st8b.items).length === Object.keys(s8.getState().items).length);
+    check('복원: 노트·메모 유지', st8b.items[note8.id] && st8b.items[note8.id].memo === '메모 내용 유지 확인');
+    check('복원: 노드 위치 유지(999,888)', st8b.canvas.nodes[nid8].x === 999 && st8b.canvas.nodes[nid8].y === 888);
+    check('복원: 체크 상태 유지', st8b.items[doneTarget.id].status === 'done');
+    check('복원: 질문(보류 상태·알림 방식) 유지', st8b.questions.filter(function (x) { return x.id === q8.id; })[0].status === 'snoozed' && st8b.questions.filter(function (x) { return x.id === q8.id; })[0].remindMode === 'email');
+    check('복원: 원문 캡처 유지', st8b.rawCaptures.length >= 1 && st8b.rawCaptures[0].text === '원문 보존 테스트');
+    check('복원: 엣지 유지', st8b.edges.length === s8.getState().edges.length && st8b.edges.length > 0);
+    check('복원: 진행률 재계산 동일', JSON.stringify(getProgress(st8b, doneTarget.id)) === JSON.stringify(getProgress(s8.getState(), doneTarget.id)));
+    // 새로고침 직후 질문 도래 수 동일
+    eq('복원 후 도래 질문 수 동일', s8b.dueQuestions(NOW).length, s8.dueQuestions(NOW).length);
+  } catch (e) {
+    check('시나리오 8 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('9', '[9] 부하 테스트 프리셋 50 / 100개');
+  try {
+    var st50 = seedPresetState(50, nowFn);
+    var st100 = seedPresetState(100, nowFn);
+    eq('50개 프리셋: 정확히 50항목', Object.keys(st50.items).length, 50);
+    eq('100개 프리셋: 정확히 100항목', Object.keys(st100.items).length, 100);
+    var titles50a = Object.values(seedPresetState(50, nowFn).items).map(function (i) { return i.title; });
+    var titles50b = Object.values(seedPresetState(50, nowFn).items).map(function (i) { return i.title; });
+    eq('프리셋은 결정적(같은 50개 제목)', titles50a, titles50b);
+    var parents100 = Object.values(st100.items).filter(function (i) { return getChildrenIds(st100, i.id).length > 0; });
+    check('100개: 프로젝트(부모) 존재', parents100.length >= 5, 'parents=' + parents100.length);
+    var progOk = parents100.every(function (p) { var pr = getProgress(st100, p.id); return pr && pr.total > 0; });
+    check('100개: 모든 프로젝트 진행률 계산 가능', progOk);
+    var nodes100 = Object.values(st100.canvas.nodes);
+    check('100개: 캔버스 노드 24개 이하로 제한(가독성)', nodes100.length <= 24 && nodes100.length > 0, 'nodes=' + nodes100.length);
+    var orphan = nodes100.filter(function (n) { return !st100.items[n.itemId]; });
+    eq('100개: 캔버스 노드의 itemId 모두 존재', orphan.length, 0);
+    var leafCount = Object.values(st100.items).filter(function (i) { return getChildrenIds(st100, i.id).length === 0 && i.type === 'task'; }).length;
+    check('100개: 말단 작업 다수', leafCount >= 50, 'leaf=' + leafCount);
+  } catch (e) {
+    check('시나리오 9 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('10', '[10] 프로젝트 확인 클릭 수(데이터 관점)');
+  try {
+    var s10 = freshSeed();
+    var st10 = s10.getState();
+    var proj = Object.values(st10.items).filter(function (i) { return i.title === 'Life OS v3 출시 준비'; })[0];
+    var kids = getChildrenIds(st10, proj.id);
+    check('프로젝트 → 하위 작업이 데이터에 직접 연결', kids.length === 4);
+    var pr10 = getProgress(st10, proj.id);
+    check('프로젝트 진행률(1/4=25%) 즉시 계산', pr10.done === 1 && pr10.total === 4 && pr10.pct === 25, JSON.stringify(pr10));
+    check('하위 작업 제목/완료 여부 직접 조회 가능', kids.every(function (k) { return !!st10.items[k].title; }));
+  } catch (e) {
+    check('시나리오 10 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('11', '[11] 기본 시드에서 대표 자연어 5문장 연속 흐름 (중복 확인 없이)');
+  try {
+    var s11 = freshSeed();
+    var r1 = applyParsedInput(s11, '아 맞다 담주에 홈택스 확인해야 하고 쌀 떨어짐. 온누리맵 지도 오류는 급한 거 아니야.', NOW);
+    check('기본 시드에서 예시 1 → 확인 모달 없이 3건 저장(시드와 제목 충돌 없음)', r1.actions.filter(function (a) { return a.type === 'add' && a.ok; }).length === 3 && r1.pendingConfirm.length === 0, JSON.stringify(r1.pendingConfirm.map(function (p) { return p.intent && p.intent.title; })));
+    var r2 = applyParsedInput(s11, '쌀 샀어', NOW);
+    var rice11 = Object.values(s11.getState().items).filter(function (i) { return i.title === '쌀 사기'; })[0];
+    check('연속 2: “쌀 샀어” → 방금 만든 쌀 사기 완료', r2.actions[0].ok === true && !!rice11 && rice11.status === 'done');
+    var r3 = applyParsedInput(s11, '지도 오류 내일로 미뤄줘', NOW);
+    var map11 = Object.values(s11.getState().items).filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0];
+    check('연속 3: “지도 오류 내일로 미뤄줘” → 온누리맵 지도 오류 scheduledAt=2026-12-25', r3.actions[0].ok === true && !!map11 && map11.scheduledAt === '2026-12-25');
+    var r4 = applyParsedInput(s11, '이번 주에 뭐 해야 하지?', NOW);
+    var wk11 = filterItemsByRange(s11.getState(), r4.filter.range);
+    check('연속 4: 이번 주 필터에 온누리맵 지도 오류 포함', r4.filter && wk11.some(function (i) { return i.title === '온누리맵 지도 오류'; }));
+    var r5 = applyParsedInput(s11, '아까 적은 디자인 아이디어 보여줘', NOW);
+    var notes11 = s11.search(r5.noteSearch.terms).notes;
+    check('연속 5: 메모 검색으로 시드의 디자인 아이디어 메모 발견', r5.noteSearch.terms === '디자인 아이디어' && notes11.length >= 1 && /디자인 아이디어/.test(notes11[0].title));
+    var cnt11 = Object.keys(s11.getState().items).length;
+    check('연속 흐름 후에도 항목 수 = 시드 + 3 (중복 생성 없음)', cnt11 === Object.keys(seedInitialState(nowFn).items).length + 3, 'items=' + cnt11);
+  } catch (e) {
+    check('시나리오 11 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
+})();

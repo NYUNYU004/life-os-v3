@@ -1,0 +1,109 @@
+{
+  "total": 25,
+  "failed": 0,
+  "steps": [
+    {
+      "name": "모듈 초기화 후 상태 존재(items>0)",
+      "ok": true
+    },
+    {
+      "name": "renderAll()",
+      "ok": true
+    },
+    {
+      "name": "applyLayout()",
+      "ok": true
+    },
+    {
+      "name": "renderLeft()",
+      "ok": true
+    },
+    {
+      "name": "canvas.render()",
+      "ok": true
+    },
+    {
+      "name": "mobile.render() (390px 뷰 문자열 조립)",
+      "ok": true
+    },
+    {
+      "name": "canvas.createNodeAtCenter()",
+      "ok": true
+    },
+    {
+      "name": "canvas.zoom/fit/setZoom",
+      "ok": true
+    },
+    {
+      "name": "자동 정렬 + 렌더",
+      "ok": true
+    },
+    {
+      "name": "노드 선택·선택 액션(고정/접기)",
+      "ok": true
+    },
+    {
+      "name": "다중 선택 그룹화",
+      "ok": true
+    },
+    {
+      "name": "NLP 3건 문장 (확인 대기 없음)",
+      "ok": true
+    },
+    {
+      "name": "NLP “쌀 샀어”",
+      "ok": true
+    },
+    {
+      "name": "NLP “지도 오류 내일로 미뤄줘”",
+      "ok": true
+    },
+    {
+      "name": "NLP “이번 주에 뭐 해야 하지?” (필터)",
+      "ok": true
+    },
+    {
+      "name": "NLP 중복 입력 (확인 모달 열림)",
+      "ok": true
+    },
+    {
+      "name": "확인 모달 취소 처리",
+      "ok": true
+    },
+    {
+      "name": "NLP “홈택스 확인 지워줘” (삭제 확인 모달) + 취소",
+      "ok": true
+    },
+    {
+      "name": "질문 팝업 렌더(지금 질문/질문함)",
+      "ok": true
+    },
+    {
+      "name": "검색 결과 렌더",
+      "ok": true
+    },
+    {
+      "name": "설정 프리셋 50개 교체 + 렌더",
+      "ok": true
+    },
+    {
+      "name": "설정 프리셋 100개 교체 + 렌더",
+      "ok": true
+    },
+    {
+      "name": "Undo로 100개 프리셋 되돌리기",
+      "ok": true
+    },
+    {
+      "name": "초기화(resetTo) + 렌더",
+      "ok": true
+    },
+    {
+      "name": "emit 후 리스너(renderAll) 예외 없음",
+      "ok": true
+    }
+  ],
+  "elapsedMs": 369.9,
+  "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
+  "verifiedAt": "2026-12-24 16:23:18"
+}

@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Life OS v3.0 — 리스트 + 무한 캔버스 프로토타입</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
+  </head>
+  <body>
+    <!-- ============================ PC 앱 셸 ============================ -->
+    <div id="app-shell" class="app-shell">
+      <!-- 상단바 -->
+      <header class="topbar" role="banner">
+        <div class="brand" aria-label="Life OS v3.0">
+          <span class="brand-mark" aria-hidden="true">◆</span>
+          <span class="brand-name">Life OS</span>
+          <span class="brand-ver">v3.0</span>
+        </div>
+
+        <form id="nlp-form" class="nlp-form" autocomplete="off">
+          <span class="nlp-icon" aria-hidden="true">✦</span>
+          <input
+            id="nlp-input"
+            class="nlp-input"
+            type="text"
+            placeholder="자연어로 적으세요 — 예: 아 맞다 담주에 홈택스 확인해야 하고 쌀 떨어짐. 온누리맵 지도 오류는 급한 거 아니야."
+            aria-label="자연어 통합 입력"
+            autocomplete="off"
+          />
+          <button type="submit" class="nlp-submit" title="입력 (Enter)">입력</button>
+          <button type="button" id="nlp-help-btn" class="icon-btn" title="자연어 입력 예시 보기" aria-label="자연어 입력 예시">?</button>
+        </form>
+
+        <div class="topbar-right">
+          <button type="button" id="search-open" class="search-trigger" title="통합 검색 (Ctrl+K)" aria-label="통합 검색">
+            <span aria-hidden="true">⌕</span>
+            <span class="search-trigger-text">검색</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <div class="bell-wrap">
+            <button type="button" id="bell-btn" class="icon-btn bell-btn" title="AI 알림센터" aria-label="AI 알림센터">
+              <span aria-hidden="true">🔔</span>
+              <span id="bell-badge" class="bell-badge" hidden>0</span>
+            </button>
+
+            <div id="question-popup" class="popup question-popup" hidden role="dialog" aria-label="AI 알림센터">
+              <div class="popup-tabs">
+                <button type="button" class="popup-tab active" data-qtab="now">지금 질문</button>
+                <button type="button" class="popup-tab" data-qtab="box">질문함 <span id="qbox-count">0</span></button>
+                <button type="button" class="popup-close" id="question-popup-close" aria-label="닫기">✕</button>
+              </div>
+              <div id="question-now" class="question-now"></div>
+              <div id="question-box" class="question-box" hidden></div>
+            </div>
+          </div>
+
+          <div class="settings-wrap">
+            <button type="button" id="settings-btn" class="icon-btn" title="설정" aria-label="설정">⚙</button>
+            <div id="settings-popup" class="popup settings-popup" hidden role="dialog" aria-label="설정">
+              <div class="popup-title">설정 · 데이터</div>
+              <label class="setting-row">
+                <input type="checkbox" id="toggle-mobile" />
+                <span>모바일 390px 보기</span>
+              </label>
+              <div class="setting-divider"></div>
+              <div class="setting-label">부하 테스트 프리셋</div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="load-50">50개 데모 불러오기</button>
+                <button type="button" class="btn" id="load-100">100개 데모 불러오기</button>
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn btn-danger-ghost" id="reset-default">초기화 (기본 데이터로)</button>
+              </div>
+              <div class="setting-divider"></div>
+              <div class="setting-note">
+                저장: 브라우저 IndexedDB <code>life-os-v3-db</code> · 새로고침해도 노드·위치·체크·질문·메모가 유지됩니다.<br />
+                자연어 해석은 <b>규칙 기반 시뮬레이션</b>이며 실제 LLM 이 아닙니다.
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 본문: 좌측 리스트 + 우측 무한 캔버스 -->
+      <div class="workspace">
+        <aside id="left-panel" class="left-panel" aria-label="고정 리스트">
+          <div class="panel-head">
+            <span class="panel-title">내 목록</span>
+            <span id="left-count" class="panel-count"></span>
+            <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
+          </div>
+          <div id="left-scroll" class="panel-scroll"></div>
+        </aside>
+
+        <button type="button" id="left-expand-btn" class="left-expand-btn" title="좌측 리스트 펼치기" aria-label="좌측 리스트 펼치기" hidden>»</button>
+        <div id="left-resizer" class="left-resizer" role="separator" aria-orientation="vertical" title="드래그해서 너비 조절"></div>
+
+        <section id="canvas-area" class="canvas-area" aria-label="무한 캔버스">
+          <!-- 캔버스 툴바 -->
+          <div class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
+            <label class="tb-field" title="새로 만드는 연결선의 유형">
+              <span class="tb-label">연결 유형</span>
+              <select id="connect-type" aria-label="연결 유형">
+                <option value="related">관련 정보 (기본)</option>
+                <option value="parent_child">상위·하위 (진행률 반영)</option>
+                <option value="sequence">선행·후속 (의존)</option>
+              </select>
+            </label>
+            <button type="button" class="tb-btn" id="btn-minimap" title="미니맵 표시/숨김 (M)">◫ 미니맵</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" id="btn-add-node" title="새 노드 (N)">＋ 새 노드</button>
+            <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 잠금/수동 위치는 유지">▦ 자동 정렬</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-sel-action="lock" title="선택 노드 위치 고정 (L)">🔒 고정</button>
+            <button type="button" class="tb-btn" data-sel-action="collapse" title="선택 노드 접기/펼치기 (C)">▾ 접기</button>
+            <button type="button" class="tb-btn" data-sel-action="group" title="선택 노드 그룹화 (Ctrl+G)">▣ 그룹</button>
+            <button type="button" class="tb-btn" data-sel-action="remove-node" title="캔버스에서만 제거 (Delete) — 데이터는 유지">⊖ 캔버스에서 제거</button>
+            <button type="button" class="tb-btn tb-danger" data-sel-action="delete-data" title="데이터 영구 삭제 (Shift+Delete)">🗑 데이터 삭제</button>
+            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-sel-action="delete-edge" title="선택한 연결 삭제">연결 삭제</button>
+            <span id="selection-info" class="tb-selinfo" aria-live="polite"></span>
+            <span class="tb-spacer"></span>
+            <button type="button" class="tb-btn" id="btn-undo" title="실행 취소 (Ctrl+Z)">↶</button>
+            <button type="button" class="tb-btn" id="btn-redo" title="다시 실행 (Ctrl+Y)">↷</button>
+          </div>
+
+          <!-- 뷰포트 -->
+          <div id="canvas-viewport" class="canvas-viewport" tabindex="-1">
+            <div id="canvas-world" class="canvas-world">
+              <svg id="edge-layer" class="edge-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+              <svg id="temp-layer" class="edge-layer temp-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+              <div id="group-layer" class="group-layer"></div>
+              <div id="node-layer" class="node-layer"></div>
+            </div>
+
+            <div id="canvas-empty" class="canvas-empty" hidden>
+              <div class="canvas-empty-title">캔버스가 비어 있어요</div>
+              <div class="canvas-empty-desc">왼쪽 목록의 항목을 여기로 드래그하거나, <kbd>N</kbd> 으로 새 노드를 만드세요.</div>
+            </div>
+
+            <!-- 엣지 메뉴 -->
+            <div id="edge-menu" class="edge-menu" hidden role="menu" aria-label="연결선 설정"></div>
+
+            <!-- 줌 컨트롤 -->
+            <div class="zoom-controls" role="group" aria-label="줌 컨트롤">
+              <button type="button" id="zoom-out" class="zoom-btn" title="축소 (-)">−</button>
+              <button type="button" id="zoom-label" class="zoom-label" title="100%로">100%</button>
+              <button type="button" id="zoom-in" class="zoom-btn" title="확대 (+)">＋</button>
+              <button type="button" id="zoom-fit" class="zoom-btn" title="화면 맞춤 (1)">⤢</button>
+            </div>
+
+            <!-- 미니맵 -->
+            <div id="minimap" class="minimap" title="미니맵 — 클릭해서 이동">
+              <canvas id="minimap-canvas" width="180" height="120"></canvas>
+              <span class="minimap-label">미니맵</span>
+            </div>
+
+            <div class="canvas-legend">
+              <span class="legend-item"><i class="lg lg-related"></i>관련 정보</span>
+              <span class="legend-item"><i class="lg lg-parent"></i>상위·하위</span>
+              <span class="legend-item"><i class="lg lg-seq"></i>선행·후속</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ============================ 모바일 390px 뷰 ============================ -->
+    <div id="mobile-view" class="mobile-view" hidden aria-label="모바일 390px 뷰">
+      <div id="mobile-frame" class="mobile-frame"></div>
+    </div>
+
+    <!-- ============================ 오버레이 ============================ -->
+    <!-- 통합 검색 -->
+    <div id="search-overlay" class="overlay" hidden role="dialog" aria-label="통합 검색" aria-modal="true">
+      <div class="search-panel">
+        <div class="search-head">
+          <span aria-hidden="true">⌕</span>
+          <input id="search-input" type="text" placeholder="모든 항목·메모·질문 검색 (Esc 로 닫기)" aria-label="통합 검색 입력" />
+          <button type="button" id="search-close" class="icon-btn" aria-label="검색 닫기">✕</button>
+        </div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+    <!-- 자연어 예시 도움말 -->
+    <div id="nlp-help-modal" class="overlay" hidden role="dialog" aria-label="자연어 입력 예시" aria-modal="true">
+      <div class="modal nlp-help-modal">
+        <div class="modal-head">
+          <h2>자연어 입력 예시 <span class="tag tag-sim">규칙 기반 시뮬레이션</span></h2>
+          <button type="button" class="icon-btn" data-close-modal="nlp-help-modal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">정규식·사전 규칙으로 해석합니다(실제 LLM 아님). 아래 예시를 눌러 입력창에 넣어볼 수 있어요.</p>
+          <div id="nlp-examples" class="nlp-examples"></div>
+          <ul class="nlp-rules">
+            <li><b>날짜</b>: 오늘 · 내일/낼 · 모레 · 다음 주/담주 · 월말 · 주말 · N일 뒤 · N월 N일 · 요일</li>
+            <li><b>분리</b>: 문장(. ! ?)과 “하고 / 그리고 / ,” 로 여러 건을 나눠 저장하고 원문은 그대로 보존합니다.</li>
+            <li><b>분리 저장되는 날짜 필드</b>: 실행 예정일(scheduledAt) / 마감일(dueAt, “~까지”) / 알림 시점(remindAt, “알려줘”)</li>
+            <li><b>완료</b>: “쌀 샀어” → 장보기 <code>쌀</code> 완료 · <b>일정 변경</b>: “지도 오류 내일로 미뤄줘” → 실행 예정일만 내일로</li>
+            <li><b>조회</b>: “이번 주에 뭐 해야 하지?” → 이번 주 작업 필터 · <b>메모 검색</b>: “아까 적은 디자인 아이디어 보여줘”</li>
+            <li><b>확인 모달</b>: 중복 추가 · 삭제 · 모호한 변경은 자동 적용하지 않고 확인을 먼저 받습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 확인 모달 -->
+    <div id="confirm-modal" class="overlay" hidden role="dialog" aria-label="확인" aria-modal="true">
+      <div class="modal confirm-modal">
+        <div class="modal-head">
+          <h2 id="confirm-title">확인</h2>
+        </div>
+        <div class="modal-body">
+          <p id="confirm-message" class="modal-desc"></p>
+          <div id="confirm-extra" class="confirm-extra"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="confirm-cancel">취소</button>
+          <button type="button" class="btn btn-primary" id="confirm-ok">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 토스트 -->
+    <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>

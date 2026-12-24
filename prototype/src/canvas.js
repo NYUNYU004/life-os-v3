@@ -1,0 +1,1333 @@
+/*
+ * Life OS v3.0 — 무한 캔버스 (노드·연결선·그룹·미니맵·줌/팬)
+ * 의존성 없음: DOM + SVG 로 직접 구현. store 를 유일한 상태 원천으로 사용.
+ */
+
+import {
+  EDGE_TYPES,
+  STATUS_LABEL,
+  getChildrenIds,
+  getParentIds,
+  getProgress,
+  diffDays,
+  toDateStr,
+} from './store.js';
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ZOOM_MIN = 0.25;
+const ZOOM_MAX = 2.0;
+
+function el(tag, cls, attrs) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (attrs) for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+function svgEl(tag, attrs) {
+  const e = document.createElementNS(SVG_NS, tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+export function createCanvasController({ store, root, ui }) {
+  const viewport = root.querySelector('#canvas-viewport');
+  const world = root.querySelector('#canvas-world');
+  const edgeLayer = root.querySelector('#edge-layer');
+  const groupLayer = root.querySelector('#group-layer');
+  const nodeLayer = root.querySelector('#node-layer');
+  const tempLayer = root.querySelector('#temp-layer');
+  const edgeMenu = root.querySelector('#edge-menu');
+  const minimapWrap = root.querySelector('#minimap');
+  const minimapCanvas = root.querySelector('#minimap-canvas');
+  const emptyHint = root.querySelector('#canvas-empty');
+
+  const sizes = new Map(); // nodeId -> {w,h}
+  const selection = { nodes: new Set(), edges: new Set() };
+  let editing = null; // {nodeId, kind:'title'|'subtask'}
+  let drag = null; // {kind:'nodes'|'pan'|'connect', ...}
+  let connecting = null;
+  let edgeMenuEdgeId = null;
+  const spaceHeld = { value: false };
+
+  /* ------------------------------- helpers ------------------------------- */
+
+  function state() {
+    return store.getState();
+  }
+
+  function currentView() {
+    return state().canvas.view;
+  }
+
+  function applyViewTransform() {
+    const v = currentView();
+    world.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
+    world.style.setProperty('--zoom', String(v.zoom));
+    const zoomLabel = root.querySelector('#zoom-label');
+    if (zoomLabel) zoomLabel.textContent = Math.round(v.zoom * 100) + '%';
+    const grid = root.querySelector('#canvas-viewport');
+    if (grid) {
+      const minor = 24 * v.zoom;
+      grid.style.backgroundSize = `${minor}px ${minor}px, ${minor * 5}px ${minor * 5}px`;
+      grid.style.backgroundPosition = `${v.panX}px ${v.panY}px, ${v.panX}px ${v.panY}px`;
+    }
+  }
+
+  function getDelta(nodeId) {
+    if (drag && drag.kind === 'nodes' && drag.deltas && drag.deltas.has(nodeId)) return drag.deltas.get(nodeId);
+    return { dx: 0, dy: 0 };
+  }
+
+  function getNodeRect(nodeId) {
+    const n = state().canvas.nodes[nodeId];
+    if (!n) return null;
+    const d = getDelta(nodeId);
+    const sz = sizes.get(nodeId) || { w: 300, h: 130 };
+    return { x: n.x + d.dx, y: n.y + d.dy, w: sz.w, h: sz.h };
+  }
+
+  function isHiddenByGroup(node) {
+    if (!node.groupId) return false;
+    const g = state().canvas.groups.find((x) => x.id === node.groupId);
+    return !!(g && g.collapsed);
+  }
+
+  function screenToWorld(clientX, clientY) {
+    const r = viewport.getBoundingClientRect();
+    const v = currentView();
+    return { x: (clientX - r.left - v.panX) / v.zoom, y: (clientY - r.top - v.panY) / v.zoom };
+  }
+
+  function worldToScreen(x, y) {
+    const v = currentView();
+    return { x: x * v.zoom + v.panX, y: y * v.zoom + v.panY };
+  }
+
+  function nodeIdOfItem(itemId) {
+    const n = Object.values(state().canvas.nodes).find((x) => x.itemId === itemId);
+    return n ? n.id : null;
+  }
+
+  /* ------------------------------ node render ----------------------------- */
+
+  function fmtShortDate(dateStr) {
+    if (!dateStr) return '';
+    const [, m, d] = dateStr.split('-');
+    return `${Number(m)}/${Number(d)}`;
+  }
+
+  function dateChips(item, today) {
+    const out = [];
+    if (item.dueAt) {
+      const dd = diffDays(today, item.dueAt);
+      const cls = dd < 0 ? 'chip chip-danger' : dd <= 1 ? 'chip chip-warn' : 'chip';
+      out.push(`<span class="${cls}" title="마감일">마감 ${fmtShortDate(item.dueAt)}${dd < 0 ? ' · 지남' : dd === 0 ? ' · 오늘' : dd === 1 ? ' · 내일' : ''}</span>`);
+    }
+    if (item.scheduledAt) out.push(`<span class="chip chip-schedule" title="실행 예정일">예정 ${fmtShortDate(item.scheduledAt)}</span>`);
+    return out.join('');
+  }
+
+  function renderNodes() {
+    const s = state();
+    const today = store.today();
+    nodeLayer.innerHTML = '';
+
+    const nodes = Object.values(s.canvas.nodes).sort((a, b) => (a.itemId === b.itemId ? 0 : 0));
+    for (const node of nodes) {
+      const item = s.items[node.itemId];
+      if (!item) continue; // 데이터가 사라진 노드는 그리지 않음 (원칙상 삭제 시 함께 정리됨)
+      const hidden = isHiddenByGroup(node);
+      const progress = getProgress(s, item.id);
+      const children = getChildrenIds(s, item.id);
+      const parents = getParentIds(s, item.id);
+      const selected = selection.nodes.has(node.id);
+      const isLeaf = children.length === 0;
+
+      const nodeEl = el('div', 'node', {
+        'data-node-id': node.id,
+        'data-item-id': item.id,
+        tabindex: '0',
+        role: 'group',
+        'aria-label': `${item.title} 노드`,
+      });
+      nodeEl.style.left = node.x + 'px';
+      nodeEl.style.top = node.y + 'px';
+      if (hidden) nodeEl.style.display = 'none';
+      if (selected) nodeEl.classList.add('selected');
+      if (node.locked) nodeEl.classList.add('locked');
+      if (node.collapsed) nodeEl.classList.add('collapsed');
+      if (item.status === 'done') nodeEl.classList.add('is-done');
+      if (item.status === 'optional') nodeEl.classList.add('is-optional');
+      if (item.status === 'archived') nodeEl.classList.add('is-archived');
+      if (item.status === 'cancelled') nodeEl.classList.add('is-cancelled');
+      if (item.type === 'note') nodeEl.classList.add('type-note');
+      if (item.type === 'event') nodeEl.classList.add('type-event');
+      if (item.important) nodeEl.classList.add('is-important');
+
+      // ---- header ----
+      const head = el('div', 'node-head');
+      const checkBtn = el('button', 'node-check', { type: 'button', 'aria-label': item.status === 'done' ? '완료 취소' : '완료 처리' });
+      checkBtn.textContent = item.status === 'done' ? '✓' : '';
+      checkBtn.dataset.action = 'check';
+      head.appendChild(checkBtn);
+
+      const titleWrap = el('div', 'node-title-wrap');
+      if (item.important) {
+        const star = el('span', 'node-star', { title: '중요' });
+        star.textContent = '★';
+        titleWrap.appendChild(star);
+      }
+      if (editing && editing.nodeId === node.id && editing.kind === 'title') {
+        const inp = el('input', 'node-title-input', { type: 'text', value: item.title });
+        inp.dataset.edit = 'title';
+        titleWrap.appendChild(inp);
+      } else {
+        const h3 = el('h3', 'node-title', { 'data-action': 'title', title: '두 번 눌러 이름 변경' });
+        h3.textContent = item.title;
+        titleWrap.appendChild(h3);
+      }
+      head.appendChild(titleWrap);
+
+      if (progress && progress.hasChildren) {
+        const prog = el('span', 'node-progress');
+        prog.textContent = progress.total === 0 ? '제외' : `${progress.done}/${progress.total}`;
+        prog.title = progress.total === 0 ? '모든 하위 작업이 선택/보관/취소 상태' : `말단 작업 기준 ${progress.pct}%`;
+        head.appendChild(prog);
+      }
+
+      const lockBtn = el('button', 'node-icon', { type: 'button', title: node.locked ? '위치 고정 해제' : '위치 고정', 'aria-label': '위치 고정', 'data-action': 'lock' });
+      lockBtn.textContent = node.locked ? '🔒' : '🔓';
+      head.appendChild(lockBtn);
+
+      if (children.length > 0 || item.type === 'note') {
+        const colBtn = el('button', 'node-icon', { type: 'button', title: node.collapsed ? '펼치기' : '접기', 'aria-label': '접기/펼치기', 'data-action': 'collapse' });
+        colBtn.textContent = node.collapsed ? '▸' : '▾';
+        head.appendChild(colBtn);
+      }
+      nodeEl.appendChild(head);
+
+      // ---- progress bar ----
+      if (progress && progress.hasChildren) {
+        const bar = el('div', 'node-bar');
+        const fill = el('i');
+        fill.style.width = (progress.pct == null ? 0 : progress.pct) + '%';
+        bar.appendChild(fill);
+        nodeEl.appendChild(bar);
+      }
+
+      // ---- body (collapsed hides) ----
+      if (!node.collapsed) {
+        const body = el('div', 'node-body');
+        if (item.type === 'note') {
+          if (item.memo) {
+            const memo = el('div', 'node-memo');
+            memo.textContent = item.memo;
+            body.appendChild(memo);
+          }
+          const conv = el('button', 'node-convert', { type: 'button', 'data-action': 'convert' });
+          conv.textContent = '↗ 할 일로 전환';
+          body.appendChild(conv);
+        } else if (children.length > 0) {
+          const list = el('ul', 'node-subs');
+          for (const cid of children) {
+            const child = s.items[cid];
+            if (!child) continue;
+            const li = el('li', 'node-sub' + (child.status === 'done' ? ' done' : '') + (child.status === 'optional' ? ' optional' : ''));
+            li.dataset.itemId = cid;
+            const cb = el('button', 'sub-check', { type: 'button', 'data-action': 'sub-check', 'data-item-id': cid, 'aria-label': child.status === 'done' ? '완료 취소' : '완료 처리' });
+            cb.textContent = child.status === 'done' ? '✓' : '';
+            li.appendChild(cb);
+            const span = el('span', 'sub-title');
+            span.textContent = child.title;
+            li.appendChild(span);
+            if (child.dueAt) {
+              const chip = el('span', 'sub-chip');
+              chip.textContent = fmtShortDate(child.dueAt);
+              li.appendChild(chip);
+            }
+            if (nodeIdOfItem(cid)) li.classList.add('on-canvas');
+            list.appendChild(li);
+          }
+          body.appendChild(list);
+        } else if (item.type !== 'event') {
+          // leaf: 날짜 칩
+          const chips = dateChips(item, today);
+          if (chips) {
+            const wrap = el('div', 'node-chips');
+            wrap.innerHTML = chips;
+            body.appendChild(wrap);
+          }
+        } else {
+          const chips = dateChips(item, today);
+          if (chips) {
+            const wrap = el('div', 'node-chips');
+            wrap.innerHTML = chips;
+            body.appendChild(wrap);
+          }
+        }
+
+        // 하위 작업 추가 (메모 제외)
+        if (item.type !== 'note') {
+          if (editing && editing.nodeId === node.id && editing.kind === 'subtask') {
+            const inp = el('input', 'node-sub-input', { type: 'text', placeholder: '하위 작업 제목 — Enter 로 추가', 'aria-label': '하위 작업 추가' });
+            inp.dataset.edit = 'subtask';
+            body.appendChild(inp);
+          } else {
+            const addBtn = el('button', 'node-add-sub', { type: 'button', 'data-action': 'add-sub' });
+            addBtn.textContent = '＋ 하위 작업 추가';
+            body.appendChild(addBtn);
+          }
+        }
+        nodeEl.appendChild(body);
+      }
+
+      // port (out) — drag to connect
+      if (!node.collapsed) {
+        const port = el('div', 'node-port port-out', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true' });
+        nodeEl.appendChild(port);
+        const portIn = el('div', 'node-port port-in', { 'aria-hidden': 'true' });
+        nodeEl.appendChild(portIn);
+      }
+
+      if (parents.length > 1) {
+        const badge = el('span', 'node-badge');
+        badge.title = '상위 항목이 여러 개(다중 상위)';
+        badge.textContent = `상위 ${parents.length}`;
+        nodeEl.appendChild(badge);
+      }
+
+      nodeLayer.appendChild(nodeEl);
+      sizes.set(node.id, { w: nodeEl.offsetWidth || 300, h: nodeEl.offsetHeight || 130 });
+    }
+
+    updateEmptyHint();
+    updateToolbarState();
+    if (editing) focusEditor();
+  }
+
+  function updateEmptyHint() {
+    if (!emptyHint) return;
+    const empty = Object.keys(state().canvas.nodes).length === 0;
+    emptyHint.hidden = !empty;
+  }
+
+  /* ------------------------------ edge render ----------------------------- */
+
+  function edgePath(a, b, type) {
+    const forward = b.x >= a.x + 40;
+    let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+    if (forward || type !== 'related') {
+      x1 = a.x + a.w;
+      y1 = a.y + Math.min(34, a.h / 2);
+      x2 = b.x;
+      y2 = b.y + Math.min(34, b.h / 2);
+      const dx = Math.max(48, Math.abs(x2 - x1) * 0.45);
+      c1x = x1 + dx;
+      c1y = y1;
+      c2x = x2 - dx;
+      c2y = y2;
+    } else {
+      // 뒤쪽으로 향하는 관련 정보 엣지는 아래/위로 둥글게
+      x1 = a.x + a.w;
+      y1 = a.y + Math.min(34, a.h / 2);
+      x2 = b.x + b.w;
+      y2 = b.y + Math.min(34, b.h / 2);
+      c1x = x1 + 70;
+      c1y = y1 + 60;
+      c2x = x2 + 70;
+      c2y = y2 + 60;
+    }
+    return { d: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`, x1, y1, x2, y2, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+  }
+
+  function renderEdges() {
+    const s = state();
+    edgeLayer.innerHTML = '';
+    const defs = svgEl('defs');
+    for (const [type, color] of [
+      ['related', '#8B7CF6'],
+      ['parent_child', '#4FD1C5'],
+      ['sequence', '#FBBF24'],
+    ]) {
+      const mk = svgEl('marker', { id: `arrow-${type}`, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+      const p = svgEl('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: color });
+      mk.appendChild(p);
+      defs.appendChild(mk);
+    }
+    edgeLayer.appendChild(defs);
+
+    for (const e of s.edges) {
+      const fromNode = nodeIdOfItem(e.from);
+      const toNode = nodeIdOfItem(e.to);
+      if (!fromNode || !toNode) continue; // 캔버스에 없으면 연결선도 표시하지 않음(데이터 엣지는 유지)
+      const fromN = s.canvas.nodes[fromNode];
+      const toN = s.canvas.nodes[toNode];
+      if (isHiddenByGroup(fromN) || isHiddenByGroup(toN)) continue;
+      const a = getNodeRect(fromNode);
+      const b = getNodeRect(toNode);
+      if (!a || !b) continue;
+      const geo = edgePath(a, b, e.type);
+      const g = svgEl('g', { class: `edge edge-${e.type}` + (selection.edges.has(e.id) ? ' selected' : ''), 'data-edge-id': e.id, 'data-type': e.type });
+      const hit = svgEl('path', { d: geo.d, class: 'edge-hit' });
+      const line = svgEl('path', { d: geo.d, class: 'edge-line', 'marker-end': `url(#arrow-${e.type})` });
+      g.appendChild(hit);
+      g.appendChild(line);
+      edgeLayer.appendChild(g);
+    }
+  }
+
+  function renderTempEdge() {
+    tempLayer.innerHTML = '';
+    if (connecting) {
+      const d = `M ${connecting.x1} ${connecting.y1} C ${connecting.x1 + 90} ${connecting.y1}, ${connecting.x2 - 90} ${connecting.y2}, ${connecting.x2} ${connecting.y2}`;
+      const p = svgEl('path', { d, class: `temp-edge type-${connecting.type}` });
+      tempLayer.appendChild(p);
+    }
+  }
+
+  /* ------------------------------ group render ---------------------------- */
+
+  function renderGroups() {
+    const s = state();
+    groupLayer.innerHTML = '';
+    for (const g of s.canvas.groups) {
+      const rects = g.nodeIds.map((nid) => (s.canvas.nodes[nid] ? getNodeRect(nid) : null)).filter(Boolean);
+      if (!rects.length) continue;
+      const minX = Math.min(...rects.map((r) => r.x)) - 16;
+      const minY = Math.min(...rects.map((r) => r.y)) - 44;
+      const maxX = Math.max(...rects.map((r) => r.x + r.w)) + 16;
+      const maxY = Math.max(...rects.map((r) => r.y + r.h)) + 16;
+      const box = el('div', 'group-box' + (g.collapsed ? ' collapsed' : ''), { 'data-group-id': g.id });
+      box.style.left = minX + 'px';
+      box.style.top = minY + 'px';
+      box.style.width = (g.collapsed ? Math.min(320, maxX - minX) : maxX - minX) + 'px';
+      box.style.height = g.collapsed ? '40px' : maxY - minY + 'px';
+      box.innerHTML = `<div class="group-head">
+        <button type="button" class="group-btn" data-group-action="collapse" title="${g.collapsed ? '그룹 펼치기' : '그룹 접기'}">${g.collapsed ? '▸' : '▾'}</button>
+        <span class="group-title">${escapeHtml(g.title)}</span>
+        <span class="group-count">${g.nodeIds.length}개</span>
+        <button type="button" class="group-btn" data-group-action="ungroup" title="그룹 해제">✕</button>
+      </div>`;
+      groupLayer.appendChild(box);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  /* -------------------------------- minimap ------------------------------- */
+
+  function renderMinimap() {
+    if (!minimapWrap) return;
+    const show = state().canvas.showMinimap !== false;
+    minimapWrap.hidden = !show;
+    if (!show || !minimapCanvas) return;
+    const ctx = minimapCanvas.getContext('2d');
+    const W = minimapCanvas.width;
+    const H = minimapCanvas.height;
+    ctx.clearRect(0, 0, W, H);
+    const s = state();
+    const rects = [];
+    for (const n of Object.values(s.canvas.nodes)) {
+      if (isHiddenByGroup(n)) continue;
+      const r = getNodeRect(n.id);
+      if (r) rects.push({ r, n });
+    }
+    const vw = viewport.clientWidth;
+    const vh = viewport.clientHeight;
+    const v = currentView();
+    const viewRect = { x: -v.panX / v.zoom, y: -v.panY / v.zoom, w: vw / v.zoom, h: vh / v.zoom };
+    const all = rects.map((x) => x.r).concat([viewRect]);
+    const minX = Math.min(...all.map((r) => r.x)) - 60;
+    const minY = Math.min(...all.map((r) => r.y)) - 60;
+    const maxX = Math.max(...all.map((r) => r.x + r.w)) + 60;
+    const maxY = Math.max(...all.map((r) => r.y + r.h)) + 60;
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    const scale = Math.min(W / bw, H / bh);
+    const ox = (W - bw * scale) / 2 - minX * scale;
+    const oy = (H - bh * scale) / 2 - minY * scale;
+    minimapCanvas._transform = { scale, ox, oy, minX, minY };
+
+    for (const { r, n } of rects) {
+      const item = s.items[n.itemId];
+      ctx.fillStyle = selection.nodes.has(n.id)
+        ? '#B4A9FF'
+        : item && item.status === 'done'
+        ? '#34D399'
+        : item && item.type === 'note'
+        ? '#6E7BA8'
+        : '#8B7CF6';
+      ctx.globalAlpha = 0.9;
+      ctx.fillRect(r.x * scale + ox, r.y * scale + oy, Math.max(2, r.w * scale), Math.max(2, r.h * scale));
+    }
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = '#ECEDF1';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(viewRect.x * scale + ox, viewRect.y * scale + oy, viewRect.w * scale, viewRect.h * scale);
+  }
+
+  /* --------------------------- toolbar / selection ------------------------ */
+
+  function updateToolbarState() {
+    const hasNodes = selection.nodes.size > 0;
+    const hasEdges = selection.edges.size > 0;
+    root.querySelectorAll('[data-sel-action]').forEach((b) => {
+      const act = b.dataset.selAction;
+      if (act === 'group') b.disabled = selection.nodes.size < 2;
+      else if (act === 'delete-data' || act === 'remove-node' || act === 'lock' || act === 'collapse') b.disabled = !hasNodes;
+      else if (act === 'delete-edge') b.disabled = !hasEdges;
+      else b.disabled = false;
+    });
+    const selInfo = root.querySelector('#selection-info');
+    if (selInfo) {
+      selInfo.textContent = hasNodes ? `노드 ${selection.nodes.size}개 선택` : hasEdges ? `연결 ${selection.edges.size}개 선택` : '';
+    }
+    const undoBtn = root.querySelector('#btn-undo');
+    const redoBtn = root.querySelector('#btn-redo');
+    if (undoBtn) undoBtn.disabled = !store.canUndo();
+    if (redoBtn) redoBtn.disabled = !store.canRedo();
+  }
+
+  function updateSelectionClasses() {
+    nodeLayer.querySelectorAll('.node').forEach((n) => {
+      n.classList.toggle('selected', selection.nodes.has(n.dataset.nodeId));
+    });
+    edgeLayer.querySelectorAll('.edge').forEach((e) => {
+      e.classList.toggle('selected', selection.edges.has(e.dataset.edgeId));
+    });
+    updateToolbarState();
+  }
+
+  function clearSelection() {
+    selection.nodes.clear();
+    selection.edges.clear();
+    hideEdgeMenu();
+    updateSelectionClasses();
+    renderEdges();
+    renderMinimap();
+  }
+
+  function selectNode(nodeId, additive) {
+    if (!additive) {
+      selection.nodes.clear();
+      selection.edges.clear();
+    }
+    if (additive && selection.nodes.has(nodeId)) selection.nodes.delete(nodeId);
+    else selection.nodes.add(nodeId);
+    hideEdgeMenu();
+    updateSelectionClasses();
+    renderMinimap();
+  }
+
+  function selectEdge(edgeId, anchor) {
+    selection.nodes.clear();
+    selection.edges.clear();
+    selection.edges.add(edgeId);
+    updateSelectionClasses();
+    renderEdges();
+    showEdgeMenu(edgeId, anchor);
+  }
+
+  function showEdgeMenu(edgeId, anchor) {
+    const e = state().edges.find((x) => x.id === edgeId);
+    if (!e || !edgeMenu) return;
+    edgeMenuEdgeId = edgeId;
+    edgeMenu.hidden = false;
+    edgeMenu.innerHTML = `
+      <div class="edge-menu-title">연결 유형</div>
+      <div class="edge-menu-types">
+        ${Object.entries(EDGE_TYPES)
+          .map(
+            ([t, label]) =>
+              `<button type="button" class="edge-type-btn type-${t}${e.type === t ? ' active' : ''}" data-edge-type="${t}"><i></i>${label}</button>`
+          )
+          .join('')}
+      </div>
+      <button type="button" class="edge-del-btn" data-edge-delete="1">연결 삭제</button>
+      <div class="edge-menu-hint">상위·하위만 진행률에 반영됩니다.</div>`;
+    const r = viewport.getBoundingClientRect();
+    const v = currentView();
+    const fromNode = nodeIdOfItem(e.from);
+    const toNode = nodeIdOfItem(e.to);
+    let sx = r.width / 2;
+    let sy = r.height / 2;
+    if (fromNode && toNode) {
+      const a = getNodeRect(fromNode);
+      const b = getNodeRect(toNode);
+      if (a && b) {
+        const geo = edgePath(a, b, e.type);
+        const p = worldToScreen(geo.mx, geo.my);
+        sx = clamp(p.x, 140, r.width - 200);
+        sy = clamp(p.y + 12, 60, r.height - 150);
+      }
+    }
+    edgeMenu.style.left = sx + 'px';
+    edgeMenu.style.top = sy + 'px';
+  }
+
+  function hideEdgeMenu() {
+    if (edgeMenu) edgeMenu.hidden = true;
+    edgeMenuEdgeId = null;
+  }
+
+  /* ------------------------------ full render ----------------------------- */
+
+  function render() {
+    const s = state();
+    // 존재하지 않는 아이템을 가리키는 노드 정리(방어)
+    applyViewTransform();
+    renderGroups();
+    renderNodes();
+    renderEdges();
+    renderMinimap();
+    const ct = root.querySelector('#connect-type');
+    if (ct && ct.value !== s.canvas.connectType) ct.value = s.canvas.connectType;
+    const toggleMap = root.querySelector('#btn-minimap');
+    if (toggleMap) toggleMap.classList.toggle('active', s.canvas.showMinimap !== false);
+    if (editing) focusEditor();
+  }
+
+  function focusEditor() {
+    const sel = editing && editing.kind === 'title' ? '.node-title-input' : '.node-sub-input';
+    const inp = nodeLayer.querySelector(sel);
+    if (inp) {
+      inp.focus();
+      if (editing.kind === 'title') inp.select();
+    }
+  }
+
+  /* ------------------------------- gestures ------------------------------- */
+
+  function startPan(e) {
+    const v = currentView();
+    drag = { kind: 'pan', startX: e.clientX, startY: e.clientY, panX: v.panX, panY: v.panY, moved: false };
+    viewport.classList.add('panning');
+  }
+
+  function startNodeDrag(e, nodeEl) {
+    const nodeId = nodeEl.dataset.nodeId;
+    const node = state().canvas.nodes[nodeId];
+    if (!node) return;
+    const ids = selection.nodes.has(nodeId) ? Array.from(selection.nodes) : [nodeId];
+    const starts = new Map();
+    for (const id of ids) {
+      const n = state().canvas.nodes[id];
+      if (!n) continue;
+      starts.set(id, { x: n.x, y: n.y, locked: !!n.locked });
+    }
+    drag = {
+      kind: 'nodes',
+      startX: e.clientX,
+      startY: e.clientY,
+      starts,
+      deltas: new Map(),
+      moved: false,
+      primary: nodeId,
+    };
+  }
+
+  function onPointerDown(e) {
+    if (e.button === 2) return;
+    const target = e.target;
+
+    // 툴바/오버레이 등은 canvas 밖
+    if (target.closest('.port-out')) {
+      e.preventDefault();
+      e.stopPropagation();
+      beginConnect(e, target.closest('.node').dataset.nodeId);
+      return;
+    }
+    if (target.closest('#edge-menu')) return;
+    if (target.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty')) return;
+    if (target.closest('.node')) {
+      const nodeEl = target.closest('.node');
+      onNodePointerDown(e, nodeEl);
+      return;
+    }
+    const edgeG = target.closest('.edge');
+    if (edgeG) {
+      e.stopPropagation();
+      selectEdge(edgeG.dataset.edgeId);
+      return;
+    }
+    if (target.closest('.group-box')) return;
+    // 빈 캔버스 → 팬
+    if (spaceHeld.value || e.button === 1) {
+      e.preventDefault();
+      startPan(e);
+      return;
+    }
+    // 일반 배경 클릭: 팬 + 선택 해제
+    if (!e.shiftKey) clearSelection();
+    startPan(e);
+  }
+
+  function isInteractive(target) {
+    return !!target.closest('button, input, textarea, select, [contenteditable="true"]');
+  }
+
+  function onNodePointerDown(e, nodeEl) {
+    const nodeId = nodeEl.dataset.nodeId;
+    const target = e.target;
+    const action = target.closest('[data-action]');
+    const actionName = action ? action.dataset.action : null;
+
+    if (actionName === 'title' && editing && editing.nodeId === nodeId && editing.kind === 'title') return;
+    if (isInteractive(target)) return; // 버튼 클릭은 click 핸들러에서 처리
+
+    // 제목 더블클릭 → 편집
+    if (actionName === 'title' && e.detail >= 2) {
+      e.preventDefault();
+      editing = { nodeId, kind: 'title' };
+      renderNodes();
+      return;
+    }
+
+    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+      e.stopPropagation();
+      selectNode(nodeId, true);
+      return;
+    }
+    e.stopPropagation();
+    if (!selection.nodes.has(nodeId)) selectNode(nodeId, false);
+    else {
+      selection.edges.clear();
+      hideEdgeMenu();
+      updateSelectionClasses();
+    }
+    startNodeDrag(e, nodeEl);
+  }
+
+  function beginConnect(e, nodeId) {
+    const node = state().canvas.nodes[nodeId];
+    if (!node) return;
+    const r = nodeElRect(nodeId);
+    const type = state().canvas.connectType || 'related';
+    connecting = {
+      fromNodeId: nodeId,
+      fromItemId: node.itemId,
+      type,
+      x1: r.x + r.w,
+      y1: r.y + Math.min(34, r.h / 2),
+      x2: r.x + r.w,
+      y2: r.y + Math.min(34, r.h / 2),
+    };
+    drag = { kind: 'connect' };
+    renderTempEdge();
+    viewport.classList.add('connecting');
+  }
+
+  function nodeElRect(nodeId) {
+    return getNodeRect(nodeId) || { x: 0, y: 0, w: 300, h: 130 };
+  }
+
+  function onPointerMove(e) {
+    if (!drag) return;
+    if (drag.kind === 'pan') {
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) drag.moved = true;
+      const v = currentView();
+      v.panX = drag.panX + dx;
+      v.panY = drag.panY + dy;
+      applyViewTransform();
+      renderEdges();
+      renderMinimap();
+      return;
+    }
+    if (drag.kind === 'nodes') {
+      const v = currentView();
+      const dxs = (e.clientX - drag.startX) / v.zoom;
+      const dys = (e.clientY - drag.startY) / v.zoom;
+      if (!drag.moved && Math.hypot(dxs, dys) * v.zoom < 4) return;
+      drag.moved = true;
+      drag.deltas.clear();
+      for (const [id, st] of drag.starts) {
+        if (st.locked) continue;
+        const dx = dxs;
+        const dy = dys;
+        drag.deltas.set(id, { dx, dy });
+        const nodeEl = nodeLayer.querySelector(`.node[data-node-id="${id}"]`);
+        if (nodeEl) {
+          nodeEl.style.left = st.x + dx + 'px';
+          nodeEl.style.top = st.y + dy + 'px';
+          nodeEl.classList.add('dragging');
+        }
+      }
+      renderEdges();
+      renderGroups();
+      renderMinimap();
+      return;
+    }
+    if (drag.kind === 'connect' && connecting) {
+      const w = screenToWorld(e.clientX, e.clientY);
+      connecting.x2 = w.x;
+      connecting.y2 = w.y;
+      renderTempEdge();
+      const over = document.elementFromPoint(e.clientX, e.clientY);
+      nodeLayer.querySelectorAll('.node.connect-target').forEach((n) => n.classList.remove('connect-target'));
+      const tn = over && over.closest ? over.closest('.node') : null;
+      if (tn && tn.dataset.nodeId !== connecting.fromNodeId) tn.classList.add('connect-target');
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    viewport.classList.remove('panning', 'connecting');
+    if (d.kind === 'pan') {
+      if (d.moved) {
+        const v = currentView();
+        store.setView({ panX: v.panX, panY: v.panY });
+      }
+      return;
+    }
+    if (d.kind === 'nodes') {
+      nodeLayer.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
+      if (d.moved) {
+        const moves = [];
+        for (const [id, st] of d.starts) {
+          const dl = d.deltas.get(id);
+          if (!dl || st.locked) continue;
+          moves.push({ nodeId: id, x: st.x + dl.dx, y: st.y + dl.dy });
+        }
+        if (moves.length) {
+          store.moveNodes(moves, { checkpoint: true });
+          if (ui && ui.toast) ui.toast(`노드 ${moves.length}개 이동 · 위치가 수동 위치로 저장됩니다`);
+        }
+      }
+      return;
+    }
+    if (d.kind === 'connect' && connecting) {
+      const conn = connecting;
+      connecting = null;
+      tempLayer.innerHTML = '';
+      nodeLayer.querySelectorAll('.node.connect-target').forEach((n) => n.classList.remove('connect-target'));
+      finishConnect(conn, e);
+    }
+  }
+
+  function finishConnect(conn, e) {
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const targetNodeEl = over && over.closest ? over.closest('.node') : null;
+    if (targetNodeEl) {
+      const targetNode = state().canvas.nodes[targetNodeEl.dataset.nodeId];
+      if (!targetNode) return;
+      if (targetNode.itemId === conn.fromItemId) return;
+      const res = store.tryAddEdge(conn.fromItemId, targetNode.itemId, conn.type);
+      if (!res.ok) {
+        if (ui && ui.toast) ui.toast(res.reason, 'warn');
+      } else if (ui && ui.toast) {
+        ui.toast(`${EDGE_TYPES[conn.type]} 연결: ‘${state().items[conn.fromItemId].title}’ → ‘${state().items[targetNode.itemId].title}’`);
+      }
+      return;
+    }
+    // 빈 공간에 드롭 → 새 노드 생성 + 연결
+    const w = screenToWorld(e.clientX, e.clientY);
+    const inCanvas = e.clientX >= viewport.getBoundingClientRect().left && e.clientY >= viewport.getBoundingClientRect().top;
+    if (!inCanvas) return;
+    const created = store.addItem(
+      { title: '새 작업', type: 'task', category: 'life', source: 'canvas' },
+      { source: 'canvas', label: '빈 공간에 새 노드' }
+    );
+    const node = store.placeOnCanvas(created.id, w.x - 110, w.y - 20, { label: '빈 공간에 새 노드' });
+    if (node) {
+      store.tryAddEdge(conn.fromItemId, created.id, conn.type);
+      editing = { nodeId: node.id, kind: 'title' };
+      render();
+      if (ui && ui.toast) ui.toast(`새 노드를 만들고 ${EDGE_TYPES[conn.type]}로 연결했어요. 이름을 입력하세요.`);
+    }
+  }
+
+  /* --------------------------------- clicks ------------------------------- */
+
+  function onNodeClick(e) {
+    const nodeEl = e.target.closest('.node');
+    if (!nodeEl) return;
+    const nodeId = nodeEl.dataset.nodeId;
+    const actionEl = e.target.closest('[data-action]');
+    if (!actionEl) return;
+    const action = actionEl.dataset.action;
+    const node = state().canvas.nodes[nodeId];
+    if (!node) return;
+    if (action === 'check') {
+      store.toggleDone(node.itemId);
+    } else if (action === 'lock') {
+      store.setNodeLocked(nodeId, !node.locked);
+    } else if (action === 'collapse') {
+      store.toggleNodeCollapsed(nodeId);
+    } else if (action === 'add-sub') {
+      editing = { nodeId, kind: 'subtask' };
+      renderNodes();
+    } else if (action === 'convert') {
+      store.convertNoteToTask(node.itemId);
+      if (ui && ui.toast) ui.toast('메모를 할 일로 전환했어요. 같은 itemId 라서 리스트·캔버스에 즉시 반영됩니다.');
+    } else if (action === 'sub-check') {
+      const itemId = actionEl.dataset.itemId;
+      if (itemId) store.toggleDone(itemId);
+    }
+  }
+
+  function onNodeDblClick(e) {
+    const titleEl = e.target.closest('[data-action="title"]');
+    if (!titleEl) return;
+    const nodeEl = titleEl.closest('.node');
+    editing = { nodeId: nodeEl.dataset.nodeId, kind: 'title' };
+    renderNodes();
+  }
+
+  function onEditKey(e) {
+    const inp = e.target.closest ? e.target.closest('input[data-edit]') : null;
+    if (!inp) return;
+    const nodeId = inp.closest('.node').dataset.nodeId;
+    const node = state().canvas.nodes[nodeId];
+    if (!node) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const val = inp.value.trim();
+      if (inp.dataset.edit === 'title') {
+        if (val) store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
+        editing = null;
+        renderNodes();
+        if (val) inp.blur();
+      } else if (inp.dataset.edit === 'subtask') {
+        if (val) {
+          const r = store.addSubtask(node.itemId, val);
+          if (!r.ok && ui) ui.toast(r.reason, 'warn');
+        }
+        editing = null;
+        renderNodes();
+      }
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      editing = null;
+      renderNodes();
+    } else if (e.key === 'Tab' && inp.dataset.edit === 'subtask') {
+      e.preventDefault();
+      const val = inp.value.trim();
+      if (val) store.addSubtask(node.itemId, val);
+      editing = null;
+      renderNodes();
+    }
+  }
+
+  function onEditBlur(e) {
+    const inp = e.target.closest ? e.target.closest('input[data-edit]') : null;
+    if (!inp) return;
+    if (!editing) return;
+    const nodeId = inp.closest('.node').dataset.nodeId;
+    const node = state().canvas.nodes[nodeId];
+    const kind = inp.dataset.edit;
+    const val = inp.value.trim();
+    editing = null;
+    if (!node) return;
+    if (kind === 'title' && val) store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
+    if (kind === 'subtask' && val) store.addSubtask(node.itemId, val);
+    renderNodes();
+  }
+
+  /* ------------------------------ view controls --------------------------- */
+
+  function setZoom(z, anchorClient) {
+    const v = currentView();
+    const nz = clamp(z, ZOOM_MIN, ZOOM_MAX);
+    if (anchorClient) {
+      const r = viewport.getBoundingClientRect();
+      const ax = anchorClient.x - r.left;
+      const ay = anchorClient.y - r.top;
+      const wx = (ax - v.panX) / v.zoom;
+      const wy = (ay - v.panY) / v.zoom;
+      store.setView({ zoom: nz, panX: ax - wx * nz, panY: ay - wy * nz });
+    } else {
+      const r = viewport.getBoundingClientRect();
+      const cx = r.width / 2;
+      const cy = r.height / 2;
+      const wx = (cx - v.panX) / v.zoom;
+      const wy = (cy - v.panY) / v.zoom;
+      store.setView({ zoom: nz, panX: cx - wx * nz, panY: cy - wy * nz });
+    }
+  }
+
+  function zoomBy(factor, anchorClient) {
+    setZoom(currentView().zoom * factor, anchorClient);
+  }
+
+  function visibleRects() {
+    const s = state();
+    const rects = [];
+    for (const n of Object.values(s.canvas.nodes)) {
+      if (isHiddenByGroup(n)) continue;
+      const r = getNodeRect(n.id);
+      if (r) rects.push(r);
+    }
+    return rects;
+  }
+
+  function fitView() {
+    const rects = visibleRects();
+    if (!rects.length) {
+      store.setView({ zoom: 1, panX: 24, panY: 16 });
+      return;
+    }
+    const minX = Math.min(...rects.map((r) => r.x));
+    const minY = Math.min(...rects.map((r) => r.y));
+    const maxX = Math.max(...rects.map((r) => r.x + r.w));
+    const maxY = Math.max(...rects.map((r) => r.y + r.h));
+    const r = viewport.getBoundingClientRect();
+    const pad = 48;
+    const bw = Math.max(1, maxX - minX);
+    const bh = Math.max(1, maxY - minY);
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, (r.height - pad * 2) / bh), ZOOM_MIN, 1.2);
+    const panX = (r.width - bw * zoom) / 2 - minX * zoom;
+    const panY = (r.height - bh * zoom) / 2 - minY * zoom;
+    store.setView({ zoom, panX, panY });
+  }
+
+  function centerOnNode(nodeId) {
+    const node = state().canvas.nodes[nodeId];
+    if (!node) return;
+    const r = viewport.getBoundingClientRect();
+    const v = currentView();
+    const sz = sizes.get(nodeId) || { w: 300, h: 130 };
+    const panX = r.width / 2 - (node.x + sz.w / 2) * v.zoom;
+    const panY = r.height / 2 - (node.y + sz.h / 2) * v.zoom;
+    store.setView({ panX, panY });
+  }
+
+  function selectAndFocusNode(nodeId) {
+    const v = currentView();
+    selectNode(nodeId, false);
+    const node = state().canvas.nodes[nodeId];
+    const sz = sizes.get(nodeId) || { w: 300, h: 130 };
+    const r = viewport.getBoundingClientRect();
+    const sx = (node.x + sz.w / 2) * v.zoom + v.panX;
+    const sy = (node.y + sz.h / 2) * v.zoom + v.panY;
+    if (sx < 40 || sy < 40 || sx > r.width - 40 || sy > r.height - 40) centerOnNode(nodeId);
+  }
+
+  /* ------------------------------ selection acts -------------------------- */
+
+  function selectionActions() {
+    return {
+      groupSelected() {
+        const r = store.groupNodes(Array.from(selection.nodes));
+        if (!r.ok) {
+          if (ui && ui.toast) ui.toast(r.reason, 'warn');
+        } else {
+          selection.nodes.clear();
+          render();
+          if (ui && ui.toast) ui.toast('선택한 노드를 그룹으로 묶었어요.');
+        }
+      },
+      lockSelected() {
+        const ids = Array.from(selection.nodes);
+        if (!ids.length) return;
+        const anyUnlocked = ids.some((id) => !state().canvas.nodes[id].locked);
+        store.setNodesLocked(ids, anyUnlocked);
+        if (ui && ui.toast) ui.toast(anyUnlocked ? '선택 노드 위치를 고정했어요(자동 정렬에서 제외).' : '위치 고정을 해제했어요.');
+      },
+      collapseSelected() {
+        const ids = Array.from(selection.nodes);
+        if (!ids.length) return;
+        const anyExpanded = ids.some((id) => !state().canvas.nodes[id].collapsed);
+        store.setNodesCollapsed(ids, anyExpanded);
+      },
+      removeNodesFromCanvas() {
+        const ids = Array.from(selection.nodes);
+        if (!ids.length) return;
+        store.removeNodesFromCanvas(ids);
+        selection.nodes.clear();
+        render();
+        if (ui && ui.toast) ui.toast('캔버스에서 노드만 제거했어요. 할 일 데이터는 목록에 그대로 남아 있습니다(데이터 유지).');
+      },
+      deleteNodesData() {
+        const ids = Array.from(selection.nodes);
+        if (!ids.length) return;
+        const itemIds = ids.map((nid) => state().canvas.nodes[nid] && state().canvas.nodes[nid].itemId).filter(Boolean);
+        const titles = itemIds.map((iid) => state().items[iid].title);
+        const run = () => {
+          store.deleteItems(itemIds, { label: '데이터 영구 삭제' });
+          selection.nodes.clear();
+          render();
+          if (ui && ui.toast) ui.toast('데이터를 영구 삭제했어요(Undo 가능).');
+        };
+        if (ui && ui.confirm) {
+          ui.confirm({
+            title: '데이터를 영구 삭제할까요?',
+            message: `선택한 ${ids.length}개 항목을 데이터에서 삭제합니다: ${titles.join(', ')}. 연결선과 캔버스 노드도 함께 사라지며, 목록에서도 없어집니다. (실행 후 Ctrl+Z 로 되돌릴 수 있음)`,
+            confirmLabel: '영구 삭제',
+            danger: true,
+            onConfirm: run,
+          });
+        } else run();
+      },
+      deleteEdges() {
+        const ids = Array.from(selection.edges);
+        if (!ids.length) return;
+        store.removeEdges(ids);
+        selection.edges.clear();
+        hideEdgeMenu();
+        render();
+      },
+    };
+  }
+
+  /* --------------------------------- events ------------------------------- */
+
+  viewport.addEventListener('pointerdown', onPointerDown);
+  viewport.addEventListener('click', (e) => {
+    // 엣지 메뉴
+    const etype = e.target.closest('[data-edge-type]');
+    if (etype && edgeMenuEdgeId) {
+      const res = store.trySetEdgeType(edgeMenuEdgeId, etype.dataset.edgeType);
+      if (!res.ok) ui && ui.toast && ui.toast(res.reason, 'warn');
+      else {
+        updateToolbarState();
+        showEdgeMenu(edgeMenuEdgeId);
+      }
+      return;
+    }
+    if (e.target.closest('[data-edge-delete]') && edgeMenuEdgeId) {
+      store.removeEdge(edgeMenuEdgeId);
+      selection.edges.clear();
+      hideEdgeMenu();
+      render();
+      return;
+    }
+    // 그룹 버튼
+    const gbtn = e.target.closest('[data-group-action]');
+    if (gbtn) {
+      const gid = gbtn.closest('.group-box').dataset.groupId;
+      const act = gbtn.dataset.groupAction;
+      if (act === 'collapse') store.toggleGroupCollapsed(gid);
+      else if (act === 'ungroup') store.ungroup(gid);
+      return;
+    }
+    onNodeClick(e);
+  });
+  nodeLayer.addEventListener('dblclick', onNodeDblClick);
+  nodeLayer.addEventListener('keydown', onEditKey);
+  nodeLayer.addEventListener('focusout', onEditBlur);
+
+  window.addEventListener('pointermove', onPointerMove);
+  window.addEventListener('pointerup', onPointerUp);
+  window.addEventListener('pointercancel', onPointerUp);
+
+  viewport.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      if (e.deltaY) {
+        const factor = Math.exp(-e.deltaY * 0.0025);
+        zoomBy(factor, { x: e.clientX, y: e.clientY });
+      } else if (e.deltaX) {
+        const v = currentView();
+        store.setView({ panX: v.panX - e.deltaX });
+      }
+    },
+    { passive: false }
+  );
+
+  // 왼쪽 리스트 → 캔버스 드래그앤드롭
+  viewport.addEventListener('dragover', (e) => {
+    if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('application/x-lifeos-item')) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'copy';
+      viewport.classList.add('drop-target');
+    }
+  });
+  viewport.addEventListener('dragleave', () => viewport.classList.remove('drop-target'));
+  viewport.addEventListener('drop', (e) => {
+    viewport.classList.remove('drop-target');
+    const itemId = e.dataTransfer ? e.dataTransfer.getData('application/x-lifeos-item') || e.dataTransfer.getData('text/plain') : '';
+    if (!itemId) return;
+    e.preventDefault();
+    const item = state().items[itemId];
+    if (!item) return;
+    const existing = Object.values(state().canvas.nodes).find((n) => n.itemId === itemId);
+    const w = screenToWorld(e.clientX, e.clientY);
+    if (existing) {
+      selectAndFocusNode(existing.id);
+      if (ui && ui.toast) ui.toast(`‘${item.title}’은(는) 이미 캔버스에 있어요. 같은 itemId 노드를 선택했습니다.`);
+      return;
+    }
+    const node = store.placeOnCanvas(itemId, w.x - 110, w.y - 28, { label: '캔버스로 드래그' });
+    if (node) {
+      selection.nodes.clear();
+      selection.nodes.add(node.id);
+      render();
+      if (ui && ui.toast) ui.toast(`‘${item.title}’ 노드 생성 — 같은 itemId 를 참조(데이터 복제 없음)`);
+    }
+  });
+
+  // 미니맵 클릭 → 해당 위치로 팬
+  if (minimapCanvas) {
+    minimapCanvas.addEventListener('click', (e) => {
+      const t = minimapCanvas._transform;
+      if (!t) return;
+      const r = minimapCanvas.getBoundingClientRect();
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      const wx = (px - t.ox) / t.scale;
+      const wy = (py - t.oy) / t.scale;
+      const vr = viewport.getBoundingClientRect();
+      const v = currentView();
+      store.setView({ panX: vr.width / 2 - wx * v.zoom, panY: vr.height / 2 - wy * v.zoom });
+    });
+  }
+
+  /* --------------------------------- API ---------------------------------- */
+
+  const api = {
+    render,
+    fitView,
+    setZoom,
+    zoomBy,
+    centerOnNode,
+    selectAndFocusNode,
+    clearSelection,
+    getSelection: () => ({ nodes: Array.from(selection.nodes), edges: Array.from(selection.edges) }),
+    selectionActions,
+
+    /** 캔버스 영역 한가운데에 새 작업 노드 생성 */
+    createNodeAtCenter(title) {
+      const r = viewport.getBoundingClientRect();
+      const w = screenToWorld(r.left + r.width / 2, r.top + r.height / 2 + Math.random() * 40 - 20);
+      // 겹침 방지 살짝 흔들기
+      const created = store.addItem({ title: title || '새 작업', type: 'task', category: 'life', source: 'canvas' }, { source: 'canvas', label: '새 노드' });
+      const node = store.placeOnCanvas(created.id, w.x - 150, w.y - 60, { label: '새 노드' });
+      if (node) {
+        selection.nodes.clear();
+        selection.nodes.add(node.id);
+        render();
+        editing = { nodeId: node.id, kind: 'title' };
+        renderNodes();
+      }
+      return node;
+    },
+
+    /** 키보드 처리 (입력창에 포커스가 없을 때만 app.js 가 호출) */
+    handleKey(e) {
+      if (e.key === ' ') {
+        spaceHeld.value = true;
+        viewport.classList.add('space-pan');
+        return false;
+      }
+      if (e.key === 'Escape') {
+        if (connecting) {
+          connecting = null;
+          renderTempEdge();
+          return true;
+        }
+        if (editing) {
+          editing = null;
+          renderNodes();
+          return true;
+        }
+        if (selection.nodes.size || selection.edges.size) {
+          clearSelection();
+          return true;
+        }
+        return false;
+      }
+      const key = e.key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && key === 'g') {
+        e.preventDefault();
+        selectionActions().groupSelected();
+        return true;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey) return false;
+
+      const arrowPan = { ArrowLeft: [80, 0], ArrowRight: [-80, 0], ArrowUp: [0, 80], ArrowDown: [0, -80] }[e.key];
+      if (arrowPan) {
+        e.preventDefault();
+        const v = currentView();
+        store.setView({ panX: v.panX + arrowPan[0], panY: v.panY + arrowPan[1] });
+        return true;
+      }
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        if (selection.edges.size) {
+          e.preventDefault();
+          selectionActions().deleteEdges();
+          return true;
+        }
+        if (selection.nodes.size) {
+          e.preventDefault();
+          if (e.shiftKey) selectionActions().deleteNodesData();
+          else selectionActions().removeNodesFromCanvas();
+          return true;
+        }
+        return false;
+      }
+      if (key === 'n') {
+        e.preventDefault();
+        api.createNodeAtCenter();
+        return true;
+      }
+      if (key === 'l' && selection.nodes.size) {
+        e.preventDefault();
+        selectionActions().lockSelected();
+        return true;
+      }
+      if ((key === 'c' || key === 'e') && selection.nodes.size) {
+        e.preventDefault();
+        selectionActions().collapseSelected();
+        return true;
+      }
+      if (key === 'g') {
+        e.preventDefault();
+        store.setSetting('showMinimap', false);
+        return true;
+      }
+      if (key === 'm') {
+        e.preventDefault();
+        store.setSetting('showMinimap', state().canvas.showMinimap === false);
+        return true;
+      }
+      if (key === '0') {
+        e.preventDefault();
+        setZoom(1);
+        return true;
+      }
+      if (key === '1' || key === 'f' && e.shiftKey) {
+        e.preventDefault();
+        fitView();
+        return true;
+      }
+      if (key === '2' && selection.nodes.size) {
+        e.preventDefault();
+        const id = Array.from(selection.nodes)[0];
+        centerOnNode(id);
+        return true;
+      }
+      if (key === '+' || key === '=') {
+        e.preventDefault();
+        zoomBy(1.15);
+        return true;
+      }
+      if (key === '-') {
+        e.preventDefault();
+        zoomBy(1 / 1.15);
+        return true;
+      }
+      return false;
+    },
+    handleKeyUp(e) {
+      if (e.key === ' ') {
+        spaceHeld.value = false;
+        viewport.classList.remove('space-pan');
+      }
+    },
+    _internal: { selection, sizes, nodeIdOfItem },
+  };
+
+  // 초기 렌더
+  render();
+  return api;
+}
