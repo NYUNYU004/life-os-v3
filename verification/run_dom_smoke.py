@@ -69,6 +69,29 @@ SMOKE_STEPS = r"""
   step('renderLeft()', function () { renderLeft(); });
   step('canvas.render()', function () { canvas.render(); });
   step('mobile.render() (390px 뷰 문자열 조립)', function () { mobile.render(); });
+  step('P0 요약 스트립 렌더(renderSummary)', function () { renderSummary(); });
+  step('P0 인라인 편집 패널 열기(openInlineEditor) + 값 반영', function () {
+    var id = Object.keys(store.getState().items)[0];
+    openInlineEditor(id, 'row');
+    refreshInlineEditor();
+  });
+  step('P0 인라인 편집 적용(updateItemProperties) + 전체 렌더', function () {
+    var id = Object.keys(store.getState().items)[0];
+    var r = store.updateItemProperties(id, { category: 'work', scheduledAt: '2026-12-25', dueAt: '2026-12-27', important: true }, { label: 'smoke inline edit' });
+    if (!r.ok) throw new Error((r && r.reason) || 'updateItemProperties failed');
+    renderAll();
+    canvas.render();
+    mobile.render();
+  });
+  step('P0 요약 필터 적용 + 렌더', function () {
+    store.setSetting('activeFilter', { kind: 'summary', summary: 'today', label: '오늘' });
+    renderLeft();
+    renderSummary();
+    store.setSetting('activeFilter', null);
+    renderLeft();
+    renderSummary();
+  });
+  step('P0 인라인 편집 패널 닫기(closeInlineEditor)', function () { closeInlineEditor(); });
   step('canvas.createNodeAtCenter()', function () { canvas.createNodeAtCenter(); canvas.render(); });
   step('canvas.zoom/fit/setZoom', function () { canvas.fitView(); canvas.setZoom(0.8); canvas.zoomBy(1.2); canvas.render(); });
   step('자동 정렬 + 렌더', function () { store.autoArrange(); canvas.render(); });

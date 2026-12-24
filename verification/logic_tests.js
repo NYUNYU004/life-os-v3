@@ -472,5 +472,156 @@
     check('시나리오 11 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('12', '[12] P0 요약 대시보드 — getSummaryCounts 카운트 · filterItemsBySummary 필터');
+  try {
+    var s12 = freshSeed();
+    var today12 = toDateStr(NOW);
+    eq('기준일 = 2026-12-24', today12, '2026-12-24');
+    var c12 = getSummaryCounts(s12.getState(), today12);
+    eq('시드: 오늘 5 (예정 오늘 task 3 + 일정 2)', c12.today, 5);
+    eq('시드: 마감 임박(지남 포함 3일 내) 1', c12.dueSoon, 1);
+    eq('시드: 진행 프로젝트 3', c12.projects, 3);
+    eq('시드: 미완료/보류(말단 todo/optional) 11', c12.pending, 11);
+    eq('시드: 질문(open/snoozed) 3', c12.questions, 3);
+    eq('시드: 보류·질문 = 선택 task 1 + 질문 3 = 4', c12.holdQuestions, 4);
+
+    ['today', 'dueSoon', 'projects', 'pending'].forEach(function (kind) {
+      eq('필터 결과 길이 = 카운트 (' + kind + ')', filterItemsBySummary(s12.getState(), kind, today12).length, c12[kind]);
+    });
+    var rowsToday12 = filterItemsBySummary(s12.getState(), 'today', today12);
+    check(
+      '오늘 필터에 운동 30분·오전 팀 회의 포함',
+      rowsToday12.some(function (i) { return i.title === '운동 30분'; }) && rowsToday12.some(function (i) { return i.title === '오전 팀 회의'; })
+    );
+    var rowsSoon12 = filterItemsBySummary(s12.getState(), 'dueSoon', today12);
+    check('마감 임박 필터 = 사용성 검증 리포트 작성(D+2) 1건', rowsSoon12.length === 1 && rowsSoon12[0].title === '사용성 검증 리포트 작성');
+    check('진행 프로젝트 필터는 하위가 있는 task 만', filterItemsBySummary(s12.getState(), 'projects', today12).every(function (i) { return getChildrenIds(s12.getState(), i.id).length > 0; }));
+    check('미완료/보류 필터는 프로젝트(상위) 제외', filterItemsBySummary(s12.getState(), 'pending', today12).every(function (i) { return getChildrenIds(s12.getState(), i.id).length === 0; }));
+    eq('알 수 없는 요약 종류는 빈 배열', filterItemsBySummary(s12.getState(), 'nope', today12).length, 0);
+
+    // 속성 변경 → 요약 카운트 즉시 반영 (단일 itemId 상태에서 파생)
+    var exercise12 = Object.values(s12.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    s12.updateItemProperties(exercise12.id, { scheduledAt: null, dueAt: '2026-12-25' }, { label: '날짜 변경' });
+    eq('예정일을 지우고 내일 마감 → 오늘 5→4', getSummaryCounts(s12.getState(), today12).today, 4);
+    eq('마감 임박 1→2 (내일 마감 추가)', getSummaryCounts(s12.getState(), today12).dueSoon, 2);
+    s12.updateItemProperties(exercise12.id, { status: 'optional' }, { label: '상태 변경' });
+    eq('선택(optional) 은 마감 임박(todo 한정)에서 빠짐 → 1', getSummaryCounts(s12.getState(), today12).dueSoon, 1);
+    eq('미완료/보류는 optional 포함이므로 11 유지', getSummaryCounts(s12.getState(), today12).pending, 11);
+    eq('보류·질문 = 선택 task 2 + 질문 3 = 5', getSummaryCounts(s12.getState(), today12).holdQuestions, 5);
+    s12.updateItemProperties(exercise12.id, { status: 'archived' }, { label: '상태 변경' });
+    eq('보관(archived) 제외 → pending 10', getSummaryCounts(s12.getState(), today12).pending, 10);
+    eq('보관 후 보류·질문 4 (선택 task 1 + 질문 3)', getSummaryCounts(s12.getState(), today12).holdQuestions, 4);
+    s12.updateItemProperties(exercise12.id, { status: 'cancelled' }, { label: '상태 변경' });
+    eq('취소(cancelled) 제외 → pending 10 유지', getSummaryCounts(s12.getState(), today12).pending, 10);
+    check('취소 상태는 오늘 필터에서도 제외', filterItemsBySummary(s12.getState(), 'today', today12).every(function (i) { return i.id !== exercise12.id; }));
+
+    var q12 = s12.getState().questions[0];
+    s12.answerQuestion(q12.id, '오늘');
+    eq('질문 답변 → questions 3→2', getSummaryCounts(s12.getState(), today12).questions, 2);
+    eq('holdQuestions 도 1 감소 → 3', getSummaryCounts(s12.getState(), today12).holdQuestions, 3);
+
+    var c12e = getSummaryCounts(freshEmpty().getState(), today12);
+    eq('빈 상태 카운트 모두 0', JSON.stringify(c12e), JSON.stringify({ today: 0, dueSoon: 0, projects: 0, pending: 0, questions: 0, holdQuestions: 0 }));
+  } catch (e) {
+    check('시나리오 12 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('13', '[13] P0 인라인 편집 — updateItemProperties · 진행률 제외 규칙 · Undo/Redo · 저장');
+  try {
+    var mem13 = createMemoryAdapter();
+    var s13 = createStore({ now: nowFn, adapter: mem13 });
+    var st13 = s13.getState();
+    var tofu13 = Object.values(st13.items).filter(function (i) { return i.title === '두부'; })[0];
+    var tofuNode13 = Object.values(st13.canvas.nodes).filter(function (n) { return n.itemId === tofu13.id; })[0];
+    check('두부는 캔버스 노드와 같은 itemId 로 연결', !!tofuNode13 && tofuNode13.itemId === tofu13.id);
+    var itemCount13 = Object.keys(st13.items).length;
+
+    // 카테고리 변경 → 같은 itemId 를 참조하는 캔버스 노드도 같은 데이터를 본다
+    var r13a = s13.updateItemProperties(tofu13.id, { category: 'health' }, { label: '카테고리 변경' });
+    check('카테고리 변경 ok', r13a.ok && r13a.changed === true);
+    eq('항목 카테고리 = health', s13.getState().items[tofu13.id].category, 'health');
+    check('항목 수 불변(복제 없음) · 캔버스 노드 itemId 동일', Object.keys(s13.getState().items).length === itemCount13 && s13.getState().canvas.nodes[tofuNode13.id].itemId === tofu13.id);
+    check('캔버스 렌더가 읽는 상태 = 변경된 카테고리', s13.getState().items[s13.getState().canvas.nodes[tofuNode13.id].itemId].category === 'health');
+
+    // 예정일·마감일·중요 한 번에
+    var r13b = s13.updateItemProperties(tofu13.id, { scheduledAt: '2026-12-25', dueAt: '2026-12-27', important: false }, { label: '속성 편집' });
+    var t13 = s13.getState().items[tofu13.id];
+    check('예정일·마감일·중요 반영', r13b.ok && t13.scheduledAt === '2026-12-25' && t13.dueAt === '2026-12-27' && t13.important === false);
+    check('updatedAt 갱신', typeof t13.updatedAt === 'string' && t13.updatedAt.length > 0);
+
+    // 검증 실패는 상태를 바꾸지 않는다
+    var r13bad = s13.updateItemProperties(tofu13.id, { scheduledAt: '2026-13-40' });
+    check('잘못된 날짜 거부(상태 불변)', !r13bad.ok && s13.getState().items[tofu13.id].scheduledAt === '2026-12-25');
+    var r13bad2 = s13.updateItemProperties(tofu13.id, { category: 'nope' });
+    check('알 수 없는 카테고리 거부', !r13bad2.ok && s13.getState().items[tofu13.id].category === 'health');
+    var r13bad3 = s13.updateItemProperties(tofu13.id, { status: 'nope' });
+    check('알 수 없는 상태 거부', !r13bad3.ok && s13.getState().items[tofu13.id].status === 'todo');
+    var r13missing = s13.updateItemProperties('itm_missing', { category: 'work' });
+    check('없는 항목은 거부', !r13missing.ok);
+    var historyLen13 = s13.historyLabels().past.length;
+    var r13same = s13.updateItemProperties(tofu13.id, { category: 'health' });
+    check('같은 값은 변경 없음(히스토리 미추가)', r13same.ok && r13same.changed === false && s13.historyLabels().past.length === historyLen13);
+    s13.updateItemProperties(tofu13.id, { dueAt: null }, { label: '마감일 변경' });
+    check('마감일 지우기(null) 가능', s13.getState().items[tofu13.id].dueAt === null);
+    s13.updateItemProperties(tofu13.id, { dueAt: '2026-12-27' }, { label: '마감일 변경' });
+
+    // Undo / Redo (인라인 편집 1회 = Undo 1단계)
+    var s13u = freshEmpty();
+    var u13 = s13u.addItem({ title: 'U13', category: 'life' });
+    s13u.updateItemProperties(u13.id, { category: 'work' }, { label: '카테고리 변경' });
+    s13u.updateItemProperties(u13.id, { dueAt: '2026-12-30' }, { label: '마감일 변경' });
+    check('히스토리 라벨에 편집 라벨 기록', s13u.historyLabels().past.indexOf('카테고리 변경') !== -1 && s13u.historyLabels().past.indexOf('마감일 변경') !== -1);
+    s13u.undo();
+    check('Undo 1회 → 마감일만 되돌림, 카테고리는 유지', s13u.getState().items[u13.id].dueAt === null && s13u.getState().items[u13.id].category === 'work');
+    s13u.redo();
+    eq('Redo → 마감일 재적용', s13u.getState().items[u13.id].dueAt, '2026-12-30');
+    s13u.undo();
+    s13u.undo();
+    eq('Undo 2회 더 → 카테고리 life 로 복원', s13u.getState().items[u13.id].category, 'life');
+    s13u.redo();
+    eq('Redo → 카테고리 work 재적용', s13u.getState().items[u13.id].category, 'work');
+
+    // 진행률 제외 규칙 (optional/archived/cancelled) + 상위 완료 연동
+    var P13 = s13.addItem({ title: 'P13' });
+    var c13a = s13.addSubtask(P13.id, 'c13a');
+    var c13b = s13.addSubtask(P13.id, 'c13b');
+    eq('초기 진행률 분모 2', getProgress(s13.getState(), P13.id).total, 2);
+    s13.updateItemProperties(c13a.item.id, { status: 'done' }, { label: '상태 변경' });
+    eq('c13a 완료 → 1/2', getProgress(s13.getState(), P13.id).done, 1);
+    s13.updateItemProperties(c13a.item.id, { status: 'optional' }, { label: '상태 변경' });
+    var pr13a = getProgress(s13.getState(), P13.id);
+    check('선택(optional) 제외 → total 1 · done 0', pr13a.total === 1 && pr13a.done === 0 && pr13a.leafIds.indexOf(c13b.item.id) !== -1);
+    s13.updateItemProperties(c13b.item.id, { status: 'archived' }, { label: '상태 변경' });
+    var pr13b = getProgress(s13.getState(), P13.id);
+    check('모든 leaf 제외(optional/archived) → 집계 제외(pct=null)', pr13b.total === 0 && pr13b.pct === null && pr13b.allExcluded === true);
+    s13.updateItemProperties(c13b.item.id, { status: 'cancelled' }, { label: '상태 변경' });
+    eq('취소(cancelled) 도 분모 제외', getProgress(s13.getState(), P13.id).total, 0);
+    s13.updateItemProperties(c13a.item.id, { status: 'todo' }, { label: '상태 변경' });
+    s13.updateItemProperties(c13b.item.id, { status: 'todo' }, { label: '상태 변경' });
+    eq('예정(todo) 로 되돌리면 다시 0/2', getProgress(s13.getState(), P13.id).total, 2);
+    s13.updateItemProperties(c13b.item.id, { status: 'optional' }, { label: '상태 변경' });
+    var rDone13 = s13.updateItemProperties(P13.id, { status: 'done' }, { label: '상태 변경' });
+    check(
+      '상위 상태 done → 상위·말단(c13a) 완료, 선택(c13b)은 유지',
+      rDone13.ok && s13.getState().items[P13.id].status === 'done' && s13.getState().items[c13a.item.id].status === 'done' && s13.getState().items[c13b.item.id].status === 'optional'
+    );
+    eq('진행률 1/1 = 100%', getProgress(s13.getState(), P13.id).pct, 100);
+    s13.updateItemProperties(c13a.item.id, { status: 'todo' }, { label: '상태 변경' });
+    eq('완료였던 말단을 todo 로 → 진행률 0%', getProgress(s13.getState(), P13.id).pct, 0);
+    eq('선택(c13b) 제외 · todo(c13a) 만 남이 말단 1개', getProgress(s13.getState(), P13.id).total, 1);
+
+    // IndexedDB(메모리 어댑터) 저장 라운드트립에 속성 변경 포함
+    var saved13 = JSON.parse(JSON.stringify(mem13._peek()));
+    check('저장본에 카테고리·예정일·마감일·중요 반영', !!saved13 && !!saved13.items[tofu13.id] && saved13.items[tofu13.id].category === 'health' && saved13.items[tofu13.id].scheduledAt === '2026-12-25' && saved13.items[tofu13.id].dueAt === '2026-12-27' && saved13.items[tofu13.id].important === false);
+    check('저장본에 상태 변경 반영', saved13.items[P13.id].status === 'done' && saved13.items[c13a.item.id].status === 'todo' && saved13.items[c13b.item.id].status === 'optional');
+    var s13b = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
+    s13b.loadState(saved13);
+    check('복원 후에도 인라인 편집 값 유지', s13b.getState().items[tofu13.id].category === 'health' && s13b.getState().items[tofu13.id].dueAt === '2026-12-27' && getProgress(s13b.getState(), P13.id).total === 1 && getProgress(s13b.getState(), P13.id).done === 0);
+  } catch (e) {
+    check('시나리오 13 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

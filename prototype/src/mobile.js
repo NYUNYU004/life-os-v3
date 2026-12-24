@@ -1,10 +1,11 @@
 /*
- * Life OS v3.0 — 모바일 390px 전용 뷰
+ * PPLAN (피플랜) — 모바일 390px 전용 뷰 (Life OS v3.0 프로토타입 계승)
+ *  - P0 요약 스트립(오늘/마감/프로젝트/보류·질문)과 행별 ✎ 속성 편집 버튼 포함
  *  - PC 캔버스를 축소하지 않는다. 모바일에서 필요한 것만 얇게 재배치:
  *    빠른 자연어 입력, AI 알림, 오늘 일정·할 일, 다가오는 마감, 프로젝트(하위 작업 직접 노출), 장보기, 메모
  */
 
-import { getChildrenIds, getParentIds, getProgress, diffDays, CATEGORY_LABEL } from './store.js';
+import { getChildrenIds, getParentIds, getProgress, getSummaryCounts, diffDays, CATEGORY_LABEL } from './store.js';
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -51,6 +52,7 @@ export function createMobileView({ store, root, ui }) {
       <span class="m-title">${esc(item.title)}</span>
       ${item.important ? '<span class="m-tag">★</span>' : ''}
       ${dl ? `<span class="m-chip ${dl.cls}">${esc(dl.text)}</span>` : ''}
+      <button type="button" class="m-edit" data-m-edit="${item.id}" aria-label="속성 편집" title="카테고리·상태·날짜 편집">✎</button>
     </div>`;
   }
 
@@ -107,6 +109,7 @@ export function createMobileView({ store, root, ui }) {
       .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0));
 
     const notes = items.filter((i) => i.type === 'note').slice(0, 5);
+    const summary = getSummaryCounts(s, today);
 
     let aiCard = '';
     if (q) {
@@ -146,8 +149,8 @@ export function createMobileView({ store, root, ui }) {
 
     frame.innerHTML = `
       <div class="m-head">
-        <span class="m-title">Life OS</span>
-        <span class="m-head-ver">v3.0 모바일</span>
+        <span class="m-title">PPLAN</span>
+        <span class="m-head-ver">피플랜</span>
         <div class="m-head-right">
           <button type="button" class="m-bell" data-m-open="questions" aria-label="AI 알림">🔔${openCount ? `<span class="m-bell-badge">${openCount}</span>` : ''}</button>
           <button type="button" class="m-bell" data-m-open="search" aria-label="통합 검색">⌕</button>
@@ -163,6 +166,14 @@ export function createMobileView({ store, root, ui }) {
           <input id="m-nlp-input" type="text" placeholder="자연어로 적기 — 예: 쌀 샀어 / 담주에 홈택스 확인해야" aria-label="자연어 입력" />
           <button type="submit">입력</button>
         </form>
+
+        <!-- P0 요약 스트립: 빠른 입력 바로 아래, 첫 화면에서 핵심 4가지 즉시 노출 -->
+        <div class="m-summary" role="group" aria-label="요약">
+          <button type="button" data-m-summary="today" title="오늘 일정·할 일로 이동">오늘 <b>${summary.today}</b></button>
+          <button type="button" data-m-summary="dueSoon" title="다가오는 마감으로 이동">마감 <b>${summary.dueSoon}</b></button>
+          <button type="button" data-m-summary="projects" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
+          <button type="button" data-m-summary="holdQuestions" title="선택(보류) 항목 + 대기·보류 질문">보류·질문 <b>${summary.holdQuestions}</b></button>
+        </div>
 
         ${aiCard}
 
@@ -218,6 +229,23 @@ export function createMobileView({ store, root, ui }) {
     const check = e.target.closest('[data-m-check]');
     if (check) {
       store.toggleDone(check.dataset.mCheck);
+      return;
+    }
+    const edit = e.target.closest('[data-m-edit]');
+    if (edit) {
+      if (ui && ui.openInlineEditor) ui.openInlineEditor(edit.dataset.mEdit, 'mobile');
+      return;
+    }
+    const msum = e.target.closest('[data-m-summary]');
+    if (msum) {
+      const k = msum.dataset.mSummary;
+      if (k === 'holdQuestions') {
+        if (ui && ui.openQuestionPopup) ui.openQuestionPopup();
+        return;
+      }
+      const secMap = { today: 'today', dueSoon: 'upcoming', projects: 'projects' };
+      const target = frame.querySelector('#m-sec-' + (secMap[k] || k));
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
     const choice = e.target.closest('[data-m-choice]');

@@ -1,5 +1,6 @@
 /*
- * Life OS v3.0 — 무한 캔버스 (노드·연결선·그룹·미니맵·줌/팬)
+ * PPLAN (피플랜) — 무한 캔버스 (노드·연결선·그룹·미니맵·줌/팬)
+ * (Life OS v3.0 프로토타입 계승)
  * 의존성 없음: DOM + SVG 로 직접 구현. store 를 유일한 상태 원천으로 사용.
  */
 
@@ -196,6 +197,10 @@ export function createCanvasController({ store, root, ui }) {
         prog.title = progress.total === 0 ? '모든 하위 작업이 선택/보관/취소 상태' : `말단 작업 기준 ${progress.pct}%`;
         head.appendChild(prog);
       }
+
+      const editBtn = el('button', 'node-icon', { type: 'button', title: '속성 편집 (카테고리·상태·날짜)', 'aria-label': '속성 편집', 'data-action': 'edit' });
+      editBtn.textContent = '✎';
+      head.appendChild(editBtn);
 
       const lockBtn = el('button', 'node-icon', { type: 'button', title: node.locked ? '위치 고정 해제' : '위치 고정', 'aria-label': '위치 고정', 'data-action': 'lock' });
       lockBtn.textContent = node.locked ? '🔒' : '🔓';
@@ -857,6 +862,8 @@ export function createCanvasController({ store, root, ui }) {
     if (!node) return;
     if (action === 'check') {
       store.toggleDone(node.itemId);
+    } else if (action === 'edit') {
+      if (ui && ui.openInlineEditor) ui.openInlineEditor(node.itemId, 'node', nodeId);
     } else if (action === 'lock') {
       store.setNodeLocked(nodeId, !node.locked);
     } else if (action === 'collapse') {

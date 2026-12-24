@@ -1,5 +1,6 @@
 /*
- * Life OS v3.0 — prototype store (single source of truth)
+ * PPLAN (피플랜) — prototype store (single source of truth)
+ * (Life OS v3.0 프로토타입의 단일 itemId 모델·저장 키를 그대로 계승)
  * ---------------------------------------------------------------------------
  * 순수 데이터 계층. DOM / IndexedDB 에 직접 의존하지 않는다.
  *  - 영구 저장은 adapter(load/save/clear)로 주입 (브라우저: IndexedDB, 테스트: 메모리)
@@ -39,6 +40,9 @@ export const CATEGORY_LABEL = {
 };
 
 export const EXCLUDED_STATUSES = ['optional', 'archived', 'cancelled'];
+
+export const CATEGORY_KEYS = Object.keys(CATEGORY_LABEL);
+export const STATUS_KEYS = Object.keys(STATUS_LABEL);
 
 /* ------------------------------------------------------------------ */
 /* 유틸                                                                */
@@ -285,6 +289,89 @@ export function filterItemsByRange(state, range) {
         ((i.scheduledAt && i.scheduledAt >= start && i.scheduledAt <= end) || (i.dueAt && i.dueAt >= start && i.dueAt <= end))
     )
     .sort((a, b) => String(a.scheduledAt || a.dueAt).localeCompare(String(b.scheduledAt || b.dueAt)));
+}
+
+/* ------------------------------------------------------------------ */
+/* P0 요약 대시보드 카운트 (PC 스트립 · 모바일 첫 화면)                 */
+/* ------------------------------------------------------------------ */
+
+const SUMMARY_DUE_SOON_DAYS = 3;
+
+export const SUMMARY_LABEL = {
+  today: '오늘',
+  dueSoon: '마감 임박',
+  projects: '진행 프로젝트',
+  pending: '미완료/보류',
+  holdQuestions: '보류·질문',
+};
+
+/**
+ * 요약 스트립 카운트 — 모두 단일 itemId 상태에서 파생(별도 저장 없음).
+ *  - today: 오늘(예정일 또는 마감일 = 오늘)인 미완료 task·event (보관/취소 제외)
+ *  - dueSoon: 마감일이 지났거나 3일 이내로 남은 예정(todo) task
+ *  - projects: 하위 작업이 있는 진행 중 프로젝트(task)
+ *  - pending: 프로젝트(상위 항목)를 제외한, 상태가 예정(todo) 또는 선택(optional)인 말단 task
+ *  - questions: 대기(open) 또는 보류(snoozed) 질문 수
+ *  - holdQuestions: 선택(optional) task + questions  (모바일 '보류·질문' 칩)
+ */
+export function getSummaryCounts(state, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  const items = Object.values(state.items);
+  const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+  const tasks = items.filter((i) => i.type === 'task');
+  const hasChildren = (i) => getChildrenIds(state, i.id).length > 0;
+
+  const todayCount = items.filter(
+    (i) =>
+      (i.type === 'task' || i.type === 'event') &&
+      active(i) &&
+      i.status !== 'done' &&
+      (i.scheduledAt === today || i.dueAt === today)
+  ).length;
+  const dueSoon = tasks.filter(
+    (i) => active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) <= SUMMARY_DUE_SOON_DAYS
+  ).length;
+  const projects = tasks.filter((i) => active(i) && hasChildren(i)).length;
+  const leafActive = tasks.filter((i) => !hasChildren(i) && (i.status === 'todo' || i.status === 'optional'));
+  const pending = leafActive.length;
+  const optionalTasks = leafActive.filter((i) => i.status === 'optional').length;
+  const questions = (state.questions || []).filter((q) => q.status === 'open' || q.status === 'snoozed').length;
+
+  return { today: todayCount, dueSoon, projects, pending, questions, holdQuestions: optionalTasks + questions };
+}
+
+/** 요약 칩 클릭 시 목록에 적용할 필터 결과 (getSummaryCounts 와 같은 규칙) */
+export function filterItemsBySummary(state, kind, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  const items = Object.values(state.items);
+  const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+  const hasChildren = (i) => getChildrenIds(state, i.id).length > 0;
+  let rows = [];
+  if (kind === 'today') {
+    rows = items.filter(
+      (i) =>
+        (i.type === 'task' || i.type === 'event') &&
+        active(i) &&
+        i.status !== 'done' &&
+        (i.scheduledAt === today || i.dueAt === today)
+    );
+  } else if (kind === 'dueSoon') {
+    rows = items.filter(
+      (i) => i.type === 'task' && active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) <= SUMMARY_DUE_SOON_DAYS
+    );
+  } else if (kind === 'projects') {
+    rows = items.filter((i) => i.type === 'task' && active(i) && hasChildren(i));
+  } else if (kind === 'pending') {
+    rows = items.filter((i) => i.type === 'task' && !hasChildren(i) && (i.status === 'todo' || i.status === 'optional'));
+  } else {
+    return [];
+  }
+  return rows.sort((a, b) => {
+    const da = a.dueAt || a.scheduledAt || '9999-99-99';
+    const db = b.dueAt || b.scheduledAt || '9999-99-99';
+    if (da !== db) return String(da).localeCompare(String(db));
+    return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title));
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -962,6 +1049,90 @@ export function createStore(options) {
         },
         { label: '중요 표시' }
       );
+    },
+    /**
+     * 인라인 속성 편집 전용: category / status / scheduledAt / dueAt / important 를
+     * 한 번의 Undo 단계로 검증·적용한다.
+     *  - status 가 done 이면 체크박스(toggleDone)와 동일하게 하위 leaf 까지 완료(선택/보관/취소 제외)
+     *  - 그 외 상태는 setStatus 와 동일하게 completedAt·autoDone·상위 진행률을 재계산
+     * 반환: { ok, item, changed } 또는 { ok:false, reason }
+     */
+    updateItemProperties(id, patch, meta) {
+      const p = patch || {};
+      const it0 = state.items[id];
+      if (!it0) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
+      const clean = {};
+      if ('category' in p) {
+        if (!CATEGORY_LABEL[p.category]) return { ok: false, reason: '알 수 없는 카테고리입니다.' };
+        clean.category = p.category;
+      }
+      if ('status' in p) {
+        if (!STATUS_LABEL[p.status]) return { ok: false, reason: '알 수 없는 상태입니다.' };
+        clean.status = p.status;
+      }
+      for (const key of ['scheduledAt', 'dueAt']) {
+        if (!(key in p)) continue;
+        const raw = p[key];
+        if (raw === null || raw === undefined || raw === '') {
+          clean[key] = null;
+          continue;
+        }
+        const s = String(raw).trim();
+        const d = parseDateStr(s);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || !d || toDateStr(d) !== s) {
+          return { ok: false, reason: '날짜는 YYYY-MM-DD 형식이어야 합니다.' };
+        }
+        clean[key] = s;
+      }
+      if ('important' in p) clean.important = !!p.important;
+
+      const keys = Object.keys(clean);
+      if (!keys.length) return { ok: true, item: it0, changed: false };
+      if (!keys.some((k) => it0[k] !== clean[k])) return { ok: true, item: it0, changed: false };
+
+      const item = commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return null;
+          const nowIso = clock().toISOString();
+          if ('category' in clean) it.category = clean.category;
+          if ('important' in clean) it.important = clean.important;
+          if ('scheduledAt' in clean) it.scheduledAt = clean.scheduledAt;
+          if ('dueAt' in clean) it.dueAt = clean.dueAt;
+          if ('status' in clean && clean.status !== it.status) {
+            const next = clean.status;
+            if (next === 'done') {
+              it.status = 'done';
+              it.autoDone = false;
+              it.completedAt = nowIso;
+              const stack = getChildrenIds(s, id).slice();
+              const seen = new Set([id]);
+              while (stack.length) {
+                const cur = stack.pop();
+                if (seen.has(cur)) continue;
+                seen.add(cur);
+                const ci = s.items[cur];
+                if (!ci) continue;
+                if (ci.status !== 'archived' && ci.status !== 'cancelled' && ci.status !== 'optional') {
+                  ci.status = 'done';
+                  ci.completedAt = nowIso;
+                  ci.updatedAt = nowIso;
+                }
+                for (const c of getChildrenIds(s, cur)) stack.push(c);
+              }
+            } else {
+              it.status = next;
+              it.autoDone = false;
+              it.completedAt = null;
+            }
+            recomputeAncestorsFrom(id);
+          }
+          it.updatedAt = nowIso;
+          return it;
+        },
+        { label: (meta && meta.label) || '항목 속성 편집' }
+      );
+      return { ok: true, item, changed: true };
     },
     setStatus(id, status, meta) {
       return commit(

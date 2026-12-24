@@ -1,8 +1,9 @@
-# Life OS v3.0 — 인터랙티브 프로토타입 (빌드 없이 바로 실행)
+# PPLAN(피플랜) — 인터랙티브 프로토타입 (빌드 없이 바로 실행)
 
-> **무엇인가**: 리스트 + 무한 캔버스 구조의 개인용 Life OS v3.0 프로토타입.
+> **무엇인가**: 리스트 + 무한 캔버스 구조의 개인용 **PPLAN(피플랜)** 프로토타입(Life OS v3.0 기반, P0 요약 스트립·인라인 편집 반영).
 > 브라우저 네이티브 ES 모듈·IndexedDB 만 사용하며 **빌드 도구가 필요 없습니다** (Node.js/npm/Vite 불필요).
 > 이 컨테이너에 Node.js 가 없어서 이렇게 만들었고, 향후 운영 이관을 위한 React+TS+Vite+React Flow 전환 가이드는 아래 8장에 있습니다.
+> P0 변경·결정 이력은 [`../docs/PPLAN-HANDOVER-LOG.md`](../docs/PPLAN-HANDOVER-LOG.md) 참고.
 
 ---
 
@@ -31,9 +32,9 @@ iframe 으로 실제 앱을 띄워 DOM·IndexedDB·자연어 폼·질문 팝업�
 
 ```bash
 cd /workspace/life-os-v3
-python3 verification/run_logic_tests.py     # store.js + nlp.js (QuickJS, 140개 검사)
-python3 verification/run_static_checks.py   # 구조·문법·DOM id·WCAG 대비 실측 (84개 + 29쌍)
-python3 verification/run_dom_smoke.py       # 가짜 DOM 스텁 스모크 25스텝 (실제 브라우저 아님 — 초기화·렌더 경로 예외 확인용)
+python3 verification/run_logic_tests.py     # store.js + nlp.js (QuickJS, 199개 검사)
+python3 verification/run_static_checks.py   # 구조·문법·DOM id·WCAG 대비·P0 요소 실측 (100개 + 29쌍)
+python3 verification/run_dom_smoke.py       # 가짜 DOM 스텁 스모크 30스텝 (실제 브라우저 아님 — 초기화·렌더 경로 예외 확인용)
 ```
 
 - `verification/run_logic_tests.py` 는 처음 실행 시 `verification/.pylib` 에 `quickjs==1.19.4`(수MB)만 자동 설치합니다. 네트워크가 없으면 이미 프로젝트 안에 설치된 `.pylib` 를 그대로 씁니다.
@@ -49,11 +50,11 @@ prototype/
 ├── index.html                  PC 앱 셸 (상단바·좌측 리스트·캔버스·모바일 뷰·오버레이 마크업)
 ├── styles.css                  차콜/그래파이트 + 보라 다크 테마 (WCAG AA 실측 통과, contrast_report.json)
 ├── src/
-│   ├── store.js                단일 상태 저장소: 데이터 모델·진행률(leaf)·엣지 검증·자동배치·Undo/Redo·시드/프리셋·IndexedDB 어댑터
+│   ├── store.js                단일 상태 저장소: 데이터 모델·진행률(leaf)·요약 카운트·속성 편집·엣지 검증·자동배치·Undo/Redo·시드/프리셋·IndexedDB 어댑터
 │   ├── nlp.js                  한국어 자연어 입력 (규칙 기반 시뮬레이션) + Intent 적용/확인 대기
 │   ├── canvas.js               무한 캔버스: 노드/엣지(SVG)·그룹·미니맵·줌/팬·드래그·연결 드래그·키보드
-│   ├── mobile.js               390px 전용 뷰 (캔버스 축소 없음)
-│   └── app.js                  배선: 상단바·NLP 입력·통합 검색·AI 알림센터·질문함·설정·좌측 리스트·키보드
+│   ├── mobile.js               390px 전용 뷰 (캔버스 축소 없음, 첫 화면 요약 스트립)
+│   └── app.js                  배선: 상단바·NLP 입력·통합 검색·AI 알림센터·질문함·설정·요약 스트립·인라인 편집·좌측 리스트·키보드
 ├── assets/fonts/               Pretendard Regular/Medium/SemiBold/Bold (OFL, v2 빌드에서 복사)
 └── tests/browser-selftest.html 브라우저 자가 검증 (수동 실행)
 ```
@@ -64,7 +65,9 @@ prototype/
 
 | 영역 | 내용 |
 |---|---|
-| **저장** | IndexedDB `life-os-v3-db` / object store `kv` / key `life-os-v3` (버전 3). 변경 후 120ms 디바운스 저장. 새로고침 시 노드·위치(뷰 포함)·체크·메모·질문·원문 모두 복원. 설정 ⚙ 에 **50개 / 100개 데모 프리셋**, **초기화(기본 데이터)**, **PC/모바일 390px 전환** |
+| **저장** | IndexedDB `life-os-v3-db` / object store `kv` / key `life-os-v3` (버전 3, Life OS v3.0 호환 키 유지). 변경 후 120ms 디바운스 저장. 새로고침 시 노드·위치(뷰 포함)·체크·메모·질문·원문·**인라인 속성 변경** 모두 복원. 설정 ⚙ 에 **50개 / 100개 데모 프리셋**, **초기화(기본 데이터)**, **PC/모바일 390px 전환** |
+| **P0 요약 스트립** | PC 좌측 상단 컴팩트 칩 4개(`오늘`·`마감 임박`·`진행 프로젝트`·`미완료/보류`) — 클릭 시 해당 필터로 집중. 모바일 390px 첫 화면 빠른 입력 바로 아래 `오늘`·`마감`·`프로젝트`·`보류·질문` 스트립 |
+| **P0 인라인 속성 편집** | 리스트 행 `✎` · 캔버스 노드 `✎` · 모바일 행 `✎` → 공용 경량 패널에서 **카테고리(8종)·상태(5종)·실행 예정일·마감일·중요**를 1~2클릭 수정. `updateItemProperties` 단일 경로로 Undo/Redo·IndexedDB 저장·목록/캔버스/모바일/진행률(선택/보관/취소 제외) 즉시 동기화 |
 | **상단바** | 자연어 통합 입력(Enter) + `?` 예시 모달 · 통합 검색(`Ctrl+K`, 검색 결과 클릭 시 리스트/캔버스 선택, 결과 없으면 Enter 로 자연어 처리) · AI 알림 벨(배지=지금 도래하는 질문 수, 팝업: 지금 질문 1개 + 질문함) · 설정 ⚙ |
 | **좌측 리스트** | 기본 **22%**, 드래그 리사이저(16–42%), `«`/`»` 접기·펼치기(접으면 캔버스 100%). 섹션: 오늘 일정 / 다가오는 마감(7일) / 프로젝트·하위 작업(펼침 기본, 하위 작업 직접 노출) / 할 일 / 장보기 / 완료 / 메모. **30px 얇은 행**: 체크박스·제목(더블클릭 수정)·진행률·중요 ★·날짜 칩·`⤢`(캔버스에 올리기). 행 자체를 캔버스로 드래그 |
 | **무한 캔버스** | 노드 자유 이동, 🔒 위치 고정, `▾` 접기, Shift/Ctrl+클릭 다중 선택, 드래그로 함께 이동, `▣ 그룹`(그룹 접기/해제), **자동 정렬**(manual/locked 노드 존중), Undo/Redo(`Ctrl+Z` / `Ctrl+Y`), 줌(휠 커서 기준, `+`/`-`/`0`), 팬(빈 곳 드래그, 방향키), 화면 맞춤(`1`/⤢), **미니맵**(클릭 이동, `M` 토글) |
@@ -144,10 +147,11 @@ settings       = { leftWidthPct: 22, leftCollapsed, mobilePreview, activeFilter 
 ## 7. 알려진 한계 (정직 고지)
 
 - 자연어 해석은 **정규식·사전 기반 규칙 시뮬레이션**입니다. 조사·어순 변형이나 복합 의도에는 약합니다.
+- P0에서 추가된 요약 스트립·인라인 편집은 자동 검증(로직 199·정적 100·스텁 스모크 30)만 수행했고, 이 컨테이너에서는 실제 브라우저 렌더를 확인하지 못했습니다(수동 체크리스트: `../docs/PPLAN-HANDOVER-LOG.md` 6장).
 - AI 질문 생성은 시드 3개 + 규칙(템플릿)이며 실제 인터뷰 엔진이 아닙니다. 푸시·이메일 알림 발송은 **일어나지 않습니다**(선택값만 저장).
 - 노드의 `port-out` 드래그는 포인터 이벤트 기반이며, 터치 기기에서는 길게 누르기 없이 바로 드래그됩니다(모바일 뷰에서는 캔버스 미제공).
 - IndexedDB 는 브라우저·프로필별로 저장됩니다(동기화 없음). `file://` 에서는 동작하지 않을 수 있습니다.
-- **원격 브라우저가 localhost 에 접근할 수 없어** 실제 렌더링 스크린샷·드래그 제스처 자동 검증은 수행하지 못했습니다. 대신 순수 로직(QuickJS 140검사)·정적 검사(문법/ID/대비)를 자동화했고, 나머지는 `tests/browser-selftest.html` 로 수동 확인하도록 남겨 두었습니다.
+- **원격 브라우저가 localhost 에 접근할 수 없어** 실제 렌더링 스크린샷·드래그 제스처 자동 검증은 수행하지 못했습니다. 대신 순수 로직(QuickJS 199검사)·정적 검사(문법/ID/대비)를 자동화했고, 나머지는 `tests/browser-selftest.html` 로 수동 확인하도록 남겨 두었습니다.
 
 ---
 

@@ -1,6 +1,8 @@
 /*
- * Life OS v3.0 — app wiring
- *  상단바(자연어 입력·검색·AI 알림센터·설정) + 좌측 고정 리스트 + 우측 무한 캔버스 + 모바일 390px 뷰
+ * PPLAN (피플랜) — app wiring
+ *  (Life OS v3.0 프로토타입의 리스트+캔버스 구조를 계승)
+ *  상단바(자연어 입력·검색·AI 알림센터·설정) + 좌측 요약 스트립/고정 리스트 + 우측 무한 캔버스 + 모바일 390px 뷰
+ *  + 항목 속성 인라인 편집 패널(리스트 행·캔버스 노드·모바일 공용)
  */
 
 import {
@@ -12,6 +14,9 @@ import {
   getParentIds,
   getProgress,
   filterItemsByRange,
+  filterItemsBySummary,
+  getSummaryCounts,
+  SUMMARY_LABEL,
   diffDays,
   CATEGORY_LABEL,
   STATUS_LABEL,
@@ -115,7 +120,11 @@ confirmModal.addEventListener('click', (e) => {
    Canvas / mobile controllers
    -------------------------------------------------------------------------- */
 
-const uiBridge = { toast, confirm: openConfirm };
+const uiBridge = {
+  toast,
+  confirm: openConfirm,
+  openInlineEditor: (itemId, source, nodeId) => openInlineEditor(itemId, source, nodeId),
+};
 
 const canvas = createCanvasController({ store, root: $('#canvas-area'), ui: uiBridge });
 
@@ -126,6 +135,7 @@ const mobile = createMobileView({
     toast,
     submitNlp: (text) => handleNlpText(text),
     openSearch: () => openSearch(''),
+    openInlineEditor: (itemId) => openInlineEditor(itemId, 'mobile'),
     openQuestionPopup: () => {
       ensureMobileMode();
       openQuestionPopup();
@@ -490,9 +500,10 @@ function rowHtml(item, opts) {
   const progressPill = progress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
   const star = `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>`;
   const date = di ? `<span class="row-date ${di.cls}" title="${esc(di.title)}">${esc(di.text)}</span>` : '';
+  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="속성 편집 (카테고리·상태·예정일·마감일·중요)" aria-label="속성 편집">✎</button>`;
   const openBtn = `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
 
-  return `<div class="${cls}" data-item-id="${item.id}" draggable="true" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${openBtn}</div>`;
+  return `<div class="${cls}" data-item-id="${item.id}" draggable="true" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}</div>`;
 }
 
 function sectionHtml(key, title, rowsHtml, count, opts) {
@@ -527,6 +538,8 @@ function renderLeft() {
       rows = store.search(filter.query).items;
     } else if (filter.kind === 'item') {
       rows = st.items[filter.itemId] ? [st.items[filter.itemId]] : [];
+    } else if (filter.kind === 'summary') {
+      rows = filterItemsBySummary(st, filter.summary, today);
     }
     const rowsHtml = rows
       .map((it) => {
@@ -682,6 +695,13 @@ leftScroll.addEventListener('click', (e) => {
     store.toggleImportant(star.dataset.rowStar);
     return;
   }
+  const editBtn = e.target.closest('[data-row-edit]');
+  if (editBtn) {
+    const id = editBtn.dataset.rowEdit;
+    listState.selectedItemId = id;
+    openInlineEditor(id, 'row');
+    return;
+  }
   const openBtn = e.target.closest('[data-row-open]');
   if (openBtn) {
     placeItemOnCanvas(openBtn.dataset.rowOpen);
@@ -775,6 +795,204 @@ function placeItemOnCanvas(itemId) {
     toast(`‘${item.title}’ 노드를 만들었어요 — 같은 itemId 참조(데이터 복제 없음)`);
   }
 }
+
+/* ----------------------------------------------------------------------------
+   P0 요약 스트립 (PC 좌측 상단 — 컴팩트 칩 4개)
+   -------------------------------------------------------------------------- */
+
+const summaryStrip = $('#summary-strip');
+
+function renderSummary() {
+  const st = store.getState();
+  const counts = getSummaryCounts(st, store.today());
+  $('#sum-today').textContent = String(counts.today);
+  $('#sum-duesoon').textContent = String(counts.dueSoon);
+  $('#sum-projects').textContent = String(counts.projects);
+  $('#sum-pending').textContent = String(counts.pending);
+  const af = st.settings.activeFilter;
+  const current = af && af.kind === 'summary' ? af.summary : null;
+  summaryStrip.querySelectorAll('[data-summary]').forEach((b) => {
+    const on = b.dataset.summary === current;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+summaryStrip.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-summary]');
+  if (!btn) return;
+  const kind = btn.dataset.summary;
+  const cur = store.getState().settings.activeFilter;
+  if (cur && cur.kind === 'summary' && cur.summary === kind) {
+    store.setSetting('activeFilter', null);
+  } else {
+    store.setSetting('activeFilter', { kind: 'summary', summary: kind, label: SUMMARY_LABEL[kind] || '요약' });
+    leftScroll.scrollTop = 0;
+  }
+});
+
+/* ----------------------------------------------------------------------------
+   P0 항목 속성 인라인 편집 (리스트 행 · 캔버스 노드 · 모바일 공용)
+   카테고리 / 상태 / 실행 예정일(scheduledAt) / 마감일(dueAt) / 중요(important)
+   -------------------------------------------------------------------------- */
+
+const inlineEditorEl = $('#inline-editor');
+let inlineEditor = null; // { itemId, source: 'row'|'node'|'mobile', nodeId, rect }
+
+function fillInlineEditorOptions() {
+  $('#ie-category').innerHTML = Object.keys(CATEGORY_LABEL)
+    .map((k) => `<option value="${k}">${esc(CATEGORY_LABEL[k])}</option>`)
+    .join('');
+  $('#ie-status').innerHTML = Object.keys(STATUS_LABEL)
+    .map((k) => `<option value="${k}">${esc(STATUS_LABEL[k])}</option>`)
+    .join('');
+}
+
+function findInlineAnchorEl(ed) {
+  if (!ed) return null;
+  if (ed.source === 'node' && ed.nodeId) return document.querySelector(`#node-layer .node[data-node-id="${ed.nodeId}"]`);
+  if (ed.source === 'mobile') return document.querySelector(`#mobile-frame .m-row[data-m-item="${ed.itemId}"]`);
+  return document.querySelector(`#left-scroll .row[data-item-id="${ed.itemId}"]`);
+}
+
+function captureAnchorRect(ed) {
+  const anchor = findInlineAnchorEl(ed);
+  if (anchor && anchor.getBoundingClientRect) {
+    const r = anchor.getBoundingClientRect();
+    if (r && (r.width || r.height)) return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+  }
+  return null;
+}
+
+function positionInlineEditor() {
+  if (!inlineEditor) return;
+  const anchor = findInlineAnchorEl(inlineEditor);
+  let r = null;
+  if (anchor && anchor.getBoundingClientRect) {
+    const ar = anchor.getBoundingClientRect();
+    if (ar && (ar.width || ar.height)) r = { left: ar.left, top: ar.top, right: ar.right, bottom: ar.bottom };
+  }
+  if (r) inlineEditor.rect = r;
+  else r = inlineEditor.rect;
+  if (document.body.classList.contains('mobile-mode')) {
+    inlineEditorEl.classList.add('mobile-sheet');
+    inlineEditorEl.style.left = '';
+    inlineEditorEl.style.top = '';
+    return;
+  }
+  inlineEditorEl.classList.remove('mobile-sheet');
+  if (!r) {
+    inlineEditorEl.style.left = 'calc(22% + 16px)';
+    inlineEditorEl.style.top = '120px';
+    return;
+  }
+  const w = inlineEditorEl.offsetWidth || 300;
+  const h = inlineEditorEl.offsetHeight || 280;
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 800;
+  const left = Math.max(8, Math.min(r.left, vw - w - 8));
+  let top = r.bottom + 6;
+  if (top + h > vh - 8) top = Math.max(8, r.top - h - 6);
+  inlineEditorEl.style.left = Math.round(left) + 'px';
+  inlineEditorEl.style.top = Math.round(top) + 'px';
+}
+
+function refreshInlineEditor() {
+  if (!inlineEditor) return;
+  const it = store.getState().items[inlineEditor.itemId];
+  if (!it) {
+    closeInlineEditor();
+    return;
+  }
+  $('#ie-title').textContent = it.title;
+  const cat = $('#ie-category');
+  const status = $('#ie-status');
+  const scheduled = $('#ie-scheduled');
+  const due = $('#ie-due');
+  const important = $('#ie-important');
+  cat.value = it.category;
+  status.value = it.status;
+  scheduled.value = it.scheduledAt || '';
+  due.value = it.dueAt || '';
+  important.checked = !!it.important;
+  positionInlineEditor();
+}
+
+function openInlineEditor(itemId, source, nodeId) {
+  const it = store.getState().items[itemId];
+  if (!it) return;
+  const ed = { itemId, source: source || 'row', nodeId: nodeId || null, rect: null };
+  ed.rect = captureAnchorRect(ed);
+  inlineEditor = ed;
+  inlineEditorEl.hidden = false;
+  refreshInlineEditor();
+}
+
+function closeInlineEditor() {
+  inlineEditor = null;
+  inlineEditorEl.hidden = true;
+}
+
+function applyInlinePatch(patch, label, toastMessage) {
+  if (!inlineEditor) return;
+  const id = inlineEditor.itemId;
+  const res = store.updateItemProperties(id, patch, { label });
+  if (!res || !res.ok) {
+    toast((res && res.reason) || '변경하지 못했어요.', 'warn');
+    refreshInlineEditor();
+    return;
+  }
+  if (res.changed) {
+    toast(toastMessage || '변경했어요.', 'success', {
+      actionLabel: '실행 취소',
+      onAction: () => {
+        store.undo();
+        toast('방금 변경을 되돌렸어요.');
+      },
+    });
+  }
+  refreshInlineEditor();
+}
+
+inlineEditorEl.addEventListener('click', (e) => {
+  if (e.target.closest('#ie-close')) {
+    closeInlineEditor();
+    return;
+  }
+  if (e.target.closest('#ie-scheduled-clear')) {
+    applyInlinePatch({ scheduledAt: null }, '실행 예정일 변경', '실행 예정일을 지웠어요.');
+    return;
+  }
+  if (e.target.closest('#ie-due-clear')) {
+    applyInlinePatch({ dueAt: null }, '마감일 변경', '마감일을 지웠어요.');
+  }
+});
+
+inlineEditorEl.addEventListener('change', (e) => {
+  const t = e.target;
+  if (!inlineEditor || !t || !t.id) return;
+  if (t.id === 'ie-category') {
+    applyInlinePatch({ category: t.value }, '카테고리 변경', `카테고리 → ${CATEGORY_LABEL[t.value] || t.value}`);
+  } else if (t.id === 'ie-status') {
+    applyInlinePatch({ status: t.value }, '상태 변경', `상태 → ${STATUS_LABEL[t.value] || t.value}`);
+  } else if (t.id === 'ie-scheduled') {
+    applyInlinePatch({ scheduledAt: t.value || null }, '실행 예정일 변경', t.value ? `실행 예정일 → ${t.value}` : '실행 예정일을 지웠어요.');
+  } else if (t.id === 'ie-due') {
+    applyInlinePatch({ dueAt: t.value || null }, '마감일 변경', t.value ? `마감일 → ${t.value}` : '마감일을 지웠어요.');
+  } else if (t.id === 'ie-important') {
+    applyInlinePatch({ important: !!t.checked }, '중요 표시', t.checked ? '중요 표시를 켰어요.' : '중요 표시를 껐어요.');
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (!inlineEditor) return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]')) return;
+  closeInlineEditor();
+});
+
+fillInlineEditorOptions();
 
 /* left collapse / resize ---------------------------------------------------- */
 
@@ -1199,6 +1417,10 @@ document.addEventListener('keydown', (e) => {
       settingsPopup.hidden = true;
       return;
     }
+    if (inlineEditor) {
+      closeInlineEditor();
+      return;
+    }
     if (!inField && store.getState().settings.activeFilter) {
       store.setSetting('activeFilter', null);
       return;
@@ -1250,9 +1472,11 @@ window.addEventListener('resize', () => {
 
 function renderAll() {
   applyLayout();
+  renderSummary();
   canvas.render();
   renderLeft();
   updateBell();
+  if (inlineEditor) refreshInlineEditor();
   if (settingsPopup && !settingsPopup.hidden) toggleMobile.checked = !!store.getState().settings.mobilePreview;
   if (qPopupOpen) renderQuestionPopup();
   if (!$('#search-overlay').hidden) renderSearchResults(searchInput.value);
@@ -1271,7 +1495,7 @@ async function boot() {
       await adapter.save(JSON.parse(JSON.stringify(store.getState())));
     }
   } catch (err) {
-    console.warn('[Life OS] IndexedDB load failed — 메모리 상태로 동작합니다.', err);
+    console.warn('[PPLAN] IndexedDB load failed — 메모리 상태로 동작합니다.', err);
   }
   renderAll();
   // 초기 안내 (한 번만)
@@ -1279,13 +1503,13 @@ async function boot() {
     if (!sessionStorage.getItem('lifeos-v3-welcomed')) {
       sessionStorage.setItem('lifeos-v3-welcomed', '1');
       const due = store.dueQuestions().length;
-      toast(`Life OS v3.0 프로토타입 — 왼쪽 목록에서 캔버스로 드래그하거나 노드 오른쪽 점을 끌어 연결하세요.${due ? ` AI 질문 ${due}개가 기다리고 있어요(🔔).` : ''}`, '', { duration: 6500 });
+      toast(`PPLAN · 피플랜 — 왼쪽 목록에서 캔버스로 드래그하거나 노드 오른쪽 점을 끌어 연결하세요. 행의 ✎ 로 카테고리·상태·날짜를 바로 편집할 수 있어요.${due ? ` AI 질문 ${due}개가 기다리고 있어요(🔔).` : ''}`, '', { duration: 6500 });
     }
   } catch (e) {
     /* sessionStorage 불가 시 무시 */
   }
   // 테스트/검증 훅 (브라우저 콘솔·자동 검증에서 사용)
-  window.__lifeOS = { store, canvas, mobile, adapter, utf8: typeof TextEncoder !== 'undefined' };
+  window.__lifeOS = { store, canvas, mobile, adapter, openInlineEditor, closeInlineEditor, renderSummary, utf8: typeof TextEncoder !== 'undefined' };
 }
 
 boot();

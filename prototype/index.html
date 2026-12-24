@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>Life OS v3.0 — 리스트 + 무한 캔버스 프로토타입</title>
+    <title>PPLAN · 피플랜 — 리스트 + 무한 캔버스</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
@@ -13,10 +13,11 @@
     <div id="app-shell" class="app-shell">
       <!-- 상단바 -->
       <header class="topbar" role="banner">
-        <div class="brand" aria-label="Life OS v3.0">
+        <div class="brand" aria-label="PPLAN · 피플랜">
           <span class="brand-mark" aria-hidden="true">◆</span>
-          <span class="brand-name">Life OS</span>
-          <span class="brand-ver">v3.0</span>
+          <span class="brand-name">PPLAN</span>
+          <span class="brand-sep" aria-hidden="true">·</span>
+          <span class="brand-ver">피플랜</span>
         </div>
 
         <form id="nlp-form" class="nlp-form" autocomplete="off">
@@ -76,8 +77,8 @@
               </div>
               <div class="setting-divider"></div>
               <div class="setting-note">
-                저장: 브라우저 IndexedDB <code>life-os-v3-db</code> · 새로고침해도 노드·위치·체크·질문·메모가 유지됩니다.<br />
-                자연어 해석은 <b>규칙 기반 시뮬레이션</b>이며 실제 LLM 이 아닙니다.
+                저장: 브라우저 IndexedDB <code>life-os-v3-db</code> (Life OS v3.0 호환 키 유지) · 새로고침해도 노드·위치·체크·질문·메모·속성 변경이 유지됩니다.<br />
+                PPLAN(피플랜) — 자연어 해석은 <b>규칙 기반 시뮬레이션</b>이며 실제 LLM 이 아닙니다.
               </div>
             </div>
           </div>
@@ -91,6 +92,13 @@
             <span class="panel-title">내 목록</span>
             <span id="left-count" class="panel-count"></span>
             <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
+          </div>
+          <!-- P0 요약 스트립: 컴팩트 칩 4개(큰 카드 금지) — 클릭 시 해당 필터로 집중 -->
+          <div id="summary-strip" class="summary-strip" role="group" aria-label="요약 대시보드">
+            <button type="button" class="sum-chip" data-summary="today" title="오늘 일정·할 일만 보기">오늘 <b id="sum-today">0</b></button>
+            <button type="button" class="sum-chip" data-summary="dueSoon" title="마감 임박(지남 포함 3일 내)만 보기">마감 임박 <b id="sum-duesoon">0</b></button>
+            <button type="button" class="sum-chip" data-summary="projects" title="진행 중 프로젝트만 보기">진행 프로젝트 <b id="sum-projects">0</b></button>
+            <button type="button" class="sum-chip" data-summary="pending" title="미완료/보류 항목만 보기">미완료/보류 <b id="sum-pending">0</b></button>
           </div>
           <div id="left-scroll" class="panel-scroll"></div>
         </aside>
@@ -223,6 +231,43 @@
           <button type="button" class="btn btn-primary" id="confirm-ok">확인</button>
         </div>
       </div>
+    </div>
+
+    <!-- 항목 속성 인라인 편집 (리스트 행·캔버스 노드·모바일 공용 경량 편집 패널) -->
+    <div id="inline-editor" class="inline-editor" hidden role="dialog" aria-label="항목 속성 편집">
+      <div class="ie-head">
+        <span class="ie-kicker">속성 편집</span>
+        <b id="ie-title" class="ie-title"></b>
+        <button type="button" id="ie-close" class="ie-close" aria-label="속성 편집 닫기" title="닫기 (Esc)">✕</button>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-category">카테고리</label>
+        <select id="ie-category" class="ie-control" aria-label="카테고리"></select>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-status">상태</label>
+        <select id="ie-status" class="ie-control" aria-label="상태"></select>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-scheduled">실행 예정일</label>
+        <span class="ie-date">
+          <input type="date" id="ie-scheduled" class="ie-control" aria-label="실행 예정일" />
+          <button type="button" id="ie-scheduled-clear" class="ie-clear" title="실행 예정일 지우기" aria-label="실행 예정일 지우기">✕</button>
+        </span>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-due">마감일</label>
+        <span class="ie-date">
+          <input type="date" id="ie-due" class="ie-control" aria-label="마감일" />
+          <button type="button" id="ie-due-clear" class="ie-clear" title="마감일 지우기" aria-label="마감일 지우기">✕</button>
+        </span>
+      </div>
+      <div class="ie-row ie-row-check">
+        <label class="ie-key" for="ie-important">중요</label>
+        <input type="checkbox" id="ie-important" class="ie-checkbox" aria-label="중요 표시" />
+        <span class="ie-check-label">★ 중요 표시</span>
+      </div>
+      <div class="ie-hint">변경 즉시 목록·캔버스·모바일에 반영되며 Ctrl+Z 로 되돌릴 수 있어요.</div>
     </div>
 
     <!-- 토스트 -->
