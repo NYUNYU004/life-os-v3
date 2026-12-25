@@ -160,7 +160,7 @@ def main():
     check("리사이저 커서(col-resize)", "col-resize" in css)
     check("반응형 브레이크포인트 768px", re.search(r"max-width:\s*768px", css) is not None or "innerWidth <= 768" in read(os.path.join(SRC, "app.js")))
     check("모바일 프레임 390px", re.search(r"\.mobile-frame\s*\{[^}]*width:\s*390px", css, re.S) is not None)
-    check("리스트 행 얇은 구조(30px)", re.search(r"\.row\s*\{[^}]*height:\s*30px", css, re.S) is not None)
+    check("P2v2 리스트 행 여유 있는 구조(36px · 13.5px)", re.search(r"\.row\s*\{[^}]*height:\s*36px", css, re.S) is not None and re.search(r"\.row\s*\{[^}]*font-size:\s*13\.5px", css, re.S) is not None)
     check("다크 차콜 배경 토큰(--bg)", "--bg: #101114" in css)
     check("보라 강조 토큰(--accent)", "--accent: #8b7cf6" in css)
     check("상단바 자연어 입력창(#nlp-input)", 'id="nlp-input"' in html)
@@ -338,6 +338,72 @@ def main():
     )
     check("P2 문서: 핸드오버 로그에 P2 미니멀 UI 기록", "## 13. P2" in handover_md and "미니멀" in handover_md)
 
+    # ---------- 5f. P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 연결선 화살표 제거 · 기획 원칙 문서 ----------
+    check(
+        "P2v2 연결선 화살표 제거: canvas.js 에 marker/marker-end 없음",
+        "marker-end" not in canvas_js and "svgEl('marker'" not in canvas_js and "arrow-" not in canvas_js and "renderEdges" in canvas_js,
+    )
+    check(
+        "P2v2 연결선 화살표 제거: index.html/styles.css 에 marker 없음",
+        "<marker" not in html and "marker-end" not in html and "marker-end" not in css and ".edge-line" in css,
+    )
+    check(
+        "P2v2 연결선은 화살표 없는 은온한 곡선(1.5px · opacity .82)",
+        re.search(r"\.edge-line\s*\{[^}]*opacity:\s*0?\.82", css, re.S) is not None and re.search(r"\.edge-line\s*\{[^}]*stroke-width:\s*1\.5", css, re.S) is not None,
+    )
+    check(
+        "P2v2 store: 3블록 모델(buildLeftListModel) · 날짜 배지(leftDateBadge) · 블록 라벨(LEFT_LIST_BLOCKS)",
+        all(x in store_js for x in ["export function buildLeftListModel", "export function leftDateBadge", "export const LEFT_LIST_BLOCKS", "tasks: '할 일'", "projects: '프로젝트'", "notes: '메모 · 장보기'"]),
+    )
+    check(
+        "P2v2 좌측 3블록: app.js 에 구 7섹션 렌더 제거(sectionHtml/오늘 일정/다가오는 마감/프로젝트 · 하위 작업/완료 섹션)",
+        all(x not in app_js for x in ["sectionHtml(", "'오늘 일정'", "'다가오는 마감'", "'프로젝트 · 하위 작업'", "`완료 (", "sectionHtml('done'"]),
+    )
+    check(
+        "P2v2 좌측 3블록: app.js 에 blockHtml · data-list-block · 할 일/프로젝트/메모 · 장보기",
+        "function blockHtml" in app_js and 'data-list-block="${key}"' in app_js and "LEFT_LIST_BLOCKS[key]" in app_js and "blockHtml('tasks'" in app_js and "blockHtml('projects'" in app_js and "blockHtml('notes'" in app_js,
+    )
+    check(
+        "P2v2 0건 블록 숨김(blockHtml 이 count 0 이면 빈 문자열)",
+        "function blockHtml" in app_js and "if (!count) return '';" in app_js,
+    )
+    check(
+        "P2v2 프로젝트 블록: 진행률 바(proj-bar-fill · aria-valuenow) + 하위 작업 트리(proj-kids · row-sub)",
+        "function projectHtml" in app_js and "proj-bar-fill" in app_js and "aria-valuenow" in app_js and "proj-kids" in app_js and "rowHtml(c.item, { depth: c.depth" in app_js,
+    )
+    check(
+        "P2v2 2A 제자리 취소선: 완료를 제외하지 않고(is-done 필터 없음) line-through + muted",
+        ".row.is-done .row-title" in css
+        and re.search(r"\.row\.is-done \.row-title\s*\{[^}]*text-decoration:\s*line-through", css, re.S) is not None
+        and re.search(r"\.row\.is-done \.row-title\s*\{[^}]*color:\s*var\(--faint\)", css, re.S) is not None
+        and "if (i.status === 'done') return false" not in app_js
+        and "i.status !== 'done'" not in app_js,
+    )
+    check(
+        "P2v2 블록 위계 CSS: 구분선(.lblock + .lblock border-top) · 프로젝트 카드(.lblock-projects .lblock-body) · 진행률 바(.proj-bar-fill) · 트리(.proj-kids border-left)",
+        re.search(r"\.lblock\s*\+\s*\.lblock\s*\{[^}]*border-top:\s*1px solid var\(--line\)", css, re.S) is not None
+        and re.search(r"\.lblock-projects \.lblock-body\s*\{[^}]*background:\s*var\(--panel-2\)[^}]*border:\s*1px solid var\(--line\)[^}]*border-radius:", css, re.S) is not None
+        and re.search(r"\.proj-bar-fill\s*\{[^}]*background:\s*var\(--done\)", css, re.S) is not None
+        and re.search(r"\.proj-kids\s*\{[^}]*border-left:\s*1px solid", css, re.S) is not None,
+    )
+    check(
+        "P2v2 날짜 배지 CSS: .row-date 999px 배지 + today/soon/overdue 색 강조",
+        re.search(r"\.row-date\s*\{[^}]*border-radius:\s*999px", css, re.S) is not None
+        and re.search(r"\.row-date\.today\s*\{[^}]*color:\s*var\(--warn\)", css, re.S) is not None
+        and re.search(r"\.row-date\.soon\s*\{[^}]*color:\s*var\(--accent-text\)", css, re.S) is not None
+        and re.search(r"\.row-date\.overdue\s*\{[^}]*color:\s*var\(--urgent\)", css, re.S) is not None,
+    )
+    principles_path = os.path.join(ROOT, "docs", "PPLAN-CORE-PRINCIPLES.md")
+    principles_md = read(principles_path) if os.path.isfile(principles_path) else ""
+    check("P2v2 문서: docs/PPLAN-CORE-PRINCIPLES.md 존재", os.path.isfile(principles_path))
+    check(
+        "P2v2 문서: 기획 원칙 01~15 전부 수록(제목·핵심 문장)",
+        "피플랜(PPLAN) — 서비스 기획 의도 및 핵심 설계 원칙" in principles_md
+        and all(f"## {i:02d}. " in principles_md for i in range(1, 16))
+        and all(t in principles_md for t in ["기록은 자유롭게, 확인은 체계적으로.", "첫 화면은 가장 중요한 화면이다", "노드 캔버스는 자유로운 사고를 지원해야 한다", "모바일은 PC의 축소판이 아니다", "AI 인터뷰는 사용자를 방해하지 않아야 한다"]),
+    )
+    check("P2v2 문서: 핸드오버 로그에 14장(P2 v2) 기록", "## 14. P2 v2" in handover_md and "1A · 2A · 3B" in handover_md and "화살표" in handover_md)
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -380,6 +446,15 @@ def main():
         ("P2 연결선 sequence #b8a06a / canvas", "#b8a06a", "--canvas", "ui", 3.0),
         ("P2 모바일 카테고리 칩 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
         ("P2 플로팅 툴바 text-2 / panel", "--text-2", "--panel", "text", 4.5),
+        ("P2v2 날짜 배지 오늘 warn / warn-soft", "--warn", "--warn-soft", "text", 4.5),
+        ("P2v2 날짜 배지 임박 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
+        ("P2v2 날짜 배지 지남 urgent / urgent-soft", "--urgent", "--urgent-soft", "text", 4.5),
+        ("P2v2 날짜 배지 text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
+        ("P2v2 진행률 라벨 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
+        ("P2v2 진행률 바 done / track", "--done", "--track", "ui", 3.0),
+        ("P2v2 블록 제목 text / panel", "--text", "--panel", "text", 4.5),
+        ("P2v2 완료 취소선 faint / panel-2", "--faint", "--panel-2", "text", 4.5),
+        ("P2v2 블록 카운트 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

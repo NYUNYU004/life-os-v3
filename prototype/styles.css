@@ -920,15 +920,15 @@ code {
   padding: 3px 10px 6px;
 }
 
-/* list row — 얇은 행 구조 (큰 카드 금지) */
+/* list row — P2 v2: 한눈에 읽히는 여유 있는 행 구조 */
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 4px 0 6px;
-  border-radius: 7px;
-  font-size: 12.5px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
   color: var(--text-2);
   position: relative;
   cursor: default;
@@ -954,13 +954,13 @@ code {
 }
 .row-sub {
   padding-left: 22px;
-  height: 28px;
-  font-size: 12px;
+  height: 32px;
+  font-size: 12.5px;
 }
 .row-sub2 {
   padding-left: 38px;
-  height: 27px;
-  font-size: 11.5px;
+  height: 30px;
+  font-size: 12px;
 }
 .row-caret {
   width: 14px;
@@ -984,13 +984,13 @@ code {
 }
 
 .row-check {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 1.5px solid var(--control);
   background: transparent;
   color: var(--on-accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   padding: 0;
@@ -1050,24 +1050,40 @@ code {
 }
 
 .row-date {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
   font-size: 10.5px;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--text-2);
   white-space: nowrap;
   flex-shrink: 0;
 }
 .row-date.overdue {
   color: var(--urgent);
-  font-weight: 600;
+  border-color: var(--urgent-line);
+  background: var(--urgent-soft);
+  font-weight: 700;
 }
 .row-date.today {
   color: var(--warn);
-  font-weight: 600;
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  font-weight: 700;
 }
 .row-date.soon {
-  color: var(--text-2);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 .row-date.sched {
-  color: var(--accent-text);
+  color: var(--text-2);
+  border-color: var(--line-strong);
+  background: var(--panel-2);
 }
 
 .row-star {
@@ -3533,4 +3549,190 @@ body.mobile-real .mobile-frame {
   font-size: 13px;
   font-weight: 500;
   color: var(--text-2);
+}
+
+/* ============================================================================
+   P2 v2 — 좌측 '내 목록' 3블록 개편 (1A · 2A · 3B) + 연결선 화살표 제거
+   ① 할 일(일반 할 일 + 일정 통합, 날짜 배지로만 강조)
+   ② 프로젝트(구분선 + 카드 컨테이너 · 진행률 바 · 하위 작업 트리)
+   ③ 메모 · 장보기(맨 아래 별도 블록)
+   완료(2A): 사라지지 않고 제자리에서 취소선 + muted 처리
+   ========================================================================== */
+
+/* 블록 공통 — 0건 블록은 렌더하지 않으므로 여기 헤더는 항상 내용이 있는 블록만 보여준다 */
+.lblock {
+  margin-bottom: 6px;
+}
+.lblock + .lblock {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.lblock-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 8px;
+  user-select: none;
+}
+.lblock-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+.lblock-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.lblock-projects .lblock-title::before {
+  background: var(--teal);
+}
+.lblock-notes .lblock-title::before {
+  background: var(--muted);
+}
+.lblock-title .sec-caret {
+  width: auto;
+  font-size: 9px;
+  color: var(--faint);
+}
+.lblock-title:hover {
+  color: var(--accent-text);
+}
+.lblock-count {
+  margin-left: auto;
+  min-width: 22px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  line-height: 1.35;
+}
+.lblock-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lblock-empty {
+  padding: 14px 10px;
+  line-height: 1.6;
+}
+
+/* ① 할 일 — 일반 할 일과 일정을 한 목록으로, 행 여유 확보 */
+.lblock-tasks .row {
+  height: 36px;
+  font-size: 13.5px;
+}
+.row-title {
+  line-height: 1.35;
+}
+
+/* ② 프로젝트 — 할 일과 구분선 + 카드 컨테이너로 분리, 진행률 바 + 트리 */
+.lblock-projects .lblock-body {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  gap: 4px;
+}
+.proj-item + .proj-item {
+  border-top: 1px solid var(--line-soft);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.proj-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 7px 26px;
+}
+.proj-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.proj-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--done);
+  transition: width 160ms ease;
+}
+.proj-pct {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.proj-kids {
+  position: relative;
+  margin: 0 0 2px 21px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.proj-kids .row-sub {
+  padding-left: 12px;
+  height: 32px;
+  font-size: 12.5px;
+}
+.proj-kids .row-sub2 {
+  padding-left: 28px;
+  height: 30px;
+  font-size: 12px;
+}
+
+/* ③ 메모 · 장보기 — 맨 아래 별도 블록 */
+.lblock-notes + .lblock,
+.lblock-projects + .lblock-notes {
+  border-top-color: var(--line);
+}
+.lblock-notes .row {
+  height: 34px;
+  font-size: 13px;
+}
+
+/* 2A 완료 항목 — 제자리 취소선 + muted (별도 '완료' 섹션 없음) */
+.row.is-done {
+  background: transparent;
+}
+.row.is-done .row-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--faint);
+  color: var(--faint);
+}
+.row.is-done .row-check.on {
+  opacity: 0.7;
+}
+.row.is-done .row-date,
+.row.is-done .row-progress,
+.row.is-done .row-star,
+.row.is-done .row-tag,
+.row.is-done .row-edit,
+.row.is-done .row-canvas-btn {
+  opacity: 0.5;
+}
+.proj-item.is-done .row-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--faint);
+  color: var(--faint);
 }

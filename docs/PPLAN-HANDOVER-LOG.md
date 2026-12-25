@@ -413,3 +413,92 @@ python3 verification/run_dom_smoke.py
 
 - 브랜치: `feat/pplan-p2-minimal-ui` → base `main` (병합 안 함 — OPEN PR)
 - 요약: 상단바 단일화·캔버스 툴바 플로팅 필·미니맵 기본 숨김·경량 기본 시드(6항목·3노드·넓은 간격)·얇은 연결선·여백 있는 카드·요약 스트립 3칩+조건부 지난 마감·모바일 첫 화면 정리(AI 카드 제거, 3칩, 2줄 카드). 자동 검증 3종·대비 100% 통과.
+
+---
+
+## 14. P2 v2 좌측 목록 3블록 개편 · 연결선 화살표 제거 · 기획 원칙 문서 (2026-12-25)
+
+> 작성: 2026-12-25 · 브랜치: `feat/pplan-p2-minimal-ui` (PR #3, base `main` — 병합 안 함)
+> 피드백: 사용자 인터뷰 답변 **1A · 2A · 3B** + “노드부분 저 연결끝에 화살표 모양없애고. 좌측 내목록 구성을 싹 수정해야겠다. 아예 눈에 안들어오네” / “완료했다고 사라지는게 아니라 밑줄그었음 좋겠고, 할일과 다가오는마감이 뭐가 다른지 모르겠고, 프로젝트는 더 분리됐음좋겠고”
+> 최상위 기준: [`docs/PPLAN-CORE-PRINCIPLES.md`](./PPLAN-CORE-PRINCIPLES.md) (사용자 전달 원문 01~15)
+> P0/P1/P2 계약(`store.updateItemProperties`, `exportStateToJson`, `importState`, `getSummaryCounts`, `sync.js`, IndexedDB `life-os-v3-db`/`life-os-v3`/`VERSION = 3`)은 그대로 유지했다.
+
+### 14.1 캔버스 연결선 화살표 제거
+
+- `prototype/src/canvas.js` `renderEdges()`: SVG `<defs>` + `<marker id="arrow-*">` 세 화살촉과 `marker-end` 속성을 제거했다. 이제 모든 연결선(`관련 정보` · `상위·하위` · `선행·후속`)은 화살표 없는 곡선 하나(`.edge-line`, 1.5px · opacity .82 · 은은한 색 `#8b7cf6` / `#9aa0ad` / `#b8a06a`)로만 렌더링된다. `edge-hit`(16px 투명 히트 영역)와 선택·호버 강조는 유지.
+- `prototype/index.html` · `prototype/styles.css` 에는 `<marker>` / `marker-end` 가 없음을 정적 검사로 고정했다.
+
+### 14.2 좌측 '내 목록' 3단 구성 개편 (`1A · 2A · 3B`)
+
+기존 7개 쪼개진 섹션(`오늘 일정`, `다가오는 마감`, `프로젝트 · 하위 작업`, `할 일`, `장보기`, `완료`, `메모`)을 폐기하고 **3개 블록**으로 재구성했다.
+
+| 블록 | 내용 | 규칙 |
+|---|---|---|
+| **① `할 일`** (`data-list-block="tasks"`) | 일반 할 일 + 일정(`event`) 통합 | 예정·마감 임박은 별도 섹션 없이 **날짜 배지**로만 강조(`오늘` · `D-2` · `12/27` · `지남 12/20`). 프로젝트 및 하위 작업은 여기에 중복 표시하지 않음. 날짜 → 중요 → 생성순 정렬(상태 무관) |
+| **② `프로젝트`** (`data-list-block="projects"`) | 하위 작업이 있는 프로젝트 | 윗 `할 일` 과 **구분선**(`.lblock + .lblock` border-top) + **카드 컨테이너**(`.lblock-projects .lblock-body`, `--panel-2`·1px 테두리·12px 라운드)로 분리. 각 프로젝트마다 **진행률 바**(`.proj-bar`/`.proj-bar-fill`, 말단 작업 기준, `role="progressbar"`) + 라벨(`1/2 · 50%`) + **하위 작업 트리**(`.proj-kids` 왼쪽 가이드선, depth 1~2 = `.row-sub`/`.row-sub2`) |
+| **③ `메모 · 장보기`** (`data-list-block="notes"`) | `note`(메모) + `category: 'shopping'`(장보기) 항목 | 맨 아래 별도 블록. 완료한 장보기 항목도 제자리 취소선으로 유지 |
+
+- **2A 완료 항목 제자리 취소선**: 완료(`done`) 항목을 목록에서 제외하거나 `완료` 섹션으로 옮기지 않는다. 원래 자리 그대로 `text-decoration: line-through`(1.5px, `--faint`) + 제목·날짜 배지·보조 아이콘 muted 처리(별도 `완료` 블록 없음). 정렬 키에 `status` 가 없어 체크만으로 위치가 바뀌지 않는다. 프로젝트 하위 작업·장보기 항목도 동일.
+- **0건 블록 숨김**: `blockHtml()` 이 `count === 0` 이면 빈 문자열을 반환한다(기본 시드는 `할 일`·`프로젝트` 2블록만 표시, 메모·장보기 항목을 추가하면 3번째 블록이 나타남). 세 블록이 모두 비면 안내 문구 한 줄.
+- **시각적 위계**: 행 높이 30px → **36px**, 본문 12.5px → **13.5px**, 체크 원 16 → 18px, 블록 제목 14px + 왼쪽 색 막대(`할 일` 보라 · `프로젝트` 틸 · `메모 · 장보기` 회색) + 개수 필, 블록 사이 16px 여백·구분선. 날짜 배지는 999px 라운드 배지(`오늘` 노랑 · `D-N` 보라 · `지남 N/NN` 빨강 · `12/27` 회색).
+- **데이터 계층**: `store.js` 에 순수 모델 `buildLeftListModel(state, today)` · `leftDateBadge(item, today)` · `LEFT_LIST_BLOCKS` 를 추가하고 `app.js` 가 이를 그대로 렌더링한다(요약 스트립 `getSummaryCounts`/`filterItemsBySummary` 는 기존 그대로).
+- 블록 제목을 누르면 블록별 접기(`data-sec-toggle`), 프로젝트 행의 `▾/▸` 로 하위 작업 트리 접기(`collapsedParents`)는 기존 동작 유지. 요약 칩 필터 뷰(`activeFilter`)도 기존 그대로 동작한다.
+
+### 14.3 기획 원칙 문서
+
+- **`docs/PPLAN-CORE-PRINCIPLES.md`** 신규: 사용자가 2026-12-25 전달한 **「피플랜(PPLAN) — 서비스 기획 의도 및 핵심 설계 원칙 (01~15)」** 원문을 01~15 전체 절로 정리해 저장했다. 앞으로의 기획·디자인·UX/UI·기능·AI 연동 판단의 최우선 기준으로 이 저장소에 둔다.
+
+### 14.4 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/canvas.js` | `renderEdges()` 에서 `<defs>`/`<marker>`/`marker-end` 제거 (화살표 없는 곡선만) |
+| `prototype/src/store.js` | `LEFT_LIST_BLOCKS` · `shortMonthDay` · `leftDateBadge` · `buildLeftListModel` 추가 (3블록 모델·완료 제자리·날짜 배지) |
+| `prototype/src/app.js` | 좌측 일반 뷰를 3블록 렌더로 교체(`blockHtml` · `projectHtml` · 진행률 바 · 트리), `rowHtml` 날짜 배지·`hideProgress`·`data-status`, `listState.collapsedSections` 기본 접힘 제거, 구 `sectionHtml`/`dateInfo` 제거 |
+| `prototype/styles.css` | 행 36px·13.5px 확대, 날짜 배지(999px), P2 v2 블록 CSS(`.lblock`·구분선·프로젝트 카드·`.proj-bar`·`.proj-kids`), 2A `is-done` 취소선·muted |
+| `prototype/index.html` | 변경 없음(좌측 셸·`#left-scroll` 그대로) — 화살표 마커는 원래 없음 |
+| `prototype/tests/browser-selftest.html` | P2 v2 검사 추가: 3블록(기본 2블록만·빈 메모 숨김), 진행률 바·트리, 완료 항목 제자리 `is-done` 유지, `edge-layer` marker 없음 |
+| `docs/PPLAN-CORE-PRINCIPLES.md` | **신규** — 기획 의도·핵심 설계 원칙 01~15 원문 |
+| `docs/PPLAN-HANDOVER-LOG.md` | 이 기록(14장) |
+| `verification/logic_tests.js` | [20] P2 v2 3블록 모델·날짜 배지·제자리 취소선·진행률·메모/장보기 28검사 추가 |
+| `verification/run_static_checks.py` | 구 30px 행 검사 → 36px 여유 행으로 갱신 + P2 v2 정적 검사 14개·대비 쌍 9개 추가 |
+| `verification/run_dom_smoke.py` | P2 v2 스모크 4스텝 추가(3블록·제자리 취소선·메모/장보기·화살표 제거) |
+| `verification/*_report.json`, `_combined_*.js` | 3종 자동 검증 재실행 결과 |
+| `README.md` | 좌측 리스트·검증 수치를 P2 v2 기준으로 갱신 |
+
+### 14.5 자동 검증 결과 (2026-12-25, 이 브랜치에서 실행)
+
+```bash
+python3 verification/run_logic_tests.py
+python3 verification/run_static_checks.py
+python3 verification/run_dom_smoke.py
+```
+
+| 검증 | 결과 | 비고 |
+|---|---|---|
+| 로직 (`run_logic_tests.py`, QuickJS) | **337 / 337 통과, 실패 0** | 기존 309 + [20] P2 v2 28검사 |
+| 정적 (`run_static_checks.py`) | **176 / 176 통과, 실패 0** | 기존 153(행 구조 검사 1개 갱신) + P2 v2 정적 14 + 대비 9쌍 |
+| WCAG 대비 (`contrast_report.json`) | **48 / 48 통과** | 기존 39 + P2 v2 날짜 배지·진행률 바·완료 취소선 등 9쌍 |
+| 가짜 DOM 스텁 스모크 (`run_dom_smoke.py`, QuickJS) | **43 / 43 통과, 실패 0** | 기존 39 + P2 v2 4스텝 |
+
+**새로 검증한 내용**
+- 3블록 모델: 기본 시드 → `할 일` 3(일정 2 + 운동 30분) / `프로젝트` 1(진행률 1/2 · 50%, 하위 트리 2) / `메모 · 장보기` 0. 하위 작업은 `할 일` 에 중복 없음.
+- 날짜 배지: 마감 D+2 → `D-2`, 예정 오늘 → `오늘`, 7일 밖 마감 → `1/4`, 지난 마감 → `지남 12/20`, 예정 D+2 → `D-2`(예정).
+- 2A 제자리 취소선: `운동 30분` 완료 체크 후에도 같은 인덱스·같은 순서, 모델 키는 `tasks/projects/notes` 3개뿐(별도 완료 블록 없음). 하위 작업 완료 → 트리 제자리 + 진행률 2/2 · 100%, 프로젝트도 유지. 장보기 완료 → 메모·장보기 블록 순서 불변.
+- 진행률 재계산: 새 하위 작업 추가 시 2/3 · 67%, `할 일` 에는 미중복.
+- 보관(`archived`) 항목은 블록에서 제외.
+- DOM 스텁: 기본 시드에서 `data-list-block="tasks"/"projects"` 만 렌더(빈 `notes` 숨김), 구 섹션 문자열 없음, `proj-bar-fill width:50%`·`proj-kids`·`row-sub`·`row-date soon/today` 존재. 완료 체크 후 같은 순서·`is-done` 행 유지. 메모·장보기 추가 시 3번째 블록 표시. `edge-layer` 에 `marker`/`defs`/`marker-end` 없음, `edge-line` 2개.
+- 정적: `marker-end`/`svgEl('marker'`/`arrow-` 부재, 3블록 렌더·0건 숨김·프로젝트 진행률 바·트리·구분선·카드 CSS, `is-done` line-through+`--faint`, 날짜 배지 CSS, 기획 원칙 01~15 문서 수록.
+
+> 주의: 스모크는 **가짜 DOM 스텁**이다. 실제 브라우저 레이아웃·시각 렌더링·IndexedDB·모바일 실동작은 `NYUNYU004/daily-memo` Pages 미리보기에서 원격 브라우저로 직접 확인했다(14.6).
+
+### 14.6 미리보기 재배포·브라우저 확인
+
+- `NYUNYU004/daily-memo` `main` 에 `prototype/` 전체를 반영해 재배포하고 `pages build and deployment` 성공을 확인했다(아래 “미리보기 확인” 참고).
+- 라이브 URL: https://nyunyu004.github.io/daily-memo/ — 기본 시드로 초기화 후 PC(1920px)·모바일 390px 캡처, `tests/browser-selftest.html` 통과 확인.
+- 캡처: `downloads/pplan-p2-v2-pc.png` · `downloads/pplan-p2-v2-mobile.png`
+
+### 14.7 P2 v2 PR 요약
+
+- 브랜치: `feat/pplan-p2-minimal-ui` → base `main` (병합 안 함 — OPEN PR #3)
+- 요약: 연결선 화살표 제거(화살표 없는 1.5px 은은한 곡선) · 좌측 `내 목록` 3블록 개편(`할 일` / `프로젝트` 진행률 바+트리 / `메모 · 장보기`, 1A·2A·3B) · 완료 항목 제자리 취소선(2A) · 날짜 배지 · 0건 블록 숨김 · `docs/PPLAN-CORE-PRINCIPLES.md`(01~15) 추가 · 자동 검증 3종·대비 100% 통과.

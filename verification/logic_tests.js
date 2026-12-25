@@ -916,5 +916,76 @@
     check('시나리오 19 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('20', '[20] P2 v2 좌측 내 목록 3블록(1A · 2A · 3B) — 할 일·프로젝트·메모·장보기 · 제자리 취소선 · 날짜 배지');
+  try {
+    var s20 = freshSeed();
+    var today20 = toDateStr(NOW);
+    var m20 = buildLeftListModel(s20.getState(), today20);
+    eq('블록 키는 tasks·projects·notes 3개(별도 완료 블록 없음)', Object.keys(m20).join(','), 'tasks,projects,notes');
+    eq('기본 시드 할 일 3개(일정 2 + 운동 30분)', m20.tasks.map(function (i) { return i.title; }).sort().join(','), ['오전 팀 회의', '치과 예약', '운동 30분'].sort().join(','));
+    check('프로젝트 하위 작업은 할 일에 중복 표시하지 않음', !m20.tasks.some(function (i) { return i.title === '미니멀 UI 시안 검토' || i.title === '프로토타입 버그 수정'; }));
+    eq('프로젝트 1개(PPLAN 출시 준비)', m20.projects.length + ':' + m20.projects[0].item.title, '1:PPLAN 출시 준비');
+    eq('프로젝트 진행률 1/2 · 50%', m20.projects[0].progress.done + '/' + m20.projects[0].progress.total + ' · ' + m20.projects[0].progress.pct + '%', '1/2 · 50%');
+    eq('프로젝트 하위 작업 트리 2개(depth 1)', m20.projects[0].children.map(function (c) { return c.item.title + ':' + c.depth; }).join(','), '미니멀 UI 시안 검토:1,프로토타입 버그 수정:1');
+    check('완료된 하위 작업도 트리 제자리(첫 번째)에 유지', m20.projects[0].children[0].item.status === 'done');
+    eq('기본 시드 메모·장보기 0개', m20.notes.length, 0);
+
+    // 날짜 배지 — 별도 '다가오는 마감' 섹션 없이 배지로만 강조
+    var bug20 = Object.values(s20.getState().items).filter(function (i) { return i.title === '프로토타입 버그 수정'; })[0];
+    var ev20 = Object.values(s20.getState().items).filter(function (i) { return i.title === '오전 팀 회의'; })[0];
+    eq('배지: 마감 D+2 → D-2', leftDateBadge(bug20, today20).text + ':' + leftDateBadge(bug20, today20).cls, 'D-2:soon');
+    eq('배지: 예정일 오늘 → 오늘', leftDateBadge(ev20, today20).text + ':' + leftDateBadge(ev20, today20).cls, '오늘:today');
+    var far20 = s20.addItem({ title: '먼 마감', dueAt: '2027-01-04' });
+    var past20 = s20.addItem({ title: '지난 마감', dueAt: '2026-12-20' });
+    var sched20 = s20.addItem({ title: '모레 예정', scheduledAt: '2026-12-26' });
+    eq('배지: 7일 밖 마감 → 1/4', leftDateBadge(far20, today20).text, '1/4');
+    eq('배지: 지난 마감 → 지남 12/20', leftDateBadge(past20, today20).text + ':' + leftDateBadge(past20, today20).cls, '지남 12/20:overdue');
+    eq('배지: 예정 D+2 → D-2(예정)', leftDateBadge(sched20, today20).text + ':' + leftDateBadge(sched20, today20).cls, 'D-2:sched');
+
+    // 2A — 완료 항목은 사라지거나 이동하지 않고 제자리 취소선
+    var ex20 = Object.values(s20.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    var order20 = buildLeftListModel(s20.getState(), today20).tasks.map(function (i) { return i.id; });
+    var idxBefore20 = order20.indexOf(ex20.id);
+    s20.toggleDone(ex20.id);
+    var m20b = buildLeftListModel(s20.getState(), today20);
+    eq('할 일 완료 체크 후에도 목록 수 그대로(사라지지 않음)', m20b.tasks.length, order20.length);
+    check('완료 항목이 같은 자리(같은 인덱스)에 유지', m20b.tasks[idxBefore20].id === ex20.id && s20.getState().items[ex20.id].status === 'done');
+    eq('상태 무관 정렬 — 할 일 순서 불변', m20b.tasks.map(function (i) { return i.id; }).join(','), order20.join(','));
+    check('모델에 별도 완료 블록 없음', m20b.done === undefined && Object.keys(m20b).length === 3);
+
+    // 프로젝트 하위 작업 완료 → 트리 제자리 + 진행률 갱신
+    var kidsBefore20 = buildLeftListModel(s20.getState(), today20).projects[0].children.map(function (c) { return c.item.id; });
+    s20.toggleDone(bug20.id);
+    var m20c = buildLeftListModel(s20.getState(), today20);
+    eq('프로젝트 하위 작업 완료 → 트리에서 사라지지 않고 같은 자리', m20c.projects[0].children.map(function (c) { return c.item.id; }).join(','), kidsBefore20.join(','));
+    check('하위 작업 완료 상태 + 진행률 2/2 · 100%', s20.getState().items[bug20.id].status === 'done' && m20c.projects[0].progress.done === 2 && m20c.projects[0].progress.total === 2 && m20c.projects[0].progress.pct === 100);
+    check('하위가 모두 완료된 프로젝트도 프로젝트 블록에 유지(별도 완료 섹션 없음)', m20c.projects.length === 1 && m20c.projects[0].item.status === 'done');
+
+    // 새 하위 작업 → 트리에 추가, 할 일에는 중복 없음, 진행률 재계산
+    var p20 = m20c.projects[0].item;
+    var sub20 = s20.addSubtask(p20.id, '배포 체크리스트');
+    var m20d = buildLeftListModel(s20.getState(), today20);
+    check('새 하위 작업 → 프로젝트 트리에 추가 + 할 일에는 미중복', sub20.ok && m20d.projects[0].children.some(function (c) { return c.item.title === '배포 체크리스트'; }) && !m20d.tasks.some(function (i) { return i.title === '배포 체크리스트'; }));
+    eq('진행률 재계산 2/3 · 67%', m20d.projects[0].progress.done + '/' + m20d.projects[0].progress.total + ' · ' + m20d.projects[0].progress.pct + '%', '2/3 · 67%');
+
+    // ③ 메모 · 장보기 블록 + 완료 제자리
+    var memo20 = s20.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
+    var milk20 = s20.addItem({ title: '우유', category: 'shopping' });
+    var m20e = buildLeftListModel(s20.getState(), today20);
+    eq('메모·장보기 블록 2개(note + shopping)', m20e.notes.length, 2);
+    check('메모·장보기 항목에 note·shopping 포함', m20e.notes.some(function (i) { return i.id === memo20.id; }) && m20e.notes.some(function (i) { return i.id === milk20.id && i.category === 'shopping'; }));
+    var notesOrder20 = m20e.notes.map(function (i) { return i.id; });
+    s20.toggleDone(milk20.id);
+    var m20f = buildLeftListModel(s20.getState(), today20);
+    eq('장보기 완료 체크 → 메모·장보기 블록 제자리 유지(순서 불변)', m20f.notes.map(function (i) { return i.id; }).join(','), notesOrder20.join(','));
+    check('완료된 장보기 항목 상태 done', s20.getState().items[milk20.id].status === 'done');
+    eq('쇼핑 항목은 할 일 블록에 중복 없음', m20f.tasks.filter(function (i) { return i.category === 'shopping'; }).length, 0);
+    s20.updateItem(memo20.id, { status: 'archived' });
+    check('보관(archived) 항목은 블록에서 제외', !buildLeftListModel(s20.getState(), today20).notes.some(function (i) { return i.id === memo20.id; }));
+  } catch (e) {
+    check('시나리오 20 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

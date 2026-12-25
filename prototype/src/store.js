@@ -396,6 +396,127 @@ export function filterItemsBySummary(state, kind, todayStr) {
 }
 
 /* ------------------------------------------------------------------ */
+/* P2 v2 좌측 '내 목록' 3블록 모델 (1A · 2A · 3B)                      */
+/* ------------------------------------------------------------------ */
+
+export const LEFT_LIST_BLOCKS = {
+  tasks: '할 일',
+  projects: '프로젝트',
+  notes: '메모 · 장보기',
+};
+
+/** 'YYYY-MM-DD' → '12/27' */
+export function shortMonthDay(dateStr) {
+  if (!dateStr) return '';
+  const p = String(dateStr).split('-');
+  if (p.length < 3) return String(dateStr);
+  return `${Number(p[1])}/${Number(p[2])}`;
+}
+
+/**
+ * 좌측 목록 날짜 배지 (P2 v2) — 예정·마감 임박은 별도 섹션 없이 이 배지로만 강조한다.
+ *  - 마감일: 지남 12/01 · 오늘 · D-2(7일 이내) · 12/27(그 이후)
+ *  - 실행 예정일(마감일 없을 때): 오늘 · D-2(7일 이내) · 12/25
+ */
+export function leftDateBadge(item, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  if (!item) return null;
+  if (item.dueAt) {
+    const dd = diffDays(today, item.dueAt);
+    if (dd === null) return null;
+    if (dd < 0) return { text: `지남 ${shortMonthDay(item.dueAt)}`, cls: 'overdue', kind: 'due', title: `마감일 ${item.dueAt} · ${-dd}일 지남` };
+    if (dd === 0) return { text: '오늘', cls: 'today', kind: 'due', title: `마감일 ${item.dueAt}` };
+    if (dd <= 7) return { text: `D-${dd}`, cls: 'soon', kind: 'due', title: `마감일 ${item.dueAt}` };
+    return { text: shortMonthDay(item.dueAt), cls: '', kind: 'due', title: `마감일 ${item.dueAt}` };
+  }
+  if (item.scheduledAt) {
+    const dd = diffDays(today, item.scheduledAt);
+    if (dd === null) return null;
+    if (dd === 0) return { text: '오늘', cls: 'today', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
+    if (dd > 0 && dd <= 7) return { text: `D-${dd}`, cls: 'sched', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
+    return { text: shortMonthDay(item.scheduledAt), cls: 'sched', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
+  }
+  return null;
+}
+
+function leftListDateKey(item) {
+  return item.dueAt || item.scheduledAt || '9999-99-99';
+}
+
+/**
+ * 좌측 '내 목록' 3블록 모델 (1A · 2A · 3B).
+ *  ① tasks(할 일): 일반 할 일 + 일정(event) 통합. 프로젝트(하위 작업 보유)와 그 하위 작업은 중복 표시하지 않는다.
+ *  ② projects(프로젝트): 하위 작업이 있는 task + 말단 기준 진행률 + 하위 작업 트리(depth 1~2).
+ *  ③ notes(메모 · 장보기): memo(type note) · shopping(category shopping) 항목.
+ *
+ * 2A(제자리 취소선): 완료(done) 항목도 제외하지 않고 원래 있던 자리 그대로 남긴다.
+ * 정렬은 상태(status)와 무관하므로 완료 체크만으로는 항목이 이동하지 않는다.
+ */
+export function buildLeftListModel(state, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  void today;
+  const all = Object.values((state && state.items) || {});
+  const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+
+  const parents = all.filter((i) => i.type === 'task' && active(i) && getChildrenIds(state, i.id).length > 0);
+  const parentIds = new Set(parents.map((p) => p.id));
+  const childIds = new Set();
+  const walkChildren = (pid) => {
+    for (const cid of getChildrenIds(state, pid)) {
+      if (childIds.has(cid)) continue;
+      childIds.add(cid);
+      walkChildren(cid);
+    }
+  };
+  for (const p of parents) walkChildren(p.id);
+  // 보관/취소된 상위 항목에 속한 하위 작업도 일반 '할 일'에 중복 노출하지 않는다
+  for (const i of all) {
+    if (i.type === 'task' && !active(i) && getChildrenIds(state, i.id).length > 0) walkChildren(i.id);
+  }
+
+  const tasks = all
+    .filter((i) => {
+      if (!active(i)) return false;
+      if (i.type === 'event') return !childIds.has(i.id);
+      if (i.type !== 'task') return false;
+      if (i.category === 'shopping') return false;
+      if (parentIds.has(i.id) || childIds.has(i.id)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const da = leftListDateKey(a);
+      const db = leftListDateKey(b);
+      if (da !== db) return String(da).localeCompare(String(db));
+      return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+
+  const projects = parents.map((p) => {
+    const progress = getProgress(state, p.id);
+    const children = [];
+    const collect = (pid, depth) => {
+      for (const cid of getChildrenIds(state, pid)) {
+        const c = state.items[cid];
+        if (!c || !active(c)) continue;
+        children.push({ item: c, depth: Math.min(depth, 2) });
+        collect(cid, depth + 1);
+      }
+    };
+    collect(p.id, 1);
+    return { item: p, progress, children };
+  });
+
+  const notes = all
+    .filter((i) => active(i) && (i.type === 'note' || (i.type === 'task' && i.category === 'shopping')))
+    .sort((a, b) => {
+      const d = (b.important ? 1 : 0) - (a.important ? 1 : 0);
+      if (d !== 0) return d;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+
+  return { tasks, projects, notes };
+}
+
+/* ------------------------------------------------------------------ */
 /* P1 JSON 백업/복원 (로컬 파일 Export/Import — 외부 전송 없음)          */
 /* ------------------------------------------------------------------ */
 

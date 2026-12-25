@@ -243,6 +243,77 @@ SMOKE_STEPS = r"""
     if (mh.indexOf('m-row-main') === -1 || mh.indexOf('m-cat') === -1) throw new Error('spacious mobile row markup missing');
   });
 
+  // ---- P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 화살표 제거 ----
+  step('P2v2 좌측 3블록: 기본 시드는 할 일·프로젝트 2블록만(빈 메모·장보기 숨김) · 구 섹션 없음', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var h = $('#left-scroll').innerHTML;
+    if (h.indexOf('data-list-block="tasks"') === -1) throw new Error('tasks block missing');
+    if (h.indexOf('data-list-block="projects"') === -1) throw new Error('projects block missing');
+    if (h.indexOf('data-list-block="notes"') !== -1) throw new Error('empty notes block should be hidden');
+    var banned = ['오늘 일정', '다가오는 마감', '프로젝트 · 하위 작업', '완료 ('];
+    for (var i = 0; i < banned.length; i += 1) {
+      if (h.indexOf(banned[i]) !== -1) throw new Error('old section still rendered: ' + banned[i]);
+    }
+    if (h.indexOf('proj-bar-fill') === -1 || h.indexOf('width:50%') === -1) throw new Error('project progress bar missing');
+    if (h.indexOf('proj-kids') === -1 || h.indexOf('row-sub') === -1) throw new Error('project subtask tree missing');
+    if (h.indexOf('row-date soon') === -1 || h.indexOf('row-date today') === -1) throw new Error('date badge missing (soon/today)');
+  });
+  step('P2v2 2A 제자리 취소선: 완료 체크해도 같은 블록·같은 순서, is-done 행 유지', function () {
+    var st = store.getState();
+    var ex = Object.values(st.items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    var order = function (h) { return (h.match(/data-item-id="[^"]+"/g) || []).join(','); };
+    var before = order($('#left-scroll').innerHTML);
+    store.toggleDone(ex.id);
+    renderAll();
+    var afterHtml = $('#left-scroll').innerHTML;
+    if (order(afterHtml) !== before) throw new Error('row order changed after completing');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-item-id="' + ex.id + '"').test(afterHtml)) throw new Error('is-done row missing in place');
+    if (afterHtml.indexOf('data-list-block="notes"') !== -1) throw new Error('completed item leaked into another block');
+    store.undo();
+    renderAll();
+  });
+  step('P2v2 메모·장보기 블록: 항목 추가 시 3번째 블록 표시 · 완료 항목 제자리', function () {
+    var shop = store.addItem({ title: '우유 사기', category: 'shopping' });
+    var memo = store.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
+    renderAll();
+    var h = $('#left-scroll').innerHTML;
+    if (h.indexOf('data-list-block="notes"') === -1) throw new Error('notes block missing');
+    if (h.indexOf('메모 · 장보기') === -1) throw new Error('notes block title missing');
+    var order = function (x) { return (x.match(/data-item-id="[^"]+"/g) || []).join(','); };
+    var before = order(h);
+    store.toggleDone(shop.id);
+    renderAll();
+    var h2 = $('#left-scroll').innerHTML;
+    if (order(h2) !== before) throw new Error('notes/shopping order changed after completing');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-item-id="' + shop.id + '"').test(h2)) throw new Error('done shopping row missing in place');
+    if (h2.indexOf('data-item-id="' + memo.id + '"') === -1) throw new Error('memo row missing');
+    store.resetTo(seedInitialState);
+    renderAll();
+  });
+  step('P2v2 연결선 화살표 제거: edge-layer 에 marker/marker-end 없음 · edge-line 2개', function () {
+    var layer = $('#edge-layer');
+    // 스텁은 innerHTML='' 이 자식 배열을 비우지 않으므로 테스트에서 직접 비운 뒤 한 번 렌더한다
+    layer.children = [];
+    layer.childNodes = [];
+    canvas.render();
+    var all = [];
+    (function walk(n) {
+      var ch = n.children || [];
+      for (var i = 0; i < ch.length; i += 1) {
+        all.push(ch[i]);
+        walk(ch[i]);
+      }
+    })(layer);
+    var tags = all.map(function (c) { return String(c.tagName || '').toLowerCase(); });
+    if (tags.indexOf('marker') !== -1) throw new Error('marker element still rendered');
+    if (tags.indexOf('defs') !== -1) throw new Error('marker defs still rendered');
+    var markerEnd = all.filter(function (c) { return c.getAttribute && c.getAttribute('marker-end'); });
+    if (markerEnd.length) throw new Error('marker-end attribute still present');
+    var lines = all.filter(function (c) { return c.getAttribute && c.getAttribute('class') === 'edge-line'; });
+    if (lines.length !== 2) throw new Error('edge-line count=' + lines.length);
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """

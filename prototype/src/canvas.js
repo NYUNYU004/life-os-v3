@@ -369,19 +369,7 @@ export function createCanvasController({ store, root, ui }) {
   function renderEdges() {
     const s = state();
     edgeLayer.innerHTML = '';
-    const defs = svgEl('defs');
-    // P2 미니멀: 얇고 은은한 곡선 — 형광색·점선 남발을 줄이고 같은 계열의 차분한 색으로
-    for (const [type, color] of [
-      ['related', '#8b7cf6'],
-      ['parent_child', '#9aa0ad'],
-      ['sequence', '#b8a06a'],
-    ]) {
-      const mk = svgEl('marker', { id: `arrow-${type}`, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
-      const p = svgEl('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: color });
-      mk.appendChild(p);
-      defs.appendChild(mk);
-    }
-    edgeLayer.appendChild(defs);
+    // P2 v2: 화살표(마커) 없이 얇고 은은한 곡선만 — 관련 정보·상위·하위·선행·후속 모두 방향 화살촉을 두지 않는다.
 
     for (const e of s.edges) {
       const fromNode = nodeIdOfItem(e.from);
@@ -396,7 +384,7 @@ export function createCanvasController({ store, root, ui }) {
       const geo = edgePath(a, b, e.type);
       const g = svgEl('g', { class: `edge edge-${e.type}` + (selection.edges.has(e.id) ? ' selected' : ''), 'data-edge-id': e.id, 'data-type': e.type });
       const hit = svgEl('path', { d: geo.d, class: 'edge-hit' });
-      const line = svgEl('path', { d: geo.d, class: 'edge-line', 'marker-end': `url(#arrow-${e.type})` });
+      const line = svgEl('path', { d: geo.d, class: 'edge-line' });
       g.appendChild(hit);
       g.appendChild(line);
       edgeLayer.appendChild(g);
