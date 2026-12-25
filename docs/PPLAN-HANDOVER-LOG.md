@@ -304,3 +304,112 @@ python3 verification/run_dom_smoke.py
 - 대기 중인 로컬 AI 질문은 최대 3개이며, `dedupeKey`로 같은 조건의 반복 생성을 막는다.
 - 선택지는 `choiceActions`를 통해 예정일·마감일·상태에 실제 반영된다.
 - 검증: 로직 291/291, 정적 136/136, 대비 34/34, DOM 스텁 스모크 35/35 통과.
+
+
+---
+
+## 13. P2 미니멀 UI 개편 (2026-12-25)
+
+> 작성: 2026-12-25 · 브랜치: `feat/pplan-p2-minimal-ui` (base `origin/main` = `2ad337a`, 로컬 AI 질문 생성 반영 후)
+> 시안: `downloads/pplan-minimal-pc.png` · `downloads/pplan-minimal-mobile.png`
+> P0/P1 계약(`store.updateItemProperties`, `exportStateToJson`, `importState`, `getSummaryCounts`, `sync.js` Supabase 동기화, IndexedDB `life-os-v3-db`/`life-os-v3`/`VERSION = 3`)은 그대로 유지했다.
+> `BROWSER-REVIEW.md` 는 diff 없이 보존했고, `prototype/tests/browser-selftest.html` 의 핵심 셀렉터(`#left-panel`, `#node-layer .node`, `#m-nlp-input`, `.mobile-frame`, `#toggle-mobile` 등)도 유지했다(새 시드에 맞춘 2개 문자열만 교체).
+
+### 13.1 상단바 단일화 · 캔버스 툴바 경량화
+
+- **상단바**: `◆ PPLAN`(로고) + **중앙 둥근 자연어 입력**(`.nlp-form` — `margin: 0 auto`, `border-radius: 999px`, 최대 560px) + **우측 핵심 아이콘**(동기화 배지 `#sync-badge`, 검색 `#search-open`(아이콘 전용), 알림 `#bell-btn`, 설정 `#settings-btn`).
+- **캔버스 툴바**: 전체 너비 2단 바(`--toolbar-h`) → **캔버스 우상단 컴팩트 플로팅 필**(`#canvas-toolbar`, `position: absolute; top:12px; right:14px; border-radius:999px`).
+  - 필 구성(핵심만): `＋ 새 노드`(`#btn-add-node`), `정렬`(`#btn-auto-arrange`), `연결`(`#connect-type`) + `↶`(`#btn-undo`) / `↷`(`#btn-redo`) / `◫` 미니맵(`#btn-minimap`).
+  - 선택 도구(고정·접기·그룹·제거·삭제·연결 삭제 + `#selection-info`)는 **선택했을 때만 나타나는 플로팅 필**(`#selection-bar`, 하단 중앙)로 분리 — 평소 캔버스는 비어 있다. `canvas.js` `updateToolbarState()` 가 `selBar.hidden = !(hasNodes || hasEdges)` 로 토글.
+  - **미니맵은 기본 숨김**: `createEmptyState().canvas.showMinimap = false`(툴바 `◫` 또는 `M` 키로 표시).
+  - `--topbar-h: 56px` / `--toolbar-h: 44px` 토큰은 그대로 유지.
+
+### 13.2 초기 시드 경량화 · 캔버스 여백
+
+- **기본 시드 6개 항목**(기존 21개 항목·17노드 → 6개 항목·3노드):
+  | 항목 | 유형 | 상태·날짜 |
+  |---|---|---|
+  | `PPLAN 출시 준비` (프로젝트) | task · 업무 · 중요 | 오늘(예정일 없음) |
+  | └ `미니멀 UI 시안 검토` | subtask · 업무 | 완료 (메모: 디자인 시스템 정리 — 카드 모서리 12px, 여백·간격을 넓게) |
+  | └ `프로토타입 버그 수정` | subtask · 업무 · 중요 | 예정일 오늘 · 마감일 D+2 (메모: 디자인 QA 와 함께 점검) |
+  | `오전 팀 회의` | event · 일정 | 오늘 |
+  | `치과 예약` | event · 건강 | 오늘 |
+  | `운동 30분` | task · 건강 (생활/운동) | 오늘 — 캔버스에 아직 없는 항목 |
+- **AI 질문 시드 3개**는 새 항목(`프로토타입 버그 수정`·`치과 예약`·`PPLAN 출시 준비`)에 연결해 유지한다. 앱 시작 시 로컬 AI 질문 생성기(2ad337a)가 ‘중요·날짜 없음’ 조건으로 `PPLAN 출시 준비`에 대한 질문 1개를 추가할 수 있다(알림 배지 4).
+- **캔버스 간격 확대**: `LAYOUT = { nodeW: 300, nodeH: 140, gapX: 168, gapY: 56, originX: 72, originY: 72 }` (기존 gapX 96 · gapY 28 · origin 48).
+- **연결선**: `.edge-line` 공통 `stroke-width: 1.5`, `opacity: .82` — related `#8b7cf6`, parent_child `#9aa0ad`, sequence `#b8a06a`(점선 `stroke-dasharray` 제거). `canvas.js` 화살표 마커 색도 같은 계열로 맞춤(기존 형광 틸·앰버 제거).
+- **카드 여백**: 노드 모서리 `12px` 유지, `.node-head` 여백 `11px 8px 9px 14px`·min-height 46px, `.node-body` `0 12px 12px`, `.node-sub` 높이 32px, 카테고리 배지 아래 여백 확대.
+- **보조 버튼**: 노드 `✎`·`🔒` 등 `.node-icon` 기본 `opacity .45` → hover/focus/selected 시 1. 리스트 `.row-edit`(✎)도 기본 `.35` → hover/focus 시 1. (`.row { height: 30px }` 얇은 행 구조는 유지, `[role=list]` 에 2px 간격 추가)
+- 좌측 리스트 `.summary-strip`·`.panel-scroll` 여백 확대, `.sum-chip` 은 배경 투명의 얇은 칩으로 가볍게.
+
+### 13.3 요약 스트립 컴팩트화
+
+- PC `#summary-strip`: **`오늘` · `마감 임박` · `진행 프로젝트`** 3개 핵심 칩 + **`지난 마감`(`#chip-overdue`)은 1건 이상일 때만 표시**(`renderSummary()` 에서 `overdueChip.hidden = (counts.overdue || 0) === 0`). 0건이면 숨김.
+- `미완료/보류` 칩은 스트립에서 제거(데이터 API `getSummaryCounts().pending`·`filterItemsBySummary(…, 'pending')` 는 그대로 유지).
+- 모바일 `.m-summary`: **`오늘` · `마감` · `프로젝트`** 3칩. `보류·질문` 칩 제거(질문은 상단 🔔 시트에서 확인).
+
+### 13.4 모바일(390px) 첫 화면 정리
+
+- **큰 보라색 AI 질문 카드(`#m-sec-ai`) 제거** — AI 질문은 상단 알림 종 `🔔` 배지를 눌렀을 때 기존 질문 팝업(모바일에서는 `.mobile-sheet`)으로 확인한다.
+  - 함께 고친 버그: 모바일에서 🔔/⇅/⚙ 시트를 연 직후 같은 클릭 이벤트가 document 핸들러에서 즉시 닫아 버리던 문제 → `#mobile-view` 내부 클릭은 닫힘 판정에서 제외.
+- **첫 화면 순서**: `헤더(PPLAN, ⇅, 🔔 배지, ⌕, PC)` → **둥근 빠른 입력**(`#m-nlp-form`, `border-radius: 14px`, `＋` 아이콘 + `↵` 버튼) → **3개 요약 칩** → **여유 있는 할 일 카드**(`.m-row` min-height 56px, 제목/메타 2줄, 카테고리 칩 `.m-cat` + 날짜 칩, `.m-edit` 은 평소 은은하게) → **하단 탭**.
+- 오늘 할 일 카드에서 상위 프로젝트(하위가 있는 항목)는 제외해 중복 노출 방지. 비어 있는 섹션(다가오는 마감·장보기·기타·메모)은 카드 자체를 그리지 않아 첫 화면이 짧고 깔끔하다.
+- `mobile._internal.frame` 을 추가해 스텁 스모크에서 모바일 첫 화면 마크업을 검사할 수 있게 했다(외부 API 아님).
+
+### 13.5 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/index.html` | 상단바 단일화(중앙 둥근 입력·아이콘 검색), `#canvas-toolbar` 플로팅 필 + `#selection-bar` 분리, `#summary-strip` 3칩 + 조건부 `#chip-overdue` |
+| `prototype/styles.css` | P2 미니멀 섹션 추가(플로팅 필·선택 필·1.5px 은은한 연결선·여백 있는 노드/행·모바일 둥근 입력·3칩·2줄 카드 행·카테고리 칩·보조 버튼 hover 강조) |
+| `prototype/src/store.js` | 기본 시드 6항목·3노드로 경량화(`PPLAN 출시 준비`+하위 2+오늘 일정 2+`운동 30분`), `LAYOUT` 간격 확대, `showMinimap: false` 기본값 |
+| `prototype/src/mobile.js` | AI 질문 카드 제거, 3개 요약 칩, 둥근 빠른 입력, 여유 있는 2줄 행 + 카테고리 칩, 빈 섹션 숨김, 오늘 카드 상위 프로젝트 제외, `_internal.frame` |
+| `prototype/src/app.js` | `renderSummary()` 조건부 지난 마감 칩(+`sum-pending` 제거), 모바일 시트 즉시 닫힘 버그 수정 |
+| `prototype/src/canvas.js` | 선택 필 표시 토글(`selBar.hidden`), 연결선 마커 색을 은은한 계열로 |
+| `prototype/tests/browser-selftest.html` | 시드 의존 문자열 2곳만 교체(“두부 샀어” → “운동 30분 했어”, 검색어 “디자인” → “PPLAN”). 셀렉터·검사 구조는 그대로 |
+| `verification/logic_tests.js` | 기존 [10]~[15] 새 시드 기준으로 갱신 + [19] P2 미니멀 시드·간격·미니맵·요약 카운트 20검사 추가 |
+| `verification/run_static_checks.py` | P0 요약 칩 검사 3개를 P2 기준으로 갱신 + P2 정적 검사 14개·대비 쌍 5개 추가 |
+| `verification/run_dom_smoke.py` + `dom_stub.js` | P2 스모크 4스텝 추가, 스텁이 id 셀렉터에 같은 요소를 돌려주도록 보강 |
+| `verification/*_report.json`, `_combined_*.js` | 3종 자동 검증 재실행 결과 |
+| `README.md` | P2 요약·검증 수치 반영 |
+| `docs/PPLAN-HANDOVER-LOG.md` | 이 P2 기록(13장) |
+
+### 13.6 자동 검증 결과 (2026-12-25, 이 브랜치에서 실행)
+
+```bash
+python3 verification/run_logic_tests.py
+python3 verification/run_static_checks.py
+python3 verification/run_dom_smoke.py
+```
+
+| 검증 | 결과 | 비고 |
+|---|---|---|
+| 로직 (`run_logic_tests.py`, QuickJS) | **309 / 309 통과, 실패 0** | 기존 291(시드 기준 갱신 포함) + [19] P2 18검사 |
+| 정적 (`run_static_checks.py`) | **153 / 153 통과, 실패 0** | 기존 136(요약 칩 3개 P2 기준 갱신) + P2 12 + 대비 쌍 5 |
+| WCAG 대비 (`contrast_report.json`) | **39 / 39 통과** | 기존 34 + P2 토큰 쌍 5(연결선 3종·모바일 카테고리 칩·플로팅 툴바) |
+| 가짜 DOM 스텁 스모크 (`run_dom_smoke.py`, QuickJS) | **39 / 39 통과, 실패 0** | 기존 35 + P2 4스텝(시드/조건부 칩/선택 필/모바일 첫 화면) |
+
+**새로 검증한 내용**
+- 기본 시드 = 6항목(제목 집합 일치)·3노드·엣지 2개(parent_child만)·프로젝트 하위 2개·진행률 1/2=50%.
+- 간격: gapX 168·gapY 56, 하위 노드 y 간격 196px, 부모→하위 x 간격 468px(≥ nodeW+140), `showMinimap === false`.
+- 요약 카운트: 오늘 4 · 지난 마감 0 · 마감 임박 1 · 진행 프로젝트 1 · 미완료/보류 2 · 질문 3 · 보류·질문 3.
+- PC: 지난 마감 0건일 때 `#chip-overdue` 숨김 → 1건 만들면 표시·카운트 1 → Undo 후 다시 숨김.
+- 선택 필: 선택 전 숨김 → 노드 선택 시 표시 → `clearSelection()` 후 숨김.
+- 모바일 첫 화면 마크업: `m-sec-ai` 없음 · `data-m-summary` 3개 · `m-nlp` → `m-summary` → `m-sec-today` → `m-tabs` 순서 · `m-row-main`/`m-cat` 존재.
+- 기존 P0/P1/P1b(요약·인라인 편집·JSON 백업·동기화·로컬 AI 질문) 검사 전부 유지 통과.
+
+> 주의: 스모크는 **가짜 DOM 스텁**이다. 실제 브라우저 레이아웃·시각 렌더링·실제 IndexedDB·포인터 제스처·모바일 시트 실동작은 이 컨테이너에서 확인하지 못했다(수동 필요).
+
+### 13.7 P2 수동 체크리스트 (미검증 — 실제 브라우저)
+
+1. PC 1440×900: 상단바가 `◆ PPLAN` + 중앙 둥근 입력 + 우측 4아이콘으로 한 줄에 들어오고, 캔버스 우상단 플로팅 필이 캔버스를 가리지 않는지(노드와 겹침 없는지).
+2. 첫 열기: 항목 6개·노드 3개가 넓은 간격으로 배치되고 연결선 2개가 1.5px 은은한 곡선으로 보이는지, 미니맵이 숨겨져 있는지(◫ 또는 M 으로 표시).
+3. 노드 선택 시 하단 선택 필이 나타나고 해제 시 사라지는지, 그룹·고정·접기 동작 회귀 없는지.
+4. 좌측 요약 칩: 3칩만 보이고 지난 마감 0건이면 숨김 → 항목 마감일을 과거로 바꾸면 `지난 마감` 칩이 나타나는지.
+5. 모바일 390px: 헤더 → 둥근 빠른 입력 → 3칩 → 2줄 카드(카테고리 칩) → 하단 탭 순서가 첫 화면에 들어오고, 큰 보라 AI 카드가 없는지. 🔔 클릭 → 질문 시트가 바로 열리고 답변·보류가 동작하는지. ⇅ 동기화 시트·검색·PC 전환도 같은 클릭으로 닫히지 않는지.
+6. `browser-selftest.html` 실행(새 시드 문자열 반영) + 기존 회귀(드래그·그룹·검색·질문 보류·모바일 전환).
+
+### 13.8 P2 PR 요약
+
+- 브랜치: `feat/pplan-p2-minimal-ui` → base `main` (병합 안 함 — OPEN PR)
+- 요약: 상단바 단일화·캔버스 툴바 플로팅 필·미니맵 기본 숨김·경량 기본 시드(6항목·3노드·넓은 간격)·얇은 연결선·여백 있는 카드·요약 스트립 3칩+조건부 지난 마감·모바일 첫 화면 정리(AI 카드 제거, 3칩, 2줄 카드). 자동 검증 3종·대비 100% 통과.

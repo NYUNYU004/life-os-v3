@@ -370,10 +370,11 @@ export function createCanvasController({ store, root, ui }) {
     const s = state();
     edgeLayer.innerHTML = '';
     const defs = svgEl('defs');
+    // P2 미니멀: 얇고 은은한 곡선 — 형광색·점선 남발을 줄이고 같은 계열의 차분한 색으로
     for (const [type, color] of [
-      ['related', '#8B7CF6'],
-      ['parent_child', '#4FD1C5'],
-      ['sequence', '#FBBF24'],
+      ['related', '#8b7cf6'],
+      ['parent_child', '#9aa0ad'],
+      ['sequence', '#b8a06a'],
     ]) {
       const mk = svgEl('marker', { id: `arrow-${type}`, viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
       const p = svgEl('path', { d: 'M 0 0 L 10 5 L 0 10 z', fill: color });
@@ -510,6 +511,9 @@ export function createCanvasController({ store, root, ui }) {
     if (selInfo) {
       selInfo.textContent = hasNodes ? `노드 ${selection.nodes.size}개 선택` : hasEdges ? `연결 ${selection.edges.size}개 선택` : '';
     }
+    // P2: 선택했을 때만 선택 도구 필을 표시한다(평소 캔버스는 비워 둔다)
+    const selBar = root.querySelector('#selection-bar');
+    if (selBar) selBar.hidden = !(hasNodes || hasEdges);
     const undoBtn = root.querySelector('#btn-undo');
     const redoBtn = root.querySelector('#btn-redo');
     if (undoBtn) undoBtn.disabled = !store.canUndo();

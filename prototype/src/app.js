@@ -838,7 +838,7 @@ function placeItemOnCanvas(itemId) {
 }
 
 /* ----------------------------------------------------------------------------
-   P0/P1 요약 스트립 (PC 좌측 상단 — 컴팩트 칩: 오늘/지난 마감/마감 임박/프로젝트/미완료·보류)
+   P0/P1/P2 요약 스트립 (PC 좌측 상단 — 컴팩트 칩: 오늘/마감 임박/진행 프로젝트, 지난 마감은 1건 이상일 때만)
    -------------------------------------------------------------------------- */
 
 const summaryStrip = $('#summary-strip');
@@ -846,11 +846,18 @@ const summaryStrip = $('#summary-strip');
 function renderSummary() {
   const st = store.getState();
   const counts = getSummaryCounts(st, store.today());
-  $('#sum-today').textContent = String(counts.today);
-  $('#sum-overdue').textContent = String(counts.overdue || 0);
-  $('#sum-duesoon').textContent = String(counts.dueSoon);
-  $('#sum-projects').textContent = String(counts.projects);
-  $('#sum-pending').textContent = String(counts.pending);
+  const todayEl = $('#sum-today');
+  const overdueEl = $('#sum-overdue');
+  const dueSoonEl = $('#sum-duesoon');
+  const projectsEl = $('#sum-projects');
+  if (todayEl) todayEl.textContent = String(counts.today);
+  if (overdueEl) overdueEl.textContent = String(counts.overdue || 0);
+  if (dueSoonEl) dueSoonEl.textContent = String(counts.dueSoon);
+  if (projectsEl) projectsEl.textContent = String(counts.projects);
+  // P2: 지난 마감 칩은 1건 이상일 때만 표시(0건이면 숨김)
+  const overdueCount = counts.overdue || 0;
+  const overdueChip = $('#chip-overdue');
+  if (overdueChip) overdueChip.hidden = overdueCount === 0;
   const af = st.settings.activeFilter;
   const current = af && af.kind === 'summary' ? af.summary : null;
   summaryStrip.querySelectorAll('[data-summary]').forEach((b) => {
@@ -1364,9 +1371,12 @@ questionPopup.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (qPopupOpen && !e.target.closest('.bell-wrap')) closeQuestionPopup();
-  if (!settingsPopup.hidden && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
-  if (syncPopupOpen && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
+  if (!e.target || !e.target.closest) return;
+  // 모바일 뷰에서 연 팝업/시트는 헤더 버튼 클릭 직후 같은 이벤트로 닫히지 않도록 제외한다.
+  const fromMobile = !!e.target.closest('#mobile-view');
+  if (qPopupOpen && !fromMobile && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
+  if (!settingsPopup.hidden && !fromMobile && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
+  if (syncPopupOpen && !fromMobile && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
 });
 
 /* ----------------------------------------------------------------------------

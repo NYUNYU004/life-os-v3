@@ -193,6 +193,56 @@ SMOKE_STEPS = r"""
     mobile.render();
   });
 
+  // ---- P2 미니멀 UI 개편 ----
+  step('P2 미니멀 시드: 항목 6개·노드 3개·미니맵 기본 숨김', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var st = store.getState();
+    if (Object.keys(st.items).length !== 6) throw new Error('items=' + Object.keys(st.items).length);
+    if (Object.keys(st.canvas.nodes).length !== 3) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
+    if (st.canvas.showMinimap !== false) throw new Error('minimap should be hidden by default');
+  });
+  step('P2 요약 스트립: 지난 마감 0건이면 chip-overdue 숨김 · 1건 이상이면 표시', function () {
+    renderSummary();
+    if ($('#chip-overdue').hidden !== true) throw new Error('overdue chip should be hidden when 0');
+    if ($('#sum-today').textContent !== '4') throw new Error('today count=' + $('#sum-today').textContent);
+    var id = Object.keys(store.getState().items)[0];
+    store.updateItemProperties(id, { status: 'todo', dueAt: '2026-12-01' }, { label: 'smoke overdue' });
+    renderSummary();
+    if ($('#chip-overdue').hidden !== false) throw new Error('overdue chip should be shown when >=1');
+    if ($('#sum-overdue').textContent !== '1') throw new Error('overdue count=' + $('#sum-overdue').textContent);
+    store.undo();
+    renderAll();
+    if ($('#chip-overdue').hidden !== true) throw new Error('overdue chip should hide again after undo');
+  });
+  step('P2 플로팅 툴바·선택 도구 필: 선택 전에는 숨김, 선택 시 표시', function () {
+    renderAll();
+    var bar = document.querySelector('#selection-bar');
+    if (bar.hidden !== true) throw new Error('selection bar should be hidden without selection');
+    var nid = Object.keys(store.getState().canvas.nodes)[0];
+    canvas.selectAndFocusNode(nid);
+    canvas.render();
+    if (bar.hidden !== false) throw new Error('selection bar should be shown with selection');
+    canvas.clearSelection();
+    canvas.render();
+    if (bar.hidden !== true) throw new Error('selection bar should hide after clearSelection');
+  });
+  step('P2 모바일 첫 화면: AI 질문 카드 없음 · 요약 칩 3개 · 빠른 입력→요약→카드→탭', function () {
+    mobile.render();
+    var mh = mobile._internal.frame.innerHTML || '';
+    if (mh.indexOf('m-sec-ai') !== -1) throw new Error('AI card should be gone from mobile first screen');
+    var chips = mh.match(/data-m-summary=/g) || [];
+    if (chips.length !== 3) throw new Error('summary chips=' + chips.length);
+    var order = ['class="m-nlp"', 'class="m-summary"', 'id="m-sec-today"', 'class="m-tabs"'];
+    var last = -1;
+    for (var i = 0; i < order.length; i += 1) {
+      var at = mh.indexOf(order[i]);
+      if (at < 0 || at <= last) throw new Error('mobile order broken at ' + order[i]);
+      last = at;
+    }
+    if (mh.indexOf('m-row-main') === -1 || mh.indexOf('m-cat') === -1) throw new Error('spacious mobile row markup missing');
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T02:11:20.124Z",
-  "total": 291,
+  "generatedAt": "2026-12-25T02:44:45.193Z",
+  "total": 309,
   "failed": 0,
   "results": [
     {
@@ -26,7 +26,7 @@
     {
       "name": "항목 데이터 복제 없음(항목 수 불변)",
       "ok": true,
-      "detail": "items=21"
+      "detail": "items=6"
     },
     {
       "name": "노드 좌표 = 드롭 위치",
@@ -296,17 +296,17 @@
     {
       "name": "홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28",
       "ok": true,
-      "detail": "{\"id\":\"itm_my2ctmx0_avuimp3n\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my2e0m2v_foevy51l\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
     },
     {
       "name": "쌀 떨어짐 → 장보기 \"쌀 사기\"",
       "ok": true,
-      "detail": "{\"id\":\"itm_my2ctmx1_803b743o\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my2e0m2v_162cjc1m\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
     },
     {
       "name": "온누리맵 지도 오류 → 비급함(important=false) + 메모",
       "ok": true,
-      "detail": "{\"id\":\"itm_my2ctmx1_1j8kw33p\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my2e0m2v_agi8s1n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
     },
     {
       "name": "원문 보존(rawText)",
@@ -336,12 +336,12 @@
     {
       "name": "“쌀 샀어” → 장보기 쌀 완료",
       "ok": true,
-      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my2ctmx1_803b743o\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
+      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my2e0m2v_162cjc1m\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
     },
     {
       "name": "“지도 오류 내일로 미뤄줘” → 실행 예정일만 내일(2026-12-25)로 변경",
       "ok": true,
-      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my2ctmx1_1j8kw33p\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
+      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my2e0m2v_agi8s1n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
     },
     {
       "name": "일정 변경 시 dueAt/remindAt 등 다른 날짜 필드는 유지",
@@ -709,14 +709,14 @@
       "title": "[10] 프로젝트 확인 클릭 수(데이터 관점)"
     },
     {
-      "name": "프로젝트 → 하위 작업이 데이터에 직접 연결",
+      "name": "프로젝트 → 하위 작업이 데이터에 직접 연결(하위 2개)",
       "ok": true,
-      "detail": ""
+      "detail": "kids=2"
     },
     {
-      "name": "프로젝트 진행률(1/4=25%) 즉시 계산",
+      "name": "프로젝트 진행률(1/2=50%) 즉시 계산",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":4,\"pct\":25,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my2ctmy2_72gzc2k6\",\"itm_my2ctmy2_6ljf0ck7\",\"itm_my2ctmy2_cneoxwk8\",\"itm_my2ctmy2_3giz0ak9\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my2e0m3m_7r68xqg2\",\"itm_my2e0m3m_anxbjkg3\"]}"
     },
     {
       "name": "하위 작업 제목/완료 여부 직접 조회 가능",
@@ -749,14 +749,19 @@
       "detail": ""
     },
     {
-      "name": "연속 5: 메모 검색으로 시드의 디자인 아이디어 메모 발견",
+      "name": "연속 5: 메모 검색 의도 인식(미니멀 시드에는 메모 없음)",
       "ok": true,
-      "detail": ""
+      "detail": "[]"
     },
     {
       "name": "연속 흐름 후에도 항목 수 = 시드 + 3 (중복 생성 없음)",
       "ok": true,
-      "detail": "items=24"
+      "detail": "items=9"
+    },
+    {
+      "name": "연속 5b: 메모를 추가하면 메모 검색으로 찾음",
+      "ok": true,
+      "detail": ""
     },
     {
       "section": true,
@@ -769,24 +774,24 @@
       "detail": "got=\"2026-12-24\" expected=\"2026-12-24\""
     },
     {
-      "name": "시드: 오늘 5 (예정 오늘 task 3 + 일정 2)",
+      "name": "시드: 오늘 4 (예정 오늘 task 2 + 일정 2)",
       "ok": true,
-      "detail": "got=5 expected=5"
+      "detail": "got=4 expected=4"
     },
     {
-      "name": "시드: 마감 임박(지남 포함 3일 내) 1",
+      "name": "시드: 마감 임박(3일 내) 1",
       "ok": true,
       "detail": "got=1 expected=1"
     },
     {
-      "name": "시드: 진행 프로젝트 3",
+      "name": "시드: 진행 프로젝트 1",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=1 expected=1"
     },
     {
-      "name": "시드: 미완료/보류(말단 todo/optional) 11",
+      "name": "시드: 미완료/보류(말단 todo/optional) 2",
       "ok": true,
-      "detail": "got=11 expected=11"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "시드: 질문(open/snoozed) 3",
@@ -794,14 +799,14 @@
       "detail": "got=3 expected=3"
     },
     {
-      "name": "시드: 보류·질문 = 선택 task 1 + 질문 3 = 4",
+      "name": "시드: 보류·질문 = 선택 task 0 + 질문 3 = 3",
       "ok": true,
-      "detail": "got=4 expected=4"
+      "detail": "got=3 expected=3"
     },
     {
       "name": "필터 결과 길이 = 카운트 (today)",
       "ok": true,
-      "detail": "got=5 expected=5"
+      "detail": "got=4 expected=4"
     },
     {
       "name": "필터 결과 길이 = 카운트 (dueSoon)",
@@ -811,12 +816,12 @@
     {
       "name": "필터 결과 길이 = 카운트 (projects)",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=1 expected=1"
     },
     {
       "name": "필터 결과 길이 = 카운트 (pending)",
       "ok": true,
-      "detail": "got=11 expected=11"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "오늘 필터에 운동 30분·오전 팀 회의 포함",
@@ -824,7 +829,7 @@
       "detail": ""
     },
     {
-      "name": "마감 임박 필터 = 사용성 검증 리포트 작성(D+2) 1건",
+      "name": "마감 임박 필터 = 프로토타입 버그 수정(D+2) 1건",
       "ok": true,
       "detail": ""
     },
@@ -844,9 +849,9 @@
       "detail": "got=0 expected=0"
     },
     {
-      "name": "예정일을 지우고 내일 마감 → 오늘 5→4",
+      "name": "예정일을 지우고 내일 마감 → 오늘 4→3",
       "ok": true,
-      "detail": "got=4 expected=4"
+      "detail": "got=3 expected=3"
     },
     {
       "name": "마감 임박 1→2 (내일 마감 추가)",
@@ -859,29 +864,29 @@
       "detail": "got=1 expected=1"
     },
     {
-      "name": "미완료/보류는 optional 포함이므로 11 유지",
+      "name": "미완료/보류는 optional 포함이므로 2 유지",
       "ok": true,
-      "detail": "got=11 expected=11"
+      "detail": "got=2 expected=2"
     },
     {
-      "name": "보류·질문 = 선택 task 2 + 질문 3 = 5",
-      "ok": true,
-      "detail": "got=5 expected=5"
-    },
-    {
-      "name": "보관(archived) 제외 → pending 10",
-      "ok": true,
-      "detail": "got=10 expected=10"
-    },
-    {
-      "name": "보관 후 보류·질문 4 (선택 task 1 + 질문 3)",
+      "name": "보류·질문 = 선택 task 1 + 질문 3 = 4",
       "ok": true,
       "detail": "got=4 expected=4"
     },
     {
-      "name": "취소(cancelled) 제외 → pending 10 유지",
+      "name": "보관(archived) 제외 → pending 1",
       "ok": true,
-      "detail": "got=10 expected=10"
+      "detail": "got=1 expected=1"
+    },
+    {
+      "name": "보관 후 보류·질문 3 (선택 task 0 + 질문 3)",
+      "ok": true,
+      "detail": "got=3 expected=3"
+    },
+    {
+      "name": "취소(cancelled) 제외 → pending 1 유지",
+      "ok": true,
+      "detail": "got=1 expected=1"
     },
     {
       "name": "취소 상태는 오늘 필터에서도 제외",
@@ -894,9 +899,9 @@
       "detail": "got=2 expected=2"
     },
     {
-      "name": "holdQuestions 도 1 감소 → 3",
+      "name": "holdQuestions 도 1 감소 → 2",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "빈 상태 카운트 모두 0",
@@ -909,7 +914,7 @@
       "title": "[13] P0 인라인 편집 — updateItemProperties · 진행률 제외 규칙 · Undo/Redo · 저장"
     },
     {
-      "name": "두부는 캔버스 노드와 같은 itemId 로 연결",
+      "name": "프로토타입 버그 수정은 캔버스 노드와 같은 itemId 로 연결",
       "ok": true,
       "detail": ""
     },
@@ -1501,7 +1506,7 @@
     {
       "name": "지난 마감이 최우선",
       "ok": true,
-      "detail": "got=\"itm_my2ctn08_8xfcngyu\" expected=\"itm_my2ctn08_8xfcngyu\""
+      "detail": "got=\"itm_my2e0m4l_7qjjqekh\" expected=\"itm_my2e0m4l_7qjjqekh\""
     },
     {
       "name": "가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지",
@@ -1526,7 +1531,7 @@
     {
       "name": "도래 질문은 우선순위순",
       "ok": true,
-      "detail": "got=\"itm_my2ctn08_8xfcngyu\" expected=\"itm_my2ctn08_8xfcngyu\""
+      "detail": "got=\"itm_my2e0m4l_7qjjqekh\" expected=\"itm_my2e0m4l_7qjjqekh\""
     },
     {
       "name": "답변 선택이 마감일·예정일에 반영",
@@ -1547,15 +1552,105 @@
       "name": "자식 항목 자체는 프로젝트 질문으로 중복 생성되지 않음",
       "ok": true,
       "detail": ""
+    },
+    {
+      "section": true,
+      "id": "19",
+      "title": "[19] P2 미니멀 UI — 경량 기본 시드(6항목·3노드) · 넓은 간격 · 미니맵 기본 숨김"
+    },
+    {
+      "name": "기본 시드 항목 6개",
+      "ok": true,
+      "detail": "got=6 expected=6"
+    },
+    {
+      "name": "새 시드 6개 제목",
+      "ok": true,
+      "detail": "got=\"PPLAN 출시 준비,미니멀 UI 시안 검토,오전 팀 회의,운동 30분,치과 예약,프로토타입 버그 수정\" expected=\"PPLAN 출시 준비,미니멀 UI 시안 검토,오전 팀 회의,운동 30분,치과 예약,프로토타입 버그 수정\""
+    },
+    {
+      "name": "프로젝트 1개(PPLAN 출시 준비) + 하위 2개",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "오늘 일정 이벤트 2개(오전 팀 회의·치과 예약)",
+      "ok": true,
+      "detail": "got=2 expected=2"
+    },
+    {
+      "name": "생활/운동 항목(운동 30분)은 캔버스에 아직 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "기본 캔버스 노드 3개",
+      "ok": true,
+      "detail": "got=3 expected=3"
+    },
+    {
+      "name": "기본 엣지 2개(parent_child만)",
+      "ok": true,
+      "detail": "got=\"2:true\" expected=\"2:true\""
+    },
+    {
+      "name": "노드 간격 넓게(gapX ≥ 140 · gapY ≥ 48)",
+      "ok": true,
+      "detail": "{\"nodeW\":300,\"nodeH\":140,\"gapX\":168,\"gapY\":56,\"originX\":72,\"originY\":72}"
+    },
+    {
+      "name": "세로로 쌓인 하위 노드 간격 ≥ 48",
+      "ok": true,
+      "detail": "72,72,240"
+    },
+    {
+      "name": "부모→하위 가로 간격 ≥ nodeW + 140",
+      "ok": true,
+      "detail": "72,540,540"
+    },
+    {
+      "name": "미니맵 기본 숨김(showMinimap === false)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "연결 유형 기본값 related",
+      "ok": true,
+      "detail": "got=\"related\" expected=\"related\""
+    },
+    {
+      "name": "요약 카운트(오늘 4 · 지난 마감 0 · 마감 임박 1 · 프로젝트 1 · 미완료/보류 2 · 질문 3)",
+      "ok": true,
+      "detail": "got=\"{\\\"today\\\":4,\\\"overdue\\\":0,\\\"dueSoon\\\":1,\\\"projects\\\":1,\\\"pending\\\":2,\\\"questions\\\":3,\\\"holdQuestions\\\":3}\" expected=\"{\\\"today\\\":4,\\\"overdue\\\":0,\\\"dueSoon\\\":1,\\\"projects\\\":1,\\\"pending\\\":2,\\\"questions\\\":3,\\\"holdQuestions\\\":3}\""
+    },
+    {
+      "name": "지난 마감 0건 → PC 칩 숨김 조건(overdue === 0)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "시드 질문 3개 모두 실제 항목 연결",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "장보기·메모 시드 없음(첫 화면 가볍게)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "운동 30분은 오늘 필터에 포함",
+      "ok": true,
+      "detail": ""
     }
   ],
-  "elapsedMs": 143.5,
+  "elapsedMs": 92.8,
   "engine": "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음",
   "module": {
     "question-generator.js lines": 235,
-    "store.js lines": 1960,
+    "store.js lines": 1928,
     "nlp.js lines": 674,
     "sync.js lines": 630
   },
-  "verifiedAt": "2026-12-25 11:11:20"
+  "verifiedAt": "2026-12-25 11:44:45"
 }

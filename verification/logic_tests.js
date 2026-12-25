@@ -438,11 +438,11 @@
   try {
     var s10 = freshSeed();
     var st10 = s10.getState();
-    var proj = Object.values(st10.items).filter(function (i) { return i.title === 'Life OS v3 출시 준비'; })[0];
+    var proj = Object.values(st10.items).filter(function (i) { return i.title === 'PPLAN 출시 준비'; })[0];
     var kids = getChildrenIds(st10, proj.id);
-    check('프로젝트 → 하위 작업이 데이터에 직접 연결', kids.length === 4);
+    check('프로젝트 → 하위 작업이 데이터에 직접 연결(하위 2개)', kids.length === 2, 'kids=' + kids.length);
     var pr10 = getProgress(st10, proj.id);
-    check('프로젝트 진행률(1/4=25%) 즉시 계산', pr10.done === 1 && pr10.total === 4 && pr10.pct === 25, JSON.stringify(pr10));
+    check('프로젝트 진행률(1/2=50%) 즉시 계산', pr10.done === 1 && pr10.total === 2 && pr10.pct === 50, JSON.stringify(pr10));
     check('하위 작업 제목/완료 여부 직접 조회 가능', kids.every(function (k) { return !!st10.items[k].title; }));
   } catch (e) {
     check('시나리오 10 예외 없음', false, e && e.stack ? e.stack : e);
@@ -465,9 +465,11 @@
     check('연속 4: 이번 주 필터에 온누리맵 지도 오류 포함', r4.filter && wk11.some(function (i) { return i.title === '온누리맵 지도 오류'; }));
     var r5 = applyParsedInput(s11, '아까 적은 디자인 아이디어 보여줘', NOW);
     var notes11 = s11.search(r5.noteSearch.terms).notes;
-    check('연속 5: 메모 검색으로 시드의 디자인 아이디어 메모 발견', r5.noteSearch.terms === '디자인 아이디어' && notes11.length >= 1 && /디자인 아이디어/.test(notes11[0].title));
+    check('연속 5: 메모 검색 의도 인식(미니멀 시드에는 메모 없음)', r5.noteSearch.terms === '디자인 아이디어' && notes11.length === 0, JSON.stringify(notes11.map(function (n) { return n.title; })));
     var cnt11 = Object.keys(s11.getState().items).length;
     check('연속 흐름 후에도 항목 수 = 시드 + 3 (중복 생성 없음)', cnt11 === Object.keys(seedInitialState(nowFn).items).length + 3, 'items=' + cnt11);
+    var note11 = s11.addItem({ title: '디자인 아이디어 — 캔버스는 여백을 넓게', type: 'note', category: 'idea', memo: '디자인 아이디어 메모' });
+    check('연속 5b: 메모를 추가하면 메모 검색으로 찾음', s11.search('디자인 아이디어').notes.some(function (n) { return n.id === note11.id; }));
   } catch (e) {
     check('시나리오 11 예외 없음', false, e && e.stack ? e.stack : e);
   }
@@ -479,12 +481,12 @@
     var today12 = toDateStr(NOW);
     eq('기준일 = 2026-12-24', today12, '2026-12-24');
     var c12 = getSummaryCounts(s12.getState(), today12);
-    eq('시드: 오늘 5 (예정 오늘 task 3 + 일정 2)', c12.today, 5);
-    eq('시드: 마감 임박(지남 포함 3일 내) 1', c12.dueSoon, 1);
-    eq('시드: 진행 프로젝트 3', c12.projects, 3);
-    eq('시드: 미완료/보류(말단 todo/optional) 11', c12.pending, 11);
+    eq('시드: 오늘 4 (예정 오늘 task 2 + 일정 2)', c12.today, 4);
+    eq('시드: 마감 임박(3일 내) 1', c12.dueSoon, 1);
+    eq('시드: 진행 프로젝트 1', c12.projects, 1);
+    eq('시드: 미완료/보류(말단 todo/optional) 2', c12.pending, 2);
     eq('시드: 질문(open/snoozed) 3', c12.questions, 3);
-    eq('시드: 보류·질문 = 선택 task 1 + 질문 3 = 4', c12.holdQuestions, 4);
+    eq('시드: 보류·질문 = 선택 task 0 + 질문 3 = 3', c12.holdQuestions, 3);
 
     ['today', 'dueSoon', 'projects', 'pending'].forEach(function (kind) {
       eq('필터 결과 길이 = 카운트 (' + kind + ')', filterItemsBySummary(s12.getState(), kind, today12).length, c12[kind]);
@@ -495,7 +497,7 @@
       rowsToday12.some(function (i) { return i.title === '운동 30분'; }) && rowsToday12.some(function (i) { return i.title === '오전 팀 회의'; })
     );
     var rowsSoon12 = filterItemsBySummary(s12.getState(), 'dueSoon', today12);
-    check('마감 임박 필터 = 사용성 검증 리포트 작성(D+2) 1건', rowsSoon12.length === 1 && rowsSoon12[0].title === '사용성 검증 리포트 작성');
+    check('마감 임박 필터 = 프로토타입 버그 수정(D+2) 1건', rowsSoon12.length === 1 && rowsSoon12[0].title === '프로토타입 버그 수정');
     check('진행 프로젝트 필터는 하위가 있는 task 만', filterItemsBySummary(s12.getState(), 'projects', today12).every(function (i) { return getChildrenIds(s12.getState(), i.id).length > 0; }));
     check('미완료/보류 필터는 프로젝트(상위) 제외', filterItemsBySummary(s12.getState(), 'pending', today12).every(function (i) { return getChildrenIds(s12.getState(), i.id).length === 0; }));
     eq('알 수 없는 요약 종류는 빈 배열', filterItemsBySummary(s12.getState(), 'nope', today12).length, 0);
@@ -503,23 +505,23 @@
     // 속성 변경 → 요약 카운트 즉시 반영 (단일 itemId 상태에서 파생)
     var exercise12 = Object.values(s12.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
     s12.updateItemProperties(exercise12.id, { scheduledAt: null, dueAt: '2026-12-25' }, { label: '날짜 변경' });
-    eq('예정일을 지우고 내일 마감 → 오늘 5→4', getSummaryCounts(s12.getState(), today12).today, 4);
+    eq('예정일을 지우고 내일 마감 → 오늘 4→3', getSummaryCounts(s12.getState(), today12).today, 3);
     eq('마감 임박 1→2 (내일 마감 추가)', getSummaryCounts(s12.getState(), today12).dueSoon, 2);
     s12.updateItemProperties(exercise12.id, { status: 'optional' }, { label: '상태 변경' });
     eq('선택(optional) 은 마감 임박(todo 한정)에서 빠짐 → 1', getSummaryCounts(s12.getState(), today12).dueSoon, 1);
-    eq('미완료/보류는 optional 포함이므로 11 유지', getSummaryCounts(s12.getState(), today12).pending, 11);
-    eq('보류·질문 = 선택 task 2 + 질문 3 = 5', getSummaryCounts(s12.getState(), today12).holdQuestions, 5);
+    eq('미완료/보류는 optional 포함이므로 2 유지', getSummaryCounts(s12.getState(), today12).pending, 2);
+    eq('보류·질문 = 선택 task 1 + 질문 3 = 4', getSummaryCounts(s12.getState(), today12).holdQuestions, 4);
     s12.updateItemProperties(exercise12.id, { status: 'archived' }, { label: '상태 변경' });
-    eq('보관(archived) 제외 → pending 10', getSummaryCounts(s12.getState(), today12).pending, 10);
-    eq('보관 후 보류·질문 4 (선택 task 1 + 질문 3)', getSummaryCounts(s12.getState(), today12).holdQuestions, 4);
+    eq('보관(archived) 제외 → pending 1', getSummaryCounts(s12.getState(), today12).pending, 1);
+    eq('보관 후 보류·질문 3 (선택 task 0 + 질문 3)', getSummaryCounts(s12.getState(), today12).holdQuestions, 3);
     s12.updateItemProperties(exercise12.id, { status: 'cancelled' }, { label: '상태 변경' });
-    eq('취소(cancelled) 제외 → pending 10 유지', getSummaryCounts(s12.getState(), today12).pending, 10);
+    eq('취소(cancelled) 제외 → pending 1 유지', getSummaryCounts(s12.getState(), today12).pending, 1);
     check('취소 상태는 오늘 필터에서도 제외', filterItemsBySummary(s12.getState(), 'today', today12).every(function (i) { return i.id !== exercise12.id; }));
 
     var q12 = s12.getState().questions[0];
     s12.answerQuestion(q12.id, '오늘');
     eq('질문 답변 → questions 3→2', getSummaryCounts(s12.getState(), today12).questions, 2);
-    eq('holdQuestions 도 1 감소 → 3', getSummaryCounts(s12.getState(), today12).holdQuestions, 3);
+    eq('holdQuestions 도 1 감소 → 2', getSummaryCounts(s12.getState(), today12).holdQuestions, 2);
 
     var c12e = getSummaryCounts(freshEmpty().getState(), today12);
     eq('빈 상태 카운트 모두 0', JSON.stringify(c12e), JSON.stringify({ today: 0, overdue: 0, dueSoon: 0, projects: 0, pending: 0, questions: 0, holdQuestions: 0 }));
@@ -533,9 +535,9 @@
     var mem13 = createMemoryAdapter();
     var s13 = createStore({ now: nowFn, adapter: mem13 });
     var st13 = s13.getState();
-    var tofu13 = Object.values(st13.items).filter(function (i) { return i.title === '두부'; })[0];
+    var tofu13 = Object.values(st13.items).filter(function (i) { return i.title === '프로토타입 버그 수정'; })[0];
     var tofuNode13 = Object.values(st13.canvas.nodes).filter(function (n) { return n.itemId === tofu13.id; })[0];
-    check('두부는 캔버스 노드와 같은 itemId 로 연결', !!tofuNode13 && tofuNode13.itemId === tofu13.id);
+    check('프로토타입 버그 수정은 캔버스 노드와 같은 itemId 로 연결', !!tofuNode13 && tofuNode13.itemId === tofu13.id);
     var itemCount13 = Object.keys(st13.items).length;
 
     // 카테고리 변경 → 같은 itemId 를 참조하는 캔버스 노드도 같은 데이터를 본다
@@ -628,15 +630,15 @@
   try {
     var mem14 = createMemoryAdapter();
     var s14 = createStore({ now: nowFn, adapter: mem14 });
-    var tofu14 = Object.values(s14.getState().items).filter(function (i) { return i.title === '두부'; })[0];
-    var r14a = s14.updateItemProperties(tofu14.id, { title: '  두부 (연두부)  ' }, { label: '제목 변경' });
-    check('제목 변경 ok + trim', r14a.ok && r14a.changed === true && s14.getState().items[tofu14.id].title === '두부 (연두부)');
+    var tofu14 = Object.values(s14.getState().items).filter(function (i) { return i.title === '프로토타입 버그 수정'; })[0];
+    var r14a = s14.updateItemProperties(tofu14.id, { title: '  프로토타입 버그 수정 (수정)  ' }, { label: '제목 변경' });
+    check('제목 변경 ok + trim', r14a.ok && r14a.changed === true && s14.getState().items[tofu14.id].title === '프로토타입 버그 수정 (수정)');
     var hist14 = s14.historyLabels().past.length;
     var r14blank = s14.updateItemProperties(tofu14.id, { title: '   ' });
-    check('공백만 있는 제목 거부(상태 불변)', !r14blank.ok && s14.getState().items[tofu14.id].title === '두부 (연두부)' && s14.historyLabels().past.length === hist14);
+    check('공백만 있는 제목 거부(상태 불변)', !r14blank.ok && s14.getState().items[tofu14.id].title === '프로토타입 버그 수정 (수정)' && s14.historyLabels().past.length === hist14);
     var r14num = s14.updateItemProperties(tofu14.id, { title: 123 });
     check('문자열이 아닌 제목 거부', !r14num.ok);
-    var r14same = s14.updateItemProperties(tofu14.id, { title: '두부 (연두부)' });
+    var r14same = s14.updateItemProperties(tofu14.id, { title: '프로토타입 버그 수정 (수정)' });
     check('같은 제목은 changed=false (히스토리 미추가)', r14same.ok && r14same.changed === false && s14.historyLabels().past.length === hist14);
 
     var r14note = s14.updateItemProperties(tofu14.id, { note: '연두부로 사기\n2개' }, { label: '메모 변경' });
@@ -648,7 +650,7 @@
     var r14empty = s14.updateItemProperties(tofu14.id, { note: '' }, { label: '메모 변경' });
     check('빈 메모 허용(지우기)', r14empty.ok && s14.getState().items[tofu14.id].memo === '');
     var saved14 = JSON.parse(JSON.stringify(mem14._peek()));
-    check('저장본에 제목·메모 반영', saved14.items[tofu14.id].title === '두부 (연두부)' && saved14.items[tofu14.id].memo === '');
+    check('저장본에 제목·메모 반영', saved14.items[tofu14.id].title === '프로토타입 버그 수정 (수정)' && saved14.items[tofu14.id].memo === '');
 
     // Undo 1단계 = 제목·메모 변경 1회씩
     var s14u = freshEmpty();
@@ -878,6 +880,41 @@
     check('시나리오 18 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('19', '[19] P2 미니멀 UI — 경량 기본 시드(6항목·3노드) · 넓은 간격 · 미니맵 기본 숨김');
+  try {
+    var s19 = freshSeed();
+    var st19 = s19.getState();
+    var items19 = Object.values(st19.items);
+    eq('기본 시드 항목 6개', items19.length, 6);
+    var titles19 = items19.map(function (i) { return i.title; }).sort();
+    eq('새 시드 6개 제목', titles19.join(','), ['PPLAN 출시 준비', '미니멀 UI 시안 검토', '프로토타입 버그 수정', '오전 팀 회의', '치과 예약', '운동 30분'].sort().join(','));
+    check('프로젝트 1개(PPLAN 출시 준비) + 하위 2개', (function () {
+      var p = items19.filter(function (i) { return i.title === 'PPLAN 출시 준비'; })[0];
+      return !!p && getChildrenIds(st19, p.id).length === 2;
+    })());
+    eq('오늘 일정 이벤트 2개(오전 팀 회의·치과 예약)', items19.filter(function (i) { return i.type === 'event'; }).length, 2);
+    check('생활/운동 항목(운동 30분)은 캔버스에 아직 없음', items19.some(function (i) { return i.title === '운동 30분'; }) && !Object.values(st19.canvas.nodes).some(function (n) { return st19.items[n.itemId] && st19.items[n.itemId].title === '운동 30분'; }));
+    eq('기본 캔버스 노드 3개', Object.keys(st19.canvas.nodes).length, 3);
+    eq('기본 엣지 2개(parent_child만)', st19.edges.length + ':' + st19.edges.every(function (e) { return e.type === 'parent_child'; }), '2:true');
+    check('노드 간격 넓게(gapX ≥ 140 · gapY ≥ 48)', LAYOUT.gapX >= 140 && LAYOUT.gapY >= 48, JSON.stringify(LAYOUT));
+    var nodes19 = Object.values(st19.canvas.nodes);
+    var ys19 = nodes19.map(function (n) { return n.y; }).sort(function (a, b) { return a - b; });
+    check('세로로 쌓인 하위 노드 간격 ≥ 48', ys19[2] - ys19[1] >= 48, ys19.join(','));
+    var xs19 = nodes19.map(function (n) { return n.x; }).sort(function (a, b) { return a - b; });
+    check('부모→하위 가로 간격 ≥ nodeW + 140', xs19[2] - xs19[0] >= LAYOUT.nodeW + 140, xs19.join(','));
+    check('미니맵 기본 숨김(showMinimap === false)', st19.canvas.showMinimap === false && createEmptyState().canvas.showMinimap === false);
+    eq('연결 유형 기본값 related', st19.canvas.connectType, 'related');
+    var c19 = getSummaryCounts(st19, toDateStr(NOW));
+    eq('요약 카운트(오늘 4 · 지난 마감 0 · 마감 임박 1 · 프로젝트 1 · 미완료/보류 2 · 질문 3)', JSON.stringify(c19), JSON.stringify({ today: 4, overdue: 0, dueSoon: 1, projects: 1, pending: 2, questions: 3, holdQuestions: 3 }));
+    check('지난 마감 0건 → PC 칩 숨김 조건(overdue === 0)', c19.overdue === 0);
+    check('시드 질문 3개 모두 실제 항목 연결', st19.questions.length === 3 && st19.questions.every(function (q) { return !!st19.items[q.linkedItemId]; }));
+    check('장보기·메모 시드 없음(첫 화면 가볍게)', !items19.some(function (i) { return i.category === 'shopping' || i.type === 'note'; }));
+    check('운동 30분은 오늘 필터에 포함', filterItemsBySummary(st19, 'today', toDateStr(NOW)).some(function (i) { return i.title === '운동 30분'; }));
+  } catch (e) {
+    check('시나리오 19 예외 없음', false, e && e.stack ? e.stack : e);
+  }
 
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

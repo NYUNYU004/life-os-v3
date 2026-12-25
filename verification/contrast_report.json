@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25 11:11:20",
+  "generatedAt": "2026-12-25 11:44:45",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -303,6 +303,51 @@
       "fg": "#c6c9d2",
       "bg": "#1e2026",
       "ratio": 9.84,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 related #8b7cf6 / canvas",
+      "fg": "#8b7cf6",
+      "bg": "#0d0e11",
+      "ratio": 5.8,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 parent_child #9aa0ad / canvas",
+      "fg": "#9aa0ad",
+      "bg": "#0d0e11",
+      "ratio": 7.36,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 sequence #b8a06a / canvas",
+      "fg": "#b8a06a",
+      "bg": "#0d0e11",
+      "ratio": 7.61,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 모바일 카테고리 칩 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2 플로팅 툴바 text-2 / panel",
+      "fg": "#c6c9d2",
+      "bg": "#1a1b20",
+      "ratio": 10.39,
       "min": 4.5,
       "kind": "text",
       "ok": true

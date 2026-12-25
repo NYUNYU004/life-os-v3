@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25 11:11:20",
-  "total": 136,
+  "generatedAt": "2026-12-25 11:44:45",
+  "total": 153,
   "failed": 0,
   "checks": [
     {
@@ -184,7 +184,7 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: canvas.js (19개 참조)",
+      "name": "DOM id 존재: canvas.js (20개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -199,7 +199,7 @@
       "detail": ""
     },
     {
-      "name": "캔버스 내부 id 존재 (19개)",
+      "name": "캔버스 내부 id 존재 (20개)",
       "ok": true,
       "detail": ""
     },
@@ -339,17 +339,17 @@
       "detail": ""
     },
     {
-      "name": "P0 요약 스트립(#summary-strip) + 4칩",
+      "name": "요약 스트립(#summary-strip) + 3핵심칩 + 조건부 지난 마감",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "P0 요약 카운트 요소(#sum-today/-duesoon/-projects/-pending)",
+      "name": "요약 카운트 요소(#sum-today/-duesoon/-projects/-overdue)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "P0 모바일 요약 스트립: 빠른 입력 바로 아래 + 4칩",
+      "name": "모바일 요약 스트립: 빠른 입력 바로 아래 + 3칩(오늘·마감·프로젝트)",
       "ok": true,
       "detail": ""
     },
@@ -510,6 +510,66 @@
     },
     {
       "name": "로컬 AI는 외부 API를 호출하지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 상단바 단일화: ◆ PPLAN + 중앙 둥근 입력(.nlp-form margin auto/radius 999px) + 우측 아이콘",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 캔버스 툴바 플로팅 필(.canvas-toolbar absolute + 핵심 버튼)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 선택 도구 필(#selection-bar)은 선택 시에만 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 미니맵 기본 숨김(showMinimap: false) + 토글 버튼 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 경량 기본 시드: PPLAN 출시 준비 + 하위 2개 + 오늘 일정 2개 + 운동 30분",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 캔버스 노드 간격 확대(gapX ≥ 140, gapY ≥ 48)",
+      "ok": true,
+      "detail": "LAYOUT = { nodeW: 300, nodeH: 140, gapX: 168, gapY: 56"
+    },
+    {
+      "name": "P2 연결선 얇고 은은하게(1.5px · 점선 제거)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 카드 모서리 12px · 노드 여백 확대 · 보조 버튼 hover 강조",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 요약 스트립 컴팩트화: 지난 마감 칩은 1건 이상일 때만(#chip-overdue hidden + overdueChip.hidden)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 모바일 첫 화면: AI 질문 카드 제거(m-sec-ai 없음) · 3개 요약 칩 · 빠른 입력 → 요약 → 카드 → 탭 순서",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 모바일 행: 여유 있는 카드 행(min-height 56px · 제목/메타 2줄 · 카테고리 칩)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2 문서: 핸드오버 로그에 P2 미니멀 UI 기록",
       "ok": true,
       "detail": ""
     },
@@ -682,6 +742,31 @@
       "name": "WCAG 대비 P1 동기화 배지 text-2 / panel-2: 9.84:1 (≥4.5)",
       "ok": true,
       "detail": "#c6c9d2 on #1e2026"
+    },
+    {
+      "name": "WCAG 대비 P2 연결선 related #8b7cf6 / canvas: 5.8:1 (≥3.0)",
+      "ok": true,
+      "detail": "#8b7cf6 on #0d0e11"
+    },
+    {
+      "name": "WCAG 대비 P2 연결선 parent_child #9aa0ad / canvas: 7.36:1 (≥3.0)",
+      "ok": true,
+      "detail": "#9aa0ad on #0d0e11"
+    },
+    {
+      "name": "WCAG 대비 P2 연결선 sequence #b8a06a / canvas: 7.61:1 (≥3.0)",
+      "ok": true,
+      "detail": "#b8a06a on #0d0e11"
+    },
+    {
+      "name": "WCAG 대비 P2 모바일 카테고리 칩 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #272246"
+    },
+    {
+      "name": "WCAG 대비 P2 플로팅 툴바 text-2 / panel: 10.39:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1a1b20"
     }
   ],
   "contrast": [
@@ -987,6 +1072,51 @@
       "fg": "#c6c9d2",
       "bg": "#1e2026",
       "ratio": 9.84,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 related #8b7cf6 / canvas",
+      "fg": "#8b7cf6",
+      "bg": "#0d0e11",
+      "ratio": 5.8,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 parent_child #9aa0ad / canvas",
+      "fg": "#9aa0ad",
+      "bg": "#0d0e11",
+      "ratio": 7.36,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 sequence #b8a06a / canvas",
+      "fg": "#b8a06a",
+      "bg": "#0d0e11",
+      "ratio": 7.61,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 모바일 카테고리 칩 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2 플로팅 툴바 text-2 / panel",
+      "fg": "#c6c9d2",
+      "bg": "#1a1b20",
+      "ratio": 10.39,
       "min": 4.5,
       "kind": "text",
       "ok": true

@@ -221,18 +221,18 @@
 
         // 7. 자연어 입력 폼
         const nlpInput = doc.querySelector('#nlp-input');
-        nlpInput.value = '두부 샀어';
+        nlpInput.value = '운동 30분 했어';
         doc.querySelector('#nlp-form').dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
         await sleep(150);
-        const tofu = Object.values(store.getState().items).find((i) => i.title === '두부');
-        add('자연어 “두부 샀어” → 완료 처리 + 토스트', tofu?.status === 'done' && doc.querySelectorAll('#toast-container .toast').length > 0);
+        const exercise = Object.values(store.getState().items).find((i) => i.title === '운동 30분');
+        add('자연어 “운동 30분 했어” → 완료 처리 + 토스트', exercise?.status === 'done' && doc.querySelectorAll('#toast-container .toast').length > 0);
 
         // 8. 통합 검색
         doc.querySelector('#search-open').click();
         await sleep(100);
         add('통합 검색 오버레이 열림', !doc.querySelector('#search-overlay').hidden);
         const si = doc.querySelector('#search-input');
-        si.value = '디자인';
+        si.value = 'PPLAN';
         si.dispatchEvent(new win.Event('input', { bubbles: true }));
         await sleep(80);
         add('검색 결과 렌더', doc.querySelectorAll('#search-results .sr-item').length > 0);
