@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26 00:05:58",
+  "generatedAt": "2026-12-26 04:13:01",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -449,6 +449,42 @@
       "ratio": 8.48,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 하위 작업 행 text-2 / node-2",
+      "fg": "#c6c9d2",
+      "bg": "#23252c",
+      "ratio": 9.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 하위 작업 행 호버 text-2 / fill",
+      "fg": "#c6c9d2",
+      "bg": "#2a2c34",
+      "ratio": 8.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 분기 버튼 accent-text / node-2",
+      "fg": "#b7acff",
+      "bg": "#23252c",
+      "ratio": 7.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 드래그 삽입선 accent-strong / node-2",
+      "fg": "#a293ff",
+      "bg": "#23252c",
+      "ratio": 5.94,
+      "min": 3.0,
+      "kind": "ui",
       "ok": true
     }
   ]

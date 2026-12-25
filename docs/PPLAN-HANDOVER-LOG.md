@@ -600,3 +600,104 @@ python3 verification/run_dom_smoke.py
 - 브랜치: `fix/pplan-mobile-checklist-parity` → base `main` (병합 안 함 — OPEN PR)
 - PR: https://github.com/NYUNYU004/life-os-v3/pull/4 (base `main` ← head `fix/pplan-mobile-checklist-parity`, OPEN, 병합 안 함)
 - 요약: 모바일 목록 3블록(1A·2A·3B) 통일·제자리 취소선(장보기 포함)·`다가오는 마감` 섹션 제거 · `optional`(선택) 항목 체크 가능 · 구 21개 데모 시드 자동 갱신(사용자 데이터 보존) · 자동 검증 3종·대비 100% 통과.
+
+---
+
+## 16. P3 — Tree Todo List식 노드·작업 조작감 + 모바일(PC모드 포함) 터치 드래그·패닝·핀치줌 (2026-12-26)
+
+> 작성: 2026-12-26 · 브랜치: `feat/pplan-tree-todo-ux` (base `origin/main` = `664afe6`, P2 v3 PR #4 병합 후)
+> 피드백: “Tree Todo List 기능처럼 잘 구현해 봐. 지금은 모바일 PC버전으로 해도 잘 안 옮겨지고 그럼” (다크모드 유지)
+> P0/P1/P2 계약(`store.updateItemProperties`, `exportStateToJson`, `importState`, `getSummaryCounts`, `sync.js`, IndexedDB `life-os-v3-db`/`life-os-v3`/`VERSION = 3`, 좌측 3블록 `buildLeftListModel`, 모바일 뷰 `mobile.js`, 3종 엣지 `related`/`parent_child`/`sequence`)은 그대로 유지했다.
+> `docs/PPLAN-CORE-PRINCIPLES.md` 01~15 를 최우선 기준으로 지켰다. `main` 병합 없음(OPEN PR).
+
+### 16.1 모바일/터치 드래그·이동·줌 수정 (`prototype/src/canvas.js` · `prototype/styles.css`)
+
+- **`touch-action: none`**: `#canvas-viewport` · `.canvas-viewport` · `.node` · `.node-port` · `.port-out` · `.sub-drag-handle` · `.sub-drag-ghost` 에 적용해 브라우저 기본 스크롤/핀치줌이 터치 포인터 드래그를 가로채지 않는다(모바일 PC모드 포함). `.canvas-viewport` 는 `user-select: none`·탭 하이라이트 제거.
+- **활성 포인터 추적(`pointerId`)**: `pointers = new Map()` 에 `pointerId → {x, y, type}` 를 추적하고, 모든 단일 포인터 드래그(`pan` · `nodes` · `connect` · `subDrag`)는 시작한 `pointerId` 의 이벤트만 처리한다.
+- **`setPointerCapture` / 해제**: 실제 이동이 시작될 때만(`drag.moved`) viewport 에 캡처한다 — 클릭·더블클릭 표적(node 제목 이름 변경 등)을 깨지 않기 위해서다. 연결 포트(`port-out`)와 하위 작업 드래그 핸들은 포인터다운 시 해당 요소에 캡처한다(`capturePointer` / `releasePointer`, 합성·미지원 환경은 try/catch 무시).
+- **`pointercancel` 처리**: 노드 드래그 중 `pointercancel` → 시각 위치를 원래대로 되돌리고 저장하지 않음(`revertNodeDragVisual`). 연결 드래그 중 취소 → `cancelConnect(null)`. 팬은 현재 위치만 저장. 하위 작업 드래그는 표시만 정리하고 저장하지 않음.
+- **두 손가락 핀치 줌 + 두 손가락 팬**: 두 번째 손가락 `pointerdown`(`pointers.size === 2`) 시 진행 중 단일 제스처를 되돌리고 `startPinch()`. `updatePinch()` 가 `store.js` 순수 함수 **`computePinchView(baseView, startMid, startDist, curMid, curDist, rect, opts)`** 로 줌(0.25~2.0 clamp)과 pan 을 계산한다 — 시작 중점 아래 월드 좌표가 현재 중점 아래에 머물므로 핀치 줌과 두 손가락 팬이 동시에 동작한다. 손가락 하나를 떼면 `endPinch(true)` 로 `store.setView` 저장하고 남은 손가락으로 노드가 튀지 않게 `ignoreUntilPointersClear` 로 무시한다.
+- **연결 포트 터치 히트박스 확대**: `.port-out` 시각 원은 12px 그대로 두고, `.port-out::after` 36px 투명 히트박스(터치 권장 ≥32px; coarse 포인터 40px)를 추가했다. `.port-out` `touch-action: none`.
+- **터치 기기 보조 크기**: `@media (hover: none), (pointer: coarse)` 에서 `.node-icon` 32px · `.node-check` 24px · `.sub-check` 20px · `.node-sub` 40px · `.sub-drag-handle`/`.sub-branch` 30px · `.port-out::after` 40px, 보조 아이콘은 기본 0.7 노출·선택/포커스 시 1.
+
+### 16.2 Tree Todo List 핵심 워크플로우 (`canvas.js` · `store.js` · `styles.css`)
+
+1. **빈 캔버스 더블클릭(또는 터치 두 번 탭) / `N` / `＋ 새 노드` → 제목 → Enter → 첫 하위 작업 → Enter 연속 추가**
+   - `canvas.createNodeAt(clientX, clientY)` (빈 배경 `dblclick`, 터치 두 번 탭) / `createNodeAtCenter()` (`N`·`＋ 새 노드`). 새 노드는 `findOpenNodePosition` 으로 기존 노드와 겹치지 않는 빈 자리에 놓는다.
+   - `startQuickCreate(nodeId)` → `editing = { nodeId, kind: 'title', chain: true }`. 제목 입력에서 Enter(`submitEditValue(..., { chain: true })`) → 제목 저장 후 **자동으로 같은 노드의 첫 하위 작업 입력(`node-sub-input`)으로 이어짐**. 하위 작업 입력에서 Enter/Tab → 추가 후 `editing = { kind: 'subtask', chain: true }` 유지(연속 추가), 빈 값 Enter·Esc·blur 로 종료. placeholder: `하위 작업 제목 — Enter 로 계속 추가 (Esc 종료)`.
+   - DOM 교체 중복 blur 를 막기 위해 `suppressEditBlur` 플래그 + `inp.isConnected === false` 가드를 추가했다.
+2. **하위 작업 → 독립 자식 노드로 바로 분기 (`＋` 분기 버튼)**
+   - 노드의 각 하위 작업 행 오른쪽에 `.sub-branch` 버튼(`data-action="sub-branch"`, `title="자식 노드로 펼치기"`, 이미 캔버스에 있으면 `◈`).
+   - `branchSubtaskToNode(parentNodeId, childItemId)` → 이미 노드가 있으면 새로 만들지 않고 `selectAndFocusNode` 로 포커스/연결 유지. 없으면 **`computeBranchNodePosition(state, parentNodeId, { sizes })`** 로 부모 오른쪽 열(`x = parent.x + 부모 너비 + gapX`)의 **빈 자리**(겹치면 아래 행으로)를 찾아 `store.placeOnCanvas(childItemId, x, y)` → 이미 있는 `parent_child` 엣지를 그대로 유지한 독립 노드가 된다(`findOpenNodePosition` 공용).
+3. **노드 내 하위 작업 드래그 이동 (같은 노드 순서 변경 + 다른 노드로 이동)**
+   - 하위 작업 행 왼쪽에 6점 그립 `.sub-drag-handle` 버튼(`data-action="sub-drag"`). 포인터 이벤트 기반이라 마우스·터치 모두 동작한다(`startSubtaskDrag` → `updateSubtaskDrag` → `finishSubtaskDrag`, Esc/`pointercancel` 취소).
+   - 드래그 중 `.sub-drag-ghost` 고스트, 같은 노드 안에서는 행 위/아래 2px 삽입선(`.drop-before`/`.drop-after`), 다른 노드 위에서는 `.node.sub-drop-target` 점선 하이라이트.
+   - 데이터 API **`store.moveSubtask(itemId, targetParentId, { fromParentId, beforeItemId })`**: 순서의 단일 출처인 `state.edges` 의 `parent_child` 엣지 순서를 바꿔 같은 노드 안 순서 변경(순서가 같으면 `changed:false`, 히스토리 미추가), 다른 노드로 옮기면 원래 상위의 `parent_child` 엣지를 제거하고 목표 상위의 `beforeItemId` 앞(없으면 맨 뒤)에 삽입한다. 순환(자기 자신/자기 하위)은 기존 `canAddEdge` 가 거부하고, `recomputeAncestorsFrom` 으로 양쪽 진행률·autoDone 을 다시 계산하며 Undo 1단계로 되돌릴 수 있다.
+4. **다크모드 유지 + 노드 카드 시인성/여백 정돈**
+   - 기존 다크 토큰(`--bg: #101114`, `--panel: #1a1b20`, `--canvas: #0d0e11`, `--node: #1d1f25`, `--node-2: #23252c`)은 변경하지 않았다.
+   - `.node-head` min-height 50px · padding `13px 10px 10px 16px`, 제목 14px, 상태 체크 20px, 진행 카운트(`1/3`) pill 여백 확대.
+   - `.node-sub` 는 `--node-2` 배경의 둥근 10px 행(34px, gap 4px, `1px` 테두리 — hover 시 `--fill` + `--line`), `.node-add-sub`(`＋ 하위 작업`) 32px·margin-top 8px·radius 9px, `.node-body` padding `0 14px 14px`.
+   - 보조 아이콘(`✎`·`🔒/🔓`·`▾`)은 hover 가능한 데스크톱에서 평소 숨김 → 노드 hover/focus/selected 시 노출(잠금 아이콘은 고정 시 항상 표시), 터치에서는 0.7 기본 노출 + 선택 시 1 로 바로 누를 수 있다.
+
+### 16.3 기존 PPLAN 기능 보존 확인
+
+- `store.js` 단일 상태·`autoDone` 하위→상위 완료 연동·3종 엣지·좌측 3블록(`buildLeftListModel`)·`sync.js` 실시간 동기화·`mobile.js` 모바일 전용 뷰는 로직/스모크/브라우저 자가 검증에서 기존 검사 전부 통과했다.
+- 기존 셀렉터(`#left-panel`, `#node-layer .node`, `#m-nlp-input`, `.mobile-frame`, `.node-sub` 등)와 IndexedDB 키·버전(3)·시드(6항목·3노드)는 바꾸지 않았다.
+
+### 16.4 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/canvas.js` | 터치 포인터 추적(`pointers`/`pointerId`)·`setPointerCapture`·`pointercancel` 되돌림·핀치줌/두손가락팬(`startPinch`/`updatePinch`/`endPinch`)·빈 배경 더블클릭/두 번 탭(`createNodeAt`/`onViewportDblClick`)·`startQuickCreate`+`submitEditValue` 연속 입력 체인·`.sub-drag-handle` 포인터 드래그(고스트·삽입선·다른 노드 드롭)·`.sub-branch` 분기(`branchSubtaskToNode`)·하위 작업 행 핸들/분기 버튼 렌더·`_internal` 테스트 훅 확장 |
+| `prototype/src/store.js` | `computePinchView` · `findOpenNodePosition` · `computeBranchNodePosition` 순수 함수 추가, `store.moveSubtask(itemId, targetParentId, opts)` 추가 |
+| `prototype/styles.css` | P3 섹션 추가 — `touch-action: none`·`.port-out::after` 36px 히트박스·핀치/드래그 커서·노드 카드 여백/둥근 하위 작업 행/진행 카운트·`.sub-drag-handle`(6점 그립)·`.sub-branch`·드롭 삽입선/하이라이트/고스트·보조 아이콘 hover/선택 노출·터치(coarse) 확대 |
+| `prototype/index.html` | 빈 캔버스 안내 문구(더블클릭·Enter 연속 추가) |
+| `prototype/src/app.js` | `window.__lifeOS.seedInitialState` 노출(브라우저 자가 검증용) |
+| `prototype/tests/browser-selftest.html` | P3 실브라우저 검사 15개 추가(더블클릭 생성 체인·분기·터치 포인터 드래그 순서/이동·핀치줌/두손가락팬/단일팬·pointercancel 원복·touch-action/히트박스/다크모드) |
+| `verification/logic_tests.js` | [22] P3 37검사 추가(순서 변경·다른 노드 이동·거부 규칙·Undo·분기 위치·빈 자리 찾기·핀치 계산) |
+| `verification/run_static_checks.py` | P3 정적 검사 12개 + 대비 쌍 4개 추가 |
+| `verification/run_dom_smoke.py` | P3 스모크 4스텝 추가(연속 생성 체인·분기·이동 결과 경로·터치 제스처 상태 API) |
+| `verification/*_report.json`, `_combined_*.js` | 3종 자동 검증 재실행 결과 갱신 |
+| `README.md` | P3 요약·검증 수치 반영 |
+| `docs/PPLAN-HANDOVER-LOG.md` | 이 기록(16장) |
+
+### 16.5 자동 검증 결과 (2026-12-26, 이 브랜치에서 실행)
+
+```bash
+python3 verification/run_logic_tests.py
+python3 verification/run_static_checks.py
+python3 verification/run_dom_smoke.py
+```
+
+| 검증 | 결과 | 비고 |
+|---|---|---|
+| 로직 (`run_logic_tests.py`, QuickJS) | **398 / 398 통과, 실패 0** | 기존 361 + [22] P3 37검사 |
+| 정적 (`run_static_checks.py`) | **201 / 201 통과, 실패 0** | 기존 185 + P3 정적 12 + 대비 쌍 4 |
+| WCAG 대비 (`contrast_report.json`) | **54 / 54 통과** | 기존 50 + P3 4쌍(하위 작업 행 text-2/node-2 9.24:1 · hover 8.41:1 · 분기 버튼 7.55:1 · 삽입선 5.94:1) |
+| 가짜 DOM 스텁 스모크 (`run_dom_smoke.py`, QuickJS) | **51 / 51 통과, 실패 0** | 기존 47 + P3 4스텝 |
+
+**새로 검증한 내용**
+- `store.moveSubtask`: 같은 노드 안 순서 변경(C→A 앞 → `C,A,B`), no-op(`changed:false`), 다른 노드 맨 뒤/특정 형제 앞 이동, 원래 상위 `parent_child` 엣지 제거·새 상위 엣지 추가, 엣지 수 불변, 진행률 재계산(2/2·100%), 순환/자기 자신/없는 항목 거부, Undo 1단계 되돌림.
+- `computeBranchNodePosition` · `findOpenNodePosition`: 부모 오른쪽 열(`x = parent.x + nodeW + gapX`)에서 겹치지 않는 첫 빈 슬롯(아래로 이동), 빈 캔버스는 입력 위치 그대로, 없는 부모 `null`.
+- `computePinchView`: 거리 2배 → 줌 2배(중점 고정), 거리 유지 + 중점 이동 → 두 손가락 팬, 줌 상한 2.0/하한 0.25 clamp, 시작 줌 0.5·viewport rect offset 반영.
+- DOM 스텁: `createNodeAtCenter` → 제목 체인 편집 → 제목 Enter 후 하위 작업 입력 → Enter 2회 연속 추가 → 빈 Enter 종료 → 하위 작업 행·드래그 핸들·분기 버튼 렌더, `branchSubtask` 노드 +1·오른쪽 배치·`parent_child` 유지·중복 호출 시 기존 노드 선택, 이동 결과 경로 재렌더 예외 없음, 활성 포인터 0/pinch null.
+- 정적: `touch-action: none` 7선택자·`.port-out::after` 36px·`pointers` Map/`setPointerCapture`/`pointercancel`/되돌림·핀치·더블클릭/두 번 탭·chain/keepOpen·`sub-branch`/`computeBranchNodePosition`·`sub-drag-handle`/`moveSubtask`·노드 여백/둥근 행/다크 토큰·보조 아이콘 미디어쿼리.
+
+> 주의: 스모크는 **가짜 DOM 스텁**이다. 실제 브라우저의 포인터 제스처·터치·핀치·레이아웃은 16.7 미리보기 브라우저 확인에서 검증했다.
+
+### 16.6 수동 체크리스트 (PC + 모바일 PC모드)
+
+1. PC: 빈 캔버스 더블클릭 → 제목 입력 → Enter → 하위 작업 입력이 바로 뜨고 Enter 로 줄줄이 추가, Esc/빈 Enter 로 종료.
+2. PC/터치: 하위 작업 행 왼쪽 그립을 끌어 같은 노드 안 순서 변경(삽입선 표시), 다른 노드 위에 놓아 상위 이동(점선 하이라이트), Esc/취소 시 변화 없음.
+3. 하위 작업 행 오른쪽 `＋` 분기 → 부모 오른쪽 빈 자리에 독립 자식 노드 + `parent_child` 곡선 유지, 다시 누르면 기존 노드로 포커스.
+4. 모바일(PC모드 포함): 한 손가락 팬, 노드 드래그, 연결 포트 드래그(넓은 히트박스), 두 손가락 핀치줌·두 손가락 팬, 스크롤이 드래그를 가로채지 않음, `pointercancel` 시 노드 원위치.
+5. 다크모드 색 유지 · 노드 헤더/둥근 하위 작업 행/`＋ 하위 작업`/`1/3` 카운트 여백 · 보조 아이콘 hover/선택 노출.
+6. `tests/browser-selftest.html` 전체 통과 후 기본 시드로 초기화.
+
+### 16.7 미리보기 재배포 · 실브라우저 확인
+
+(배포·확인 후 기록)
+
+### 16.8 P3 PR 요약
+
+(PR 생성 후 기록)

@@ -13,6 +13,9 @@ import {
   getProgress,
   diffDays,
   toDateStr,
+  computePinchView,
+  computeBranchNodePosition,
+  findOpenNodePosition,
 } from './store.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -51,9 +54,15 @@ export function createCanvasController({ store, root, ui }) {
   const sizes = new Map(); // nodeId -> {w,h}
   const selection = { nodes: new Set(), edges: new Set() };
   let editing = null; // {nodeId, kind:'title'|'subtask'}
-  let drag = null; // {kind:'nodes'|'pan'|'connect', ...}
+  let drag = null; // {kind:'nodes'|'pan'|'connect', pointerId, ...}
   let connecting = null;
-  let edgeMenuEdgeId = null;
+  let subDrag = null; // 하위 작업 행 드래그(순서 변경 · 다른 노드로 이동)
+  let pinch = null; // 두 손가락 핀치 줌 + 팬
+  let ignoreUntilPointersClear = false; // 핀치가 끝난 뒤 남은 손가락으로 노드가 튀지 않게
+  let suppressEditBlur = false; // Enter 체인 중 DOM 교체로 인한 blur 중복 처리 방지
+  let lastEmptyTap = { t: 0, x: 0, y: 0 }; // 터치 두 번 탭 → 빈 캔버스에 새 노드
+  let lastTouchCreateAt = 0; // 터치 두 번 탭으로 만든 직후의 dblclick 중복 생성 방지
+  const pointers = new Map(); // pointerId -> {x, y, type} (활성 포인터 추적)
   const spaceHeld = { value: false };
 
   /* ------------------------------- helpers ------------------------------- */
@@ -252,8 +261,19 @@ export function createCanvasController({ store, root, ui }) {
           for (const cid of children) {
             const child = s.items[cid];
             if (!child) continue;
+            const onCanvas = !!nodeIdOfItem(cid);
             const li = el('li', 'node-sub' + (child.status === 'done' ? ' done' : '') + (child.status === 'optional' ? ' optional' : ''));
             li.dataset.itemId = cid;
+            // P3: 왼쪽 드래그 핸들 — 포인터 이벤트 기반(마우스·터치 모두)으로 순서 변경 · 다른 노드로 이동
+            const handle = el('button', 'sub-drag-handle', {
+              type: 'button',
+              'data-action': 'sub-drag',
+              'data-item-id': cid,
+              title: '드래그해서 순서 바꾸기 · 다른 노드로 옮기기',
+              'aria-label': '하위 작업 이동 핸들',
+            });
+            handle.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+            li.appendChild(handle);
             const cb = el('button', 'sub-check', { type: 'button', 'data-action': 'sub-check', 'data-item-id': cid, 'aria-label': child.status === 'done' ? '완료 취소' : '완료 처리' });
             cb.textContent = child.status === 'done' ? '✓' : '';
             li.appendChild(cb);
@@ -265,7 +285,17 @@ export function createCanvasController({ store, root, ui }) {
               chip.textContent = fmtShortDate(child.dueAt);
               li.appendChild(chip);
             }
-            if (nodeIdOfItem(cid)) li.classList.add('on-canvas');
+            // P3: 분기 버튼 — 클릭/탭하면 이 하위 작업을 이미 연결된(parent_child) 독립 자식 노드로 펼친다
+            const branchBtn = el('button', 'sub-branch', {
+              type: 'button',
+              'data-action': 'sub-branch',
+              'data-item-id': cid,
+              title: onCanvas ? '이미 캔버스에 있어요 — 해당 노드로 이동' : '자식 노드로 펼치기',
+              'aria-label': '자식 노드로 펼치기',
+            });
+            branchBtn.textContent = onCanvas ? '◈' : '＋';
+            li.appendChild(branchBtn);
+            if (onCanvas) li.classList.add('on-canvas');
             list.appendChild(li);
           }
           body.appendChild(list);
@@ -289,12 +319,12 @@ export function createCanvasController({ store, root, ui }) {
         // 하위 작업 추가 (메모 제외)
         if (item.type !== 'note') {
           if (editing && editing.nodeId === node.id && editing.kind === 'subtask') {
-            const inp = el('input', 'node-sub-input', { type: 'text', placeholder: '하위 작업 제목 — Enter 로 추가', 'aria-label': '하위 작업 추가' });
+            const inp = el('input', 'node-sub-input', { type: 'text', placeholder: '하위 작업 제목 — Enter 로 계속 추가 (Esc 종료)', 'aria-label': '하위 작업 추가' });
             inp.dataset.edit = 'subtask';
             body.appendChild(inp);
           } else {
             const addBtn = el('button', 'node-add-sub', { type: 'button', 'data-action': 'add-sub' });
-            addBtn.textContent = '＋ 하위 작업 추가';
+            addBtn.textContent = '＋ 하위 작업';
             body.appendChild(addBtn);
           }
         }
@@ -618,10 +648,39 @@ export function createCanvasController({ store, root, ui }) {
 
   /* ------------------------------- gestures ------------------------------- */
 
-  function startPan(e) {
+  const pointerTypeOf = (e) => e.pointerType || 'mouse';
+
+  function capturePointer(el, pointerId) {
+    try {
+      if (el && el.setPointerCapture && pointerId !== undefined && pointerId !== null) el.setPointerCapture(pointerId);
+    } catch (err) {
+      /* 합성 이벤트·지원하지 않는 환경 무시 */
+    }
+  }
+
+  function releasePointer(el, pointerId) {
+    try {
+      if (el && el.releasePointerCapture && el.hasPointerCapture && el.hasPointerCapture(pointerId)) el.releasePointerCapture(pointerId);
+    } catch (err) {
+      /* 무시 */
+    }
+  }
+
+  function startPan(e, onEmpty) {
     const v = currentView();
-    drag = { kind: 'pan', startX: e.clientX, startY: e.clientY, panX: v.panX, panY: v.panY, moved: false };
+    drag = {
+      kind: 'pan',
+      pointerId: e.pointerId,
+      pointerType: pointerTypeOf(e),
+      startX: e.clientX,
+      startY: e.clientY,
+      panX: v.panX,
+      panY: v.panY,
+      moved: false,
+      onEmpty: !!onEmpty,
+    };
     viewport.classList.add('panning');
+    capturePointer(viewport, e.pointerId);
   }
 
   function startNodeDrag(e, nodeEl) {
@@ -637,6 +696,8 @@ export function createCanvasController({ store, root, ui }) {
     }
     drag = {
       kind: 'nodes',
+      pointerId: e.pointerId,
+      pointerType: pointerTypeOf(e),
       startX: e.clientX,
       startY: e.clientY,
       starts,
@@ -646,9 +707,113 @@ export function createCanvasController({ store, root, ui }) {
     };
   }
 
+  function revertNodeDragVisual(d) {
+    if (!d || d.kind !== 'nodes') return;
+    nodeLayer.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
+    for (const [id, st] of d.starts) {
+      const nodeEl = nodeLayer.querySelector(`.node[data-node-id="${id}"]`);
+      if (nodeEl) {
+        nodeEl.style.left = st.x + 'px';
+        nodeEl.style.top = st.y + 'px';
+      }
+    }
+    d.deltas.clear();
+  }
+
+  /* ------------------------ pinch zoom + two-finger pan ------------------- */
+
+  function pointerPair() {
+    const arr = Array.from(pointers.entries());
+    if (arr.length < 2) return null;
+    const a = arr[0][1];
+    const b = arr[1][1];
+    return {
+      dist: Math.max(1, Math.hypot(b.x - a.x, b.y - a.y)),
+      mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+    };
+  }
+
+  function startPinch() {
+    const pair = pointerPair();
+    if (!pair) return;
+    const v = currentView();
+    pinch = {
+      base: { zoom: v.zoom, panX: v.panX, panY: v.panY },
+      startDist: pair.dist,
+      startMid: pair.mid,
+    };
+    viewport.classList.add('pinching');
+  }
+
+  function updatePinch() {
+    const pair = pointerPair();
+    if (!pinch || !pair) return;
+    const r = viewport.getBoundingClientRect();
+    const next = computePinchView(pinch.base, pinch.startMid, pinch.startDist, pair.mid, pair.dist, { left: r.left, top: r.top }, { zoomMin: ZOOM_MIN, zoomMax: ZOOM_MAX });
+    const v = currentView();
+    v.zoom = next.zoom;
+    v.panX = next.panX;
+    v.panY = next.panY;
+    applyViewTransform();
+    renderEdges();
+    renderMinimap();
+  }
+
+  function endPinch(persist) {
+    if (!pinch) return;
+    pinch = null;
+    viewport.classList.remove('pinching');
+    if (persist) {
+      const v = currentView();
+      store.setView({ zoom: v.zoom, panX: v.panX, panY: v.panY });
+    }
+    if (pointers.size > 0) ignoreUntilPointersClear = true;
+  }
+
+  function cancelSingleGestureForPinch() {
+    if (subDrag) cancelSubtaskDrag();
+    if (drag) {
+      const d = drag;
+      drag = null;
+      if (d.kind === 'nodes') {
+        revertNodeDragVisual(d);
+        renderEdges();
+        renderGroups();
+        renderMinimap();
+      } else if (d.kind === 'pan') {
+        const v = currentView();
+        store.setView({ panX: v.panX, panY: v.panY });
+      } else if (d.kind === 'connect') {
+        cancelConnect(null);
+      }
+      viewport.classList.remove('panning', 'connecting');
+    }
+    if (connecting) cancelConnect(null);
+  }
+
   function onPointerDown(e) {
     if (e.button === 2) return;
+    const ptype = pointerTypeOf(e);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: ptype });
+    // 두 번째 손가락 → 핀치 줌 + 두 손가락 팬 (진행 중이던 단일 포인터 제스처는 정리)
+    if (pointers.size === 2) {
+      e.preventDefault();
+      cancelSingleGestureForPinch();
+      ignoreUntilPointersClear = false;
+      startPinch();
+      return;
+    }
+    if (pointers.size > 2 || pinch) return;
+
     const target = e.target;
+
+    // P3: 하위 작업 행 드래그 핸들 → 같은 노드 안 순서 변경 / 다른 노드로 이동
+    if (target.closest('.sub-drag-handle')) {
+      e.preventDefault();
+      e.stopPropagation();
+      startSubtaskDrag(e, target.closest('.sub-drag-handle'));
+      return;
+    }
 
     // 툴바/오버레이 등은 canvas 밖
     if (target.closest('.port-out')) {
@@ -674,12 +839,12 @@ export function createCanvasController({ store, root, ui }) {
     // 빈 캔버스 → 팬
     if (spaceHeld.value || e.button === 1) {
       e.preventDefault();
-      startPan(e);
+      startPan(e, true);
       return;
     }
     // 일반 배경 클릭: 팬 + 선택 해제
     if (!e.shiftKey) clearSelection();
-    startPan(e);
+    startPan(e, true);
   }
 
   function isInteractive(target) {
@@ -748,7 +913,8 @@ export function createCanvasController({ store, root, ui }) {
       x2: r.x + r.w,
       y2: r.y + Math.min(34, r.h / 2),
     };
-    drag = { kind: 'connect' };
+    drag = { kind: 'connect', pointerId: e.pointerId, pointerType: pointerTypeOf(e) };
+    capturePointer(viewport, e.pointerId);
     renderTempEdge();
     viewport.classList.add('connecting');
     // P1 연결 UX: 시작 노드 하이라이트 + 안내 상태바(취소 버튼)
@@ -769,7 +935,22 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function onPointerMove(e) {
+    if (pointers.has(e.pointerId)) {
+      const p = pointers.get(e.pointerId);
+      p.x = e.clientX;
+      p.y = e.clientY;
+    }
+    if (pinch) {
+      if (pointers.size >= 2) updatePinch();
+      return;
+    }
+    if (ignoreUntilPointersClear) return;
+    if (subDrag) {
+      if (e.pointerId === subDrag.pointerId) updateSubtaskDrag(e);
+      return;
+    }
     if (!drag) return;
+    if (drag.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
     if (drag.kind === 'pan') {
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
@@ -787,6 +968,7 @@ export function createCanvasController({ store, root, ui }) {
       const dxs = (e.clientX - drag.startX) / v.zoom;
       const dys = (e.clientY - drag.startY) / v.zoom;
       if (!drag.moved && Math.hypot(dxs, dys) * v.zoom < 4) return;
+      if (!drag.moved) capturePointer(viewport, drag.pointerId); // 실제로 이동이 시작될 때만 캡처(클릭·더블클릭 표적 유지)
       drag.moved = true;
       drag.deltas.clear();
       for (const [id, st] of drag.starts) {
@@ -819,18 +1001,51 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function onPointerUp(e) {
+    pointers.delete(e.pointerId);
+    if (pinch) {
+      if (pointers.size < 2) endPinch(true);
+      return;
+    }
+    if (subDrag && e.pointerId === subDrag.pointerId) {
+      finishSubtaskDrag(e, e.type === 'pointercancel');
+      return;
+    }
+    if (ignoreUntilPointersClear) {
+      if (pointers.size === 0) ignoreUntilPointersClear = false;
+      return;
+    }
     if (!drag) return;
+    if (drag.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
     const d = drag;
     drag = null;
+    const cancelled = e.type === 'pointercancel';
     viewport.classList.remove('panning', 'connecting');
+    releasePointer(viewport, e.pointerId);
     if (d.kind === 'pan') {
       if (d.moved) {
         const v = currentView();
         store.setView({ panX: v.panX, panY: v.panY });
+      } else if (!cancelled && d.onEmpty && d.pointerType === 'touch') {
+        // 터치 두 번 탭 → 빈 캔버스에 새 노드 (더블클릭 대체)
+        const now = Date.now();
+        if (lastEmptyTap.t && now - lastEmptyTap.t < 380 && Math.hypot(e.clientX - lastEmptyTap.x, e.clientY - lastEmptyTap.y) < 36) {
+          lastEmptyTap = { t: 0, x: 0, y: 0 };
+          lastTouchCreateAt = Date.now();
+          api.createNodeAt(e.clientX, e.clientY);
+        } else {
+          lastEmptyTap = { t: now, x: e.clientX, y: e.clientY };
+        }
       }
       return;
     }
     if (d.kind === 'nodes') {
+      if (cancelled) {
+        revertNodeDragVisual(d);
+        renderEdges();
+        renderGroups();
+        renderMinimap();
+        return;
+      }
       nodeLayer.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
       if (d.moved) {
         const moves = [];
@@ -847,6 +1062,10 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (d.kind === 'connect' && connecting) {
+      if (cancelled) {
+        cancelConnect(null);
+        return;
+      }
       const conn = connecting;
       connecting = null;
       tempLayer.innerHTML = '';
@@ -890,10 +1109,195 @@ export function createCanvasController({ store, root, ui }) {
     const node = store.placeOnCanvas(created.id, w.x - 110, w.y - 20, { label: '빈 공간에 새 노드' });
     if (node) {
       store.tryAddEdge(conn.fromItemId, created.id, conn.type);
-      editing = { nodeId: node.id, kind: 'title' };
+      editing = { nodeId: node.id, kind: 'title', chain: true };
       render();
       if (ui && ui.toast) ui.toast(`새 노드를 만들고 ${EDGE_TYPES[conn.type]}로 연결했어요. 이름을 입력하세요.`);
     }
+  }
+
+  /* --------------------------- subtask drag & drop ------------------------- */
+
+  function clearSubtaskDropMarks() {
+    nodeLayer.querySelectorAll('.node.sub-drop-target').forEach((n) => n.classList.remove('sub-drop-target'));
+    nodeLayer.querySelectorAll('.node-sub.drop-before, .node-sub.drop-after').forEach((n) => n.classList.remove('drop-before', 'drop-after'));
+  }
+
+  function removeDragGhost() {
+    if (subDrag && subDrag.ghost && subDrag.ghost.parentElement) subDrag.ghost.parentElement.removeChild(subDrag.ghost);
+    if (subDrag) subDrag.ghost = null;
+  }
+
+  function startSubtaskDrag(e, handle) {
+    const li = handle.closest('.node-sub');
+    const nodeEl = handle.closest('.node');
+    if (!li || !nodeEl) return;
+    const node = state().canvas.nodes[nodeEl.dataset.nodeId];
+    const itemId = handle.dataset.itemId || li.dataset.itemId;
+    if (!node || !itemId || !state().items[itemId]) return;
+    subDrag = {
+      pointerId: e.pointerId,
+      pointerType: pointerTypeOf(e),
+      itemId,
+      parentItemId: node.itemId,
+      nodeId: node.id,
+      handle,
+      startX: e.clientX,
+      startY: e.clientY,
+      active: false,
+      ghost: null,
+      targetNodeId: node.id,
+      targetParentId: node.itemId,
+      beforeItemId: null,
+      dropMode: 'none',
+    };
+    capturePointer(handle, e.pointerId);
+  }
+
+  function updateSubtaskDrag(e) {
+    if (!subDrag) return;
+    const dx = e.clientX - subDrag.startX;
+    const dy = e.clientY - subDrag.startY;
+    if (!subDrag.active) {
+      if (Math.hypot(dx, dy) < 6) return;
+      subDrag.active = true;
+      const item = state().items[subDrag.itemId];
+      const li = nodeLayer.querySelector(`.node[data-node-id="${subDrag.nodeId}"] .node-sub[data-item-id="${subDrag.itemId}"]`);
+      if (li) li.classList.add('sub-dragging');
+      const ghost = el('div', 'sub-drag-ghost', { 'aria-hidden': 'true' });
+      ghost.textContent = item ? item.title : '';
+      document.body.appendChild(ghost);
+      subDrag.ghost = ghost;
+      viewport.classList.add('subtask-dragging');
+    }
+    if (subDrag.ghost) {
+      subDrag.ghost.style.left = e.clientX + 14 + 'px';
+      subDrag.ghost.style.top = e.clientY - 14 + 'px';
+    }
+    clearSubtaskDropMarks();
+    const over = document.elementFromPoint(e.clientX, e.clientY);
+    const overNodeEl = over && over.closest ? over.closest('.node') : null;
+    const overNode = overNodeEl ? state().canvas.nodes[overNodeEl.dataset.nodeId] : null;
+    subDrag.targetNodeId = subDrag.nodeId;
+    subDrag.targetParentId = subDrag.parentItemId;
+    subDrag.beforeItemId = null;
+    subDrag.dropMode = 'none';
+    if (!overNode || overNode.itemId === subDrag.itemId) return;
+
+    if (overNode.id !== subDrag.nodeId) {
+      // 다른 노드 위 → 그 노드의 하위 작업으로 이동(상위 항목 변경)
+      subDrag.dropMode = 'reparent';
+      subDrag.targetNodeId = overNode.id;
+      subDrag.targetParentId = overNode.itemId;
+      overNodeEl.classList.add('sub-drop-target');
+      const overSub = over.closest('.node-sub');
+      if (overSub && overSub.dataset.itemId && overSub.dataset.itemId !== subDrag.itemId) {
+        subDrag.beforeItemId = overSub.dataset.itemId;
+        overSub.classList.add('drop-before');
+      }
+      return;
+    }
+    // 같은 노드 안 → 순서 변경 (포인터 y 위치 기준 삽입선)
+    const subs = Array.from(overNodeEl.querySelectorAll('.node-sub')).filter((n) => n.dataset.itemId !== subDrag.itemId);
+    if (!subs.length) return;
+    let before = null;
+    for (const sEl of subs) {
+      const r = sEl.getBoundingClientRect();
+      if (e.clientY < r.top + r.height / 2) {
+        before = sEl.dataset.itemId;
+        sEl.classList.add('drop-before');
+        break;
+      }
+    }
+    subDrag.dropMode = 'reorder';
+    if (before) {
+      subDrag.beforeItemId = before;
+    } else {
+      subDrag.beforeItemId = null;
+      subs[subs.length - 1].classList.add('drop-after');
+    }
+  }
+
+  function cleanupSubtaskDrag() {
+    removeDragGhost();
+    clearSubtaskDropMarks();
+    nodeLayer.querySelectorAll('.node-sub.sub-dragging').forEach((n) => n.classList.remove('sub-dragging'));
+    viewport.classList.remove('subtask-dragging');
+  }
+
+  function cancelSubtaskDrag() {
+    if (!subDrag) return;
+    releasePointer(subDrag.handle, subDrag.pointerId);
+    subDrag = null;
+    cleanupSubtaskDrag();
+  }
+
+  function finishSubtaskDrag(e, cancelled) {
+    if (!subDrag) return;
+    const d = subDrag;
+    releasePointer(d.handle, e.pointerId);
+    subDrag = null;
+    cleanupSubtaskDrag();
+    if (cancelled || !d.active || d.dropMode === 'none') return;
+    const res = store.moveSubtask(d.itemId, d.targetParentId, { fromParentId: d.parentItemId, beforeItemId: d.beforeItemId });
+    if (!res.ok) {
+      if (ui && ui.toast) ui.toast(res.reason, 'warn');
+      render();
+      return;
+    }
+    if (!res.changed) return;
+    if (ui && ui.toast) {
+      const moved = state().items[d.itemId];
+      const parent = state().items[d.targetParentId];
+      if (d.dropMode === 'reparent') ui.toast(`‘${moved ? moved.title : ''}’을(를) ‘${parent ? parent.title : ''}’ 아래로 옮겼어요`);
+      else ui.toast(`‘${moved ? moved.title : ''}’ 순서를 바꿨어요`);
+    }
+    render();
+  }
+
+  /* ------------------------------ empty dblclick --------------------------- */
+
+  function isEmptyCanvasTarget(target) {
+    if (!target || !target.closest) return true;
+    if (target.closest('.node, .edge, .group-box, #edge-menu, .zoom-controls, .minimap, .canvas-legend, .canvas-empty, .connect-guide')) return false;
+    if (target.closest('button, input, textarea, select')) return false;
+    return true;
+  }
+
+  function onViewportDblClick(e) {
+    if (!isEmptyCanvasTarget(e.target)) return;
+    if (Date.now() - lastTouchCreateAt < 600) return; // 터치 두 번 탭과 중복 생성 방지
+    e.preventDefault();
+    api.createNodeAt(e.clientX, e.clientY);
+  }
+
+  /* ------------------------ quick create / branch node -------------------- */
+
+  function startQuickCreate(nodeId) {
+    // Tree Todo 흐름: 제목 입력 → Enter → 바로 첫 하위 작업 입력 → Enter 연속 추가
+    editing = { nodeId, kind: 'title', chain: true };
+    renderNodes();
+  }
+
+  function branchSubtaskToNode(nodeId, childItemId) {
+    const parentNode = state().canvas.nodes[nodeId];
+    const child = state().items[childItemId];
+    if (!parentNode || !child) return null;
+    const existingId = nodeIdOfItem(childItemId);
+    if (existingId) {
+      selectAndFocusNode(existingId);
+      if (ui && ui.toast) ui.toast(`‘${child.title}’은(는) 이미 캔버스에 있어요 — 해당 노드로 이동했습니다.`);
+      return existingId;
+    }
+    const pos = computeBranchNodePosition(state(), nodeId, { sizes });
+    if (!pos) return null;
+    const created = store.placeOnCanvas(childItemId, pos.x, pos.y, { label: '하위 작업을 자식 노드로 펼치기' });
+    if (!created) return null;
+    selection.nodes.clear();
+    selection.nodes.add(created.id);
+    render();
+    selectAndFocusNode(created.id);
+    if (ui && ui.toast) ui.toast(`‘${child.title}’을(를) 자식 노드로 펼쳤어요 · 상위·하위 연결 유지`);
+    return created.id;
   }
 
   /* --------------------------------- clicks ------------------------------- */
@@ -916,7 +1320,7 @@ export function createCanvasController({ store, root, ui }) {
     } else if (action === 'collapse') {
       store.toggleNodeCollapsed(nodeId);
     } else if (action === 'add-sub') {
-      editing = { nodeId, kind: 'subtask' };
+      editing = { nodeId, kind: 'subtask', chain: true };
       renderNodes();
     } else if (action === 'convert') {
       store.convertNoteToTask(node.itemId);
@@ -924,6 +1328,9 @@ export function createCanvasController({ store, root, ui }) {
     } else if (action === 'sub-check') {
       const itemId = actionEl.dataset.itemId;
       if (itemId) store.toggleDone(itemId);
+    } else if (action === 'sub-branch') {
+      const itemId = actionEl.dataset.itemId;
+      if (itemId) branchSubtaskToNode(nodeId, itemId);
     }
   }
 
@@ -935,54 +1342,78 @@ export function createCanvasController({ store, root, ui }) {
     renderNodes();
   }
 
+  /**
+   * P3: 편집 입력을 커밋한다(키보드 체인·blur·테스트 공용).
+   *  - title + chain: Enter 치면 제목을 저장하고 바로 첫 하위 작업 입력으로 이어 간다.
+   *  - subtask + keepOpen: Enter/탭마다 계속 추가할 수 있게 입력을 유지한다(빈 값이면 종료).
+   */
+  function submitEditValue(nodeId, kind, rawValue, opts) {
+    const o = opts || {};
+    const node = state().canvas.nodes[nodeId];
+    const val = String(rawValue == null ? '' : rawValue).trim();
+    if (!node || !state().items[node.itemId]) {
+      editing = null;
+      renderNodes();
+      return { ok: false };
+    }
+    if (kind === 'title') {
+      const chain = !!o.chain;
+      editing = null;
+      suppressEditBlur = true;
+      if (val) store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
+      suppressEditBlur = false;
+      if (val && chain) editing = { nodeId, kind: 'subtask', chain: true };
+      renderNodes();
+      return { ok: !!val };
+    }
+    if (kind === 'subtask') {
+      let added = null;
+      if (val) {
+        suppressEditBlur = true;
+        const r = store.addSubtask(node.itemId, val);
+        suppressEditBlur = false;
+        if (!r.ok) {
+          if (ui && ui.toast) ui.toast(r.reason, 'warn');
+        } else added = r.item;
+        editing = { nodeId, kind: 'subtask', chain: o.keepOpen !== false };
+      } else {
+        editing = null;
+      }
+      renderNodes();
+      return { ok: !!added, added };
+    }
+    editing = null;
+    renderNodes();
+    return { ok: false };
+  }
+
   function onEditKey(e) {
     const inp = e.target.closest ? e.target.closest('input[data-edit]') : null;
     if (!inp) return;
     const nodeId = inp.closest('.node').dataset.nodeId;
-    const node = state().canvas.nodes[nodeId];
-    if (!node) return;
+    const kind = inp.dataset.edit;
+    const chain = !!(editing && editing.chain);
     if (e.key === 'Enter') {
       e.preventDefault();
-      const val = inp.value.trim();
-      if (inp.dataset.edit === 'title') {
-        if (val) store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
-        editing = null;
-        renderNodes();
-        if (val) inp.blur();
-      } else if (inp.dataset.edit === 'subtask') {
-        if (val) {
-          const r = store.addSubtask(node.itemId, val);
-          if (!r.ok && ui) ui.toast(r.reason, 'warn');
-        }
-        editing = null;
-        renderNodes();
-      }
+      submitEditValue(nodeId, kind, inp.value, { chain, keepOpen: true });
     } else if (e.key === 'Escape') {
       e.preventDefault();
       editing = null;
       renderNodes();
-    } else if (e.key === 'Tab' && inp.dataset.edit === 'subtask') {
+    } else if (e.key === 'Tab' && kind === 'subtask') {
       e.preventDefault();
-      const val = inp.value.trim();
-      if (val) store.addSubtask(node.itemId, val);
-      editing = null;
-      renderNodes();
+      submitEditValue(nodeId, kind, inp.value, { chain: true, keepOpen: true });
     }
   }
 
   function onEditBlur(e) {
     const inp = e.target.closest ? e.target.closest('input[data-edit]') : null;
     if (!inp) return;
-    if (!editing) return;
+    if (suppressEditBlur || !editing) return;
+    if (inp.isConnected === false) return; // DOM 교체로 제거된 입력의 blur 무시
     const nodeId = inp.closest('.node').dataset.nodeId;
-    const node = state().canvas.nodes[nodeId];
     const kind = inp.dataset.edit;
-    const val = inp.value.trim();
-    editing = null;
-    if (!node) return;
-    if (kind === 'title' && val) store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
-    if (kind === 'subtask' && val) store.addSubtask(node.itemId, val);
-    renderNodes();
+    submitEditValue(nodeId, kind, inp.value, { chain: false, keepOpen: false });
   }
 
   /* ------------------------------ view controls --------------------------- */
@@ -1177,6 +1608,8 @@ export function createCanvasController({ store, root, ui }) {
   nodeLayer.addEventListener('dblclick', onNodeDblClick);
   nodeLayer.addEventListener('keydown', onEditKey);
   nodeLayer.addEventListener('focusout', onEditBlur);
+  // P3: 빈 캔버스 더블클릭 → 새 노드 + 제목 입력 → Enter 로 하위 작업 연속 추가
+  viewport.addEventListener('dblclick', onViewportDblClick);
 
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
@@ -1259,22 +1692,39 @@ export function createCanvasController({ store, root, ui }) {
     getSelection: () => ({ nodes: Array.from(selection.nodes), edges: Array.from(selection.edges) }),
     selectionActions,
 
-    /** 캔버스 영역 한가운데에 새 작업 노드 생성 */
+    /** 캔버스 영역 한가운데에 새 작업 노드 생성 (겹치면 아래 빈 자리로) — 제목→하위 작업 연속 입력 시작 */
     createNodeAtCenter(title) {
       const r = viewport.getBoundingClientRect();
       const w = screenToWorld(r.left + r.width / 2, r.top + r.height / 2 + Math.random() * 40 - 20);
-      // 겹침 방지 살짝 흔들기
       const created = store.addItem({ title: title || '새 작업', type: 'task', category: 'life', source: 'canvas' }, { source: 'canvas', label: '새 노드' });
-      const node = store.placeOnCanvas(created.id, w.x - 150, w.y - 60, { label: '새 노드' });
+      const pos = findOpenNodePosition(state(), w.x - 150, w.y - 60, { sizes });
+      const node = store.placeOnCanvas(created.id, pos.x, pos.y, { label: '새 노드' });
       if (node) {
         selection.nodes.clear();
         selection.nodes.add(node.id);
         render();
-        editing = { nodeId: node.id, kind: 'title' };
-        renderNodes();
+        startQuickCreate(node.id);
       }
       return node;
     },
+
+    /** P3: 빈 캔버스 더블클릭(또는 터치 두 번 탭)한 지점에 새 노드 생성 + 제목 입력 */
+    createNodeAt(clientX, clientY) {
+      const w = screenToWorld(clientX, clientY);
+      const created = store.addItem({ title: '새 작업', type: 'task', category: 'life', source: 'canvas' }, { source: 'canvas', label: '빈 캔버스에 새 노드' });
+      const pos = findOpenNodePosition(state(), w.x - 150, w.y - 28, { sizes });
+      const node = store.placeOnCanvas(created.id, pos.x, pos.y, { label: '빈 캔버스에 새 노드' });
+      if (node) {
+        selection.nodes.clear();
+        selection.nodes.add(node.id);
+        render();
+        startQuickCreate(node.id);
+      }
+      return node;
+    },
+
+    /** P3: 하위 작업을 부모 노드 오른쪽 빈 자리에 이미 연결된(parent_child) 자식 노드로 펼친다 */
+    branchSubtask: branchSubtaskToNode,
 
     /** 키보드 처리 (입력창에 포커스가 없을 때만 app.js 가 호출) */
     handleKey(e) {
@@ -1284,6 +1734,10 @@ export function createCanvasController({ store, root, ui }) {
         return false;
       }
       if (e.key === 'Escape') {
+        if (subDrag) {
+          cancelSubtaskDrag();
+          return true;
+        }
         if (connecting) {
           cancelConnect('esc');
           return true;
@@ -1388,7 +1842,19 @@ export function createCanvasController({ store, root, ui }) {
         viewport.classList.remove('space-pan');
       }
     },
-    _internal: { selection, sizes, nodeIdOfItem },
+    _internal: {
+      selection,
+      sizes,
+      nodeIdOfItem,
+      getEditing: () => editing,
+      submitEdit: submitEditValue,
+      branchSubtaskToNode,
+      getSubDrag: () => subDrag,
+      getPinch: () => pinch,
+      getPointerCount: () => pointers.size,
+      isEmptyCanvasTarget,
+      pointerPair,
+    },
   };
 
   // 초기 렌더

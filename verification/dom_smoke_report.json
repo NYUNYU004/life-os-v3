@@ -1,5 +1,5 @@
 {
-  "total": 47,
+  "total": 51,
   "failed": 0,
   "steps": [
     {
@@ -189,9 +189,25 @@
     {
       "name": "P2v3 구버전 21개 데모 시드: 사용자 편집 없으면 새 6항목 시드로 갱신 · 사용자 데이터는 보존",
       "ok": true
+    },
+    {
+      "name": "P3 빠른 생성 체인: 새 노드 → 제목 Enter → 첫 하위 작업 입력 → Enter 연속 추가 → 빈 Enter 종료",
+      "ok": true
+    },
+    {
+      "name": "P3 하위 작업 분기: ＋ 자식 노드로 펼치기 → 오른쪽 빈 자리에 독립 노드 + parent_child 유지 · 중복 없음",
+      "ok": true
+    },
+    {
+      "name": "P3 하위 작업 드래그 결과 경로: store.moveSubtask 순서 변경·다른 노드로 이동 + 캔버스·모바일·좌측 재렌더",
+      "ok": true
+    },
+    {
+      "name": "P3 터치 제스처 상태 API: 활성 포인터 0 · pinch null · 빈 배경 판정",
+      "ok": true
     }
   ],
-  "elapsedMs": 407.2,
+  "elapsedMs": 401.4,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-26 00:05:17"
+  "verifiedAt": "2026-12-26 04:12:22"
 }

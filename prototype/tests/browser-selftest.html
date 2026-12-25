@@ -318,6 +318,205 @@
         add('새로고침 후 상태 유지(항목 제목)', !!st2 && st2.items[candidate.id] && st2.items[candidate.id].title === marker);
         add('새로고침 후 노드 위치 유지(777,555)', !!st2 && !!st2.canvas.nodes[node.id] && st2.canvas.nodes[node.id].x === 777 && st2.canvas.nodes[node.id].y === 555, st2 && st2.canvas.nodes[node.id] ? st2.canvas.nodes[node.id].x + ',' + st2.canvas.nodes[node.id].y : 'missing');
 
+        // 13. P3 — Tree Todo식 조작감(키보드 연속 추가 · 하위 작업 분기 · 포인터 드래그) + 터치(핀치줌 · 팬 · 더블탭 · pointercancel)
+        const w2 = iframe.contentWindow;
+        const d2 = w2.document;
+        const api2 = w2.__lifeOS;
+        const store2 = api2.store;
+        const canvas2 = api2.canvas;
+        const sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
+        const pointerEvt = (type, target, x, y, pointerId, pointerType) => {
+          target.dispatchEvent(
+            new w2.PointerEvent(type, {
+              bubbles: true,
+              cancelable: true,
+              clientX: x,
+              clientY: y,
+              pointerId: pointerId || 31,
+              pointerType: pointerType || 'touch',
+              button: 0,
+              isPrimary: true,
+            })
+          );
+        };
+        await sleep2(120);
+        store2.resetTo(api2.seedInitialState);
+        await sleep2(200);
+        const vp2 = d2.querySelector('#canvas-viewport');
+        const vpR = vp2.getBoundingClientRect();
+        // 13a. 빈 캔버스 더블클릭 → 제목 입력 → Enter → 첫 하위 작업 입력 → Enter 연속 추가
+        vp2.dispatchEvent(new w2.MouseEvent('dblclick', { bubbles: true, cancelable: true, clientX: vpR.left + vpR.width - 360, clientY: vpR.top + vpR.height - 220, detail: 2 }));
+        await sleep2(150);
+        const titleInput = d2.querySelector('#node-layer .node-title-input');
+        add('P3 빈 캔버스 더블클릭 → 새 노드 + 제목 입력 포커스', !!titleInput && d2.activeElement === titleInput);
+        const p3nodeId = titleInput ? titleInput.closest('.node').dataset.nodeId : null;
+        let subInput = null;
+        if (titleInput) {
+          titleInput.value = 'P3 새 프로젝트';
+          titleInput.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          await sleep2(150);
+          subInput = d2.querySelector('#node-layer .node-sub-input');
+        }
+        add('P3 제목 Enter → 저장 후 바로 첫 하위 작업 입력으로 이어짐', !!subInput && d2.activeElement === subInput && !!p3nodeId && store2.getState().items[store2.getState().canvas.nodes[p3nodeId].itemId].title === 'P3 새 프로젝트');
+        if (subInput) {
+          subInput.value = '하위 작업 하나';
+          subInput.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          await sleep2(150);
+        }
+        subInput = d2.querySelector('#node-layer .node-sub-input');
+        add('P3 하위 작업 Enter → 추가 + 다음 하위 작업 입력 유지(연속 추가)', !!subInput && d2.activeElement === subInput);
+        if (subInput) {
+          subInput.value = '하위 작업 둘';
+          subInput.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          await sleep2(150);
+        }
+        subInput = d2.querySelector('#node-layer .node-sub-input');
+        if (subInput) subInput.dispatchEvent(new w2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+        await sleep2(150);
+        const p3node = p3nodeId ? store2.getState().canvas.nodes[p3nodeId] : null;
+        const p3itemId = p3node ? p3node.itemId : null;
+        const p3kids = p3itemId
+          ? store2.getState().edges.filter((e) => e.type === 'parent_child' && e.from === p3itemId).map((e) => store2.getState().items[e.to].title)
+          : [];
+        add('P3 Esc 로 연속 입력 종료 · 하위 작업 2개 순서대로 저장', !d2.querySelector('#node-layer .node-sub-input') && p3kids.join(',') === '하위 작업 하나,하위 작업 둘', p3kids.join(','));
+
+        // 분기 버튼(＋ 자식 노드로 펼치기) 클릭
+        const branchBtn = p3nodeId ? d2.querySelector(`#node-layer .node[data-node-id="${p3nodeId}"] .node-sub .sub-branch`) : null;
+        const nodesBeforeBranch = Object.keys(store2.getState().canvas.nodes).length;
+        if (branchBtn) branchBtn.click();
+        await sleep2(180);
+        const branchNode = Object.values(store2.getState().canvas.nodes).find(
+          (n) => p3itemId && store2.getState().items[n.itemId] && store2.getState().items[n.itemId].title === '하위 작업 하나'
+        );
+        add(
+          'P3 분기 버튼(＋) → 오른쪽 빈 자리에 독립 자식 노드 + parent_child 연결 유지 · 노드 1개 증가',
+          !!branchNode && !!p3node && branchNode.x > p3node.x + 300 && Object.keys(store2.getState().canvas.nodes).length === nodesBeforeBranch + 1 && store2.getState().edges.some((e) => e.type === 'parent_child' && e.from === p3itemId && e.to === branchNode.itemId),
+          branchNode ? `${branchNode.x},${branchNode.y}` : 'none'
+        );
+        if (branchBtn) branchBtn.click();
+        await sleep2(120);
+        add('P3 이미 캔버스에 있는 하위 작업 분기 → 새 노드 없이 기존 노드로 포커스', Object.keys(store2.getState().canvas.nodes).length === nodesBeforeBranch + 1 && !!branchNode && canvas2.getSelection().nodes.indexOf(branchNode.id) !== -1);
+
+        // 13b. 하위 작업 드래그: 같은 노드 안 순서 변경 + 다른 노드로 이동 (터치 포인터 시뮬)
+        canvas2.fitView();
+        await sleep2(150);
+        const parentNodeEl2 = p3nodeId ? d2.querySelector(`#node-layer .node[data-node-id="${p3nodeId}"]`) : null;
+        const p3SubEls = parentNodeEl2 ? Array.from(parentNodeEl2.querySelectorAll('.node-sub')) : [];
+        const dragHandle2 = p3SubEls[1] ? p3SubEls[1].querySelector('.sub-drag-handle') : null;
+        const rectFirst = p3SubEls[0] ? p3SubEls[0].getBoundingClientRect() : null;
+        if (dragHandle2 && rectFirst) {
+          const hr = dragHandle2.getBoundingClientRect();
+          const sx = hr.left + hr.width / 2;
+          const sy = hr.top + hr.height / 2;
+          pointerEvt('pointerdown', dragHandle2, sx, sy, 31, 'touch');
+          pointerEvt('pointermove', w2, sx, sy - 12, 31, 'touch');
+          pointerEvt('pointermove', w2, rectFirst.left + 40, rectFirst.top + 4, 31, 'touch');
+          await sleep2(80);
+          pointerEvt('pointerup', w2, rectFirst.left + 40, rectFirst.top + 4, 31, 'touch');
+          await sleep2(180);
+        }
+        const kidsAfterReorder = p3nodeId
+          ? Array.from(d2.querySelectorAll(`#node-layer .node[data-node-id="${p3nodeId}"] .node-sub .sub-title`)).map((e) => e.textContent)
+          : [];
+        add('P3 터치 포인터 드래그로 하위 작업 순서 변경(둘째 → 첫 자리)', kidsAfterReorder.join(',') === '하위 작업 둘,하위 작업 하나', kidsAfterReorder.join(','));
+
+        const targetNodeEl2 = branchNode ? d2.querySelector(`#node-layer .node[data-node-id="${branchNode.id}"]`) : null;
+        const dragEl2 = p3nodeId
+          ? Array.from(d2.querySelectorAll(`#node-layer .node[data-node-id="${p3nodeId}"] .node-sub`)).find((li) => li.querySelector('.sub-title') && li.querySelector('.sub-title').textContent === '하위 작업 둘')
+          : null;
+        const dragHandle3 = dragEl2 ? dragEl2.querySelector('.sub-drag-handle') : null;
+        if (dragHandle3 && targetNodeEl2) {
+          const hr2 = dragHandle3.getBoundingClientRect();
+          const tr2 = targetNodeEl2.getBoundingClientRect();
+          const tx = tr2.left + tr2.width / 2;
+          const ty = tr2.top + 14;
+          pointerEvt('pointerdown', dragHandle3, hr2.left + hr2.width / 2, hr2.top + hr2.height / 2, 32, 'touch');
+          pointerEvt('pointermove', w2, hr2.left + hr2.width / 2 + 12, hr2.top + hr2.height / 2 + 12, 32, 'touch');
+          pointerEvt('pointermove', w2, tx, ty, 32, 'touch');
+          await sleep2(80);
+          pointerEvt('pointerup', w2, tx, ty, 32, 'touch');
+          await sleep2(180);
+        }
+        const movedChild = branchNode ? Object.values(store2.getState().items).find((i) => i.title === '하위 작업 둘') : null;
+        add(
+          'P3 하위 작업을 다른 노드 위로 드래그 → 상위 항목 이동(parent_child 재연결)',
+          !!movedChild && !!branchNode && store2.getState().edges.some((e) => e.type === 'parent_child' && e.from === branchNode.itemId && e.to === movedChild.id) && !store2.getState().edges.some((e) => e.type === 'parent_child' && e.from === p3itemId && e.to === movedChild.id)
+        );
+
+        // 13c. 핀치 줌 + 두 손가락 팬 + 단일 손가락 팬 (터치 포인터 시뮬)
+        store2.resetTo(api2.seedInitialState);
+        await sleep2(200);
+        const viewBeforePinch = JSON.parse(JSON.stringify(store2.getState().canvas.view));
+        pointerEvt('pointerdown', vp2, vpR.left + 200, vpR.top + 300, 41, 'touch');
+        pointerEvt('pointerdown', vp2, vpR.left + 300, vpR.top + 300, 42, 'touch');
+        pointerEvt('pointermove', w2, vpR.left + 150, vpR.top + 300, 41, 'touch');
+        pointerEvt('pointermove', w2, vpR.left + 350, vpR.top + 300, 42, 'touch');
+        await sleep2(80);
+        const viewDuringPinch = JSON.parse(JSON.stringify(store2.getState().canvas.view));
+        pointerEvt('pointerup', w2, vpR.left + 150, vpR.top + 300, 41, 'touch');
+        pointerEvt('pointerup', w2, vpR.left + 350, vpR.top + 300, 42, 'touch');
+        await sleep2(150);
+        add(
+          'P3 두 손가락 핀치 줌: 거리 100→200px → 줌 2배(중점 고정 · 상한 2.0)',
+          viewDuringPinch.zoom > viewBeforePinch.zoom * 1.8 && Math.abs(viewDuringPinch.zoom - 2) < 0.12,
+          `${viewBeforePinch.zoom} → ${viewDuringPinch.zoom}`
+        );
+        pointerEvt('pointerdown', vp2, vpR.left + 200, vpR.top + 400, 43, 'touch');
+        pointerEvt('pointerdown', vp2, vpR.left + 300, vpR.top + 400, 44, 'touch');
+        pointerEvt('pointermove', w2, vpR.left + 240, vpR.top + 430, 43, 'touch');
+        pointerEvt('pointermove', w2, vpR.left + 340, vpR.top + 430, 44, 'touch');
+        await sleep2(80);
+        const viewDuringPan2 = JSON.parse(JSON.stringify(store2.getState().canvas.view));
+        pointerEvt('pointerup', w2, vpR.left + 240, vpR.top + 430, 43, 'touch');
+        pointerEvt('pointerup', w2, vpR.left + 340, vpR.top + 430, 44, 'touch');
+        await sleep2(150);
+        add(
+          'P3 두 손가락 팬: 거리 유지 + 중점 +40,+30 → 줌 유지 · pan +40,+30',
+          Math.abs(viewDuringPan2.zoom - viewDuringPinch.zoom) < 0.05 && Math.abs(viewDuringPan2.panX - viewDuringPinch.panX - 40) < 1.5 && Math.abs(viewDuringPan2.panY - viewDuringPinch.panY - 30) < 1.5,
+          `pan ${viewDuringPinch.panX.toFixed(1)},${viewDuringPinch.panY.toFixed(1)} → ${viewDuringPan2.panX.toFixed(1)},${viewDuringPan2.panY.toFixed(1)}`
+        );
+        const viewBeforeTouchPan = JSON.parse(JSON.stringify(store2.getState().canvas.view));
+        pointerEvt('pointerdown', vp2, vpR.left + 500, vpR.top + 500, 45, 'touch');
+        pointerEvt('pointermove', w2, vpR.left + 540, vpR.top + 520, 45, 'touch');
+        await sleep2(60);
+        pointerEvt('pointerup', w2, vpR.left + 540, vpR.top + 520, 45, 'touch');
+        await sleep2(150);
+        const viewAfterTouchPan = store2.getState().canvas.view;
+        add(
+          'P3 단일 손가락 터치 팬: 화면 이동량만큼 pan 변경',
+          Math.abs(viewAfterTouchPan.panX - viewBeforeTouchPan.panX - 40) < 1.5 && Math.abs(viewAfterTouchPan.panY - viewBeforeTouchPan.panY - 20) < 1.5,
+          `${(viewAfterTouchPan.panX - viewBeforeTouchPan.panX).toFixed(1)},${(viewAfterTouchPan.panY - viewBeforeTouchPan.panY).toFixed(1)}`
+        );
+
+        // 13d. pointercancel → 노드 드래그 취소(위치 원복)
+        const pNodeEl3 = d2.querySelector('#node-layer .node');
+        const pNodeId3 = pNodeEl3 ? pNodeEl3.dataset.nodeId : null;
+        const nBefore3 = pNodeId3 ? { x: store2.getState().canvas.nodes[pNodeId3].x, y: store2.getState().canvas.nodes[pNodeId3].y } : null;
+        const nr3 = pNodeEl3 ? pNodeEl3.getBoundingClientRect() : null;
+        if (pNodeEl3 && nr3) {
+          const nx = nr3.left + Math.min(60, nr3.width / 2);
+          const ny = nr3.top + 12;
+          pointerEvt('pointerdown', pNodeEl3, nx, ny, 46, 'touch');
+          pointerEvt('pointermove', w2, nx + 80, ny + 50, 46, 'touch');
+          await sleep2(60);
+          pointerEvt('pointercancel', w2, nx + 80, ny + 50, 46, 'touch');
+          await sleep2(150);
+        }
+        const nAfter3 = pNodeId3 ? store2.getState().canvas.nodes[pNodeId3] : null;
+        add('P3 pointercancel → 노드 드래그 취소(위치 원복 · 저장 안 함)', !!nAfter3 && !!nBefore3 && nAfter3.x === nBefore3.x && nAfter3.y === nBefore3.y);
+
+        // 13e. touch-action CSS · 포트 히트박스 · 다크모드 유지
+        const tsViewport = w2.getComputedStyle(d2.querySelector('#canvas-viewport')).touchAction;
+        const tsNode = w2.getComputedStyle(d2.querySelector('#node-layer .node')).touchAction;
+        const tsPort = w2.getComputedStyle(d2.querySelector('#node-layer .port-out')).touchAction;
+        const tsHandle = w2.getComputedStyle(d2.querySelector('#node-layer .sub-drag-handle')).touchAction;
+        const portAfter = w2.getComputedStyle(d2.querySelector('#node-layer .port-out'), '::after');
+        add('P3 touch-action: none (#canvas-viewport · .node · .port-out · .sub-drag-handle)', tsViewport === 'none' && tsNode === 'none' && tsPort === 'none' && tsHandle === 'none', `${tsViewport}/${tsNode}/${tsPort}/${tsHandle}`);
+        add('P3 .port-out::after 터치 히트박스 ≥32px (시각 크기 유지)', parseFloat(portAfter.width) >= 32 && parseFloat(portAfter.height) >= 32, `${portAfter.width}×${portAfter.height}`);
+        const nodeBg = w2.getComputedStyle(d2.querySelector('#node-layer .node')).backgroundColor;
+        const vpBg = w2.getComputedStyle(d2.querySelector('#canvas-viewport')).backgroundColor;
+        add('P3 다크모드 유지: 노드 #1d1f25 · 캔버스 #0d0e11', nodeBg === 'rgb(29, 31, 37)' && vpBg === 'rgb(13, 14, 17)', `${nodeBg} / ${vpBg}`);
+
         summaryEl.textContent = `완료 — 통과 ${passed} · 실패 ${failed}`;
       }
 
