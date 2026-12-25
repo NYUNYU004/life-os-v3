@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24 16:23:17",
-  "total": 84,
+  "generatedAt": "2026-12-25 03:28:59",
+  "total": 100,
   "failed": 0,
   "checks": [
     {
@@ -119,12 +119,12 @@
       "detail": ""
     },
     {
-      "name": "import 대조: mobile.js ← ./store.js (5개)",
+      "name": "import 대조: mobile.js ← ./store.js (6개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (12개)",
+      "name": "import 대조: app.js ← ./store.js (15개)",
       "ok": true,
       "detail": ""
     },
@@ -144,7 +144,7 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: app.js (49개 참조)",
+      "name": "DOM id 존재: app.js (61개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -277,6 +277,86 @@
       "name": "캔버스 SVG 엣지 레이어",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "P0 브랜딩: <title> PPLAN · 피플랜",
+      "ok": true,
+      "detail": "PPLAN · 피플랜 — 리스트 + 무한 캔버스"
+    },
+    {
+      "name": "P0 브랜딩: 상단바 ◆ PPLAN · 피플랜",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 브랜딩: 모바일 헤더 PPLAN · 피플랜",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 요약 스트립(#summary-strip) + 4칩",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 요약 카운트 요소(#sum-today/-duesoon/-projects/-pending)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 모바일 요약 스트립: 빠른 입력 바로 아래 + 4칩",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 인라인 편집 패널(#inline-editor) + 5개 필드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 인라인 편집 스토어 API(updateItemProperties)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 카테고리 8종·상태 5종 라벨",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 행·노드·모바일 편집 진입 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 인라인 편집 CSS(.summary-strip/.sum-chip/.inline-editor/.m-summary)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 문서: PPLAN 핸드오버 로그 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P0 브랜딩 문서: README 제목",
+      "ok": true,
+      "detail": "# PPLAN(피플랜) — 벤치마킹 · UX/UI 재설계 · 인터랙티브 프로토타입"
+    },
+    {
+      "name": "P0 브랜딩 문서: LIFE-OS-V3-SPEC 제목",
+      "ok": true,
+      "detail": "# PPLAN(피플랜) — 최종 UX/UI 설계서 (Life OS v3.0 기반)"
     },
     {
       "name": "WCAG 대비 본문 text / bg: 16.14:1 (≥4.5)",

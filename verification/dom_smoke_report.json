@@ -1,5 +1,5 @@
 {
-  "total": 25,
+  "total": 30,
   "failed": 0,
   "steps": [
     {
@@ -24,6 +24,26 @@
     },
     {
       "name": "mobile.render() (390px 뷰 문자열 조립)",
+      "ok": true
+    },
+    {
+      "name": "P0 요약 스트립 렌더(renderSummary)",
+      "ok": true
+    },
+    {
+      "name": "P0 인라인 편집 패널 열기(openInlineEditor) + 값 반영",
+      "ok": true
+    },
+    {
+      "name": "P0 인라인 편집 적용(updateItemProperties) + 전체 렌더",
+      "ok": true
+    },
+    {
+      "name": "P0 요약 필터 적용 + 렌더",
+      "ok": true
+    },
+    {
+      "name": "P0 인라인 편집 패널 닫기(closeInlineEditor)",
       "ok": true
     },
     {
@@ -103,7 +123,7 @@
       "ok": true
     }
   ],
-  "elapsedMs": 369.9,
+  "elapsedMs": 431.8,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-24 16:23:18"
+  "verifiedAt": "2026-12-25 03:28:51"
 }

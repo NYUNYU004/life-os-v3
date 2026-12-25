@@ -176,6 +176,37 @@ def main():
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)
     check("캔버스 SVG 엣지 레이어", 'id="edge-layer"' in html)
 
+    # ---------- 5b. P0 고도화 (PPLAN: 브랜딩·요약 스트립·인라인 편집) ----------
+    store_js = read(os.path.join(SRC, "store.js"))
+    app_js = read(os.path.join(SRC, "app.js"))
+    mobile_js = read(os.path.join(SRC, "mobile.js"))
+    canvas_js = read(os.path.join(SRC, "canvas.js"))
+    readme_md = read(os.path.join(ROOT, "README.md"))
+    spec_md = read(os.path.join(ROOT, "docs", "LIFE-OS-V3-SPEC.md"))
+    title_html = html.split("<title>")[1].split("</title>")[0] if "<title>" in html else ""
+    check("P0 브랜딩: <title> PPLAN · 피플랜", "PPLAN" in title_html and "피플랜" in title_html, title_html)
+    check("P0 브랜딩: 상단바 ◆ PPLAN · 피플랜", 'aria-label="PPLAN · 피플랜"' in html and ">PPLAN<" in html and ">피플랜<" in html)
+    check("P0 브랜딩: 모바일 헤더 PPLAN · 피플랜", ">PPLAN<" in mobile_js and ">피플랜<" in mobile_js and ">Life OS<" not in mobile_js)
+    check("P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음", "[Life OS]" not in app_js and "Life OS v3.0 프로토타입 —" not in app_js and "PPLAN · 피플랜 —" in app_js)
+    check("P0 요약 스트립(#summary-strip) + 4칩", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "dueSoon", "projects", "pending"]))
+    check("P0 요약 카운트 요소(#sum-today/-duesoon/-projects/-pending)", all(f'id="{i}"' in html for i in ["sum-today", "sum-duesoon", "sum-projects", "sum-pending"]))
+    summary_pos = mobile_js.find('class="m-summary"')
+    nlpm_pos = mobile_js.find('id="m-nlp-form"')
+    check("P0 모바일 요약 스트립: 빠른 입력 바로 아래 + 4칩", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "dueSoon", "projects", "holdQuestions"]))
+    check("P0 인라인 편집 패널(#inline-editor) + 5개 필드", all(x in html for x in ['id="inline-editor"', 'id="ie-category"', 'id="ie-status"', 'id="ie-scheduled"', 'id="ie-due"', 'id="ie-important"']))
+    check("P0 인라인 편집 스토어 API(updateItemProperties)", "updateItemProperties(id, patch, meta)" in store_js and "updateItemProperties(" in app_js)
+    check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "getSummaryCounts(" in app_js and "getSummaryCounts(" in mobile_js)
+    check(
+        "P0 카테고리 8종·상태 5종 라벨",
+        all(k in store_js for k in ["shopping: '장보기'", "work: '업무'", "life: '생활'", "health: '건강'", "admin: '행정'", "study: '공부'", "event: '일정'", "idea: '아이디어'"])
+        and all(k in store_js for k in ["todo: '예정'", "done: '완료'", "optional: '선택'", "archived: '보관'", "cancelled: '취소'"]),
+    )
+    check("P0 행·노드·모바일 편집 진입 버튼", 'data-row-edit=' in app_js and "'data-action': 'edit'" in canvas_js and 'data-m-edit=' in mobile_js)
+    check("P0 인라인 편집 CSS(.summary-strip/.sum-chip/.inline-editor/.m-summary)", all(x in css for x in [".summary-strip", ".sum-chip", ".inline-editor", ".m-summary"]))
+    check("P0 문서: PPLAN 핸드오버 로그 존재", os.path.isfile(os.path.join(ROOT, "docs", "PPLAN-HANDOVER-LOG.md")))
+    check("P0 브랜딩 문서: README 제목", "PPLAN" in readme_md.split("\n")[0] and "피플랜" in readme_md.split("\n")[0], readme_md.split("\n")[0])
+    check("P0 브랜딩 문서: LIFE-OS-V3-SPEC 제목", "PPLAN" in spec_md.split("\n")[0] and "피플랜" in spec_md.split("\n")[0], spec_md.split("\n")[0])
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
