@@ -148,6 +148,50 @@ SMOKE_STEPS = r"""
   step('초기화(resetTo) + 렌더', function () { store.resetTo(seedInitialState); renderAll(); canvas.render(); });
   step('emit 후 리스너(renderAll) 예외 없음', function () { store.toggleDone(Object.keys(store.getState().items)[0]); canvas.render(); });
 
+  // ---- P1 고도화 ----
+  step('P1 인라인 편집: 제목·메모 적용(applyInlinePatch)', function () {
+    var id = Object.keys(store.getState().items)[0];
+    openInlineEditor(id, 'row');
+    applyInlinePatch({ title: 'smoke 제목', note: 'smoke 메모' }, '제목/메모 변경', 'ok');
+    var it = store.getState().items[id];
+    if (it.title !== 'smoke 제목' || it.memo !== 'smoke 메모') throw new Error('title/note not applied');
+    refreshInlineEditor();
+  });
+  step('P1 지난 마감 요약 렌더 + 필터', function () {
+    var id = Object.keys(store.getState().items)[0];
+    store.updateItemProperties(id, { status: 'todo', dueAt: '2026-12-01' }, { label: 'smoke overdue' });
+    renderSummary();
+    store.setSetting('activeFilter', { kind: 'summary', summary: 'overdue', label: '지난 마감' });
+    renderLeft();
+    store.setSetting('activeFilter', null);
+    renderLeft();
+    renderSummary();
+  });
+  step('P1 JSON 내보내기/가져오기(검증→적용→Undo)', function () {
+    var json = exportStateToJson(store.getState(), { now: Date.now() });
+    var parsed = parseImportedJson(json);
+    if (!parsed.ok) throw new Error(parsed.reason);
+    store.importState(parsed.state, { label: 'smoke JSON 가져오기' });
+    renderAll();
+    canvas.render();
+    mobile.render();
+    store.undo();
+    renderAll();
+    if (importBackupText('{oops') !== false) throw new Error('invalid json accepted');
+  });
+  step('P1 캔버스 카테고리 배지 + 연결 취소(cancelConnect)', function () {
+    canvas.render();
+    var was = canvas.cancelConnect('esc');
+    if (was !== false) throw new Error('cancelConnect without connecting should return false');
+  });
+  step('P1 동기화 UI 렌더 + 비활성 no-op(코드 없음)', function () {
+    renderSync();
+    if (sync.getStatus().status !== 'off') throw new Error('sync should be off without code');
+    var r = sync.activate('bad');
+    if (r.ok !== false || sync.getStatus().status !== 'off') throw new Error('invalid code should be rejected');
+    mobile.render();
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """
@@ -155,7 +199,7 @@ SMOKE_STEPS = r"""
 
 def main():
     quickjs = ensure_quickjs()
-    names = ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js"]
+    names = ["store.js", "nlp.js", "canvas.js", "mobile.js", "sync.js", "app.js"]
     parts = [open(os.path.join(HERE, "dom_stub.js"), encoding="utf-8").read()]
     for n in names:
         code = strip_module(open(os.path.join(SRC, n), encoding="utf-8").read())

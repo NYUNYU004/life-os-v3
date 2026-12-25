@@ -2823,3 +2823,245 @@ body.mobile-real .mobile-frame {
   color: var(--text-2);
   font-size: 11px;
 }
+
+/* ============================================================================
+   P1 고도화 (PPLAN) — 인라인 제목·메모 · 캔버스 카테고리/연결 UX · 지난 마감 ·
+                      JSON 백업 · PC↔모바일 실시간 동기화
+   ========================================================================== */
+
+/* 1) 인라인 편집: 제목 입력 + 메모 textarea */
+.ie-note {
+  height: auto;
+  min-height: 46px;
+  padding: 6px 7px;
+  line-height: 1.45;
+  resize: vertical;
+  font-family: inherit;
+}
+.ie-row:has(.ie-note) {
+  align-items: flex-start;
+}
+.ie-row:has(.ie-note) .ie-key {
+  padding-top: 7px;
+}
+
+/* 2) 캔버스 노드 카테고리 배지 (accent-text / accent-soft — WCAG 대비 토큰 쌍) */
+.node-cat-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 0 2px 5px;
+}
+.node-cat {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* 2) 연결 시작/대상 하이라이트 + 안내 상태바 */
+.node.connect-source {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px rgba(139, 124, 246, 0.2), 0 8px 22px rgba(0, 0, 0, 0.45);
+}
+.node.connect-target {
+  outline: 2px dashed var(--accent-strong);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px rgba(162, 147, 255, 0.16);
+}
+.connect-guide {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 6px 8px 6px 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.connect-guide[hidden] {
+  display: none;
+}
+.connect-guide-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  flex-shrink: 0;
+}
+.connect-guide-text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.connect-cancel {
+  flex-shrink: 0;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 11px;
+  font-weight: 600;
+}
+.connect-cancel:hover {
+  border-color: var(--urgent-line);
+  background: var(--urgent-soft);
+}
+
+/* 3) 요약 스트립: 지난 마감 칩 + 모바일 활성 상태 */
+.sum-chip-overdue {
+  border-color: var(--urgent-line);
+}
+.sum-chip-overdue b {
+  color: var(--urgent);
+}
+.sum-chip-overdue.active {
+  background: var(--urgent-soft);
+  border-color: var(--urgent);
+  color: var(--text);
+}
+.m-summary button.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: 700;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.m-summary button.active b {
+  color: var(--accent-text);
+}
+
+/* 5) PC↔모바일 실시간 동기화 상태 배지 + 팝업 */
+.sync-wrap {
+  position: relative;
+}
+.sync-badge {
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sync-badge:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+.sync-badge.live {
+  border-color: var(--done-line);
+}
+.sync-badge.error {
+  border-color: var(--urgent-line);
+}
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+  flex-shrink: 0;
+  display: inline-block;
+}
+.sync-dot.connecting {
+  background: var(--warn);
+}
+.sync-dot.syncing {
+  background: var(--warn);
+}
+.sync-dot.live {
+  background: var(--done);
+}
+.sync-dot.offline {
+  background: var(--urgent);
+}
+.sync-dot.off {
+  background: var(--faint);
+}
+.sync-popup {
+  width: 330px;
+  max-width: calc(100vw - 24px);
+}
+.popup-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.sync-status-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin-bottom: 6px;
+}
+.sync-hint {
+  margin: 0 0 8px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.sync-code-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.sync-code-input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  background: var(--input);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 0 8px;
+  color: var(--text);
+  font-size: 12px;
+  outline: none;
+}
+.sync-code-input:focus {
+  border-color: var(--accent);
+}
+.sync-popup.mobile-sheet {
+  position: fixed;
+  left: 50%;
+  right: auto;
+  top: auto;
+  bottom: 66px;
+  transform: translateX(-50%);
+  width: min(360px, calc(100vw - 24px));
+  z-index: 160;
+  background: var(--panel);
+}
+.m-bell .sync-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 7px;
+  height: 7px;
+}

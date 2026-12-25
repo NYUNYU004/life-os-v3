@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25 03:28:59",
-  "total": 100,
+  "generatedAt": "2026-12-25 11:01:12",
+  "total": 128,
   "failed": 0,
   "checks": [
     {
@@ -35,6 +35,11 @@
     },
     {
       "name": "파일 존재: prototype/src/app.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/sync.js",
       "ok": true,
       "detail": ""
     },
@@ -109,12 +114,17 @@
       "detail": "OK"
     },
     {
+      "name": "JS 문법 파싱: src/sync.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
       "name": "import 대조: nlp.js ← ./store.js (9개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "import 대조: canvas.js ← ./store.js (7개)",
+      "name": "import 대조: canvas.js ← ./store.js (8개)",
       "ok": true,
       "detail": ""
     },
@@ -124,7 +134,12 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (15개)",
+      "name": "import 대조: app.js ← ./store.js (17개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./sync.js (6개)",
       "ok": true,
       "detail": ""
     },
@@ -144,12 +159,17 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: app.js (61개 참조)",
+      "name": "import 대조: sync.js ← ./store.js (3개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "DOM id 존재: canvas.js (16개 참조)",
+      "name": "DOM id 존재: app.js (81개 참조)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "DOM id 존재: canvas.js (19개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -159,7 +179,12 @@
       "detail": ""
     },
     {
-      "name": "캔버스 내부 id 존재 (16개)",
+      "name": "DOM id 존재: sync.js (0개 참조)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "캔버스 내부 id 존재 (19개)",
       "ok": true,
       "detail": ""
     },
@@ -359,6 +384,96 @@
       "detail": "# PPLAN(피플랜) — 최종 UX/UI 설계서 (Life OS v3.0 기반)"
     },
     {
+      "name": "P1 파일 존재: prototype/src/sync.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 인라인 편집 확장: 제목·메모 입력(#ie-title-input/#ie-note)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 store: updateItemProperties 제목·메모 검증(trim/공백 거부/문자열)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 캔버스 카테고리 배지(node-cat + CATEGORY_LABEL)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 연결 UX: 시작 노드 하이라이트 + 안내 상태바 + 취소 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 연결 취소 3경로(Esc / 취소 버튼 / 시작 노드 재클릭)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 요약 스트립: 지난 마감 칩(#sum-overdue + data-summary=overdue)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 요약 store: overdue 카운트·필터 단일 출처",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 모바일 요약 칩 활성 상태(aria-pressed + .active)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 JSON 내보내기/가져오기 UI(#btn-export-json/#btn-import-json/#import-file)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 JSON 백업 store API(exportStateToJson/validateImportedState/parseImportedJson/importState/applyRemoteState)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 JSON 검증: 스키마·버전·필수 배열",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 동기화: 기존 Supabase 프로젝트 공개 설정 재사용 + 비밀키 미포함",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 동기화: 동기화 코드(#sync=) 추출·생성·링크",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 동기화 UI: 상태 배지 + 팝업(링크 복사/새 코드/코드 입력/해제)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 동기화: 에코 방지·충돌 해결(LWW)·Realtime+폴링 폴백",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 동기화 CSS(.sync-badge/.sync-dot/.sync-popup)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P1 문서: 핸드오버 로그에 P1·실시간 동기화·memos 재사용 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "WCAG 대비 본문 text / bg: 16.14:1 (≥4.5)",
       "ok": true,
       "detail": "#ecedf1 on #101114"
@@ -502,6 +617,31 @@
       "name": "WCAG 대비 muted / canvas (그리드 대비 아님): 7.36:1 (≥4.5)",
       "ok": true,
       "detail": "#9aa0ad on #0d0e11"
+    },
+    {
+      "name": "WCAG 대비 P1 카테고리 배지 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #272246"
+    },
+    {
+      "name": "WCAG 대비 P1 연결 안내바 text-2 / panel: 10.39:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 P1 지난 마감 칩 urgent / panel-2: 5.89:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f87171 on #1e2026"
+    },
+    {
+      "name": "WCAG 대비 P1 모바일 활성 칩 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #272246"
+    },
+    {
+      "name": "WCAG 대비 P1 동기화 배지 text-2 / panel-2: 9.84:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1e2026"
     }
   ],
   "contrast": [
@@ -762,6 +902,51 @@
       "fg": "#9aa0ad",
       "bg": "#0d0e11",
       "ratio": 7.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 카테고리 배지 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 연결 안내바 text-2 / panel",
+      "fg": "#c6c9d2",
+      "bg": "#1a1b20",
+      "ratio": 10.39,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 지난 마감 칩 urgent / panel-2",
+      "fg": "#f87171",
+      "bg": "#1e2026",
+      "ratio": 5.89,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 모바일 활성 칩 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 동기화 배지 text-2 / panel-2",
+      "fg": "#c6c9d2",
+      "bg": "#1e2026",
+      "ratio": 9.84,
       "min": 4.5,
       "kind": "text",
       "ok": true

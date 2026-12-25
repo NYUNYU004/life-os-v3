@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T18:28:50.568Z",
-  "total": 199,
+  "generatedAt": "2026-12-25T02:01:11.931Z",
+  "total": 280,
   "failed": 0,
   "results": [
     {
@@ -296,17 +296,17 @@
     {
       "name": "홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28",
       "ok": true,
-      "detail": "{\"id\":\"itm_my1wav9u_f45p6j3n\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my2cglna_1nl45j3n\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
     },
     {
       "name": "쌀 떨어짐 → 장보기 \"쌀 사기\"",
       "ok": true,
-      "detail": "{\"id\":\"itm_my1wav9u_7yryo03o\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my2cglna_1qdma93o\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
     },
     {
       "name": "온누리맵 지도 오류 → 비급함(important=false) + 메모",
       "ok": true,
-      "detail": "{\"id\":\"itm_my1wav9u_8p3k273p\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my2cglna_8im2b83p\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
     },
     {
       "name": "원문 보존(rawText)",
@@ -336,12 +336,12 @@
     {
       "name": "“쌀 샀어” → 장보기 쌀 완료",
       "ok": true,
-      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my1wav9u_7yryo03o\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
+      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my2cglna_1qdma93o\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
     },
     {
       "name": "“지도 오류 내일로 미뤄줘” → 실행 예정일만 내일(2026-12-25)로 변경",
       "ok": true,
-      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my1wav9u_8p3k273p\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
+      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my2cglna_8im2b83p\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
     },
     {
       "name": "일정 변경 시 dueAt/remindAt 등 다른 날짜 필드는 유지",
@@ -716,7 +716,7 @@
     {
       "name": "프로젝트 진행률(1/4=25%) 즉시 계산",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":4,\"pct\":25,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my1wavaj_424u8hk6\",\"itm_my1wavaj_7xja5ik7\",\"itm_my1wavaj_40xo51k8\",\"itm_my1wavaj_2wjamck9\"]}"
+      "detail": "{\"done\":1,\"total\":4,\"pct\":25,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my2cglo7_19px21k6\",\"itm_my2cglo7_q7m6gk7\",\"itm_my2cglo7_b4qlnzk8\",\"itm_my2cglo7_5923zbk9\"]}"
     },
     {
       "name": "하위 작업 제목/완료 여부 직접 조회 가능",
@@ -901,7 +901,7 @@
     {
       "name": "빈 상태 카운트 모두 0",
       "ok": true,
-      "detail": "got=\"{\\\"today\\\":0,\\\"dueSoon\\\":0,\\\"projects\\\":0,\\\"pending\\\":0,\\\"questions\\\":0,\\\"holdQuestions\\\":0}\" expected=\"{\\\"today\\\":0,\\\"dueSoon\\\":0,\\\"projects\\\":0,\\\"pending\\\":0,\\\"questions\\\":0,\\\"holdQuestions\\\":0}\""
+      "detail": "got=\"{\\\"today\\\":0,\\\"overdue\\\":0,\\\"dueSoon\\\":0,\\\"projects\\\":0,\\\"pending\\\":0,\\\"questions\\\":0,\\\"holdQuestions\\\":0}\" expected=\"{\\\"today\\\":0,\\\"overdue\\\":0,\\\"dueSoon\\\":0,\\\"projects\\\":0,\\\"pending\\\":0,\\\"questions\\\":0,\\\"holdQuestions\\\":0}\""
     },
     {
       "section": true,
@@ -1062,13 +1062,439 @@
       "name": "복원 후에도 인라인 편집 값 유지",
       "ok": true,
       "detail": ""
+    },
+    {
+      "section": true,
+      "id": "14",
+      "title": "[14] P1 인라인 편집 확장 — 제목(title)·메모(note) 검증·trim·Undo·저장"
+    },
+    {
+      "name": "제목 변경 ok + trim",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "공백만 있는 제목 거부(상태 불변)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "문자열이 아닌 제목 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "같은 제목은 changed=false (히스토리 미추가)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "메모(note) 저장 → 기존 memo 필드에 반영",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "memo 키 별칭도 같은 필드에 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "문자열이 아닌 메모 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "빈 메모 허용(지우기)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "저장본에 제목·메모 반영",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo 1회 → 메모만 되돌림",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo 2회 → 제목 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Redo → 제목 재적용",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "검색이 바뀐 제목/메모를 찾음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "section": true,
+      "id": "15",
+      "title": "[15] P1 지난 마감(overdue) 요약 — getSummaryCounts · filterItemsBySummary"
+    },
+    {
+      "name": "시드: 지난 마감 0",
+      "ok": true,
+      "detail": "got=0 expected=0"
+    },
+    {
+      "name": "시드: 마감 임박(오늘~3일 내) 1 유지",
+      "ok": true,
+      "detail": "got=1 expected=1"
+    },
+    {
+      "name": "지난 마감(2일 지남) → overdue 1",
+      "ok": true,
+      "detail": "got=1 expected=1"
+    },
+    {
+      "name": "dueSoon 에는 포함되지 않음(1 유지)",
+      "ok": true,
+      "detail": "got=1 expected=1"
+    },
+    {
+      "name": "overdue 필터 = 지난 마감 항목만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "overdue 필터 길이 = 카운트",
+      "ok": true,
+      "detail": "got=1 expected=1"
+    },
+    {
+      "name": "오늘 마감은 지난 마감이 아님",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "선택(optional) 은 지난 마감에서 제외",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "보관(archived) 은 지난 마감에서 제외",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "완료(done) 는 지난 마감에서 제외",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "빈 상태 key 셋(overdue 포함)",
+      "ok": true,
+      "detail": "got=\"dueSoon,holdQuestions,overdue,pending,projects,questions,today\" expected=\"dueSoon,holdQuestions,overdue,pending,projects,questions,today\""
+    },
+    {
+      "section": true,
+      "id": "16",
+      "title": "[16] P1 JSON 내보내기/가져오기 — 스키마·버전 검증 · Undo 1단계 · 저장"
+    },
+    {
+      "name": "내보내기 JSON: app/version/필수 필드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "내보내기: 현재 항목 수 일치",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "유효한 백업 → 검증 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "JSON 문법 오류 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "버전 불일치 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "app 불일치 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "items 누락 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "items 배열 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "edges 누락 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "questions 누락 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "알 수 없는 상태 항목 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "없는 항목을 참조하는 연결 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "빈 제목 항목 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "가져오기 적용: 항목 수 = 백업 항목 수",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "가져오기 1회 = Undo 1단계(라벨 기록)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "가져오기 직후 IndexedDB(메모리 어댑터) 저장됨",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "가져온 캔버스 포함",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Undo → 가져오기 직전 상태로 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Redo → 백업 상태 재적용",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "편집 내용 포함 라운드트립",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "section": true,
+      "id": "17",
+      "title": "[17] P1 PC↔모바일 실시간 동기화 — 코드·직렬화·에코 방지·충돌·비활성 no-op"
+    },
+    {
+      "name": "유효한 동기화 코드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "잘못된 동기화 코드 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "extractSyncCode: 순수 코드",
+      "ok": true,
+      "detail": "got=\"AbCd2345xy\" expected=\"AbCd2345xy\""
+    },
+    {
+      "name": "extractSyncCode: 링크 #sync=",
+      "ok": true,
+      "detail": "got=\"AbCd2345xy\" expected=\"AbCd2345xy\""
+    },
+    {
+      "name": "extractSyncCode: 링크 ?sync=",
+      "ok": true,
+      "detail": "got=\"AbCd2345xy\" expected=\"AbCd2345xy\""
+    },
+    {
+      "name": "extractSyncCode: #key= 별칭",
+      "ok": true,
+      "detail": "got=\"AbCd2345xy\" expected=\"AbCd2345xy\""
+    },
+    {
+      "name": "extractSyncCode: 잘못된 값은 빈 문자열",
+      "ok": true,
+      "detail": "got=\"\" expected=\"\""
+    },
+    {
+      "name": "parseSyncHash: 해시에서 추출",
+      "ok": true,
+      "detail": "got=\"ZyXw9876ab\" expected=\"ZyXw9876ab\""
+    },
+    {
+      "name": "generateSyncCode: 16자 + 허용 문자 + 매번 다름",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "buildSyncLink",
+      "ok": true,
+      "detail": "got=\"https://x.test/app/?a=1#sync=AbCd2345xy\" expected=\"https://x.test/app/?a=1#sync=AbCd2345xy\""
+    },
+    {
+      "name": "buildSyncLink: 잘못된 코드는 빈 문자열",
+      "ok": true,
+      "detail": "got=\"\" expected=\"\""
+    },
+    {
+      "name": "docIdForCode / workspaceForCode 접두사 분리",
+      "ok": true,
+      "detail": "got=\"pplan_doc:AbCd2345xy|pplan:AbCd2345xy\" expected=\"pplan_doc:AbCd2345xy|pplan:AbCd2345xy\""
+    },
+    {
+      "name": "페이로드 메타(app/schema/version/clientId/rev)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "직렬화→역직렬화 라운드트립(항목 내용 유지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "페이로드 버전 불일치 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "페이로드 app 불일치 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "페이로드 JSON 오류 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "행 매핑: 기존 memos 테이블 컬럼 + 격리 접두사",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "행 → 페이로드 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "빈 행은 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "내가 보낸 페이로드(같은 clientId) 무시(에코 방지)",
+      "ok": true,
+      "detail": "got=\"ignore:echo\" expected=\"ignore:echo\""
+    },
+    {
+      "name": "이미 반영한 rev 이하 무시",
+      "ok": true,
+      "detail": "got=\"stale\" expected=\"stale\""
+    },
+    {
+      "name": "다른 기기의 새 rev 적용",
+      "ok": true,
+      "detail": "got=\"apply\" expected=\"apply\""
+    },
+    {
+      "name": "원격 없음 → 내 상태 업로드",
+      "ok": true,
+      "detail": "got=\"push\" expected=\"push\""
+    },
+    {
+      "name": "로컬이 더 최근 → 업로드",
+      "ok": true,
+      "detail": "got=\"push\" expected=\"push\""
+    },
+    {
+      "name": "원격이 더 최근 → 원격 적용",
+      "ok": true,
+      "detail": "got=\"apply\" expected=\"apply\""
+    },
+    {
+      "name": "같은 시각 → 원격 적용",
+      "ok": true,
+      "detail": "got=\"apply\" expected=\"apply\""
+    },
+    {
+      "name": "nextRev: 단조 증가",
+      "ok": true,
+      "detail": "got=1001 expected=1001"
+    },
+    {
+      "name": "nextRev: 현재 시각이 더 크면 현재 시각",
+      "ok": true,
+      "detail": "got=5000 expected=5000"
+    },
+    {
+      "name": "원격 상태의 항목이 반영됨",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "원격 항목 수 = 페이로드 항목 수",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "기기별 UI 설정(mobilePreview/leftWidthPct)은 로컬 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "원격 적용은 히스토리를 쌓지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "동기화 비활성: 상태 off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "잘못된 코드 활성화 거부",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "비활성 상태에서 백엔드 호출 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "비활성 상태에서 로컬 편집은 그대로 동작 + 네트워크 없음",
+      "ok": true,
+      "detail": ""
     }
   ],
-  "elapsedMs": 69.0,
+  "elapsedMs": 122.7,
   "engine": "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음",
   "module": {
-    "store.js lines": 1714,
-    "nlp.js lines": 674
+    "store.js lines": 1907,
+    "nlp.js lines": 674,
+    "sync.js lines": 630
   },
-  "verifiedAt": "2026-12-25 03:28:50"
+  "verifiedAt": "2026-12-25 11:01:11"
 }

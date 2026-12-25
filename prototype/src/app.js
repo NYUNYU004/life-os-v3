@@ -21,7 +21,17 @@ import {
   CATEGORY_LABEL,
   STATUS_LABEL,
   EDGE_TYPES,
+  exportStateToJson,
+  parseImportedJson,
 } from './store.js';
+import {
+  createSyncController,
+  createSupabaseBackend,
+  loadSupabaseUmd,
+  extractSyncCode,
+  generateSyncCode,
+  buildSyncLink,
+} from './sync.js';
 import { applyParsedInput, confirmPending, NLP_EXAMPLES } from './nlp.js';
 import { createCanvasController } from './canvas.js';
 import { createMobileView } from './mobile.js';
@@ -32,6 +42,35 @@ const esc = (s) =>
 
 const adapter = createIndexedDbAdapter();
 const store = createStore({ adapter, now: () => new Date() });
+
+/* ----------------------------------------------------------------------------
+   P1 실시간 동기화 컨트롤러 (선택형 — 동기화 코드가 있을 때만 연결, 없으면 no-op)
+   -------------------------------------------------------------------------- */
+
+function getSyncClientId() {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      let v = sessionStorage.getItem('pplan-sync-client');
+      if (!v) {
+        v = 'c_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        sessionStorage.setItem('pplan-sync-client', v);
+      }
+      return v;
+    }
+  } catch (e) {
+    /* sessionStorage 불가 시 */
+  }
+  return 'c_local_' + Math.floor(Math.random() * 1e9).toString(36);
+}
+
+const sync = createSyncController({
+  store,
+  backend: createSupabaseBackend(),
+  clientId: getSyncClientId(),
+  onChange: () => {
+    renderSync();
+  },
+});
 
 /* ----------------------------------------------------------------------------
    UI helpers: toast / confirm
@@ -136,6 +175,8 @@ const mobile = createMobileView({
     submitNlp: (text) => handleNlpText(text),
     openSearch: () => openSearch(''),
     openInlineEditor: (itemId) => openInlineEditor(itemId, 'mobile'),
+    getSyncStatus: () => sync.getStatus(),
+    openSyncPopup: () => openSyncPopup(),
     openQuestionPopup: () => {
       ensureMobileMode();
       openQuestionPopup();
@@ -797,7 +838,7 @@ function placeItemOnCanvas(itemId) {
 }
 
 /* ----------------------------------------------------------------------------
-   P0 요약 스트립 (PC 좌측 상단 — 컴팩트 칩 4개)
+   P0/P1 요약 스트립 (PC 좌측 상단 — 컴팩트 칩: 오늘/지난 마감/마감 임박/프로젝트/미완료·보류)
    -------------------------------------------------------------------------- */
 
 const summaryStrip = $('#summary-strip');
@@ -806,6 +847,7 @@ function renderSummary() {
   const st = store.getState();
   const counts = getSummaryCounts(st, store.today());
   $('#sum-today').textContent = String(counts.today);
+  $('#sum-overdue').textContent = String(counts.overdue || 0);
   $('#sum-duesoon').textContent = String(counts.dueSoon);
   $('#sum-projects').textContent = String(counts.projects);
   $('#sum-pending').textContent = String(counts.pending);
@@ -910,6 +952,12 @@ function refreshInlineEditor() {
   const scheduled = $('#ie-scheduled');
   const due = $('#ie-due');
   const important = $('#ie-important');
+  const titleInput = $('#ie-title-input');
+  const noteInput = $('#ie-note');
+  const focused = document.activeElement;
+  // 입력 중인 필드는 사용자가 타이핑한 내용을 덮어쓰지 않는다
+  if (titleInput && focused !== titleInput) titleInput.value = it.title;
+  if (noteInput && focused !== noteInput) noteInput.value = it.memo || '';
   cat.value = it.category;
   status.value = it.status;
   scheduled.value = it.scheduledAt || '';
@@ -971,7 +1019,17 @@ inlineEditorEl.addEventListener('click', (e) => {
 inlineEditorEl.addEventListener('change', (e) => {
   const t = e.target;
   if (!inlineEditor || !t || !t.id) return;
-  if (t.id === 'ie-category') {
+  if (t.id === 'ie-title-input') {
+    const val = String(t.value || '').trim();
+    if (!val) {
+      toast('제목은 비워 둘 수 없어요.', 'warn');
+      refreshInlineEditor();
+      return;
+    }
+    applyInlinePatch({ title: val }, '제목 변경', '제목을 바꿨어요.');
+  } else if (t.id === 'ie-note') {
+    applyInlinePatch({ note: String(t.value || '') }, '메모 변경', '메모를 저장했어요.');
+  } else if (t.id === 'ie-category') {
     applyInlinePatch({ category: t.value }, '카테고리 변경', `카테고리 → ${CATEGORY_LABEL[t.value] || t.value}`);
   } else if (t.id === 'ie-status') {
     applyInlinePatch({ status: t.value }, '상태 변경', `상태 → ${STATUS_LABEL[t.value] || t.value}`);
@@ -982,6 +1040,19 @@ inlineEditorEl.addEventListener('change', (e) => {
   } else if (t.id === 'ie-important') {
     applyInlinePatch({ important: !!t.checked }, '중요 표시', t.checked ? '중요 표시를 켰어요.' : '중요 표시를 껐어요.');
   }
+});
+
+inlineEditorEl.addEventListener('keydown', (e) => {
+  const t = e.target;
+  if (!inlineEditor || !t || t.id !== 'ie-title-input' || e.key !== 'Enter') return;
+  e.preventDefault();
+  const val = String(t.value || '').trim();
+  if (!val) {
+    toast('제목은 비워 둘 수 없어요.', 'warn');
+    refreshInlineEditor();
+    return;
+  }
+  applyInlinePatch({ title: val }, '제목 변경', '제목을 바꿨어요.');
 });
 
 document.addEventListener('click', (e) => {
@@ -1281,6 +1352,7 @@ questionPopup.addEventListener('submit', (e) => {
 document.addEventListener('click', (e) => {
   if (qPopupOpen && !e.target.closest('.bell-wrap')) closeQuestionPopup();
   if (!settingsPopup.hidden && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
+  if (syncPopupOpen && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
 });
 
 /* ----------------------------------------------------------------------------
@@ -1295,7 +1367,10 @@ settingsBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   settingsPopup.hidden = !settingsPopup.hidden;
   toggleMobile.checked = !!store.getState().settings.mobilePreview;
-  if (!settingsPopup.hidden) closeQuestionPopup();
+  if (!settingsPopup.hidden) {
+    closeQuestionPopup();
+    if (syncPopupOpen) closeSyncPopup();
+  }
 });
 settingsPopup.addEventListener('click', (e) => e.stopPropagation());
 
@@ -1335,6 +1410,314 @@ $('#reset-default').addEventListener('click', () => {
       toast('기본 데이터로 초기화했어요.', 'success');
     },
   });
+});
+
+/* ----------------------------------------------------------------------------
+   P1 JSON 내보내기 / 가져오기 (로컬 백업·복원 — 외부 전송 없음)
+   -------------------------------------------------------------------------- */
+
+const importFileInput = $('#import-file');
+
+function backupFilename() {
+  const d = new Date();
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `pplan-backup-${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}-${p2(d.getHours())}${p2(d.getMinutes())}.json`;
+}
+
+function exportBackup() {
+  const json = exportStateToJson(store.getState(), { now: Date.now() });
+  try {
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = backupFilename();
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (typeof setTimeout === 'function') setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('JSON 백업 파일을 내보냈어요.', 'success');
+  } catch (e) {
+    toast('브라우저에서 파일 다운로드를 실행할 수 없어요.', 'warn');
+  }
+  return json;
+}
+
+function importBackupText(text, filename) {
+  const parsed = parseImportedJson(text);
+  if (!parsed.ok) {
+    toast(`가져올 수 없어요 — ${parsed.reason} (기존 데이터 유지)`, 'warn');
+    return false;
+  }
+  const counts = {
+    items: Object.keys(parsed.state.items).length,
+    edges: parsed.state.edges.length,
+    questions: parsed.state.questions.length,
+  };
+  openConfirm({
+    title: 'JSON 백업을 가져올까요?',
+    message: `${filename ? `‘${filename}’` : '선택한 파일'}의 항목 ${counts.items}개 · 연결 ${counts.edges}개 · 질문 ${counts.questions}개로 현재 데이터를 바꿉니다.\n적용 직후 Ctrl+Z(실행 취소)로 되돌릴 수 있고, 기존 IndexedDB 데이터는 백업 내용으로 저장됩니다.`,
+    confirmLabel: '가져오기',
+    onConfirm: () => {
+      store.importState(parsed.state, { label: 'JSON 가져오기' });
+      settingsPopup.hidden = true;
+      toast('JSON 백업을 복원했어요.', 'success', {
+        actionLabel: '실행 취소',
+        onAction: () => {
+          store.undo();
+          toast('가져오기 전으로 되돌렸어요.');
+        },
+      });
+    },
+  });
+  return true;
+}
+
+$('#btn-export-json').addEventListener('click', () => exportBackup());
+$('#btn-import-json').addEventListener('click', () => {
+  if (importFileInput) {
+    importFileInput.value = '';
+    importFileInput.click();
+  }
+});
+if (importFileInput) {
+  importFileInput.addEventListener('change', () => {
+    const file = importFileInput.files && importFileInput.files[0];
+    if (!file) return;
+    const name = file.name || '';
+    if (typeof file.text === 'function') {
+      file
+        .text()
+        .then((txt) => importBackupText(txt, name))
+        .catch(() => toast('파일을 읽지 못했어요.', 'warn'));
+    } else if (typeof FileReader !== 'undefined') {
+      const fr = new FileReader();
+      fr.onload = () => importBackupText(String(fr.result || ''), name);
+      fr.onerror = () => toast('파일을 읽지 못했어요.', 'warn');
+      fr.readAsText(file);
+    }
+  });
+}
+
+/* ----------------------------------------------------------------------------
+   P1 PC↔모바일 실시간 동기화 UI (상태 배지 + 설정 팝업)
+   -------------------------------------------------------------------------- */
+
+const syncWrap = document.querySelector('.sync-wrap');
+const syncBadge = $('#sync-badge');
+const syncPopup = $('#sync-popup');
+let syncPopupOpen = false;
+
+function syncStatusLabel(s) {
+  if (s === 'live') return '연결됨';
+  if (s === 'syncing') return '동기화 중…';
+  if (s === 'connecting') return '연결 중…';
+  return '오프라인';
+}
+
+function renderSync() {
+  const st = sync.getStatus();
+  const label = syncStatusLabel(st.status);
+  const dotCls = 'sync-dot ' + (st.code ? st.status : 'off');
+  const badgeDot = $('#sync-dot');
+  const badgeLabel = $('#sync-label');
+  if (badgeDot) badgeDot.className = dotCls;
+  if (badgeLabel) badgeLabel.textContent = label;
+  const statusDot = $('#sync-status-dot');
+  const statusText = $('#sync-status-text');
+  if (statusDot) statusDot.className = dotCls;
+  if (statusText) {
+    let detail = st.code ? label : '오프라인 · 로컬 전용';
+    if (st.code && st.status === 'offline' && st.lastError) detail += ` — ${st.lastError}`;
+    statusText.textContent = detail;
+  }
+  const codeInput = $('#sync-code-input');
+  if (codeInput && document.activeElement !== codeInput && st.code) codeInput.value = st.code;
+  const note = $('#sync-note');
+  if (note) {
+    note.textContent = st.code
+      ? `연결된 코드: ${st.code} · 같은 코드/링크를 연 다른 기기와 실시간으로 맞춰집니다.${st.lastSyncedAt ? ` (마지막 동기화 ${fmtDateTime(new Date(st.lastSyncedAt).toISOString())})` : ''}`
+      : '동기화 코드를 아직 만들지 않았어요. ‘새 동기화 코드 생성’을 누르면 링크가 만들어집니다.';
+  }
+  if (syncBadge) {
+    syncBadge.classList.toggle('live', st.status === 'live' || st.status === 'syncing');
+    syncBadge.classList.toggle('error', st.status === 'offline');
+    syncBadge.setAttribute('aria-expanded', syncPopupOpen ? 'true' : 'false');
+  }
+}
+
+function saveSyncCode(code) {
+  try {
+    if (code && typeof localStorage !== 'undefined') localStorage.setItem('pplan-sync-code', code);
+  } catch (e) {
+    /* 저장 불가 시 URL 해시로만 동작 */
+  }
+}
+function loadSavedSyncCode() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem('pplan-sync-code') || '' : '';
+  } catch (e) {
+    return '';
+  }
+}
+function currentSyncHashFromLocation() {
+  try {
+    if (typeof window === 'undefined' || !window.location) return '';
+    return extractSyncCode(window.location.hash || '') || extractSyncCode(window.location.search || '') || '';
+  } catch (e) {
+    return '';
+  }
+}
+function setSyncHash(code) {
+  try {
+    if (typeof window === 'undefined' || !window.location || !window.history || !window.history.replaceState) return;
+    const base = window.location.pathname + window.location.search + (code ? `#sync=${encodeURIComponent(code)}` : '');
+    window.history.replaceState(null, '', base);
+  } catch (e) {
+    /* history API 불가 시 무시 */
+  }
+}
+function syncLinkFor(code) {
+  try {
+    if (typeof window === 'undefined' || !window.location) return '';
+    return buildSyncLink(code, window.location.origin + window.location.pathname + window.location.search);
+  } catch (e) {
+    return '';
+  }
+}
+function fallbackCopyText(text) {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand ? document.execCommand('copy') : false;
+    ta.remove();
+    return !!ok;
+  } catch (e) {
+    return false;
+  }
+}
+function copyText(text) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard
+        .writeText(text)
+        .then(() => true)
+        .catch(() => fallbackCopyText(text));
+    }
+  } catch (e) {
+    /* 폴백 */
+  }
+  return Promise.resolve(fallbackCopyText(text));
+}
+
+async function activateSync(code, opts) {
+  const c = extractSyncCode(code);
+  if (!c) {
+    toast('동기화 코드는 8~64자의 영문·숫자·- _ 만 사용할 수 있어요.', 'warn');
+    return false;
+  }
+  const o = opts || {};
+  saveSyncCode(c);
+  setSyncHash(c);
+  if (!o.silent) toast(o.message || '동기화를 연결하는 중…');
+  try {
+    await loadSupabaseUmd(4000);
+  } catch (e) {
+    /* CDN 실패 → REST 폴링 폴백 */
+  }
+  const res = sync.activate(c);
+  if (!res.ok) {
+    toast(res.reason || '동기화를 연결하지 못했어요.', 'warn');
+    return false;
+  }
+  renderSync();
+  return true;
+}
+
+function deactivateSync(silent) {
+  sync.deactivate();
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem('pplan-sync-code');
+  } catch (e) {
+    /* 무시 */
+  }
+  setSyncHash('');
+  if (!silent) toast('동기화를 끊었어요. 이 기기의 로컬 데이터는 그대로 유지됩니다.');
+  renderSync();
+}
+
+function openSyncPopup() {
+  syncPopupOpen = true;
+  if (document.body.classList.contains('mobile-mode')) {
+    if (syncPopup.parentElement !== document.body) document.body.appendChild(syncPopup);
+    syncPopup.classList.add('mobile-sheet');
+  } else if (syncWrap && syncPopup.parentElement !== syncWrap) {
+    syncWrap.appendChild(syncPopup);
+    syncPopup.classList.remove('mobile-sheet');
+  }
+  syncPopup.hidden = false;
+  if (qPopupOpen) closeQuestionPopup();
+  if (settingsPopup) settingsPopup.hidden = true;
+  renderSync();
+}
+function closeSyncPopup() {
+  syncPopupOpen = false;
+  syncPopup.hidden = true;
+  if (!document.body.classList.contains('mobile-mode') && syncWrap && syncPopup.parentElement !== syncWrap) {
+    syncWrap.appendChild(syncPopup);
+    syncPopup.classList.remove('mobile-sheet');
+  }
+}
+
+syncBadge.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (syncPopupOpen) closeSyncPopup();
+  else openSyncPopup();
+});
+syncPopup.addEventListener('click', (e) => e.stopPropagation());
+$('#sync-popup-close').addEventListener('click', () => closeSyncPopup());
+$('#sync-new-code').addEventListener('click', () => {
+  const c = generateSyncCode();
+  $('#sync-code-input').value = c;
+  activateSync(c, { message: '새 동기화 코드를 만들었어요.' });
+});
+$('#sync-connect').addEventListener('click', () => {
+  const c = extractSyncCode($('#sync-code-input').value);
+  if (!c) {
+    toast('동기화 코드 형식이 올바르지 않아요(8~64자 영문·숫자·- _).', 'warn');
+    return;
+  }
+  activateSync(c, { message: '동기화 코드로 연결하는 중…' });
+});
+$('#sync-copy-link').addEventListener('click', async () => {
+  let code = sync.getCode();
+  if (!code) {
+    code = generateSyncCode();
+    $('#sync-code-input').value = code;
+    activateSync(code, { message: '새 동기화 코드를 만들었어요.' });
+  }
+  const link = syncLinkFor(code);
+  if (!link) {
+    $('#sync-code-input').value = code;
+    toast('이 환경에서는 링크 자동 복사가 안 돼요. 코드를 직접 복사해 주세요.', 'warn');
+    return;
+  }
+  const ok = await copyText(link);
+  if (ok) toast(`동기화 링크를 복사했어요 — ${link}`, 'success', { duration: 6500 });
+  else {
+    $('#sync-code-input').value = code;
+    toast('링크 복사에 실패했어요. 코드 입력칸의 코드를 직접 복사해 주세요.', 'warn');
+  }
+});
+$('#sync-disconnect').addEventListener('click', () => deactivateSync(false));
+$('#settings-open-sync').addEventListener('click', () => {
+  settingsPopup.hidden = true;
+  openSyncPopup();
 });
 
 /* ----------------------------------------------------------------------------
@@ -1409,6 +1792,10 @@ document.addEventListener('keydown', (e) => {
       if (s && s.onCancel) s.onCancel();
       return;
     }
+    if (syncPopupOpen) {
+      closeSyncPopup();
+      return;
+    }
     if (qPopupOpen) {
       closeQuestionPopup();
       return;
@@ -1479,6 +1866,7 @@ function renderAll() {
   if (inlineEditor) refreshInlineEditor();
   if (settingsPopup && !settingsPopup.hidden) toggleMobile.checked = !!store.getState().settings.mobilePreview;
   if (qPopupOpen) renderQuestionPopup();
+  renderSync();
   if (!$('#search-overlay').hidden) renderSearchResults(searchInput.value);
 }
 
@@ -1498,6 +1886,14 @@ async function boot() {
     console.warn('[PPLAN] IndexedDB load failed — 메모리 상태로 동작합니다.', err);
   }
   renderAll();
+  // P1: URL 해시(#sync=...) 또는 저장된 코드가 있으면 자동 연결 — 없으면 로컬 전용(no-op)
+  try {
+    const initialSync = currentSyncHashFromLocation() || loadSavedSyncCode();
+    if (initialSync && extractSyncCode(initialSync)) activateSync(initialSync, { silent: true });
+  } catch (e) {
+    /* 동기화 초기화 실패가 앱을 막지 않는다 */
+  }
+  renderSync();
   // 초기 안내 (한 번만)
   try {
     if (!sessionStorage.getItem('lifeos-v3-welcomed')) {
@@ -1509,7 +1905,23 @@ async function boot() {
     /* sessionStorage 불가 시 무시 */
   }
   // 테스트/검증 훅 (브라우저 콘솔·자동 검증에서 사용)
-  window.__lifeOS = { store, canvas, mobile, adapter, openInlineEditor, closeInlineEditor, renderSummary, utf8: typeof TextEncoder !== 'undefined' };
+  window.__lifeOS = {
+    store,
+    canvas,
+    mobile,
+    adapter,
+    sync,
+    openInlineEditor,
+    closeInlineEditor,
+    applyInlinePatch,
+    renderSummary,
+    renderSync,
+    exportBackup,
+    importBackupText,
+    activateSync,
+    deactivateSync,
+    utf8: typeof TextEncoder !== 'undefined',
+  };
 }
 
 boot();

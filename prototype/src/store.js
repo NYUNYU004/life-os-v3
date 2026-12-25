@@ -138,7 +138,7 @@ export function createEmptyState() {
       mobilePreview: false,
       activeFilter: null, // {kind:'week'|'today'|'search'|'notes', label, ...}
     },
-    meta: { createdAt: new Date().toISOString(), seed: null },
+    meta: { createdAt: new Date().toISOString(), updatedAt: null, seed: null }, // updatedAt: 마지막 로컬 편집 시각(동기화 LWW 기준)
   };
 }
 
@@ -299,6 +299,7 @@ const SUMMARY_DUE_SOON_DAYS = 3;
 
 export const SUMMARY_LABEL = {
   today: '오늘',
+  overdue: '지난 마감',
   dueSoon: '마감 임박',
   projects: '진행 프로젝트',
   pending: '미완료/보류',
@@ -308,7 +309,8 @@ export const SUMMARY_LABEL = {
 /**
  * 요약 스트립 카운트 — 모두 단일 itemId 상태에서 파생(별도 저장 없음).
  *  - today: 오늘(예정일 또는 마감일 = 오늘)인 미완료 task·event (보관/취소 제외)
- *  - dueSoon: 마감일이 지났거나 3일 이내로 남은 예정(todo) task
+ *  - overdue: 마감일이 오늘보다 이전으로 지난 예정(todo) task  (P1: 별도 칩)
+ *  - dueSoon: 마감일이 오늘부터 3일 이내로 남은 예정(todo) task (지난 마감은 overdue 로 분리)
  *  - projects: 하위 작업이 있는 진행 중 프로젝트(task)
  *  - pending: 프로젝트(상위 항목)를 제외한, 상태가 예정(todo) 또는 선택(optional)인 말단 task
  *  - questions: 대기(open) 또는 보류(snoozed) 질문 수
@@ -328,16 +330,21 @@ export function getSummaryCounts(state, todayStr) {
       i.status !== 'done' &&
       (i.scheduledAt === today || i.dueAt === today)
   ).length;
-  const dueSoon = tasks.filter(
-    (i) => active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) <= SUMMARY_DUE_SOON_DAYS
+  const overdue = tasks.filter(
+    (i) => active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) < 0
   ).length;
+  const dueSoon = tasks.filter((i) => {
+    if (!(active(i) && i.status === 'todo' && i.dueAt)) return false;
+    const dd = diffDays(today, i.dueAt);
+    return dd !== null && dd >= 0 && dd <= SUMMARY_DUE_SOON_DAYS;
+  }).length;
   const projects = tasks.filter((i) => active(i) && hasChildren(i)).length;
   const leafActive = tasks.filter((i) => !hasChildren(i) && (i.status === 'todo' || i.status === 'optional'));
   const pending = leafActive.length;
   const optionalTasks = leafActive.filter((i) => i.status === 'optional').length;
   const questions = (state.questions || []).filter((q) => q.status === 'open' || q.status === 'snoozed').length;
 
-  return { today: todayCount, dueSoon, projects, pending, questions, holdQuestions: optionalTasks + questions };
+  return { today: todayCount, overdue, dueSoon, projects, pending, questions, holdQuestions: optionalTasks + questions };
 }
 
 /** 요약 칩 클릭 시 목록에 적용할 필터 결과 (getSummaryCounts 와 같은 규칙) */
@@ -355,10 +362,16 @@ export function filterItemsBySummary(state, kind, todayStr) {
         i.status !== 'done' &&
         (i.scheduledAt === today || i.dueAt === today)
     );
-  } else if (kind === 'dueSoon') {
+  } else if (kind === 'overdue') {
     rows = items.filter(
-      (i) => i.type === 'task' && active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) <= SUMMARY_DUE_SOON_DAYS
+      (i) => i.type === 'task' && active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) < 0
     );
+  } else if (kind === 'dueSoon') {
+    rows = items.filter((i) => {
+      if (!(i.type === 'task' && active(i) && i.status === 'todo' && i.dueAt)) return false;
+      const dd = diffDays(today, i.dueAt);
+      return dd !== null && dd >= 0 && dd <= SUMMARY_DUE_SOON_DAYS;
+    });
   } else if (kind === 'projects') {
     rows = items.filter((i) => i.type === 'task' && active(i) && hasChildren(i));
   } else if (kind === 'pending') {
@@ -372,6 +385,124 @@ export function filterItemsBySummary(state, kind, todayStr) {
     if (da !== db) return String(da).localeCompare(String(db));
     return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title));
   });
+}
+
+/* ------------------------------------------------------------------ */
+/* P1 JSON 백업/복원 (로컬 파일 Export/Import — 외부 전송 없음)          */
+/* ------------------------------------------------------------------ */
+
+export const BACKUP_APP = 'pplan';
+export const BACKUP_FORMAT = 1;
+
+function isPlainObject(v) {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/**
+ * 현재 상태를 JSON 문자열로 직렬화한다(P1 내보내기).
+ * 포함: app/format/version/exportedAt + items · edges · questions · settings · canvas · rawCaptures · meta
+ */
+export function exportStateToJson(state, opts) {
+  const o = opts || {};
+  const now = o.now ? new Date(o.now) : new Date();
+  const payload = {
+    app: BACKUP_APP,
+    format: BACKUP_FORMAT,
+    version: VERSION,
+    exportedAt: now.toISOString(),
+    items: clone((state && state.items) || {}),
+    edges: clone((state && state.edges) || []),
+    questions: clone((state && state.questions) || []),
+    settings: clone((state && state.settings) || {}),
+    canvas: clone((state && state.canvas) || createEmptyState().canvas),
+    rawCaptures: clone((state && state.rawCaptures) || []),
+    meta: clone((state && state.meta) || {}),
+  };
+  return JSON.stringify(payload, null, 2);
+}
+
+/**
+ * 가져온 객체 검증(스키마 · 버전 · 필수 배열 · 항목/연결 참조).
+ * 통과 시 정규화된 상태를 돌려준다. 실패 시 { ok:false, reason } — 기존 데이터는 건드리지 않는다.
+ */
+export function validateImportedState(raw) {
+  const obj = raw;
+  if (!isPlainObject(obj)) return { ok: false, reason: 'JSON 최상위가 객체가 아닙니다.' };
+  if (obj.app !== undefined && obj.app !== BACKUP_APP) return { ok: false, reason: 'PPLAN 백업 파일이 아닙니다.' };
+  if (obj.version !== VERSION) return { ok: false, reason: `지원하지 않는 버전입니다(현재 버전 ${VERSION} 필요).` };
+  if (!isPlainObject(obj.items)) return { ok: false, reason: 'items 객체가 없습니다.' };
+  if (!Array.isArray(obj.edges)) return { ok: false, reason: 'edges 배열이 없습니다.' };
+  if (!Array.isArray(obj.questions)) return { ok: false, reason: 'questions 배열이 없습니다.' };
+  if (obj.settings !== undefined && !isPlainObject(obj.settings)) return { ok: false, reason: 'settings 형식이 잘못되었습니다.' };
+  if (obj.canvas !== undefined && !isPlainObject(obj.canvas)) return { ok: false, reason: 'canvas 형식이 잘못되었습니다.' };
+  if (obj.canvas && obj.canvas.nodes !== undefined && !isPlainObject(obj.canvas.nodes)) return { ok: false, reason: 'canvas.nodes 형식이 잘못되었습니다.' };
+  if (obj.canvas && obj.canvas.groups !== undefined && !Array.isArray(obj.canvas.groups)) return { ok: false, reason: 'canvas.groups 배열이 아닙니다.' };
+  if (obj.rawCaptures !== undefined && !Array.isArray(obj.rawCaptures)) return { ok: false, reason: 'rawCaptures 배열이 아닙니다.' };
+  if (obj.meta !== undefined && !isPlainObject(obj.meta)) return { ok: false, reason: 'meta 형식이 잘못되었습니다.' };
+
+  const items = {};
+  for (const key of Object.keys(obj.items)) {
+    const it = obj.items[key];
+    if (!isPlainObject(it)) return { ok: false, reason: `items['${key}'] 항목 형식이 잘못되었습니다.` };
+    if (typeof it.id !== 'string' || !it.id) return { ok: false, reason: `항목 id 누락('${key}').` };
+    if (it.id !== key) return { ok: false, reason: `항목 키와 id 불일치('${key}').` };
+    if (typeof it.title !== 'string' || !it.title.trim()) return { ok: false, reason: `항목 제목 누락('${key}').` };
+    if (it.category !== undefined && !CATEGORY_LABEL[it.category]) return { ok: false, reason: `알 수 없는 카테고리('${key}': ${it.category}).` };
+    if (it.status !== undefined && !STATUS_LABEL[it.status]) return { ok: false, reason: `알 수 없는 상태('${key}': ${it.status}).` };
+    for (const dk of ['scheduledAt', 'dueAt']) {
+      const dv = it[dk];
+      if (dv != null && !/^\d{4}-\d{2}-\d{2}$/.test(String(dv))) return { ok: false, reason: `날짜 형식 오류('${key}'.${dk}).` };
+    }
+    if (it.memo !== undefined && typeof it.memo !== 'string') return { ok: false, reason: `메모 형식 오류('${key}').` };
+    items[key] = clone(it);
+  }
+
+  const edges = [];
+  for (let i = 0; i < obj.edges.length; i += 1) {
+    const e = obj.edges[i];
+    if (!isPlainObject(e) || typeof e.id !== 'string' || typeof e.from !== 'string' || typeof e.to !== 'string') {
+      return { ok: false, reason: `edges[${i}] 형식이 잘못되었습니다.` };
+    }
+    if (!EDGE_TYPES[e.type]) return { ok: false, reason: `edges[${i}] 알 수 없는 연결 유형(${e.type}).` };
+    if (!items[e.from] || !items[e.to]) return { ok: false, reason: `edges[${i}] 존재하지 않는 항목을 참조합니다.` };
+    edges.push(clone(e));
+  }
+
+  const questions = [];
+  for (let i = 0; i < obj.questions.length; i += 1) {
+    const q = obj.questions[i];
+    if (!isPlainObject(q) || typeof q.id !== 'string' || typeof q.text !== 'string') {
+      return { ok: false, reason: `questions[${i}] 형식이 잘못되었습니다.` };
+    }
+    questions.push(clone(q));
+  }
+
+  const base = createEmptyState();
+  const normalized = {
+    version: VERSION,
+    items,
+    edges,
+    canvas: Object.assign({}, base.canvas, clone(obj.canvas || {})),
+    questions,
+    rawCaptures: clone(obj.rawCaptures || []),
+    settings: Object.assign({}, base.settings, clone(obj.settings || {})),
+    meta: clone(obj.meta || base.meta),
+  };
+  if (!isPlainObject(normalized.canvas.nodes)) normalized.canvas.nodes = {};
+  if (!Array.isArray(normalized.canvas.groups)) normalized.canvas.groups = [];
+  if (!isPlainObject(normalized.canvas.view)) normalized.canvas.view = clone(base.canvas.view);
+  return { ok: true, state: normalized };
+}
+
+/** JSON 문자열 파싱 + 검증 */
+export function parseImportedJson(text) {
+  let obj;
+  try {
+    obj = JSON.parse(String(text));
+  } catch (e) {
+    return { ok: false, reason: 'JSON 문법이 올바르지 않습니다.' };
+  }
+  return validateImportedState(obj);
 }
 
 /* ------------------------------------------------------------------ */
@@ -878,10 +1009,16 @@ export function createStore(options) {
       }
     }
   }
+  function markEdited() {
+    if (!state.meta) state.meta = {};
+    state.meta.updatedAt = clock().toISOString();
+    state.meta.editSeq = (Number(state.meta.editSeq) || 0) + 1;
+  }
   function commit(mutator, meta) {
     const m = meta || {};
     if (m.history !== false) pushHistory(m.label);
     const result = mutator(state);
+    markEdited();
     if (m.silent !== true) emit();
     persist();
     return result;
@@ -892,6 +1029,7 @@ export function createStore(options) {
   }
   function touch(meta) {
     if (!meta || meta.history !== false) pushHistory(meta && meta.label);
+    markEdited();
     emit();
     persist();
   }
@@ -960,6 +1098,7 @@ export function createStore(options) {
       history.future.push({ snap: currentStateSnapshot(), label: '' });
       const prev = history.past.pop();
       applySnapshot(prev.snap);
+      markEdited();
       emit();
       persist();
       return true;
@@ -969,6 +1108,7 @@ export function createStore(options) {
       history.past.push({ snap: currentStateSnapshot(), label: '' });
       const next = history.future.pop();
       applySnapshot(next.snap);
+      markEdited();
       emit();
       persist();
       return true;
@@ -981,8 +1121,42 @@ export function createStore(options) {
       state.rawCaptures = clone(nextState.rawCaptures || []);
       state.settings = Object.assign({}, state.settings, nextState.settings || {});
       state.meta = clone(nextState.meta || state.meta);
+      markEdited();
       emit();
       persist();
+    },
+    /**
+     * P1: JSON 백업 가져오기 전용 — 검증을 통과한 상태를 한 번의 Undo 단계로 적용하고
+     * 즉시 IndexedDB 에 저장(persistNow) + 전체 렌더(emit)한다.
+     */
+    importState(nextState, meta) {
+      pushHistory((meta && meta.label) || 'JSON 가져오기');
+      applySnapshot(clone({ items: nextState.items || {}, edges: nextState.edges || [], canvas: nextState.canvas || createEmptyState().canvas, questions: nextState.questions || [] }));
+      state.rawCaptures = clone(nextState.rawCaptures || []);
+      state.settings = Object.assign({}, createEmptyState().settings, clone(nextState.settings || {}));
+      state.meta = clone(nextState.meta || { createdAt: clock().toISOString(), seed: null });
+      state.version = VERSION;
+      markEdited();
+      persistNow();
+      emit();
+      return state;
+    },
+    /**
+     * P1 실시간 동기화: 다른 기기에서 온 상태를 히스토리 없이 반영한다.
+     *  - 항목·연결·캔버스·질문·원문·메타는 원격 것을 쓰고, 기기별 UI 설정(mobilePreview 등)은 로컬을 유지한다.
+     *  - 즉시 IndexedDB 저장 + emit(전체 렌더).
+     */
+    applyRemoteState(nextState, meta) {
+      const localSettings = state.settings;
+      applySnapshot(clone({ items: nextState.items || {}, edges: nextState.edges || [], canvas: nextState.canvas || createEmptyState().canvas, questions: nextState.questions || [] }));
+      state.rawCaptures = clone(nextState.rawCaptures || []);
+      state.meta = clone(nextState.meta || state.meta);
+      state.settings = localSettings; // PC/모바일 보기 등 기기별 UI 설정은 덮어쓰지 않는다
+      state.version = VERSION;
+      if (meta && typeof meta.rev === 'number' && state.meta) state.meta.remoteRev = meta.rev;
+      persistNow();
+      emit();
+      return state;
     },
     loadState(loaded) {
       // 저장본 복원: history 초기화
@@ -1011,6 +1185,7 @@ export function createStore(options) {
       state.meta = clone(fresh.meta);
       state.settings.activeFilter = null;
       state.settings.leftCollapsed = false;
+      markEdited();
       emit();
       persistNow();
       return state;
@@ -1051,8 +1226,11 @@ export function createStore(options) {
       );
     },
     /**
-     * 인라인 속성 편집 전용: category / status / scheduledAt / dueAt / important 를
+     * 인라인 속성 편집 전용: category / status / scheduledAt / dueAt / important / title / note 를
      * 한 번의 Undo 단계로 검증·적용한다.
+     *  - title: 문자열만 허용, trim 후 공백이면 거부
+     *  - note: 문자열만 허용(빈 문자열로 지우기 가능). 기존 데이터 모델의 memo 필드에 저장한다.
+     *    (`memo` 키로도 같은 필드를 받는다 — 하위 호환)
      *  - status 가 done 이면 체크박스(toggleDone)와 동일하게 하위 leaf 까지 완료(선택/보관/취소 제외)
      *  - 그 외 상태는 setStatus 와 동일하게 completedAt·autoDone·상위 진행률을 재계산
      * 반환: { ok, item, changed } 또는 { ok:false, reason }
@@ -1069,6 +1247,17 @@ export function createStore(options) {
       if ('status' in p) {
         if (!STATUS_LABEL[p.status]) return { ok: false, reason: '알 수 없는 상태입니다.' };
         clean.status = p.status;
+      }
+      if ('title' in p) {
+        if (typeof p.title !== 'string') return { ok: false, reason: '제목은 문자열이어야 합니다.' };
+        const t = p.title.trim();
+        if (!t) return { ok: false, reason: '제목은 비워 둘 수 없습니다.' };
+        clean.title = t;
+      }
+      if ('note' in p || 'memo' in p) {
+        const rawNote = 'note' in p ? p.note : p.memo;
+        if (typeof rawNote !== 'string') return { ok: false, reason: '메모는 문자열이어야 합니다.' };
+        clean.memo = rawNote;
       }
       for (const key of ['scheduledAt', 'dueAt']) {
         if (!(key in p)) continue;
@@ -1095,6 +1284,8 @@ export function createStore(options) {
           const it = s.items[id];
           if (!it) return null;
           const nowIso = clock().toISOString();
+          if ('title' in clean) it.title = clean.title;
+          if ('memo' in clean) it.memo = clean.memo;
           if ('category' in clean) it.category = clean.category;
           if ('important' in clean) it.important = clean.important;
           if ('scheduledAt' in clean) it.scheduledAt = clean.scheduledAt;
@@ -1310,6 +1501,7 @@ export function createStore(options) {
       n.y = Math.round(y);
       if (o.manual !== false) n.manual = true;
       if (o.defer !== true) {
+        markEdited();
         emit();
         persist();
       }
@@ -1327,6 +1519,7 @@ export function createStore(options) {
         if (o.manual !== false) n.manual = true;
       }
       if (o.defer !== true) {
+        markEdited();
         emit();
         persist();
       }
