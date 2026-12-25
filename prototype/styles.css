@@ -3844,7 +3844,7 @@ body.mobile-real .mobile-frame {
 .node-head {
   padding: 13px 10px 10px 16px;
   min-height: 50px;
-  gap: 8px;
+  gap: 6px;
 }
 .node-check {
   width: 20px;
@@ -3857,7 +3857,7 @@ body.mobile-real .mobile-frame {
 }
 .node-progress {
   font-size: 11px;
-  padding: 1px 8px;
+  padding: 1px 6px;
   line-height: 19px;
 }
 .node-body {
@@ -3995,6 +3995,8 @@ body.mobile-real .mobile-frame {
 @media (hover: hover) and (pointer: fine) {
   .node .node-icon {
     opacity: 0;
+    width: 20px;
+    height: 20px;
   }
   .node:hover .node-icon,
   .node:focus-within .node-icon,
