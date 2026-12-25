@@ -478,7 +478,7 @@
         const viewBeforeTouchPan = JSON.parse(JSON.stringify(store2.getState().canvas.view));
         pointerEvt('pointerdown', vp2, vpR.left + 500, vpR.top + 500, 45, 'touch');
         const d0 = canvas2._internal.getDrag();
-        const diag450 = { ptrs: canvas2._internal.getPointerCount(), drag: d0 ? d0.kind : null, sub: !!canvas2._internal.getSubDrag(), panning: vp2.classList.contains('panning'), dbg: canvas2._internal.getLastDownDebug() };
+        const diag450 = { ptrs: canvas2._internal.getPointerCount(), drag: d0 ? d0.kind : null, sub: !!canvas2._internal.getSubDrag(), panning: vp2.classList.contains('panning') };
         pointerEvt('pointermove', w2, vpR.left + 540, vpR.top + 520, 45, 'touch');
         await sleep2(60);
         const d45 = canvas2._internal.getDrag();

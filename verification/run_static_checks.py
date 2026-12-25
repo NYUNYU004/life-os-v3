@@ -466,6 +466,7 @@ def main():
     check(
         "P3 활성 포인터 추적·캡처·포인터취소: pointers Map(pointerId) · setPointerCapture · pointercancel 처리",
         "const pointers = new Map()" in canvas_js
+        and "let edgeMenuEdgeId = null;" in canvas_js
         and "setPointerCapture" in canvas_js
         and "releasePointerCapture" in canvas_js
         and "e.pointerId" in canvas_js

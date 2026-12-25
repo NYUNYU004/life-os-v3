@@ -56,13 +56,13 @@ export function createCanvasController({ store, root, ui }) {
   let editing = null; // {nodeId, kind:'title'|'subtask'}
   let drag = null; // {kind:'nodes'|'pan'|'connect', pointerId, ...}
   let connecting = null;
+  let edgeMenuEdgeId = null;
   let subDrag = null; // 하위 작업 행 드래그(순서 변경 · 다른 노드로 이동)
   let pinch = null; // 두 손가락 핀치 줌 + 팬
   let ignoreUntilPointersClear = false; // 핀치가 끝난 뒤 남은 손가락으로 노드가 튀지 않게
   let suppressEditBlur = false; // Enter 체인 중 DOM 교체로 인한 blur 중복 처리 방지
   let lastEmptyTap = { t: 0, x: 0, y: 0 }; // 터치 두 번 탭 → 빈 캔버스에 새 노드
   let lastTouchCreateAt = 0; // 터치 두 번 탭으로 만든 직후의 dblclick 중복 생성 방지
-  let lastDownDebug = null; // 진단용(포인터다운 처리 결과)
   const pointers = new Map(); // pointerId -> {x, y, type} (활성 포인터 추적)
   const spaceHeld = { value: false };
 
@@ -1574,22 +1574,9 @@ export function createCanvasController({ store, root, ui }) {
     };
   }
 
-  function onPointerDownSafe(e) {
-    lastDownDebug = { button: e.button, pointerId: e.pointerId, pointerType: e.pointerType, target: e.target && (e.target.id || e.target.className || e.target.tagName) };
-    try {
-      onPointerDown(e);
-      lastDownDebug.ok = true;
-      lastDownDebug.drag = drag ? drag.kind : null;
-      lastDownDebug.pinch = !!pinch;
-      lastDownDebug.subDrag = !!subDrag;
-    } catch (err) {
-      lastDownDebug.error = String((err && err.stack) || err);
-    }
-  }
-
   /* --------------------------------- events ------------------------------- */
 
-  viewport.addEventListener('pointerdown', onPointerDownSafe);
+  viewport.addEventListener('pointerdown', onPointerDown);
   if (connectCancelBtn) {
     connectCancelBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     connectCancelBtn.addEventListener('click', (e) => {
@@ -1878,7 +1865,6 @@ export function createCanvasController({ store, root, ui }) {
       getPinch: () => pinch,
       getDrag: () => drag,
       isIgnoringPointers: () => ignoreUntilPointersClear,
-      getLastDownDebug: () => lastDownDebug,
       getPointerCount: () => pointers.size,
       isEmptyCanvasTarget,
       pointerPair,
