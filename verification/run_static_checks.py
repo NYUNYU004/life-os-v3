@@ -93,6 +93,7 @@ def main():
         "src/canvas.js",
         "src/mobile.js",
         "src/app.js",
+        "src/sync.js",
         "README.md",
         "tests/browser-selftest.html",
     ]
@@ -112,7 +113,7 @@ def main():
     # ---------- 2. syntax parse ----------
     quickjs = ensure_quickjs()
     ctx = quickjs.Context()
-    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js"]:
+    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         stripped = strip_module(src)
         try:
@@ -125,11 +126,11 @@ def main():
 
     # ---------- 3. import/export 대조 ----------
     exports = {}
-    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js"]:
+    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         ex = set(re.findall(r"^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)", src, re.M))
         exports[name] = ex
-    for name in ["nlp.js", "canvas.js", "mobile.js", "app.js"]:
+    for name in ["nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         for m in re.finditer(r"import\s+\{([^}]*)\}\s+from\s+['\"]\./([a-z]+\.js)['\"]", src, re.S):
             names = [n.strip() for n in m.group(1).split(",") if n.strip()]
@@ -140,7 +141,7 @@ def main():
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
     DYNAMIC_IDS = {"q-custom-until", "m-nlp-input"}  # JS 가 런타임에 만드는 요소
-    for name in ["app.js", "canvas.js", "mobile.js"]:
+    for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
         missing = sorted(r for r in refs if r not in html_ids and r not in DYNAMIC_IDS)
@@ -207,6 +208,61 @@ def main():
     check("P0 브랜딩 문서: README 제목", "PPLAN" in readme_md.split("\n")[0] and "피플랜" in readme_md.split("\n")[0], readme_md.split("\n")[0])
     check("P0 브랜딩 문서: LIFE-OS-V3-SPEC 제목", "PPLAN" in spec_md.split("\n")[0] and "피플랜" in spec_md.split("\n")[0], spec_md.split("\n")[0])
 
+    # ---------- 5c. P1 고도화 (PPLAN: 인라인 제목·메모, 캔버스 배지·연결 UX, 지난 마감, JSON 백업, 실시간 동기화) ----------
+    sync_js = read(os.path.join(SRC, "sync.js"))
+    handover_md = read(os.path.join(ROOT, "docs", "PPLAN-HANDOVER-LOG.md"))
+    check("P1 파일 존재: prototype/src/sync.js", os.path.isfile(os.path.join(SRC, "sync.js")))
+    check(
+        "P1 인라인 편집 확장: 제목·메모 입력(#ie-title-input/#ie-note)",
+        'id="ie-title-input"' in html and 'id="ie-note"' in html and "ie-title-input" in app_js and "ie-note" in app_js,
+    )
+    check(
+        "P1 store: updateItemProperties 제목·메모 검증(trim/공백 거부/문자열)",
+        "'title' in p" in store_js and "'note' in p" in store_js and "clean.title = t" in store_js and "clean.memo = rawNote" in store_js and "제목은 비워 둘 수 없습니다" in store_js and "메모는 문자열이어야 합니다" in store_js,
+    )
+    check("P1 캔버스 카테고리 배지(node-cat + CATEGORY_LABEL)", "node-cat" in canvas_js and "CATEGORY_LABEL" in canvas_js and ".node-cat" in css)
+    check(
+        "P1 연결 UX: 시작 노드 하이라이트 + 안내 상태바 + 취소 버튼",
+        "connect-source" in canvas_js and 'id="connect-guide"' in html and 'id="connect-cancel"' in html and "cancelConnect" in canvas_js and ".node.connect-source" in css and ".connect-guide {" in css,
+    )
+    check(
+        "P1 연결 취소 3경로(Esc / 취소 버튼 / 시작 노드 재클릭)",
+        "cancelConnect('esc')" in canvas_js and "cancelConnect('button')" in canvas_js and "시작 노드를 다시 눌러" in canvas_js,
+    )
+    check("P1 요약 스트립: 지난 마감 칩(#sum-overdue + data-summary=overdue)", 'id="sum-overdue"' in html and 'data-summary="overdue"' in html and "sum-overdue" in app_js)
+    check(
+        "P1 요약 store: overdue 카운트·필터 단일 출처",
+        "overdue: '지난 마감'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
+    )
+    check("P1 모바일 요약 칩 활성 상태(aria-pressed + .active)", "aria-pressed" in mobile_js and "updateSummaryActive" in mobile_js and ".m-summary button.active" in css)
+    check("P1 JSON 내보내기/가져오기 UI(#btn-export-json/#btn-import-json/#import-file)", all(x in html for x in ['id="btn-export-json"', 'id="btn-import-json"', 'id="import-file"']))
+    check(
+        "P1 JSON 백업 store API(exportStateToJson/validateImportedState/parseImportedJson/importState/applyRemoteState)",
+        all(x in store_js for x in ["function exportStateToJson", "function validateImportedState", "function parseImportedJson", "importState(nextState", "applyRemoteState(nextState"]),
+    )
+    check(
+        "P1 JSON 검증: 스키마·버전·필수 배열",
+        "obj.version !== VERSION" in store_js and "items 객체가 없습니다" in store_js and "edges 배열이 없습니다" in store_js and "questions 배열이 없습니다" in store_js,
+    )
+    check(
+        "P1 동기화: 기존 Supabase 프로젝트 공개 설정 재사용 + 비밀키 미포함",
+        "kircwomsiuqncxdrnvcs.supabase.co" in sync_js and "SUPABASE_ANON_KEY" in sync_js and "service_role" not in sync_js and "pplan_doc:" in sync_js and "pplan:" in sync_js and "memos" in sync_js,
+    )
+    check(
+        "P1 동기화: 동기화 코드(#sync=) 추출·생성·링크",
+        "function extractSyncCode" in sync_js and "function generateSyncCode" in sync_js and "function buildSyncLink" in sync_js and "#sync=" in app_js,
+    )
+    check(
+        "P1 동기화 UI: 상태 배지 + 팝업(링크 복사/새 코드/코드 입력/해제)",
+        all(x in html for x in ['id="sync-badge"', 'id="sync-popup"', 'id="sync-copy-link"', 'id="sync-new-code"', 'id="sync-code-input"', 'id="sync-connect"', 'id="sync-disconnect"']) and "renderSync" in app_js,
+    )
+    check(
+        "P1 동기화: 에코 방지·충돌 해결(LWW)·Realtime+폴링 폴백",
+        "function decideRemote" in sync_js and "function resolveInitialJoin" in sync_js and "postgres_changes" in sync_js and "setInterval" in sync_js and "applyRemoteState" in sync_js,
+    )
+    check("P1 동기화 CSS(.sync-badge/.sync-dot/.sync-popup)", all(x in css for x in [".sync-badge", ".sync-dot", ".sync-popup"]))
+    check("P1 문서: 핸드오버 로그에 P1·실시간 동기화·memos 재사용 기록", "## 7. P1" in handover_md and "실시간 동기화" in handover_md and "memos" in handover_md)
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -239,6 +295,11 @@ def main():
         ("control / panel (체크박스 경계)", "--control", "--panel", "ui", 3.0),
         ("accent / panel (선택 경계)", "--accent", "--panel", "ui", 3.0),
         ("muted / canvas (그리드 대비 아님)", "--muted", "--canvas", "text", 4.5),
+        ("P1 카테고리 배지 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
+        ("P1 연결 안내바 text-2 / panel", "--text-2", "--panel", "text", 4.5),
+        ("P1 지난 마감 칩 urgent / panel-2", "--urgent", "--panel-2", "text", 4.5),
+        ("P1 모바일 활성 칩 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
+        ("P1 동기화 배지 text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

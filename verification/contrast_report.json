@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25 03:28:59",
+  "generatedAt": "2026-12-25 11:02:05",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -258,6 +258,51 @@
       "fg": "#9aa0ad",
       "bg": "#0d0e11",
       "ratio": 7.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 카테고리 배지 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 연결 안내바 text-2 / panel",
+      "fg": "#c6c9d2",
+      "bg": "#1a1b20",
+      "ratio": 10.39,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 지난 마감 칩 urgent / panel-2",
+      "fg": "#f87171",
+      "bg": "#1e2026",
+      "ratio": 5.89,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 모바일 활성 칩 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P1 동기화 배지 text-2 / panel-2",
+      "fg": "#c6c9d2",
+      "bg": "#1e2026",
+      "ratio": 9.84,
       "min": 4.5,
       "kind": "text",
       "ok": true

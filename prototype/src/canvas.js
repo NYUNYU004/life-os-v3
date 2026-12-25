@@ -7,6 +7,7 @@
 import {
   EDGE_TYPES,
   STATUS_LABEL,
+  CATEGORY_LABEL,
   getChildrenIds,
   getParentIds,
   getProgress,
@@ -43,6 +44,9 @@ export function createCanvasController({ store, root, ui }) {
   const minimapWrap = root.querySelector('#minimap');
   const minimapCanvas = root.querySelector('#minimap-canvas');
   const emptyHint = root.querySelector('#canvas-empty');
+  const connectGuide = root.querySelector('#connect-guide');
+  const connectCancelBtn = root.querySelector('#connect-cancel');
+  const connectGuideText = root.querySelector('#connect-guide-text');
 
   const sizes = new Map(); // nodeId -> {w,h}
   const selection = { nodes: new Set(), edges: new Set() };
@@ -225,6 +229,15 @@ export function createCanvasController({ store, root, ui }) {
       // ---- body (collapsed hides) ----
       if (!node.collapsed) {
         const body = el('div', 'node-body');
+        // P1: 카테고리 배지 (8종 카테고리 라벨을 컴팩트하게 노드 본문에 표시)
+        const catLabel = CATEGORY_LABEL[item.category] || '';
+        if (catLabel) {
+          const catWrap = el('div', 'node-cat-row');
+          const catBadge = el('span', 'node-cat', { title: `카테고리: ${catLabel}`, 'data-category': item.category });
+          catBadge.textContent = catLabel;
+          catWrap.appendChild(catBadge);
+          body.appendChild(catWrap);
+        }
         if (item.type === 'note') {
           if (item.memo) {
             const memo = el('div', 'node-memo');
@@ -305,6 +318,12 @@ export function createCanvasController({ store, root, ui }) {
 
       nodeLayer.appendChild(nodeEl);
       sizes.set(node.id, { w: nodeEl.offsetWidth || 300, h: nodeEl.offsetHeight || 130 });
+    }
+
+    // 연결 중 렌더가 다시 일어나도 시작 노드 하이라이트 유지
+    if (connecting) {
+      const srcEl = nodeLayer.querySelector(`.node[data-node-id="${connecting.fromNodeId}"]`);
+      if (srcEl) srcEl.classList.add('connect-source');
     }
 
     updateEmptyHint();
@@ -647,7 +666,7 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (target.closest('#edge-menu')) return;
-    if (target.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty')) return;
+    if (target.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty, .connect-guide')) return;
     if (target.closest('.node')) {
       const nodeEl = target.closest('.node');
       onNodePointerDown(e, nodeEl);
@@ -707,6 +726,22 @@ export function createCanvasController({ store, root, ui }) {
     startNodeDrag(e, nodeEl);
   }
 
+  function cancelConnect(reason) {
+    const wasConnecting = !!connecting;
+    connecting = null;
+    if (drag && drag.kind === 'connect') drag = null;
+    tempLayer.innerHTML = '';
+    nodeLayer.querySelectorAll('.node.connect-target').forEach((n) => n.classList.remove('connect-target'));
+    nodeLayer.querySelectorAll('.node.connect-source').forEach((n) => n.classList.remove('connect-source'));
+    if (connectGuide) connectGuide.hidden = true;
+    viewport.classList.remove('connecting');
+    if (wasConnecting && reason && reason !== 'esc' && ui && ui.toast) {
+      if (reason === 'same-node') ui.toast('시작 노드를 다시 눌러 연결을 취소했어요.');
+      else if (reason === 'button') ui.toast('연결을 취소했어요.');
+    }
+    return wasConnecting;
+  }
+
   function beginConnect(e, nodeId) {
     const node = state().canvas.nodes[nodeId];
     if (!node) return;
@@ -724,6 +759,17 @@ export function createCanvasController({ store, root, ui }) {
     drag = { kind: 'connect' };
     renderTempEdge();
     viewport.classList.add('connecting');
+    // P1 연결 UX: 시작 노드 하이라이트 + 안내 상태바(취소 버튼)
+    nodeLayer.querySelectorAll('.node.connect-target').forEach((n) => n.classList.remove('connect-target'));
+    nodeLayer.querySelectorAll('.node.connect-source').forEach((n) => n.classList.remove('connect-source'));
+    const srcEl = nodeLayer.querySelector(`.node[data-node-id="${nodeId}"]`);
+    if (srcEl) srcEl.classList.add('connect-source');
+    if (connectGuide) {
+      connectGuide.hidden = false;
+      if (connectGuideText) {
+        connectGuideText.textContent = `연결 중 · ${EDGE_TYPES[type] || type} — 대상 노드 위에 놓아 연결하세요. Esc · 취소 버튼 · 시작 노드 재클릭으로 취소`;
+      }
+    }
   }
 
   function nodeElRect(nodeId) {
@@ -813,6 +859,15 @@ export function createCanvasController({ store, root, ui }) {
       connecting = null;
       tempLayer.innerHTML = '';
       nodeLayer.querySelectorAll('.node.connect-target').forEach((n) => n.classList.remove('connect-target'));
+      nodeLayer.querySelectorAll('.node.connect-source').forEach((n) => n.classList.remove('connect-source'));
+      if (connectGuide) connectGuide.hidden = true;
+      const overUp = document.elementFromPoint(e.clientX, e.clientY);
+      const upNodeEl = overUp && overUp.closest ? overUp.closest('.node') : null;
+      // P1: 시작 노드를 다시 클릭(놓기)하면 연결을 취소한다
+      if (upNodeEl && upNodeEl.dataset.nodeId === conn.fromNodeId) {
+        if (ui && ui.toast) ui.toast('시작 노드를 다시 눌러 연결을 취소했어요.');
+        return;
+      }
       finishConnect(conn, e);
     }
   }
@@ -1087,6 +1142,16 @@ export function createCanvasController({ store, root, ui }) {
   /* --------------------------------- events ------------------------------- */
 
   viewport.addEventListener('pointerdown', onPointerDown);
+  if (connectCancelBtn) {
+    connectCancelBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+    connectCancelBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!cancelConnect('button')) {
+        // 이미 끝난 경우에도 안내바만 확실히 닫는다
+        if (connectGuide) connectGuide.hidden = true;
+      }
+    });
+  }
   viewport.addEventListener('click', (e) => {
     // 엣지 메뉴
     const etype = e.target.closest('[data-edge-type]');
@@ -1198,6 +1263,7 @@ export function createCanvasController({ store, root, ui }) {
     centerOnNode,
     selectAndFocusNode,
     clearSelection,
+    cancelConnect,
     getSelection: () => ({ nodes: Array.from(selection.nodes), edges: Array.from(selection.edges) }),
     selectionActions,
 
@@ -1227,8 +1293,7 @@ export function createCanvasController({ store, root, ui }) {
       }
       if (e.key === 'Escape') {
         if (connecting) {
-          connecting = null;
-          renderTempEdge();
+          cancelConnect('esc');
           return true;
         }
         if (editing) {

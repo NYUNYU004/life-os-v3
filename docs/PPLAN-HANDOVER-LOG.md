@@ -155,3 +155,140 @@ python3 verification/run_dom_smoke.py
 - 요약 스트립 `마감 임박` 기간 설정(현재 3일 고정) 또는 지난 마감 별도 칩.
 - 캔버스 노드 본문에 카테고리 배지 표시(현재 색/클래스만 상태 반영).
 - 모바일 요약 칩에도 현재 섹션 활성 표시 추가.
+
+---
+
+# P1 고도화 — 인라인 편집 확장 · 캔버스 UX · 지난 마감 · JSON 백업 · PC↔모바일 실시간 동기화
+
+> 작성: 2026-12-25 · 브랜치: `feat/pplan-p1-ux-backup` (base `origin/main` = `fa73cff`, P0 PR #1 병합 후)
+> P0 계약(`store.updateItemProperties`, `getSummaryCounts`, `DYNAMIC_IDS`, `life-os-v3-db`/`life-os-v3`/`VERSION = 3`)은 그대로 유지했다.
+> `BROWSER-REVIEW.md`, `prototype/tests/browser-selftest.html` 은 `origin/main` 대비 diff 없이 100% 보존했다.
+
+## 7. P1 설계 · 계약
+
+### 7.1 인라인 편집 확장 — 제목(`title`) · 메모(`note`)
+
+- `store.updateItemProperties(itemId, patch, meta)` 허용 필드에 `title`·`note` 추가
+  - `title`: 문자열만 허용. `trim()` 후 공백이면 거부(`제목은 비워 둘 수 없습니다.`), trim 한 값을 저장.
+  - `note`: 문자열만 허용(빈 문자열로 지우기 가능). 기존 데이터 모델의 **`memo` 필드에 저장**한다(스키마 변경·마이그레이션 없음). `memo` 키도 같은 필드의 별칭으로 허용.
+  - 변경이 있을 때만 `pushHistory`(Undo 1단계) + IndexedDB 저장 + `emit()`(전체 렌더). 같은 값이면 `changed:false`, 히스토리 미추가.
+- UI `#inline-editor`: `#ie-title-input`(text, Enter/blur 시 적용) 과 `#ie-note`(textarea, change 시 적용) 추가.
+  - `refreshInlineEditor()` 는 현재 포커스가 있는 입력 필드는 덮어쓰지 않는다(타이핑 중 값 보존).
+  - 공백 제목은 경고 토스트 후 기존 값으로 되돌림.
+- 기존 리스트/캔버스 더블클릭 rename(`updateItem` 직접 호출)은 그대로 유지.
+
+### 7.2 캔버스 시각 · 연결 UX
+
+- **카테고리 배지**: 노드 본문 상단 `.node-cat-row > .node-cat` 에 `CATEGORY_LABEL[item.category]` 8종 라벨을 컴팩트하게 표시. 색은 기존 WCAG 통과 토큰 쌍(`--accent-text` / `--accent-soft`, `--accent-line`)만 사용.
+- **연결선 생성 UX**:
+  - `beginConnect()`: 시작 노드에 `.connect-source` 하이라이트, `#connect-guide` 안내 상태바 표시(`#connect-guide-text` 에 연결 유형 안내, `#connect-cancel` 취소 버튼).
+  - 드래그 중 대상 노드에 `.connect-target` 하이라이트(기존 `elementFromPoint` 로직 유지).
+  - 취소 3경로: `Esc` → `cancelConnect('esc')`, `취소 (Esc)` 버튼 → `cancelConnect('button')`, 시작 노드에 놓기(재클릭) → 토스트와 함께 취소.
+  - `cancelConnect` 는 임시선·하이라이트·안내바·`drag` 상태를 모두 정리한다(`canvas` API 로 노출).
+  - 기존 휠·방향키·팬·노드 드래그·그룹·엣지 메뉴 로직은 변경하지 않았다.
+
+### 7.3 요약 스트립 보강
+
+- `getSummaryCounts(state, today)` 반환 키: `{ today, overdue, dueSoon, projects, pending, questions, holdQuestions }`.
+  - **`overdue`(신규)**: `status === 'todo'`, `dueAt < today` 인 task (보관/취소/선택/완료 제외).
+  - **`dueSoon`(재정의)**: `0 ≤ D-day ≤ 3` 인 예정(todo) task — P0 의 `dueSoon`(지남 포함) 에서 지난 마감을 `overdue` 로 분리했다. 두 칩의 합이 기존 `dueSoon` 과 같다.
+- `filterItemsBySummary(state, kind, today)`: `kind ∈ today|overdue|dueSoon|projects|pending` 모두 같은 규칙을 공유(단일 출처).
+- PC `#summary-strip`: `지난 마감 N`(`data-summary="overdue"`, `#sum-overdue`) 칩을 오늘과 마감 임박 사이에 추가(컴팩트 1~2줄 유지). 클릭 → 목록 필터, 재클릭/✕/Esc 해제.
+- 모바일 `.m-summary`: 현재 활성 섹션을 `class="active"` + `aria-pressed="true"` 로 표시. 칩 클릭·스크롤(`.m-scroll`)·하단 탭 이동에 따라 갱신(모듈 상태로 렌더 사이 유지).
+
+### 7.4 JSON 내보내기 / 가져오기 (로컬 백업·복원)
+
+- `store.js` 순수 함수(외부 전송 없음):
+  - `exportStateToJson(state, {now})` → `{ app:'pplan', format:1, version:3, exportedAt, items, edges, questions, settings, canvas, rawCaptures, meta }` (pretty JSON).
+  - `parseImportedJson(text)` → `JSON.parse` + `validateImportedState(obj)`.
+  - `validateImportedState(obj)`: `app`(있으면 pplan), `version === 3`, `items` plain object, `edges`/`questions` 배열, 필수 필드·id/키 일치·title 비어있지 않음·category 8종·status 5종·날짜 `YYYY-MM-DD`·연결 참조 항목 존재·연결 유형 3종 검증. 통과 시 정규화 상태, 실패 시 `{ok:false, reason}` (기존 데이터 불변).
+  - `store.importState(state, meta)`: `pushHistory('JSON 가져오기')`(Undo 1단계) → 스냅샷 교체 → `persistNow()`(IndexedDB 즉시 저장) → `emit()`(전체 렌더).
+- UI: 설정 팝업의 `백업 · 복원 (JSON 파일 · 로컬)` — `#btn-export-json`(Blob 다운로드, 파일명 `pplan-backup-YYYYMMDD-HHmm.json`), `#btn-import-json` → 숨김 `#import-file` → 읽기 → 검증 실패 시 오류 토스트(기존 데이터 유지), 성공 시 개요 확인 모달 → `store.importState` + `실행 취소` 토스트.
+
+### 7.5 PC↔모바일 실시간 동기화 (`prototype/src/sync.js`)
+
+**구조 (로컬 우선 · 선택형)**
+- IndexedDB(`life-os-v3-db` / `life-os-v3` / `VERSION=3`) 가 항상 1차 저장소. 동기화 코드가 없으면 `getStatus().status === 'off'` 로 아무 네트워크 요청도 하지 않는다(no-op).
+- **기존 Supabase 인프라 재사용**: daily-memo 프로젝트(`kircwomsiuqncxdrnvcs`, ap-northeast-2 Seoul)의 공개 `SUPABASE_URL` + 공개 `anon` 키만 클라이언트에 포함(관리자 비밀 키 없음).
+- **별도 SQL/테이블 생성 불필요** — 기존 `public.memos` 테이블을 문서 저장소로 재사용한다(daily-memo 앱과의 격리):
+  - `id = 'pplan_doc:<syncCode>'` (문서 1개 = 행 1개, `on_conflict=id` upsert)
+  - `workspace_id = 'pplan:<syncCode>'` → daily-memo(`workspace_id = <자체 key>`) 목록에는 보이지 않음
+  - `text = JSON(payload)`, `pinned = false`, `date_label = 'pplan-doc'`, `created_at/updated_at = epoch ms`
+  - 확인: anon 키로 `memos` INSERT/UPSERT/SELECT/DELETE 가 실제로 동작함을 확인함(테스트 행은 즉시 삭제). `memos` 는 RLS on·anon policy·replica identity full·`supabase_realtime` publication 에 포함(DEPLOY.md)이므로 `postgres_changes` 실시간 수신도 그대로 동작한다.
+  - 향후 전용 테이블을 원하면(불필요) 같은 컬럼 구성의 `public.pplan_docs` 를 만들어 `createSupabaseBackend({ table: 'pplan_docs' })` 로 교체하면 된다.
+- **payload**: `{ app:'pplan', schema:1, version:3, clientId, rev(epoch ms, 단조 증가), updatedAt, state:{version,items,edges,canvas,questions,rawCaptures,settings,meta} }`.
+- **동기화 코드**: 16자 `[A-Za-z0-9_-]`. URL 해시 `#sync=<code>`(별칭 `#key=`/`?sync=`) 또는 설정의 ‘동기화 코드’ 입력으로 연결. `localStorage['pplan-sync-code']` 에 저장해 새로고침 후에도 유지하며, ‘연결 해제’ 시 localStorage·해시 모두 제거.
+- **흐름**: 로컬 변경(`store.subscribe`) → 600ms 디바운스 → upsert(rev 단조 증가) → 성공 시 상태 `live`. 다른 기기 변경은 (1) `postgres_changes`(memos, `workspace_id=eq.pplan:<code>`) → 120ms 뒤 pull, (2) 4초 간격 REST 폴링 폴백. 수신 시 `decideRemote` 로 판정해 `store.applyRemoteState()`(히스토리 없이 반영, 즉시 IndexedDB 저장, `emit()` → 리스트·캔버스·모바일·요약 전체 렌더).
+- **에코 루프 방지**: `payload.clientId === 내 clientId` → 무시(`echo`), `payload.rev <= lastRev` → 무시(`stale`). 원격 적용 중에는 `applyingRemote` 플래그로 store 구독에서 재업로드를 막는다.
+- **충돌 처리(LWW)**: 최초 연결 시 로컬 마지막 편집 시각(`meta.updatedAt`, 모든 로컬 편집·Undo/Redo 에서 갱신)과 원격 `rev` 를 비교해 로컬이 더 최근이면 업로드, 아니면 원격 적용. 원격이 없으면 로컬 업로드. 원격 적용 시 기기별 UI 설정(`mobilePreview`, `leftWidthPct`, `leftCollapsed`, `activeFilter`)은 로컬 값을 유지한다.
+- **한계(정직하게 기록)**: 충돌 해결은 문서 단위 LWW 이며 필드 병합이 아니다. 두 기기가 오프라인에서 동시에 편집하면 나중에 연결된 쪽이 이긴다. 기기 간 시계 오차가 있으면 LWW 판정에 영향을 줄 수 있다. 공개 anon 키 환경이므로 **동기화 코드를 아는 사람은 그 방의 데이터를 읽고 쓸 수 있다**(개인용 방 코드는 무작위 16자이며, 민감 정보 저장 용도가 아니다). Supabase Realtime CDN 스크립트가 차단되면 폴링(4초)으로만 동작한다.
+- **UI**: 상단 우측 `#sync-badge`(dot + `오프라인`/`연결 중…`/`연결됨`/`동기화 중…`) → `#sync-popup`(상태, `#sync-code-input` + `#sync-connect`, `#sync-copy-link` 동기화 링크 복사, `#sync-new-code` 새 코드 생성, `#sync-disconnect` 연결 해제). 설정 팝업에서도 `동기화 설정…` 으로 열 수 있다. 모바일 헤더의 `⇅` 버튼 → 같은 팝업(모바일 시트).
+- **신규 외부 요청**: Supabase REST/Realtime(`kircwomsiuqncxdrnvcs.supabase.co`) 및 supabase-js CDN(`cdn.jsdelivr.net`) — **동기화 코드가 활성일 때만**. 코드가 없으면 로컬 IndexedDB·파일 Export/Import 만 사용한다.
+
+---
+
+## 8. P1 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/index.html` | `#ie-title-input`·`#ie-note`, 5번째 요약 칩(지난 마감 `#sum-overdue`), `#connect-guide`/`#connect-cancel`/`#connect-guide-text`, 설정 팝업 JSON `#btn-export-json`/`#btn-import-json`/`#import-file`/`#settings-open-sync`, 상단 `#sync-badge`/`#sync-dot`/`#sync-label`, `#sync-popup` 전체 |
+| `prototype/styles.css` | `.node-cat-row/.node-cat`, `.node.connect-source`, `.connect-guide*`, `.sum-chip-overdue`, `.m-summary button.active`, `.ie-note`, `.sync-*`, `.popup-head-row` |
+| `prototype/src/store.js` | `updateItemProperties` title/note(별칭 memo) 검증, `getSummaryCounts`/`filterItemsBySummary` overdue 분리, `meta.updatedAt` 갱신, `applyRemoteState`, `importState`, `exportStateToJson`, `validateImportedState`, `parseImportedJson` |
+| `prototype/src/canvas.js` | 노드 카테고리 배지, 연결 시작/대상 하이라이트, `#connect-guide` 안내바, 취소 3경로(`cancelConnect`), CATEGORY_LABEL import |
+| `prototype/src/mobile.js` | 요약 칩 활성 상태(`active`/`aria-pressed`) + 스크롤/탭 연동, 모바일 헤더 동기화 버튼 |
+| `prototype/src/app.js` | 인라인 제목·메모 배선, `#sum-overdue` 렌더, JSON Export/Import, 동기화 컨트롤러·상태 배지·팝업·해시 연결, `window.__lifeOS` 확장 |
+| `prototype/src/sync.js` | **(신규)** 동기화 코드/직렬화/충돌·에코 규칙, Supabase REST+Realtime 백엔드, 동기화 컨트롤러 |
+| `verification/logic_tests.js` | [12] 빈 상태 키 갱신, [14] 제목·메모, [15] overdue, [16] JSON 백업, [17] 동기화 단위 검사 추가 |
+| `verification/run_logic_tests.py` | sync.js 로드 추가 |
+| `verification/run_static_checks.py` | sync.js 문법/import/DOM id 대조, P1 정적 검사 16개, P1 대비 쌍 5개 추가 |
+| `verification/run_dom_smoke.py` | sync.js 로드 + P1 스모크 5스텝 추가 |
+| `verification/*_report.json` | 3종 자동 검증 재실행 결과로 갱신 |
+| `README.md` | P1 기능·검증 수치 반영 |
+| `docs/PPLAN-HANDOVER-LOG.md` | 이 P1 기록(7~10장) |
+
+---
+
+## 9. P1 자동 검증 결과 (2026-12-25, 이 브랜치에서 실행)
+
+```bash
+python3 verification/run_logic_tests.py
+python3 verification/run_static_checks.py
+python3 verification/run_dom_smoke.py
+```
+
+| 검증 | 결과 | 비고 |
+|---|---|---|
+| 로직 (`run_logic_tests.py`, QuickJS) | **280 / 280 통과, 실패 0** | 기존 199 + [14] 제목·메모 13 + [15] overdue 11 + [16] JSON 백업 20 + [17] 동기화 37 |
+| 정적 (`run_static_checks.py`) | **128 / 128 통과, 실패 0** | 기존 101 + sync.js 대조·P1 검사 16 + P1 대비 쌍 5 포함 |
+| WCAG 대비 (`contrast_report.json`) | **34 / 34 통과** | 기존 29 + P1 토큰 쌍 5(카테고리 배지·안내바·지난 마감 칩·모바일 활성·동기화 배지) |
+| 가짜 DOM 스텁 스모크 (`run_dom_smoke.py`, QuickJS) | **35 / 35 통과, 실패 0** | 기존 30 + P1 5스텝(제목·메모/overdue 필터/JSON 라운드트립/카테고리·연결 취소/동기화 UI·비활성 no-op) |
+
+**새로 검증한 내용**
+- 제목 trim·공백 거부·비문자열 거부·같은 값 변경 없음, 메모(별칭 memo) 저장/지우기, 검색 반영, Undo 1단계, IndexedDB 저장본 반영.
+- `overdue` 카운트·필터 일치, `dueSoon` 제외 규칙(지남·오늘·선택/보관/완료 제외), 빈 상태 키 집합.
+- JSON 내보내기 구조, 문법/버전/app/필수 배열/항목 상태/연결 참조 검증, 가져오기 1회 = Undo 1단계, 즉시 저장, Undo/Redo 복원.
+- 동기화: 코드 검증·해시/쿼리/별칭 추출·생성·링크, payload 직렬화 라운드트립·버전 거부, `memos` 행 매핑(`pplan_doc:`/`pplan:` 격리), 같은 clientId 에코 무시·stale rev 무시·새 rev 적용, 최초 연결 LWW(`push`/`apply`), `nextRev` 단조 증가, 원격 적용 시 로컬 UI 설정 유지·히스토리 미추가, 비활성 컨트롤러 무호출 no-op.
+- **실제 Supabase 연동(읽기 전용 확인 + 테스트 행 1건 INSERT/UPSERT/SELECT/DELETE 후 삭제)**: `memos` 테이블 anon 쓰기/upsert/삭제가 201/200/204 로 동작함을 확인. Realtime `postgres_changes` 수신과 실제 PC↔모바일 2기기 동작은 브라우저 수동 확인 항목.
+
+> 주의: 스모크는 **가짜 DOM 스텁**이고, 동기화 단위 테스트는 **모의 백엔드**다. 실제 브라우저 레이아웃·IndexedDB·포인터 제스처·Supabase Realtime 2기기 실시간 수신·파일 다운로드/업로드 대화상자는 이 컨테이너에서 확인하지 못했다(수동 필요).
+
+---
+
+## 10. P1 수동 체크리스트 (미검증 — 실제 브라우저)
+
+1. PC 1440×900: 요약 스트립 5칩(오늘·지난 마감·마감 임박·진행 프로젝트·미완료/보류)이 1~2줄로 들어가고, `지난 마감` 클릭 필터·활성 표시·해제.
+2. 리스트 행/캔버스 노드/모바일 행 `✎` → 제목 입력(Enter/blur 적용, 공백이면 경고·복원), 메모 textarea(blur 시 저장), 타이핑 중 값이 갱신으로 덮이지 않는지.
+3. 캔버스: 노드 본문 카테고리 배지 8종 표시(대비·줄바꿈), 포트 드래그 시 시작 노드 하이라이트·안내바·대상 하이라이트, `Esc`/취소 버튼/시작 노드에 놓기 세 경로 모두 취소되고 임시선이 남지 않는지. 기존 휠·방향키·팬·드래그·그룹 회귀 없음.
+4. 모바일 390px: `.m-summary` 활성 칩 표시가 칩 클릭·스크롤·하단 탭과 함께 바뀌는지, 모바일 헤더 `⇅` → 동기화 시트, 모바일에서도 요약·인라인 편집 정상.
+5. 설정 → JSON 내보내기(파일 다운로드) → JSON 가져오기(파일 선택, 잘못된 파일 거부 토스트, 정상 파일 확인 모달 → 복원 → `실행 취소`).
+6. 동기화: PC에서 `새 동기화 코드 생성` → `동기화 링크 복사` → 모바일에서 링크 열기(`#sync=...`) → 양쪽 배지 `연결됨`, 한쪽에서 항목 추가/체크/제목·메모 수정/캔버스 이동 → 다른 쪽 1~2초 내 반영, 같은 기기에서 자기 변경이 되돌아오지 않음(에코 없음), 새로고침 후 유지(localStorage 코드).
+7. 동기화: Supabase 대시보드에서 `memos` 의 `pplan_doc:<code>` 행 확인, Realtime 채널 오류 시에도 폴링(4초)으로 반영되는지, 네트워크 끊김 → 배지 `오프라인` → 복구 시 자동 재연결.
+8. `browser-selftest.html` 기존 검사 + P0/P1 회귀(드래그·그룹·검색·질문 보류·모바일 전환).
+
+---
+
+## 11. P1 PR 요약
+
+- 브랜치: `feat/pplan-p1-ux-backup` → base `main` (병합 안 함 — OPEN PR)
+- PR: https://github.com/NYUNYU004/life-os-v3/pull/2 (base `main` ← head `feat/pplan-p1-ux-backup`, OPEN, 병합 안 함)
+- 요약: 제목·메모 인라인 편집 확장 + 캔버스 카테고리 배지·연결 UX + 지난 마감 칩·모바일 활성 표시 + JSON 백업/복원 + PC↔모바일 실시간 동기화(기존 Supabase `memos` 테이블 재사용, 별도 SQL 불필요). 자동 검증 3종·대비 100% 통과. `BROWSER-REVIEW.md`·`browser-selftest.html` diff 없음.

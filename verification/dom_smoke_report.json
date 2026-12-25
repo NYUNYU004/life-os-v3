@@ -1,5 +1,5 @@
 {
-  "total": 30,
+  "total": 35,
   "failed": 0,
   "steps": [
     {
@@ -121,9 +121,29 @@
     {
       "name": "emit 후 리스너(renderAll) 예외 없음",
       "ok": true
+    },
+    {
+      "name": "P1 인라인 편집: 제목·메모 적용(applyInlinePatch)",
+      "ok": true
+    },
+    {
+      "name": "P1 지난 마감 요약 렌더 + 필터",
+      "ok": true
+    },
+    {
+      "name": "P1 JSON 내보내기/가져오기(검증→적용→Undo)",
+      "ok": true
+    },
+    {
+      "name": "P1 캔버스 카테고리 배지 + 연결 취소(cancelConnect)",
+      "ok": true
+    },
+    {
+      "name": "P1 동기화 UI 렌더 + 비활성 no-op(코드 없음)",
+      "ok": true
     }
   ],
-  "elapsedMs": 431.8,
+  "elapsedMs": 842.3,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-25 03:28:51"
+  "verifiedAt": "2026-12-25 11:02:06"
 }

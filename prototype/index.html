@@ -35,6 +35,35 @@
         </form>
 
         <div class="topbar-right">
+          <!-- P1 실시간 동기화 상태 배지 + 설정 팝업 -->
+          <div class="sync-wrap">
+            <button type="button" id="sync-badge" class="sync-badge" title="동기화 — PC·모바일 실시간 연동" aria-label="동기화 상태" aria-haspopup="dialog" aria-expanded="false">
+              <span id="sync-dot" class="sync-dot" aria-hidden="true"></span>
+              <span id="sync-label" class="sync-label">오프라인</span>
+            </button>
+            <div id="sync-popup" class="popup sync-popup" hidden role="dialog" aria-label="실시간 동기화">
+              <div class="popup-head-row">
+                <div class="popup-title">PC ↔ 모바일 실시간 동기화</div>
+                <button type="button" class="popup-close" id="sync-popup-close" aria-label="닫기">✕</button>
+              </div>
+              <div class="sync-status-line"><span id="sync-status-dot" class="sync-dot" aria-hidden="true"></span><span id="sync-status-text">오프라인 · 로컬 전용</span></div>
+              <p class="sync-hint">동기화 코드가 있을 때만 연결되며, 없으면 이 기기의 IndexedDB 에만 저장됩니다. PC 에서 만든 링크를 모바일에서 열면 같은 코드로 실시간 연동됩니다.</p>
+              <label class="setting-label" for="sync-code-input">동기화 코드</label>
+              <div class="sync-code-row">
+                <input type="text" id="sync-code-input" class="sync-code-input" placeholder="8~64자 코드 또는 링크 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <button type="button" class="btn btn-primary" id="sync-connect">연결</button>
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="sync-copy-link">동기화 링크 복사</button>
+                <button type="button" class="btn" id="sync-new-code">새 동기화 코드 생성</button>
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn btn-danger-ghost" id="sync-disconnect">연결 해제</button>
+              </div>
+              <div class="setting-note" id="sync-note">동기화 코드를 아직 만들지 않았어요.</div>
+            </div>
+          </div>
+
           <button type="button" id="search-open" class="search-trigger" title="통합 검색 (Ctrl+K)" aria-label="통합 검색">
             <span aria-hidden="true">⌕</span>
             <span class="search-trigger-text">검색</span>
@@ -76,6 +105,16 @@
                 <button type="button" class="btn btn-danger-ghost" id="reset-default">초기화 (기본 데이터로)</button>
               </div>
               <div class="setting-divider"></div>
+              <div class="setting-label">백업 · 복원 (JSON 파일 · 로컬)</div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="btn-export-json">JSON 내보내기</button>
+                <button type="button" class="btn" id="btn-import-json">JSON 가져오기</button>
+                <input type="file" id="import-file" accept="application/json,.json" hidden />
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="settings-open-sync">동기화 설정…</button>
+              </div>
+              <div class="setting-divider"></div>
               <div class="setting-note">
                 저장: 브라우저 IndexedDB <code>life-os-v3-db</code> (Life OS v3.0 호환 키 유지) · 새로고침해도 노드·위치·체크·질문·메모·속성 변경이 유지됩니다.<br />
                 PPLAN(피플랜) — 자연어 해석은 <b>규칙 기반 시뮬레이션</b>이며 실제 LLM 이 아닙니다.
@@ -93,10 +132,11 @@
             <span id="left-count" class="panel-count"></span>
             <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
           </div>
-          <!-- P0 요약 스트립: 컴팩트 칩 4개(큰 카드 금지) — 클릭 시 해당 필터로 집중 -->
+          <!-- P0 요약 스트립: 컴팩트 칩(큰 카드 금지) — 클릭 시 해당 필터로 집중 -->
           <div id="summary-strip" class="summary-strip" role="group" aria-label="요약 대시보드">
             <button type="button" class="sum-chip" data-summary="today" title="오늘 일정·할 일만 보기">오늘 <b id="sum-today">0</b></button>
-            <button type="button" class="sum-chip" data-summary="dueSoon" title="마감 임박(지남 포함 3일 내)만 보기">마감 임박 <b id="sum-duesoon">0</b></button>
+            <button type="button" class="sum-chip sum-chip-overdue" data-summary="overdue" title="마감일이 지난 예정 작업만 보기">지난 마감 <b id="sum-overdue">0</b></button>
+            <button type="button" class="sum-chip" data-summary="dueSoon" title="마감 임박(오늘부터 3일 내)만 보기">마감 임박 <b id="sum-duesoon">0</b></button>
             <button type="button" class="sum-chip" data-summary="projects" title="진행 중 프로젝트만 보기">진행 프로젝트 <b id="sum-projects">0</b></button>
             <button type="button" class="sum-chip" data-summary="pending" title="미완료/보류 항목만 보기">미완료/보류 <b id="sum-pending">0</b></button>
           </div>
@@ -158,6 +198,13 @@
               <button type="button" id="zoom-label" class="zoom-label" title="100%로">100%</button>
               <button type="button" id="zoom-in" class="zoom-btn" title="확대 (+)">＋</button>
               <button type="button" id="zoom-fit" class="zoom-btn" title="화면 맞춤 (1)">⤢</button>
+            </div>
+
+            <!-- P1 연결 안내 상태바 (연결 중에만 표시 — 취소 버튼 / Esc / 시작 노드 재클릭으로 취소) -->
+            <div id="connect-guide" class="connect-guide" hidden role="status" aria-live="polite">
+              <span class="connect-guide-dot" aria-hidden="true"></span>
+              <span id="connect-guide-text" class="connect-guide-text">연결 중 — 대상 노드 위에 놓아 연결하세요</span>
+              <button type="button" id="connect-cancel" class="connect-cancel">취소 (Esc)</button>
             </div>
 
             <!-- 미니맵 -->
@@ -239,6 +286,14 @@
         <span class="ie-kicker">속성 편집</span>
         <b id="ie-title" class="ie-title"></b>
         <button type="button" id="ie-close" class="ie-close" aria-label="속성 편집 닫기" title="닫기 (Esc)">✕</button>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-title-input">제목</label>
+        <input type="text" id="ie-title-input" class="ie-control" aria-label="제목" autocomplete="off" />
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-note">메모</label>
+        <textarea id="ie-note" class="ie-control ie-note" rows="2" aria-label="메모" placeholder="메모를 입력하세요"></textarea>
       </div>
       <div class="ie-row">
         <label class="ie-key" for="ie-category">카테고리</label>

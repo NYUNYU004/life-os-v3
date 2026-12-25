@@ -66,10 +66,12 @@ def main():
         store_js = strip_module(f.read())
     with open(os.path.join(SRC, "nlp.js"), encoding="utf-8") as f:
         nlp_js = strip_module(f.read())
+    with open(os.path.join(SRC, "sync.js"), encoding="utf-8") as f:
+        sync_js = strip_module(f.read())
     with open(os.path.join(HERE, "logic_tests.js"), encoding="utf-8") as f:
         tests_js = f.read()
 
-    script = "\n".join([store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== tests ===== */\n", tests_js])
+    script = "\n".join([store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== tests ===== */\n", tests_js])
     tmp_path = os.path.join(HERE, "_combined_for_test.js")
     with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(script)
@@ -96,6 +98,7 @@ def main():
     report["module"] = {
         "store.js lines": store_js.count("\n") + 1,
         "nlp.js lines": nlp_js.count("\n") + 1,
+        "sync.js lines": sync_js.count("\n") + 1,
     }
     report["verifiedAt"] = time.strftime("%Y-%m-%d %H:%M:%S")
 

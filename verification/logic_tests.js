@@ -522,7 +522,7 @@
     eq('holdQuestions 도 1 감소 → 3', getSummaryCounts(s12.getState(), today12).holdQuestions, 3);
 
     var c12e = getSummaryCounts(freshEmpty().getState(), today12);
-    eq('빈 상태 카운트 모두 0', JSON.stringify(c12e), JSON.stringify({ today: 0, dueSoon: 0, projects: 0, pending: 0, questions: 0, holdQuestions: 0 }));
+    eq('빈 상태 카운트 모두 0', JSON.stringify(c12e), JSON.stringify({ today: 0, overdue: 0, dueSoon: 0, projects: 0, pending: 0, questions: 0, holdQuestions: 0 }));
   } catch (e) {
     check('시나리오 12 예외 없음', false, e && e.stack ? e.stack : e);
   }
@@ -621,6 +621,222 @@
     check('복원 후에도 인라인 편집 값 유지', s13b.getState().items[tofu13.id].category === 'health' && s13b.getState().items[tofu13.id].dueAt === '2026-12-27' && getProgress(s13b.getState(), P13.id).total === 1 && getProgress(s13b.getState(), P13.id).done === 0);
   } catch (e) {
     check('시나리오 13 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('14', '[14] P1 인라인 편집 확장 — 제목(title)·메모(note) 검증·trim·Undo·저장');
+  try {
+    var mem14 = createMemoryAdapter();
+    var s14 = createStore({ now: nowFn, adapter: mem14 });
+    var tofu14 = Object.values(s14.getState().items).filter(function (i) { return i.title === '두부'; })[0];
+    var r14a = s14.updateItemProperties(tofu14.id, { title: '  두부 (연두부)  ' }, { label: '제목 변경' });
+    check('제목 변경 ok + trim', r14a.ok && r14a.changed === true && s14.getState().items[tofu14.id].title === '두부 (연두부)');
+    var hist14 = s14.historyLabels().past.length;
+    var r14blank = s14.updateItemProperties(tofu14.id, { title: '   ' });
+    check('공백만 있는 제목 거부(상태 불변)', !r14blank.ok && s14.getState().items[tofu14.id].title === '두부 (연두부)' && s14.historyLabels().past.length === hist14);
+    var r14num = s14.updateItemProperties(tofu14.id, { title: 123 });
+    check('문자열이 아닌 제목 거부', !r14num.ok);
+    var r14same = s14.updateItemProperties(tofu14.id, { title: '두부 (연두부)' });
+    check('같은 제목은 changed=false (히스토리 미추가)', r14same.ok && r14same.changed === false && s14.historyLabels().past.length === hist14);
+
+    var r14note = s14.updateItemProperties(tofu14.id, { note: '연두부로 사기\n2개' }, { label: '메모 변경' });
+    check('메모(note) 저장 → 기존 memo 필드에 반영', r14note.ok && r14note.changed === true && s14.getState().items[tofu14.id].memo === '연두부로 사기\n2개');
+    var r14memoAlias = s14.updateItemProperties(tofu14.id, { memo: 'memo 키도 허용' }, { label: '메모 변경' });
+    check('memo 키 별칭도 같은 필드에 저장', r14memoAlias.ok && s14.getState().items[tofu14.id].memo === 'memo 키도 허용');
+    var r14badNote = s14.updateItemProperties(tofu14.id, { note: 42 });
+    check('문자열이 아닌 메모 거부', !r14badNote.ok && s14.getState().items[tofu14.id].memo === 'memo 키도 허용');
+    var r14empty = s14.updateItemProperties(tofu14.id, { note: '' }, { label: '메모 변경' });
+    check('빈 메모 허용(지우기)', r14empty.ok && s14.getState().items[tofu14.id].memo === '');
+    var saved14 = JSON.parse(JSON.stringify(mem14._peek()));
+    check('저장본에 제목·메모 반영', saved14.items[tofu14.id].title === '두부 (연두부)' && saved14.items[tofu14.id].memo === '');
+
+    // Undo 1단계 = 제목·메모 변경 1회씩
+    var s14u = freshEmpty();
+    var u14 = s14u.addItem({ title: 'U14', memo: '원래 메모' });
+    s14u.updateItemProperties(u14.id, { title: '바뀐 제목' }, { label: '제목 변경' });
+    s14u.updateItemProperties(u14.id, { note: '바뀐 메모' }, { label: '메모 변경' });
+    s14u.undo();
+    check('Undo 1회 → 메모만 되돌림', s14u.getState().items[u14.id].memo === '원래 메모' && s14u.getState().items[u14.id].title === '바뀐 제목');
+    s14u.undo();
+    check('Undo 2회 → 제목 복원', s14u.getState().items[u14.id].title === 'U14');
+    s14u.redo();
+    check('Redo → 제목 재적용', s14u.getState().items[u14.id].title === '바뀐 제목');
+    check('검색이 바뀐 제목/메모를 찾음', s14u.search('바뀐 제목').items.length === 1 && s14u.search('원래 메모').items.length === 1);
+  } catch (e) {
+    check('시나리오 14 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('15', '[15] P1 지난 마감(overdue) 요약 — getSummaryCounts · filterItemsBySummary');
+  try {
+    var s15 = freshSeed();
+    var today15 = toDateStr(NOW);
+    var c15a = getSummaryCounts(s15.getState(), today15);
+    eq('시드: 지난 마감 0', c15a.overdue, 0);
+    eq('시드: 마감 임박(오늘~3일 내) 1 유지', c15a.dueSoon, 1);
+    var ex15 = Object.values(s15.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    s15.updateItemProperties(ex15.id, { scheduledAt: null, dueAt: '2026-12-22' }, { label: '마감일 변경' });
+    var c15b = getSummaryCounts(s15.getState(), today15);
+    eq('지난 마감(2일 지남) → overdue 1', c15b.overdue, 1);
+    eq('dueSoon 에는 포함되지 않음(1 유지)', c15b.dueSoon, 1);
+    var rows15 = filterItemsBySummary(s15.getState(), 'overdue', today15);
+    check('overdue 필터 = 지난 마감 항목만', rows15.length === 1 && rows15[0].id === ex15.id);
+    eq('overdue 필터 길이 = 카운트', rows15.length, c15b.overdue);
+    s15.updateItemProperties(ex15.id, { dueAt: today15 }, { label: '마감일 변경' });
+    check('오늘 마감은 지난 마감이 아님', getSummaryCounts(s15.getState(), today15).overdue === 0);
+    s15.updateItemProperties(ex15.id, { dueAt: '2026-12-20' }, { label: '마감일 변경' });
+    s15.updateItemProperties(ex15.id, { status: 'optional' }, { label: '상태 변경' });
+    check('선택(optional) 은 지난 마감에서 제외', getSummaryCounts(s15.getState(), today15).overdue === 0 && filterItemsBySummary(s15.getState(), 'overdue', today15).length === 0);
+    s15.updateItemProperties(ex15.id, { status: 'todo' }, { label: '상태 변경' });
+    s15.updateItemProperties(ex15.id, { status: 'archived' }, { label: '상태 변경' });
+    check('보관(archived) 은 지난 마감에서 제외', getSummaryCounts(s15.getState(), today15).overdue === 0);
+    s15.updateItemProperties(ex15.id, { status: 'todo' }, { label: '상태 변경' });
+    s15.updateItemProperties(ex15.id, { status: 'done' }, { label: '상태 변경' });
+    check('완료(done) 는 지난 마감에서 제외', getSummaryCounts(s15.getState(), today15).overdue === 0);
+    var c15e = getSummaryCounts(freshEmpty().getState(), today15);
+    eq('빈 상태 key 셋(overdue 포함)', Object.keys(c15e).sort().join(','), ['dueSoon', 'holdQuestions', 'overdue', 'pending', 'projects', 'questions', 'today'].join(','));
+  } catch (e) {
+    check('시나리오 15 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('16', '[16] P1 JSON 내보내기/가져오기 — 스키마·버전 검증 · Undo 1단계 · 저장');
+  try {
+    var s16 = freshSeed();
+    var st16 = s16.getState();
+    var json16 = exportStateToJson(st16, { now: Date.parse('2026-12-25T01:00:00Z') });
+    var obj16 = JSON.parse(json16);
+    check(
+      '내보내기 JSON: app/version/필수 필드',
+      obj16.app === 'pplan' && obj16.version === 3 && !!obj16.items && Array.isArray(obj16.edges) && Array.isArray(obj16.questions) && !!obj16.settings && !!obj16.canvas
+    );
+    check('내보내기: 현재 항목 수 일치', Object.keys(obj16.items).length === Object.keys(st16.items).length);
+    var parsed16 = parseImportedJson(json16);
+    check('유효한 백업 → 검증 통과', parsed16.ok && Object.keys(parsed16.state.items).length === Object.keys(st16.items).length);
+
+    check('JSON 문법 오류 거부', parseImportedJson('{oops').ok === false);
+    check('버전 불일치 거부', validateImportedState(Object.assign({}, obj16, { version: 2 })).ok === false);
+    check('app 불일치 거부', validateImportedState(Object.assign({}, obj16, { app: 'other' })).ok === false);
+    check('items 누락 거부', validateImportedState(Object.assign({}, obj16, { items: undefined })).ok === false);
+    check('items 배열 거부', validateImportedState(Object.assign({}, obj16, { items: [] })).ok === false);
+    check('edges 누락 거부', validateImportedState(Object.assign({}, obj16, { edges: undefined })).ok === false);
+    check('questions 누락 거부', validateImportedState(Object.assign({}, obj16, { questions: undefined })).ok === false);
+    var badItem16 = JSON.parse(json16);
+    badItem16.items[Object.keys(badItem16.items)[0]].status = 'nope';
+    check('알 수 없는 상태 항목 거부', validateImportedState(badItem16).ok === false);
+    var badEdge16 = JSON.parse(json16);
+    badEdge16.edges.push({ id: 'e_bad', from: 'missing_a', to: 'missing_b', type: 'related' });
+    check('없는 항목을 참조하는 연결 거부', validateImportedState(badEdge16).ok === false);
+    var badTitle16 = JSON.parse(json16);
+    badTitle16.items[Object.keys(badTitle16.items)[0]].title = '   ';
+    check('빈 제목 항목 거부', validateImportedState(badTitle16).ok === false);
+
+    var mem16 = createMemoryAdapter();
+    var s16b = createStore({ now: nowFn, adapter: mem16, initial: createEmptyState() });
+    var before16 = s16b.addItem({ title: '가져오기 전 항목' });
+    s16b.addItem({ title: '가져오기 전 둘' });
+    var countsBefore = Object.keys(s16b.getState().items).length;
+    var labelsBefore = s16b.historyLabels().past.length;
+    s16b.importState(parsed16.state, { label: 'JSON 가져오기' });
+    check('가져오기 적용: 항목 수 = 백업 항목 수', Object.keys(s16b.getState().items).length === Object.keys(obj16.items).length && !s16b.getState().items[before16.id]);
+    check('가져오기 1회 = Undo 1단계(라벨 기록)', s16b.historyLabels().past.length === labelsBefore + 1 && s16b.historyLabels().past[s16b.historyLabels().past.length - 1] === 'JSON 가져오기');
+    var saved16 = JSON.parse(JSON.stringify(mem16._peek()));
+    check('가져오기 직후 IndexedDB(메모리 어댑터) 저장됨', !!saved16 && Object.keys(saved16.items).length === Object.keys(obj16.items).length);
+    check('가져온 캔버스 포함', !!s16b.getState().canvas && !!s16b.getState().canvas.nodes && Object.keys(s16b.getState().canvas.nodes).length === Object.keys(obj16.canvas.nodes).length);
+    s16b.undo();
+    check('Undo → 가져오기 직전 상태로 복원', Object.keys(s16b.getState().items).length === countsBefore && !!s16b.getState().items[before16.id]);
+    s16b.redo();
+    check('Redo → 백업 상태 재적용', Object.keys(s16b.getState().items).length === Object.keys(obj16.items).length);
+
+    var s16c = freshEmpty();
+    var it16 = s16c.addItem({ title: '라운드트립', memo: '메모', dueAt: '2026-12-30' });
+    s16c.updateItemProperties(it16.id, { title: '라운드트립 수정', note: '수정 메모', category: 'study', important: true });
+    var parsed16c = parseImportedJson(exportStateToJson(s16c.getState()));
+    check(
+      '편집 내용 포함 라운드트립',
+      parsed16c.ok && parsed16c.state.items[it16.id].title === '라운드트립 수정' && parsed16c.state.items[it16.id].memo === '수정 메모' && parsed16c.state.items[it16.id].category === 'study' && parsed16c.state.items[it16.id].important === true
+    );
+  } catch (e) {
+    check('시나리오 16 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('17', '[17] P1 PC↔모바일 실시간 동기화 — 코드·직렬화·에코 방지·충돌·비활성 no-op');
+  try {
+    check('유효한 동기화 코드', isValidSyncCode('AbCd2345xy') && isValidSyncCode('a'.repeat(8)) && isValidSyncCode('a'.repeat(64)));
+    check('잘못된 동기화 코드 거부', !isValidSyncCode('short') && !isValidSyncCode('has space 1234') && !isValidSyncCode('a'.repeat(65)) && !isValidSyncCode(''));
+    eq('extractSyncCode: 순수 코드', extractSyncCode('  AbCd2345xy  '), 'AbCd2345xy');
+    eq('extractSyncCode: 링크 #sync=', extractSyncCode('https://nyunyu004.github.io/life-os-v3/#sync=AbCd2345xy'), 'AbCd2345xy');
+    eq('extractSyncCode: 링크 ?sync=', extractSyncCode('https://example.com/?sync=AbCd2345xy&x=1'), 'AbCd2345xy');
+    eq('extractSyncCode: #key= 별칭', extractSyncCode('https://example.com/#key=AbCd2345xy'), 'AbCd2345xy');
+    eq('extractSyncCode: 잘못된 값은 빈 문자열', extractSyncCode('https://example.com/#sync=bad code'), '');
+    eq('parseSyncHash: 해시에서 추출', parseSyncHash('#sync=ZyXw9876ab'), 'ZyXw9876ab');
+    var g17a = generateSyncCode();
+    var g17b = generateSyncCode();
+    check('generateSyncCode: 16자 + 허용 문자 + 매번 다름', isValidSyncCode(g17a) && g17a.length === 16 && isValidSyncCode(g17b) && g17a !== g17b);
+    eq('buildSyncLink', buildSyncLink('AbCd2345xy', 'https://x.test/app/?a=1#old'), 'https://x.test/app/?a=1#sync=AbCd2345xy');
+    eq('buildSyncLink: 잘못된 코드는 빈 문자열', buildSyncLink('bad', 'https://x.test/'), '');
+    eq('docIdForCode / workspaceForCode 접두사 분리', docIdForCode('AbCd2345xy') + '|' + workspaceForCode('AbCd2345xy'), 'pplan_doc:AbCd2345xy|pplan:AbCd2345xy');
+
+    var s17 = freshSeed();
+    s17.updateItemProperties(Object.values(s17.getState().items)[0].id, { title: '동기화 테스트 제목' }, { label: '제목 변경' });
+    var payload17 = buildSyncPayload(s17.getState(), { clientId: 'C1', rev: 1798160000000, updatedAt: '2026-12-25T01:00:00.000Z' });
+    check('페이로드 메타(app/schema/version/clientId/rev)', payload17.app === 'pplan' && payload17.schema === 1 && payload17.version === 3 && payload17.clientId === 'C1' && payload17.rev === 1798160000000);
+    var round17 = parseSyncPayload(JSON.stringify(payload17));
+    check(
+      '직렬화→역직렬화 라운드트립(항목 내용 유지)',
+      round17.ok && Object.keys(round17.payload.state.items).length === Object.keys(s17.getState().items).length && JSON.stringify(round17.payload.state.items) === JSON.stringify(s17.getState().items)
+    );
+    check('페이로드 버전 불일치 거부', parseSyncPayload(JSON.stringify(Object.assign({}, payload17, { version: 2 }))).ok === false);
+    check('페이로드 app 불일치 거부', parseSyncPayload(JSON.stringify(Object.assign({}, payload17, { app: 'x' }))).ok === false);
+    check('페이로드 JSON 오류 거부', parseSyncPayload('{oops').ok === false);
+
+    var row17 = buildDocRow('AbCd2345xy', payload17, 1798160000000);
+    check(
+      '행 매핑: 기존 memos 테이블 컬럼 + 격리 접두사',
+      row17.id === 'pplan_doc:AbCd2345xy' && row17.workspace_id === 'pplan:AbCd2345xy' && typeof row17.text === 'string' && row17.pinned === false && row17.date_label === 'pplan-doc' && row17.updated_at === 1798160000000
+    );
+    check('행 → 페이로드 복원', rowToSyncPayload(row17).ok && rowToSyncPayload(row17).payload.clientId === 'C1');
+    check('빈 행은 거부', rowToSyncPayload(null).ok === false);
+
+    eq('내가 보낸 페이로드(같은 clientId) 무시(에코 방지)', decideRemote(payload17, { clientId: 'C1', lastRev: 0 }).action + ':' + decideRemote(payload17, { clientId: 'C1', lastRev: 0 }).reason, 'ignore:echo');
+    eq('이미 반영한 rev 이하 무시', decideRemote(Object.assign({}, payload17, { clientId: 'C2', rev: 1798160000000 }), { clientId: 'C1', lastRev: 1798160000000 }).reason, 'stale');
+    eq('다른 기기의 새 rev 적용', decideRemote(Object.assign({}, payload17, { clientId: 'C2', rev: 1798160000001 }), { clientId: 'C1', lastRev: 1798160000000 }).action, 'apply');
+
+    eq('원격 없음 → 내 상태 업로드', resolveInitialJoin({ localUpdatedAtMs: 0, remote: null }), 'push');
+    eq('로컬이 더 최근 → 업로드', resolveInitialJoin({ localUpdatedAtMs: 2000, remote: { rev: 1000 } }), 'push');
+    eq('원격이 더 최근 → 원격 적용', resolveInitialJoin({ localUpdatedAtMs: 1000, remote: { rev: 2000 } }), 'apply');
+    eq('같은 시각 → 원격 적용', resolveInitialJoin({ localUpdatedAtMs: 1000, remote: { rev: 1000 } }), 'apply');
+    eq('nextRev: 단조 증가', nextRev(1000, 1000), 1001);
+    eq('nextRev: 현재 시각이 더 크면 현재 시각', nextRev(5000, 1000), 5000);
+
+    var s17b = freshSeed();
+    s17b.setSetting('mobilePreview', true);
+    s17b.setSetting('leftWidthPct', 31);
+    var hist17 = s17b.historyLabels().past.length;
+    s17b.applyRemoteState(round17.payload.state, { rev: round17.payload.rev });
+    var st17b = s17b.getState();
+    check('원격 상태의 항목이 반영됨', Object.values(st17b.items).some(function (i) { return i.title === '동기화 테스트 제목'; }));
+    check('원격 항목 수 = 페이로드 항목 수', Object.keys(st17b.items).length === Object.keys(round17.payload.state.items).length);
+    check('기기별 UI 설정(mobilePreview/leftWidthPct)은 로컬 유지', st17b.settings.mobilePreview === true && st17b.settings.leftWidthPct === 31);
+    check('원격 적용은 히스토리를 쌓지 않음', s17b.historyLabels().past.length === hist17);
+
+    var calls17 = 0;
+    var guardBackend17 = {
+      pull: function () { calls17++; return Promise.resolve(null); },
+      push: function () { calls17++; return Promise.resolve(true); },
+      subscribe: function () { calls17++; return null; },
+    };
+    var ctrl17 = createSyncController({ store: s17b, backend: guardBackend17, clientId: 'C9', pollMs: 0 });
+    check('동기화 비활성: 상태 off', ctrl17.getStatus().status === 'off' && ctrl17.isActive() === false);
+    var badAct17 = ctrl17.activate('bad');
+    check('잘못된 코드 활성화 거부', badAct17.ok === false && ctrl17.getStatus().status === 'off');
+    check('비활성 상태에서 백엔드 호출 없음', calls17 === 0);
+    s17b.addItem({ title: '오프라인 편집' });
+    check('비활성 상태에서 로컬 편집은 그대로 동작 + 네트워크 없음', calls17 === 0 && Object.values(s17b.getState().items).some(function (i) { return i.title === '오프라인 편집'; }));
+    ctrl17.unsubscribeStore();
+  } catch (e) {
+    check('시나리오 17 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });

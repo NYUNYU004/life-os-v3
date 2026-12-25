@@ -34,6 +34,27 @@ function dueLabel(item, today) {
 
 export function createMobileView({ store, root, ui }) {
   const frame = root.querySelector('#mobile-frame');
+  // P1: 모바일 요약 침의 현재 선택/활성 섹션 (render 사이에 유지)
+  let activeSummary = 'today';
+  const SUMMARY_TARGET = { today: 'today', dueSoon: 'upcoming', projects: 'projects' };
+  const SECTION_TO_SUMMARY = { 'm-sec-today': 'today', 'm-sec-upcoming': 'dueSoon', 'm-sec-projects': 'projects' };
+
+  function updateSummaryActive() {
+    const btns = frame.querySelectorAll('[data-m-summary]');
+    for (let i = 0; i < btns.length; i += 1) {
+      const b = btns[i];
+      const on = b.dataset.mSummary === activeSummary;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function syncLabel() {
+    const st = ui && ui.getSyncStatus ? ui.getSyncStatus() : null;
+    const s = (st && st.status) || 'off';
+    const map = { off: '오프라인', connecting: '연결 중', live: '연결됨', syncing: '동기화 중', offline: '오프라인' };
+    return { status: s, label: map[s] || '오프라인' };
+  }
 
   function row(item, opts) {
     const o = opts || {};
@@ -110,6 +131,9 @@ export function createMobileView({ store, root, ui }) {
 
     const notes = items.filter((i) => i.type === 'note').slice(0, 5);
     const summary = getSummaryCounts(s, today);
+    const syncInfo = syncLabel();
+    const sumCls = (key) => (activeSummary === key ? 'active' : '');
+    const sumPressed = (key) => (activeSummary === key ? 'true' : 'false');
 
     let aiCard = '';
     if (q) {
@@ -152,6 +176,7 @@ export function createMobileView({ store, root, ui }) {
         <span class="m-title">PPLAN</span>
         <span class="m-head-ver">피플랜</span>
         <div class="m-head-right">
+          <button type="button" class="m-bell" data-m-open="sync" aria-label="동기화" title="동기화: ${esc(syncInfo.label)}">⇅<span class="sync-dot ${syncInfo.status}" aria-hidden="true"></span></button>
           <button type="button" class="m-bell" data-m-open="questions" aria-label="AI 알림">🔔${openCount ? `<span class="m-bell-badge">${openCount}</span>` : ''}</button>
           <button type="button" class="m-bell" data-m-open="search" aria-label="통합 검색">⌕</button>
           ${
@@ -167,12 +192,12 @@ export function createMobileView({ store, root, ui }) {
           <button type="submit">입력</button>
         </form>
 
-        <!-- P0 요약 스트립: 빠른 입력 바로 아래, 첫 화면에서 핵심 4가지 즉시 노출 -->
+        <!-- P0 요약 스트립: 빠른 입력 바로 아래, 첫 화면에서 핵심 즉시 노출 (P1: 활성 섹션 표시) -->
         <div class="m-summary" role="group" aria-label="요약">
-          <button type="button" data-m-summary="today" title="오늘 일정·할 일로 이동">오늘 <b>${summary.today}</b></button>
-          <button type="button" data-m-summary="dueSoon" title="다가오는 마감으로 이동">마감 <b>${summary.dueSoon}</b></button>
-          <button type="button" data-m-summary="projects" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
-          <button type="button" data-m-summary="holdQuestions" title="선택(보류) 항목 + 대기·보류 질문">보류·질문 <b>${summary.holdQuestions}</b></button>
+          <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘 일정·할 일로 이동">오늘 <b>${summary.today}</b></button>
+          <button type="button" data-m-summary="dueSoon" class="${sumCls('dueSoon')}" aria-pressed="${sumPressed('dueSoon')}" title="다가오는 마감으로 이동">마감 <b>${summary.dueSoon}</b></button>
+          <button type="button" data-m-summary="projects" class="${sumCls('projects')}" aria-pressed="${sumPressed('projects')}" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
+          <button type="button" data-m-summary="holdQuestions" class="${sumCls('holdQuestions')}" aria-pressed="${sumPressed('holdQuestions')}" title="선택(보류) 항목 + 대기·보류 질문">보류·질문 <b>${summary.holdQuestions}</b></button>
         </div>
 
         ${aiCard}
@@ -222,7 +247,30 @@ export function createMobileView({ store, root, ui }) {
       </nav>`;
 
     const sc = frame.querySelector('.m-scroll');
-    if (sc) sc.scrollTop = scrollTop;
+    if (sc) {
+      sc.scrollTop = scrollTop;
+      if (typeof sc.addEventListener === 'function') {
+        sc.addEventListener(
+          'scroll',
+          () => {
+            if (sc.scrollTop == null) return;
+            let current = activeSummary;
+            for (let i = 0; i < sc.children.length; i += 1) {
+              const sec = sc.children[i];
+              const sid = sec && sec.id ? sec.id : '';
+              if (!SECTION_TO_SUMMARY[sid]) continue;
+              const top = typeof sec.offsetTop === 'number' ? sec.offsetTop : 0;
+              if (top <= sc.scrollTop + 80) current = SECTION_TO_SUMMARY[sid];
+            }
+            if (current !== activeSummary) {
+              activeSummary = current;
+              updateSummaryActive();
+            }
+          },
+          { passive: true }
+        );
+      }
+    }
   }
 
   frame.addEventListener('click', (e) => {
@@ -239,12 +287,13 @@ export function createMobileView({ store, root, ui }) {
     const msum = e.target.closest('[data-m-summary]');
     if (msum) {
       const k = msum.dataset.mSummary;
+      activeSummary = k;
+      updateSummaryActive();
       if (k === 'holdQuestions') {
         if (ui && ui.openQuestionPopup) ui.openQuestionPopup();
         return;
       }
-      const secMap = { today: 'today', dueSoon: 'upcoming', projects: 'projects' };
-      const target = frame.querySelector('#m-sec-' + (secMap[k] || k));
+      const target = frame.querySelector('#m-sec-' + (SUMMARY_TARGET[k] || k));
       if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
@@ -263,6 +312,7 @@ export function createMobileView({ store, root, ui }) {
     if (open) {
       if (open.dataset.mOpen === 'search') ui && ui.openSearch && ui.openSearch();
       else if (open.dataset.mOpen === 'desktop') ui && ui.openDesktop && ui.openDesktop();
+      else if (open.dataset.mOpen === 'sync') ui && ui.openSyncPopup && ui.openSyncPopup();
       else ui && ui.openQuestionPopup && ui.openQuestionPopup();
       return;
     }
@@ -278,6 +328,12 @@ export function createMobileView({ store, root, ui }) {
         ui && ui.openSearch && ui.openSearch();
         return;
       }
+      if (t === 'today' || t === 'projects') {
+        activeSummary = t;
+      } else {
+        activeSummary = '';
+      }
+      updateSummaryActive();
       const target = frame.querySelector(t === 'today' ? '#m-sec-today' : t === 'projects' ? '#m-sec-projects' : '#m-sec-shopping');
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
