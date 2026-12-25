@@ -887,6 +887,51 @@ export function seedInitialState(clock) {
   return state;
 }
 
+/* ------------------------------------------------------------------ */
+/* 구버전 데모 시드 자동 갱신 (P2 v3)                                    */
+/* ------------------------------------------------------------------ */
+
+export const LEGACY_DEMO_SEED_MARKER = '가전 구매 견적';
+export const LEGACY_DEMO_SEED_ITEM_COUNT = 21;
+
+/**
+ * 구버전(21개 항목) 기본 데모 시드가 사용자 편집 없이 그대로 남아 있는지 판별한다.
+ *  - 정확히 21개 항목 + 구 시드에만 있던 '가전 구매 견적' 포함
+ *  - 모든 항목 source 가 demo/subtask (사용자가 추가·자연어 입력한 항목 없음)
+ *  - 모든 항목의 updatedAt === createdAt (체크·수정·이동 등 편집 흔적 없음)
+ *  - rawCaptures 비어 있음, 질문은 모두 미답변(open) 상태
+ *  - 캔버스 노드는 자동 배치 그대로(manual/locked 없음)
+ *  - meta.seed 가 기본(default/null) — 프리셋·가져오기·동기화 상태 제외
+ * 하나라도 어긋나면 false → 사용자 데이터로 보고 절대 덮어쓰지 않는다.
+ */
+export function isLegacyDemoSeed(state) {
+  if (!state || typeof state !== 'object') return false;
+  if (state.version !== VERSION) return false;
+  if (!state.items || typeof state.items !== 'object') return false;
+  const items = Object.values(state.items);
+  if (items.length !== LEGACY_DEMO_SEED_ITEM_COUNT) return false;
+  if (!items.some((i) => i && i.title === LEGACY_DEMO_SEED_MARKER)) return false;
+  if (!items.every((i) => i && (i.source === 'demo' || i.source === 'subtask'))) return false;
+  if (!items.every((i) => !i.updatedAt || i.updatedAt === i.createdAt)) return false;
+  if ((state.rawCaptures || []).length > 0) return false;
+  const seed = state.meta && state.meta.seed ? state.meta.seed : 'default';
+  if (seed !== 'default') return false;
+  const questions = Array.isArray(state.questions) ? state.questions : [];
+  if (!questions.every((q) => q && q.status === 'open' && !q.answer)) return false;
+  const nodes = Object.values((state.canvas && state.canvas.nodes) || {});
+  if (!nodes.every((n) => n && !n.manual && !n.locked)) return false;
+  return true;
+}
+
+/**
+ * 구버전 데모 시드가 사용자 편집 없이 남아 있으면 새 P2 미니멀 시드(6항목)로 교체한다.
+ * 반환: { state, migrated } — migrated 가 false 면 입력 상태를 그대로 돌려준다(사용자 데이터 보존).
+ */
+export function migrateLegacyDemoSeed(loaded, clock) {
+  if (!isLegacyDemoSeed(loaded)) return { state: loaded, migrated: false };
+  return { state: seedInitialState(clock), migrated: true };
+}
+
 /**
  * 부하 테스트용 프리셋: 총 count 개 아이템(프로젝트+하위+장보기+메모+일정)을 결정적으로 생성.
  */
@@ -1441,17 +1486,27 @@ export function createStore(options) {
         { label: (meta && meta.label) || '상태 변경' }
       );
     },
-    /** 체크 토글: 하위가 있으면 모든 하위 leaf 까지 완료 처리(상위→하위 연동) */
+    /**
+     * 체크 토글: 하위가 있으면 모든 하위 leaf 까지 완료 처리(상위→하위 연동).
+     *  - 클릭한 항목 자체는 선택(optional) 상태여도 완료로 전환한다(다시 클릭하면 복원).
+     *  - 하위 작업 중 선택(optional)·보관·취소 작업은 건드리지 않는다(진행률에서도 제외).
+     */
     toggleDone(id) {
       return commit(
         (s) => {
           const it = s.items[id];
           if (!it) return null;
+          if (it.status === 'archived' || it.status === 'cancelled') return it;
           const nowIso = clock().toISOString();
           if (it.status !== 'done') {
-            // 하위 전체 완료
-            const stack = [id];
-            const seen = new Set();
+            // 클릭한 항목 자체는 선택(optional) 상태여도 완료로 전환한다.
+            it.status = 'done';
+            it.autoDone = false;
+            it.completedAt = nowIso;
+            it.updatedAt = nowIso;
+            // 하위 전체 완료 (선택·보관·취소 하위는 제외)
+            const stack = getChildrenIds(s, id).slice();
+            const seen = new Set([id]);
             while (stack.length) {
               const cur = stack.pop();
               if (seen.has(cur)) continue;
@@ -1466,7 +1521,6 @@ export function createStore(options) {
               }
               for (const c of getChildrenIds(s, cur)) stack.push(c);
             }
-            it.autoDone = false;
             recomputeAncestorsFrom(id);
           } else {
             it.status = 'todo';

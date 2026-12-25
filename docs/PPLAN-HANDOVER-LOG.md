@@ -502,3 +502,100 @@ python3 verification/run_dom_smoke.py
 
 - 브랜치: `feat/pplan-p2-minimal-ui` → base `main` (병합 안 함 — OPEN PR #3)
 - 요약: 연결선 화살표 제거(화살표 없는 1.5px 은은한 곡선) · 좌측 `내 목록` 3블록 개편(`할 일` / `프로젝트` 진행률 바+트리 / `메모 · 장보기`, 1A·2A·3B) · 완료 항목 제자리 취소선(2A) · 날짜 배지 · 0건 블록 숨김 · `docs/PPLAN-CORE-PRINCIPLES.md`(01~15) 추가 · 자동 검증 3종·대비 100% 통과.
+
+---
+
+## 15. P2 v3 — 모바일 체크 순서 고정 · 선택(optional) 체크 · 구버전 데모 시드 자동 갱신 (2026-12-25)
+
+> 작성: 2026-12-25 · 브랜치: `fix/pplan-mobile-checklist-parity` (base `origin/main` = `e0bc22b`, P2 v2 PR #3 병합 후)
+> 사용자 제보(모바일/구시드 실사용 테스트): ① “장보기는 순서이동되는데?” ② “다가오는마감은 누르면사라짐” ③ “가전구매견적?저건왜 체크안돼?”
+> P0/P1/P2 계약(`store.updateItemProperties`, `exportStateToJson`, `importState`, `getSummaryCounts`, `sync.js`, IndexedDB `life-os-v3-db`/`life-os-v3`/`VERSION = 3`)은 그대로 유지했다. `main` 병합 없음(OPEN PR).
+
+### 15.1 모바일 목록을 PC 와 같은 3블록(1A · 2A · 3B)으로 통일 — `prototype/src/mobile.js`
+
+- 모바일 뷰가 자체 필터링(`status === 'todo'`, `shopping.sort((a,b) => done…)`, 별도 마감 섹션)을 하던 것을 버리고, PC 좌측 `내 목록`과 같은 **`store.js` 의 `buildLeftListModel(s, today)` · `leftDateBadge(item, today)`** 를 그대로 쓴다(단일 출처).
+  - ① **`할 일`** (`#m-sec-today`, 기존 ID 유지) — 일반 할 일 + 일정 통합, 날짜 배지(`오늘` · `D-2` · `12/27` · `지남 12/20`)로만 강조. **별도 `다가오는 마감` 섹션(`#m-sec-upcoming`) 제거.**
+  - ② **`프로젝트`** (`#m-sec-projects` 항상 렌더) — 프로젝트별 `.m-card.m-proj[data-m-project]` + 진행률 바(`role="progressbar"`) + 하위 작업 직접 노출(`.m-subrow`, depth 2 `.m-subrow2`). 하위 작업은 완료돼도 트리 제자리 유지.
+  - ③ **`메모 · 장보기`** (`#m-sec-notes`) — `note` + `category:'shopping'` 항목. 0건이면 블록 자체를 숨긴다(PC 와 동일). 메모 행은 체크박스 없음(PC 와 동일).
+- **2A 제자리 취소선**: 완료(`done`) 항목을 제외·재정렬하지 않는다. 체크하면 같은 자리에서 `is-done` 취소선(1.5px · `--faint`) + 메타/편집 버튼 muted. 장보기 완료도 `메모 · 장보기` 블록 제자리. 위치 이동 버그의 원인이던 `shopping.sort(...)` 및 `status === 'todo'` 필터를 삭제했다.
+- **선택(optional) 표시**: `is-optional` 행은 이탤릭 제목 + 점선 체크 원. 체크 버튼(`data-m-check`)은 모든 task 행(선택 포함)에 렌더된다.
+- **요약 칩 3개 유지**(`오늘` · `마감` · `프로젝트`, 정적 검사 계약 유지): `오늘` → `#m-sec-today`, `마감` → 할 일 블록의 첫 날짜 배지(`.m-chip.soon` / `.overdue`, 없으면 `#m-sec-today`), `프로젝트` → `#m-sec-projects`. 하단 `장보기` 탭은 `#m-sec-notes` 로 스크롤한다.
+- **호환**: `.mobile-frame` · `#m-nlp-input` · `#m-sec-today` · `#m-sec-projects` · `.m-card[data-m-project] .m-row` · `m-row-main` · `m-cat` · `m-summary`(3칩) · `m-tabs` 순서 등 `browser-selftest.html`·스모크가 의존하는 셀렉터/마크업을 유지했다. 구 `dueLabel()` 은 `leftDateBadge()` 로 대체.
+
+### 15.2 `selected`/`optional` 상태 항목 체크 — `prototype/src/store.js`
+
+- **`store.toggleDone(id)`**: 클릭한 항목 자체가 `status === 'optional'` 이어도 `done` 으로 완료 처리하고, 다시 클릭하면 `todo` 로 복원한다.
+  - 이전에는 `toggleDone` 내부 스택 루프가 `optional` 을 건너뛰어 **선택 항목을 눌러도 아무 일도 일어나지 않았다**(사용자 제보 “가전구매견적? 저건 왜 체크 안 돼?” — 구 21개 시드의 `가전 구매 견적` 이 `status: 'optional'`, `category: 'shopping'`).
+  - 하위 작업을 함께 완료할 때 **선택(optional)·보관·취소 하위 작업은 그대로 둔다**(기존 규칙 유지 — 진행률 분모에서도 제외).
+  - `archived` · `cancelled` 항목은 `toggleDone` 으로 상태가 바뀌지 않는다.
+  - 선택 하위 항목을 직접 완료하면 진행률 분모·분자가 함께 1 증가한다(완료된 leaf 는 집계 대상).
+- `updateItemProperties(status:'done')` 의 기존 규칙(하위 선택 항목 유지)은 바꾸지 않았다.
+
+### 15.3 구버전 21개 데모 시드 자동 갱신 — `prototype/src/store.js` · `prototype/src/app.js`
+
+- **`isLegacyDemoSeed(state)`** (store.js, 순수 함수): 구 21항목 기본 데모 시드가 **사용자 편집 없이 그대로** 남아 있는지 판별한다.
+  - `items` 가 정확히 21개 + 구 시드 전용 항목 `가전 구매 견적`(`LEGACY_DEMO_SEED_MARKER`) 포함
+  - 모든 항목 `source` 가 `demo`/`subtask` (사용자 추가·자연어 입력 항목 없음)
+  - 모든 항목 `updatedAt === createdAt` (체크·수정 등 편집 흔적 없음)
+  - `rawCaptures` 비어 있음 · 질문은 모두 `open`(미답변) · 캔버스 노드 `manual`/`locked` 없음
+  - `meta.seed` 가 `default`(또는 없음) — 프리셋(`preset-*`)·가져오기·동기화 상태 제외
+  - 하나라도 어긋나면 `false` → 사용자 데이터로 간주하고 **절대 덮어쓰지 않는다.**
+- **`migrateLegacyDemoSeed(loaded, clock)`** (store.js): 판별이 참일 때만 `seedInitialState(clock)` 의 새 P2 미니멀 시드(6항목·3노드)로 교체한 `{ state, migrated: true }` 를 돌려준다. 아니면 입력 상태 그대로 `{ state: loaded, migrated: false }`.
+- **`app.js` 부팅(`boot`)**: IndexedDB 저장본을 불러온 뒤 `migrateLegacyDemoSeed` 가 참이면 배너·토스트 없이 새 시드로 `loadState` + 즉시 `adapter.save`(다음 실행부터는 새 시드로 열림). 아니면 기존처럼 저장본을 그대로 연다.
+
+### 15.4 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/mobile.js` | 3블록(`할 일`/`프로젝트`/`메모 · 장보기`) 통일 — `buildLeftListModel`·`leftDateBadge` 사용, `#m-sec-upcoming`·완료 필터/재정렬 제거, `is-done`/`is-optional` 행, 날짜 배지, 마감 칩 스크롤 대상 변경, 메모 행 체크박스 제거 |
+| `prototype/src/store.js` | `toggleDone` 선택(optional) 항목 직접 체크 허용(+보관·취소 가드, 하위 선택 유지), `LEGACY_DEMO_SEED_MARKER`·`isLegacyDemoSeed`·`migrateLegacyDemoSeed` 추가 |
+| `prototype/src/app.js` | `boot()` 에서 구버전 데모 시드 자동 갱신(배너 없음, 사용자 데이터 보존), import 추가 |
+| `prototype/styles.css` | P2 v3 모바일 CSS — `.m-row.is-done .m-title`(1.5px 취소선 · `--faint`), `.is-optional` 이탤릭/점선 체크, `.m-chip.soon`, `.m-proj.is-done`, `.m-subrow2`, 진행률 여백 |
+| `prototype/tests/browser-selftest.html` | P2 v3 모바일 검사 추가(3블록·제자리 취소선·선택 항목 체크) |
+| `verification/logic_tests.js` | [21] P2 v3 검사 24개 추가 |
+| `verification/run_dom_smoke.py` | P2 v3 스모크 4스텝 추가 |
+| `verification/run_static_checks.py` | P2 v3 정적 검사 7개 + 대비 쌍 2개 추가, 동적 id(`m-sec-*`) 등록 |
+| `verification/*_report.json`, `_combined_*.js` | 3종 자동 검증 재실행 결과로 갱신 |
+| `docs/PPLAN-HANDOVER-LOG.md` | 이 기록(15장) |
+
+### 15.5 자동 검증 결과 (2026-12-25, 이 브랜치에서 실행)
+
+```bash
+python3 verification/run_logic_tests.py
+python3 verification/run_static_checks.py
+python3 verification/run_dom_smoke.py
+```
+
+| 검증 | 결과 | 비고 |
+|---|---|---|
+| 로직 (`run_logic_tests.py`, QuickJS) | **361 / 361 통과, 실패 0** | 기존 337 + [21] P2 v3 24검사 |
+| 정적 (`run_static_checks.py`) | **185 / 185 통과, 실패 0** | 기존 176 + P2 v3 7 + 대비 쌍 2 |
+| WCAG 대비 (`contrast_report.json`) | **50 / 50 통과** | 기존 48 + P2 v3 모바일 취소선·날짜 배지 2쌍 |
+| 가짜 DOM 스텁 스모크 (`run_dom_smoke.py`, QuickJS) | **47 / 47 통과, 실패 0** | 기존 43 + P2 v3 4스텝 |
+
+**새로 검증한 내용**
+- 모바일 3블록(스텁): 기본 시드에서 `#m-sec-today`(할 일, `m-chip today`) → `#m-sec-projects`(`m-progress-bar` · `data-m-project`) 순서, `#m-sec-upcoming`/`다가오는 마감` 없음, 빈 `메모 · 장보기` 블록 숨김.
+- 모바일 체크(스텁): 할 일(`운동 30분`)·장보기(`우유 사기`) 완료 후 `data-m-item` 순서 불변 + 같은 자리 `is-done`, 메모 행에는 체크 버튼 없음.
+- 모바일 선택 항목(스텁): `is-optional` + 체크 버튼 존재 → `toggleDone` 시 `done` 으로 제자리 `is-done` → 재클릭 시 `todo` 복원, 순서 불변.
+- 로직: 선택 항목 직접 체크 → 완료/복원, 하위 선택 항목 직접 체크 시 진행률 +1/+1, 상위 체크 시 선택 하위 유지, 보관·취소 항목은 불변, 장보기 완료 순서 불변.
+- 마이그레이션: 구 21개 시드 판별 true → 새 6항목·3노드 시드로 교체, 새 시드는 대상 아님, 그리고 `rawCaptures`·사용자 항목(`manual`)·항목 편집(`updatedAt` 변경)·답변한 질문·노드 수동 이동·프리셋(`preset-*`) 중 하나라도 있으면 false(사용자 데이터 미덮어쓰기). 스텁에서 `store.loadState` 후 6항목 렌더까지 확인.
+
+> 주의: 스모크는 **가짜 DOM 스텁**이다. 실제 브라우저 레이아웃·IndexedDB 자동 갱신·모바일 390px 실동작은 `NYUNYU004/daily-memo` Pages 미리보기에서 원격 브라우저로 확인했다(15.7).
+
+### 15.6 수동 체크리스트 (실제 브라우저 — 미리보기에서 확인)
+
+1. 모바일 390px: `할 일` → `프로젝트` → (`메모 · 장보기`) 3블록만 보이고 `다가오는 마감` 섹션이 없는지.
+2. 모바일에서 할 일·하위 작업·장보기 체크 → **사라지거나 순서가 바뀌지 않고 제자리 취소선**이 그어지는지, 재클릭 시 복원되는지.
+3. 선택(`선택` 상태) 항목 체크 → 완료/복원 동작.
+4. 구 21개 시드가 저장된 브라우저(IndexedDB)로 새로 열면 배너 없이 새 6항목 시드로 열리는지, 편집한 적 있는 저장본은 그대로 유지되는지.
+5. `tests/browser-selftest.html` 통과 후 기본 시드로 초기화.
+
+### 15.7 미리보기 재배포·브라우저 확인
+
+- `NYUNYU004/daily-memo` `main` 에 `prototype/` 전체를 반영해 재배포하고 Pages `success` 확인.
+- 라이브 URL: https://nyunyu004.github.io/daily-memo/ — 모바일 390px에서 장보기/할 일 체크 시 순서 이동·사라짐 없이 제자리 취소선 확인, `tests/browser-selftest.html` 통과 확인 후 기본 시드 초기화.
+
+### 15.8 P2 v3 PR 요약
+
+- 브랜치: `fix/pplan-mobile-checklist-parity` → base `main` (병합 안 함 — OPEN PR)
+- 요약: 모바일 목록 3블록(1A·2A·3B) 통일·제자리 취소선(장보기 포함)·`다가오는 마감` 섹션 제거 · `optional`(선택) 항목 체크 가능 · 구 21개 데모 시드 자동 갱신(사용자 데이터 보존) · 자동 검증 3종·대비 100% 통과.

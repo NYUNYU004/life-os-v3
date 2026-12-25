@@ -3736,3 +3736,47 @@ body.mobile-real .mobile-frame {
   text-decoration-color: var(--faint);
   color: var(--faint);
 }
+
+/* ============================================================================
+   P2 v3 — 모바일 3블록(1A · 2A · 3B) 통일 + 제자리 취소선
+   모바일(390px) 목록도 PC 좌측 '내 목록'과 같은 buildLeftListModel 3블록을 쓴다.
+   완료(2A) 항목은 사라지거나 순서가 바뀌지 않고 제자리에서 취소선으로만 표시한다.
+   ========================================================================== */
+.m-row.is-done .m-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--faint);
+  color: var(--faint);
+}
+.m-row.is-done .m-check.on {
+  opacity: 0.7;
+}
+.m-row.is-done .m-row-meta,
+.m-row.is-done .m-edit {
+  opacity: 0.5;
+}
+.m-row.is-optional .m-title {
+  font-style: italic;
+  color: var(--faint);
+}
+.m-row.is-optional .m-check {
+  border-style: dashed;
+}
+.m-chip.soon {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.m-chip.sched {
+  color: var(--accent-text);
+}
+.m-proj.is-done .m-card-head {
+  color: var(--faint);
+}
+.m-subrow2 {
+  padding-left: 30px;
+  min-height: 44px;
+  font-size: 12.5px;
+}
+.m-proj .m-progress {
+  margin: 0 0 6px;
+}

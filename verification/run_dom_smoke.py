@@ -314,6 +314,89 @@ SMOKE_STEPS = r"""
     if (lines.length !== 2) throw new Error('edge-line count=' + lines.length);
   });
 
+  // ---- P2 v3 — 모바일 3블록 통일(1A·2A·3B) · 제자리 취소선 · 선택(optional) 체크 · 구버전 시드 갱신 ----
+  step('P2v3 모바일 3블록: 할 일→프로젝트→메모·장보기 · 다가오는 마감 섹션 없음 · 날짜 배지', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    mobile.render();
+    var mh = mobile._internal.frame.innerHTML || '';
+    if (mh.indexOf('id="m-sec-upcoming"') !== -1 || mh.indexOf('다가오는 마감') !== -1) throw new Error('upcoming section still rendered on mobile');
+    var atT = mh.indexOf('id="m-sec-today"');
+    var atP = mh.indexOf('id="m-sec-projects"');
+    if (atT < 0 || atP < 0 || atP <= atT) throw new Error('3-block order broken (today→projects)');
+    if (mh.indexOf('id="m-sec-notes"') !== -1) throw new Error('empty notes block should be hidden');
+    var todayBlock = mh.slice(atT, atP);
+    if (todayBlock.indexOf('할 일') === -1) throw new Error('tasks block title missing');
+    if (todayBlock.indexOf('m-chip today') === -1 || mh.indexOf('m-chip soon') === -1) throw new Error('date badges missing (today in tasks / soon in project child)');
+    if (mh.indexOf('m-progress-bar') === -1 || mh.indexOf('data-m-project="') === -1) throw new Error('project progress/card missing');
+  });
+  step('P2v3 모바일 체크: 할 일·장보기 완료해도 사라지지 않고 같은 자리 is-done 취소선', function () {
+    store.resetTo(seedInitialState);
+    var st = store.getState();
+    var ex = Object.values(st.items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    var shop = store.addItem({ title: '우유 사기', category: 'shopping' });
+    var memo = store.addItem({ title: '메모 확인', type: 'note', category: 'idea' });
+    var orderOf = function (html) { return (html.match(/data-m-item="[^"]+"/g) || []).join(','); };
+    mobile.render();
+    var mh0 = mobile._internal.frame.innerHTML;
+    var order0 = orderOf(mh0);
+    var notesAt = mh0.indexOf('id="m-sec-notes"');
+    if (notesAt < 0 || mh0.slice(notesAt).indexOf('우유 사기') === -1) throw new Error('shopping item not in notes block');
+    store.toggleDone(ex.id);
+    store.toggleDone(shop.id);
+    mobile.render();
+    var mh1 = mobile._internal.frame.innerHTML;
+    if (orderOf(mh1) !== order0) throw new Error('mobile row order changed after completing');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-m-item="' + ex.id + '"').test(mh1)) throw new Error('task row not in-place is-done');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-m-item="' + shop.id + '"').test(mh1)) throw new Error('shopping row not in-place is-done');
+    if (new RegExp('data-m-check="' + memo.id + '"').test(mh1)) throw new Error('note row should not have a checkbox');
+    store.resetTo(seedInitialState);
+    renderAll();
+  });
+  step('P2v3 모바일 선택(optional) 항목 체크 가능: 체크 버튼 존재 → 완료 · 제자리 is-done', function () {
+    store.resetTo(seedInitialState);
+    var ex2 = Object.values(store.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    store.updateItemProperties(ex2.id, { status: 'optional' });
+    mobile.render();
+    var h0 = mobile._internal.frame.innerHTML;
+    if (h0.indexOf('data-m-check="' + ex2.id + '"') === -1) throw new Error('optional item has no check button');
+    if (h0.indexOf('is-optional') === -1) throw new Error('is-optional class missing');
+    var orderBefore = (h0.match(/data-m-item="[^"]+"/g) || []).join(',');
+    store.toggleDone(ex2.id);
+    mobile.render();
+    var h1 = mobile._internal.frame.innerHTML;
+    if (store.getState().items[ex2.id].status !== 'done') throw new Error('optional item not marked done');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-m-item="' + ex2.id + '"').test(h1)) throw new Error('optional done row missing in place');
+    if ((h1.match(/data-m-item="[^"]+"/g) || []).join(',') !== orderBefore) throw new Error('order changed after optional toggle');
+    store.toggleDone(ex2.id);
+    if (store.getState().items[ex2.id].status !== 'todo') throw new Error('toggle back failed');
+    store.resetTo(seedInitialState);
+    renderAll();
+  });
+  step('P2v3 구버전 21개 데모 시드: 사용자 편집 없으면 새 6항목 시드로 갱신 · 사용자 데이터는 보존', function () {
+    var legacy = createEmptyState();
+    legacy.meta.seed = 'default';
+    var iso = '2026-12-20T00:00:00.000Z';
+    var legacyTitles = ['Life OS v3 출시 준비', '벤치마킹 문서 정리', '프로토타입 버그 수정', '사용성 검증 리포트 작성', 'README 작성', '이사 준비', '전입신고', '인터넷 설치 예약', '가전 구매 견적', '연말 정산', '연말 정산 서류 모으기', '카드 사용 내역 정리', '두부', '계란', '우유', '김치', '오전 팀 회의', '치과 예약', '운동 30분', '디자인 아이디어 메모', '벤치마킹 메모'];
+    legacyTitles.forEach(function (t, i) {
+      var id = 'lg_' + i;
+      legacy.items[id] = { id: id, type: i >= 19 ? 'note' : 'task', title: t, memo: '', status: t === '가전 구매 견적' ? 'optional' : 'todo', important: false, category: t === '가전 구매 견적' ? 'shopping' : 'life', scheduledAt: null, dueAt: null, remindAt: null, createdAt: iso, updatedAt: iso, completedAt: null, source: t === '가전 구매 견적' ? 'subtask' : 'demo', rawText: null, autoDone: false };
+    });
+    legacy.questions = [{ id: 'ql', text: '질문', status: 'open', answer: null }];
+    legacy.canvas.nodes.n1 = { id: 'n1', itemId: 'lg_0', x: 72, y: 72, locked: false, manual: false, collapsed: false, groupId: null };
+    var mig = migrateLegacyDemoSeed(legacy, function () { return new Date(); });
+    if (!mig.migrated || Object.keys(mig.state.items).length !== 6) throw new Error('legacy demo seed not refreshed to 6 items');
+    store.loadState(mig.state);
+    renderAll();
+    mobile.render();
+    if (Object.keys(store.getState().items).length !== 6) throw new Error('store not loaded with new seed');
+    legacy.rawCaptures.push({ id: 'raw', text: '쌀 샀어', at: iso, summary: '' });
+    if (migrateLegacyDemoSeed(legacy, function () { return new Date(); }).migrated) throw new Error('user data must not be overwritten');
+    store.resetTo(seedInitialState);
+    renderAll();
+    mobile.render();
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25 16:07:20",
-  "total": 176,
+  "generatedAt": "2026-12-26 00:05:17",
+  "total": 185,
   "failed": 0,
   "checks": [
     {
@@ -149,7 +149,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (19개)",
+      "name": "import 대조: app.js ← ./store.js (20개)",
       "ok": true,
       "detail": ""
     },
@@ -189,7 +189,7 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: mobile.js (2개 참조)",
+      "name": "DOM id 존재: mobile.js (3개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -644,6 +644,41 @@
       "detail": ""
     },
     {
+      "name": "P2v3 모바일 공통 모델(buildLeftListModel·leftDateBadge) 사용 + 구 마감 섹션/완료 제외 정렬 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2v3 모바일 3블록 렌더: 할 일(#m-sec-today) · 프로젝트(#m-sec-projects, data-m-project) · 메모 · 장보기(#m-sec-notes, 0건 숨김)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2v3 모바일 제자리 취소선 CSS(.m-row.is-done .m-title line-through 1.5px · --faint, is-optional 이탤릭)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2v3 store: toggleDone 선택(optional) 항목 직접 체크 허용(완료→재클릭 복원, 보관·취소 제외)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2v3 구버전 데모 시드 자동 갱신 API(isLegacyDemoSeed/migrateLegacyDemoSeed)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P2v3 문서: 핸드오버 로그에 15장(P2 v3) 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "WCAG 대비 본문 text / bg: 16.14:1 (≥4.5)",
       "ok": true,
       "detail": "#ecedf1 on #101114"
@@ -882,6 +917,16 @@
       "name": "WCAG 대비 P2v2 블록 카운트 muted / panel-2: 6.21:1 (≥4.5)",
       "ok": true,
       "detail": "#9aa0ad on #1e2026"
+    },
+    {
+      "name": "WCAG 대비 P2v3 모바일 완료 취소선 faint / panel: 5.1:1 (≥4.5)",
+      "ok": true,
+      "detail": "#868c99 on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 P2v3 모바일 날짜 배지 soon accent-text / panel: 8.48:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #1a1b20"
     }
   ],
   "contrast": [
@@ -1313,6 +1358,24 @@
       "fg": "#9aa0ad",
       "bg": "#1e2026",
       "ratio": 6.21,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v3 모바일 완료 취소선 faint / panel",
+      "fg": "#868c99",
+      "bg": "#1a1b20",
+      "ratio": 5.1,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v3 모바일 날짜 배지 soon accent-text / panel",
+      "fg": "#b7acff",
+      "bg": "#1a1b20",
+      "ratio": 8.48,
       "min": 4.5,
       "kind": "text",
       "ok": true

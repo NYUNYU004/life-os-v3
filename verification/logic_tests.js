@@ -987,5 +987,102 @@
     check('시나리오 20 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('21', '[21] P2 v3 — 모바일 체크 순서 고정(2A) · 선택(optional) 체크 · 구버전 데모 시드 자동 갱신');
+  try {
+    var s21 = freshSeed();
+    var today21 = toDateStr(NOW);
+    var ex21 = Object.values(s21.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    var p21 = Object.values(s21.getState().items).filter(function (i) { return i.title === 'PPLAN 출시 준비'; })[0];
+
+    // --- 선택(optional) 항목도 체크 가능: 클릭 → 완료, 재클릭 → 복원 ---
+    s21.updateItemProperties(ex21.id, { status: 'optional' }, { label: '상태 변경' });
+    var m21a = buildLeftListModel(s21.getState(), today21);
+    check('선택(optional) 항목도 목록에 그대로 표시', m21a.tasks.some(function (i) { return i.id === ex21.id && i.status === 'optional'; }));
+    var idx21 = m21a.tasks.map(function (i) { return i.id; }).indexOf(ex21.id);
+    s21.toggleDone(ex21.id);
+    eq('선택(optional) 항목 체크 → 완료(done)', s21.getState().items[ex21.id].status, 'done');
+    check('완료 처리 시 completedAt 기록', !!s21.getState().items[ex21.id].completedAt);
+    var m21b = buildLeftListModel(s21.getState(), today21);
+    check('선택 항목 완료 후에도 같은 자리(같은 인덱스) 유지', m21b.tasks[idx21] && m21b.tasks[idx21].id === ex21.id && m21b.tasks.length === m21a.tasks.length);
+    eq('할 일 순서 불변(상태 무관 정렬)', m21b.tasks.map(function (i) { return i.id; }).join(','), m21a.tasks.map(function (i) { return i.id; }).join(','));
+    s21.toggleDone(ex21.id);
+    eq('완료된 항목 재클릭 → 복원(todo)', s21.getState().items[ex21.id].status, 'todo');
+    eq('복원 후에도 같은 자리', buildLeftListModel(s21.getState(), today21).tasks.map(function (i) { return i.id; }).join(','), m21a.tasks.map(function (i) { return i.id; }).join(','));
+
+    // 프로젝트 하위의 선택(optional) 항목도 직접 체크 가능, 상위 체크는 선택 하위를 건드리지 않음
+    var opt21 = s21.addSubtask(p21.id, '선택 견적', { status: 'optional' });
+    var prog21before = getProgress(s21.getState(), p21.id);
+    s21.toggleDone(opt21.item.id);
+    eq('프로젝트 하위 선택 항목 직접 체크 → 완료', s21.getState().items[opt21.item.id].status, 'done');
+    var prog21after = getProgress(s21.getState(), p21.id);
+    check('하위 선택 항목 완료 → 진행률 분모·분자 함께 증가', prog21after.total === prog21before.total + 1 && prog21after.done === prog21before.done + 1, JSON.stringify(prog21before) + ' → ' + JSON.stringify(prog21after));
+    var opt21b = s21.addSubtask(p21.id, '선택 항목 2', { status: 'optional' });
+    s21.toggleDone(p21.id); // 상위 체크 → 하위 전체 완료(선택 하위는 유지)
+    check('상위 체크 시 선택(optional) 하위는 그대로 유지', s21.getState().items[opt21b.item.id].status === 'optional' && s21.getState().items[opt21.item.id].status === 'done');
+    s21.toggleDone(p21.id); // 상위 완료 취소
+
+    // 보관·취소 항목은 체크해도 상태가 바뀌지 않는다
+    s21.setStatus(ex21.id, 'archived');
+    s21.toggleDone(ex21.id);
+    eq('보관(archived) 항목은 toggleDone 으로 바뀌지 않음', s21.getState().items[ex21.id].status, 'archived');
+    s21.setStatus(ex21.id, 'cancelled');
+    s21.toggleDone(ex21.id);
+    eq('취소(cancelled) 항목은 toggleDone 으로 바뀌지 않음', s21.getState().items[ex21.id].status, 'cancelled');
+
+    // 장보기 완료 체크 → 메모·장보기 블록 제자리(사라지지 않음)
+    var shop21a = s21.addItem({ title: '두부', category: 'shopping' });
+    var shop21b = s21.addItem({ title: '계란', category: 'shopping' });
+    var n21 = buildLeftListModel(s21.getState(), today21).notes.map(function (i) { return i.id; });
+    s21.toggleDone(shop21a.id);
+    var n21b = buildLeftListModel(s21.getState(), today21).notes;
+    eq('장보기 완료 후에도 메모·장보기 목록 수·순서 그대로', n21b.map(function (i) { return i.id; }).join(','), n21.join(','));
+    check('완료된 장보기 항목이 같은 자리에서 done 상태', s21.getState().items[shop21a.id].status === 'done' && n21b.some(function (i) { return i.id === shop21b.id; }));
+
+    // --- 구버전(21개) 기본 데모 시드 판별 · 자동 갱신 ---
+    function makeLegacySeed21() {
+      var st = createEmptyState();
+      st.meta.seed = 'default';
+      var iso = NOW.toISOString();
+      var legacyTitles = ['Life OS v3 출시 준비', '벤치마킹 문서 정리', '프로토타입 버그 수정', '사용성 검증 리포트 작성', 'README 작성', '이사 준비', '전입신고', '인터넷 설치 예약', '가전 구매 견적', '연말 정산', '연말 정산 서류 모으기', '카드 사용 내역 정리', '두부', '계란', '우유', '김치', '오전 팀 회의', '치과 예약', '운동 30분', '디자인 아이디어 — 좌측 리스트는 얇게, 캔버스는 여백을 넓게', '벤치마킹 메모 — Tree Todo 의 분기 작업'];
+      legacyTitles.forEach(function (t, idx) {
+        var id = 'legacy_' + idx;
+        st.items[id] = { id: id, type: idx >= 19 ? 'note' : 'task', title: t, memo: '', status: t === '가전 구매 견적' ? 'optional' : t === '우유' ? 'done' : 'todo', important: false, category: t === '가전 구매 견적' ? 'shopping' : 'life', scheduledAt: null, dueAt: null, remindAt: null, createdAt: iso, updatedAt: iso, completedAt: null, source: t === '가전 구매 견적' || idx === 1 || idx === 6 ? 'subtask' : 'demo', rawText: null, autoDone: false };
+      });
+      st.questions = [{ id: 'q_legacy_1', text: '이사 준비 질문', status: 'open', answer: null }];
+      st.canvas.nodes.n_legacy_1 = { id: 'n_legacy_1', itemId: 'legacy_0', x: 72, y: 72, locked: false, manual: false, collapsed: false, groupId: null };
+      return st;
+    }
+    var legacy21 = makeLegacySeed21();
+    check('구버전 21개 데모 시드 판별(isLegacyDemoSeed)', isLegacyDemoSeed(legacy21) === true);
+    var mig21 = migrateLegacyDemoSeed(legacy21, nowFn);
+    var migItems21 = Object.values(mig21.state.items);
+    check('구버전 데모 시드 → 새 P2 시드(6항목)로 자동 갱신', mig21.migrated === true && migItems21.length === 6 && migItems21.some(function (i) { return i.title === 'PPLAN 출시 준비'; }) && !migItems21.some(function (i) { return i.title === '가전 구매 견적'; }));
+    check('갱신된 시드는 캔버스 노드 3개·기본 시드 meta.seed=default', Object.keys(mig21.state.canvas.nodes).length === 3 && mig21.state.meta.seed === 'default');
+    check('새 P2 미니멀 시드(6항목)는 마이그레이션 대상 아님', isLegacyDemoSeed(freshSeed().getState()) === false && migrateLegacyDemoSeed(freshSeed().getState(), nowFn).migrated === false);
+    var legacyRC = makeLegacySeed21();
+    legacyRC.rawCaptures.push({ id: 'raw1', text: '쌀 샀어', at: NOW.toISOString(), summary: '' });
+    check('사용자 원문(rawCaptures)이 있으면 덮어쓰지 않음', isLegacyDemoSeed(legacyRC) === false && migrateLegacyDemoSeed(legacyRC, nowFn).migrated === false);
+    var legacyAdd = makeLegacySeed21();
+    legacyAdd.items.user_item = { id: 'user_item', type: 'task', title: '내가 추가한 일', memo: '', status: 'todo', important: false, category: 'life', scheduledAt: null, dueAt: null, remindAt: null, createdAt: NOW.toISOString(), updatedAt: NOW.toISOString(), completedAt: null, source: 'manual', rawText: null, autoDone: false };
+    check('사용자 생성 항목(source manual)이 있으면 덮어쓰지 않음', isLegacyDemoSeed(legacyAdd) === false);
+    var legacyEdit = makeLegacySeed21();
+    legacyEdit.items.legacy_18.updatedAt = new Date(NOW.getTime() + 60000).toISOString();
+    check('항목을 편집(updatedAt 변경)했으면 덮어쓰지 않음', isLegacyDemoSeed(legacyEdit) === false);
+    var legacyAns = makeLegacySeed21();
+    legacyAns.questions[0].status = 'answered';
+    legacyAns.questions[0].answer = '오늘';
+    check('질문에 답한 흔적이 있으면 덮어쓰지 않음', isLegacyDemoSeed(legacyAns) === false);
+    var legacyMoved = makeLegacySeed21();
+    legacyMoved.canvas.nodes.n_legacy_1.manual = true;
+    legacyMoved.canvas.nodes.n_legacy_1.x = 777;
+    check('노드를 직접 옮겼으면(manual) 덮어쓰지 않음', isLegacyDemoSeed(legacyMoved) === false);
+    var legacyPreset = makeLegacySeed21();
+    legacyPreset.meta.seed = 'preset-21';
+    check('프리셋 시드는 마이그레이션 대상 아님', isLegacyDemoSeed(legacyPreset) === false);
+  } catch (e) {
+    check('시나리오 21 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

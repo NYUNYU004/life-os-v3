@@ -1,5 +1,5 @@
 {
-  "total": 43,
+  "total": 47,
   "failed": 0,
   "steps": [
     {
@@ -173,9 +173,25 @@
     {
       "name": "P2v2 연결선 화살표 제거: edge-layer 에 marker/marker-end 없음 · edge-line 2개",
       "ok": true
+    },
+    {
+      "name": "P2v3 모바일 3블록: 할 일→프로젝트→메모·장보기 · 다가오는 마감 섹션 없음 · 날짜 배지",
+      "ok": true
+    },
+    {
+      "name": "P2v3 모바일 체크: 할 일·장보기 완료해도 사라지지 않고 같은 자리 is-done 취소선",
+      "ok": true
+    },
+    {
+      "name": "P2v3 모바일 선택(optional) 항목 체크 가능: 체크 버튼 존재 → 완료 · 제자리 is-done",
+      "ok": true
+    },
+    {
+      "name": "P2v3 구버전 21개 데모 시드: 사용자 편집 없으면 새 6항목 시드로 갱신 · 사용자 데이터는 보존",
+      "ok": true
     }
   ],
-  "elapsedMs": 239.6,
+  "elapsedMs": 407.2,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-25 16:07:20"
+  "verifiedAt": "2026-12-26 00:05:17"
 }
