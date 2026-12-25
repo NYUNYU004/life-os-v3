@@ -290,5 +290,5 @@ python3 verification/run_dom_smoke.py
 ## 11. P1 PR 요약
 
 - 브랜치: `feat/pplan-p1-ux-backup` → base `main` (병합 안 함 — OPEN PR)
-- PR: (생성 후 링크 기재)
+- PR: https://github.com/NYUNYU004/life-os-v3/pull/2 (base `main` ← head `feat/pplan-p1-ux-backup`, OPEN, 병합 안 함)
 - 요약: 제목·메모 인라인 편집 확장 + 캔버스 카테고리 배지·연결 UX + 지난 마감 칩·모바일 활성 표시 + JSON 백업/복원 + PC↔모바일 실시간 동기화(기존 Supabase `memos` 테이블 재사용, 별도 SQL 불필요). 자동 검증 3종·대비 100% 통과. `BROWSER-REVIEW.md`·`browser-selftest.html` diff 없음.
