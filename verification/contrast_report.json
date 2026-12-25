@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25 11:11:20",
+  "generatedAt": "2026-12-25 16:07:20",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -303,6 +303,132 @@
       "fg": "#c6c9d2",
       "bg": "#1e2026",
       "ratio": 9.84,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 related #8b7cf6 / canvas",
+      "fg": "#8b7cf6",
+      "bg": "#0d0e11",
+      "ratio": 5.8,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 parent_child #9aa0ad / canvas",
+      "fg": "#9aa0ad",
+      "bg": "#0d0e11",
+      "ratio": 7.36,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 연결선 sequence #b8a06a / canvas",
+      "fg": "#b8a06a",
+      "bg": "#0d0e11",
+      "ratio": 7.61,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2 모바일 카테고리 칩 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2 플로팅 툴바 text-2 / panel",
+      "fg": "#c6c9d2",
+      "bg": "#1a1b20",
+      "ratio": 10.39,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 날짜 배지 오늘 warn / warn-soft",
+      "fg": "#fbbf24",
+      "bg": "#352c16",
+      "ratio": 8.26,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 날짜 배지 임박 accent-text / accent-soft",
+      "fg": "#b7acff",
+      "bg": "#272246",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 날짜 배지 지남 urgent / urgent-soft",
+      "fg": "#f87171",
+      "bg": "#3a2326",
+      "ratio": 5.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 날짜 배지 text-2 / panel-2",
+      "fg": "#c6c9d2",
+      "bg": "#1e2026",
+      "ratio": 9.84,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 진행률 라벨 muted / panel-2",
+      "fg": "#9aa0ad",
+      "bg": "#1e2026",
+      "ratio": 6.21,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 진행률 바 done / track",
+      "fg": "#34d399",
+      "bg": "#373a44",
+      "ratio": 5.9,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P2v2 블록 제목 text / panel",
+      "fg": "#ecedf1",
+      "bg": "#1a1b20",
+      "ratio": 14.69,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 완료 취소선 faint / panel-2",
+      "fg": "#868c99",
+      "bg": "#1e2026",
+      "ratio": 4.83,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v2 블록 카운트 muted / panel-2",
+      "fg": "#9aa0ad",
+      "bg": "#1e2026",
+      "ratio": 6.21,
       "min": 4.5,
       "kind": "text",
       "ok": true

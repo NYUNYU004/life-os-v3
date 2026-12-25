@@ -17,7 +17,9 @@ import {
   filterItemsBySummary,
   getSummaryCounts,
   SUMMARY_LABEL,
-  diffDays,
+  LEFT_LIST_BLOCKS,
+  leftDateBadge,
+  buildLeftListModel,
   CATEGORY_LABEL,
   STATUS_LABEL,
   EDGE_TYPES,
@@ -474,33 +476,11 @@ const leftCollapseBtn = $('#left-collapse-btn');
 const workspaceEl = document.querySelector('.workspace');
 
 const listState = {
-  collapsedSections: new Set(['done', 'notes']),
+  collapsedSections: new Set(),
   collapsedParents: new Set(),
   renamingId: null,
   selectedItemId: null,
 };
-
-function shortDate(d) {
-  if (!d) return '';
-  const p = String(d).split('-');
-  return `${Number(p[1])}/${Number(p[2])}`;
-}
-
-function dateInfo(item, today) {
-  if (item.dueAt) {
-    const dd = diffDays(today, item.dueAt);
-    if (dd < 0) return { text: `지남 ${shortDate(item.dueAt)}`, cls: 'overdue', title: `마감일 ${item.dueAt} · ${-dd}일 지남` };
-    if (dd === 0) return { text: '오늘 마감', cls: 'today', title: `마감일 ${item.dueAt}` };
-    if (dd <= 7) return { text: `D-${dd}`, cls: 'soon', title: `마감일 ${item.dueAt}` };
-    return { text: `D-${dd}`, cls: '', title: `마감일 ${item.dueAt}` };
-  }
-  if (item.scheduledAt) {
-    if (item.scheduledAt === today) return { text: '오늘 예정', cls: 'today', title: `실행 예정일 ${item.scheduledAt}` };
-    if (item.scheduledAt < today) return { text: `예정 ${shortDate(item.scheduledAt)}`, cls: '', title: `실행 예정일 ${item.scheduledAt}` };
-    return { text: `예정 ${shortDate(item.scheduledAt)}`, cls: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
-  }
-  return null;
-}
 
 function rowHtml(item, opts) {
   const o = opts || {};
@@ -513,7 +493,7 @@ function rowHtml(item, opts) {
   const done = item.status === 'done';
   const collapsed = isParent && listState.collapsedParents.has(item.id);
   const progress = isParent ? getProgress(st, item.id) : null;
-  const di = dateInfo(item, today);
+  const di = leftDateBadge(item, today);
   const depthCls = o.depth === 1 ? ' row-sub' : o.depth === 2 ? ' row-sub2' : '';
   const cls = ['row', depthCls, done ? 'is-done' : '', item.status === 'optional' ? 'is-optional' : item.status === 'archived' ? 'is-archived' : '', listState.selectedItemId === item.id ? 'selected' : '']
     .filter(Boolean)
@@ -538,26 +518,49 @@ function rowHtml(item, opts) {
     title = `<span class="row-title" data-row-title="${item.id}" title="${esc(item.title)}${o.parentTitle ? ' — ' + esc(o.parentTitle) : ''}">${esc(item.title)}</span>`;
   }
 
-  const progressPill = progress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
+  const progressPill = progress && !o.hideProgress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
   const star = `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>`;
   const date = di ? `<span class="row-date ${di.cls}" title="${esc(di.title)}">${esc(di.text)}</span>` : '';
   const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="속성 편집 (카테고리·상태·예정일·마감일·중요)" aria-label="속성 편집">✎</button>`;
   const openBtn = `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
 
-  return `<div class="${cls}" data-item-id="${item.id}" draggable="true" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}</div>`;
+  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="true" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}</div>`;
 }
 
-function sectionHtml(key, title, rowsHtml, count, opts) {
+/**
+ * P2 v2 좌측 '내 목록' 블록 (1A · 2A · 3B): 할 일 / 프로젝트 / 메모 · 장보기.
+ * 0건 블록은 숨기고(빈 섹션으로 눈을 어지럽히지 않음), 블록 제목을 누르면 개별 접기한다.
+ */
+function blockHtml(key, rowsHtml, count, opts) {
   const o = opts || {};
+  if (!count) return '';
   const collapsed = listState.collapsedSections.has(key);
-  return `<section class="sec" data-sec="${key}">
-    <div class="sec-head">
-      <span class="sec-title" data-sec-toggle="${key}"><span class="sec-caret">${collapsed ? '▸' : '▾'}</span>${esc(title)}</span>
-      <span class="sec-count">${count}</span>
+  return `<section class="lblock lblock-${key}" data-list-block="${key}">
+    <div class="lblock-head">
+      <span class="lblock-title" data-sec-toggle="${key}"><span class="sec-caret">${collapsed ? '▸' : '▾'}</span>${esc(LEFT_LIST_BLOCKS[key])}</span>
+      <span class="lblock-count">${count}</span>
     </div>
-    ${collapsed || !rowsHtml ? '' : `<div role="list">${rowsHtml}</div>`}
-    ${!collapsed && !rowsHtml ? `<div class="sec-empty">${esc(o.empty || '없음')}</div>` : ''}
+    ${collapsed ? '' : `<div class="lblock-body" role="list">${rowsHtml}</div>`}
   </section>`;
+}
+
+function projectHtml(proj) {
+  const p = proj.item;
+  const collapsed = listState.collapsedParents.has(p.id);
+  const pr = proj.progress || { done: 0, total: 0, pct: null };
+  const pct = pr.pct == null ? 0 : pr.pct;
+  const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
+  let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;
+  html += rowHtml(p, { hideProgress: true });
+  html += `<div class="proj-progress">
+    <span class="proj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><span class="proj-bar-fill" style="width:${pct}%"></span></span>
+    <span class="proj-pct" title="말단 작업 기준 진행률">${esc(label)}</span>
+  </div>`;
+  if (!collapsed && proj.children.length) {
+    html += `<div class="proj-kids" role="group" aria-label="${esc(p.title)} 하위 작업">` + proj.children.map((c) => rowHtml(c.item, { depth: c.depth, hideProgress: c.depth > 1 })).join('') + `</div>`;
+  }
+  html += '</div>';
+  return html;
 }
 
 function renderLeft() {
@@ -597,97 +600,19 @@ function renderLeft() {
     return;
   }
 
-  // ---- 일반 뷰 ----
-  const eventsToday = all
-    .filter((i) => i.type === 'event' && i.scheduledAt === today && i.status !== 'archived' && i.status !== 'cancelled')
-    .sort((a, b) => a.title.localeCompare(b.title));
-  const upcoming = all
-    .filter((i) => i.type === 'task' && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) <= 7 && diffDays(today, i.dueAt) >= 0)
-    .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-
-  const parents = all.filter((i) => i.type === 'task' && getChildrenIds(st, i.id).length > 0 && i.status !== 'archived' && i.status !== 'cancelled');
-  const parentIds = new Set(parents.map((p) => p.id));
-  const childIds = new Set();
-  for (const p of parents) {
-    const walk = (pid, depth) => {
-      for (const cid of getChildrenIds(st, pid)) {
-        if (childIds.has(cid)) continue;
-        childIds.add(cid);
-        walk(cid, depth + 1);
-      }
-    };
-    walk(p.id, 0);
-  }
-  const tasks = all.filter(
-    (i) =>
-      i.type === 'task' &&
-      i.category !== 'shopping' &&
-      i.status !== 'done' &&
-      i.status !== 'archived' &&
-      i.status !== 'cancelled' &&
-      !parentIds.has(i.id) &&
-      !childIds.has(i.id)
-  );
-  const shopping = all.filter(
-    (i) =>
-      i.type === 'task' &&
-      i.category === 'shopping' &&
-      i.status !== 'done' &&
-      i.status !== 'archived' &&
-      i.status !== 'cancelled' &&
-      !childIds.has(i.id) &&
-      !parentIds.has(i.id)
-  );
-  const doneItems = all.filter((i) => i.status === 'done' && i.type === 'task');
-  const notes = all.filter((i) => i.type === 'note');
-
-  // 프로젝트: 부모 행 + 실제 하위 작업을 바로 노출(펼침이 기본)
-  const projectHtml = parents
-    .map((p) => {
-      const collapsed = listState.collapsedParents.has(p.id);
-      let html = rowHtml(p);
-      if (!collapsed) {
-        const kidsHtml = (pid, depth) => {
-          let out = '';
-          for (const cid of getChildrenIds(st, pid)) {
-            const c = st.items[cid];
-            if (!c) continue;
-            out += rowHtml(c, { depth: Math.min(depth + 1, 2) });
-            out += kidsHtml(cid, depth + 1);
-          }
-          return out;
-        };
-        html += kidsHtml(p.id, 0);
-      }
-      return html;
-    })
-    .join('');
-
-  const tasksHtml = tasks
-    .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt).localeCompare(String(b.createdAt)))
-    .map((i) => rowHtml(i))
-    .join('');
-  const shoppingHtml = shopping
-    .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0))
-    .map((i) => rowHtml(i))
-    .join('');
-  const eventsHtml = eventsToday.map((i) => rowHtml(i)).join('');
-  const upcomingHtml = upcoming.map((i) => rowHtml(i)).join('');
-  const doneHtml = doneItems
-    .sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')))
-    .slice(0, 40)
-    .map((i) => rowHtml(i))
-    .join('');
-  const notesHtml = notes.map((i) => rowHtml(i)).join('');
+  // ---- 일반 뷰 (P2 v2: 3블록 — ① 할 일 ② 프로젝트 ③ 메모 · 장보기) ----
+  const model = buildLeftListModel(st, today);
+  const tasksHtml = model.tasks.map((i) => rowHtml(i)).join('');
+  const projectsHtml = model.projects.map((proj) => projectHtml(proj)).join('');
+  const notesHtml = model.notes.map((i) => rowHtml(i)).join('');
 
   leftScroll.innerHTML =
-    sectionHtml('today-events', '오늘 일정', eventsHtml, eventsToday.length, { empty: '오늘 일정이 없어요.' }) +
-    sectionHtml('upcoming', '다가오는 마감', upcomingHtml, upcoming.length, { empty: '7일 내 마감이 없어요.' }) +
-    sectionHtml('projects', '프로젝트 · 하위 작업', projectHtml, parents.length, { empty: '하위 작업이 있는 프로젝트가 없어요.' }) +
-    sectionHtml('tasks', '할 일', tasksHtml, tasks.length, { empty: '남은 할 일이 없어요.' }) +
-    sectionHtml('shopping', '장보기', shoppingHtml, shopping.length, { empty: '장보기 목록이 비어 있어요.' }) +
-    sectionHtml('done', `완료 (${doneItems.length})`, doneHtml, doneItems.length, { empty: '완료한 항목이 없어요.' }) +
-    sectionHtml('notes', `메모 (${notes.length})`, notesHtml, notes.length, { empty: '메모가 없어요.' });
+    blockHtml('tasks', tasksHtml, model.tasks.length) +
+    blockHtml('projects', projectsHtml, model.projects.length) +
+    blockHtml('notes', notesHtml, model.notes.length) +
+    (model.tasks.length + model.projects.length + model.notes.length === 0
+      ? `<div class="sec-empty lblock-empty">표시할 항목이 없어요. 상단 입력창에 생각나는 대로 적어 보세요.</div>`
+      : '');
 
   $('#left-count').textContent = `${all.length}항목`;
   if (listState.renamingId) {
@@ -838,7 +763,7 @@ function placeItemOnCanvas(itemId) {
 }
 
 /* ----------------------------------------------------------------------------
-   P0/P1 요약 스트립 (PC 좌측 상단 — 컴팩트 칩: 오늘/지난 마감/마감 임박/프로젝트/미완료·보류)
+   P0/P1/P2 요약 스트립 (PC 좌측 상단 — 컴팩트 칩: 오늘/마감 임박/진행 프로젝트, 지난 마감은 1건 이상일 때만)
    -------------------------------------------------------------------------- */
 
 const summaryStrip = $('#summary-strip');
@@ -846,11 +771,18 @@ const summaryStrip = $('#summary-strip');
 function renderSummary() {
   const st = store.getState();
   const counts = getSummaryCounts(st, store.today());
-  $('#sum-today').textContent = String(counts.today);
-  $('#sum-overdue').textContent = String(counts.overdue || 0);
-  $('#sum-duesoon').textContent = String(counts.dueSoon);
-  $('#sum-projects').textContent = String(counts.projects);
-  $('#sum-pending').textContent = String(counts.pending);
+  const todayEl = $('#sum-today');
+  const overdueEl = $('#sum-overdue');
+  const dueSoonEl = $('#sum-duesoon');
+  const projectsEl = $('#sum-projects');
+  if (todayEl) todayEl.textContent = String(counts.today);
+  if (overdueEl) overdueEl.textContent = String(counts.overdue || 0);
+  if (dueSoonEl) dueSoonEl.textContent = String(counts.dueSoon);
+  if (projectsEl) projectsEl.textContent = String(counts.projects);
+  // P2: 지난 마감 칩은 1건 이상일 때만 표시(0건이면 숨김)
+  const overdueCount = counts.overdue || 0;
+  const overdueChip = $('#chip-overdue');
+  if (overdueChip) overdueChip.hidden = overdueCount === 0;
   const af = st.settings.activeFilter;
   const current = af && af.kind === 'summary' ? af.summary : null;
   summaryStrip.querySelectorAll('[data-summary]').forEach((b) => {
@@ -1364,9 +1296,12 @@ questionPopup.addEventListener('submit', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (qPopupOpen && !e.target.closest('.bell-wrap')) closeQuestionPopup();
-  if (!settingsPopup.hidden && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
-  if (syncPopupOpen && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
+  if (!e.target || !e.target.closest) return;
+  // 모바일 뷰에서 연 팝업/시트는 헤더 버튼 클릭 직후 같은 이벤트로 닫히지 않도록 제외한다.
+  const fromMobile = !!e.target.closest('#mobile-view');
+  if (qPopupOpen && !fromMobile && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
+  if (!settingsPopup.hidden && !fromMobile && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
+  if (syncPopupOpen && !fromMobile && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
 });
 
 /* ----------------------------------------------------------------------------

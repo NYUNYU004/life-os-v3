@@ -162,6 +162,12 @@
         const leftW = doc.querySelector('#left-panel').getBoundingClientRect().width / doc.querySelector('.workspace').getBoundingClientRect().width;
         add('좌측 리스트 기본 너비 ≈ 22%', leftW > 0.18 && leftW < 0.26, (leftW * 100).toFixed(1) + '%');
 
+        // 1b. P2 v2 — 좌측 3블록 개편(1A · 2A · 3B) · 화살표 제거
+        add('P2v2 좌측 3블록: 기본 시드는 할 일·프로젝트만(빈 메모·장보기 숨김)', !!doc.querySelector('#left-scroll [data-list-block="tasks"]') && !!doc.querySelector('#left-scroll [data-list-block="projects"]') && !doc.querySelector('#left-scroll [data-list-block="notes"]'), doc.querySelectorAll('#left-scroll [data-list-block]').length + '개 블록');
+        add('P2v2 프로젝트 진행률 바·하위 작업 트리', !!doc.querySelector('#left-scroll .proj-bar-fill') && doc.querySelectorAll('#left-scroll .proj-kids .row-sub').length === 2);
+        add('P2v2 날짜 배지(오늘·D-2) 렌더', doc.querySelectorAll('#left-scroll .row-date.today').length >= 2 && doc.querySelectorAll('#left-scroll .row-date.soon').length >= 1);
+        add('P2v2 연결선 화살표 제거(marker·marker-end 없음)', doc.querySelectorAll('#edge-layer marker').length === 0 && doc.querySelectorAll('#edge-layer [marker-end]').length === 0 && doc.querySelectorAll('#edge-layer .edge-line').length >= 2);
+
         // 2. IndexedDB 저장 확인
         const idbOk = await waitFor(() => !!win.indexedDB, 1000);
         add('IndexedDB 사용 가능', idbOk);
@@ -199,6 +205,7 @@
         store.toggleDone(candidate.id);
         await sleep(80);
         add('리스트 체크 ↔ 캔버스 노드 완료 클래스 동기화', doc.querySelector(`#node-layer .node[data-node-id="${node.id}"]`).classList.contains('is-done') && store.getState().items[candidate.id].status === 'done');
+        add('P2v2 완료 항목 제자리 취소선(is-done 행 유지)', !!doc.querySelector(`#left-scroll .row.is-done[data-item-id="${candidate.id}"]`));
         store.toggleDone(candidate.id);
         await sleep(80);
         add('완료 취소 동기화', !doc.querySelector(`#node-layer .node[data-node-id="${node.id}"]`).classList.contains('is-done'));
@@ -221,18 +228,18 @@
 
         // 7. 자연어 입력 폼
         const nlpInput = doc.querySelector('#nlp-input');
-        nlpInput.value = '두부 샀어';
+        nlpInput.value = '운동 30분 했어';
         doc.querySelector('#nlp-form').dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
         await sleep(150);
-        const tofu = Object.values(store.getState().items).find((i) => i.title === '두부');
-        add('자연어 “두부 샀어” → 완료 처리 + 토스트', tofu?.status === 'done' && doc.querySelectorAll('#toast-container .toast').length > 0);
+        const exercise = Object.values(store.getState().items).find((i) => i.title === '운동 30분');
+        add('자연어 “운동 30분 했어” → 완료 처리 + 토스트', exercise?.status === 'done' && doc.querySelectorAll('#toast-container .toast').length > 0);
 
         // 8. 통합 검색
         doc.querySelector('#search-open').click();
         await sleep(100);
         add('통합 검색 오버레이 열림', !doc.querySelector('#search-overlay').hidden);
         const si = doc.querySelector('#search-input');
-        si.value = '디자인';
+        si.value = 'PPLAN';
         si.dispatchEvent(new win.Event('input', { bubbles: true }));
         await sleep(80);
         add('검색 결과 렌더', doc.querySelectorAll('#search-results .sr-item').length > 0);

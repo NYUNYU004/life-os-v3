@@ -193,6 +193,127 @@ SMOKE_STEPS = r"""
     mobile.render();
   });
 
+  // ---- P2 미니멀 UI 개편 ----
+  step('P2 미니멀 시드: 항목 6개·노드 3개·미니맵 기본 숨김', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var st = store.getState();
+    if (Object.keys(st.items).length !== 6) throw new Error('items=' + Object.keys(st.items).length);
+    if (Object.keys(st.canvas.nodes).length !== 3) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
+    if (st.canvas.showMinimap !== false) throw new Error('minimap should be hidden by default');
+  });
+  step('P2 요약 스트립: 지난 마감 0건이면 chip-overdue 숨김 · 1건 이상이면 표시', function () {
+    renderSummary();
+    if ($('#chip-overdue').hidden !== true) throw new Error('overdue chip should be hidden when 0');
+    if ($('#sum-today').textContent !== '4') throw new Error('today count=' + $('#sum-today').textContent);
+    var id = Object.keys(store.getState().items)[0];
+    store.updateItemProperties(id, { status: 'todo', dueAt: '2026-12-01' }, { label: 'smoke overdue' });
+    renderSummary();
+    if ($('#chip-overdue').hidden !== false) throw new Error('overdue chip should be shown when >=1');
+    if ($('#sum-overdue').textContent !== '1') throw new Error('overdue count=' + $('#sum-overdue').textContent);
+    store.undo();
+    renderAll();
+    if ($('#chip-overdue').hidden !== true) throw new Error('overdue chip should hide again after undo');
+  });
+  step('P2 플로팅 툴바·선택 도구 필: 선택 전에는 숨김, 선택 시 표시', function () {
+    renderAll();
+    var bar = document.querySelector('#selection-bar');
+    if (bar.hidden !== true) throw new Error('selection bar should be hidden without selection');
+    var nid = Object.keys(store.getState().canvas.nodes)[0];
+    canvas.selectAndFocusNode(nid);
+    canvas.render();
+    if (bar.hidden !== false) throw new Error('selection bar should be shown with selection');
+    canvas.clearSelection();
+    canvas.render();
+    if (bar.hidden !== true) throw new Error('selection bar should hide after clearSelection');
+  });
+  step('P2 모바일 첫 화면: AI 질문 카드 없음 · 요약 칩 3개 · 빠른 입력→요약→카드→탭', function () {
+    mobile.render();
+    var mh = mobile._internal.frame.innerHTML || '';
+    if (mh.indexOf('m-sec-ai') !== -1) throw new Error('AI card should be gone from mobile first screen');
+    var chips = mh.match(/data-m-summary=/g) || [];
+    if (chips.length !== 3) throw new Error('summary chips=' + chips.length);
+    var order = ['class="m-nlp"', 'class="m-summary"', 'id="m-sec-today"', 'class="m-tabs"'];
+    var last = -1;
+    for (var i = 0; i < order.length; i += 1) {
+      var at = mh.indexOf(order[i]);
+      if (at < 0 || at <= last) throw new Error('mobile order broken at ' + order[i]);
+      last = at;
+    }
+    if (mh.indexOf('m-row-main') === -1 || mh.indexOf('m-cat') === -1) throw new Error('spacious mobile row markup missing');
+  });
+
+  // ---- P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 화살표 제거 ----
+  step('P2v2 좌측 3블록: 기본 시드는 할 일·프로젝트 2블록만(빈 메모·장보기 숨김) · 구 섹션 없음', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var h = $('#left-scroll').innerHTML;
+    if (h.indexOf('data-list-block="tasks"') === -1) throw new Error('tasks block missing');
+    if (h.indexOf('data-list-block="projects"') === -1) throw new Error('projects block missing');
+    if (h.indexOf('data-list-block="notes"') !== -1) throw new Error('empty notes block should be hidden');
+    var banned = ['오늘 일정', '다가오는 마감', '프로젝트 · 하위 작업', '완료 ('];
+    for (var i = 0; i < banned.length; i += 1) {
+      if (h.indexOf(banned[i]) !== -1) throw new Error('old section still rendered: ' + banned[i]);
+    }
+    if (h.indexOf('proj-bar-fill') === -1 || h.indexOf('width:50%') === -1) throw new Error('project progress bar missing');
+    if (h.indexOf('proj-kids') === -1 || h.indexOf('row-sub') === -1) throw new Error('project subtask tree missing');
+    if (h.indexOf('row-date soon') === -1 || h.indexOf('row-date today') === -1) throw new Error('date badge missing (soon/today)');
+  });
+  step('P2v2 2A 제자리 취소선: 완료 체크해도 같은 블록·같은 순서, is-done 행 유지', function () {
+    var st = store.getState();
+    var ex = Object.values(st.items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    var order = function (h) { return (h.match(/data-item-id="[^"]+"/g) || []).join(','); };
+    var before = order($('#left-scroll').innerHTML);
+    store.toggleDone(ex.id);
+    renderAll();
+    var afterHtml = $('#left-scroll').innerHTML;
+    if (order(afterHtml) !== before) throw new Error('row order changed after completing');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-item-id="' + ex.id + '"').test(afterHtml)) throw new Error('is-done row missing in place');
+    if (afterHtml.indexOf('data-list-block="notes"') !== -1) throw new Error('completed item leaked into another block');
+    store.undo();
+    renderAll();
+  });
+  step('P2v2 메모·장보기 블록: 항목 추가 시 3번째 블록 표시 · 완료 항목 제자리', function () {
+    var shop = store.addItem({ title: '우유 사기', category: 'shopping' });
+    var memo = store.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
+    renderAll();
+    var h = $('#left-scroll').innerHTML;
+    if (h.indexOf('data-list-block="notes"') === -1) throw new Error('notes block missing');
+    if (h.indexOf('메모 · 장보기') === -1) throw new Error('notes block title missing');
+    var order = function (x) { return (x.match(/data-item-id="[^"]+"/g) || []).join(','); };
+    var before = order(h);
+    store.toggleDone(shop.id);
+    renderAll();
+    var h2 = $('#left-scroll').innerHTML;
+    if (order(h2) !== before) throw new Error('notes/shopping order changed after completing');
+    if (!new RegExp('class="[^"]*is-done[^"]*" data-item-id="' + shop.id + '"').test(h2)) throw new Error('done shopping row missing in place');
+    if (h2.indexOf('data-item-id="' + memo.id + '"') === -1) throw new Error('memo row missing');
+    store.resetTo(seedInitialState);
+    renderAll();
+  });
+  step('P2v2 연결선 화살표 제거: edge-layer 에 marker/marker-end 없음 · edge-line 2개', function () {
+    var layer = $('#edge-layer');
+    // 스텁은 innerHTML='' 이 자식 배열을 비우지 않으므로 테스트에서 직접 비운 뒤 한 번 렌더한다
+    layer.children = [];
+    layer.childNodes = [];
+    canvas.render();
+    var all = [];
+    (function walk(n) {
+      var ch = n.children || [];
+      for (var i = 0; i < ch.length; i += 1) {
+        all.push(ch[i]);
+        walk(ch[i]);
+      }
+    })(layer);
+    var tags = all.map(function (c) { return String(c.tagName || '').toLowerCase(); });
+    if (tags.indexOf('marker') !== -1) throw new Error('marker element still rendered');
+    if (tags.indexOf('defs') !== -1) throw new Error('marker defs still rendered');
+    var markerEnd = all.filter(function (c) { return c.getAttribute && c.getAttribute('marker-end'); });
+    if (markerEnd.length) throw new Error('marker-end attribute still present');
+    var lines = all.filter(function (c) { return c.getAttribute && c.getAttribute('class') === 'edge-line'; });
+    if (lines.length !== 2) throw new Error('edge-line count=' + lines.length);
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """

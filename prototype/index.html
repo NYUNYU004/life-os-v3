@@ -11,7 +11,7 @@
   <body>
     <!-- ============================ PC 앱 셸 ============================ -->
     <div id="app-shell" class="app-shell">
-      <!-- 상단바 -->
+      <!-- 상단바 (P2 미니멀: ◆ PPLAN 로고 + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
       <header class="topbar" role="banner">
         <div class="brand" aria-label="PPLAN · 피플랜">
           <span class="brand-mark" aria-hidden="true">◆</span>
@@ -21,16 +21,16 @@
         </div>
 
         <form id="nlp-form" class="nlp-form" autocomplete="off">
-          <span class="nlp-icon" aria-hidden="true">✦</span>
+          <span class="nlp-icon" aria-hidden="true">⌕</span>
           <input
             id="nlp-input"
             class="nlp-input"
             type="text"
-            placeholder="자연어로 적으세요 — 예: 아 맞다 담주에 홈택스 확인해야 하고 쌀 떨어짐. 온누리맵 지도 오류는 급한 거 아니야."
+            placeholder="무엇이든 자연어로 — 예: 담주에 홈택스 확인해야 하고 쌀 떨어짐"
             aria-label="자연어 통합 입력"
             autocomplete="off"
           />
-          <button type="submit" class="nlp-submit" title="입력 (Enter)">입력</button>
+          <button type="submit" class="nlp-submit" title="입력 (Enter)" aria-label="입력">↵</button>
           <button type="button" id="nlp-help-btn" class="icon-btn" title="자연어 입력 예시 보기" aria-label="자연어 입력 예시">?</button>
         </form>
 
@@ -64,10 +64,8 @@
             </div>
           </div>
 
-          <button type="button" id="search-open" class="search-trigger" title="통합 검색 (Ctrl+K)" aria-label="통합 검색">
+          <button type="button" id="search-open" class="icon-btn search-trigger" title="통합 검색 (Ctrl+K)" aria-label="통합 검색">
             <span aria-hidden="true">⌕</span>
-            <span class="search-trigger-text">검색</span>
-            <kbd>Ctrl K</kbd>
           </button>
 
           <div class="bell-wrap">
@@ -136,13 +134,12 @@
             <span id="left-count" class="panel-count"></span>
             <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
           </div>
-          <!-- P0 요약 스트립: 컴팩트 칩(큰 카드 금지) — 클릭 시 해당 필터로 집중 -->
+          <!-- P2 요약 스트립: 컴팩트 칩 3개(오늘·마감 임박·진행 프로젝트) + 지난 마감은 1건 이상일 때만 표시 -->
           <div id="summary-strip" class="summary-strip" role="group" aria-label="요약 대시보드">
             <button type="button" class="sum-chip" data-summary="today" title="오늘 일정·할 일만 보기">오늘 <b id="sum-today">0</b></button>
-            <button type="button" class="sum-chip sum-chip-overdue" data-summary="overdue" title="마감일이 지난 예정 작업만 보기">지난 마감 <b id="sum-overdue">0</b></button>
+            <button type="button" class="sum-chip sum-chip-overdue" id="chip-overdue" data-summary="overdue" title="마감일이 지난 예정 작업만 보기" hidden>지난 마감 <b id="sum-overdue">0</b></button>
             <button type="button" class="sum-chip" data-summary="dueSoon" title="마감 임박(오늘부터 3일 내)만 보기">마감 임박 <b id="sum-duesoon">0</b></button>
             <button type="button" class="sum-chip" data-summary="projects" title="진행 중 프로젝트만 보기">진행 프로젝트 <b id="sum-projects">0</b></button>
-            <button type="button" class="sum-chip" data-summary="pending" title="미완료/보류 항목만 보기">미완료/보류 <b id="sum-pending">0</b></button>
           </div>
           <div id="left-scroll" class="panel-scroll"></div>
         </aside>
@@ -151,32 +148,33 @@
         <div id="left-resizer" class="left-resizer" role="separator" aria-orientation="vertical" title="드래그해서 너비 조절"></div>
 
         <section id="canvas-area" class="canvas-area" aria-label="무한 캔버스">
-          <!-- 캔버스 툴바 -->
-          <div class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
+          <!-- 캔버스 툴바 (P2 미니멀: 캔버스 우상단 컴팩트 플로팅 필 — 핵심만) -->
+          <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
+            <button type="button" class="tb-btn tb-primary" id="btn-add-node" title="새 노드 (N)">＋ 새 노드</button>
+            <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 잠금/수동 위치는 유지">정렬</button>
             <label class="tb-field" title="새로 만드는 연결선의 유형">
-              <span class="tb-label">연결 유형</span>
+              <span class="tb-label">연결</span>
               <select id="connect-type" aria-label="연결 유형">
-                <option value="related">관련 정보 (기본)</option>
-                <option value="parent_child">상위·하위 (진행률 반영)</option>
-                <option value="sequence">선행·후속 (의존)</option>
+                <option value="related">관련</option>
+                <option value="parent_child">상위·하위</option>
+                <option value="sequence">선행·후속</option>
               </select>
             </label>
-            <button type="button" class="tb-btn" id="btn-minimap" title="미니맵 표시/숨김 (M)">◫ 미니맵</button>
             <span class="tb-sep"></span>
-            <button type="button" class="tb-btn" id="btn-add-node" title="새 노드 (N)">＋ 새 노드</button>
-            <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 잠금/수동 위치는 유지">▦ 자동 정렬</button>
-            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn tb-icon" id="btn-undo" title="실행 취소 (Ctrl+Z)" aria-label="실행 취소">↶</button>
+            <button type="button" class="tb-btn tb-icon" id="btn-redo" title="다시 실행 (Ctrl+Y)" aria-label="다시 실행">↷</button>
+            <button type="button" class="tb-btn tb-icon" id="btn-minimap" title="미니맵 표시/숨김 (M)" aria-label="미니맵">◫</button>
+          </div>
+
+          <!-- 선택했을 때만 나타나는 플로팅 필 -->
+          <div id="selection-bar" class="selection-bar" role="toolbar" aria-label="선택 도구" hidden>
+            <span id="selection-info" class="tb-selinfo" aria-live="polite"></span>
             <button type="button" class="tb-btn" data-sel-action="lock" title="선택 노드 위치 고정 (L)">🔒 고정</button>
             <button type="button" class="tb-btn" data-sel-action="collapse" title="선택 노드 접기/펼치기 (C)">▾ 접기</button>
             <button type="button" class="tb-btn" data-sel-action="group" title="선택 노드 그룹화 (Ctrl+G)">▣ 그룹</button>
-            <button type="button" class="tb-btn" data-sel-action="remove-node" title="캔버스에서만 제거 (Delete) — 데이터는 유지">⊖ 캔버스에서 제거</button>
-            <button type="button" class="tb-btn tb-danger" data-sel-action="delete-data" title="데이터 영구 삭제 (Shift+Delete)">🗑 데이터 삭제</button>
-            <span class="tb-sep"></span>
+            <button type="button" class="tb-btn" data-sel-action="remove-node" title="캔버스에서만 제거 (Delete) — 데이터는 유지">⊖ 제거</button>
+            <button type="button" class="tb-btn tb-danger" data-sel-action="delete-data" title="데이터 영구 삭제 (Shift+Delete)">🗑 삭제</button>
             <button type="button" class="tb-btn" data-sel-action="delete-edge" title="선택한 연결 삭제">연결 삭제</button>
-            <span id="selection-info" class="tb-selinfo" aria-live="polite"></span>
-            <span class="tb-spacer"></span>
-            <button type="button" class="tb-btn" id="btn-undo" title="실행 취소 (Ctrl+Z)">↶</button>
-            <button type="button" class="tb-btn" id="btn-redo" title="다시 실행 (Ctrl+Y)">↷</button>
           </div>
 
           <!-- 뷰포트 -->

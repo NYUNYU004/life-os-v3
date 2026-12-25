@@ -130,7 +130,7 @@ export function createEmptyState() {
       groups: [],
       view: { zoom: 1, panX: 24, panY: 16 },
       connectType: 'related',
-      showMinimap: true,
+      showMinimap: false, // P2 미니멀: 미니맵은 기본 숨김(툴바 토글/M 키)
       showDone: true,
     },
     questions: [],
@@ -396,6 +396,127 @@ export function filterItemsBySummary(state, kind, todayStr) {
 }
 
 /* ------------------------------------------------------------------ */
+/* P2 v2 좌측 '내 목록' 3블록 모델 (1A · 2A · 3B)                      */
+/* ------------------------------------------------------------------ */
+
+export const LEFT_LIST_BLOCKS = {
+  tasks: '할 일',
+  projects: '프로젝트',
+  notes: '메모 · 장보기',
+};
+
+/** 'YYYY-MM-DD' → '12/27' */
+export function shortMonthDay(dateStr) {
+  if (!dateStr) return '';
+  const p = String(dateStr).split('-');
+  if (p.length < 3) return String(dateStr);
+  return `${Number(p[1])}/${Number(p[2])}`;
+}
+
+/**
+ * 좌측 목록 날짜 배지 (P2 v2) — 예정·마감 임박은 별도 섹션 없이 이 배지로만 강조한다.
+ *  - 마감일: 지남 12/01 · 오늘 · D-2(7일 이내) · 12/27(그 이후)
+ *  - 실행 예정일(마감일 없을 때): 오늘 · D-2(7일 이내) · 12/25
+ */
+export function leftDateBadge(item, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  if (!item) return null;
+  if (item.dueAt) {
+    const dd = diffDays(today, item.dueAt);
+    if (dd === null) return null;
+    if (dd < 0) return { text: `지남 ${shortMonthDay(item.dueAt)}`, cls: 'overdue', kind: 'due', title: `마감일 ${item.dueAt} · ${-dd}일 지남` };
+    if (dd === 0) return { text: '오늘', cls: 'today', kind: 'due', title: `마감일 ${item.dueAt}` };
+    if (dd <= 7) return { text: `D-${dd}`, cls: 'soon', kind: 'due', title: `마감일 ${item.dueAt}` };
+    return { text: shortMonthDay(item.dueAt), cls: '', kind: 'due', title: `마감일 ${item.dueAt}` };
+  }
+  if (item.scheduledAt) {
+    const dd = diffDays(today, item.scheduledAt);
+    if (dd === null) return null;
+    if (dd === 0) return { text: '오늘', cls: 'today', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
+    if (dd > 0 && dd <= 7) return { text: `D-${dd}`, cls: 'sched', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
+    return { text: shortMonthDay(item.scheduledAt), cls: 'sched', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
+  }
+  return null;
+}
+
+function leftListDateKey(item) {
+  return item.dueAt || item.scheduledAt || '9999-99-99';
+}
+
+/**
+ * 좌측 '내 목록' 3블록 모델 (1A · 2A · 3B).
+ *  ① tasks(할 일): 일반 할 일 + 일정(event) 통합. 프로젝트(하위 작업 보유)와 그 하위 작업은 중복 표시하지 않는다.
+ *  ② projects(프로젝트): 하위 작업이 있는 task + 말단 기준 진행률 + 하위 작업 트리(depth 1~2).
+ *  ③ notes(메모 · 장보기): memo(type note) · shopping(category shopping) 항목.
+ *
+ * 2A(제자리 취소선): 완료(done) 항목도 제외하지 않고 원래 있던 자리 그대로 남긴다.
+ * 정렬은 상태(status)와 무관하므로 완료 체크만으로는 항목이 이동하지 않는다.
+ */
+export function buildLeftListModel(state, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  void today;
+  const all = Object.values((state && state.items) || {});
+  const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+
+  const parents = all.filter((i) => i.type === 'task' && active(i) && getChildrenIds(state, i.id).length > 0);
+  const parentIds = new Set(parents.map((p) => p.id));
+  const childIds = new Set();
+  const walkChildren = (pid) => {
+    for (const cid of getChildrenIds(state, pid)) {
+      if (childIds.has(cid)) continue;
+      childIds.add(cid);
+      walkChildren(cid);
+    }
+  };
+  for (const p of parents) walkChildren(p.id);
+  // 보관/취소된 상위 항목에 속한 하위 작업도 일반 '할 일'에 중복 노출하지 않는다
+  for (const i of all) {
+    if (i.type === 'task' && !active(i) && getChildrenIds(state, i.id).length > 0) walkChildren(i.id);
+  }
+
+  const tasks = all
+    .filter((i) => {
+      if (!active(i)) return false;
+      if (i.type === 'event') return !childIds.has(i.id);
+      if (i.type !== 'task') return false;
+      if (i.category === 'shopping') return false;
+      if (parentIds.has(i.id) || childIds.has(i.id)) return false;
+      return true;
+    })
+    .sort((a, b) => {
+      const da = leftListDateKey(a);
+      const db = leftListDateKey(b);
+      if (da !== db) return String(da).localeCompare(String(db));
+      return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+
+  const projects = parents.map((p) => {
+    const progress = getProgress(state, p.id);
+    const children = [];
+    const collect = (pid, depth) => {
+      for (const cid of getChildrenIds(state, pid)) {
+        const c = state.items[cid];
+        if (!c || !active(c)) continue;
+        children.push({ item: c, depth: Math.min(depth, 2) });
+        collect(cid, depth + 1);
+      }
+    };
+    collect(p.id, 1);
+    return { item: p, progress, children };
+  });
+
+  const notes = all
+    .filter((i) => active(i) && (i.type === 'note' || (i.type === 'task' && i.category === 'shopping')))
+    .sort((a, b) => {
+      const d = (b.important ? 1 : 0) - (a.important ? 1 : 0);
+      if (d !== 0) return d;
+      return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    });
+
+  return { tasks, projects, notes };
+}
+
+/* ------------------------------------------------------------------ */
 /* P1 JSON 백업/복원 (로컬 파일 Export/Import — 외부 전송 없음)          */
 /* ------------------------------------------------------------------ */
 
@@ -573,7 +694,8 @@ export function canAddEdge(state, from, to, type, ignoreEdgeId) {
 /* 자동 배치 (수동 위치·잠금 존중)                                       */
 /* ------------------------------------------------------------------ */
 
-export const LAYOUT = { nodeW: 300, nodeH: 140, gapX: 96, gapY: 28, originX: 48, originY: 48 };
+// P2 미니멀: 노드 사이 간격을 넓혀 캔버스에 여백을 둔다.
+export const LAYOUT = { nodeW: 300, nodeH: 140, gapX: 168, gapY: 56, originX: 72, originY: 72 };
 
 /**
  * parent_child 깊이로 열(column)을 정하고, 같은 열에서 세로로 쌓는다.
@@ -679,6 +801,13 @@ function seededRandom(seed) {
   };
 }
 
+/**
+ * P2 미니멀 기본 시드 — 처음 열었을 때 부담 없이 한눈에 들어오는 핵심 항목 6개.
+ *  - 프로젝트 1개(`PPLAN 출시 준비`) + 하위 2개(완료 1 · 진행 1)
+ *  - 오늘 일정 2개(`오전 팀 회의` · `치과 예약`)
+ *  - 생활/운동 1개(`운동 30분` — 캔버스에는 아직 올리지 않은 항목)
+ *  - 캔버스 노드는 프로젝트 트리 3개만, 간격을 넓게 배치한다.
+ */
 export function seedInitialState(clock) {
   const now = clock ? clock() : new Date();
   const today = toDateStr(now);
@@ -686,105 +815,65 @@ export function seedInitialState(clock) {
   state.meta.createdAt = now.toISOString();
   state.meta.seed = 'default';
 
-  // --- 프로젝트 1: Life OS v3 출시 준비 ---
-  const p1 = addRawItem(state, { title: 'Life OS v3 출시 준비', type: 'task', category: 'work', important: true, scheduledAt: today }, clock);
-  const p1c1 = addRawItem(state, { title: '벤치마킹 문서 정리', category: 'work', status: 'done', source: 'subtask', completedAt: now.toISOString() }, clock);
-  const p1c2 = addRawItem(state, { title: '프로토타입 버그 수정', category: 'work', scheduledAt: today, source: 'subtask' }, clock);
-  const p1c3 = addRawItem(state, { title: '사용성 검증 리포트 작성', category: 'work', dueAt: addDaysStr(today, 2), important: true, source: 'subtask' }, clock);
-  const p1c4 = addRawItem(state, { title: 'README 작성', category: 'work', source: 'subtask' }, clock);
+  // --- 프로젝트 1: PPLAN 출시 준비 (하위 2개) ---
+  const p1 = addRawItem(state, { title: 'PPLAN 출시 준비', type: 'task', category: 'work', important: true, source: 'demo' }, clock);
+  const p1c1 = addRawItem(
+    state,
+    {
+      title: '미니멀 UI 시안 검토',
+      category: 'work',
+      status: 'done',
+      memo: '디자인 시스템 정리 — 카드 모서리 12px, 여백·간격을 넓게',
+      source: 'subtask',
+      completedAt: now.toISOString(),
+    },
+    clock
+  );
+  const p1c2 = addRawItem(
+    state,
+    { title: '프로토타입 버그 수정', category: 'work', scheduledAt: today, dueAt: addDaysStr(today, 2), important: true, memo: '디자인 QA 와 함께 점검', source: 'subtask' },
+    clock
+  );
   rawEdge(state, p1.id, p1c1.id, 'parent_child');
   rawEdge(state, p1.id, p1c2.id, 'parent_child');
-  rawEdge(state, p1.id, p1c3.id, 'parent_child');
-  rawEdge(state, p1.id, p1c4.id, 'parent_child');
-  rawEdge(state, p1c1.id, p1c2.id, 'sequence');
 
-  // --- 프로젝트 2: 이사 준비 ---
-  const p2 = addRawItem(state, { title: '이사 준비', category: 'life', important: true }, clock);
-  const p2c1 = addRawItem(state, { title: '전입신고', category: 'admin', dueAt: addDaysStr(today, 7), source: 'subtask' }, clock);
-  const p2c2 = addRawItem(state, { title: '인터넷 설치 예약', category: 'admin', status: 'done', source: 'subtask', completedAt: now.toISOString() }, clock);
-  const p2c3 = addRawItem(state, { title: '가전 구매 견적', category: 'shopping', status: 'optional', source: 'subtask' }, clock);
-  rawEdge(state, p2.id, p2c1.id, 'parent_child');
-  rawEdge(state, p2.id, p2c2.id, 'parent_child');
-  rawEdge(state, p2.id, p2c3.id, 'parent_child');
+  // --- 오늘 일정 2개 ---
+  const ev1 = addRawItem(state, { title: '오전 팀 회의', type: 'event', category: 'event', scheduledAt: today, source: 'demo' }, clock);
+  const ev2 = addRawItem(state, { title: '치과 예약', type: 'event', category: 'health', scheduledAt: today, source: 'demo' }, clock);
 
-  // --- 프로젝트 3: 연말 정산 ---
-  const p3 = addRawItem(state, { title: '연말 정산', category: 'admin', dueAt: monthEnd(today) }, clock);
-  const p3c1 = addRawItem(state, { title: '연말 정산 서류 모으기', category: 'admin', scheduledAt: addDaysStr(mondayOf(today), 7), source: 'subtask' }, clock);
-  const p3c2 = addRawItem(state, { title: '카드 사용 내역 정리', category: 'admin', important: true, source: 'subtask' }, clock);
-  rawEdge(state, p3.id, p3c1.id, 'parent_child');
-  rawEdge(state, p3.id, p3c2.id, 'parent_child');
-
-  // --- 장보기 (자연어 예시 “쌀 떨어짐 / 쌀 샀어”가 새로 만들 수 있도록 쌀은 시드에서 뺀다) ---
-  const g1 = addRawItem(state, { title: '두부', category: 'shopping', important: true, source: 'demo' }, clock);
-  const g2 = addRawItem(state, { title: '계란', category: 'shopping', source: 'demo' }, clock);
-  const g3 = addRawItem(state, { title: '우유', category: 'shopping', status: 'done', source: 'demo', completedAt: now.toISOString() }, clock);
-  const g4 = addRawItem(state, { title: '김치', category: 'shopping', source: 'demo' }, clock);
-
-  // --- 오늘 일정 ---
-  addRawItem(state, { title: '오전 팀 회의', type: 'event', category: 'event', scheduledAt: today, source: 'demo' }, clock);
-  addRawItem(state, { title: '치과 예약', type: 'event', category: 'health', scheduledAt: today, source: 'demo' }, clock);
-
-  // --- 일반 할 일 / 메모 ---
+  // --- 생활/운동 1개 (캔버스에 아직 없는 항목) ---
   addRawItem(state, { title: '운동 30분', category: 'health', scheduledAt: today, source: 'demo' }, clock);
-  const note1 = addRawItem(state, {
-    title: '디자인 아이디어 — 좌측 리스트는 얇게, 캔버스는 여백을 넓게',
-    type: 'note',
-    category: 'idea',
-    memo: '아까 적은 디자인 아이디어: 좌측 리스트는 큰 카드 금지, 얇은 행 구조. 캔버스 노드는 그림자 최소화. 보라색은 선택/연결에만.',
-    source: 'demo',
-  }, clock);
-  addRawItem(state, {
-    title: '벤치마킹 메모 — Tree Todo 의 분기 작업',
-    type: 'note',
-    category: 'idea',
-    memo: '작업을 하위 노드로 분기하면 그 자체가 체크 가능한 노드가 된다. Life OS 는 같은 itemId 를 노드가 참조하는 방식으로 단순화.',
-    source: 'demo',
-  }, clock);
 
-  // --- 캔버스 배치 (manual=false → 자동 정렬 대상) ---
+  // --- 캔버스 배치 (manual=false → 자동 정렬 대상): 프로젝트 노드 3개만 ---
   function node(item, x, y, extra) {
     const id = uid('nod');
     state.canvas.nodes[id] = Object.assign({ id, itemId: item.id, x, y, locked: false, manual: false, collapsed: false, groupId: null }, extra || {});
     return state.canvas.nodes[id];
   }
-  node(p1, 48, 48);
-  node(p1c1, 444, 48);
-  node(p1c2, 444, 220);
-  node(p1c3, 444, 392);
-  node(p1c4, 444, 564);
-  node(p2, 48, 380, { collapsed: false });
-  node(p2c1, 444, 760);
-  node(p2c2, 444, 930);
-  node(p2c3, 444, 1100, { collapsed: true });
-  node(p3, 48, 760);
-  node(p3c1, 444, 1270);
-  node(p3c2, 444, 1440);
-  node(g1, 840, 48);
-  node(g2, 840, 220);
-  node(g3, 840, 392);
-  node(g4, 840, 564);
-  node(note1, 840, 736);
+  node(p1, LAYOUT.originX, LAYOUT.originY);
+  node(p1c1, LAYOUT.originX + LAYOUT.nodeW + LAYOUT.gapX, LAYOUT.originY);
+  node(p1c2, LAYOUT.originX + LAYOUT.nodeW + LAYOUT.gapX, LAYOUT.originY + LAYOUT.nodeH + LAYOUT.gapY);
 
-  // --- AI 질문 시드 ---
+  // --- AI 질문 시드 3개 ---
   addQuestion(state, {
-    text: '‘이사 준비’의 ‘전입신고’는 어느 날 하면 좋을까요?',
-    hint: '마감일은 12/31 로 잡혀 있어요. 실행 예정일만 비어 있습니다.',
-    choices: ['오늘', '내일', '다음 주 월요일'],
-    linkedItemId: p2c1.id,
+    text: '‘프로토타입 버그 수정’은 오늘 할까요, 내일로 미룰까요?',
+    hint: `마감일은 ${addDaysStr(today, 2)} 로 잡혀 있어요. 실행 예정일은 오늘입니다.`,
+    choices: ['오늘', '내일', '이번 주말'],
+    linkedItemId: p1c2.id,
     remindMode: 'inapp',
   });
   addQuestion(state, {
-    text: '‘카드 사용 내역 정리’는 오늘 할까요, 내일로 미룰까요?',
-    hint: '할 일 기한과 별개로 이 질문의 재질문 시점을 정할 수 있어요.',
-    choices: ['오늘', '내일', '이번 주말'],
-    linkedItemId: p3c2.id,
+    text: '‘치과 예약’ 전에 챙길 것이 있을까요?',
+    hint: '오늘 일정으로 잡혀 있어요. 신분증·보험증을 미리 확인해 두면 좋아요.',
+    choices: ['없음', '보험증 챙기기', '예약 시간 확인'],
+    linkedItemId: ev2.id,
     remindMode: 'push',
   });
   addQuestion(state, {
-    text: '장보기 목록에 ‘양파’도 추가할까요?',
-    hint: '최근 장보기 패턴에서 감지한 제안입니다(규칙 기반 시뮬레이션).',
+    text: '‘PPLAN 출시 준비’에 ‘배포 체크리스트’도 추가할까요?',
+    hint: '진행률은 1/2 예요. 규칙 기반 시뮬레이션 제안입니다.',
     choices: ['추가', '아니요'],
-    linkedItemId: g2.id,
+    linkedItemId: p1.id,
     remindMode: 'inapp',
   });
 

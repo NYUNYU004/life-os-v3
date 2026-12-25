@@ -109,7 +109,13 @@
         return true;
       },
       querySelector: function (sel) {
-        return makeEl(sel);
+        if (typeof sel === 'string' && sel.charAt(0) === '#' && globalThis.document && globalThis.document.querySelector) {
+          // id 셀렉터는 문서 전역에서 같은 요소를 돌려준다(스텁)
+          return globalThis.document.querySelector(sel);
+        }
+        if (!this._qcache) this._qcache = {};
+        if (!this._qcache[sel]) this._qcache[sel] = makeEl(sel);
+        return this._qcache[sel];
       },
       querySelectorAll: function () {
         return [];
@@ -153,7 +159,9 @@
     activeElement: null,
     querySelector: function (sel) {
       if (sel === 'body') return doc.body;
-      return makeEl(sel);
+      if (!doc._qcache) doc._qcache = {};
+      if (!doc._qcache[sel]) doc._qcache[sel] = makeEl(sel);
+      return doc._qcache[sel];
     },
     querySelectorAll: function () {
       return [];

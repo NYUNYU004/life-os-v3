@@ -160,7 +160,7 @@ def main():
     check("리사이저 커서(col-resize)", "col-resize" in css)
     check("반응형 브레이크포인트 768px", re.search(r"max-width:\s*768px", css) is not None or "innerWidth <= 768" in read(os.path.join(SRC, "app.js")))
     check("모바일 프레임 390px", re.search(r"\.mobile-frame\s*\{[^}]*width:\s*390px", css, re.S) is not None)
-    check("리스트 행 얇은 구조(30px)", re.search(r"\.row\s*\{[^}]*height:\s*30px", css, re.S) is not None)
+    check("P2v2 리스트 행 여유 있는 구조(36px · 13.5px)", re.search(r"\.row\s*\{[^}]*height:\s*36px", css, re.S) is not None and re.search(r"\.row\s*\{[^}]*font-size:\s*13\.5px", css, re.S) is not None)
     check("다크 차콜 배경 토큰(--bg)", "--bg: #101114" in css)
     check("보라 강조 토큰(--accent)", "--accent: #8b7cf6" in css)
     check("상단바 자연어 입력창(#nlp-input)", 'id="nlp-input"' in html)
@@ -191,11 +191,11 @@ def main():
     check("P0 브랜딩: 상단바 ◆ PPLAN · 피플랜", 'aria-label="PPLAN · 피플랜"' in html and ">PPLAN<" in html and ">피플랜<" in html)
     check("P0 브랜딩: 모바일 헤더 PPLAN · 피플랜", ">PPLAN<" in mobile_js and ">피플랜<" in mobile_js and ">Life OS<" not in mobile_js)
     check("P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음", "[Life OS]" not in app_js and "Life OS v3.0 프로토타입 —" not in app_js and "PPLAN · 피플랜 —" in app_js)
-    check("P0 요약 스트립(#summary-strip) + 4칩", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "dueSoon", "projects", "pending"]))
-    check("P0 요약 카운트 요소(#sum-today/-duesoon/-projects/-pending)", all(f'id="{i}"' in html for i in ["sum-today", "sum-duesoon", "sum-projects", "sum-pending"]))
+    check("요약 스트립(#summary-strip) + 3핵심칩 + 조건부 지난 마감", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "dueSoon", "projects", "overdue"]))
+    check("요약 카운트 요소(#sum-today/-duesoon/-projects/-overdue)", all(f'id="{i}"' in html for i in ["sum-today", "sum-duesoon", "sum-projects", "sum-overdue"]))
     summary_pos = mobile_js.find('class="m-summary"')
     nlpm_pos = mobile_js.find('id="m-nlp-form"')
-    check("P0 모바일 요약 스트립: 빠른 입력 바로 아래 + 4칩", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "dueSoon", "projects", "holdQuestions"]))
+    check("모바일 요약 스트립: 빠른 입력 바로 아래 + 3칩(오늘·마감·프로젝트)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "dueSoon", "projects"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
     check("P0 인라인 편집 패널(#inline-editor) + 5개 필드", all(x in html for x in ['id="inline-editor"', 'id="ie-category"', 'id="ie-status"', 'id="ie-scheduled"', 'id="ie-due"', 'id="ie-important"']))
     check("P0 인라인 편집 스토어 API(updateItemProperties)", "updateItemProperties(id, patch, meta)" in store_js and "updateItemProperties(" in app_js)
     check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "getSummaryCounts(" in app_js and "getSummaryCounts(" in mobile_js)
@@ -280,10 +280,129 @@ def main():
         "로컬 AI 규칙: 지난 마감·가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정",
         all(x in question_generator_js for x in ["지난 마감 감지", "가까운 마감 감지", "날짜 없는 중요 항목 감지", "멈춘 프로젝트 감지", "오래된 미정 항목 감지"]),
     )
-    check(
-        "로컬 AI는 외부 API를 호출하지 않음",
+    check("로컬 AI는 외부 API를 호출하지 않음",
         all(x not in question_generator_js for x in ["fetch(", "XMLHttpRequest", "https://", "http://"]),
     )
+
+    # ---------- 5e. P2 미니멀 UI 개편 ----------
+    handover_md = read(os.path.join(ROOT, "docs", "PPLAN-HANDOVER-LOG.md"))
+    check(
+        "P2 상단바 단일화: ◆ PPLAN + 중앙 둥근 입력(.nlp-form margin auto/radius 999px) + 우측 아이콘",
+        'id="nlp-form"' in html and re.search(r"\.nlp-form\s*\{[^}]*margin:\s*0 auto", css, re.S) is not None and re.search(r"\.nlp-form\s*\{[^}]*border-radius:\s*999px", css, re.S) is not None and 'class="icon-btn search-trigger"' in html and 'id="search-open"' in html,
+    )
+    check(
+        "P2 캔버스 툴바 플로팅 필(.canvas-toolbar absolute + 핵심 버튼)",
+        'id="canvas-toolbar"' in html and re.search(r"\.canvas-toolbar\s*\{[^}]*position:\s*absolute", css, re.S) is not None and all(x in html for x in ['id="btn-add-node"', 'id="btn-auto-arrange"', 'id="connect-type"', 'id="btn-undo"', 'id="btn-redo"', 'id="btn-minimap"']),
+    )
+    check(
+        "P2 선택 도구 필(#selection-bar)은 선택 시에만 표시",
+        'id="selection-bar"' in html and '#selection-bar' in canvas_js and 'selBar.hidden' in canvas_js and re.search(r"\.selection-bar\s*\{[^}]*position:\s*absolute", css, re.S) is not None,
+    )
+    check(
+        "P2 미니맵 기본 숨김(showMinimap: false) + 토글 버튼 유지",
+        "showMinimap: false" in store_js and 'id="btn-minimap"' in html,
+    )
+    check(
+        "P2 경량 기본 시드: PPLAN 출시 준비 + 하위 2개 + 오늘 일정 2개 + 운동 30분",
+        all(t in store_js for t in ["'PPLAN 출시 준비'", "'미니멀 UI 시안 검토'", "'프로토타입 버그 수정'", "'오전 팀 회의'", "'치과 예약'", "'운동 30분'"])
+        and all(t not in store_js for t in ["'Life OS v3 출시 준비'", "'이사 준비'", "'연말 정산'", "'벤치마킹 문서 정리'"]),
+    )
+    layout_m = re.search(r"LAYOUT\s*=\s*\{[^}]*gapX:\s*(\d+)[^}]*gapY:\s*(\d+)", store_js)
+    check(
+        "P2 캔버스 노드 간격 확대(gapX ≥ 140, gapY ≥ 48)",
+        layout_m is not None and int(layout_m.group(1)) >= 140 and int(layout_m.group(2)) >= 48,
+        layout_m.group(0) if layout_m else "LAYOUT not found",
+    )
+    check(
+        "P2 연결선 얇고 은은하게(1.5px · 점선 제거)",
+        re.search(r"\.edge-line\s*\{[^}]*stroke-width:\s*1\.5", css, re.S) is not None
+        and re.search(r"\.edge-parent_child\s+\.edge-line\s*\{[^}]*stroke:\s*#9aa0ad", css, re.S) is not None
+        and re.search(r"\.edge-sequence\s+\.edge-line\s*\{[^}]*stroke-dasharray:\s*none", css, re.S) is not None,
+    )
+    check(
+        "P2 카드 모서리 12px · 노드 여백 확대 · 보조 버튼 hover 강조",
+        re.search(r"\.node\s*\{[^}]*border-radius:\s*12px", css, re.S) is not None and ".node:hover .node-icon" in css and ".row:hover .row-edit" in css,
+    )
+    check(
+        "P2 요약 스트립 컴팩트화: 지난 마감 칩은 1건 이상일 때만(#chip-overdue hidden + overdueChip.hidden)",
+        'id="chip-overdue"' in html and 'hidden>지난 마감' in html and 'overdueChip.hidden' in app_js and 'sum-pending' not in app_js and 'sum-pending' not in html,
+    )
+    check(
+        "P2 모바일 첫 화면: AI 질문 카드 제거(m-sec-ai 없음) · 3개 요약 칩 · 빠른 입력 → 요약 → 카드 → 탭 순서",
+        'm-sec-ai' not in mobile_js and 'm-card ai' not in mobile_js
+        and mobile_js.find('class="m-nlp"') > 0 and mobile_js.find('class="m-summary"') > mobile_js.find('class="m-nlp"') and mobile_js.find('id="m-sec-today"') > mobile_js.find('class="m-summary"') and mobile_js.find('class="m-tabs"') > mobile_js.find('id="m-sec-today"'),
+    )
+    check(
+        "P2 모바일 행: 여유 있는 카드 행(min-height 56px · 제목/메타 2줄 · 카테고리 칩)",
+        re.search(r"\.m-row\s*\{[^}]*min-height:\s*56px", css, re.S) is not None and 'm-row-main' in mobile_js and 'm-cat' in mobile_js and '.m-cat' in css,
+    )
+    check("P2 문서: 핸드오버 로그에 P2 미니멀 UI 기록", "## 13. P2" in handover_md and "미니멀" in handover_md)
+
+    # ---------- 5f. P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 연결선 화살표 제거 · 기획 원칙 문서 ----------
+    check(
+        "P2v2 연결선 화살표 제거: canvas.js 에 marker/marker-end 없음",
+        "marker-end" not in canvas_js and "svgEl('marker'" not in canvas_js and "arrow-" not in canvas_js and "renderEdges" in canvas_js,
+    )
+    check(
+        "P2v2 연결선 화살표 제거: index.html/styles.css 에 marker 없음",
+        "<marker" not in html and "marker-end" not in html and "marker-end" not in css and ".edge-line" in css,
+    )
+    check(
+        "P2v2 연결선은 화살표 없는 은온한 곡선(1.5px · opacity .82)",
+        re.search(r"\.edge-line\s*\{[^}]*opacity:\s*0?\.82", css, re.S) is not None and re.search(r"\.edge-line\s*\{[^}]*stroke-width:\s*1\.5", css, re.S) is not None,
+    )
+    check(
+        "P2v2 store: 3블록 모델(buildLeftListModel) · 날짜 배지(leftDateBadge) · 블록 라벨(LEFT_LIST_BLOCKS)",
+        all(x in store_js for x in ["export function buildLeftListModel", "export function leftDateBadge", "export const LEFT_LIST_BLOCKS", "tasks: '할 일'", "projects: '프로젝트'", "notes: '메모 · 장보기'"]),
+    )
+    check(
+        "P2v2 좌측 3블록: app.js 에 구 7섹션 렌더 제거(sectionHtml/오늘 일정/다가오는 마감/프로젝트 · 하위 작업/완료 섹션)",
+        all(x not in app_js for x in ["sectionHtml(", "'오늘 일정'", "'다가오는 마감'", "'프로젝트 · 하위 작업'", "`완료 (", "sectionHtml('done'"]),
+    )
+    check(
+        "P2v2 좌측 3블록: app.js 에 blockHtml · data-list-block · 할 일/프로젝트/메모 · 장보기",
+        "function blockHtml" in app_js and 'data-list-block="${key}"' in app_js and "LEFT_LIST_BLOCKS[key]" in app_js and "blockHtml('tasks'" in app_js and "blockHtml('projects'" in app_js and "blockHtml('notes'" in app_js,
+    )
+    check(
+        "P2v2 0건 블록 숨김(blockHtml 이 count 0 이면 빈 문자열)",
+        "function blockHtml" in app_js and "if (!count) return '';" in app_js,
+    )
+    check(
+        "P2v2 프로젝트 블록: 진행률 바(proj-bar-fill · aria-valuenow) + 하위 작업 트리(proj-kids · row-sub)",
+        "function projectHtml" in app_js and "proj-bar-fill" in app_js and "aria-valuenow" in app_js and "proj-kids" in app_js and "rowHtml(c.item, { depth: c.depth" in app_js,
+    )
+    check(
+        "P2v2 2A 제자리 취소선: 완료를 제외하지 않고(is-done 필터 없음) line-through + muted",
+        ".row.is-done .row-title" in css
+        and re.search(r"\.row\.is-done \.row-title\s*\{[^}]*text-decoration:\s*line-through", css, re.S) is not None
+        and re.search(r"\.row\.is-done \.row-title\s*\{[^}]*color:\s*var\(--faint\)", css, re.S) is not None
+        and "if (i.status === 'done') return false" not in app_js
+        and "i.status !== 'done'" not in app_js,
+    )
+    check(
+        "P2v2 블록 위계 CSS: 구분선(.lblock + .lblock border-top) · 프로젝트 카드(.lblock-projects .lblock-body) · 진행률 바(.proj-bar-fill) · 트리(.proj-kids border-left)",
+        re.search(r"\.lblock\s*\+\s*\.lblock\s*\{[^}]*border-top:\s*1px solid var\(--line\)", css, re.S) is not None
+        and re.search(r"\.lblock-projects \.lblock-body\s*\{[^}]*background:\s*var\(--panel-2\)[^}]*border:\s*1px solid var\(--line\)[^}]*border-radius:", css, re.S) is not None
+        and re.search(r"\.proj-bar-fill\s*\{[^}]*background:\s*var\(--done\)", css, re.S) is not None
+        and re.search(r"\.proj-kids\s*\{[^}]*border-left:\s*1px solid", css, re.S) is not None,
+    )
+    check(
+        "P2v2 날짜 배지 CSS: .row-date 999px 배지 + today/soon/overdue 색 강조",
+        re.search(r"\.row-date\s*\{[^}]*border-radius:\s*999px", css, re.S) is not None
+        and re.search(r"\.row-date\.today\s*\{[^}]*color:\s*var\(--warn\)", css, re.S) is not None
+        and re.search(r"\.row-date\.soon\s*\{[^}]*color:\s*var\(--accent-text\)", css, re.S) is not None
+        and re.search(r"\.row-date\.overdue\s*\{[^}]*color:\s*var\(--urgent\)", css, re.S) is not None,
+    )
+    principles_path = os.path.join(ROOT, "docs", "PPLAN-CORE-PRINCIPLES.md")
+    principles_md = read(principles_path) if os.path.isfile(principles_path) else ""
+    check("P2v2 문서: docs/PPLAN-CORE-PRINCIPLES.md 존재", os.path.isfile(principles_path))
+    check(
+        "P2v2 문서: 기획 원칙 01~15 전부 수록(제목·핵심 문장)",
+        "피플랜(PPLAN) — 서비스 기획 의도 및 핵심 설계 원칙" in principles_md
+        and all(f"## {i:02d}. " in principles_md for i in range(1, 16))
+        and all(t in principles_md for t in ["기록은 자유롭게, 확인은 체계적으로.", "첫 화면은 가장 중요한 화면이다", "노드 캔버스는 자유로운 사고를 지원해야 한다", "모바일은 PC의 축소판이 아니다", "AI 인터뷰는 사용자를 방해하지 않아야 한다"]),
+    )
+    check("P2v2 문서: 핸드오버 로그에 14장(P2 v2) 기록", "## 14. P2 v2" in handover_md and "1A · 2A · 3B" in handover_md and "화살표" in handover_md)
 
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
@@ -322,6 +441,20 @@ def main():
         ("P1 지난 마감 칩 urgent / panel-2", "--urgent", "--panel-2", "text", 4.5),
         ("P1 모바일 활성 칩 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
         ("P1 동기화 배지 text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
+        ("P2 연결선 related #8b7cf6 / canvas", "#8b7cf6", "--canvas", "ui", 3.0),
+        ("P2 연결선 parent_child #9aa0ad / canvas", "#9aa0ad", "--canvas", "ui", 3.0),
+        ("P2 연결선 sequence #b8a06a / canvas", "#b8a06a", "--canvas", "ui", 3.0),
+        ("P2 모바일 카테고리 칩 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
+        ("P2 플로팅 툴바 text-2 / panel", "--text-2", "--panel", "text", 4.5),
+        ("P2v2 날짜 배지 오늘 warn / warn-soft", "--warn", "--warn-soft", "text", 4.5),
+        ("P2v2 날짜 배지 임박 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
+        ("P2v2 날짜 배지 지남 urgent / urgent-soft", "--urgent", "--urgent-soft", "text", 4.5),
+        ("P2v2 날짜 배지 text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
+        ("P2v2 진행률 라벨 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
+        ("P2v2 진행률 바 done / track", "--done", "--track", "ui", 3.0),
+        ("P2v2 블록 제목 text / panel", "--text", "--panel", "text", 4.5),
+        ("P2v2 완료 취소선 faint / panel-2", "--faint", "--panel-2", "text", 4.5),
+        ("P2v2 블록 카운트 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

@@ -1,8 +1,9 @@
 /*
  * PPLAN (피플랜) — 모바일 390px 전용 뷰 (Life OS v3.0 프로토타입 계승)
- *  - P0 요약 스트립(오늘/마감/프로젝트/보류·질문)과 행별 ✎ 속성 편집 버튼 포함
+ *  - P2 미니멀 첫 화면: 헤더(PPLAN · ⇅ · 🔔 · ⌕ · PC) → 둥근 빠른 입력 → 3개 요약 칩(오늘·마감·프로젝트)
+ *    → 여유 있는 할 일 카드 → 하단 탭. 큰 보라색 AI 질문 카드는 첫 화면에서 제거하고 상단 🔔 시트에서 확인한다.
  *  - PC 캔버스를 축소하지 않는다. 모바일에서 필요한 것만 얇게 재배치:
- *    빠른 자연어 입력, AI 알림, 오늘 일정·할 일, 다가오는 마감, 프로젝트(하위 작업 직접 노출), 장보기, 메모
+ *    빠른 자연어 입력, 오늘 일정·할 일, 다가오는 마감, 프로젝트(하위 작업 직접 노출), 장보기, 메모
  */
 
 import { getChildrenIds, getParentIds, getProgress, getSummaryCounts, diffDays, CATEGORY_LABEL } from './store.js';
@@ -64,15 +65,20 @@ export function createMobileView({ store, root, ui }) {
     const done = item.status === 'done';
     const dl = dueLabel(item, today);
     const cls = ['m-row', done ? 'done' : '', o.sub ? 'm-subrow' : ''].filter(Boolean).join(' ');
+    const catLabel = CATEGORY_LABEL[item.category] || '';
     return `<div class="${cls}" data-m-item="${item.id}">
       ${
         isEvent
           ? `<span class="m-check event" aria-hidden="true" style="border-radius:5px;border:1.5px solid var(--accent)"></span>`
           : `<button type="button" class="m-check${done ? ' on' : ''}" data-m-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`
       }
-      <span class="m-title">${esc(item.title)}</span>
-      ${item.important ? '<span class="m-tag">★</span>' : ''}
-      ${dl ? `<span class="m-chip ${dl.cls}">${esc(dl.text)}</span>` : ''}
+      <span class="m-row-main">
+        <span class="m-title">${esc(item.title)}${item.important ? ' <span class="m-tag">★</span>' : ''}</span>
+        <span class="m-row-meta">
+          ${catLabel ? `<span class="m-cat">${esc(catLabel)}</span>` : ''}
+          ${dl ? `<span class="m-chip ${dl.cls}">${esc(dl.text)}</span>` : ''}
+        </span>
+      </span>
       <button type="button" class="m-edit" data-m-edit="${item.id}" aria-label="속성 편집" title="카테고리·상태·날짜 편집">✎</button>
     </div>`;
   }
@@ -82,9 +88,6 @@ export function createMobileView({ store, root, ui }) {
     const today = store.today();
     const scrollTop = frame.querySelector('.m-scroll') ? frame.querySelector('.m-scroll').scrollTop : 0;
 
-    const due = store.dueQuestions();
-    const q = due[0] || null;
-    const dueCount = due.length;
     const openCount = store.openQuestionCount();
 
     const items = Object.values(s.items);
@@ -99,7 +102,8 @@ export function createMobileView({ store, root, ui }) {
           i.status !== 'archived' &&
           i.status !== 'cancelled' &&
           (i.scheduledAt === today || i.dueAt === today) &&
-          getParentIds(s, i.id).length === 0
+          getParentIds(s, i.id).length === 0 &&
+          getChildrenIds(s, i.id).length === 0
       )
       .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0));
     const upcoming = items
@@ -135,27 +139,7 @@ export function createMobileView({ store, root, ui }) {
     const sumCls = (key) => (activeSummary === key ? 'active' : '');
     const sumPressed = (key) => (activeSummary === key ? 'true' : 'false');
 
-    let aiCard = '';
-    if (q) {
-      aiCard = `<div class="m-card ai" id="m-sec-ai">
-        <div class="m-card-head">✦ AI 알림 <span class="m-card-count">${dueCount > 1 ? `질문 1 / ${dueCount}` : '질문 1개'}</span></div>
-        <div class="m-ai-q">${esc(q.text)}</div>
-        ${q.hint ? `<p class="m-ai-hint">${esc(q.hint)}</p>` : ''}
-        <div class="m-ai-choices">
-          ${(q.choices || []).map((c) => `<button type="button" data-m-choice="${esc(c)}" data-m-qid="${q.id}">${esc(c)}</button>`).join('')}
-        </div>
-        <div class="m-ai-actions">
-          <button type="button" data-m-snooze="1h" data-m-qid="${q.id}">1시간 뒤</button>
-          <button type="button" data-m-snooze="tomorrow" data-m-qid="${q.id}">내일</button>
-          <button type="button" data-m-snooze="archive" data-m-qid="${q.id}">보관</button>
-        </div>
-      </div>`;
-    } else {
-      aiCard = `<div class="m-card" id="m-sec-ai">
-        <div class="m-card-head">🔔 AI 알림 <span class="m-card-count">${dueCount === 0 ? '지금 처리할 질문 없음' : ''}</span></div>
-        <div class="m-empty">대기 중인 질문이 없어요. 새 질문은 상단 🔔 에서 확인할 수 있어요.</div>
-      </div>`;
-    }
+    // P2: 첫 화면의 큰 AI 질문 카드는 제거 — 상단 🔔 알림 시트에서 확인한다.
 
     const projectHtml = projects.length
       ? projects
@@ -177,8 +161,8 @@ export function createMobileView({ store, root, ui }) {
         <span class="m-head-ver">피플랜</span>
         <div class="m-head-right">
           <button type="button" class="m-bell" data-m-open="sync" aria-label="동기화" title="동기화: ${esc(syncInfo.label)}">⇅<span class="sync-dot ${syncInfo.status}" aria-hidden="true"></span></button>
-          <button type="button" class="m-bell" data-m-open="questions" aria-label="AI 알림">🔔${openCount ? `<span class="m-bell-badge">${openCount}</span>` : ''}</button>
-          <button type="button" class="m-bell" data-m-open="search" aria-label="통합 검색">⌕</button>
+          <button type="button" class="m-bell" data-m-open="questions" aria-label="AI 알림" title="AI 알림 ${openCount}개">🔔${openCount ? `<span class="m-bell-badge">${openCount}</span>` : ''}</button>
+          <button type="button" class="m-bell" data-m-open="search" aria-label="통합 검색" title="통합 검색">⌕</button>
           ${
             store.getState().settings.mobilePreview
               ? '<button type="button" class="m-bell m-desk-btn" data-m-open="desktop" aria-label="PC 보기로 전환" title="PC 보기로 전환">PC</button>'
@@ -188,51 +172,58 @@ export function createMobileView({ store, root, ui }) {
       </div>
       <div class="m-scroll">
         <form class="m-nlp" id="m-nlp-form" autocomplete="off">
-          <input id="m-nlp-input" type="text" placeholder="자연어로 적기 — 예: 쌀 샀어 / 담주에 홈택스 확인해야" aria-label="자연어 입력" />
-          <button type="submit">입력</button>
+          <span class="m-nlp-plus" aria-hidden="true">＋</span>
+          <input id="m-nlp-input" type="text" placeholder="할 일 추가…  예: 쌀 샀어 / 담주에 홈택스 확인해야" aria-label="자연어 입력" />
+          <button type="submit" aria-label="입력" title="입력 (Enter)">↵</button>
         </form>
 
-        <!-- P0 요약 스트립: 빠른 입력 바로 아래, 첫 화면에서 핵심 즉시 노출 (P1: 활성 섹션 표시) -->
+        <!-- P2 요약 스트립: 빠른 입력 바로 아래 3개 핵심 칩(오늘·마감·프로젝트) -->
         <div class="m-summary" role="group" aria-label="요약">
           <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘 일정·할 일로 이동">오늘 <b>${summary.today}</b></button>
           <button type="button" data-m-summary="dueSoon" class="${sumCls('dueSoon')}" aria-pressed="${sumPressed('dueSoon')}" title="다가오는 마감으로 이동">마감 <b>${summary.dueSoon}</b></button>
           <button type="button" data-m-summary="projects" class="${sumCls('projects')}" aria-pressed="${sumPressed('projects')}" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
-          <button type="button" data-m-summary="holdQuestions" class="${sumCls('holdQuestions')}" aria-pressed="${sumPressed('holdQuestions')}" title="선택(보류) 항목 + 대기·보류 질문">보류·질문 <b>${summary.holdQuestions}</b></button>
         </div>
 
-        ${aiCard}
-
         <div class="m-card" id="m-sec-today">
-          <div class="m-card-head">☀ 오늘 일정 · 할 일 <span class="m-card-count">${eventsToday.length + todayTasks.length}개</span></div>
+          <div class="m-card-head">오늘 <span class="m-card-count">${eventsToday.length + todayTasks.length}개</span></div>
           ${eventsToday.map((i) => row(i)).join('')}
           ${todayTasks.map((i) => row(i)).join('')}
           ${eventsToday.length + todayTasks.length === 0 ? '<div class="m-empty">오늘 일정이 없어요.</div>' : ''}
         </div>
 
-        <div class="m-card" id="m-sec-upcoming">
-          <div class="m-card-head">⏳ 다가오는 마감 <span class="m-card-count">7일 내 ${upcoming.length}개</span></div>
-          ${upcoming.map((i) => row(i)).join('')}
-          ${upcoming.length === 0 ? '<div class="m-empty">7일 내 마감이 없어요.</div>' : ''}
-        </div>
+        ${
+          upcoming.length
+            ? `<div class="m-card" id="m-sec-upcoming">
+                <div class="m-card-head">다가오는 마감 <span class="m-card-count">7일 내 ${upcoming.length}개</span></div>
+                ${upcoming.map((i) => row(i)).join('')}
+              </div>`
+            : ''
+        }
 
-        <div id="m-sec-projects">${projectHtml}</div>
+        ${projects.length ? `<div id="m-sec-projects">${projectHtml}</div>` : ''}
 
-        <div class="m-card" id="m-sec-shopping">
-          <div class="m-card-head">🛒 장보기 <span class="m-card-count">${shopping.filter((i) => i.status !== 'done').length}개 남음</span></div>
-          ${shopping.map((i) => row(i)).join('')}
-          ${shopping.length === 0 ? '<div class="m-empty">장보기 목록이 비어 있어요.</div>' : ''}
-        </div>
+        ${
+          shopping.length
+            ? `<div class="m-card" id="m-sec-shopping">
+                <div class="m-card-head">장보기 <span class="m-card-count">${shopping.filter((i) => i.status !== 'done').length}개 남음</span></div>
+                ${shopping.map((i) => row(i)).join('')}
+              </div>`
+            : ''
+        }
 
-        <div class="m-card" id="m-sec-other">
-          <div class="m-card-head">• 기타 할 일 <span class="m-card-count">${otherTasks.length}개</span></div>
-          ${otherTasks.map((i) => row(i)).join('')}
-          ${otherTasks.length === 0 ? '<div class="m-empty">남은 할 일이 없어요.</div>' : ''}
-        </div>
+        ${
+          otherTasks.length
+            ? `<div class="m-card" id="m-sec-other">
+                <div class="m-card-head">기타 할 일 <span class="m-card-count">${otherTasks.length}개</span></div>
+                ${otherTasks.map((i) => row(i)).join('')}
+              </div>`
+            : ''
+        }
 
         ${
           notes.length
             ? `<div class="m-card" id="m-sec-notes">
-                <div class="m-card-head">✎ 최근 메모 <span class="m-card-count">${notes.length}개</span></div>
+                <div class="m-card-head">최근 메모 <span class="m-card-count">${notes.length}개</span></div>
                 ${notes.map((n) => `<div class="m-row"><span class="m-title">${esc(n.title)}</span></div>`).join('')}
               </div>`
             : ''
@@ -289,10 +280,6 @@ export function createMobileView({ store, root, ui }) {
       const k = msum.dataset.mSummary;
       activeSummary = k;
       updateSummaryActive();
-      if (k === 'holdQuestions') {
-        if (ui && ui.openQuestionPopup) ui.openQuestionPopup();
-        return;
-      }
       const target = frame.querySelector('#m-sec-' + (SUMMARY_TARGET[k] || k));
       if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
@@ -350,5 +337,5 @@ export function createMobileView({ store, root, ui }) {
     }
   });
 
-  return { render };
+  return { render, _internal: { frame } };
 }

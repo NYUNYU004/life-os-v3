@@ -192,10 +192,10 @@ code {
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 12px 0 16px;
+  gap: 12px;
+  padding: 0 14px 0 18px;
   background: var(--top);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--line-soft);
   position: relative;
   z-index: 60;
 }
@@ -205,6 +205,7 @@ code {
   align-items: baseline;
   gap: 6px;
   flex-shrink: 0;
+  min-width: 148px;
   user-select: none;
 }
 
@@ -230,22 +231,24 @@ code {
 }
 
 .nlp-form {
-  flex: 1 1 auto;
-  max-width: 780px;
+  flex: 0 1 560px;
+  margin: 0 auto;
+  max-width: 560px;
+  min-width: 220px;
   display: flex;
   align-items: center;
   gap: 4px;
-  height: 38px;
+  height: 36px;
   background: var(--input);
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  padding: 0 4px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 5px 0 14px;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .nlp-form:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.18);
+  border-color: var(--accent-line);
+  box-shadow: 0 0 0 3px rgba(139, 124, 246, 0.14);
 }
 
 .nlp-icon {
@@ -272,8 +275,9 @@ code {
 
 .nlp-submit {
   height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
+  width: 28px;
+  padding: 0;
+  border-radius: 50%;
   border: 1px solid var(--accent-line);
   background: var(--accent-soft);
   color: var(--accent-text);
@@ -308,24 +312,28 @@ code {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: auto;
+  margin-left: 0;
+  min-width: 148px;
+  justify-content: flex-end;
   flex-shrink: 0;
 }
 
 .search-trigger {
-  height: 32px;
+  height: 30px;
+  width: 30px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0 8px 0 10px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 1px solid transparent;
   border-radius: 8px;
-  color: var(--muted);
-  font-size: 12px;
+  color: var(--text-2);
+  font-size: 15px;
 }
 .search-trigger:hover {
-  border-color: var(--line-strong);
+  background: var(--fill);
+  border-color: var(--line);
   color: var(--text);
 }
 .search-trigger-text {
@@ -912,15 +920,15 @@ code {
   padding: 3px 10px 6px;
 }
 
-/* list row — 얇은 행 구조 (큰 카드 금지) */
+/* list row — P2 v2: 한눈에 읽히는 여유 있는 행 구조 */
 .row {
   display: flex;
   align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 4px 0 6px;
-  border-radius: 7px;
-  font-size: 12.5px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 8px;
+  border-radius: 8px;
+  font-size: 13.5px;
   color: var(--text-2);
   position: relative;
   cursor: default;
@@ -946,13 +954,13 @@ code {
 }
 .row-sub {
   padding-left: 22px;
-  height: 28px;
-  font-size: 12px;
+  height: 32px;
+  font-size: 12.5px;
 }
 .row-sub2 {
   padding-left: 38px;
-  height: 27px;
-  font-size: 11.5px;
+  height: 30px;
+  font-size: 12px;
 }
 .row-caret {
   width: 14px;
@@ -976,13 +984,13 @@ code {
 }
 
 .row-check {
-  width: 16px;
-  height: 16px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
   border: 1.5px solid var(--control);
   background: transparent;
   color: var(--on-accent);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1;
   padding: 0;
@@ -1042,24 +1050,40 @@ code {
 }
 
 .row-date {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-2);
   font-size: 10.5px;
-  color: var(--muted);
+  font-weight: 600;
+  color: var(--text-2);
   white-space: nowrap;
   flex-shrink: 0;
 }
 .row-date.overdue {
   color: var(--urgent);
-  font-weight: 600;
+  border-color: var(--urgent-line);
+  background: var(--urgent-soft);
+  font-weight: 700;
 }
 .row-date.today {
   color: var(--warn);
-  font-weight: 600;
+  border-color: var(--warn-line);
+  background: var(--warn-soft);
+  font-weight: 700;
 }
 .row-date.soon {
-  color: var(--text-2);
+  color: var(--accent-text);
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
 }
 .row-date.sched {
-  color: var(--accent-text);
+  color: var(--text-2);
+  border-color: var(--line-strong);
+  background: var(--panel-2);
 }
 
 .row-star {
@@ -1850,15 +1874,14 @@ code {
 .lg {
   width: 14px;
   height: 0;
-  border-top: 2px solid var(--accent);
+  border-top: 1.5px solid #8b7cf6;
   display: inline-block;
 }
 .lg-parent {
-  border-color: var(--teal);
+  border-color: #9aa0ad;
 }
 .lg-seq {
-  border-color: var(--warn);
-  border-top-style: dashed;
+  border-color: #b8a06a;
 }
 
 .edge-menu {
@@ -1900,15 +1923,14 @@ code {
 .edge-type-btn i {
   width: 14px;
   height: 0;
-  border-top: 2px solid var(--accent);
+  border-top: 1.5px solid #8b7cf6;
   display: inline-block;
 }
 .edge-type-btn.type-parent_child i {
-  border-color: var(--teal);
+  border-color: #9aa0ad;
 }
 .edge-type-btn.type-sequence i {
-  border-color: var(--warn);
-  border-top-style: dashed;
+  border-color: #b8a06a;
 }
 .edge-type-btn:hover {
   border-color: var(--line-strong);
@@ -3102,4 +3124,615 @@ body.mobile-real .mobile-frame {
   bottom: 4px;
   width: 7px;
   height: 7px;
+}
+
+/* ============================================================================
+   P2 미니멀 UI 개편 — 상단바 단일화 · 플로팅 툴바 · 얇은 연결선 · 여백 있는 카드 ·
+                       요약 스트립 컴팩트화 · 모바일 첫 화면 정리
+   ========================================================================== */
+
+/* 1) 상단바: ◆ PPLAN · 중앙 둥근 입력 · 우측 핵심 아이콘 */
+.brand-ver {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  padding: 0 2px;
+}
+.nlp-icon {
+  font-size: 13px;
+  color: var(--muted);
+}
+.nlp-form .icon-btn {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+
+/* 1) 캔버스 툴바: 전체 너비 2단 바 → 우상단 컴팩트 플로팅 필 */
+.canvas-toolbar {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 45;
+  height: 36px;
+  width: auto;
+  max-width: calc(100% - 28px);
+  padding: 0 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: rgba(23, 24, 28, 0.92);
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  overflow: visible;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.canvas-toolbar .tb-btn {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11.5px;
+}
+.canvas-toolbar .tb-btn:hover:not(:disabled) {
+  background: var(--fill);
+  border-color: transparent;
+  color: var(--text);
+}
+.canvas-toolbar .tb-btn.tb-primary {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+.canvas-toolbar .tb-btn.tb-primary:hover:not(:disabled) {
+  background: #322b5c;
+  border-color: var(--accent-line);
+  color: var(--accent-text);
+}
+.canvas-toolbar .tb-btn.tb-icon {
+  width: 28px;
+  padding: 0;
+  font-size: 13px;
+}
+.canvas-toolbar .tb-sep {
+  height: 16px;
+  margin: 0 1px;
+}
+.canvas-toolbar .tb-label {
+  font-size: 10.5px;
+  color: var(--faint);
+  padding-left: 4px;
+}
+.canvas-toolbar #connect-type {
+  height: 28px;
+  border-radius: 999px;
+  border-color: transparent;
+  background: transparent;
+  padding: 0 4px;
+  font-size: 11.5px;
+}
+.canvas-toolbar #connect-type:hover {
+  background: var(--fill);
+}
+.canvas-toolbar #connect-type:focus {
+  border-color: var(--accent);
+}
+.canvas-toolbar .tb-btn.active {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+/* 1) 선택했을 때만 나타나는 플로팅 필 */
+.selection-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: calc(100% - 180px);
+  padding: 4px 6px;
+  background: rgba(23, 24, 28, 0.94);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+.selection-bar::-webkit-scrollbar {
+  display: none;
+}
+.selection-bar .tb-btn {
+  height: 28px;
+  border-radius: 999px;
+  border-color: transparent;
+  padding: 0 9px;
+}
+.selection-bar .tb-btn:hover:not(:disabled) {
+  background: var(--fill);
+  border-color: transparent;
+}
+.selection-bar .tb-selinfo {
+  padding: 0 6px;
+  font-size: 11px;
+}
+.selection-bar .tb-selinfo:empty {
+  display: none;
+}
+
+/* 2) 연결선: 얇고 은은한 곡선 (1.5px, 형광/점선 제거) */
+.edge-line {
+  stroke-width: 1.5;
+  opacity: 0.82;
+}
+.edge-related .edge-line {
+  stroke: #8b7cf6;
+  stroke-width: 1.5;
+}
+.edge-parent_child .edge-line {
+  stroke: #9aa0ad;
+  stroke-width: 1.5;
+}
+.edge-sequence .edge-line {
+  stroke: #b8a06a;
+  stroke-width: 1.5;
+  stroke-dasharray: none;
+}
+.edge:hover .edge-line {
+  stroke-width: 2;
+  opacity: 1;
+}
+.edge.selected .edge-line {
+  stroke-width: 2.2;
+  opacity: 1;
+}
+.temp-layer .temp-edge {
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+}
+
+/* 2) 노드 카드: 모서리 12px · 여백/행 간격 확대 · 보조 버튼은 평소 은은하게 */
+.node {
+  border-radius: 12px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.28);
+}
+.node-head {
+  gap: 8px;
+  padding: 11px 8px 9px 14px;
+  min-height: 46px;
+}
+.node-body {
+  padding: 0 12px 12px;
+}
+.node-cat-row {
+  padding: 0 2px 8px;
+}
+.node-bar {
+  height: 3px;
+  margin: 0 14px 8px;
+}
+.node-subs {
+  gap: 2px;
+  margin: 0 0 8px;
+}
+.node-sub {
+  height: 32px;
+  padding: 0 8px;
+  gap: 8px;
+  border-radius: 8px;
+}
+.node-icon {
+  opacity: 0.45;
+  transition: opacity 120ms ease, background 120ms ease;
+}
+.node:hover .node-icon,
+.node:focus-within .node-icon,
+.node.selected .node-icon {
+  opacity: 1;
+}
+.node-add-sub {
+  margin-top: 6px;
+  opacity: 0.7;
+}
+.node-add-sub:hover {
+  opacity: 1;
+}
+
+/* 2) 좌측 리스트: 숨 쉴 여백 + 보조 버튼은 hover 시 강조 */
+.summary-strip {
+  padding: 10px 10px 8px;
+  gap: 6px;
+}
+.sum-chip {
+  height: 24px;
+  padding: 0 9px;
+  background: transparent;
+  border-color: var(--line);
+}
+.sum-chip:hover {
+  background: var(--panel-2);
+}
+.sum-chip.active {
+  background: var(--accent-soft);
+}
+.panel-scroll {
+  padding: 8px 8px 28px;
+}
+.sec {
+  margin-bottom: 12px;
+}
+.sec [role='list'] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.row-edit {
+  opacity: 0.35;
+}
+.row:hover .row-edit,
+.row-edit:focus-visible {
+  opacity: 1;
+}
+
+/* 4) 모바일 390px 첫 화면: 헤더 → 둥근 빠른 입력 → 3개 요약 칩 → 여유 있는 할 일 카드 */
+.m-head {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--line-soft);
+  margin-bottom: 12px;
+}
+.m-head .m-title {
+  font-size: 17px;
+  letter-spacing: 0.01em;
+}
+.m-head-ver {
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+  padding: 0 2px;
+}
+.m-bell {
+  border-color: transparent;
+  background: transparent;
+  font-size: 16px;
+}
+.m-bell:hover {
+  background: var(--fill);
+}
+.m-scroll {
+  padding: 0 14px 80px;
+}
+.m-nlp {
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0 0 12px;
+  padding: 0 6px 0 14px;
+  background: var(--input);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.m-nlp:focus-within {
+  border-color: var(--accent-line);
+}
+.m-nlp-plus {
+  color: var(--accent-text);
+  font-size: 15px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.m-nlp input {
+  height: 46px;
+  border: none;
+  background: transparent;
+  border-radius: 0;
+  padding: 0;
+  font-size: 13.5px;
+}
+.m-nlp input:focus {
+  border: none;
+}
+.m-nlp input::placeholder {
+  font-size: 12.5px;
+}
+.m-nlp button {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+.m-summary {
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.m-summary button {
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 12px;
+  border-color: var(--line);
+  background: var(--panel-2);
+  font-size: 12px;
+  gap: 6px;
+}
+.m-summary button b {
+  font-size: 12.5px;
+}
+.m-card {
+  border-radius: 16px;
+  border-color: var(--line-soft);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+}
+.m-card-head {
+  font-size: 12.5px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.m-row {
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 56px;
+  padding: 12px 2px;
+  border-top: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+.m-row .m-check {
+  width: 22px;
+  height: 22px;
+  margin-top: 2px;
+}
+.m-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.m-row .m-title {
+  flex: initial;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.35;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+}
+.m-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.m-cat {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.m-row .m-chip {
+  font-size: 11px;
+}
+.m-edit {
+  align-self: center;
+  border-color: transparent;
+  background: transparent;
+  opacity: 0.45;
+}
+.m-row:hover .m-edit,
+.m-edit:focus-visible {
+  opacity: 1;
+}
+.m-subrow {
+  min-height: 46px;
+  padding: 10px 2px 10px 16px;
+}
+.m-subrow .m-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+/* ============================================================================
+   P2 v2 — 좌측 '내 목록' 3블록 개편 (1A · 2A · 3B) + 연결선 화살표 제거
+   ① 할 일(일반 할 일 + 일정 통합, 날짜 배지로만 강조)
+   ② 프로젝트(구분선 + 카드 컨테이너 · 진행률 바 · 하위 작업 트리)
+   ③ 메모 · 장보기(맨 아래 별도 블록)
+   완료(2A): 사라지지 않고 제자리에서 취소선 + muted 처리
+   ========================================================================== */
+
+/* 블록 공통 — 0건 블록은 렌더하지 않으므로 여기 헤더는 항상 내용이 있는 블록만 보여준다 */
+.lblock {
+  margin-bottom: 6px;
+}
+.lblock + .lblock {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.lblock-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 8px;
+  user-select: none;
+}
+.lblock-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+.lblock-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+.lblock-projects .lblock-title::before {
+  background: var(--teal);
+}
+.lblock-notes .lblock-title::before {
+  background: var(--muted);
+}
+.lblock-title .sec-caret {
+  width: auto;
+  font-size: 9px;
+  color: var(--faint);
+}
+.lblock-title:hover {
+  color: var(--accent-text);
+}
+.lblock-count {
+  margin-left: auto;
+  min-width: 22px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 1px 7px;
+  line-height: 1.35;
+}
+.lblock-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.lblock-empty {
+  padding: 14px 10px;
+  line-height: 1.6;
+}
+
+/* ① 할 일 — 일반 할 일과 일정을 한 목록으로, 행 여유 확보 */
+.lblock-tasks .row {
+  height: 36px;
+  font-size: 13.5px;
+}
+.row-title {
+  line-height: 1.35;
+}
+
+/* ② 프로젝트 — 할 일과 구분선 + 카드 컨테이너로 분리, 진행률 바 + 트리 */
+.lblock-projects .lblock-body {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+  gap: 4px;
+}
+.proj-item + .proj-item {
+  border-top: 1px solid var(--line-soft);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.proj-progress {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 7px 26px;
+}
+.proj-bar {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--track);
+  overflow: hidden;
+}
+.proj-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--done);
+  transition: width 160ms ease;
+}
+.proj-pct {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.proj-kids {
+  position: relative;
+  margin: 0 0 2px 21px;
+  padding-left: 6px;
+  border-left: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.proj-kids .row-sub {
+  padding-left: 12px;
+  height: 32px;
+  font-size: 12.5px;
+}
+.proj-kids .row-sub2 {
+  padding-left: 28px;
+  height: 30px;
+  font-size: 12px;
+}
+
+/* ③ 메모 · 장보기 — 맨 아래 별도 블록 */
+.lblock-notes + .lblock,
+.lblock-projects + .lblock-notes {
+  border-top-color: var(--line);
+}
+.lblock-notes .row {
+  height: 34px;
+  font-size: 13px;
+}
+
+/* 2A 완료 항목 — 제자리 취소선 + muted (별도 '완료' 섹션 없음) */
+.row.is-done {
+  background: transparent;
+}
+.row.is-done .row-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--faint);
+  color: var(--faint);
+}
+.row.is-done .row-check.on {
+  opacity: 0.7;
+}
+.row.is-done .row-date,
+.row.is-done .row-progress,
+.row.is-done .row-star,
+.row.is-done .row-tag,
+.row.is-done .row-edit,
+.row.is-done .row-canvas-btn {
+  opacity: 0.5;
+}
+.proj-item.is-done .row-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: var(--faint);
+  color: var(--faint);
 }
