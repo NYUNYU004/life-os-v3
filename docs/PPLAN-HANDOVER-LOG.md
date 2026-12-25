@@ -696,8 +696,23 @@ python3 verification/run_dom_smoke.py
 
 ### 16.7 미리보기 재배포 · 실브라우저 확인
 
-(배포·확인 후 기록)
+- `NYUNYU004/daily-memo` `main` 에 `prototype/` 전체(`index.html` · `styles.css` · `src/*` · `tests/browser-selftest.html` · `README.md`)를 반영하고 GitHub Pages `pages build and deployment` 성공을 확인했다(최종 미리보기 커밋 `9899423`(JS 수정 `c43b7f7`, 노드 헤더 여백 `9899423`)).
+- 라이브 URL: https://nyunyu004.github.io/daily-memo/ — 서빙 중인 `index.html` · `styles.css` · `src/store.js` · `src/canvas.js` · `tests/browser-selftest.html` 이 이 브랜치 파일과 바이트 단위로 동일함을 확인했다.
+- **`tests/browser-selftest.html` 실제 Chromium(원격 브라우저, 1920×945) 실행 결과: 통과 55 · 실패 0** (기존 40 + P3 15).
+  - 빈 캔버스 더블클릭 → 새 노드 + 제목 입력 포커스 → 제목 Enter → 첫 하위 작업 입력으로 자동 이동 → Enter 연속 추가(2개) → Esc 종료·순서 저장.
+  - 하위 작업 `＋` 분기 → 부모 오른쪽 빈 자리(`1120,500`)에 독립 자식 노드 + `parent_child` 유지 · 노드 1개만 증가, 재클릭 시 기존 노드로 포커스.
+  - `pointerType: 'touch'` 합성 포인터 드래그: 같은 노드 안 순서 변경(둘째 → 첫 자리), 다른 노드 위로 드롭 → 상위 항목 이동(`parent_child` 재연결) + 토스트.
+  - 두 손가락 핀치 줌(거리 100→200px → zoom 1→2, 중점 고정 · 상한 2.0), 두 손가락 팬(pan `-202,-268` → `-162,-238`, +40/+30), 단일 손가락 팬(+40/+20), `pointercancel` → 노드 위치 원복·저장 안 함.
+  - 계산 스타일: `touch-action: none` (#canvas-viewport · .node · .port-out · .sub-drag-handle 모두 `none`), `.port-out::after` 36×36px, 다크모드 유지(노드 `rgb(29,31,37)` = `#1d1f25`, 캔버스 `rgb(13,14,17)` = `#0d0e11`).
+- **실브라우저 검증에서 발견해 이 브랜치에서 고친 것**
+  1. 하위 작업 Enter 연속 추가가 DOM 교체 시 발생하는 `focusout` 중복 처리로 입력이 닫히던 문제 → `submitEditValue` 전환·재렌더 전체를 `suppressEditBlur` 로 감쌈 (`cb2ca29`).
+  2. P3 포인터 변수 정리 중 `let edgeMenuEdgeId = null;` 선언이 빠져 ES 모듈 strict 모드에서 `hideEdgeMenu`/`clearSelection`/배경 클릭 팬이 `ReferenceError` 로 중단되던 문제 → 선언 복구 + 정적 검사 가드 (`0dd116f`). (가짜 DOM 스텁은 비-strict 라 잡지 못함 — 실브라우저 단일 손가락 터치 팬 실패로 드러남.)
+  3. 노드 헤더 제목이 `PPLAN 출시 준…` 로 잘리던 문제 → 보조 아이콘 20px · 헤더 gap 6px · 진행 pill 여백으로 조정, 제목 전체 표시 확인.
+- 스크린샷: `downloads/pplan-tree-ux-pc.png` — PC 다크모드(1920×945), 기본 시드(6항목·3노드). 둥근 하위 작업 행 · `1/2` 카운트 · `＋ 하위 작업` · 보조 아이콘 숨김(호버 시 노출) 확인.
+- 테스트 후 설정 ⚙ → **초기화 (기본 데이터로)** 로 기본 시드 복원: 항목 6 · 노드 3 · 엣지 2 · view `{zoom:1, panX:24, panY:16}` 확인(IndexedDB에 즉시 저장됨).
 
 ### 16.8 P3 PR 요약
 
-(PR 생성 후 기록)
+- 브랜치: `feat/pplan-tree-todo-ux` → base `main` (병합 안 함 — OPEN PR)
+- PR: https://github.com/NYUNYU004/life-os-v3/pull/5 (base `main` ← head `feat/pplan-tree-todo-ux`, OPEN, 병합 안 함)
+- 요약: 모바일(PC모드 포함) 터치 드래그·패닝·핀치줌(`touch-action: none` · `pointerId` 추적 · `setPointerCapture` · `pointercancel` 원복 · `computePinchView` · `.port-out::after` 36px 히트박스) + 빈 캔버스 더블클릭/두 번 탭 → 제목 Enter → 첫 하위 작업 → Enter 연속 추가 + 하위 작업 `＋` 분기(`computeBranchNodePosition`) + 왼쪽 그립 포인터 드래그 순서 변경·다른 노드로 이동(`store.moveSubtask`) + 다크모드 유지·노드 카드 여백/둥근 하위 작업 행/보조 아이콘 hover·선택 노출. 자동 검증 3종(398/201/51)·대비 54 통과, 실브라우저 `browser-selftest.html` **55/55 통과**, 미리보기 `https://nyunyu004.github.io/daily-memo/` 반영·기본 시드 초기화 완료.
