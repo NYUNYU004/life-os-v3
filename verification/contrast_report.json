@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-25 16:07:20",
+  "generatedAt": "2026-12-26 00:05:58",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -429,6 +429,24 @@
       "fg": "#9aa0ad",
       "bg": "#1e2026",
       "ratio": 6.21,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v3 모바일 완료 취소선 faint / panel",
+      "fg": "#868c99",
+      "bg": "#1a1b20",
+      "ratio": 5.1,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P2v3 모바일 날짜 배지 soon accent-text / panel",
+      "fg": "#b7acff",
+      "bg": "#1a1b20",
+      "ratio": 8.48,
       "min": 4.5,
       "kind": "text",
       "ok": true

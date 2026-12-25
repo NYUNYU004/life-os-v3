@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25T07:07:20.604Z",
-  "total": 337,
+  "generatedAt": "2026-12-25T15:05:17.019Z",
+  "total": 361,
   "failed": 0,
   "results": [
     {
@@ -296,17 +296,17 @@
     {
       "name": "홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28",
       "ok": true,
-      "detail": "{\"id\":\"itm_my2neb1j_7x4th01l\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my34gxw4_786o8u1l\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
     },
     {
       "name": "쌀 떨어짐 → 장보기 \"쌀 사기\"",
       "ok": true,
-      "detail": "{\"id\":\"itm_my2neb1j_amnr6t1m\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my34gxw4_eefbuf1m\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
     },
     {
       "name": "온누리맵 지도 오류 → 비급함(important=false) + 메모",
       "ok": true,
-      "detail": "{\"id\":\"itm_my2neb1j_8vedbz1n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my34gxw5_90en9n1n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
     },
     {
       "name": "원문 보존(rawText)",
@@ -336,12 +336,12 @@
     {
       "name": "“쌀 샀어” → 장보기 쌀 완료",
       "ok": true,
-      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my2neb1j_amnr6t1m\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
+      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my34gxw4_eefbuf1m\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
     },
     {
       "name": "“지도 오류 내일로 미뤄줘” → 실행 예정일만 내일(2026-12-25)로 변경",
       "ok": true,
-      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my2neb1j_8vedbz1n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
+      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my34gxw5_90en9n1n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
     },
     {
       "name": "일정 변경 시 dueAt/remindAt 등 다른 날짜 필드는 유지",
@@ -716,7 +716,7 @@
     {
       "name": "프로젝트 진행률(1/2=50%) 즉시 계산",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my2neb20_5o5w91g2\",\"itm_my2neb20_73145qg3\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my34gxwq_1pup25g2\",\"itm_my34gxwq_9lcoseg3\"]}"
     },
     {
       "name": "하위 작업 제목/완료 여부 직접 조회 가능",
@@ -1506,7 +1506,7 @@
     {
       "name": "지난 마감이 최우선",
       "ok": true,
-      "detail": "got=\"itm_my2neb2p_b9bl7bkh\" expected=\"itm_my2neb2p_b9bl7bkh\""
+      "detail": "got=\"itm_my34gxxl_86uhukkh\" expected=\"itm_my34gxxl_86uhukkh\""
     },
     {
       "name": "가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지",
@@ -1531,7 +1531,7 @@
     {
       "name": "도래 질문은 우선순위순",
       "ok": true,
-      "detail": "got=\"itm_my2neb2p_b9bl7bkh\" expected=\"itm_my2neb2p_b9bl7bkh\""
+      "detail": "got=\"itm_my34gxxl_86uhukkh\" expected=\"itm_my34gxxl_86uhukkh\""
     },
     {
       "name": "답변 선택이 마감일·예정일에 반영",
@@ -1726,7 +1726,7 @@
     {
       "name": "상태 무관 정렬 — 할 일 순서 불변",
       "ok": true,
-      "detail": "got=\"itm_my2neb2w_bwcjtglm,itm_my2neb2v_ckev6elc,itm_my2neb2v_7wz4p0ld,itm_my2neb2v_dsp3k7le,itm_my2neb2x_4frnbyln,itm_my2neb2v_60znholl\" expected=\"itm_my2neb2w_bwcjtglm,itm_my2neb2v_ckev6elc,itm_my2neb2v_7wz4p0ld,itm_my2neb2v_dsp3k7le,itm_my2neb2x_4frnbyln,itm_my2neb2v_60znholl\""
+      "detail": "got=\"itm_my34gxxq_513a97lm,itm_my34gxxp_eebd5klc,itm_my34gxxp_djsjcald,itm_my34gxxp_8jbeunle,itm_my34gxxr_4zzginln,itm_my34gxxp_e2rn5zll\" expected=\"itm_my34gxxq_513a97lm,itm_my34gxxp_eebd5klc,itm_my34gxxp_djsjcald,itm_my34gxxp_8jbeunle,itm_my34gxxr_4zzginln,itm_my34gxxp_e2rn5zll\""
     },
     {
       "name": "모델에 별도 완료 블록 없음",
@@ -1736,7 +1736,7 @@
     {
       "name": "프로젝트 하위 작업 완료 → 트리에서 사라지지 않고 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my2neb2v_ae1xvrl8,itm_my2neb2v_f5rn3jl9\" expected=\"itm_my2neb2v_ae1xvrl8,itm_my2neb2v_f5rn3jl9\""
+      "detail": "got=\"itm_my34gxxp_1vekwel8,itm_my34gxxp_9iyv5kl9\" expected=\"itm_my34gxxp_1vekwel8,itm_my34gxxp_9iyv5kl9\""
     },
     {
       "name": "하위 작업 완료 상태 + 진행률 2/2 · 100%",
@@ -1771,7 +1771,7 @@
     {
       "name": "장보기 완료 체크 → 메모·장보기 블록 제자리 유지(순서 불변)",
       "ok": true,
-      "detail": "got=\"itm_my2neb2z_5wkxlhlq,itm_my2neb2z_86m141lr\" expected=\"itm_my2neb2z_5wkxlhlq,itm_my2neb2z_86m141lr\""
+      "detail": "got=\"itm_my34gxxt_339vnglq,itm_my34gxxu_cfsml2lr\" expected=\"itm_my34gxxt_339vnglq,itm_my34gxxu_cfsml2lr\""
     },
     {
       "name": "완료된 장보기 항목 상태 done",
@@ -1787,15 +1787,140 @@
       "name": "보관(archived) 항목은 블록에서 제외",
       "ok": true,
       "detail": ""
+    },
+    {
+      "section": true,
+      "id": "21",
+      "title": "[21] P2 v3 — 모바일 체크 순서 고정(2A) · 선택(optional) 체크 · 구버전 데모 시드 자동 갱신"
+    },
+    {
+      "name": "선택(optional) 항목도 목록에 그대로 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "선택(optional) 항목 체크 → 완료(done)",
+      "ok": true,
+      "detail": "got=\"done\" expected=\"done\""
+    },
+    {
+      "name": "완료 처리 시 completedAt 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "선택 항목 완료 후에도 같은 자리(같은 인덱스) 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "할 일 순서 불변(상태 무관 정렬)",
+      "ok": true,
+      "detail": "got=\"itm_my34gxxv_i5zjylx,itm_my34gxxv_dln26dly,itm_my34gxxv_6bacilz\" expected=\"itm_my34gxxv_i5zjylx,itm_my34gxxv_dln26dly,itm_my34gxxv_6bacilz\""
+    },
+    {
+      "name": "완료된 항목 재클릭 → 복원(todo)",
+      "ok": true,
+      "detail": "got=\"todo\" expected=\"todo\""
+    },
+    {
+      "name": "복원 후에도 같은 자리",
+      "ok": true,
+      "detail": "got=\"itm_my34gxxv_i5zjylx,itm_my34gxxv_dln26dly,itm_my34gxxv_6bacilz\" expected=\"itm_my34gxxv_i5zjylx,itm_my34gxxv_dln26dly,itm_my34gxxv_6bacilz\""
+    },
+    {
+      "name": "프로젝트 하위 선택 항목 직접 체크 → 완료",
+      "ok": true,
+      "detail": "got=\"done\" expected=\"done\""
+    },
+    {
+      "name": "하위 선택 항목 완료 → 진행률 분모·분자 함께 증가",
+      "ok": true,
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my34gxxv_644c6rlt\",\"itm_my34gxxv_dodvy0lu\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my34gxxv_644c6rlt\",\"itm_my34gxxv_dodvy0lu\",\"itm_my34gxxx_7dsgl6m6\"]}"
+    },
+    {
+      "name": "상위 체크 시 선택(optional) 하위는 그대로 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "보관(archived) 항목은 toggleDone 으로 바뀌지 않음",
+      "ok": true,
+      "detail": "got=\"archived\" expected=\"archived\""
+    },
+    {
+      "name": "취소(cancelled) 항목은 toggleDone 으로 바뀌지 않음",
+      "ok": true,
+      "detail": "got=\"cancelled\" expected=\"cancelled\""
+    },
+    {
+      "name": "장보기 완료 후에도 메모·장보기 목록 수·순서 그대로",
+      "ok": true,
+      "detail": "got=\"itm_my34gxy1_485bi7ma,itm_my34gxy1_cwstgrmb\" expected=\"itm_my34gxy1_485bi7ma,itm_my34gxy1_cwstgrmb\""
+    },
+    {
+      "name": "완료된 장보기 항목이 같은 자리에서 done 상태",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "구버전 21개 데모 시드 판별(isLegacyDemoSeed)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "구버전 데모 시드 → 새 P2 시드(6항목)로 자동 갱신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "갱신된 시드는 캔버스 노드 3개·기본 시드 meta.seed=default",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "새 P2 미니멀 시드(6항목)는 마이그레이션 대상 아님",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "사용자 원문(rawCaptures)이 있으면 덮어쓰지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "사용자 생성 항목(source manual)이 있으면 덮어쓰지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "항목을 편집(updatedAt 변경)했으면 덮어쓰지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "질문에 답한 흔적이 있으면 덮어쓰지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "노드를 직접 옮겼으면(manual) 덮어쓰지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "프리셋 시드는 마이그레이션 대상 아님",
+      "ok": true,
+      "detail": ""
     }
   ],
-  "elapsedMs": 69.7,
+  "elapsedMs": 90.3,
   "engine": "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음",
   "module": {
     "question-generator.js lines": 235,
-    "store.js lines": 2049,
+    "store.js lines": 2103,
     "nlp.js lines": 674,
     "sync.js lines": 630
   },
-  "verifiedAt": "2026-12-25 16:07:20"
+  "verifiedAt": "2026-12-26 00:05:17"
 }

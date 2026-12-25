@@ -2,43 +2,27 @@
  * PPLAN (피플랜) — 모바일 390px 전용 뷰 (Life OS v3.0 프로토타입 계승)
  *  - P2 미니멀 첫 화면: 헤더(PPLAN · ⇅ · 🔔 · ⌕ · PC) → 둥근 빠른 입력 → 3개 요약 칩(오늘·마감·프로젝트)
  *    → 여유 있는 할 일 카드 → 하단 탭. 큰 보라색 AI 질문 카드는 첫 화면에서 제거하고 상단 🔔 시트에서 확인한다.
- *  - PC 캔버스를 축소하지 않는다. 모바일에서 필요한 것만 얇게 재배치:
- *    빠른 자연어 입력, 오늘 일정·할 일, 다가오는 마감, 프로젝트(하위 작업 직접 노출), 장보기, 메모
+ *  - P2 v3: 목록을 PC 좌측 '내 목록'과 같은 3블록(1A · 2A · 3B)으로 통일한다.
+ *    ① 할 일        (`#m-sec-today`, 일반 할 일 + 일정, 날짜 배지로만 강조 · 별도 마감 섹션 없음)
+ *    ② 프로젝트     (`#m-sec-projects`, 하위 작업 직접 노출 + 진행률 바)
+ *    ③ 메모 · 장보기 (`#m-sec-notes`, note + shopping, 0건이면 숨김)
+ *    완료(2A): 항목을 제외하거나 재정렬하지 않고 제자리 취소선으로만 표시한다(장보기 포함).
+ *  - PC 캔버스를 축소하지 않는다. 모바일에서 필요한 것만 얇게 재배치한다.
  */
 
-import { getChildrenIds, getParentIds, getProgress, getSummaryCounts, diffDays, CATEGORY_LABEL } from './store.js';
+import { getProgress, getSummaryCounts, buildLeftListModel, leftDateBadge, CATEGORY_LABEL, LEFT_LIST_BLOCKS } from './store.js';
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function shortDate(d) {
-  if (!d) return '';
-  const p = d.split('-');
-  return `${Number(p[1])}/${Number(p[2])}`;
-}
-
-function dueLabel(item, today) {
-  if (item.dueAt) {
-    const dd = diffDays(today, item.dueAt);
-    if (dd < 0) return { text: `마감 ${shortDate(item.dueAt)} · 지남`, cls: 'overdue' };
-    if (dd === 0) return { text: '오늘 마감', cls: 'today' };
-    if (dd === 1) return { text: '내일 마감', cls: 'today' };
-    return { text: `마감 ${shortDate(item.dueAt)}`, cls: '' };
-  }
-  if (item.scheduledAt) {
-    if (item.scheduledAt === today) return { text: '오늘 예정', cls: 'sched' };
-    return { text: `예정 ${shortDate(item.scheduledAt)}`, cls: 'sched' };
-  }
-  return null;
-}
-
 export function createMobileView({ store, root, ui }) {
   const frame = root.querySelector('#mobile-frame');
-  // P1: 모바일 요약 침의 현재 선택/활성 섹션 (render 사이에 유지)
+  // P1: 모바일 요약 칩의 현재 선택/활성 블록 (render 사이에 유지)
   let activeSummary = 'today';
-  const SUMMARY_TARGET = { today: 'today', dueSoon: 'upcoming', projects: 'projects' };
-  const SECTION_TO_SUMMARY = { 'm-sec-today': 'today', 'm-sec-upcoming': 'dueSoon', 'm-sec-projects': 'projects' };
+  // 별도 마감 섹션이 없어졌으므로 마감 칩도 할 일 블록(날짜 배지 강조)으로 이동한다.
+  const SUMMARY_TARGET = { today: 'today', dueSoon: 'today', projects: 'projects' };
+  const SECTION_TO_SUMMARY = { 'm-sec-today': 'today', 'm-sec-projects': 'projects' };
 
   function updateSummaryActive() {
     const btns = frame.querySelectorAll('[data-m-summary]');
@@ -59,27 +43,46 @@ export function createMobileView({ store, root, ui }) {
 
   function row(item, opts) {
     const o = opts || {};
-    const s = store.getState();
     const today = store.today();
     const isEvent = item.type === 'event';
+    const isNote = item.type === 'note';
     const done = item.status === 'done';
-    const dl = dueLabel(item, today);
-    const cls = ['m-row', done ? 'done' : '', o.sub ? 'm-subrow' : ''].filter(Boolean).join(' ');
+    const optional = item.status === 'optional';
+    const badge = leftDateBadge(item, today);
+    const cls = ['m-row', done ? 'done is-done' : '', optional ? 'is-optional' : '', o.sub ? 'm-subrow' : '', o.depth === 2 ? 'm-subrow2' : '']
+      .filter(Boolean)
+      .join(' ');
     const catLabel = CATEGORY_LABEL[item.category] || '';
-    return `<div class="${cls}" data-m-item="${item.id}">
-      ${
-        isEvent
-          ? `<span class="m-check event" aria-hidden="true" style="border-radius:5px;border:1.5px solid var(--accent)"></span>`
-          : `<button type="button" class="m-check${done ? ' on' : ''}" data-m-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`
-      }
+    let check;
+    if (isNote) {
+      check = `<span class="m-check note" aria-hidden="true" style="visibility:hidden"></span>`;
+    } else if (isEvent) {
+      check = `<span class="m-check event" aria-hidden="true" style="border-radius:5px;border:1.5px solid var(--accent)"></span>`;
+    } else {
+      check = `<button type="button" class="m-check${done ? ' on' : ''}" data-m-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`;
+    }
+    return `<div class="${cls}" data-m-item="${item.id}" data-status="${item.status}">
+      ${check}
       <span class="m-row-main">
         <span class="m-title">${esc(item.title)}${item.important ? ' <span class="m-tag">★</span>' : ''}</span>
         <span class="m-row-meta">
           ${catLabel ? `<span class="m-cat">${esc(catLabel)}</span>` : ''}
-          ${dl ? `<span class="m-chip ${dl.cls}">${esc(dl.text)}</span>` : ''}
+          ${badge ? `<span class="m-chip ${badge.cls}" title="${esc(badge.title || '')}">${esc(badge.text)}</span>` : ''}
         </span>
       </span>
       <button type="button" class="m-edit" data-m-edit="${item.id}" aria-label="속성 편집" title="카테고리·상태·날짜 편집">✎</button>
+    </div>`;
+  }
+
+  function projectCard(proj) {
+    const p = proj.item;
+    const pr = proj.progress || { done: 0, total: 0, pct: null };
+    const pct = pr.pct == null ? 0 : pr.pct;
+    const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
+    return `<div class="m-card m-proj${p.status === 'done' ? ' is-done' : ''}" data-m-project="${p.id}">
+      <div class="m-card-head">▣ ${esc(p.title)}${p.important ? ' <span class="m-tag">★</span>' : ''} <span class="m-card-count">${esc(label)}</span></div>
+      <div class="m-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><div class="m-progress-bar"><i style="width:${pct}%"></i></div></div>
+      ${proj.children.map((c) => row(c.item, { sub: true, depth: c.depth })).join('') || '<div class="m-empty">하위 작업이 없어요.</div>'}
     </div>`;
   }
 
@@ -90,50 +93,8 @@ export function createMobileView({ store, root, ui }) {
 
     const openCount = store.openQuestionCount();
 
-    const items = Object.values(s.items);
-    const eventsToday = items
-      .filter((i) => i.type === 'event' && i.scheduledAt === today && i.status !== 'archived' && i.status !== 'cancelled')
-      .sort((a, b) => a.title.localeCompare(b.title));
-    const todayTasks = items
-      .filter(
-        (i) =>
-          i.type === 'task' &&
-          i.status !== 'done' &&
-          i.status !== 'archived' &&
-          i.status !== 'cancelled' &&
-          (i.scheduledAt === today || i.dueAt === today) &&
-          getParentIds(s, i.id).length === 0 &&
-          getChildrenIds(s, i.id).length === 0
-      )
-      .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0));
-    const upcoming = items
-      .filter((i) => i.type === 'task' && i.status === 'todo' && i.dueAt && i.dueAt > today && diffDays(today, i.dueAt) <= 7)
-      .sort((a, b) => a.dueAt.localeCompare(b.dueAt));
-
-    const projects = items
-      .filter((i) => i.type === 'task' && getChildrenIds(s, i.id).length > 0 && i.status !== 'archived' && i.status !== 'cancelled')
-      .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0));
-
-    const shopping = items
-      .filter((i) => i.category === 'shopping' && i.type === 'task' && i.status !== 'archived' && i.status !== 'cancelled')
-      .sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0));
-
-    const projectChildIds = new Set();
-    for (const p of projects) for (const c of getChildrenIds(s, p.id)) projectChildIds.add(c);
-    const otherTasks = items
-      .filter(
-        (i) =>
-          i.type === 'task' &&
-          i.status === 'todo' &&
-          i.category !== 'shopping' &&
-          getParentIds(s, i.id).length === 0 &&
-          !projectChildIds.has(i.id) &&
-          i.scheduledAt !== today &&
-          i.dueAt !== today
-      )
-      .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0));
-
-    const notes = items.filter((i) => i.type === 'note').slice(0, 5);
+    // PC 좌측 '내 목록'과 같은 단일 모델(3블록, 완료 제자리 유지, 상태 무관 정렬)을 그대로 쓴다.
+    const model = buildLeftListModel(s, today);
     const summary = getSummaryCounts(s, today);
     const syncInfo = syncLabel();
     const sumCls = (key) => (activeSummary === key ? 'active' : '');
@@ -141,19 +102,20 @@ export function createMobileView({ store, root, ui }) {
 
     // P2: 첫 화면의 큰 AI 질문 카드는 제거 — 상단 🔔 알림 시트에서 확인한다.
 
-    const projectHtml = projects.length
-      ? projects
-          .map((p) => {
-            const prog = getProgress(s, p.id);
-            const kids = getChildrenIds(s, p.id);
-            return `<div class="m-card" data-m-project="${p.id}">
-              <div class="m-card-head">▣ ${esc(p.title)} <span class="m-card-count">${prog && prog.total ? `${prog.done}/${prog.total} · ${prog.pct}%` : '집계 제외'}</span></div>
-              <div class="m-progress"><div class="m-progress-bar"><i style="width:${prog && prog.pct != null ? prog.pct : 0}%"></i></div></div>
-              ${kids.map((cid) => (s.items[cid] ? row(s.items[cid], { sub: true }) : '')).join('')}
-            </div>`;
-          })
-          .join('')
-      : '<div class="m-card"><div class="m-empty">프로젝트가 없어요.</div></div>';
+    const tasksHtml = model.tasks.length
+      ? model.tasks.map((i) => row(i)).join('')
+      : '<div class="m-empty">할 일이 없어요.</div>';
+
+    const projectsHtml = model.projects.length
+      ? model.projects.map(projectCard).join('')
+      : '<div class="m-card"><div class="m-card-head">프로젝트</div><div class="m-empty">프로젝트가 없어요.</div></div>';
+
+    const notesHtml = model.notes.length
+      ? `<div class="m-card" id="m-sec-notes">
+          <div class="m-card-head">${esc(LEFT_LIST_BLOCKS.notes)} <span class="m-card-count">${model.notes.length}개</span></div>
+          ${model.notes.map((i) => row(i)).join('')}
+        </div>`
+      : '';
 
     frame.innerHTML = `
       <div class="m-head">
@@ -179,55 +141,19 @@ export function createMobileView({ store, root, ui }) {
 
         <!-- P2 요약 스트립: 빠른 입력 바로 아래 3개 핵심 칩(오늘·마감·프로젝트) -->
         <div class="m-summary" role="group" aria-label="요약">
-          <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘 일정·할 일로 이동">오늘 <b>${summary.today}</b></button>
-          <button type="button" data-m-summary="dueSoon" class="${sumCls('dueSoon')}" aria-pressed="${sumPressed('dueSoon')}" title="다가오는 마감으로 이동">마감 <b>${summary.dueSoon}</b></button>
+          <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘 할 일로 이동">오늘 <b>${summary.today}</b></button>
+          <button type="button" data-m-summary="dueSoon" class="${sumCls('dueSoon')}" aria-pressed="${sumPressed('dueSoon')}" title="마감 임박 항목으로 이동">마감 <b>${summary.dueSoon}</b></button>
           <button type="button" data-m-summary="projects" class="${sumCls('projects')}" aria-pressed="${sumPressed('projects')}" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
         </div>
 
         <div class="m-card" id="m-sec-today">
-          <div class="m-card-head">오늘 <span class="m-card-count">${eventsToday.length + todayTasks.length}개</span></div>
-          ${eventsToday.map((i) => row(i)).join('')}
-          ${todayTasks.map((i) => row(i)).join('')}
-          ${eventsToday.length + todayTasks.length === 0 ? '<div class="m-empty">오늘 일정이 없어요.</div>' : ''}
+          <div class="m-card-head">${esc(LEFT_LIST_BLOCKS.tasks)} <span class="m-card-count">${model.tasks.length}개</span></div>
+          ${tasksHtml}
         </div>
 
-        ${
-          upcoming.length
-            ? `<div class="m-card" id="m-sec-upcoming">
-                <div class="m-card-head">다가오는 마감 <span class="m-card-count">7일 내 ${upcoming.length}개</span></div>
-                ${upcoming.map((i) => row(i)).join('')}
-              </div>`
-            : ''
-        }
+        <div id="m-sec-projects">${projectsHtml}</div>
 
-        ${projects.length ? `<div id="m-sec-projects">${projectHtml}</div>` : ''}
-
-        ${
-          shopping.length
-            ? `<div class="m-card" id="m-sec-shopping">
-                <div class="m-card-head">장보기 <span class="m-card-count">${shopping.filter((i) => i.status !== 'done').length}개 남음</span></div>
-                ${shopping.map((i) => row(i)).join('')}
-              </div>`
-            : ''
-        }
-
-        ${
-          otherTasks.length
-            ? `<div class="m-card" id="m-sec-other">
-                <div class="m-card-head">기타 할 일 <span class="m-card-count">${otherTasks.length}개</span></div>
-                ${otherTasks.map((i) => row(i)).join('')}
-              </div>`
-            : ''
-        }
-
-        ${
-          notes.length
-            ? `<div class="m-card" id="m-sec-notes">
-                <div class="m-card-head">최근 메모 <span class="m-card-count">${notes.length}개</span></div>
-                ${notes.map((n) => `<div class="m-row"><span class="m-title">${esc(n.title)}</span></div>`).join('')}
-              </div>`
-            : ''
-        }
+        ${notesHtml}
       </div>
       <nav class="m-tabs" aria-label="모바일 탭">
         <button type="button" data-m-tab="today" class="active"><b>☀</b>오늘</button>
@@ -280,7 +206,13 @@ export function createMobileView({ store, root, ui }) {
       const k = msum.dataset.mSummary;
       activeSummary = k;
       updateSummaryActive();
-      const target = frame.querySelector('#m-sec-' + (SUMMARY_TARGET[k] || k));
+      let target = null;
+      if (k === 'dueSoon') {
+        // 별도 섹션 없이 할 일 블록의 날짜 배지(soon/overdue)로만 강조하므로 첫 배지로 이동한다.
+        target = frame.querySelector('#m-sec-today .m-chip.soon') || frame.querySelector('#m-sec-today .m-chip.overdue') || frame.querySelector('#m-sec-today');
+      } else {
+        target = frame.querySelector('#m-sec-' + (SUMMARY_TARGET[k] || k));
+      }
       if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
@@ -321,7 +253,7 @@ export function createMobileView({ store, root, ui }) {
         activeSummary = '';
       }
       updateSummaryActive();
-      const target = frame.querySelector(t === 'today' ? '#m-sec-today' : t === 'projects' ? '#m-sec-projects' : '#m-sec-shopping');
+      const target = frame.querySelector(t === 'today' ? '#m-sec-today' : t === 'projects' ? '#m-sec-projects' : '#m-sec-notes');
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });

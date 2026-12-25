@@ -279,6 +279,29 @@
         add('모바일 프레임 390px 폭', Math.round(doc.querySelector('.mobile-frame').getBoundingClientRect().width) === 390, doc.querySelector('.mobile-frame').getBoundingClientRect().width + 'px');
         add('모바일: 프로젝트 하위 작업 직접 노출', doc.querySelectorAll('#mobile-frame .m-card[data-m-project] .m-row').length > 0);
         add('모바일: 자연어 입력창 존재', !!doc.querySelector('#m-nlp-input'));
+
+        // 11b. P2 v3 — 모바일 3블록 통일(1A·2A·3B) · 제자리 취소선 · 선택(optional) 항목 체크
+        const mToday = doc.querySelector('#mobile-frame #m-sec-today');
+        const mProj = doc.querySelector('#mobile-frame #m-sec-projects');
+        add('P2v3 모바일: 다가오는 마감 별도 섹션 없음 · 할 일 → 프로젝트 블록 순서', !doc.querySelector('#mobile-frame #m-sec-upcoming') && !!mToday && !!mProj && (mToday.compareDocumentPosition(mProj) & 4) !== 0);
+        add('P2v3 모바일: 완료 항목 제자리 취소선(is-done) 유지', !!doc.querySelector(`#mobile-frame #m-sec-today .m-row.is-done[data-m-item="${candidate.id}"]`), '운동 30분 완료 상태');
+        const mOrder = () => Array.from(doc.querySelectorAll('#mobile-frame [data-m-item]')).map((el) => el.dataset.mItem).join(',');
+        const mBefore = mOrder();
+        doc.querySelector(`#mobile-frame [data-m-check="${candidate.id}"]`).click();
+        await sleep(120);
+        add('P2v3 모바일: 체크해도 순서·자리 그대로(사라지지 않음)', mOrder() === mBefore && !!doc.querySelector(`#mobile-frame [data-m-item="${candidate.id}"]`) && store.getState().items[candidate.id].status === 'todo');
+        doc.querySelector(`#mobile-frame [data-m-check="${candidate.id}"]`).click();
+        await sleep(120);
+        add('P2v3 모바일: 재클릭 시 완료 복원', store.getState().items[candidate.id].status === 'done');
+        const optItem = store.addItem({ title: '모바일 선택 항목 확인', category: 'shopping', status: 'optional' });
+        await sleep(120);
+        const optCheck = doc.querySelector(`#mobile-frame #m-sec-notes [data-m-check="${optItem.id}"]`);
+        add('P2v3 모바일: 선택(optional) 항목도 체크 버튼 존재', !!optCheck);
+        if (optCheck) optCheck.click();
+        await sleep(120);
+        add('P2v3 모바일: 선택 항목 체크 → 완료(제자리 is-done)', store.getState().items[optItem.id].status === 'done' && !!doc.querySelector(`#mobile-frame #m-sec-notes .m-row.is-done[data-m-item="${optItem.id}"]`));
+        store.deleteItems([optItem.id]);
+        await sleep(120);
         const tgl2 = doc.querySelector('#toggle-mobile');
         tgl2.click();
         await sleep(120);

@@ -142,7 +142,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "m-nlp-input"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
@@ -404,6 +404,56 @@ def main():
     )
     check("P2v2 문서: 핸드오버 로그에 14장(P2 v2) 기록", "## 14. P2 v2" in handover_md and "1A · 2A · 3B" in handover_md and "화살표" in handover_md)
 
+    # ---------- 5g. P2 v3 — 모바일 3블록 통일 · 선택(optional) 체크 · 구버전 시드 자동 갱신 ----------
+    check(
+        "P2v3 모바일 공통 모델(buildLeftListModel·leftDateBadge) 사용 + 구 마감 섹션/완료 제외 정렬 제거",
+        "buildLeftListModel(" in mobile_js
+        and "leftDateBadge(" in mobile_js
+        and "m-sec-upcoming" not in mobile_js
+        and "다가오는 마감" not in mobile_js
+        and "a.status === 'done'" not in mobile_js
+        and "i.status !== 'done'" not in mobile_js
+        and "status === 'todo'" not in mobile_js,
+    )
+    check(
+        "P2v3 모바일 3블록 렌더: 할 일(#m-sec-today) · 프로젝트(#m-sec-projects, data-m-project) · 메모 · 장보기(#m-sec-notes, 0건 숨김)",
+        'id="m-sec-today"' in mobile_js
+        and 'id="m-sec-projects"' in mobile_js
+        and 'id="m-sec-notes"' in mobile_js
+        and 'data-m-project="${p.id}"' in mobile_js
+        and "model.notes.length" in mobile_js
+        and "LEFT_LIST_BLOCKS" in mobile_js,
+    )
+    check(
+        "P2v3 모바일 제자리 취소선 CSS(.m-row.is-done .m-title line-through 1.5px · --faint, is-optional 이탤릭)",
+        re.search(r"\.m-row\.is-done \.m-title\s*\{[^}]*text-decoration:\s*line-through[^}]*text-decoration-thickness:\s*1\.5px", css, re.S) is not None
+        and re.search(r"\.m-row\.is-done \.m-title\s*\{[^}]*color:\s*var\(--faint\)", css, re.S) is not None
+        and re.search(r"\.m-row\.is-optional \.m-title\s*\{[^}]*font-style:\s*italic", css, re.S) is not None
+        and re.search(r"\.m-row\.is-done \.m-row-meta", css, re.S) is not None,
+    )
+    check(
+        "P2v3 store: toggleDone 선택(optional) 항목 직접 체크 허용(완료→재클릭 복원, 보관·취소 제외)",
+        "선택(optional) 상태여도 완료로 전환한다" in store_js
+        and "if (it.status === 'archived' || it.status === 'cancelled') return it;" in store_js
+        and "const stack = getChildrenIds(s, id).slice();" in store_js,
+    )
+    check(
+        "P2v3 구버전 데모 시드 자동 갱신 API(isLegacyDemoSeed/migrateLegacyDemoSeed)",
+        "export function isLegacyDemoSeed" in store_js
+        and "export function migrateLegacyDemoSeed" in store_js
+        and "LEGACY_DEMO_SEED_MARKER" in store_js
+        and "LEGACY_DEMO_SEED_ITEM_COUNT = 21" in store_js,
+    )
+    mig_snippet_m = re.search(r"const refreshed = migrateLegacyDemoSeed\(saved(?:[^\n]*\n){0,6}?[^\n]*await adapter\.save", app_js)
+    check(
+        "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로",
+        "migrateLegacyDemoSeed(saved" in app_js
+        and "if (refreshed.migrated)" in app_js
+        and mig_snippet_m is not None
+        and "toast(" not in mig_snippet_m.group(0),
+    )
+    check("P2v3 문서: 핸드오버 로그에 15장(P2 v3) 기록", "## 15. P2 v3" in handover_md and "선택(optional)" in handover_md and "구버전" in handover_md)
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -455,6 +505,8 @@ def main():
         ("P2v2 블록 제목 text / panel", "--text", "--panel", "text", 4.5),
         ("P2v2 완료 취소선 faint / panel-2", "--faint", "--panel-2", "text", 4.5),
         ("P2v2 블록 카운트 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
+        ("P2v3 모바일 완료 취소선 faint / panel", "--faint", "--panel", "text", 4.5),
+        ("P2v3 모바일 날짜 배지 soon accent-text / panel", "--accent-text", "--panel", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

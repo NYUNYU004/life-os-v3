@@ -25,6 +25,7 @@ import {
   EDGE_TYPES,
   exportStateToJson,
   parseImportedJson,
+  migrateLegacyDemoSeed,
 } from './store.js';
 import {
   createSyncController,
@@ -1827,7 +1828,15 @@ async function boot() {
   try {
     const saved = await adapter.load();
     if (saved && saved.version === 3 && saved.items) {
-      store.loadState(saved);
+      // 예전 기본 데모 시드(21개 항목)가 사용자 편집 없이 남아 있으면 배너 없이 새 P2 시드(6항목)로 갱신한다.
+      // 사용자 편집·추가·원문·답변이 하나라도 있으면 isLegacyDemoSeed 가 false → 저장본을 그대로 연다.
+      const refreshed = migrateLegacyDemoSeed(saved, () => new Date());
+      if (refreshed.migrated) {
+        store.loadState(refreshed.state);
+        await adapter.save(JSON.parse(JSON.stringify(store.getState())));
+      } else {
+        store.loadState(saved);
+      }
     } else {
       await adapter.save(JSON.parse(JSON.stringify(store.getState())));
     }
