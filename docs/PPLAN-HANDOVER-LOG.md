@@ -598,4 +598,5 @@ python3 verification/run_dom_smoke.py
 ### 15.8 P2 v3 PR 요약
 
 - 브랜치: `fix/pplan-mobile-checklist-parity` → base `main` (병합 안 함 — OPEN PR)
+- PR: https://github.com/NYUNYU004/life-os-v3/pull/4 (base `main` ← head `fix/pplan-mobile-checklist-parity`, OPEN, 병합 안 함)
 - 요약: 모바일 목록 3블록(1A·2A·3B) 통일·제자리 취소선(장보기 포함)·`다가오는 마감` 섹션 제거 · `optional`(선택) 항목 체크 가능 · 구 21개 데모 시드 자동 갱신(사용자 데이터 보존) · 자동 검증 3종·대비 100% 통과.
