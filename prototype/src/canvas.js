@@ -1358,28 +1358,39 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (kind === 'title') {
       const chain = !!o.chain;
+      let saved = false;
       editing = null;
       suppressEditBlur = true;
-      if (val) store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
-      suppressEditBlur = false;
-      if (val && chain) editing = { nodeId, kind: 'subtask', chain: true };
-      renderNodes();
-      return { ok: !!val };
+      try {
+        if (val) {
+          store.updateItem(node.itemId, { title: val }, { label: '노드 이름 변경' });
+          saved = true;
+        }
+        if (saved && chain) editing = { nodeId, kind: 'subtask', chain: true };
+        renderNodes();
+      } finally {
+        suppressEditBlur = false;
+      }
+      return { ok: saved };
     }
     if (kind === 'subtask') {
       let added = null;
-      if (val) {
-        suppressEditBlur = true;
-        const r = store.addSubtask(node.itemId, val);
+      suppressEditBlur = true;
+      try {
+        if (val) {
+          const r = store.addSubtask(node.itemId, val);
+          if (!r.ok) {
+            if (ui && ui.toast) ui.toast(r.reason, 'warn');
+          } else added = r.item;
+          // Enter/Tab 로 줄줄이 추가 — 다음 하위 작업 입력으로 이어 간다(keepOpen:false 면 종료)
+          editing = { nodeId, kind: 'subtask', chain: o.keepOpen !== false };
+        } else {
+          editing = null;
+        }
+        renderNodes();
+      } finally {
         suppressEditBlur = false;
-        if (!r.ok) {
-          if (ui && ui.toast) ui.toast(r.reason, 'warn');
-        } else added = r.item;
-        editing = { nodeId, kind: 'subtask', chain: o.keepOpen !== false };
-      } else {
-        editing = null;
       }
-      renderNodes();
       return { ok: !!added, added };
     }
     editing = null;
@@ -1851,6 +1862,8 @@ export function createCanvasController({ store, root, ui }) {
       branchSubtaskToNode,
       getSubDrag: () => subDrag,
       getPinch: () => pinch,
+      getDrag: () => drag,
+      isIgnoringPointers: () => ignoreUntilPointersClear,
       getPointerCount: () => pointers.size,
       isEmptyCanvasTarget,
       pointerPair,

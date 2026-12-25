@@ -479,13 +479,15 @@
         pointerEvt('pointerdown', vp2, vpR.left + 500, vpR.top + 500, 45, 'touch');
         pointerEvt('pointermove', w2, vpR.left + 540, vpR.top + 520, 45, 'touch');
         await sleep2(60);
+        const d45 = canvas2._internal.getDrag();
+        const diag45 = { ptrs: canvas2._internal.getPointerCount(), pinch: !!canvas2._internal.getPinch(), drag: d45 ? d45.kind : null, ignore: canvas2._internal.isIgnoringPointers() };
         pointerEvt('pointerup', w2, vpR.left + 540, vpR.top + 520, 45, 'touch');
         await sleep2(150);
         const viewAfterTouchPan = store2.getState().canvas.view;
         add(
           'P3 단일 손가락 터치 팬: 화면 이동량만큼 pan 변경',
           Math.abs(viewAfterTouchPan.panX - viewBeforeTouchPan.panX - 40) < 1.5 && Math.abs(viewAfterTouchPan.panY - viewBeforeTouchPan.panY - 20) < 1.5,
-          `${(viewAfterTouchPan.panX - viewBeforeTouchPan.panX).toFixed(1)},${(viewAfterTouchPan.panY - viewBeforeTouchPan.panY).toFixed(1)}`
+          `${(viewAfterTouchPan.panX - viewBeforeTouchPan.panX).toFixed(1)},${(viewAfterTouchPan.panY - viewBeforeTouchPan.panY).toFixed(1)} · ptrs=${diag45.ptrs} pinch=${diag45.pinch} drag=${diag45.drag} ignore=${diag45.ignore}`
         );
 
         // 13d. pointercancel → 노드 드래그 취소(위치 원복)
