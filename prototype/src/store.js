@@ -10,6 +10,9 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
+import { generateLocalQuestionCandidates } from './question-generator.js';
+
+export { generateLocalQuestionCandidates };
 export const VERSION = 3;
 export const STORAGE_KEY = 'life-os-v3';
 export const DB_NAME = 'life-os-v3-db';
@@ -192,6 +195,11 @@ function addQuestion(state, q) {
       answer: null,
       answeredAt: null,
       dismissedPermanently: false,
+      source: null, // local-ai = 기기 안에서 생성한 질문
+      dedupeKey: null,
+      reason: null,
+      priority: null,
+      choiceActions: {},
     },
     q
   );
@@ -1718,8 +1726,51 @@ export function createStore(options) {
           q.answer = answer;
           q.status = 'answered';
           q.answeredAt = clock().toISOString();
+          const action = q.choiceActions && q.choiceActions[answer];
+          const item = q.linkedItemId ? s.items[q.linkedItemId] : null;
+          if (action && item) {
+            if (action.type === 'schedule' && action.date) item.scheduledAt = action.date;
+            if (action.type === 'reschedule-due' && action.date) {
+              item.scheduledAt = action.date;
+              item.dueAt = action.date;
+            }
+            if (action.type === 'status' && action.status) {
+              item.status = action.status;
+              item.completedAt = action.status === 'done' ? clock().toISOString() : null;
+              if (action.status !== 'done') item.autoDone = false;
+            }
+            if (action.type !== 'none') {
+              item.updatedAt = clock().toISOString();
+              recomputeAncestorsFrom(item.id);
+            }
+          }
+          return q;
         },
         { label: '질문 답변' }
+      );
+    },
+    /**
+     * 기기 안의 데이터만 읽어 새 질문을 만든다.
+     * 이미 답했거나 다시 묻지 않기로 한 같은 조건은 반복 생성하지 않고,
+     * 대기 중인 로컬 AI 질문은 최대 3개까지만 유지한다.
+     */
+    generateLocalQuestions(options) {
+      const opts = options || {};
+      const maxActive = Number.isFinite(opts.maxActive) ? opts.maxActive : 3;
+      const maxNew = Number.isFinite(opts.maxNew) ? opts.maxNew : maxActive;
+      const existingKeys = new Set(state.questions.map((q) => q.dedupeKey).filter(Boolean));
+      const activeGenerated = state.questions.filter(
+        (q) => q.source === 'local-ai' && (q.status === 'open' || q.status === 'snoozed')
+      ).length;
+      const capacity = Math.max(0, Math.min(maxNew, maxActive - activeGenerated));
+      if (!capacity) return [];
+      const selected = generateLocalQuestionCandidates(state, clock())
+        .filter((q) => !existingKeys.has(q.dedupeKey))
+        .slice(0, capacity);
+      if (!selected.length) return [];
+      return commit(
+        (s) => selected.map((q) => addQuestion(s, { ...q, createdAt: clock().toISOString() })),
+        { label: '로컬 AI 질문 생성' }
       );
     },
     /** mode: 1h | 3h | tomorrow | custom | archive | dismiss */
@@ -1776,11 +1827,13 @@ export function createStore(options) {
     /** 지금 울려야 하는 질문(open 이거나 snoozed 인데 snoozeUntil <= now) */
     dueQuestions(nowDate) {
       const now = nowDate || clock();
-      return state.questions.filter((q) => {
-        if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= now.getTime();
-        if (q.status === 'snoozed') return q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= now.getTime();
-        return false;
-      });
+      return state.questions
+        .filter((q) => {
+          if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= now.getTime();
+          if (q.status === 'snoozed') return q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= now.getTime();
+          return false;
+        })
+        .sort((a, b) => (b.priority || 0) - (a.priority || 0) || String(a.createdAt).localeCompare(String(b.createdAt)));
     },
     openQuestionCount(nowDate) {
       const now = nowDate || clock();

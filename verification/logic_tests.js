@@ -839,5 +839,45 @@
     check('시나리오 17 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  section('18', '[18] 로컬 AI 질문 생성 — 감지·우선순위·상한·중복 방지·답변 반영');
+  try {
+    var s18 = freshEmpty();
+    var overdue18 = s18.addItem({ title: '지난 마감 작업', dueAt: '2026-12-20', updatedAt: '2026-12-20T00:00:00.000Z' });
+    var dueSoon18 = s18.addItem({ title: '가까운 마감 작업', dueAt: '2026-12-26' });
+    var important18 = s18.addItem({ title: '날짜 없는 중요 작업', important: true });
+    var project18 = s18.addItem({ title: '멈춘 프로젝트', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z' });
+    var child18 = s18.addSubtask(project18.id, '다음 단계', { createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z' }).item;
+    var stale18 = s18.addItem({ title: '오래된 미정 작업', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-20T00:00:00.000Z' });
+    var candidates18 = generateLocalQuestionCandidates(s18.getState(), NOW);
+    eq('후보 5종 감지', candidates18.length, 5);
+    eq('지난 마감이 최우선', candidates18[0].linkedItemId, overdue18.id);
+    check('가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지',
+      [dueSoon18.id, important18.id, project18.id, stale18.id].every(function (id) {
+        return candidates18.some(function (q) { return q.linkedItemId === id; });
+      }));
+    var created18 = s18.generateLocalQuestions();
+    eq('대기 질문은 최대 3개까지 생성', created18.length, 3);
+    eq('상한 도달 시 추가 생성 없음', s18.generateLocalQuestions().length, 0);
+    check('생성 질문에 로컬 AI 출처·이유·중복 키 저장',
+      created18.every(function (q) { return q.source === 'local-ai' && !!q.reason && !!q.dedupeKey; }));
+    eq('도래 질문은 우선순위순', s18.dueQuestions(NOW)[0].linkedItemId, overdue18.id);
+    var overdueQ18 = created18.filter(function (q) { return q.linkedItemId === overdue18.id; })[0];
+    s18.answerQuestion(overdueQ18.id, '내일로 마감 미루기');
+    eq('답변 선택이 마감일·예정일에 반영', s18.getState().items[overdue18.id].dueAt + '/' + s18.getState().items[overdue18.id].scheduledAt, '2026-12-25/2026-12-25');
+    var next18 = s18.generateLocalQuestions();
+    eq('답변 후 빈자리만큼 다음 질문 생성', next18.length, 1);
+    var dismissQ18 = s18.getState().questions.filter(function (q) { return q.source === 'local-ai' && q.status === 'open'; })[0];
+    var dismissKey18 = dismissQ18.dedupeKey;
+    s18.snoozeQuestion(dismissQ18.id, 'dismiss');
+    s18.generateLocalQuestions();
+    eq('다시 묻지 않기로 한 같은 조건은 재생성하지 않음',
+      s18.getState().questions.filter(function (q) { return q.dedupeKey === dismissKey18; }).length, 1);
+    check('자식 항목 자체는 프로젝트 질문으로 중복 생성되지 않음',
+      !candidates18.some(function (q) { return q.linkedItemId === child18.id; }));
+  } catch (e) {
+    check('시나리오 18 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

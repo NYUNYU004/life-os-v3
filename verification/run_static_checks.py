@@ -47,6 +47,7 @@ def ensure_quickjs():
 
 def strip_module(src: str) -> str:
     src = re.sub(r"(?ms)^import\s+\{[^}]*\}\s+from\s+['\"][^'\"]+['\"];?[ \t]*$", "", src)
+    src = re.sub(r"(?ms)^export\s+\{[^}]*\};?[ \t]*$", "", src)
     src = re.sub(r"(?m)^export\s+(?=(function|const|let|var|class|async))", "", src)
     return src
 
@@ -94,6 +95,7 @@ def main():
         "src/mobile.js",
         "src/app.js",
         "src/sync.js",
+        "src/question-generator.js",
         "README.md",
         "tests/browser-selftest.html",
     ]
@@ -113,7 +115,7 @@ def main():
     # ---------- 2. syntax parse ----------
     quickjs = ensure_quickjs()
     ctx = quickjs.Context()
-    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["question-generator.js", "store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         stripped = strip_module(src)
         try:
@@ -126,13 +128,13 @@ def main():
 
     # ---------- 3. import/export 대조 ----------
     exports = {}
-    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["question-generator.js", "store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         ex = set(re.findall(r"^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)", src, re.M))
         exports[name] = ex
-    for name in ["nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
-        for m in re.finditer(r"import\s+\{([^}]*)\}\s+from\s+['\"]\./([a-z]+\.js)['\"]", src, re.S):
+        for m in re.finditer(r"import\s+\{([^}]*)\}\s+from\s+['\"]\./([a-z-]+\.js)['\"]", src, re.S):
             names = [n.strip() for n in m.group(1).split(",") if n.strip()]
             target = m.group(2)
             missing = [n for n in names if n not in exports.get(target, set())]
@@ -262,6 +264,26 @@ def main():
     )
     check("P1 동기화 CSS(.sync-badge/.sync-dot/.sync-popup)", all(x in css for x in [".sync-badge", ".sync-dot", ".sync-popup"]))
     check("P1 문서: 핸드오버 로그에 P1·실시간 동기화·memos 재사용 기록", "## 7. P1" in handover_md and "실시간 동기화" in handover_md and "memos" in handover_md)
+
+    # ---------- 5d. 로컬 AI 질문 생성 ----------
+    question_generator_js = read(os.path.join(SRC, "question-generator.js"))
+    check("로컬 AI 파일 존재: prototype/src/question-generator.js", os.path.isfile(os.path.join(SRC, "question-generator.js")))
+    check(
+        "로컬 AI UI: 새 질문 찾기 버튼과 기기 내 분석 안내",
+        'id="q-generate"' in html and "기기 안에서만 분석" in html and "q-generate" in app_js and ".q-generator-bar" in css,
+    )
+    check(
+        "로컬 AI store API: 생성·상한·중복 방지·답변 반영",
+        all(x in store_js for x in ["generateLocalQuestions(options)", "dedupeKey", "choiceActions", "source === 'local-ai'"]),
+    )
+    check(
+        "로컬 AI 규칙: 지난 마감·가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정",
+        all(x in question_generator_js for x in ["지난 마감 감지", "가까운 마감 감지", "날짜 없는 중요 항목 감지", "멈춘 프로젝트 감지", "오래된 미정 항목 감지"]),
+    )
+    check(
+        "로컬 AI는 외부 API를 호출하지 않음",
+        all(x not in question_generator_js for x in ["fetch(", "XMLHttpRequest", "https://", "http://"]),
+    )
 
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))

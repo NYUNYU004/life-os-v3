@@ -55,6 +55,7 @@ def ensure_quickjs():
 def strip_module(source: str) -> str:
     # import { ... } from './x.js';  (multi-line 가능)
     source = re.sub(r"(?ms)^import\s+\{[^}]*\}\s+from\s+['\"][^'\"]+['\"];?[ \t]*$", "", source)
+    source = re.sub(r"(?ms)^export\s+\{[^}]*\};?[ \t]*$", "", source)
     # export function / export const ... → 전역 선언으로
     source = re.sub(r"(?m)^export\s+(?=(function|const|let|var|class|async))", "", source)
     return source
@@ -62,6 +63,8 @@ def strip_module(source: str) -> str:
 
 def main():
     quickjs = ensure_quickjs()
+    with open(os.path.join(SRC, "question-generator.js"), encoding="utf-8") as f:
+        question_generator_js = strip_module(f.read())
     with open(os.path.join(SRC, "store.js"), encoding="utf-8") as f:
         store_js = strip_module(f.read())
     with open(os.path.join(SRC, "nlp.js"), encoding="utf-8") as f:
@@ -71,7 +74,7 @@ def main():
     with open(os.path.join(HERE, "logic_tests.js"), encoding="utf-8") as f:
         tests_js = f.read()
 
-    script = "\n".join([store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== tests ===== */\n", tests_js])
+    script = "\n".join([question_generator_js, "\n/* ===== store.js ===== */\n", store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== tests ===== */\n", tests_js])
     tmp_path = os.path.join(HERE, "_combined_for_test.js")
     with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(script)
@@ -96,6 +99,7 @@ def main():
     report["elapsedMs"] = elapsed_ms
     report["engine"] = "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음"
     report["module"] = {
+        "question-generator.js lines": question_generator_js.count("\n") + 1,
         "store.js lines": store_js.count("\n") + 1,
         "nlp.js lines": nlp_js.count("\n") + 1,
         "sync.js lines": sync_js.count("\n") + 1,

@@ -292,3 +292,15 @@ python3 verification/run_dom_smoke.py
 - 브랜치: `feat/pplan-p1-ux-backup` → base `main` (병합 안 함 — OPEN PR)
 - PR: https://github.com/NYUNYU004/life-os-v3/pull/2 (base `main` ← head `feat/pplan-p1-ux-backup`, OPEN, 병합 안 함)
 - 요약: 제목·메모 인라인 편집 확장 + 캔버스 카테고리 배지·연결 UX + 지난 마감 칩·모바일 활성 표시 + JSON 백업/복원 + PC↔모바일 실시간 동기화(기존 Supabase `memos` 테이블 재사용, 별도 SQL 불필요). 자동 검증 3종·대비 100% 통과. `BROWSER-REVIEW.md`·`browser-selftest.html` diff 없음.
+
+
+---
+
+## 12. 로컬 AI 질문 생성 (2026-12-25)
+
+- `prototype/src/question-generator.js` 추가: 외부 API 없이 기기 내 항목만 분석한다.
+- 감지: 지난 마감, 3일 이내 마감·예정일 없음, 날짜 없는 중요 항목, 7일 이상 멈춘 프로젝트, 14일 이상 오래된 미정 항목.
+- 앱 시작·알림센터 열기·답변 후 자동 생성하고, 알림센터에 `새 질문 찾기` 버튼을 추가했다.
+- 대기 중인 로컬 AI 질문은 최대 3개이며, `dedupeKey`로 같은 조건의 반복 생성을 막는다.
+- 선택지는 `choiceActions`를 통해 예정일·마감일·상태에 실제 반영된다.
+- 검증: 로직 291/291, 정적 136/136, 대비 34/34, DOM 스텁 스모크 35/35 통과.

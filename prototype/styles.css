@@ -422,6 +422,44 @@ code {
   color: var(--text);
 }
 
+/* local AI question generator */
+.q-generator-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 8px;
+  margin-bottom: 10px;
+  border: 1px solid var(--accent-line);
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text-2);
+  font-size: 11.5px;
+}
+.q-generator-bar strong { color: var(--accent-text); }
+.q-generator-bar button {
+  flex: 0 0 auto;
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--accent-line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--accent-text);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.q-generator-bar button:hover { border-color: var(--accent); color: var(--text); }
+.q-reason {
+  display: inline-flex;
+  margin-bottom: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
 /* question card */
 .q-progress {
   font-size: 11px;

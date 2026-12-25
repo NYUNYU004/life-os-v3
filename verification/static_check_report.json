@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-25 11:02:05",
-  "total": 128,
+  "generatedAt": "2026-12-25 11:11:20",
+  "total": 136,
   "failed": 0,
   "checks": [
     {
@@ -40,6 +40,11 @@
     },
     {
       "name": "파일 존재: prototype/src/sync.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "파일 존재: prototype/src/question-generator.js",
       "ok": true,
       "detail": ""
     },
@@ -89,6 +94,11 @@
       "detail": ""
     },
     {
+      "name": "JS 문법 파싱: src/question-generator.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
       "name": "JS 문법 파싱: src/store.js",
       "ok": true,
       "detail": "OK"
@@ -117,6 +127,11 @@
       "name": "JS 문법 파싱: src/sync.js",
       "ok": true,
       "detail": "OK"
+    },
+    {
+      "name": "import 대조: store.js ← ./question-generator.js (1개)",
+      "ok": true,
+      "detail": ""
     },
     {
       "name": "import 대조: nlp.js ← ./store.js (9개)",
@@ -470,6 +485,31 @@
     },
     {
       "name": "P1 문서: 핸드오버 로그에 P1·실시간 동기화·memos 재사용 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "로컬 AI 파일 존재: prototype/src/question-generator.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "로컬 AI UI: 새 질문 찾기 버튼과 기기 내 분석 안내",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "로컬 AI store API: 생성·상한·중복 방지·답변 반영",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "로컬 AI 규칙: 지난 마감·가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "로컬 AI는 외부 API를 호출하지 않음",
       "ok": true,
       "detail": ""
     },

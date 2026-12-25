@@ -42,6 +42,7 @@ def ensure_quickjs():
 
 def strip_module(src: str) -> str:
     src = re.sub(r"(?ms)^import\s+\{[^}]*\}\s+from\s+['\"][^'\"]+['\"];?[ \t]*$", "", src)
+    src = re.sub(r"(?ms)^export\s+\{[^}]*\};?[ \t]*$", "", src)
     src = re.sub(r"(?m)^export\s+(?=(function|const|let|var|class|async))", "", src)
     return src
 
@@ -199,7 +200,7 @@ SMOKE_STEPS = r"""
 
 def main():
     quickjs = ensure_quickjs()
-    names = ["store.js", "nlp.js", "canvas.js", "mobile.js", "sync.js", "app.js"]
+    names = ["question-generator.js", "store.js", "nlp.js", "canvas.js", "mobile.js", "sync.js", "app.js"]
     parts = [open(os.path.join(HERE, "dom_stub.js"), encoding="utf-8").read()]
     for n in names:
         code = strip_module(open(os.path.join(SRC, n), encoding="utf-8").read())
