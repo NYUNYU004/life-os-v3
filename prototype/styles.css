@@ -3780,3 +3780,331 @@ body.mobile-real .mobile-frame {
 .m-proj .m-progress {
   margin: 0 0 6px;
 }
+
+/* ============================================================================
+   P3 — Tree Todo List 수준의 노드/작업 조작감 + 모바일(PC모드 포함) 터치 드래그·패닝·핀치줌
+   · 터치 환경에서 브라우저 기본 스크롤/줌이 포인터 드래그를 가로채지 않도록 touch-action: none
+   · 다크모드 토큰(--canvas/#0d0e11, --node/#1d1f25, --node-2/#23252c 계열) 유지
+   · 하위 작업 행: 왼쪽 드래그 핸들(마우스·터치) + 분기 버튼(＋ 자식 노드로 펼치기) + 둥근 행 여백
+   ========================================================================== */
+
+/* 1) 터치 제스처 — 브라우저 기본 스크롤/핀치줌 차단 */
+#canvas-viewport,
+.canvas-viewport,
+.node,
+.node-port,
+.port-out,
+.sub-drag-handle,
+.sub-drag-ghost {
+  touch-action: none;
+}
+.canvas-viewport {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.canvas-viewport.pinching {
+  cursor: zoom-in;
+}
+.canvas-viewport.subtask-dragging {
+  cursor: grabbing;
+}
+.node {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+.node-sub {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+/* 1) 연결 포트(.port-out): 시각 원은 12px 유지, ::after 히트박스 36px(터치 권장 ≥32px) */
+.port-out {
+  touch-action: none;
+}
+.port-out::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: transparent;
+}
+
+/* 2) 노드 카드: Tree Todo 식 여유 있는 헤더(상태 체크 + 제목) · 둥근 하위 작업 행 · 여백 있는 하단 */
+.node {
+  background: var(--node);
+  border: 1px solid var(--node-border);
+  border-radius: 14px;
+  overflow: visible;
+}
+.node-head {
+  padding: 13px 10px 10px 16px;
+  min-height: 50px;
+  gap: 6px;
+}
+.node-check {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+.node-title {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.node-progress {
+  font-size: 11px;
+  padding: 1px 6px;
+  line-height: 19px;
+}
+.node-body {
+  padding: 0 14px 14px;
+}
+.node-cat-row {
+  padding: 0 2px 9px;
+}
+.node-bar {
+  height: 4px;
+  margin: 0 16px 8px;
+}
+.node-subs {
+  gap: 4px;
+  margin: 2px 0 10px;
+}
+.node-sub {
+  position: relative;
+  height: 34px;
+  padding: 0 5px 0 4px;
+  gap: 7px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--node-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  transition: background 100ms ease, border-color 100ms ease;
+}
+.node-sub:hover {
+  background: var(--fill);
+  border-color: var(--line);
+}
+.node-sub.done .sub-title,
+.node-sub.optional .sub-title {
+  color: var(--faint);
+}
+.node-sub.on-canvas .sub-title::after {
+  content: none;
+}
+.node-sub-input {
+  height: 32px;
+  border-radius: 9px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+.node-add-sub {
+  height: 32px;
+  margin-top: 8px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border-color: var(--line-strong);
+  font-size: 12px;
+  opacity: 0.85;
+}
+.node-add-sub:hover {
+  opacity: 1;
+}
+.node-chips {
+  padding: 2px 2px 4px;
+}
+
+/* 2) 하위 작업 행 — 왼쪽 드래그 핸들(6점 그립) */
+.sub-drag-handle {
+  flex-shrink: 0;
+  width: 20px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--faint);
+  cursor: grab;
+  display: inline-grid;
+  grid-template-columns: repeat(2, 3px);
+  grid-auto-rows: 3px;
+  gap: 2px;
+  place-content: center;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease, color 120ms ease;
+}
+.sub-drag-handle i {
+  display: block;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.sub-drag-handle:hover {
+  background: var(--fill-2);
+  color: var(--text);
+}
+.sub-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* 2) 하위 작업 행 — 분기 버튼(＋ 자식 노드로 펼치기) */
+.sub-branch {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--accent-text);
+  font-size: 11px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 120ms ease, background 120ms ease, border-color 120ms ease;
+}
+.sub-branch:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  opacity: 1;
+}
+.node-sub.on-canvas .sub-branch {
+  opacity: 0.75;
+}
+.node:hover .sub-drag-handle,
+.node:hover .sub-branch,
+.node:focus-within .sub-drag-handle,
+.node:focus-within .sub-branch,
+.node.selected .sub-drag-handle,
+.node.selected .sub-branch,
+.sub-drag-handle:focus-visible,
+.sub-branch:focus-visible {
+  opacity: 0.92;
+}
+
+/* 2) 부가 아이콘(✎ · 🔒/🔓 · ▾): 평소 숨김 → 호버/선택/포커스 시 자연스럽게 드러남 */
+@media (hover: hover) and (pointer: fine) {
+  .node .node-icon {
+    opacity: 0;
+    width: 20px;
+    height: 20px;
+  }
+  .node:hover .node-icon,
+  .node:focus-within .node-icon,
+  .node.selected .node-icon,
+  .node.locked .node-icon[data-action='lock'] {
+    opacity: 1;
+  }
+}
+
+/* 2) 하위 작업 드래그 피드백 — 삽입선 · 다른 노드 드롭 하이라이트 · 고스트 */
+.node-sub.drop-before::before,
+.node-sub.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent-strong);
+  pointer-events: none;
+}
+.node-sub.drop-before::before {
+  top: -3px;
+}
+.node-sub.drop-after::after {
+  bottom: -3px;
+}
+.node-sub.sub-dragging {
+  opacity: 0.35;
+}
+.node.sub-drop-target {
+  outline: 2px dashed var(--accent-strong);
+  outline-offset: 4px;
+}
+.sub-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  max-width: 240px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0.96;
+}
+
+/* 2) 터치 기기(모바일 PC모드 포함): 누르기 쉬운 크기 · 선택 시 즉시 누를 수 있게 보조 아이콘 노출 */
+@media (hover: none), (pointer: coarse) {
+  .node-icon {
+    width: 32px;
+    height: 32px;
+    font-size: 14px;
+    opacity: 0.7;
+  }
+  .node.selected .node-icon,
+  .node:focus-within .node-icon {
+    opacity: 1;
+  }
+  .node-check {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  .sub-check {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+  .node-sub {
+    height: 40px;
+    padding: 0 6px 0 3px;
+    gap: 8px;
+  }
+  .sub-drag-handle {
+    width: 30px;
+    height: 34px;
+    opacity: 0.72;
+  }
+  .sub-drag-handle i {
+    width: 4px;
+    height: 4px;
+  }
+  .sub-branch {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    opacity: 0.72;
+  }
+  .node.selected .sub-drag-handle,
+  .node.selected .sub-branch,
+  .node-sub.on-canvas .sub-branch {
+    opacity: 1;
+  }
+  .node-add-sub {
+    height: 38px;
+  }
+  .port-out {
+    opacity: 0.85;
+  }
+  .port-out::after {
+    width: 40px;
+    height: 40px;
+  }
+}

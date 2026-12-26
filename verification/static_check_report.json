@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-26 00:05:58",
-  "total": 185,
+  "generatedAt": "2026-12-26 04:39:15",
+  "total": 201,
   "failed": 0,
   "checks": [
     {
@@ -139,7 +139,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: canvas.js ← ./store.js (8개)",
+      "name": "import 대조: canvas.js ← ./store.js (11개)",
       "ok": true,
       "detail": ""
     },
@@ -679,6 +679,66 @@
       "detail": ""
     },
     {
+      "name": "P3 터치 제스처 차단: #canvas-viewport·.node·.port-out·.sub-drag-handle 에 touch-action: none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 포트 터치 히트박스: .port-out::after 36px(≥32px, 시각 원은 12px 유지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 활성 포인터 추적·캡처·포인터취소: pointers Map(pointerId) · setPointerCapture · pointercancel 처리",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 핀치 줌 + 두 손가락 팬: 두 포인터 감지 · computePinchView · 두 손가락 팬",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 빈 캔버스 더블클릭(또는 터치 두 번 탭) → 새 노드 + 제목 입력",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 키보드 연속 추가: 제목 Enter → 첫 하위 작업 입력 → Enter 연속 추가(chain/keepOpen)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 하위 작업 분기 버튼(＋ 자식 노드로 펼치기): sub-branch + branchSubtask + computeBranchNodePosition",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 하위 작업 드래그(같은 노드 순서 변경 + 다른 노드로 이동): sub-drag-handle + 포인터 이벤트 + store.moveSubtask",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 노드 카드 여백·둥근 하위 작업 행·하단 + 하위 작업 여백 + 다크 토큰 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 보조 아이콘(✎·🔒·▾): 호버/선택 시 노출 + 터치에서 선택 시 바로 누를 수 있게 확대(@media pointer coarse)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 하위 작업 분기 버튼 스타일(.sub-branch) · 드래그 핸들(.sub-drag-handle) · 삽입선",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P3 문서: 핸드오버 로그에 16장(P3) 기록",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "WCAG 대비 본문 text / bg: 16.14:1 (≥4.5)",
       "ok": true,
       "detail": "#ecedf1 on #101114"
@@ -927,6 +987,26 @@
       "name": "WCAG 대비 P2v3 모바일 날짜 배지 soon accent-text / panel: 8.48:1 (≥4.5)",
       "ok": true,
       "detail": "#b7acff on #1a1b20"
+    },
+    {
+      "name": "WCAG 대비 P3 하위 작업 행 text-2 / node-2: 9.24:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #23252c"
+    },
+    {
+      "name": "WCAG 대비 P3 하위 작업 행 호버 text-2 / fill: 8.41:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #2a2c34"
+    },
+    {
+      "name": "WCAG 대비 P3 분기 버튼 accent-text / node-2: 7.55:1 (≥4.5)",
+      "ok": true,
+      "detail": "#b7acff on #23252c"
+    },
+    {
+      "name": "WCAG 대비 P3 드래그 삽입선 accent-strong / node-2: 5.94:1 (≥3.0)",
+      "ok": true,
+      "detail": "#a293ff on #23252c"
     }
   ],
   "contrast": [
@@ -1378,6 +1458,42 @@
       "ratio": 8.48,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 하위 작업 행 text-2 / node-2",
+      "fg": "#c6c9d2",
+      "bg": "#23252c",
+      "ratio": 9.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 하위 작업 행 호버 text-2 / fill",
+      "fg": "#c6c9d2",
+      "bg": "#2a2c34",
+      "ratio": 8.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 분기 버튼 accent-text / node-2",
+      "fg": "#b7acff",
+      "bg": "#23252c",
+      "ratio": 7.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P3 드래그 삽입선 accent-strong / node-2",
+      "fg": "#a293ff",
+      "bg": "#23252c",
+      "ratio": 5.94,
+      "min": 3.0,
+      "kind": "ui",
       "ok": true
     }
   ]

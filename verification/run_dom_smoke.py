@@ -397,6 +397,111 @@ SMOKE_STEPS = r"""
     mobile.render();
   });
 
+  // ---- P3 — Tree Todo식 조작감 + 터치 드래그·패닝·핀치줌 ----
+  step('P3 빠른 생성 체인: 새 노드 → 제목 Enter → 첫 하위 작업 입력 → Enter 연속 추가 → 빈 Enter 종료', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var node = canvas.createNodeAtCenter();
+    if (!node) throw new Error('node not created');
+    var ed = canvas._internal.getEditing();
+    if (!ed || ed.kind !== 'title' || ed.nodeId !== node.id || ed.chain !== true) throw new Error('title chain editing not started: ' + JSON.stringify(ed));
+    var layer = $('#node-layer');
+    layer.children = [];
+    layer.childNodes = [];
+    canvas.render();
+    var layer2 = $('#node-layer');
+    var hasTitleInput = false;
+    (function walk(n) { var ch = n.children || []; for (var i = 0; i < ch.length; i += 1) { var c = ch[i]; var cls = String(c.className || (c.getAttribute && c.getAttribute('class')) || ''); if (cls.indexOf('node-title-input') !== -1) hasTitleInput = true; walk(c); } })(layer2);
+    if (!hasTitleInput) throw new Error('title input not rendered');
+    // 제목 입력 후 Enter (chain) → 첫 하위 작업 입력으로 이어짐
+    canvas._internal.submitEdit(node.id, 'title', '트리 투두 실험', { chain: true });
+    if (store.getState().items[node.itemId].title !== '트리 투두 실험') throw new Error('title not applied');
+    ed = canvas._internal.getEditing();
+    if (!ed || ed.kind !== 'subtask' || ed.nodeId !== node.id) throw new Error('did not continue to first subtask input: ' + JSON.stringify(ed));
+    // 하위 작업 1, 2 연속 추가 (Enter 마다 입력 유지)
+    canvas._internal.submitEdit(node.id, 'subtask', '첫 번째 하위', { keepOpen: true });
+    ed = canvas._internal.getEditing();
+    if (!ed || ed.kind !== 'subtask' || ed.nodeId !== node.id) throw new Error('subtask input closed too early');
+    canvas._internal.submitEdit(node.id, 'subtask', '두 번째 하위', { keepOpen: true });
+    var kids = getChildrenIds(store.getState(), node.itemId).map(function (id) { return store.getState().items[id].title; });
+    if (kids.join(',') !== '첫 번째 하위,두 번째 하위') throw new Error('subtasks=' + kids.join(','));
+    // 빈 값 Enter → 입력 종료
+    canvas._internal.submitEdit(node.id, 'subtask', '', { keepOpen: true });
+    if (canvas._internal.getEditing() !== null) throw new Error('editing should end on empty enter');
+    // 노드 DOM 에 하위 작업 행·드래그 핸들·분기 버튼 렌더 확인
+    layer2.children = [];
+    layer2.childNodes = [];
+    canvas.render();
+    var foundHandle = false;
+    var foundBranch = false;
+    var foundSub = 0;
+    (function walk(n) {
+      var ch = n.children || [];
+      for (var i = 0; i < ch.length; i += 1) {
+        var c = ch[i];
+        var cls = String(c.className || (c.getAttribute && c.getAttribute('class')) || '');
+        if (cls.indexOf('sub-drag-handle') !== -1) foundHandle = true;
+        if (cls.indexOf('sub-branch') !== -1) foundBranch = true;
+        if (cls === 'node-sub' || cls.indexOf('node-sub ') === 0) foundSub += 1;
+        walk(c);
+      }
+    })(layer2);
+    if (!foundHandle || !foundBranch) throw new Error('subtask handle/branch markup missing');
+    if (foundSub < 2) throw new Error('subtask rows=' + foundSub);
+  });
+  step('P3 하위 작업 분기: ＋ 자식 노드로 펼치기 → 오른쪽 빈 자리에 독립 노드 + parent_child 유지 · 중복 없음', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var st = store.getState();
+    var parent = Object.values(st.items).filter(function (i) { return i.title === 'PPLAN 출시 준비'; })[0];
+    var pNode = Object.values(st.canvas.nodes).filter(function (n) { return n.itemId === parent.id; })[0];
+    var sub = store.addSubtask(parent.id, '분기할 새 작업');
+    if (!sub.ok) throw new Error('addSubtask failed');
+    var beforeNodes = Object.keys(store.getState().canvas.nodes).length;
+    var beforeEdges = store.getState().edges.length;
+    var newId = canvas.branchSubtask(pNode.id, sub.item.id);
+    if (!newId) throw new Error('branch failed');
+    var st2 = store.getState();
+    if (Object.keys(st2.canvas.nodes).length !== beforeNodes + 1) throw new Error('node count not +1');
+    var nn = st2.canvas.nodes[newId];
+    if (!nn || nn.itemId !== sub.item.id) throw new Error('new node does not reference child itemId');
+    if (nn.x <= pNode.x + 300) throw new Error('branch node not placed to the right: ' + JSON.stringify(nn));
+    if (!st2.edges.some(function (e) { return e.type === 'parent_child' && e.from === parent.id && e.to === sub.item.id; })) throw new Error('parent_child edge lost');
+    if (st2.edges.length !== beforeEdges) throw new Error('edge count changed');
+    // 두 번째 호출: 이미 캔버스에 있으면 새 노드 없이 기존 노드로 포커스
+    var again = canvas.branchSubtask(pNode.id, sub.item.id);
+    if (again !== newId) throw new Error('existing node not focused');
+    if (Object.keys(store.getState().canvas.nodes).length !== beforeNodes + 1) throw new Error('duplicate node created');
+    if (!canvas._internal.selection.nodes.has(newId)) throw new Error('existing branch node not selected');
+  });
+  step('P3 하위 작업 드래그 결과 경로: store.moveSubtask 순서 변경·다른 노드로 이동 + 캔버스·모바일·좌측 재렌더', function () {
+    store.resetTo(seedInitialState);
+    renderAll();
+    var parent = Object.values(store.getState().items).filter(function (i) { return i.title === 'PPLAN 출시 준비'; })[0];
+    var sub3 = store.addSubtask(parent.id, '세 번째 작업');
+    var kids0 = getChildrenIds(store.getState(), parent.id);
+    var r = store.moveSubtask(kids0[kids0.length - 1], parent.id, { beforeItemId: kids0[0] });
+    if (!r.ok || !r.changed) throw new Error('reorder failed');
+    var kids1 = getChildrenIds(store.getState(), parent.id);
+    if (kids1[0] !== sub3.item.id) throw new Error('reorder not applied: ' + kids1.join(','));
+    var target = Object.values(store.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    var r2 = store.moveSubtask(sub3.item.id, target.id, { fromParentId: parent.id });
+    if (!r2.ok || !r2.changed) throw new Error('reparent failed: ' + (r2 && r2.reason));
+    if (!getChildrenIds(store.getState(), target.id).includes(sub3.item.id)) throw new Error('subtask not moved to target');
+    canvas.render();
+    mobile.render();
+    renderLeft();
+    store.undo();
+    store.undo();
+    renderAll();
+  });
+  step('P3 터치 제스처 상태 API: 활성 포인터 0 · pinch null · 빈 배경 판정', function () {
+    if (canvas._internal.getPointerCount() !== 0) throw new Error('pointers not zero');
+    if (canvas._internal.getPinch() !== null) throw new Error('pinch not null');
+    if (canvas._internal.pointerPair() !== null) throw new Error('pair not null');
+    if (canvas._internal.isEmptyCanvasTarget($('#canvas-viewport')) !== true) throw new Error('viewport should count as empty canvas target');
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """

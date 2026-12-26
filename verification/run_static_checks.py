@@ -454,6 +454,86 @@ def main():
     )
     check("P2v3 문서: 핸드오버 로그에 15장(P2 v3) 기록", "## 15. P2 v3" in handover_md and "선택(optional)" in handover_md and "구버전" in handover_md)
 
+    # ---------- 5h. P3 — Tree Todo식 조작감 + 모바일(PC모드 포함) 터치 드래그·패닝·핀치줌 ----------
+    check(
+        "P3 터치 제스처 차단: #canvas-viewport·.node·.port-out·.sub-drag-handle 에 touch-action: none",
+        re.search(r"#canvas-viewport,\s*\.canvas-viewport,\s*\.node,\s*\.node-port,\s*\.port-out,\s*\.sub-drag-handle,\s*\.sub-drag-ghost\s*\{[^}]*touch-action:\s*none", css, re.S) is not None,
+    )
+    check(
+        "P3 포트 터치 히트박스: .port-out::after 36px(≥32px, 시각 원은 12px 유지)",
+        re.search(r"\.port-out::after\s*\{[^}]*width:\s*36px[^}]*height:\s*36px", css, re.S) is not None and re.search(r"\.node-port\s*\{[^}]*width:\s*12px[^}]*height:\s*12px", css, re.S) is not None,
+    )
+    check(
+        "P3 활성 포인터 추적·캡처·포인터취소: pointers Map(pointerId) · setPointerCapture · pointercancel 처리",
+        "const pointers = new Map()" in canvas_js
+        and "let edgeMenuEdgeId = null;" in canvas_js
+        and "setPointerCapture" in canvas_js
+        and "releasePointerCapture" in canvas_js
+        and "e.pointerId" in canvas_js
+        and "window.addEventListener('pointercancel', onPointerUp)" in canvas_js
+        and "e.type === 'pointercancel'" in canvas_js
+        and "revertNodeDragVisual" in canvas_js,
+    )
+    check(
+        "P3 핀치 줌 + 두 손가락 팬: 두 포인터 감지 · computePinchView · 두 손가락 팬",
+        "pointers.size === 2" in canvas_js
+        and "startPinch" in canvas_js
+        and "updatePinch" in canvas_js
+        and "computePinchView(" in canvas_js
+        and "export function computePinchView" in store_js,
+    )
+    check(
+        "P3 빈 캔버스 더블클릭(또는 터치 두 번 탭) → 새 노드 + 제목 입력",
+        "onViewportDblClick" in canvas_js
+        and "createNodeAt(clientX, clientY)" in canvas_js
+        and "lastEmptyTap" in canvas_js
+        and "viewport.addEventListener('dblclick', onViewportDblClick)" in canvas_js,
+    )
+    check(
+        "P3 키보드 연속 추가: 제목 Enter → 첫 하위 작업 입력 → Enter 연속 추가(chain/keepOpen)",
+        "startQuickCreate" in canvas_js and "chain: true" in canvas_js and "keepOpen" in canvas_js and "submitEditValue" in canvas_js and "placeholder: '하위 작업 제목 — Enter 로 계속 추가" in canvas_js,
+    )
+    check(
+        "P3 하위 작업 분기 버튼(＋ 자식 노드로 펼치기): sub-branch + branchSubtask + computeBranchNodePosition",
+        "'data-action': 'sub-branch'" in canvas_js
+        and "branchSubtaskToNode" in canvas_js
+        and "branchSubtask: branchSubtaskToNode" in canvas_js
+        and "export function computeBranchNodePosition" in store_js
+        and "export function findOpenNodePosition" in store_js
+        and "자식 노드로 펼치기" in canvas_js,
+    )
+    check(
+        "P3 하위 작업 드래그(같은 노드 순서 변경 + 다른 노드로 이동): sub-drag-handle + 포인터 이벤트 + store.moveSubtask",
+        "'data-action': 'sub-drag'" in canvas_js
+        and "sub-drag-handle" in canvas_js
+        and "startSubtaskDrag" in canvas_js
+        and "updateSubtaskDrag" in canvas_js
+        and "finishSubtaskDrag" in canvas_js
+        and "moveSubtask(itemId, targetParentId, opts)" in store_js
+        and ".sub-drag-ghost" in css
+        and ".node-sub.drop-before::before" in css,
+    )
+    check(
+        "P3 노드 카드 여백·둥근 하위 작업 행·하단 + 하위 작업 여백 + 다크 토큰 유지",
+        all(t in css for t in ["--canvas: #0d0e11", "--node: #1d1f25", "--node-2: #23252c"])
+        and re.search(r"\.node-head\s*\{[^}]*min-height:\s*50px", css, re.S) is not None
+        and re.search(r"\.node-sub\s*\{[^}]*border-radius:\s*10px", css, re.S) is not None
+        and re.search(r"\.node-add-sub\s*\{[^}]*height:\s*32px", css, re.S) is not None
+        and ".node-progress" in css,
+    )
+    check(
+        "P3 보조 아이콘(✎·🔒·▾): 호버/선택 시 노출 + 터치에서 선택 시 바로 누를 수 있게 확대(@media pointer coarse)",
+        "@media (hover: hover) and (pointer: fine)" in css
+        and ".node .node-icon" in css
+        and "@media (hover: none), (pointer: coarse)" in css
+        and ".node.selected .node-icon" in css,
+    )
+    check(
+        "P3 하위 작업 분기 버튼 스타일(.sub-branch) · 드래그 핸들(.sub-drag-handle) · 삽입선",
+        ".sub-branch" in css and ".sub-drag-handle" in css and ".node.sub-drop-target" in css and ".node-sub.drop-after::after" in css,
+    )
+    check("P3 문서: 핸드오버 로그에 16장(P3) 기록", "## 16. P3" in handover_md and "핀치" in handover_md and "분기" in handover_md)
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -507,6 +587,10 @@ def main():
         ("P2v2 블록 카운트 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
         ("P2v3 모바일 완료 취소선 faint / panel", "--faint", "--panel", "text", 4.5),
         ("P2v3 모바일 날짜 배지 soon accent-text / panel", "--accent-text", "--panel", "text", 4.5),
+        ("P3 하위 작업 행 text-2 / node-2", "--text-2", "--node-2", "text", 4.5),
+        ("P3 하위 작업 행 호버 text-2 / fill", "--text-2", "--fill", "text", 4.5),
+        ("P3 분기 버튼 accent-text / node-2", "--accent-text", "--node-2", "text", 4.5),
+        ("P3 드래그 삽입선 accent-strong / node-2", "--accent-strong", "--node-2", "ui", 3.0),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

@@ -1084,5 +1084,118 @@
     check('시나리오 21 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('22', '[22] P3 — 하위 작업 순서 변경·다른 노드로 이동 · 자식 노드 분기 위치 · 핀치 줌 계산');
+  try {
+    var s22 = freshEmpty();
+    var P22 = s22.addItem({ title: '프로젝트 22' });
+    var A22 = s22.addSubtask(P22.id, 'A');
+    var B22 = s22.addSubtask(P22.id, 'B');
+    var C22 = s22.addSubtask(P22.id, 'C');
+    var Q22 = s22.addItem({ title: '다른 프로젝트 22' });
+    var D22 = s22.addSubtask(Q22.id, 'D');
+    function childTitles22(pid) {
+      return getChildrenIds(s22.getState(), pid).map(function (id) {
+        return s22.getState().items[id].title;
+      });
+    }
+    eq('초기 하위 작업 순서 A,B,C', childTitles22(P22.id), ['A', 'B', 'C']);
+
+    // 1) 같은 노드 안 순서 변경: C → A 앞
+    var r22a = s22.moveSubtask(C22.item.id, P22.id, { fromParentId: P22.id, beforeItemId: A22.item.id });
+    check('같은 노드 안 순서 변경 성공', r22a.ok && r22a.changed);
+    eq('C 를 A 앞으로 이동 → C,A,B', childTitles22(P22.id), ['C', 'A', 'B']);
+    eq('parent_child 엣지 수 불변(중복·누락 없음)', s22.getState().edges.filter(function (e) { return e.type === 'parent_child'; }).length, 4);
+    var r22b = s22.moveSubtask(A22.item.id, P22.id, { beforeItemId: C22.item.id });
+    check('A 를 C 앞으로 이동 성공', r22b.ok && r22b.changed);
+    eq('A 를 C 앞으로 → A,C,B', childTitles22(P22.id), ['A', 'C', 'B']);
+
+    // 2) no-op: 같은 자리면 changed=false
+    var r22c = s22.moveSubtask(A22.item.id, P22.id, { beforeItemId: A22.item.id });
+    check('자기 앞으로 이동은 no-op(changed=false)', r22c.ok && r22c.changed === false);
+    var r22d = s22.moveSubtask(A22.item.id, P22.id, { beforeItemId: C22.item.id });
+    check('이미 C 앞에 있는 A 를 다시 C 앞으로 → changed=false', r22d.ok && r22d.changed === false);
+    eq('no-op 후 순서 불변', childTitles22(P22.id), ['A', 'C', 'B']);
+    var r22d2 = s22.moveSubtask(B22.item.id, P22.id);
+    check('이미 맨 뒤인 B 를 맨 뒤로 → changed=false', r22d2.ok && r22d2.changed === false);
+
+    // 3) 다른 노드로 이동: B → Q22 맨 뒤
+    var r22e = s22.moveSubtask(B22.item.id, Q22.id, { fromParentId: P22.id });
+    check('다른 노드로 이동 성공', r22e.ok && r22e.changed);
+    eq('P22 자식에서 B 제거 → A,C', childTitles22(P22.id), ['A', 'C']);
+    eq('Q22 자식 맨 뒤에 B 추가 → D,B', childTitles22(Q22.id), ['D', 'B']);
+    check('원래 상위(P22)의 parent_child 엣지 제거', !s22.getState().edges.some(function (e) { return e.type === 'parent_child' && e.from === P22.id && e.to === B22.item.id; }));
+    check('새 상위(Q22)의 parent_child 엣지 존재', s22.getState().edges.some(function (e) { return e.type === 'parent_child' && e.from === Q22.id && e.to === B22.item.id; }));
+
+    // 4) 다른 노드의 특정 형제 앞으로: B → Q22 의 D 앞
+    var r22f = s22.moveSubtask(B22.item.id, Q22.id, { beforeItemId: D22.item.id });
+    check('다른 노드 안에서 특정 형제 앞으로 이동', r22f.ok && r22f.changed);
+    eq('Q22 → B,D', childTitles22(Q22.id), ['B', 'D']);
+
+    // 5) 진행률 재계산
+    s22.toggleDone(B22.item.id);
+    s22.toggleDone(D22.item.id);
+    var pr22 = getProgress(s22.getState(), Q22.id);
+    eq('이동 후 진행률 재계산(2/2 · 100%)', pr22.done + '/' + pr22.total + ' · ' + pr22.pct + '%', '2/2 · 100%');
+
+    // 6) 거부 규칙
+    var r22g = s22.moveSubtask(P22.id, A22.item.id, { fromParentId: P22.id });
+    check('자기 하위로 이동(순환) 거부', r22g.ok === false && !!r22g.reason, r22g.reason);
+    check('같은 항목으로 이동 거부', s22.moveSubtask(A22.item.id, A22.item.id).ok === false);
+    check('없는 항목으로 이동 거부', s22.moveSubtask('nope', Q22.id).ok === false && s22.moveSubtask(A22.item.id, 'nope').ok === false);
+    eq('거부 후 데이터 불변', childTitles22(P22.id), ['A', 'C']);
+
+    // 7) Undo 1단계로 되돌림
+    var beforeUndoQ = childTitles22(Q22.id);
+    var beforeUndoP = childTitles22(P22.id);
+    var r22h = s22.moveSubtask(A22.item.id, Q22.id, { fromParentId: P22.id });
+    check('A → Q22 끝으로 이동', r22h.ok && r22h.changed);
+    eq('A → Q22 끝', childTitles22(Q22.id), ['B', 'D', 'A']);
+    s22.undo();
+    eq('Undo 로 이동 되돌림(Q22)', childTitles22(Q22.id), beforeUndoQ);
+    eq('Undo 로 이동 되돌림(P22)', childTitles22(P22.id), beforeUndoP);
+
+    // 8) 자식 노드 분기 위치
+    var s22b = freshSeed();
+    var st22b = s22b.getState();
+    var pNode22 = Object.values(st22b.canvas.nodes).filter(function (n) { return st22b.items[n.itemId].title === 'PPLAN 출시 준비'; })[0];
+    var pos22 = computeBranchNodePosition(st22b, pNode22.id);
+    check('분기 위치: 부모 오른쪽 열(x = 부모 x + 너비 + gapX)', !!pos22 && pos22.x === pNode22.x + LAYOUT.nodeW + LAYOUT.gapX, JSON.stringify(pos22));
+    var overlap22 = Object.values(st22b.canvas.nodes).some(function (n) {
+      return pos22.x < n.x + LAYOUT.nodeW + 16 && pos22.x + LAYOUT.nodeW + 16 > n.x && pos22.y < n.y + LAYOUT.nodeH + 16 && pos22.y + LAYOUT.nodeH + 16 > n.y;
+    });
+    check('분기 위치가 기존 노드와 겹치지 않는 빈 자리', overlap22 === false, JSON.stringify(pos22));
+    check('분기 위치는 부모보다 아래(오른쪽 열의 첫 빈 슬롯)', pos22.y > pNode22.y);
+    check('없는 부모 노드 → null', computeBranchNodePosition(st22b, 'nope') === null);
+
+    // 9) findOpenNodePosition
+    var empty22 = createEmptyState();
+    eq('빈 캔버스 위치는 그대로', findOpenNodePosition(empty22, 100.4, 200.6), { x: 100, y: 201 });
+    var s22c = freshSeed();
+    var n0_22 = Object.values(s22c.getState().canvas.nodes)[0];
+    var blocked22 = findOpenNodePosition(s22c.getState(), n0_22.x, n0_22.y);
+    check('겹치는 위치 → 아래 행으로 이동', blocked22.y >= n0_22.y + LAYOUT.nodeH, JSON.stringify(blocked22));
+
+    // 10) 핀치 줌 + 두 손가락 팬 (순수 계산)
+    var baseView22 = { zoom: 1, panX: 0, panY: 0 };
+    var rect0_22 = { left: 0, top: 0 };
+    var pz1 = computePinchView(baseView22, { x: 200, y: 100 }, 100, { x: 200, y: 100 }, 200, rect0_22, { zoomMin: 0.25, zoomMax: 2 });
+    check('핀치: 거리 2배 → 줌 2배(중점 고정)', pz1.zoom === 2 && Math.abs(pz1.panX - -200) < 0.001 && Math.abs(pz1.panY - -100) < 0.001, JSON.stringify(pz1));
+    var pz2 = computePinchView(baseView22, { x: 200, y: 100 }, 100, { x: 300, y: 150 }, 100, rect0_22, { zoomMin: 0.25, zoomMax: 2 });
+    check('두 손가락 팬: 거리 같으면 줌 유지 + 중점 이동량만큼 pan', pz2.zoom === 1 && Math.abs(pz2.panX - 100) < 0.001 && Math.abs(pz2.panY - 50) < 0.001, JSON.stringify(pz2));
+    var pz3 = computePinchView(baseView22, { x: 0, y: 0 }, 10, { x: 0, y: 0 }, 1000, rect0_22, { zoomMin: 0.25, zoomMax: 2 });
+    check('핀치 줌 상한 2.0 clamp', pz3.zoom === 2);
+    var pz4 = computePinchView(baseView22, { x: 0, y: 0 }, 1000, { x: 0, y: 0 }, 10, rect0_22, { zoomMin: 0.25, zoomMax: 2 });
+    check('핀치 줌 하한 0.25 clamp', pz4.zoom === 0.25);
+    var pz5 = computePinchView({ zoom: 0.5, panX: 40, panY: 20 }, { x: 120, y: 70 }, 100, { x: 120, y: 70 }, 200, { left: 20, top: 10 }, {});
+    check(
+      '시작 줌 0.5 · rect offset 반영해 중점 고정',
+      Math.abs(pz5.zoom - 1) < 0.001 && Math.abs((120 - 20 - pz5.panX) / pz5.zoom - (120 - 20 - 40) / 0.5) < 0.001 && Math.abs((70 - 10 - pz5.panY) / pz5.zoom - (70 - 10 - 20) / 0.5) < 0.001,
+      JSON.stringify(pz5)
+    );
+  } catch (e) {
+    check('시나리오 22 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

@@ -1870,6 +1870,7 @@ async function boot() {
     mobile,
     adapter,
     sync,
+    seedInitialState,
     openInlineEditor,
     closeInlineEditor,
     applyInlinePatch,

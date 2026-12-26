@@ -787,6 +787,92 @@ export function computeAutoLayout(state, layout) {
 }
 
 /* ------------------------------------------------------------------ */
+/* P3 트리 투두 UX — 순수 배치·핀치 계산                                */
+/* ------------------------------------------------------------------ */
+
+/**
+ * P3: 두 손가락 핀치 줌 + 두 손가락 팬 뷰 계산 (순수 함수).
+ *  - startMid/curMid: 화면 좌표(clientX, clientY)
+ *  - startDist/curDist: 두 손가락 사이 거리(px)
+ *  - rect: viewport.getBoundingClientRect() 의 {left, top}
+ *  - 시작 시 중점 아래의 월드 좌표가 현재 중점 아래에 머물도록 pan 을 맞춘다 → 핀치 줌과 두 손가락 팬이 동시에 동작한다.
+ */
+export function computePinchView(baseView, startMid, startDist, curMid, curDist, rect, opts) {
+  const o = opts || {};
+  const minZ = Number.isFinite(o.zoomMin) ? o.zoomMin : 0.25;
+  const maxZ = Number.isFinite(o.zoomMax) ? o.zoomMax : 2.0;
+  const bz = baseView && Number.isFinite(baseView.zoom) ? baseView.zoom : 1;
+  const bpanX = baseView && Number.isFinite(baseView.panX) ? baseView.panX : 0;
+  const bpanY = baseView && Number.isFinite(baseView.panY) ? baseView.panY : 0;
+  const left = rect && Number.isFinite(rect.left) ? rect.left : 0;
+  const top = rect && Number.isFinite(rect.top) ? rect.top : 0;
+  const ratio = startDist > 0 && curDist > 0 ? curDist / startDist : 1;
+  const zoom = Math.max(minZ, Math.min(maxZ, bz * ratio));
+  const sx = (startMid ? startMid.x : 0) - left;
+  const sy = (startMid ? startMid.y : 0) - top;
+  const wx = (sx - bpanX) / bz;
+  const wy = (sy - bpanY) / bz;
+  const cx = (curMid ? curMid.x : 0) - left;
+  const cy = (curMid ? curMid.y : 0) - top;
+  return { zoom, panX: cx - wx * zoom, panY: cy - wy * zoom };
+}
+
+function nodeRectsOverlap(a, b, margin) {
+  const m = margin || 0;
+  return a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+}
+
+/**
+ * P3: 캔버스에 노드를 놓을 빈 자리를 찾는다 — 겹치면 아래 행으로 내려가며 빈 슬롯을 찾는다.
+ * opts: { w, h, sizes:{nodeId:{w,h}}, gap, margin, layout }
+ */
+export function findOpenNodePosition(state, x, y, opts) {
+  const o = opts || {};
+  const L = Object.assign({}, LAYOUT, o.layout || {});
+  const w = Number.isFinite(o.w) ? o.w : L.nodeW;
+  const h = Number.isFinite(o.h) ? o.h : L.nodeH;
+  const gap = Number.isFinite(o.gap) ? o.gap : L.gapY;
+  const margin = Number.isFinite(o.margin) ? o.margin : 16;
+  const sizes = o.sizes || {};
+  const nodes = Object.values((state && state.canvas && state.canvas.nodes) || {});
+  const rects = nodes.map((n) => {
+    const sz = sizes[n.id] || { w: L.nodeW, h: L.nodeH };
+    return { x: n.x, y: n.y, w: sz.w, h: sz.h };
+  });
+  let px = Math.round(x);
+  let py = Math.round(y);
+  let guard = 0;
+  while (guard < 200) {
+    const cand = { x: px, y: py, w, h };
+    if (!rects.some((r) => nodeRectsOverlap(cand, r, margin))) break;
+    py = Math.round(py + h + gap);
+    guard += 1;
+  }
+  return { x: px, y: py };
+}
+
+/**
+ * P3: 하위 작업을 '자식 노드로 펼치기' 할 때의 위치 — 부모 노드 오른쪽(다음 열) 빈 자리.
+ *  - x = 부모 오른쪽 + gapX (자동 정렬과 같은 열 간격)
+ *  - y = 부모 y 에 맞추려 시도하고, 겹치면 아래로 내려 빈 자리를 찾는다.
+ */
+export function computeBranchNodePosition(state, parentNodeId, opts) {
+  const o = opts || {};
+  const L = Object.assign({}, LAYOUT, o.layout || {});
+  const parent = state && state.canvas && state.canvas.nodes ? state.canvas.nodes[parentNodeId] : null;
+  if (!parent) return null;
+  const sz = (o.sizes && o.sizes[parentNodeId]) || { w: L.nodeW, h: L.nodeH };
+  const gapX = Number.isFinite(o.gapX) ? o.gapX : L.gapX;
+  return findOpenNodePosition(state, parent.x + sz.w + gapX, parent.y, {
+    w: L.nodeW,
+    h: L.nodeH,
+    sizes: o.sizes,
+    gap: L.gapY,
+    margin: 16,
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /* 초기 시드 / 데모 데이터                                              */
 /* ------------------------------------------------------------------ */
 
@@ -1836,6 +1922,68 @@ export function createStore(options) {
         },
         { label: '하위 작업 추가' }
       );
+    },
+    /**
+     * P3: 하위 작업(자식 항목)을 같은 노드 안에서 순서 변경하거나 다른 노드(상위 항목)로 옮긴다.
+     *  - 순서의 단일 출처는 `state.edges` 의 parent_child 엣지 순서(getChildrenIds 와 동일).
+     *  - targetParentId 로 옮기고, beforeItemId 가 있으면 그 형제 바로 앞에, 없으면 맨 뒤에 둔다.
+     *  - 다른 상위로 옮길 때는 원래 상위(fromParentId, 없으면 첫 상위)의 parent_child 엣지를 제거한다(다중 상위 중 나머지는 유지).
+     *  - 순환(자기 자신/자기 하위로 옮기기)은 canAddEdge 가 거부한다.
+     * 반환: { ok, changed, reason?, parentId }
+     */
+    moveSubtask(itemId, targetParentId, opts) {
+      const o = opts || {};
+      if (!state.items[itemId] || !state.items[targetParentId]) return { ok: false, changed: false, reason: '항목을 찾을 수 없습니다.' };
+      if (itemId === targetParentId) return { ok: false, changed: false, reason: '같은 항목으로는 옮길 수 없습니다.' };
+      const parents = getParentIds(state, itemId);
+      const sameParent = parents.indexOf(targetParentId) !== -1;
+      if (!sameParent) {
+        const check = canAddEdge(state, targetParentId, itemId, 'parent_child');
+        if (!check.ok) return { ok: false, changed: false, reason: check.reason };
+      }
+      const fromParentId = o.fromParentId && parents.indexOf(o.fromParentId) !== -1 ? o.fromParentId : sameParent ? targetParentId : parents[0] || null;
+      if (o.beforeItemId === itemId) return { ok: true, changed: false, parentId: targetParentId };
+      const curChildren = getChildrenIds(state, targetParentId);
+      const without = curChildren.filter((cid) => cid !== itemId);
+      let nextChildren;
+      if (o.beforeItemId && without.indexOf(o.beforeItemId) !== -1) {
+        nextChildren = [];
+        for (const cid of without) {
+          if (cid === o.beforeItemId) nextChildren.push(itemId);
+          nextChildren.push(cid);
+        }
+      } else {
+        nextChildren = without.concat([itemId]);
+      }
+      if (sameParent && nextChildren.join('|') === curChildren.join('|')) return { ok: true, changed: false, parentId: targetParentId };
+      commit(
+        (s) => {
+          let edge = s.edges.find((e) => e.type === 'parent_child' && e.from === targetParentId && e.to === itemId) || null;
+          if (!sameParent) {
+            s.edges = s.edges.filter((e) => !(e.type === 'parent_child' && e.to === itemId && e.from === fromParentId && e.from !== targetParentId));
+          }
+          if (edge) {
+            s.edges = s.edges.filter((e) => e !== edge);
+          } else {
+            edge = { id: uid('edg'), from: targetParentId, to: itemId, type: 'parent_child', createdAt: clock().toISOString() };
+          }
+          edge.from = targetParentId;
+          let anchor = null;
+          if (o.beforeItemId) {
+            anchor = s.edges.find((e) => e.type === 'parent_child' && e.from === targetParentId && e.to === o.beforeItemId) || null;
+          }
+          if (anchor) {
+            s.edges.splice(s.edges.indexOf(anchor), 0, edge);
+          } else {
+            s.edges.push(edge);
+          }
+          recomputeAncestorsFrom(itemId);
+          recomputeAncestorsFrom(targetParentId);
+          if (fromParentId && fromParentId !== targetParentId) recomputeAncestorsFrom(fromParentId);
+        },
+        { label: o.label || (sameParent ? '하위 작업 순서 변경' : '하위 작업 이동') }
+      );
+      return { ok: true, changed: true, parentId: targetParentId };
     },
     convertNoteToTask(noteId) {
       return commit(
