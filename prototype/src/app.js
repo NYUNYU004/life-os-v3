@@ -7,6 +7,9 @@
 
 import {
   createStore,
+  pcExecutionModel,
+  pcFilterItems,
+  computeBranchNodePosition,
   createIndexedDbAdapter,
   seedInitialState,
   seedPresetState,
@@ -162,10 +165,27 @@ confirmModal.addEventListener('click', (e) => {
    Canvas / mobile controllers
    -------------------------------------------------------------------------- */
 
+function selectActiveProject(id) {
+  const st=store.getState(); let cur=id; const seen=new Set();
+  while(cur && !seen.has(cur)){ seen.add(cur); const p=getParentIds(st,cur)[0]; if(!p)break; cur=p; }
+  const root=st.items[cur];
+  const result=root&&getChildrenIds(st,root.id).length ? root.id : null;
+  if(st.settings.pcActiveProject!==result) store.setSetting('pcActiveProject',result);
+}
+function requestToggle(id) {
+  const st=store.getState(), item=st.items[id];
+  if(!item||item.type==='note') return;
+  const pr=getProgress(st,id);
+  if(item.status!=='done' && pr.hasChildren && pr.total>pr.done){
+    openConfirm({title:'하위 작업도 완료할까요?',message:`‘${item.title}’의 남은 하위 작업 ${pr.total-pr.done}개도 함께 완료됩니다.`,confirmLabel:'모두 완료',onConfirm:()=>store.toggleDone(id)});
+  }else store.toggleDone(id);
+}
 const uiBridge = {
   toast,
   confirm: openConfirm,
   openInlineEditor: (itemId, source, nodeId) => openInlineEditor(itemId, source, nodeId),
+  toggleDone: requestToggle,
+  selectItem: selectActiveProject,
 };
 
 const canvas = createCanvasController({ store, root: $('#canvas-area'), ui: uiBridge });
@@ -574,7 +594,9 @@ function renderLeft() {
   if (filter) {
     let rows = [];
     let label = filter.label || '필터';
-    if (filter.kind === 'range') {
+    const pcRows=pcFilterItems(st,today);
+    if (pcRows!==null) rows=pcRows;
+    else if (filter.kind === 'range') {
       rows = filterItemsByRange(st, filter.range);
     } else if (filter.kind === 'notes') {
       const terms = String(filter.terms || '').split(/\s+/).filter(Boolean);
@@ -596,12 +618,25 @@ function renderLeft() {
     leftScroll.innerHTML =
       `<div class="filter-banner"><span title="${esc(label)}">${esc(label)} · ${rows.length}개</span><button type="button" data-filter-clear="1" title="필터 해제 (Esc)" aria-label="필터 해제">✕</button></div>` +
       (rowsHtml || `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`) +
-      `<section class="sec"><div class="sec-empty">필터는 목록에만 적용됩니다. ✕ 로 해제하세요.</div></section>`;
+      `<section class="sec"><div class="sec-empty">필터 해제 시 전체 작업을 볼 수 있어요.</div></section>`;
     $('#left-count').textContent = `${rows.length}개`;
     return;
   }
 
   // ---- 일반 뷰 (P2 v2: 3블록 — ① 할 일 ② 프로젝트 ③ 메모 · 장보기) ----
+  const isTime=(st.settings.pcListMode||'time')==='time';
+  $('#list-time').setAttribute('aria-pressed', String(isTime));
+  $('#list-project').setAttribute('aria-pressed', String(!isTime));
+  if(isTime) {
+    const m=pcExecutionModel(st,today);
+    const section=(key,label,list)=>{
+      const collapsed=listState.collapsedSections.has(key);
+      return `<section class="lblock lblock-time"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed?'▸':'▾'}</span>${label}<span class="time-count">${list.length}</span></button>${collapsed?'':`<div role="list">${list.map(it=>rowHtml(it,{hideProgress:true})).join('')||'<p class="time-empty">없음</p>'}</div>`}</section>`;
+    };
+    leftScroll.innerHTML=section('pc-overdue','밀린 할 일',m.overdue)+section('pc-today','오늘 할 일',m.today.filter(i=>!m.overdue.some(o=>o.id===i.id)))+section('pc-upcoming','다가오는 할 일',m.upcoming)+section('pc-undated','미분류 · 날짜 미정',m.undated);
+    $('#left-count').textContent=`${all.filter(i=>i.status!=='archived').length}항목`;
+    return;
+  }
   const model = buildLeftListModel(st, today);
   const tasksHtml = model.tasks.map((i) => rowHtml(i)).join('');
   const projectsHtml = model.projects.map((proj) => projectHtml(proj)).join('');
@@ -626,6 +661,12 @@ function renderLeft() {
 }
 
 /* left list events ---------------------------------------------------------- */
+$('#list-time').addEventListener('click',()=>store.setSetting('pcListMode','time'));
+$('#list-project').addEventListener('click',()=>store.setSetting('pcListMode','project'));
+$('#scope-all').addEventListener('click',()=>{store.setSetting('activeFilter',null);canvas.fitView();});
+$('#scope-today').addEventListener('click',()=>{store.setSetting('activeFilter',{kind:'summary',summary:'today',label:'오늘'});canvas.fitView();});
+$('#scope-completed').addEventListener('click',()=>store.setSetting('pcShowDone',store.getState().settings.pcShowDone===false));
+
 
 leftScroll.addEventListener('click', (e) => {
   const st = store.getState();
@@ -654,9 +695,11 @@ leftScroll.addEventListener('click', (e) => {
   if (check) {
     const id = check.dataset.rowCheck;
     listState.selectedItemId = id;
-    store.toggleDone(id);
+    requestToggle(id);
     return;
   }
+  const title=e.target.closest('[data-row-title]');
+  if(title && st.items[title.dataset.rowTitle]?.type==='task') { if(e.detail<2) requestToggle(title.dataset.rowTitle); return; }
   const star = e.target.closest('[data-row-star]');
   if (star) {
     store.toggleImportant(star.dataset.rowStar);
@@ -678,6 +721,7 @@ leftScroll.addEventListener('click', (e) => {
   if (row) {
     const id = row.dataset.itemId;
     listState.selectedItemId = id;
+    selectActiveProject(id);
     const node = Object.values(st.canvas.nodes).find((n) => n.itemId === id);
     if (node) canvas.selectAndFocusNode(node.id);
     renderLeft();
@@ -685,10 +729,9 @@ leftScroll.addEventListener('click', (e) => {
 });
 
 leftScroll.addEventListener('dblclick', (e) => {
-  const t = e.target.closest('[data-row-title]');
-  if (!t) return;
-  listState.renamingId = t.dataset.rowTitle;
-  renderLeft();
+  const row=e.target.closest('.row');
+  if(!row || e.target.closest('[data-row-title],button,input'))return;
+  openInlineEditor(row.dataset.itemId,'row');
 });
 
 leftScroll.addEventListener('keydown', (e) => {
@@ -771,19 +814,16 @@ const summaryStrip = $('#summary-strip');
 
 function renderSummary() {
   const st = store.getState();
-  const counts = getSummaryCounts(st, store.today());
-  const todayEl = $('#sum-today');
-  const overdueEl = $('#sum-overdue');
-  const dueSoonEl = $('#sum-duesoon');
-  const projectsEl = $('#sum-projects');
-  if (todayEl) todayEl.textContent = String(counts.today);
-  if (overdueEl) overdueEl.textContent = String(counts.overdue || 0);
-  if (dueSoonEl) dueSoonEl.textContent = String(counts.dueSoon);
-  if (projectsEl) projectsEl.textContent = String(counts.projects);
-  // P2: 지난 마감 칩은 1건 이상일 때만 표시(0건이면 숨김)
-  const overdueCount = counts.overdue || 0;
-  const overdueChip = $('#chip-overdue');
-  if (overdueChip) overdueChip.hidden = overdueCount === 0;
+  const m=pcExecutionModel(st,store.today());
+  $('#sum-today').textContent=String(m.today.length);
+  $('#sum-overdue').textContent=String(m.overdue.length);
+  $('#sum-projects').textContent=String(m.projects.length);
+  $('#sum-completion').textContent=`${m.done}/${m.today.length} 완료`;
+  $('#sum-progress-fill').style.width=(m.today.length?m.done/m.today.length*100:0)+'%';
+  $('#scope-all').setAttribute('aria-pressed',String(!st.settings.activeFilter));
+  $('#scope-today').setAttribute('aria-pressed',String(st.settings.activeFilter?.summary==='today'));
+  $('#scope-completed').setAttribute('aria-pressed',String(st.settings.pcShowDone!==false));
+  $('#scope-completed').textContent=st.settings.pcShowDone===false?'완료 숨김':'완료 표시';
   const af = st.settings.activeFilter;
   const current = af && af.kind === 'summary' ? af.summary : null;
   summaryStrip.querySelectorAll('[data-summary]').forEach((b) => {
@@ -840,36 +880,13 @@ function captureAnchorRect(ed) {
 }
 
 function positionInlineEditor() {
-  if (!inlineEditor) return;
-  const anchor = findInlineAnchorEl(inlineEditor);
-  let r = null;
-  if (anchor && anchor.getBoundingClientRect) {
-    const ar = anchor.getBoundingClientRect();
-    if (ar && (ar.width || ar.height)) r = { left: ar.left, top: ar.top, right: ar.right, bottom: ar.bottom };
-  }
-  if (r) inlineEditor.rect = r;
-  else r = inlineEditor.rect;
-  if (document.body.classList.contains('mobile-mode')) {
-    inlineEditorEl.classList.add('mobile-sheet');
-    inlineEditorEl.style.left = '';
-    inlineEditorEl.style.top = '';
-    return;
-  }
-  inlineEditorEl.classList.remove('mobile-sheet');
-  if (!r) {
-    inlineEditorEl.style.left = 'calc(22% + 16px)';
-    inlineEditorEl.style.top = '120px';
-    return;
-  }
-  const w = inlineEditorEl.offsetWidth || 300;
-  const h = inlineEditorEl.offsetHeight || 280;
-  const vw = window.innerWidth || 1280;
-  const vh = window.innerHeight || 800;
-  const left = Math.max(8, Math.min(r.left, vw - w - 8));
-  let top = r.bottom + 6;
-  if (top + h > vh - 8) top = Math.max(8, r.top - h - 6);
-  inlineEditorEl.style.left = Math.round(left) + 'px';
-  inlineEditorEl.style.top = Math.round(top) + 'px';
+  if(!inlineEditor)return;
+  const mobileMode=document.body.classList.contains('mobile-mode');
+  if(mobileMode && inlineEditorEl.parentElement!==document.body) document.body.appendChild(inlineEditorEl);
+  else if(!mobileMode && inlineEditorEl.parentElement!==workspaceEl) workspaceEl.appendChild(inlineEditorEl);
+  inlineEditorEl.classList.toggle('mobile-sheet', mobileMode);
+  inlineEditorEl.style.left='';
+  inlineEditorEl.style.top='';
 }
 
 function refreshInlineEditor() {
@@ -896,6 +913,14 @@ function refreshInlineEditor() {
   scheduled.value = it.scheduledAt || '';
   due.value = it.dueAt || '';
   important.checked = !!it.important;
+  const states=[['todo','시작 전'],['progress','진행 중'],['hold','보류'],['done','완료']];
+  const mapped=it.status==='optional'?'hold':it.status;
+  $('#ie-status-options').innerHTML=states.map(([v,l])=>`<button type="button" data-ie-status="${v}" aria-pressed="${mapped===v}">${l}</button>`).join('');
+  const pr=it.priority||(it.important?'high':'normal');
+  $('#ie-priority-options').innerHTML=[['low','낮음'],['normal','보통'],['high','높음']].map(([v,l])=>`<button type="button" data-ie-priority="${v}" aria-pressed="${pr===v}">${l}</button>`).join('');
+  const children=getChildrenIds(store.getState(),it.id).map(id=>store.getState().items[id]).filter(Boolean);
+  $('#ie-children').innerHTML=children.map(c=>`<div class="ie-child"><button type="button" data-ie-child="${c.id}" aria-pressed="${c.status==='done'}"><span class="mini-check">${c.status==='done'?'✓':''}</span><span>${esc(c.title)}</span></button></div>`).join('');
+
   positionInlineEditor();
 }
 
@@ -907,11 +932,13 @@ function openInlineEditor(itemId, source, nodeId) {
   inlineEditor = ed;
   inlineEditorEl.hidden = false;
   refreshInlineEditor();
+  canvas.render();
 }
 
 function closeInlineEditor() {
   inlineEditor = null;
   inlineEditorEl.hidden = true;
+  canvas.render();
 }
 
 function applyInlinePatch(patch, label, toastMessage) {
@@ -935,7 +962,27 @@ function applyInlinePatch(patch, label, toastMessage) {
   refreshInlineEditor();
 }
 
+$('#ie-add-child').addEventListener('submit',e=>{
+  e.preventDefault(); if(!inlineEditor)return; const field=$('#ie-child-title'); const title=field.value.trim(); if(!title)return;
+  const parentId=inlineEditor.itemId;
+  store.beginBatch('하위 할 일 추가');
+  const r=store.addSubtask(parentId,title);
+  if(r.ok){const pn=Object.values(store.getState().canvas.nodes).find(n=>n.itemId===parentId);if(pn){const pos=computeBranchNodePosition(store.getState(),pn.id);store.placeOnCanvas(r.item.id,pos.x,pos.y);}}
+  store.endBatch();field.value='';field.focus();
+});
 inlineEditorEl.addEventListener('click', (e) => {
+  const statusBtn=e.target.closest('[data-ie-status]');
+  if(statusBtn){
+    const v=statusBtn.dataset.ieStatus; const it=store.getState().items[inlineEditor?.itemId];
+    if(!it)return;
+    const p=getProgress(store.getState(),it.id);
+    if(v==='done'&&it.status!=='done'&&p.hasChildren&&p.done<p.total){requestToggle(it.id);return;}
+    applyInlinePatch({status:v},'상태 변경');return;
+  }
+  const priorityBtn=e.target.closest('[data-ie-priority]');
+  if(priorityBtn){applyInlinePatch({priority:priorityBtn.dataset.iePriority},'중요도 변경');return;}
+  const child=e.target.closest('[data-ie-child]');if(child){requestToggle(child.dataset.ieChild);return;}
+
   if (e.target.closest('#ie-close')) {
     closeInlineEditor();
     return;
@@ -989,7 +1036,7 @@ inlineEditorEl.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (!inlineEditor) return;
+  if (!inlineEditor || !document.body.classList.contains('mobile-mode')) return;
   const t = e.target;
   if (!t || !t.closest) return;
   if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]')) return;
@@ -1015,6 +1062,7 @@ function applyLayout() {
   $('#mobile-view').hidden = !mobileMode;
   $('#app-shell').setAttribute('aria-hidden', mobileMode ? 'true' : 'false');
   if (mobileMode) mobile.render();
+  if (inlineEditor) positionInlineEditor();
 }
 
 leftCollapseBtn.addEventListener('click', () => store.setSetting('leftCollapsed', true));
@@ -1843,22 +1891,21 @@ async function boot() {
   } catch (err) {
     console.warn('[PPLAN] IndexedDB load failed — 메모리 상태로 동작합니다.', err);
   }
-  store.generateLocalQuestions();
+  // Keep saved canvas membership intact. Items deliberately removed from the
+  // canvas must not be recreated on every upgrade or first launch.
+  const day=store.today(), freshDay=store.getState().settings.pcLastOpenDate!==day;
+  if(freshDay){store.setSetting('activeFilter',null);store.setSetting('pcLastOpenDate',day);}
   renderAll();
-  // P1: URL 해시(#sync=...) 또는 저장된 코드가 있으면 자동 연결 — 없으면 로컬 전용(no-op)
-  try {
-    const initialSync = currentSyncHashFromLocation() || loadSavedSyncCode();
-    if (initialSync && extractSyncCode(initialSync)) activateSync(initialSync, { silent: true });
-  } catch (e) {
-    /* 동기화 초기화 실패가 앱을 막지 않는다 */
-  }
+  if(freshDay) canvas.fitView();
+
+  // PC P0: 기존 코드 공유형 동기화는 자동 연결하지 않는다. 계정 기반 동기화는 후속 단계에서 검증한다.
   renderSync();
   // 초기 안내 (한 번만)
   try {
     if (!sessionStorage.getItem('lifeos-v3-welcomed')) {
       sessionStorage.setItem('lifeos-v3-welcomed', '1');
       const due = store.dueQuestions().length;
-      toast(`PPLAN · 피플랜 — 왼쪽 목록에서 캔버스로 드래그하거나 노드 오른쪽 점을 끌어 연결하세요. 행의 ✎ 로 카테고리·상태·날짜를 바로 편집할 수 있어요.${due ? ` AI 질문 ${due}개가 기다리고 있어요(🔔).` : ''}`, '', { duration: 6500 });
+      toast(`PPLAN · 피플랜 — 제목을 클릭하면 완료 처리되고, 노드를 더블클릭하면 상세가 열립니다.${due ? ` AI 질문 ${due}개가 기다리고 있어요(🔔).` : ''}`, '', { duration: 6500 });
     }
   } catch (e) {
     /* sessionStorage 불가 시 무시 */
