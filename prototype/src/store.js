@@ -24,7 +24,9 @@ export const EDGE_TYPES = {
 };
 
 export const STATUS_LABEL = {
-  todo: '예정',
+  todo: '시작 전',
+  progress: '진행 중',
+  hold: '보류',
   done: '완료',
   optional: '선택',
   archived: '보관',
@@ -136,7 +138,9 @@ export function createEmptyState() {
     questions: [],
     rawCaptures: [], // 자연어 원문 보존
     settings: {
-      leftWidthPct: 22,
+      leftWidthPct: 19,
+      pcListMode: 'time',
+      pcShowDone: true,
       leftCollapsed: false,
       mobilePreview: false,
       activeFilter: null, // {kind:'week'|'today'|'search'|'notes', label, ...}
@@ -153,7 +157,8 @@ function blankItem(partial, clock) {
     title: partial.title || '제목 없음',
     memo: partial.memo || '',
     status: partial.status || 'todo', // todo | done | optional | archived | cancelled
-    important: !!partial.important,
+    important: partial.priority === 'high' || !!partial.important,
+    priority: ['low','normal','high'].includes(partial.priority) ? partial.priority : partial.important ? 'high' : 'normal',
     category: partial.category || 'life',
     scheduledAt: partial.scheduledAt || null, // 실행 예정일 YYYY-MM-DD
     dueAt: partial.dueAt || null, // 마감일 YYYY-MM-DD
@@ -393,6 +398,32 @@ export function filterItemsBySummary(state, kind, todayStr) {
     if (da !== db) return String(da).localeCompare(String(db));
     return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title));
   });
+}
+
+
+export function pcExecutionModel(state, today) {
+  const items = Object.values(state.items).filter(i => !['archived','cancelled'].includes(i.status));
+  const leaf = items.filter(i => i.type !== 'note' && !getChildrenIds(state,i.id).length);
+  const overdue = leaf.filter(i => i.status !== 'done' && ((i.dueAt && i.dueAt < today) || (i.scheduledAt && i.scheduledAt < today)));
+  const todays = leaf.filter(i => i.scheduledAt === today || i.dueAt === today);
+  const overdueSet = new Set(overdue.map(i=>i.id)), todaySet = new Set(todays.map(i=>i.id));
+  const projects = items.filter(i => i.type !== 'note' && i.status !== 'done' && getChildrenIds(state,i.id).length && !getParentIds(state,i.id).length);
+  const upcoming = leaf.filter(i => i.status !== 'done' && !overdueSet.has(i.id) && !todaySet.has(i.id) && ((i.scheduledAt && i.scheduledAt>today)||(i.dueAt && i.dueAt>today)));
+  const undated = items.filter(i => !getChildrenIds(state,i.id).length && !overdueSet.has(i.id) && !todaySet.has(i.id) && !upcoming.includes(i) && i.status !== 'done');
+  return {overdue, today:todays, projects, upcoming, undated, done:todays.filter(i=>i.status==='done').length};
+}
+export function pcFilterItems(state, today) {
+  const f=state.settings.activeFilter;
+  if(!f) return null;
+  if(f.kind==='summary') {
+    const m=pcExecutionModel(state,today);
+    if(f.summary==='today') return m.today;
+    if(f.summary==='overdue') return m.overdue;
+    if(f.summary==='projects') return m.projects;
+  }
+  if(f.kind==='range') return filterItemsByRange(state,f.range);
+  if(f.kind==='item') return state.items[f.itemId]?[state.items[f.itemId]]:[];
+  return null;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1419,6 +1450,22 @@ export function createStore(options) {
       return state;
     },
 
+    ensureOverviewNodes() {
+      const existing=new Set(Object.values(state.canvas.nodes).map(n=>n.itemId));
+      const missing=Object.values(state.items).filter(i=>!existing.has(i.id)&&!['archived','cancelled'].includes(i.status));
+      if(!missing.length) return 0;
+      return commit(s=>{
+        for(const it of missing) {
+          const pid=getParentIds(s,it.id)[0];
+          const pn=pid&&Object.values(s.canvas.nodes).find(n=>n.itemId===pid);
+          const pos=pn?computeBranchNodePosition(s,pn.id):findOpenNodePosition(s,72,72);
+          const id=uid('nod');
+          s.canvas.nodes[id]={id,itemId:it.id,x:pos.x,y:pos.y,locked:false,manual:false,collapsed:false,groupId:null};
+        }
+        return missing.length;
+      },{label:'전체 캔버스 표시'});
+    },
+
     /* ---------- item ---------- */
     addItem(partial, meta) {
       const m = meta || {};
@@ -1426,6 +1473,18 @@ export function createStore(options) {
         (s) => {
           const it = blankItem(Object.assign({ source: m.source || 'manual' }, partial), clock);
           s.items[it.id] = it;
+          if (m.source === 'nlp') {
+            const roots=Object.values(s.items).filter(i=>i.id!==it.id && i.type==='task' && getChildrenIds(s,i.id).length && !getParentIds(s,i.id).length && i.status!=='archived');
+            const explicit=roots.filter(i=>it.title.includes(i.title));
+            const active=explicit.length===1?explicit[0]:s.items[s.settings.pcActiveProject];
+            const parent=active && active.type==='task' && active.status!=='archived' && active.id!==it.id ? active : null;
+            if(parent) rawEdge(s,parent.id,it.id,'parent_child');
+            const pn=parent && Object.values(s.canvas.nodes).find(n=>n.itemId===parent.id);
+            const pos=pn ? computeBranchNodePosition(s,pn.id) : findOpenNodePosition(s,72,72);
+            const id=uid('nod');
+            s.canvas.nodes[id]={id,itemId:it.id,x:pos.x,y:pos.y,locked:false,manual:false,collapsed:false,groupId:null};
+            if(parent) recomputeAncestorsFrom(it.id);
+          }
           return it;
         },
         { label: m.label || '항목 추가' }
@@ -1448,6 +1507,7 @@ export function createStore(options) {
           const it = s.items[id];
           if (!it) return;
           it.important = !it.important;
+          it.priority = it.important ? 'high' : 'normal';
           it.updatedAt = clock().toISOString();
         },
         { label: '중요 표시' }
@@ -1501,7 +1561,11 @@ export function createStore(options) {
         }
         clean[key] = s;
       }
-      if ('important' in p) clean.important = !!p.important;
+      if ('priority' in p) {
+        if (!['low','normal','high'].includes(p.priority)) return { ok:false, reason:'알 수 없는 중요도입니다.' };
+        clean.priority = p.priority;
+        clean.important = p.priority === 'high';
+      } else if ('important' in p) { clean.important = !!p.important; clean.priority = clean.important ? 'high' : 'normal'; }
 
       const keys = Object.keys(clean);
       if (!keys.length) return { ok: true, item: it0, changed: false };
@@ -1516,6 +1580,7 @@ export function createStore(options) {
           if ('memo' in clean) it.memo = clean.memo;
           if ('category' in clean) it.category = clean.category;
           if ('important' in clean) it.important = clean.important;
+          if ('priority' in clean) it.priority = clean.priority;
           if ('scheduledAt' in clean) it.scheduledAt = clean.scheduledAt;
           if ('dueAt' in clean) it.dueAt = clean.dueAt;
           if ('status' in clean && clean.status !== it.status) {

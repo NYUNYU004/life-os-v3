@@ -16,6 +16,7 @@ import {
   computePinchView,
   computeBranchNodePosition,
   findOpenNodePosition,
+  pcFilterItems,
 } from './store.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -104,8 +105,20 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function isHiddenByGroup(node) {
+    if(!node)return true;
+    const st=state(), item=st.items[node.itemId];
+    if(!item || ['archived','cancelled'].includes(item.status))return true;
+    if(st.settings.pcShowDone===false && item.status==='done')return true;
+    const visited=new Set(); let parents=getParentIds(st,node.itemId).slice();
+    while(parents.length){const pid=parents.shift();if(visited.has(pid))continue;visited.add(pid);const p=Object.values(st.canvas.nodes).find(n=>n.itemId===pid);if(p?.collapsed)return true;parents.push(...getParentIds(st,pid));}
+    const filter=pcFilterItems(st,store.today());
+    if(filter!==null){
+      let keep=filter.some(i=>i.id===node.itemId || visited.has(i.id));
+      if(!keep)for(const it of filter){let todo=getParentIds(st,it.id).slice(), checked=new Set();while(todo.length){const id=todo.shift();if(id===node.itemId){keep=true;break;}if(checked.has(id))continue;checked.add(id);todo.push(...getParentIds(st,id));}if(keep)break;}
+      if(!keep)return true;
+    }
     if (!node.groupId) return false;
-    const g = state().canvas.groups.find((x) => x.id === node.groupId);
+    const g = st.canvas.groups.find((x) => x.id === node.groupId);
     return !!(g && g.collapsed);
   }
 
@@ -129,8 +142,9 @@ export function createCanvasController({ store, root, ui }) {
 
   function fmtShortDate(dateStr) {
     if (!dateStr) return '';
-    const [, m, d] = dateStr.split('-');
-    return `${Number(m)}/${Number(d)}`;
+    const [y,m,d]=dateStr.split('-').map(Number);
+    const weekday='일월화수목금토'[new Date(y,m-1,d).getDay()];
+    return `${m}/${d}(${weekday})`;
   }
 
   function dateChips(item, today) {
@@ -138,7 +152,7 @@ export function createCanvasController({ store, root, ui }) {
     if (item.dueAt) {
       const dd = diffDays(today, item.dueAt);
       const cls = dd < 0 ? 'chip chip-danger' : dd <= 1 ? 'chip chip-warn' : 'chip';
-      out.push(`<span class="${cls}" title="마감일">마감 ${fmtShortDate(item.dueAt)}${dd < 0 ? ' · 지남' : dd === 0 ? ' · 오늘' : dd === 1 ? ' · 내일' : ''}</span>`);
+      out.push(`<span class="${cls}" title="마감일">${dd < 0 ? 'D+'+(-dd) : dd === 0 ? 'D-day' : 'D-'+dd} · ${fmtShortDate(item.dueAt)}</span>`);
     }
     if (item.scheduledAt) out.push(`<span class="chip chip-schedule" title="실행 예정일">예정 ${fmtShortDate(item.scheduledAt)}</span>`);
     return out.join('');
@@ -170,6 +184,9 @@ export function createCanvasController({ store, root, ui }) {
       nodeEl.style.left = node.x + 'px';
       nodeEl.style.top = node.y + 'px';
       if (hidden) nodeEl.style.display = 'none';
+      if(children.length){nodeEl.classList.add('project-node');const rootColor=['#73cba0','#b39be6','#79a9d8','#d2ab72'];let hash=0;for(const ch of item.id)hash=(hash+ch.charCodeAt(0))%4;nodeEl.style.setProperty('--project-accent',item.color||rootColor[hash]);}
+      if(item.status==='progress')nodeEl.classList.add('is-progress');
+      if(item.status==='hold')nodeEl.classList.add('is-hold');
       if (selected) nodeEl.classList.add('selected');
       if (node.locked) nodeEl.classList.add('locked');
       if (node.collapsed) nodeEl.classList.add('collapsed');
@@ -186,6 +203,7 @@ export function createCanvasController({ store, root, ui }) {
       const checkBtn = el('button', 'node-check', { type: 'button', 'aria-label': item.status === 'done' ? '완료 취소' : '완료 처리' });
       checkBtn.textContent = item.status === 'done' ? '✓' : '';
       checkBtn.dataset.action = 'check';
+      if(item.type==='note')checkBtn.hidden=true;
       head.appendChild(checkBtn);
 
       const titleWrap = el('div', 'node-title-wrap');
@@ -199,7 +217,7 @@ export function createCanvasController({ store, root, ui }) {
         inp.dataset.edit = 'title';
         titleWrap.appendChild(inp);
       } else {
-        const h3 = el('h3', 'node-title', { 'data-action': 'title', title: '두 번 눌러 이름 변경' });
+        const h3 = el('button', 'node-title', { type:'button','data-action': 'title', title: '제목 클릭: 완료 / 상세 아이콘: 편집' });
         h3.textContent = item.title;
         titleWrap.appendChild(h3);
       }
@@ -263,6 +281,7 @@ export function createCanvasController({ store, root, ui }) {
             const child = s.items[cid];
             if (!child) continue;
             const onCanvas = !!nodeIdOfItem(cid);
+            if(onCanvas) continue;
             const li = el('li', 'node-sub' + (child.status === 'done' ? ' done' : '') + (child.status === 'optional' ? ' optional' : ''));
             li.dataset.itemId = cid;
             // P3: 왼쪽 드래그 핸들 — 포인터 이벤트 기반(마우스·터치 모두)으로 순서 변경 · 다른 노드로 이동
@@ -278,7 +297,7 @@ export function createCanvasController({ store, root, ui }) {
             const cb = el('button', 'sub-check', { type: 'button', 'data-action': 'sub-check', 'data-item-id': cid, 'aria-label': child.status === 'done' ? '완료 취소' : '완료 처리' });
             cb.textContent = child.status === 'done' ? '✓' : '';
             li.appendChild(cb);
-            const span = el('span', 'sub-title');
+            const span = el('button', 'sub-title', {type:'button','data-action':'sub-check','data-item-id':cid});
             span.textContent = child.title;
             li.appendChild(span);
             if (child.dueAt) {
@@ -299,7 +318,7 @@ export function createCanvasController({ store, root, ui }) {
             if (onCanvas) li.classList.add('on-canvas');
             list.appendChild(li);
           }
-          body.appendChild(list);
+          if(list.childElementCount) body.appendChild(list);
         } else if (item.type !== 'event') {
           // leaf: 날짜 칩
           const chips = dateChips(item, today);
@@ -400,7 +419,7 @@ export function createCanvasController({ store, root, ui }) {
   function renderEdges() {
     const s = state();
     edgeLayer.innerHTML = '';
-    // P2 v2: 화살표(마커) 없이 얇고 은은한 곡선만 — 관련 정보·상위·하위·선행·후속 모두 방향 화살촉을 두지 않는다.
+    const defs=svgEl('defs'), marker=svgEl('marker',{id:'pplan-arrow',viewBox:'0 0 8 8',refX:'7',refY:'4',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'});marker.appendChild(svgEl('path',{d:'M0 0 L8 4 L0 8 Z',fill:'#b39be6'}));defs.appendChild(marker);edgeLayer.appendChild(defs);
 
     for (const e of s.edges) {
       const fromNode = nodeIdOfItem(e.from);
@@ -415,7 +434,7 @@ export function createCanvasController({ store, root, ui }) {
       const geo = edgePath(a, b, e.type);
       const g = svgEl('g', { class: `edge edge-${e.type}` + (selection.edges.has(e.id) ? ' selected' : ''), 'data-edge-id': e.id, 'data-type': e.type });
       const hit = svgEl('path', { d: geo.d, class: 'edge-hit' });
-      const line = svgEl('path', { d: geo.d, class: 'edge-line' });
+      const line = svgEl('path', { d: geo.d, class: 'edge-line', ...(e.type==='sequence'?{'marker-end':'url(#pplan-arrow)'}:{}) });
       g.appendChild(hit);
       g.appendChild(line);
       edgeLayer.appendChild(g);
@@ -862,12 +881,7 @@ export function createCanvasController({ store, root, ui }) {
     if (isInteractive(target)) return; // 버튼 클릭은 click 핸들러에서 처리
 
     // 제목 더블클릭 → 편집
-    if (actionName === 'title' && e.detail >= 2) {
-      e.preventDefault();
-      editing = { nodeId, kind: 'title' };
-      renderNodes();
-      return;
-    }
+
 
     if (e.shiftKey || e.ctrlKey || e.metaKey) {
       e.stopPropagation();
@@ -1308,12 +1322,12 @@ export function createCanvasController({ store, root, ui }) {
     if (!nodeEl) return;
     const nodeId = nodeEl.dataset.nodeId;
     const actionEl = e.target.closest('[data-action]');
-    if (!actionEl) return;
+    if (!actionEl) { const n=state().canvas.nodes[nodeId]; if(n)ui?.selectItem?.(n.itemId);return; }
     const action = actionEl.dataset.action;
     const node = state().canvas.nodes[nodeId];
     if (!node) return;
-    if (action === 'check') {
-      store.toggleDone(node.itemId);
+    if (action === 'check' || action==='title') {
+      if(e.detail<2 && state().items[node.itemId]?.type!=='note') (ui?.toggleDone||store.toggleDone)(node.itemId);
     } else if (action === 'edit') {
       if (ui && ui.openInlineEditor) ui.openInlineEditor(node.itemId, 'node', nodeId);
     } else if (action === 'lock') {
@@ -1328,7 +1342,7 @@ export function createCanvasController({ store, root, ui }) {
       if (ui && ui.toast) ui.toast('메모를 할 일로 전환했어요. 같은 itemId 라서 리스트·캔버스에 즉시 반영됩니다.');
     } else if (action === 'sub-check') {
       const itemId = actionEl.dataset.itemId;
-      if (itemId) store.toggleDone(itemId);
+      if (itemId && e.detail<2) (ui?.toggleDone||store.toggleDone)(itemId);
     } else if (action === 'sub-branch') {
       const itemId = actionEl.dataset.itemId;
       if (itemId) branchSubtaskToNode(nodeId, itemId);
@@ -1336,11 +1350,10 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function onNodeDblClick(e) {
-    const titleEl = e.target.closest('[data-action="title"]');
-    if (!titleEl) return;
-    const nodeEl = titleEl.closest('.node');
-    editing = { nodeId: nodeEl.dataset.nodeId, kind: 'title' };
-    renderNodes();
+    const nodeEl=e.target.closest('.node');
+    if(!nodeEl||e.target.closest('button,input,textarea,select,[data-action]'))return;
+    const n=state().canvas.nodes[nodeEl.dataset.nodeId];
+    if(n)ui?.openInlineEditor?.(n.itemId,'node',n.id);
   }
 
   /**

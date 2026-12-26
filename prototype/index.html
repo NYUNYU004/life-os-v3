@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>PPLAN · 피플랜 — 리스트 + 무한 캔버스</title>
+    <title>PLAN.P · 피플랜</title>
     <link rel="stylesheet" href="./styles.css" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
@@ -14,8 +14,8 @@
       <!-- 상단바 (P2 미니멀: ◆ PPLAN 로고 + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
       <header class="topbar" role="banner">
         <div class="brand" aria-label="PPLAN · 피플랜">
-          <span class="brand-mark" aria-hidden="true">◆</span>
-          <span class="brand-name">PPLAN</span>
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-name">PLAN.P</span>
           <span class="brand-sep" aria-hidden="true">·</span>
           <span class="brand-ver">피플랜</span>
         </div>
@@ -26,7 +26,7 @@
             id="nlp-input"
             class="nlp-input"
             type="text"
-            placeholder="무엇이든 자연어로 — 예: 담주에 홈택스 확인해야 하고 쌀 떨어짐"
+            placeholder="할 일을 적어보세요…"
             aria-label="자연어 통합 입력"
             autocomplete="off"
           />
@@ -34,6 +34,12 @@
           <button type="button" id="nlp-help-btn" class="icon-btn" title="자연어 입력 예시 보기" aria-label="자연어 입력 예시">?</button>
         </form>
 
+        <div id="summary-strip" class="summary-strip" role="group" aria-label="작업 요약">
+          <button type="button" class="sum-chip" data-summary="today">오늘 <b id="sum-today">0</b></button>
+          <button type="button" class="sum-chip" id="chip-overdue" data-summary="overdue">밀린 일 <b id="sum-overdue">0</b></button>
+          <button type="button" class="sum-chip" data-summary="projects">진행 중 프로젝트 <b id="sum-projects">0</b></button>
+          <button type="button" class="sum-chip sum-progress" data-summary="today" title="오늘 작업 진행률"><b id="sum-completion">0/0</b><span class="sum-progress-track"><i id="sum-progress-fill"></i></span></button>
+        </div>
         <div class="topbar-right">
           <!-- P1 실시간 동기화 상태 배지 + 설정 팝업 -->
           <div class="sync-wrap">
@@ -69,19 +75,19 @@
           </button>
 
           <div class="bell-wrap">
-            <button type="button" id="bell-btn" class="icon-btn bell-btn" title="AI 알림센터" aria-label="AI 알림센터">
+            <button type="button" id="bell-btn" class="icon-btn bell-btn" title="알림함" aria-label="알림함">
               <span aria-hidden="true">🔔</span>
               <span id="bell-badge" class="bell-badge" hidden>0</span>
             </button>
 
-            <div id="question-popup" class="popup question-popup" hidden role="dialog" aria-label="AI 알림센터">
+            <div id="question-popup" class="popup question-popup" hidden role="dialog" aria-label="알림함">
               <div class="popup-tabs">
                 <button type="button" class="popup-tab active" data-qtab="now">지금 질문</button>
                 <button type="button" class="popup-tab" data-qtab="box">질문함 <span id="qbox-count">0</span></button>
                 <button type="button" class="popup-close" id="question-popup-close" aria-label="닫기">✕</button>
               </div>
               <div class="q-generator-bar">
-                <span><strong>로컬 AI</strong> · 기기 안에서만 분석</span>
+                <span><strong>질문</strong> · 규칙 기반</span>
                 <button type="button" id="q-generate">새 질문 찾기</button>
               </div>
               <div id="question-now" class="question-now"></div>
@@ -130,16 +136,14 @@
       <div class="workspace">
         <aside id="left-panel" class="left-panel" aria-label="고정 리스트">
           <div class="panel-head">
-            <span class="panel-title">내 목록</span>
+            <span class="panel-title">할 일</span>
             <span id="left-count" class="panel-count"></span>
             <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
           </div>
           <!-- P2 요약 스트립: 컴팩트 칩 3개(오늘·마감 임박·진행 프로젝트) + 지난 마감은 1건 이상일 때만 표시 -->
-          <div id="summary-strip" class="summary-strip" role="group" aria-label="요약 대시보드">
-            <button type="button" class="sum-chip" data-summary="today" title="오늘 일정·할 일만 보기">오늘 <b id="sum-today">0</b></button>
-            <button type="button" class="sum-chip sum-chip-overdue" id="chip-overdue" data-summary="overdue" title="마감일이 지난 예정 작업만 보기" hidden>지난 마감 <b id="sum-overdue">0</b></button>
-            <button type="button" class="sum-chip" data-summary="dueSoon" title="마감 임박(오늘부터 3일 내)만 보기">마감 임박 <b id="sum-duesoon">0</b></button>
-            <button type="button" class="sum-chip" data-summary="projects" title="진행 중 프로젝트만 보기">진행 프로젝트 <b id="sum-projects">0</b></button>
+          <div class="list-switch" role="group" aria-label="목록 분류">
+            <button type="button" id="list-time" aria-pressed="true">시간순</button>
+            <button type="button" id="list-project" aria-pressed="false">프로젝트별</button>
           </div>
           <div id="left-scroll" class="panel-scroll"></div>
         </aside>
@@ -149,9 +153,10 @@
 
         <section id="canvas-area" class="canvas-area" aria-label="무한 캔버스">
           <!-- 캔버스 툴바 (P2 미니멀: 캔버스 우상단 컴팩트 플로팅 필 — 핵심만) -->
+          <div class="canvas-scope" role="group" aria-label="보기 범위"><button id="scope-all" type="button" aria-pressed="true">전체</button><button id="scope-today" type="button" aria-pressed="false">오늘</button><button id="scope-completed" type="button" aria-pressed="true" title="완료 노드 숨기기/표시">완료 표시</button></div>
           <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
             <button type="button" class="tb-btn tb-primary" id="btn-add-node" title="새 노드 (N)">＋ 새 노드</button>
-            <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 잠금/수동 위치는 유지">정렬</button>
+            <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 잠금/수동 위치는 유지">자동 정렬</button>
             <label class="tb-field" title="새로 만드는 연결선의 유형">
               <span class="tb-label">연결</span>
               <select id="connect-type" aria-label="연결 유형">
@@ -222,6 +227,51 @@
             </div>
           </div>
         </section>
+    <div id="inline-editor" class="inline-editor" hidden role="dialog" aria-label="항목 속성 편집">
+      <div class="ie-head">
+
+        <b id="ie-title" class="ie-title"></b>
+        <button type="button" id="ie-close" class="ie-close" aria-label="속성 편집 닫기" title="닫기 (Esc)">✕</button>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-title-input">제목</label>
+        <input type="text" id="ie-title-input" class="ie-control" aria-label="제목" autocomplete="off" />
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-note">메모</label>
+        <textarea id="ie-note" class="ie-control ie-note" rows="2" aria-label="메모" placeholder="메모를 입력하세요"></textarea>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-category">카테고리</label>
+        <select id="ie-category" class="ie-control" aria-label="카테고리"></select>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-status">상태</label>
+        <select id="ie-status" class="ie-control" aria-label="상태" hidden></select><div id="ie-status-options" class="ie-options" role="group" aria-label="상태 선택"></div>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-scheduled">실행 예정일</label>
+        <span class="ie-date">
+          <input type="date" id="ie-scheduled" class="ie-control" aria-label="실행 예정일" />
+          <button type="button" id="ie-scheduled-clear" class="ie-clear" title="실행 예정일 지우기" aria-label="실행 예정일 지우기">✕</button>
+        </span>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-due">마감일</label>
+        <span class="ie-date">
+          <input type="date" id="ie-due" class="ie-control" aria-label="마감일" />
+          <button type="button" id="ie-due-clear" class="ie-clear" title="마감일 지우기" aria-label="마감일 지우기">✕</button>
+        </span>
+      </div>
+      <div class="ie-row ie-row-check">
+        <label class="ie-key">중요도</label>
+        <input type="checkbox" id="ie-important" hidden aria-label="중요 표시" />
+        <div id="ie-priority-options" class="ie-options" role="group" aria-label="중요도 선택"></div>
+      </div>
+      <section class="ie-subsection"><h3>하위 할 일</h3><div id="ie-children"></div><form id="ie-add-child"><input id="ie-child-title" class="ie-control" placeholder="하위 할 일 추가" aria-label="하위 할 일 추가" /><button type="submit" class="btn">추가</button></form></section>
+      <div class="ie-hint">변경 사항은 자동 저장됩니다.</div>
+    </div>
+
       </div>
     </div>
 
@@ -283,50 +333,6 @@
     </div>
 
     <!-- 항목 속성 인라인 편집 (리스트 행·캔버스 노드·모바일 공용 경량 편집 패널) -->
-    <div id="inline-editor" class="inline-editor" hidden role="dialog" aria-label="항목 속성 편집">
-      <div class="ie-head">
-        <span class="ie-kicker">속성 편집</span>
-        <b id="ie-title" class="ie-title"></b>
-        <button type="button" id="ie-close" class="ie-close" aria-label="속성 편집 닫기" title="닫기 (Esc)">✕</button>
-      </div>
-      <div class="ie-row">
-        <label class="ie-key" for="ie-title-input">제목</label>
-        <input type="text" id="ie-title-input" class="ie-control" aria-label="제목" autocomplete="off" />
-      </div>
-      <div class="ie-row">
-        <label class="ie-key" for="ie-note">메모</label>
-        <textarea id="ie-note" class="ie-control ie-note" rows="2" aria-label="메모" placeholder="메모를 입력하세요"></textarea>
-      </div>
-      <div class="ie-row">
-        <label class="ie-key" for="ie-category">카테고리</label>
-        <select id="ie-category" class="ie-control" aria-label="카테고리"></select>
-      </div>
-      <div class="ie-row">
-        <label class="ie-key" for="ie-status">상태</label>
-        <select id="ie-status" class="ie-control" aria-label="상태"></select>
-      </div>
-      <div class="ie-row">
-        <label class="ie-key" for="ie-scheduled">실행 예정일</label>
-        <span class="ie-date">
-          <input type="date" id="ie-scheduled" class="ie-control" aria-label="실행 예정일" />
-          <button type="button" id="ie-scheduled-clear" class="ie-clear" title="실행 예정일 지우기" aria-label="실행 예정일 지우기">✕</button>
-        </span>
-      </div>
-      <div class="ie-row">
-        <label class="ie-key" for="ie-due">마감일</label>
-        <span class="ie-date">
-          <input type="date" id="ie-due" class="ie-control" aria-label="마감일" />
-          <button type="button" id="ie-due-clear" class="ie-clear" title="마감일 지우기" aria-label="마감일 지우기">✕</button>
-        </span>
-      </div>
-      <div class="ie-row ie-row-check">
-        <label class="ie-key" for="ie-important">중요</label>
-        <input type="checkbox" id="ie-important" class="ie-checkbox" aria-label="중요 표시" />
-        <span class="ie-check-label">★ 중요 표시</span>
-      </div>
-      <div class="ie-hint">변경 즉시 목록·캔버스·모바일에 반영되며 Ctrl+Z 로 되돌릴 수 있어요.</div>
-    </div>
-
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
