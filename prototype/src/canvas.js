@@ -406,8 +406,11 @@ export function createCanvasController({ store, root, ui }) {
     }
     const s = { x: start.x + out.x, y: start.y + out.y };
     const t = { x: end.x + into.x, y: end.y + into.y };
+    // 16px clearance (candidate lines run 24px off each card edge): keeps routes from
+    // brushing card borders/ports when two cards leave only a narrow gap between them.
+    const CLEAR = 16;
     const clear = (p, q) => !obstacles.some((r) => {
-      const left = r.x - 12, right = r.x + r.w + 12, top = r.y - 12, bottom = r.y + r.h + 12;
+      const left = r.x - CLEAR, right = r.x + r.w + CLEAR, top = r.y - CLEAR, bottom = r.y + r.h + CLEAR;
       if (p.x === q.x) return p.x > left && p.x < right && Math.max(p.y, q.y) > top && Math.min(p.y, q.y) < bottom;
       if (p.y === q.y) return p.y > top && p.y < bottom && Math.max(p.x, q.x) > left && Math.min(p.x, q.x) < right;
       return true;
@@ -422,13 +425,42 @@ export function createCanvasController({ store, root, ui }) {
     }
     let path = candidates.filter(good).sort((u, v) => length(u) - length(v))[0];
     if (!path) path = routeAroundObstacles(s, t, obstacles, clear);
-    if (!path) path = [s, { x: t.x, y: s.y }, t];
+    if (!path) {
+      // Last resort (e.g. cards overlap so tightly no lane exists): pick the dogleg that crosses fewer cards.
+      const fallback = [[s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]];
+      const hits = (pts) => pts.slice(1).reduce((sum, p, i) => sum + (clear(pts[i], p) ? 0 : 1), 0);
+      path = fallback.sort((u, v) => hits(u) - hits(v) || length(u) - length(v))[0];
+    }
     const points = [start, ...path, end];
     return { d: points.map((p, i) => `${i ? 'L' : 'M'} ${Math.round(p.x)} ${Math.round(p.y)}`).join(' ') };
   }
 
   function length(points) {
     return points.slice(1).reduce((sum, p, i) => sum + Math.abs(p.x - points[i].x) + Math.abs(p.y - points[i].y), 0);
+  }
+
+  function pathPoints(d) {
+    const pts = [];
+    const re = /[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g;
+    let m;
+    while ((m = re.exec(String(d || '')))) pts.push({ x: Number(m[1]), y: Number(m[2]) });
+    return pts;
+  }
+
+  // Point halfway along an orthogonal path (used to anchor the edge menu near its edge).
+  function pathMidpoint(d) {
+    const pts = pathPoints(d);
+    if (!pts.length) return { x: 0, y: 0 };
+    let half = length(pts) / 2;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y);
+      if (seg > 0 && half <= seg) {
+        const t = half / seg;
+        return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+      }
+      half -= seg;
+    }
+    return pts[pts.length - 1];
   }
 
   // Sparse orthogonal grid is used only when short doglegs are blocked.
@@ -669,8 +701,10 @@ export function createCanvasController({ store, root, ui }) {
       const a = getNodeRect(fromNode);
       const b = getNodeRect(toNode);
       if (a && b) {
-        const geo = edgePath(a, b, e.type);
-        const p = worldToScreen(geo.mx, geo.my);
+        const rects = Object.values(state().canvas.nodes).filter((n) => !isHiddenByGroup(n)).map((n) => ({ id: n.id, ...getNodeRect(n.id) }));
+        const geo = edgePath(a, b, rects.filter((r0) => r0.id !== fromNode && r0.id !== toNode));
+        const mid = pathMidpoint(geo.d);
+        const p = worldToScreen(mid.x, mid.y);
         sx = clamp(p.x, 140, r.width - 200);
         sy = clamp(p.y + 12, 60, r.height - 150);
       }

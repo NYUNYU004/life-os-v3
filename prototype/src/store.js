@@ -761,7 +761,11 @@ export function computeAutoLayout(state, layout) {
     const group = []; collect(root, group);
     groups.push({ root, nodes: group, project: group.length > 1 || getChildrenIds(state, root.itemId).length > 0 });
   }
-  groups.sort((a, b) => Number(b.project) - Number(a.project) || a.root.y - b.root.y || a.root.x - b.root.x || a.root.id.localeCompare(b.root.id));
+  // A group holding a locked card is anchored to that card's fixed position. Place those
+  // first so free groups are stacked around the anchored boxes instead of being split by
+  // them (which used to scatter children across other projects).
+  const isAnchored = (g) => g.nodes.some((n) => n.locked);
+  groups.sort((a, b) => Number(isAnchored(b)) - Number(isAnchored(a)) || Number(b.project) - Number(a.project) || a.root.y - b.root.y || a.root.x - b.root.x || a.root.id.localeCompare(b.root.id));
   const moved = {}, skipped = nodes.filter((n) => n.locked).map((n) => n.id);
   const fixedRects = nodes.filter((n) => n.locked).map((n) => ({ ...size(n), x: n.x, y: n.y, id: n.id }));
   const placed = fixedRects.slice();
@@ -836,7 +840,8 @@ export function computeAutoLayout(state, layout) {
     box.w = Math.max(...rects.map((r) => r.x + r.w)) - box.x;
     box.h = Math.max(...rects.map((r) => r.y + r.h)) - box.y;
     groupBoxes.push(box);
-    nextY = Math.max(nextY, box.y + box.h + 200);
+    // Anchored boxes are obstacles for free groups; only free groups advance the cursor.
+    if (!anchor) nextY = Math.max(nextY, box.y + box.h + 200);
   }
   return { moved, skipped, columns: maxDepth + 1 };
 }

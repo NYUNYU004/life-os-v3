@@ -1197,5 +1197,105 @@
     check('시나리오 22 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('23', '[23] 자동 정렬 — 다중 프로젝트·잠금(고정) 노드·측정 카드 크기');
+  try {
+    var s23 = freshEmpty();
+    var A23 = s23.addItem({ title: 'A 프로젝트', category: 'work' }).id;
+    var a1_23 = s23.addSubtask(A23, 'A-1').item.id;
+    var a2_23 = s23.addSubtask(A23, 'A-2 (잠금)').item.id;
+    var a3_23 = s23.addSubtask(A23, 'A-3').item.id;
+    var B23 = s23.addItem({ title: 'B 프로젝트', category: 'work' }).id;
+    var b1_23 = s23.addSubtask(B23, 'B-1').item.id;
+    var b2_23 = s23.addSubtask(B23, 'B-2').item.id;
+    var C23 = s23.addItem({ title: 'C 프로젝트', category: 'work' }).id;
+    var c1_23 = s23.addSubtask(C23, 'C-1').item.id;
+    var S23 = s23.addItem({ title: '독립 할 일' }).id;
+    var nA23 = s23.placeOnCanvas(A23, 100, 100).id;
+    var na1_23 = s23.placeOnCanvas(a1_23, 900, 900).id;
+    var na2_23 = s23.placeOnCanvas(a2_23, 480, 240).id;
+    var na3_23 = s23.placeOnCanvas(a3_23, 1300, 100).id;
+    var nB23 = s23.placeOnCanvas(B23, 700, 700).id;
+    var nb1_23 = s23.placeOnCanvas(b1_23, 200, 500).id;
+    var nb2_23 = s23.placeOnCanvas(b2_23, 1500, 800).id;
+    var nC23 = s23.placeOnCanvas(C23, 1200, 400).id;
+    var nc1_23 = s23.placeOnCanvas(c1_23, 60, 900).id;
+    var nS23 = s23.placeOnCanvas(S23, 300, 300).id;
+    s23.setNodeLocked(na2_23, true);
+    var sizes23 = {};
+    sizes23[nA23] = { w: 300, h: 190 }; sizes23[na1_23] = { w: 300, h: 78 }; sizes23[na2_23] = { w: 300, h: 52 }; sizes23[na3_23] = { w: 300, h: 120 };
+    sizes23[nB23] = { w: 300, h: 110 }; sizes23[nb1_23] = { w: 300, h: 60 }; sizes23[nb2_23] = { w: 300, h: 90 };
+    sizes23[nC23] = { w: 300, h: 70 }; sizes23[nc1_23] = { w: 300, h: 56 }; sizes23[nS23] = { w: 300, h: 70 };
+    var before23 = JSON.parse(JSON.stringify(s23.getState().canvas.nodes));
+    var res23 = s23.autoArrange({ sizes: sizes23 });
+    var after23 = s23.getState().canvas.nodes;
+    function rect23(id) { return { id: id, x: after23[id].x, y: after23[id].y, w: sizes23[id].w, h: sizes23[id].h, locked: !!after23[id].locked }; }
+    function hit23(a, b, gap) { var g = gap || 0; return a.x < b.x + b.w + g && a.x + a.w + g > b.x && a.y < b.y + b.h + g && a.y + a.h + g > b.y; }
+    function box23(ids) {
+      var rs = ids.map(rect23);
+      var x = Math.min.apply(null, rs.map(function (r) { return r.x; })), y = Math.min.apply(null, rs.map(function (r) { return r.y; }));
+      return { x: x, y: y, w: Math.max.apply(null, rs.map(function (r) { return r.x + r.w; })) - x, h: Math.max.apply(null, rs.map(function (r) { return r.y + r.h; })) - y };
+    }
+    var all23 = Object.keys(after23).map(rect23);
+    check('23-1 잠금(고정) 노드 위치 보존 + skipped', after23[na2_23].x === before23[na2_23].x && after23[na2_23].y === before23[na2_23].y && res23.skipped.indexOf(na2_23) !== -1, after23[na2_23].x + ',' + after23[na2_23].y);
+    check('23-2 잠금 해제(수동 배치 manual=true) 노드도 정렬 대상 + manual=false', [nA23, na1_23, na3_23, nB23, nb1_23, nb2_23, nC23, nc1_23, nS23].every(function (id) { return !!res23.moved[id] && after23[id].manual === false; }));
+    var overlaps23 = [];
+    for (var i23 = 0; i23 < all23.length; i23++) for (var j23 = i23 + 1; j23 < all23.length; j23++) if (hit23(all23[i23], all23[j23], 0)) overlaps23.push(all23[i23].id + '×' + all23[j23].id);
+    check('23-3 실제 카드 크기 기준 노드 겹침 없음', overlaps23.length === 0, overlaps23.join(','));
+    check('23-4 A 프로젝트 좌→우: 자식들이 같은 열 · 루트 오른쪽 열', after23[na1_23].x === after23[na2_23].x && after23[na2_23].x === after23[na3_23].x && after23[na1_23].x >= after23[nA23].x + 300 + 160, after23[nA23].x + ' → ' + after23[na1_23].x);
+    var kidsA23 = [na1_23, na2_23, na3_23].map(rect23).sort(function (p, q) { return p.y - q.y; });
+    var gapA23 = true;
+    for (var k23 = 1; k23 < kidsA23.length; k23++) if (kidsA23[k23].y < kidsA23[k23 - 1].y + kidsA23[k23 - 1].h + 80 - 0.01) gapA23 = false;
+    check('23-5 A 하위 카드 세로 간격 ≥ gapY(80)', gapA23, JSON.stringify(kidsA23.map(function (r) { return [r.x, r.y, r.h]; })));
+    var boxA23 = box23([nA23, na1_23, na2_23, na3_23]);
+    var intruders23 = [nB23, nb1_23, nb2_23, nC23, nc1_23, nS23].map(rect23).filter(function (r) { return hit23(r, boxA23, 0); });
+    check('23-6 잠금 앵커 프로젝트(A) 구역 안에 다른 프로젝트·독립 노드가 끼어들지 않음', intruders23.length === 0, intruders23.map(function (r) { return r.id + '@' + r.x + ',' + r.y; }).join(' '));
+    var boxB23 = box23([nB23, nb1_23, nb2_23]), boxC23 = box23([nC23, nc1_23]), boxS23 = box23([nS23]);
+    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 200 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 200 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
+    check('23-8 독립 할 일은 프로젝트 구역과 겹치지 않고 아래로 분리', boxS23.y >= boxC23.y + boxC23.h + 200 - 0.01 && boxS23.y >= boxB23.y + boxB23.h + 200 - 0.01, 'S top=' + boxS23.y + ' C bottom=' + (boxC23.y + boxC23.h));
+    var interBC23 = [nB23, nb1_23, nb2_23].map(rect23).some(function (r1) { return [nC23, nc1_23, nS23].map(rect23).some(function (r2) { return hit23(r1, r2, 0); }); });
+    check('23-9 프로젝트 B·C·독립 구역 상호 겹침 없음', interBC23 === false);
+    check('23-10 프로젝트 좌→우 흐름: B·C 루트도 자식 왼쪽', after23[nb1_23].x > after23[nB23].x && after23[nc1_23].x > after23[nC23].x);
+    s23.undo();
+    var undone23 = s23.getState().canvas.nodes;
+    check('23-11 Undo 로 정렬 전 노드 위치·manual 상태 정확히 복원', Object.keys(before23).every(function (id) { return undone23[id].x === before23[id].x && undone23[id].y === before23[id].y && !!undone23[id].manual === !!before23[id].manual && !!undone23[id].locked === !!before23[id].locked; }));
+  } catch (e) {
+    check('시나리오 23 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('24', '[24] 연결선 라우팅(edgePath) — 다른 카드(잠금 포함) 관통 없이 우회');
+  try {
+    function segs24(d) { var out = []; var pts = []; var re = /[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g, m; while ((m = re.exec(String(d || '')))) pts.push({ x: Number(m[1]), y: Number(m[2]) }); for (var i = 1; i < pts.length; i++) out.push([pts[i - 1], pts[i]]); return out; }
+    function segHits24(p, q, r, inset) { var left = r.x + inset, right = r.x + r.w - inset, top = r.y + inset, bottom = r.y + r.h - inset; var x1 = Math.min(p.x, q.x), x2 = Math.max(p.x, q.x), y1 = Math.min(p.y, q.y), y2 = Math.max(p.y, q.y); if (x1 === x2) return x1 > left && x1 < right && y2 > top && y1 < bottom; if (y1 === y2) return y1 > top && y1 < bottom && x2 > left && x1 < right; return true; }
+    function crosses24(d, r, inset) { return segs24(d).some(function (s) { return segHits24(s[0], s[1], r, inset); }); }
+    // 24-1: 직선 경로 중간을 막는 잠금 카드 → 관통 없이 우회 (카드 간 80px 이상 통로: 자동 정렬 결과와 같은 여유)
+    var a24 = { x: 100, y: 100, w: 300, h: 100 }, b24 = { x: 700, y: 100, w: 300, h: 100 }, mid24 = { x: 480, y: 120, w: 100, h: 120, locked: true };
+    var g24 = edgePath(a24, b24, [mid24]);
+    check('24-1 경로 문자열 생성(출발점 = 오른쪽 포트, 도착점 = 왼쪽 포트)', typeof g24.d === 'string' && g24.d.indexOf('M 400 150') === 0 && /L 700 150$/.test(g24.d), g24.d);
+    check('24-2 중간 잠금 카드를 관통하지 않음', crosses24(g24.d, mid24, 0.5) === false, g24.d);
+    check('24-3 중간 카드 가장자리를 스치지 않음(16px 여유)', crosses24(g24.d, mid24, -15.5) === false, g24.d);
+    // 24-2: 같은 열(위→아래) 사이 카드
+    var a24b = { x: 100, y: 100, w: 300, h: 80 }, b24b = { x: 100, y: 500, w: 300, h: 80 }, mid24b = { x: 100, y: 260, w: 300, h: 120 };
+    var g24b = edgePath(a24b, b24b, [mid24b]);
+    check('24-4 세로 연결 사이 카드도 관통하지 않음', crosses24(g24b.d, mid24b, 0.5) === false, g24b.d);
+    // 24-3: 여러 장애물(잠금 카드 2개 + 다른 카드 1개)이 계단식으로 막는 경우
+    var a24c = { x: 100, y: 100, w: 300, h: 90 }, b24c = { x: 820, y: 480, w: 300, h: 90 };
+    var obs24c = [{ x: 480, y: 40, w: 160, h: 120 }, { x: 480, y: 240, w: 160, h: 120, locked: true }, { x: 720, y: 240, w: 160, h: 120, locked: true }];
+    var g24c = edgePath(a24c, b24c, obs24c);
+    check('24-5 다중 장애물 경로 관통 없음', obs24c.every(function (r) { return crosses24(g24c.d, r, 0.5) === false; }), g24c.d);
+    check('24-5b 다중 장애물 경로도 16px 여유 유지', obs24c.every(function (r) { return crosses24(g24c.d, r, -15.5) === false; }), g24c.d);
+    // 24-4: 장애물이 없으면 최단 직선 두절(불필요한 우회 없음)
+    var g24d = edgePath({ x: 0, y: 0, w: 300, h: 60 }, { x: 500, y: 0, w: 300, h: 60 }, []);
+    check('24-6 장애물 없으면 직선 경로', g24d.d === 'M 300 30 L 324 30 L 476 30 L 500 30', g24d.d);
+    // 24-5: 자동 정렬된 다중 프로젝트+잠금 노드 배치와 같은 구조(부모 열 72, 자식 열 540, 잠금 카드가 통로 중간)
+    var pa24 = { x: 72, y: 200, w: 300, h: 160 }, ca24 = { x: 540, y: 120, w: 300, h: 60 };
+    var lock24 = { x: 520, y: 210, w: 340, h: 70, locked: true };
+    var g24e = edgePath(pa24, ca24, [lock24]);
+    check('24-7 좌→우 부모·자식 사이 잠금 카드 우회(관통·근접 없음)', crosses24(g24e.d, lock24, 0.5) === false && crosses24(g24e.d, lock24, -15.5) === false, g24e.d);
+  } catch (e) {
+    check('시나리오 24 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();
