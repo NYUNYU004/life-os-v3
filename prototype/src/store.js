@@ -729,92 +729,116 @@ export function canAddEdge(state, from, to, type, ignoreEdgeId) {
 export const LAYOUT = { nodeW: 300, nodeH: 140, gapX: 168, gapY: 56, originX: 72, originY: 72 };
 
 /**
- * parent_child 깊이로 열(column)을 정하고, 같은 열에서 세로로 쌓는다.
- *  - locked 또는 manual=true 인 노드는 절대 이동하지 않는다(장애물로만 취급)
- *  - 부모 노드가 있으면 부모의 y 에 맞추려 시도하고, 겹치면 아래로 내린다
+ * 프로젝트별 좌→우 트리와 독립 항목을 별도 세로 구역에 놓는다.
+ * 잠금만 위치를 보존한다. opts.sizes 는 화면에서 측정한 실제 카드 크기다.
  * 반환: { moved: {nodeId:{x,y}}, skipped: [nodeId], columns }
  */
 export function computeAutoLayout(state, layout) {
   const L = Object.assign({}, LAYOUT, layout || {});
   const nodes = Object.values(state.canvas.nodes);
-  const nodeByItem = new Map();
-  for (const n of nodes) nodeByItem.set(n.itemId, n);
-
-  // item 깊이 계산 (parent_child 역방향 그래프)
-  const depthCache = new Map();
-  function depthOfItem(itemId, stack) {
-    if (depthCache.has(itemId)) return depthCache.get(itemId);
-    const s = stack || new Set();
-    if (s.has(itemId)) return 0;
-    s.add(itemId);
-    const parents = getParentIds(state, itemId);
-    let d = 0;
-    for (const p of parents) d = Math.max(d, depthOfItem(p, s) + 1);
-    depthCache.set(itemId, d);
-    return d;
+  const sizes = L.sizes || {};
+  const size = (n) => ({ w: Math.max(1, Number(sizes[n.id]?.w) || L.nodeW), h: Math.max(1, Number(sizes[n.id]?.h) || L.nodeH) });
+  const byItem = new Map(nodes.map((n) => [n.itemId, n]));
+  const parent = new Map();
+  const children = new Map(nodes.map((n) => [n.id, []]));
+  // A node has one visual parent even when the data has multiple references.
+  for (const e of state.edges) {
+    if (e.type !== 'parent_child') continue;
+    const p = byItem.get(e.from), c = byItem.get(e.to);
+    if (p && c && p !== c && !parent.has(c.id)) { parent.set(c.id, p.id); children.get(p.id).push(c); }
   }
-
-  const fixed = nodes.filter((n) => n.locked || n.manual);
-  const movable = nodes.filter((n) => !(n.locked || n.manual));
-  const occupied = fixed.map((n) => ({ x: n.x, y: n.y, w: L.nodeW, h: L.nodeH }));
-
-  const cols = new Map(); // depth -> movable nodes
-  for (const n of movable) {
-    const d = depthOfItem(n.itemId);
-    if (!cols.has(d)) cols.set(d, []);
-    cols.get(d).push(n);
+  const roots = nodes.filter((n) => !parent.has(n.id));
+  // Guard against corrupt/cyclic imported data without dropping any node.
+  const seen = new Set();
+  const groups = [];
+  function collect(n, group) {
+    if (seen.has(n.id)) return;
+    seen.add(n.id); group.push(n);
+    for (const c of children.get(n.id)) collect(c, group);
   }
+  for (const root of roots.concat(nodes)) {
+    if (seen.has(root.id)) continue;
+    const group = []; collect(root, group);
+    groups.push({ root, nodes: group, project: group.length > 1 || getChildrenIds(state, root.itemId).length > 0 });
+  }
+  groups.sort((a, b) => Number(b.project) - Number(a.project) || a.root.y - b.root.y || a.root.x - b.root.x || a.root.id.localeCompare(b.root.id));
+  const moved = {}, skipped = nodes.filter((n) => n.locked).map((n) => n.id);
+  const fixedRects = nodes.filter((n) => n.locked).map((n) => ({ ...size(n), x: n.x, y: n.y, id: n.id }));
+  const placed = fixedRects.slice();
+  const groupBoxes = [];
+  let nextY = L.originY;
+  let maxDepth = 0;
+  const gapX = Math.max(160, L.gapX), gapY = Math.max(80, L.gapY);
+  const conflicts = (r, other, gap) => r.x < other.x + other.w + gap && r.x + r.w + gap > other.x && r.y < other.y + other.h + gap && r.y + r.h + gap > other.y;
 
-  const moved = {};
-  const skipped = fixed.map((n) => n.id);
-
-  function overlaps(x, y) {
-    for (const r of occupied) {
-      if (x < r.x + r.w + 12 && x + L.nodeW + 12 > r.x && y < r.y + r.h + 12 && y + L.nodeH + 12 > r.y) return true;
+  for (const group of groups) {
+    const groupIds = new Set(group.nodes.map((n) => n.id));
+    const levels = new Map(), visiting = new Set();
+    function depth(n) {
+      if (levels.has(n.id)) return levels.get(n.id);
+      if (visiting.has(n.id)) return 0;
+      visiting.add(n.id);
+      const p = parent.get(n.id);
+      const d = p && groupIds.has(p) ? depth(nodes.find((v) => v.id === p)) + 1 : 0;
+      visiting.delete(n.id); levels.set(n.id, d); return d;
     }
-    return false;
-  }
-
-  function resolveY(x, preferredY) {
-    let y = Math.max(L.originY, preferredY);
-    let guard = 0;
-    while (overlaps(x, y) && guard < 200) {
-      y += 24;
-      guard += 1;
+    const widths = [];
+    for (const n of group.nodes) { const d = depth(n); widths[d] = Math.max(widths[d] || 0, size(n).w); maxDepth = Math.max(maxDepth, d); }
+    const xs = [0];
+    for (let d = 1; d < widths.length; d++) xs[d] = xs[d - 1] + widths[d - 1] + gapX;
+    let rowY = 0;
+    const local = new Map(), layingOut = new Set();
+    function placeTree(n) {
+      if (local.has(n.id)) return local.get(n.id);
+      if (layingOut.has(n.id)) return { x: 0, y: rowY };
+      layingOut.add(n.id);
+      const kids = children.get(n.id).filter((c) => groupIds.has(c.id) && !layingOut.has(c.id));
+      let y;
+      if (kids.length) {
+        const first = placeTree(kids[0]);
+        for (const c of kids.slice(1)) placeTree(c);
+        const last = local.get(kids[kids.length - 1].id);
+        y = (first.y + size(kids[0]).h / 2 + last.y + size(kids[kids.length - 1]).h / 2) / 2 - size(n).h / 2;
+      } else { y = rowY; rowY += size(n).h + gapY; }
+      const pos = { x: xs[levels.get(n.id)], y };
+      local.set(n.id, pos); layingOut.delete(n.id); return pos;
     }
-    return y;
-  }
-
-  const depths = Array.from(cols.keys()).sort((a, b) => a - b);
-  for (const d of depths) {
-    const list = cols.get(d);
-    list.sort((a, b) => {
-      const pa = getParentIds(state, a.itemId)[0];
-      const pb = getParentIds(state, b.itemId)[0];
-      const ya = pa && nodeByItem.get(pa) ? nodeByItem.get(pa).y : 0;
-      const yb = pb && nodeByItem.get(pb) ? nodeByItem.get(pb).y : 0;
-      if (ya !== yb) return ya - yb;
-      const ca = state.items[a.itemId] ? state.items[a.itemId].createdAt : '';
-      const cb = state.items[b.itemId] ? state.items[b.itemId].createdAt : '';
-      return String(ca).localeCompare(String(cb));
-    });
-    let cursorY = L.originY;
-    for (const n of list) {
-      const x = L.originX + d * (L.nodeW + L.gapX);
-      const parentItemId = getParentIds(state, n.itemId)[0];
-      let preferredY = cursorY;
-      if (parentItemId) {
-        const pn = nodeByItem.get(parentItemId);
-        if (pn) preferredY = pn.y;
+    placeTree(group.root);
+    for (const n of group.nodes) placeTree(n);
+    const minLocalY = Math.min(...Array.from(local.values(), (p) => p.y));
+    const anchor = group.nodes.find((n) => n.locked);
+    let dx = anchor ? anchor.x - local.get(anchor.id).x : L.originX;
+    let dy = anchor ? anchor.y - local.get(anchor.id).y : nextY - minLocalY;
+    const movable = group.nodes.filter((n) => !n.locked);
+    // Move an entire free group past existing project boxes and locked obstacles.
+    if (!anchor) {
+      for (let tries = 0; tries < nodes.length + 2; tries++) {
+        const rects = movable.map((n) => ({ ...size(n), x: local.get(n.id).x + dx, y: local.get(n.id).y + dy }));
+        const hit = rects.find((r) => fixedRects.some((f) => conflicts(r, f, Math.max(gapX, gapY))) || groupBoxes.some((b) => conflicts(r, b, 200)));
+        if (!hit) break;
+        dy += Math.max(200, hit.h + gapY);
       }
-      const y = resolveY(x, preferredY);
-      moved[n.id] = { x, y };
-      occupied.push({ x, y, w: L.nodeW, h: L.nodeH });
-      cursorY = y + L.nodeH + L.gapY;
     }
+    for (const n of movable) {
+      const p = local.get(n.id), s = size(n);
+      let x = Math.round(p.x + dx), y = Math.round(p.y + dy);
+      // Locked cards may sit inside the ideal tree. Keep the column and seek a free row.
+      for (let tries = 0; tries < nodes.length + 2; tries++) {
+        const hit = placed.find((r) => r.id !== n.id && conflicts({ x, y, ...s }, r, x === r.x ? gapY : Math.min(gapX, gapY)));
+        if (!hit) break;
+        y = Math.round(hit.y + hit.h + gapY);
+      }
+      moved[n.id] = { x, y };
+      placed.push({ x, y, ...s, id: n.id });
+    }
+    const rects = group.nodes.map((n) => ({ x: n.locked ? n.x : moved[n.id].x, y: n.locked ? n.y : moved[n.id].y, ...size(n) }));
+    const box = { x: Math.min(...rects.map((r) => r.x)), y: Math.min(...rects.map((r) => r.y)) };
+    box.w = Math.max(...rects.map((r) => r.x + r.w)) - box.x;
+    box.h = Math.max(...rects.map((r) => r.y + r.h)) - box.y;
+    groupBoxes.push(box);
+    nextY = Math.max(nextY, box.y + box.h + 200);
   }
-
-  return { moved, skipped, columns: depths.length };
+  return { moved, skipped, columns: maxDepth + 1 };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1941,10 +1965,10 @@ export function createStore(options) {
         { label: '그룹 접기/펼치기' }
       );
     },
-    autoArrange() {
+    autoArrange(layout) {
       return commit(
         (s) => {
-          const res = computeAutoLayout(s);
+          const res = computeAutoLayout(s, layout);
           for (const [nid, pos] of Object.entries(res.moved)) {
             s.canvas.nodes[nid].x = pos.x;
             s.canvas.nodes[nid].y = pos.y;

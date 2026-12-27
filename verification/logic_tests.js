@@ -158,7 +158,7 @@
   }
 
   /* ====================================================================== */
-  section('4', '[4] 자동배치 후 수동위치 보존 — 잠금/수동 위치 존중');
+  section('4', '[4] 자동배치 — 잠금만 위치 보존');
   try {
     var s4 = freshSeed();
     var st4 = s4.getState();
@@ -172,10 +172,10 @@
     var lockPos = { x: s4.getState().canvas.nodes[nLocked.id].x, y: s4.getState().canvas.nodes[nLocked.id].y };
     var res4 = s4.autoArrange();
     var after4 = s4.getState().canvas.nodes;
-    check('자동 정렬 후에도 수동 위치 노드 보존', after4[nManual.id].x === 1234 && after4[nManual.id].y === 777, after4[nManual.id].x + ',' + after4[nManual.id].y);
+    check('수동 배치 노드도 자동 정렬', !!res4.moved[nManual.id] && (after4[nManual.id].x !== 1234 || after4[nManual.id].y !== 777), after4[nManual.id].x + ',' + after4[nManual.id].y);
     check('잠금 노드 위치 보존', after4[nLocked.id].x === lockPos.x && after4[nLocked.id].y === lockPos.y);
     check('자동(manual=false) 노드는 재배치 대상', !!res4.moved[nAuto.id] && res4.skipped.indexOf(nAuto.id) === -1);
-    check('잠금/수동 노드는 skipped', res4.skipped.indexOf(nManual.id) !== -1 && res4.skipped.indexOf(nLocked.id) !== -1);
+    check('잠금 노드만 skipped', res4.skipped.indexOf(nManual.id) === -1 && res4.skipped.indexOf(nLocked.id) !== -1);
 
     // 잠금 노드로 이동 시도 무시
     s4.moveNode(nLocked.id, 5, 5, { checkpoint: true });
