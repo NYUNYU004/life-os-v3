@@ -224,7 +224,7 @@
         store.autoArrange();
         await sleep(80);
         const afterArrange = store.getState().canvas.nodes[node.id];
-        add('자동 정렬 후 수동 위치 보존', afterArrange.x === 777 && afterArrange.y === 555, `${afterArrange.x},${afterArrange.y}`);
+        add('자동 정렬 시 수동 위치도 정돈', afterArrange.x !== 777 || afterArrange.y !== 555, `${afterArrange.x},${afterArrange.y}`);
 
         // 7. 자연어 입력 폼
         const nlpInput = doc.querySelector('#nlp-input');

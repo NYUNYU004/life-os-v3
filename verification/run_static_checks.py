@@ -534,6 +534,30 @@ def main():
     )
     check("P3 문서: 핸드오버 로그에 16장(P3) 기록", "## 16. P3" in handover_md and "핀치" in handover_md and "분기" in handover_md)
 
+    # ---------- 5g. PPLAN 자동 정렬(다중 프로젝트·잠금 노드·측정 크기·연결선 우회) ----------
+    check(
+        "자동 정렬: canvas.js 연결선 우회 라우터(edgePath + 장애물 회피 + A* 보조 + 16px 여유)",
+        "function edgePath(a, b, obstacles)" in canvas_js
+        and "function routeAroundObstacles(start, end, obstacles, clear)" in canvas_js
+        and "const CLEAR = 16" in canvas_js
+        and "obstacles.some" in canvas_js,
+    )
+    check(
+        "자동 정렬: 연결선 메뉴(showEdgeMenu)가 새 edgePath 시그니처와 경로 중점을 사용(구 geo.mx 회귀 방지)",
+        "edgePath(a, b, e.type)" not in canvas_js and "geo.mx" not in canvas_js and "pathMidpoint(geo.d)" in canvas_js and "function pathMidpoint(d)" in canvas_js,
+    )
+    check(
+        "자동 정렬: computeAutoLayout 잠금 앵커 그룹 우선 배치 + 측정 크기(sizes) 사용",
+        "const isAnchored = (g) => g.nodes.some((n) => n.locked);" in store_js
+        and "Number(isAnchored(b)) - Number(isAnchored(a))" in store_js
+        and "if (!anchor) nextY = Math.max(nextY, box.y + box.h + 200);" in store_js
+        and "const sizes = L.sizes || {};" in store_js,
+    )
+    check(
+        "자동 정렬: app.js 자동 정렬 버튼이 측정 크기 전달 + 화면 맞춤(fitView)",
+        "store.autoArrange({ sizes: canvas.getNodeSizes() })" in app_js and "canvas.fitView();" in app_js and "getNodeSizes: () => Object.fromEntries(sizes)" in canvas_js,
+    )
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [

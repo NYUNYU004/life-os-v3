@@ -21,7 +21,7 @@ import {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ZOOM_MIN = 0.25;
+const ZOOM_MIN = 0.02;
 const ZOOM_MAX = 2.0;
 
 function el(tag, cls, attrs) {
@@ -389,36 +389,112 @@ export function createCanvasController({ store, root, ui }) {
 
   /* ------------------------------ edge render ----------------------------- */
 
-  function edgePath(a, b, type) {
-    const forward = b.x >= a.x + 40;
-    let x1, y1, x2, y2, c1x, c1y, c2x, c2y;
-    if (forward || type !== 'related') {
-      x1 = a.x + a.w;
-      y1 = a.y + Math.min(34, a.h / 2);
-      x2 = b.x;
-      y2 = b.y + Math.min(34, b.h / 2);
-      const dx = Math.max(48, Math.abs(x2 - x1) * 0.45);
-      c1x = x1 + dx;
-      c1y = y1;
-      c2x = x2 - dx;
-      c2y = y2;
+  function edgePath(a, b, obstacles) {
+    let start, end, out, into;
+    if (b.x >= a.x + a.w + 16) {
+      start = { x: a.x + a.w, y: a.y + a.h / 2 }; end = { x: b.x, y: b.y + b.h / 2 };
+      out = { x: 24, y: 0 }; into = { x: -24, y: 0 };
+    } else if (a.x >= b.x + b.w + 16) {
+      start = { x: a.x, y: a.y + a.h / 2 }; end = { x: b.x + b.w, y: b.y + b.h / 2 };
+      out = { x: -24, y: 0 }; into = { x: 24, y: 0 };
+    } else if (b.y >= a.y + a.h) {
+      start = { x: a.x + a.w / 2, y: a.y + a.h }; end = { x: b.x + b.w / 2, y: b.y };
+      out = { x: 0, y: 24 }; into = { x: 0, y: -24 };
     } else {
-      // 뒤쪽으로 향하는 관련 정보 엣지는 아래/위로 둥글게
-      x1 = a.x + a.w;
-      y1 = a.y + Math.min(34, a.h / 2);
-      x2 = b.x + b.w;
-      y2 = b.y + Math.min(34, b.h / 2);
-      c1x = x1 + 70;
-      c1y = y1 + 60;
-      c2x = x2 + 70;
-      c2y = y2 + 60;
+      start = { x: a.x + a.w / 2, y: a.y }; end = { x: b.x + b.w / 2, y: b.y + b.h };
+      out = { x: 0, y: -24 }; into = { x: 0, y: 24 };
     }
-    return { d: `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`, x1, y1, x2, y2, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
+    const s = { x: start.x + out.x, y: start.y + out.y };
+    const t = { x: end.x + into.x, y: end.y + into.y };
+    // 16px clearance (candidate lines run 24px off each card edge): keeps routes from
+    // brushing card borders/ports when two cards leave only a narrow gap between them.
+    const CLEAR = 16;
+    const clear = (p, q) => !obstacles.some((r) => {
+      const left = r.x - CLEAR, right = r.x + r.w + CLEAR, top = r.y - CLEAR, bottom = r.y + r.h + CLEAR;
+      if (p.x === q.x) return p.x > left && p.x < right && Math.max(p.y, q.y) > top && Math.min(p.y, q.y) < bottom;
+      if (p.y === q.y) return p.y > top && p.y < bottom && Math.max(p.x, q.x) > left && Math.min(p.x, q.x) < right;
+      return true;
+    });
+    const good = (points) => points.every((p, i) => !i || clear(points[i - 1], p));
+    const candidates = [];
+    if (s.x === t.x || s.y === t.y) candidates.push([s, t]);
+    candidates.push([s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]);
+    for (const r of obstacles) {
+      for (const x of [r.x - 24, r.x + r.w + 24]) candidates.push([s, { x, y: s.y }, { x, y: t.y }, t]);
+      for (const y of [r.y - 24, r.y + r.h + 24]) candidates.push([s, { x: s.x, y }, { x: t.x, y }, t]);
+    }
+    let path = candidates.filter(good).sort((u, v) => length(u) - length(v))[0];
+    if (!path) path = routeAroundObstacles(s, t, obstacles, clear);
+    if (!path) {
+      // Last resort (e.g. cards overlap so tightly no lane exists): pick the dogleg that crosses fewer cards.
+      const fallback = [[s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]];
+      const hits = (pts) => pts.slice(1).reduce((sum, p, i) => sum + (clear(pts[i], p) ? 0 : 1), 0);
+      path = fallback.sort((u, v) => hits(u) - hits(v) || length(u) - length(v))[0];
+    }
+    const points = [start, ...path, end];
+    return { d: points.map((p, i) => `${i ? 'L' : 'M'} ${Math.round(p.x)} ${Math.round(p.y)}`).join(' ') };
+  }
+
+  function length(points) {
+    return points.slice(1).reduce((sum, p, i) => sum + Math.abs(p.x - points[i].x) + Math.abs(p.y - points[i].y), 0);
+  }
+
+  function pathPoints(d) {
+    const pts = [];
+    const re = /[ML]\s*(-?[\d.]+)\s+(-?[\d.]+)/g;
+    let m;
+    while ((m = re.exec(String(d || '')))) pts.push({ x: Number(m[1]), y: Number(m[2]) });
+    return pts;
+  }
+
+  // Point halfway along an orthogonal path (used to anchor the edge menu near its edge).
+  function pathMidpoint(d) {
+    const pts = pathPoints(d);
+    if (!pts.length) return { x: 0, y: 0 };
+    let half = length(pts) / 2;
+    for (let i = 1; i < pts.length; i++) {
+      const seg = Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y);
+      if (seg > 0 && half <= seg) {
+        const t = half / seg;
+        return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+      }
+      half -= seg;
+    }
+    return pts[pts.length - 1];
+  }
+
+  // Sparse orthogonal grid is used only when short doglegs are blocked.
+  function routeAroundObstacles(start, end, obstacles, clear) {
+    const near = obstacles;
+    const xs = [...new Set([start.x, end.x, ...near.flatMap((r) => [r.x - 24, r.x + r.w + 24])])].sort((a, b) => a - b);
+    const ys = [...new Set([start.y, end.y, ...near.flatMap((r) => [r.y - 24, r.y + r.h + 24])])].sort((a, b) => a - b);
+    const key = (x, y) => `${x},${y}`;
+    const open = [{ x: start.x, y: start.y, cost: 0 }], best = new Map([[key(start.x, start.y), 0]]), prev = new Map();
+    const goal = key(end.x, end.y);
+    for (let steps = 0; open.length && steps < 12000; steps++) {
+      open.sort((a, b) => a.cost + Math.abs(end.x - a.x) + Math.abs(end.y - a.y) - b.cost - Math.abs(end.x - b.x) - Math.abs(end.y - b.y));
+      const cur = open.shift(); let id = key(cur.x, cur.y);
+      if (cur.cost !== best.get(id)) continue;
+      if (id === goal) {
+        const path = [{ x: cur.x, y: cur.y }];
+        while (prev.has(id)) { const p = prev.get(id); path.unshift(p.point); id = p.id; }
+        return path;
+      }
+      const xi = xs.indexOf(cur.x), yi = ys.indexOf(cur.y);
+      for (const [nx, ny] of [[xs[xi - 1], cur.y], [xs[xi + 1], cur.y], [cur.x, ys[yi - 1]], [cur.x, ys[yi + 1]]]) {
+        if (nx === undefined || ny === undefined || !clear(cur, { x: nx, y: ny })) continue;
+        const nid = key(nx, ny), cost = cur.cost + Math.abs(nx - cur.x) + Math.abs(ny - cur.y);
+        if (cost >= (best.get(nid) ?? Infinity)) continue;
+        best.set(nid, cost); prev.set(nid, { id, point: { x: cur.x, y: cur.y } }); open.push({ x: nx, y: ny, cost });
+      }
+    }
+    return null;
   }
 
   function renderEdges() {
     const s = state();
     edgeLayer.innerHTML = '';
+    const rects = Object.values(s.canvas.nodes).filter((n) => !isHiddenByGroup(n)).map((n) => ({ id: n.id, ...getNodeRect(n.id) }));
     const defs=svgEl('defs'), marker=svgEl('marker',{id:'pplan-arrow',viewBox:'0 0 8 8',refX:'7',refY:'4',markerWidth:'7',markerHeight:'7',orient:'auto-start-reverse'});marker.appendChild(svgEl('path',{d:'M0 0 L8 4 L0 8 Z',fill:'#b39be6'}));defs.appendChild(marker);edgeLayer.appendChild(defs);
 
     for (const e of s.edges) {
@@ -431,7 +507,7 @@ export function createCanvasController({ store, root, ui }) {
       const a = getNodeRect(fromNode);
       const b = getNodeRect(toNode);
       if (!a || !b) continue;
-      const geo = edgePath(a, b, e.type);
+      const geo = edgePath(a, b, rects.filter((r) => r.id !== fromNode && r.id !== toNode));
       const g = svgEl('g', { class: `edge edge-${e.type}` + (selection.edges.has(e.id) ? ' selected' : ''), 'data-edge-id': e.id, 'data-type': e.type });
       const hit = svgEl('path', { d: geo.d, class: 'edge-hit' });
       const line = svgEl('path', { d: geo.d, class: 'edge-line', ...(e.type==='sequence'?{'marker-end':'url(#pplan-arrow)'}:{}) });
@@ -625,8 +701,10 @@ export function createCanvasController({ store, root, ui }) {
       const a = getNodeRect(fromNode);
       const b = getNodeRect(toNode);
       if (a && b) {
-        const geo = edgePath(a, b, e.type);
-        const p = worldToScreen(geo.mx, geo.my);
+        const rects = Object.values(state().canvas.nodes).filter((n) => !isHiddenByGroup(n)).map((n) => ({ id: n.id, ...getNodeRect(n.id) }));
+        const geo = edgePath(a, b, rects.filter((r0) => r0.id !== fromNode && r0.id !== toNode));
+        const mid = pathMidpoint(geo.d);
+        const p = worldToScreen(mid.x, mid.y);
         sx = clamp(p.x, 140, r.width - 200);
         sy = clamp(p.y + 12, 60, r.height - 150);
       }
@@ -1708,6 +1786,7 @@ export function createCanvasController({ store, root, ui }) {
   const api = {
     render,
     fitView,
+    getNodeSizes: () => Object.fromEntries(sizes),
     setZoom,
     zoomBy,
     centerOnNode,

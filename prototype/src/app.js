@@ -1731,8 +1731,11 @@ $('#btn-minimap').addEventListener('click', () => {
 });
 $('#btn-add-node').addEventListener('click', () => canvas.createNodeAtCenter());
 $('#btn-auto-arrange').addEventListener('click', () => {
-  const res = store.autoArrange();
-  if (res) toast(`자동 정렬: ${Object.keys(res.moved).length}개 노드 이동 · 수동/잠금 ${res.skipped.length}개 유지`, 'success');
+  const res = store.autoArrange({ sizes: canvas.getNodeSizes() });
+  if (res) {
+    canvas.fitView();
+    toast(`자동 정렬: ${Object.keys(res.moved).length}개 노드 정돈 · 잠금 ${res.skipped.length}개 유지`, 'success');
+  }
 });
 $('#btn-undo').addEventListener('click', () => {
   if (store.undo()) toast('실행 취소했어요.');

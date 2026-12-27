@@ -71,10 +71,16 @@ def main():
         nlp_js = strip_module(f.read())
     with open(os.path.join(SRC, "sync.js"), encoding="utf-8") as f:
         sync_js = strip_module(f.read())
+    # canvas.js — 순수 기하 함수(연결선 우회 라우팅 edgePath 등)만 추출해 함께 검증한다(DOM 없음).
+    with open(os.path.join(SRC, "canvas.js"), encoding="utf-8") as f:
+        canvas_src = f.read()
+    _router_start = canvas_src.index("  function edgePath(a, b, obstacles) {")
+    _router_end = canvas_src.index("  function renderEdges() {")
+    edge_router_js = canvas_src[_router_start:_router_end]
     with open(os.path.join(HERE, "logic_tests.js"), encoding="utf-8") as f:
         tests_js = f.read()
 
-    script = "\n".join([question_generator_js, "\n/* ===== store.js ===== */\n", store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== tests ===== */\n", tests_js])
+    script = "\n".join([question_generator_js, "\n/* ===== store.js ===== */\n", store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== canvas.js edge router ===== */\n", edge_router_js, "\n/* ===== tests ===== */\n", tests_js])
     tmp_path = os.path.join(HERE, "_combined_for_test.js")
     with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(script)
