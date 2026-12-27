@@ -29,7 +29,14 @@ import {
   exportStateToJson,
   parseImportedJson,
   migrateLegacyDemoSeed,
+  buildBentoModel,
+  bentoPostponePatch,
+  bentoTodayPatch,
+  bentoQuestionPrimary,
+  BENTO_CARD_LABEL,
+  shortMonthDay,
 } from './store.js';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder } from './bento.js';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -208,8 +215,41 @@ const mobile = createMobileView({
       store.setSetting('mobilePreview', false);
       toast('PC 보기로 전환했습니다.');
     },
+    // P4 모바일 홈 벤토 — 하단 탭(오늘/목록/캔버스) 전환과 프로젝트 이동
+    onMobileTab: (tab) => setMobileTab(tab),
+    openCanvasItem: (itemId) => openMobileCanvasItem(itemId),
   },
 });
+
+function setMobileTab(tab) {
+  const t = tab === 'canvas' ? 'canvas' : tab === 'list' ? 'list' : 'today';
+  const isMobile = document.body.classList.contains('mobile-mode');
+  const on = t === 'canvas' && isMobile;
+  document.body.classList.toggle('m-canvas', on);
+  if (isMobile) {
+    applyLayout();
+    if (on) {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.render());
+      else canvas.render();
+    }
+  }
+}
+
+function openMobileCanvasItem(itemId) {
+  setMobileTab('canvas');
+  const st = store.getState();
+  const node = Object.values(st.canvas.nodes).find((n) => n.itemId === itemId);
+  const go = () => {
+    if (node) {
+      canvas.selectAndFocusNode(node.id);
+      canvas.render();
+    } else {
+      placeItemOnCanvas(itemId);
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+  else go();
+}
 
 /* ----------------------------------------------------------------------------
    Topbar: NLP input
@@ -847,6 +887,373 @@ summaryStrip.addEventListener('click', (e) => {
 });
 
 /* ----------------------------------------------------------------------------
+   P4 벤토 '오늘 보기' 대시보드 (PC) — 상단 스위치로 노드 캔버스와 전환
+   -------------------------------------------------------------------------- */
+
+const appShellEl = $('#app-shell');
+const todayViewEl = $('#today-view');
+const todayKpisEl = $('#today-kpis');
+const todayCardsEl = $('#today-cards');
+const bentoStorage = (() => {
+  try {
+    return window.localStorage;
+  } catch (e) {
+    return null;
+  }
+})();
+let bentoOrder = readBentoOrder(bentoStorage);
+let bentoDrag = null;
+const bentoLeaving = new Map(); // id → { timer, card, kind, badge, when } — 완료/미루기 행이 사라지기 전 모션용
+const bentoLeavingQ = new Map(); // 질문 id → timer — 답변/보류 직후 빠지는 모션용
+const bentoPrevPct = new Map(); // 'p:<id>' → 마지막으로 그린 진행률(%)
+let bentoPrevCompletion = null;
+
+function pcView() {
+  return store.getState().settings.pcView === 'today' ? 'today' : 'canvas';
+}
+
+function setPcView(view) {
+  const v = view === 'today' ? 'today' : 'canvas';
+  if (store.getState().settings.pcView !== v) store.setSetting('pcView', v);
+  else applyLayout();
+  if (v === 'canvas') {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.render());
+    else canvas.render();
+  }
+}
+
+function bentoMarkLeaving(id, info) {
+  if (bentoLeaving.has(id)) clearTimeout(bentoLeaving.get(id).timer);
+  const timer = setTimeout(() => {
+    bentoLeaving.delete(id);
+    if (pcView() === 'today' && !document.body.classList.contains('mobile-mode')) renderToday();
+  }, 460);
+  bentoLeaving.set(id, Object.assign({ timer }, info));
+}
+
+function bentoUndoToast(message) {
+  toast(message, 'success', {
+    actionLabel: '되돌리기',
+    onAction: () => {
+      store.undo();
+      toast('방금 변경을 되돌렸어요.');
+    },
+  });
+}
+
+function openItemOnCanvas(itemId) {
+  const st = store.getState();
+  const item = st.items[itemId];
+  if (!item) return;
+  const node = Object.values(st.canvas.nodes).find((n) => n.itemId === itemId);
+  store.setSetting('pcView', 'canvas');
+  const go = () => {
+    if (node) {
+      canvas.selectAndFocusNode(node.id);
+      canvas.render();
+    } else {
+      placeItemOnCanvas(itemId);
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+  else go();
+}
+
+function bentoComplete(id) {
+  const it = store.getState().items[id];
+  if (!it || it.status === 'done') return;
+  const pr = getProgress(store.getState(), id);
+  if (it.status !== 'done' && pr && pr.hasChildren && pr.total > pr.done) {
+    requestToggle(id);
+    return;
+  }
+  if (it.type === 'task' && it.category === 'shopping') {
+    bentoMarkLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
+  } else if (pr && pr.hasChildren) {
+    bentoMarkLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
+  } else {
+    bentoMarkLeaving(id, { card: 'focus', kind: 'today', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
+  }
+  store.toggleDone(id);
+  bentoUndoToast(`‘${it.title}’ 완료했어요.`);
+}
+
+function bentoPostpone(id) {
+  const it = store.getState().items[id];
+  if (!it) return;
+  const patch = bentoPostponePatch(it, store.today());
+  bentoMarkLeaving(id, { card: 'focus', kind: 'today', badge: CATEGORY_LABEL[it.category] || '일정', when: '내일로 →' });
+  store.updateItem(id, patch, { label: '내일로 미루기' });
+  bentoUndoToast(`‘${it.title}’ 내일로 미뤘어요.`);
+}
+
+function bentoBringToday(id) {
+  const it = store.getState().items[id];
+  if (!it) return;
+  const patch = bentoTodayPatch(it, store.today());
+  store.updateItem(id, patch, { label: '오늘로 당기기' });
+  bentoUndoToast(`‘${it.title}’ 오늘로 당겼어요.`);
+}
+
+function bentoAnswerQuestion(qid, choice) {
+  const q = store.getState().questions.find((x) => x.id === qid);
+  if (!q) return;
+  bentoMarkQuestionLeaving(qid);
+  if (choice == null) {
+    const res = store.confirmQuestionToday(qid);
+    if (res && res.ok) bentoUndoToast(`확정: “${res.answer}”`);
+    return;
+  }
+  store.answerQuestion(qid, choice);
+  bentoUndoToast(`답변 저장: “${choice}”`);
+}
+
+function bentoSnoozeQuestion(qid) {
+  bentoMarkQuestionLeaving(qid);
+  store.snoozeQuestion(qid, 'tomorrow');
+  bentoUndoToast('질문을 보류했어요 — 내일 오전 9시에 다시 확인해요.');
+}
+
+function bentoMarkQuestionLeaving(qid) {
+  if (bentoLeavingQ.has(qid)) clearTimeout(bentoLeavingQ.get(qid));
+  const timer = setTimeout(() => {
+    bentoLeavingQ.delete(qid);
+    if (pcView() === 'today' && !document.body.classList.contains('mobile-mode')) renderToday();
+  }, 440);
+  bentoLeavingQ.set(qid, timer);
+}
+
+function bentoQHtml(q, primary, linkedTitle, leaving) {
+  const choices = leaving
+    ? ''
+    : primary.choices.length
+    ? primary.choices
+        .map((c, i) => {
+          const first = i === 0;
+          if (first && primary.isToday) {
+            // ‘오늘로 확정’ 은 confirmQuestionToday 로 처리(선택지 답변 + 연결 항목 실행 예정일 오늘로)
+            return `<button type="button" class="bento-act act-confirm" data-bento-act="q-confirm" data-qid="${q.id}" title="${esc(c)}">오늘로 확정</button>`;
+          }
+          return `<button type="button" class="bento-act" data-bento-act="q-answer" data-qid="${q.id}" data-choice="${esc(c)}">${esc(c)}</button>`;
+        })
+        .join('')
+    : `<button type="button" class="bento-act act-confirm" data-bento-act="q-confirm" data-qid="${q.id}">${esc(primary.label)}</button>`;
+  return `<div class="bento-q${leaving ? ' is-answered' : ''}" data-bq-id="${q.id}">
+    <p class="bento-q-text">${esc(q.text)}</p>
+    ${q.hint ? `<p class="bento-q-hint">${esc(q.hint)}</p>` : ''}
+    ${linkedTitle ? `<p class="bento-q-linked">관련 항목 · ${esc(linkedTitle)}</p>` : ''}
+    ${
+      leaving
+        ? `<div class="bento-q-acts"><span class="bento-leaving-mark" aria-hidden="true">✓</span><span class="bento-q-linked">${esc(q.answer || '보류')} 처리</span></div>`
+        : `<div class="bento-q-acts">${choices}<button type="button" class="bento-act act-ghost" data-bento-act="q-snooze" data-qid="${q.id}" title="내일 오전 9시에 다시 확인">보류</button></div>`
+    }
+  </div>`;
+}
+
+function bentoFocusRow(r, leaving) {
+  const it = r.item;
+  const urgent = r.kind === 'overdue';
+  const acts = leaving
+    ? ''
+    : [
+        `<button type="button" class="bento-act act-done" data-bento-act="complete" data-id="${it.id}" title="완료 처리">완료</button>`,
+        urgent
+          ? `<button type="button" class="bento-act" data-bento-act="today" data-id="${it.id}" title="오늘로 당기기">오늘로</button>`
+          : `<button type="button" class="bento-act" data-bento-act="postpone" data-id="${it.id}" title="내일로 미루기">내일로</button>`,
+        `<button type="button" class="bento-act act-ghost" data-bento-act="open" data-id="${it.id}" title="노드 캔버스에서 보기">이동</button>`,
+      ].join('');
+  return `<div class="bento-row${urgent ? ' is-urgent' : ''}${leaving ? ' is-leaving' : ''}" data-bento-row="${it.id}">
+    <span class="bento-badge ${urgent ? 'is-urgent' : 'is-cat'}">${esc(r.badge)}</span>
+    <button type="button" class="bento-row-title" data-bento-act="edit" data-id="${it.id}" title="${esc(it.title)} — 속성 편집">${esc(it.title)}${it.important ? ' <span class="bento-star" aria-label="중요">★</span>' : ''}</button>
+    <span class="bento-when">${esc(r.when || '')}</span>
+    <span class="bento-acts">${leaving ? '<span class="bento-leaving-mark" aria-hidden="true">✓</span>' : acts}</span>
+  </div>`;
+}
+
+function bentoUpcomingRow(r, leaving) {
+  const it = r.item;
+  const isNote = r.kind === 'note';
+  const act = leaving
+    ? ''
+    : isNote
+    ? `<button type="button" class="bento-act" data-bento-act="note" data-id="${it.id}" title="메모 확인">확인</button>`
+    : `<button type="button" class="bento-act act-done" data-bento-act="complete" data-id="${it.id}" title="완료 처리">완료</button>`;
+  return `<div class="bento-row bento-row-compact${leaving ? ' is-leaving' : ''}" data-bento-row="${it.id}">
+    <span class="bento-badge is-cat">${esc(r.badge)}</span>
+    <button type="button" class="bento-row-title" data-bento-act="edit" data-id="${it.id}" title="${esc(it.title)} — 속성 편집">${esc(it.title)}</button>
+    <span class="bento-when">${esc(r.when || '')}</span>
+    <span class="bento-acts">${act}</span>
+  </div>`;
+}
+
+function renderToday() {
+  if (!todayKpisEl || !todayCardsEl) return;
+  if (bentoDrag && bentoDrag.isDragging()) return; // 드래그 중에는 재렌더 보류
+  const st = store.getState();
+  const model = buildBentoModel(st, store.today(), store.now());
+  const k = model.kpi;
+
+  // ---- 1) KPI 4카드 ----
+  const prevCompletion = bentoPrevCompletion == null ? 0 : bentoPrevCompletion;
+  todayKpisEl.innerHTML = `
+    <button type="button" class="kpi-card kpi-today" data-kpi="today" title="오늘 할 일 필터로 이동">
+      <span class="kpi-ico" aria-hidden="true">☑</span>
+      <span class="kpi-body"><span class="kpi-label">오늘 할 일</span><span class="kpi-value">${k.today}</span><span class="kpi-sub">+${k.todayDone} 완료 · 전체 ${k.todayTotal}</span></span>
+    </button>
+    <button type="button" class="kpi-card kpi-overdue" data-kpi="overdue" title="밀린 일 필터로 이동">
+      <span class="kpi-ico" aria-hidden="true">!</span>
+      <span class="kpi-body"><span class="kpi-label">밀린 일</span><span class="kpi-value">${k.overdue}</span><span class="kpi-sub">${k.overdue ? '오늘 안에 정리' : '지연 없음'}</span></span>
+    </button>
+    <button type="button" class="kpi-card kpi-projects" data-kpi="projects" title="프로젝트 필터로 이동">
+      <span class="kpi-ico" aria-hidden="true">▣</span>
+      <span class="kpi-body"><span class="kpi-label">진행 중 프로젝트</span><span class="kpi-value">${k.projects}</span><span class="kpi-sub">active</span></span>
+    </button>
+    <button type="button" class="kpi-card kpi-completion" data-kpi="completion" title="오늘 완료율 — 오늘 할 일 필터로 이동">
+      <span class="kpi-ico kpi-ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="ring-bg" cx="20" cy="20" r="15"></circle><circle class="ring-fg" data-ring data-pct="${k.completionPct}" cx="20" cy="20" r="15" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:${100 - prevCompletion}"></circle></svg></span>
+      <span class="kpi-body"><span class="kpi-label">완료율</span><span class="kpi-value">${k.completionPct}%</span><span class="kpi-sub">${k.todayDone}/${k.todayTotal} 완료</span></span>
+    </button>`;
+
+  // ---- 2) 벤토 카드 4종 (드래그 순서 = bentoOrder, localStorage 저장) ----
+  const focusIds = new Set(model.focus.map((r) => r.id));
+  const focusRowsHtml = model.focus.map((r) => bentoFocusRow(r, false));
+  const upBase = [].concat(model.upcoming, model.shopping, model.notes);
+  const upIds = new Set(upBase.map((r) => r.id));
+  const upRowsHtml = upBase.map((r) => bentoUpcomingRow(r, false));
+  bentoLeaving.forEach((info, id) => {
+    const it = st.items[id];
+    if (!it) return;
+    if (info.card === 'focus' && !focusIds.has(id)) focusRowsHtml.push(bentoFocusRow({ item: it, kind: info.kind, badge: info.badge, when: info.when }, true));
+    if (info.card === 'upcoming' && !upIds.has(id)) upRowsHtml.push(bentoUpcomingRow({ item: it, kind: info.kind, badge: info.badge, when: info.when }, true));
+  });
+
+  const focusHtml = `<article class="bento-card bento-focus" data-bento="focus" aria-label="긴급 · 오늘 할 일">
+      <header class="bento-head">
+        <span class="bento-title"><i class="bento-dot is-urgent" aria-hidden="true"></i>긴급 · 오늘 할 일</span>
+        <span class="bento-count">${model.counts.focus}</span>
+        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+      </header>
+      <div class="bento-body">${focusRowsHtml.length ? focusRowsHtml.join('') : '<div class="bento-empty">오늘 처리할 일이 없어요. 여유로운 하루네요.</div>'}</div>
+    </article>`;
+
+  const questionsHtml = `<article class="bento-card bento-questions" data-bento="questions" aria-label="AI 확인 대기">
+      <header class="bento-head">
+        <span class="bento-title"><i class="bento-spark" aria-hidden="true">✦</i>AI 확인 대기</span>
+        <span class="bento-count">${model.counts.questions}</span>
+        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+      </header>
+      <div class="bento-body">${(() => {
+        const qHtml = model.questions.map(({ question: q, primary, linkedTitle }) => bentoQHtml(q, primary, linkedTitle, false));
+        const dueIds = new Set(model.questions.map((x) => x.question.id));
+        bentoLeavingQ.forEach((timer, qid) => {
+          if (dueIds.has(qid)) return;
+          const q = (st.questions || []).find((x) => x.id === qid);
+          if (q) qHtml.push(bentoQHtml(q, bentoQuestionPrimary(q), null, true));
+        });
+        return qHtml.length ? qHtml.join('') : '<div class="bento-empty">확인을 기다리는 AI 질문이 없어요.</div>';
+      })()}</div>
+    </article>`;
+
+  const projectsHtml = `<article class="bento-card bento-projects" data-bento="projects" aria-label="진행 중 프로젝트">
+      <header class="bento-head">
+        <span class="bento-title"><i class="bento-ico-folder" aria-hidden="true">▣</i>진행 중 프로젝트</span>
+        <span class="bento-count">${model.counts.projects}</span>
+        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+      </header>
+      <div class="bento-body">${model.projects
+        .map((p) => {
+          const key = 'p:' + p.item.id;
+          const prev = bentoPrevPct.has(key) ? bentoPrevPct.get(key) : 0;
+          const dueTxt = p.dueDays == null ? '' : p.dueDays < 0 ? `D+${-p.dueDays}` : p.dueDays === 0 ? 'D-DAY' : `D-${p.dueDays}`;
+          return `<button type="button" class="bento-proj" data-bento-act="project" data-id="${p.item.id}" title="노드 캔버스에서 ‘${esc(p.item.title)}’ 프로젝트 보기">
+            <span class="bento-proj-top"><span class="bento-proj-name">${esc(p.item.title)}</span><span class="bento-proj-meta">${dueTxt ? `<span class="bento-proj-due">${dueTxt}</span> · ` : ''}<span class="bento-proj-pct">${p.pct}%</span></span></span>
+            <span class="bento-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}" aria-label="${esc(p.item.title)} 진행률 ${p.pct}%"><i data-bento-bar="${key}" data-pct="${p.pct}" style="width:${prev}%"></i></span>
+            <span class="bento-proj-count">${p.total ? `${p.done}/${p.total} 하위 작업 완료` : '하위 작업 없음'}</span>
+          </button>`;
+        })
+        .join('') || '<div class="bento-empty">진행 중인 프로젝트가 없어요.</div>'}</div>
+    </article>`;
+
+  const upcomingHtml = `<article class="bento-card bento-upcoming" data-bento="upcoming" aria-label="다가오는 일정 · 장보기">
+      <header class="bento-head">
+        <span class="bento-title"><i class="bento-ico-cal" aria-hidden="true">▦</i>다가오는 일정 · 장보기</span>
+        <span class="bento-count">${model.counts.upcoming}</span>
+        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+      </header>
+      <div class="bento-body">${upRowsHtml.length ? upRowsHtml.join('') : '<div class="bento-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>
+    </article>`;
+
+  const htmlByKey = { focus: focusHtml, questions: questionsHtml, projects: projectsHtml, upcoming: upcomingHtml };
+  todayCardsEl.innerHTML = bentoOrder.map((key) => htmlByKey[key] || '').join('');
+  attachTodayBentoDrag();
+
+  // 진행률 바 · 완료율 링: 렌더 직후 이전 값 → 새 값으로 부드럽게 전환
+  const animate = () => {
+    const bars = todayCardsEl.querySelectorAll ? todayCardsEl.querySelectorAll('[data-bento-bar]') : [];
+    for (let i = 0; i < bars.length; i += 1) {
+      const b = bars[i];
+      const pct = Number(b.dataset.pct || 0);
+      b.style.width = pct + '%';
+      bentoPrevPct.set(b.dataset.bentoBar, pct);
+    }
+    const ring = todayKpisEl.querySelector ? todayKpisEl.querySelector('[data-ring]') : null;
+    if (ring) {
+      const pct = Number(ring.dataset.pct || 0);
+      ring.style.strokeDashoffset = String(100 - pct);
+      bentoPrevCompletion = pct;
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(animate);
+  else animate();
+}
+
+function attachTodayBentoDrag() {
+  if (bentoDrag && bentoDrag.destroy) bentoDrag.destroy();
+  bentoDrag = attachBentoDrag(todayCardsEl, {
+    onReorder: (order) => {
+      bentoOrder = order;
+      writeBentoOrder(bentoStorage, order);
+      toast('카드 순서를 저장했어요.', 'default', { duration: 1800 });
+    },
+  });
+}
+
+todayViewEl.addEventListener('click', (e) => {
+  const kpi = e.target.closest('[data-kpi]');
+  if (kpi) {
+    const kind = kpi.dataset.kpi;
+    const summary = kind === 'overdue' ? 'overdue' : kind === 'projects' ? 'projects' : 'today';
+    const cur = store.getState().settings.activeFilter;
+    if (!(cur && cur.kind === 'summary' && cur.summary === summary)) {
+      store.setSetting('activeFilter', { kind: 'summary', summary, label: SUMMARY_LABEL[summary] || '요약' });
+    }
+    leftScroll.scrollTop = 0;
+    store.setSetting('pcView', 'canvas');
+    toast(`‘${SUMMARY_LABEL[summary] || '요약'}’ 필터를 노드 캔버스 목록에 적용했어요.`);
+    return;
+  }
+  const act = e.target.closest('[data-bento-act]');
+  if (!act) return;
+  if (typeof act.classList !== 'undefined' && act.classList) {
+    act.classList.add('is-pop');
+    setTimeout(() => act.classList.remove('is-pop'), 420);
+  }
+  const kind = act.dataset.bentoAct;
+  const id = act.dataset.id;
+  if (kind === 'complete') bentoComplete(id);
+  else if (kind === 'postpone') bentoPostpone(id);
+  else if (kind === 'today') bentoBringToday(id);
+  else if (kind === 'open') openItemOnCanvas(id);
+  else if (kind === 'project') openItemOnCanvas(id);
+  else if (kind === 'edit' || kind === 'note') openInlineEditor(id, 'today');
+  else if (kind === 'q-answer') bentoAnswerQuestion(act.dataset.qid, act.dataset.choice);
+  else if (kind === 'q-confirm') bentoAnswerQuestion(act.dataset.qid, null);
+  else if (kind === 'q-snooze') bentoSnoozeQuestion(act.dataset.qid);
+});
+
+$('#view-today').addEventListener('click', () => setPcView('today'));
+$('#view-canvas').addEventListener('click', () => setPcView('canvas'));
+
+/* ----------------------------------------------------------------------------
    P0 항목 속성 인라인 편집 (리스트 행 · 캔버스 노드 · 모바일 공용)
    카테고리 / 상태 / 실행 예정일(scheduledAt) / 마감일(dueAt) / 중요(important)
    -------------------------------------------------------------------------- */
@@ -882,9 +1289,12 @@ function captureAnchorRect(ed) {
 function positionInlineEditor() {
   if(!inlineEditor)return;
   const mobileMode=document.body.classList.contains('mobile-mode');
-  if(mobileMode && inlineEditorEl.parentElement!==document.body) document.body.appendChild(inlineEditorEl);
-  else if(!mobileMode && inlineEditorEl.parentElement!==workspaceEl) workspaceEl.appendChild(inlineEditorEl);
+  const todayMode=document.body.classList.contains('today-mode');
+  const floating=mobileMode||todayMode;
+  if(floating && inlineEditorEl.parentElement!==document.body) document.body.appendChild(inlineEditorEl);
+  else if(!floating && inlineEditorEl.parentElement!==workspaceEl) workspaceEl.appendChild(inlineEditorEl);
   inlineEditorEl.classList.toggle('mobile-sheet', mobileMode);
+  inlineEditorEl.classList.toggle('today-sheet', todayMode);
   inlineEditorEl.style.left='';
   inlineEditorEl.style.top='';
 }
@@ -1036,10 +1446,12 @@ inlineEditorEl.addEventListener('keydown', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  if (!inlineEditor || !document.body.classList.contains('mobile-mode')) return;
+  if (!inlineEditor) return;
+  const floating = document.body.classList.contains('mobile-mode') || document.body.classList.contains('today-mode');
+  if (!floating) return;
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]')) return;
+  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]')) return;
   closeInlineEditor();
 });
 
@@ -1061,6 +1473,30 @@ function applyLayout() {
   document.body.classList.toggle('mobile-real', isNarrow);
   $('#mobile-view').hidden = !mobileMode;
   $('#app-shell').setAttribute('aria-hidden', mobileMode ? 'true' : 'false');
+
+  // P4: PC '오늘 보기' ↔ '노드 캔버스' 전환 (기본은 기존 노드 캔버스)
+  const view = st.settings.pcView === 'today' ? 'today' : 'canvas';
+  const todayActive = view === 'today' && !mobileMode;
+  document.body.classList.toggle('today-mode', todayActive);
+  if (appShellEl) appShellEl.dataset.pcView = view;
+  if (todayViewEl) {
+    todayViewEl.classList.toggle('is-active', todayActive);
+    todayViewEl.setAttribute('aria-hidden', String(!todayActive));
+  }
+  if (workspaceEl) workspaceEl.classList.toggle('is-behind', todayActive);
+  const vt = $('#view-today');
+  const vc = $('#view-canvas');
+  if (vt) vt.setAttribute('aria-pressed', String(view === 'today'));
+  if (vc) vc.setAttribute('aria-pressed', String(view === 'canvas'));
+  if (!todayActive && inlineEditor && inlineEditor.source === 'today') closeInlineEditor();
+  if (todayActive) renderToday();
+
+  if (!mobileMode) {
+    if (document.body.classList.contains('m-canvas')) {
+      document.body.classList.remove('m-canvas');
+      if (mobile && mobile.setTab) mobile.setTab('today');
+    }
+  }
   if (mobileMode) mobile.render();
   if (inlineEditor) positionInlineEditor();
 }
@@ -1838,8 +2274,9 @@ document.addEventListener('keydown', (e) => {
     $('#nlp-help-btn').click();
     return;
   }
-  // 캔버스 단축키
+  // 캔버스 단축키 — 모바일 모드나 PC '오늘 보기'에서는 캔버스 단축키를 쓰지 않는다
   if (document.body.classList.contains('mobile-mode')) return;
+  if (document.body.classList.contains('today-mode')) return;
   canvas.handleKey(e);
 });
 document.addEventListener('keyup', (e) => {
@@ -1926,6 +2363,9 @@ async function boot() {
     applyInlinePatch,
     renderSummary,
     renderSync,
+    renderToday,
+    setPcView,
+    setMobileTab,
     exportBackup,
     importBackupText,
     activateSync,

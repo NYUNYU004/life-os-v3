@@ -1297,5 +1297,101 @@
     check('시나리오 24 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('25', '[25] P4 벤토 오늘 보기 — 모델·원클릭 패치·카드 순서 저장');
+  try {
+    // 25-1 카드 순서 정규화 · 이동 · 저장
+    eq('25-1 normalizeBentoOrder(null) → 기본 4키', normalizeBentoOrder(null), ['focus', 'questions', 'projects', 'upcoming']);
+    eq('25-2 중복·모르는 키·누락 보정', normalizeBentoOrder(['upcoming', 'upcoming', 'bogus', 'focus']), ['upcoming', 'focus', 'questions', 'projects']);
+    eq('25-3 moveBentoKey +1', moveBentoKey(['focus', 'questions', 'projects', 'upcoming'], 'focus', 1), ['questions', 'focus', 'projects', 'upcoming']);
+    eq('25-4 moveBentoKey 경계면 유지', moveBentoKey(['focus', 'questions', 'projects', 'upcoming'], 'focus', -1), ['focus', 'questions', 'projects', 'upcoming']);
+    eq('25-5 moveBentoKey 마지막 -1', moveBentoKey(['focus', 'questions', 'projects', 'upcoming'], 'upcoming', -1), ['focus', 'questions', 'upcoming', 'projects']);
+    eq('25-6 parseBentoOrder(잘못된 JSON) → 기본', parseBentoOrder('{oops'), ['focus', 'questions', 'projects', 'upcoming']);
+    eq('25-7 parseBentoOrder(부분 순서) → 누락 키 덧붙임', parseBentoOrder('["projects","focus"]'), ['projects', 'focus', 'questions', 'upcoming']);
+    check('25-8 serializeBentoOrder → parse 왕복', JSON.stringify(parseBentoOrder(serializeBentoOrder(['upcoming', 'projects', 'questions', 'focus']))) === JSON.stringify(['upcoming', 'projects', 'questions', 'focus']));
+    var fakeStore25 = { _v: {}, getItem: function (k) { return this._v[k] === undefined ? null : this._v[k]; }, setItem: function (k, v) { this._v[k] = String(v); } };
+    eq('25-9 readBentoOrder(빈 저장) → 기본 순서', readBentoOrder(fakeStore25), ['focus', 'questions', 'projects', 'upcoming']);
+    check('25-10 writeBentoOrder 저장 후 readBentoOrder 복원', writeBentoOrder(fakeStore25, ['questions', 'focus', 'upcoming', 'projects']) === true && JSON.stringify(readBentoOrder(fakeStore25)) === JSON.stringify(['questions', 'focus', 'upcoming', 'projects']) && fakeStore25._v[BENTO_ORDER_STORAGE_KEY] === '["questions","focus","upcoming","projects"]');
+    eq('25-11 storage 접근 불가 시 기본 순서', readBentoOrder(null), ['focus', 'questions', 'projects', 'upcoming']);
+
+    // 25-2 원클릭 패치(미루기 · 오늘로)
+    var t25 = toDateStr(NOW); // 2026-12-24
+    eq('25-12 오늘 예정 + 내일 이후 마감 → 실행 예정일만 내일로', bentoPostponePatch({ scheduledAt: t25, dueAt: '2026-12-26' }, t25), { scheduledAt: '2026-12-25' });
+    eq('25-13 밀린 마감 → 마감일 내일로', bentoPostponePatch({ dueAt: '2026-12-22', scheduledAt: null }, t25), { dueAt: '2026-12-25' });
+    eq('25-14 날짜 없음 → 실행 예정일 내일로', bentoPostponePatch({}, t25), { scheduledAt: '2026-12-25' });
+    eq('25-15 밀린 날짜 오늘로 당기기', bentoTodayPatch({ scheduledAt: '2026-12-20', dueAt: '2026-12-22' }, t25), { scheduledAt: t25, dueAt: t25 });
+    eq('25-16 이미 미래인 마감일은 그대로', bentoTodayPatch({ scheduledAt: '2026-12-20', dueAt: '2026-12-30' }, t25), { scheduledAt: t25 });
+
+    // 25-3 질문 대표 선택지
+    var pToday25 = bentoQuestionPrimary({ choices: ['오늘', '내일', '이번 주말'] });
+    check('25-17 오늘 선택지 → 오늘로 확정', pToday25.isToday === true && pToday25.label === '오늘로 확정' && pToday25.answer === '오늘');
+    var pFirst25 = bentoQuestionPrimary({ choices: ['없음', '보험증 챙기기'] });
+    check('25-18 오늘 선택지 없음 → 첫 선택지', pFirst25.isToday === false && pFirst25.answer === '없음' && pFirst25.label === '없음');
+    var pNone25 = bentoQuestionPrimary({ choices: [] });
+    check('25-19 선택지 없음 → 확인', pNone25.answer === '확인' && pNone25.label === '확인');
+
+    // 25-4 시드 모델
+    var s25 = freshSeed();
+    var st25 = s25.getState();
+    var m25 = buildBentoModel(st25, t25, NOW);
+    check('25-20 시드 KPI: 오늘 4 · 밀린 0 · 프로젝트 1 · 완료율 0%', m25.kpi.today === 4 && m25.kpi.overdue === 0 && m25.kpi.projects === 1 && m25.kpi.completionPct === 0 && m25.kpi.todayTotal === 4, JSON.stringify(m25.kpi));
+    check('25-21 focus 4행(오늘) — 완료+미루기 액션', m25.focus.length === 4 && m25.focus.every(function (r) { return r.kind === 'today' && r.actions.indexOf('complete') !== -1 && r.actions.indexOf('postpone') !== -1; }));
+    check('25-22 AI 확인 대기 3건 + 첫 질문 오늘로 확정', m25.questions.length === 3 && m25.questions[0].primary.isToday === true && m25.counts.questions === 3);
+    check('25-23 프로젝트 진행률 50% (1/2)', m25.projects.length === 1 && m25.projects[0].pct === 50 && m25.projects[0].done === 1 && m25.projects[0].total === 2);
+    check('25-24 오늘 항목은 다가오는 일정에 중복 없음', m25.upcoming.length === 0 && m25.shopping.length === 0 && m25.notes.length === 0 && m25.counts.upcoming === 0);
+
+    // 25-5 원클릭 완료 · 미루기 → 모델 갱신 + Undo
+    var todayRow25 = m25.focus.filter(function (r) { return r.item.title === '운동 30분'; })[0];
+    s25.toggleDone(todayRow25.id);
+    var m25b = buildBentoModel(s25.getState(), t25, NOW);
+    check('25-25 완료 → 오늘 3 · 완료율 25% · focus 3행', m25b.kpi.today === 3 && m25b.kpi.completionPct === 25 && m25b.focus.length === 3, JSON.stringify(m25b.kpi));
+    s25.undo();
+    check('25-26 Undo → 상태·모델 원복', s25.getState().items[todayRow25.id].status === 'todo' && buildBentoModel(s25.getState(), t25, NOW).kpi.today === 4);
+
+    var ev25 = m25.focus.filter(function (r) { return r.item.title === '오전 팀 회의'; })[0];
+    s25.updateItem(ev25.id, bentoPostponePatch(ev25.item, t25), { label: '내일로 미루기' });
+    var m25c = buildBentoModel(s25.getState(), t25, NOW);
+    check('25-27 내일로 → 오늘 목록에서 빠지고 실행 예정일 내일', m25c.kpi.today === 3 && s25.getState().items[ev25.id].scheduledAt === '2026-12-25' && m25c.focus.every(function (r) { return r.id !== ev25.id; }));
+    check('25-28 내일로 미룬 항목은 다가오는 일정에 D-1로 나타남', m25c.upcoming.some(function (r) { return r.id === ev25.id && r.when === 'D-1'; }));
+    s25.undo();
+    check('25-29 Undo → 오늘 4행 원복', buildBentoModel(s25.getState(), t25, NOW).kpi.today === 4);
+
+    // 25-6 AI 질문 원클릭 확정 · 보류
+    var qToday25 = m25.questions[0].question;
+    var res25 = s25.confirmQuestionToday(qToday25.id);
+    var qAfter25 = s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0];
+    check('25-30 오늘로 확정 → answered + answer 오늘', res25.ok && qAfter25.status === 'answered' && qAfter25.answer === '오늘');
+    check('25-31 확정 후 대기 질문 2건', buildBentoModel(s25.getState(), t25, NOW).questions.length === 2);
+    s25.undo();
+    check('25-32 Undo → 질문 open 원복', s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0].status === 'open');
+    s25.confirmQuestionToday(qToday25.id);
+    s25.snoozeQuestion(qToday25.id, 'tomorrow');
+    check('25-33 보류(내일) → snoozed + 대기 목록에서 빠짐', s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0].status === 'snoozed' && buildBentoModel(s25.getState(), t25, NOW).questions.length === 2);
+
+    // 25-7 밀린 항목(긴급) + 오늘로 + 장보기 · 메모 행
+    var s25d = freshSeed();
+    var overdueItem25 = s25d.addItem({ title: '밀린 보고서', dueAt: '2026-12-20' });
+    var shop25 = s25d.addItem({ title: '우유 사기', category: 'shopping' });
+    var memo25 = s25d.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
+    var m25d = buildBentoModel(s25d.getState(), t25, NOW);
+    var od25 = m25d.focus.filter(function (r) { return r.id === overdueItem25.id; })[0];
+    check('25-34 밀린 일 → 긴급 행(오늘로·내일로·완료) + KPI', !!od25 && od25.kind === 'overdue' && od25.badge === '긴급' && od25.actions.indexOf('today') !== -1 && od25.actions.indexOf('postpone') !== -1 && m25d.kpi.overdue === 1 && od25.when === '4일 지남', JSON.stringify(od25 && { badge: od25.badge, when: od25.when, actions: od25.actions }));
+    check('25-35 장보기·메모 → 다가오는 카드 행', m25d.shopping.length === 1 && m25d.shopping[0].id === shop25.id && m25d.notes.length === 1 && m25d.notes[0].id === memo25.id && m25d.counts.upcoming === 2);
+    s25d.updateItem(overdueItem25.id, bentoTodayPatch(overdueItem25, t25), { label: '오늘로 당기기' });
+    var m25e = buildBentoModel(s25d.getState(), t25, NOW);
+    check('25-36 밀린 항목 오늘로 → overdue 0 · 오늘 5 · focus는 오늘 행', m25e.kpi.overdue === 0 && m25e.kpi.today === 5 && m25e.focus.some(function (r) { return r.id === overdueItem25.id && r.kind === 'today'; }));
+
+    // 25-8 마감 지난 항목의 로컬 AI 질문 → 오늘로 확정 시 choiceActions + 실행 예정일 오늘
+    var s25f = freshSeed();
+    var odItem25 = s25f.addItem({ title: '지난 마감 과제', dueAt: '2026-12-22' });
+    var qg25 = generateLocalQuestionCandidates(s25f.getState(), NOW).filter(function (c) { return c.linkedItemId === odItem25.id; })[0];
+    var q25f = s25f.addQuestion(qg25);
+    var r25f = s25f.confirmQuestionToday(q25f.id);
+    var it25f = s25f.getState().items[odItem25.id];
+    check('25-37 마감 지난 질문 오늘로 확정 → 답변 + 실행 예정일 오늘', r25f.ok && r25f.answer === '오늘 하기로 옮기기' && it25f.scheduledAt === t25 && s25f.getState().questions.filter(function (q) { return q.id === q25f.id; })[0].status === 'answered');
+  } catch (e) {
+    check('시나리오 25 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

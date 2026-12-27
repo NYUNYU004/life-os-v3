@@ -548,6 +548,211 @@ export function buildLeftListModel(state, todayStr) {
 }
 
 /* ------------------------------------------------------------------ */
+/* P4 벤토 '오늘 보기' 대시보드 (PC 오늘 보기 · 모바일 홈 공용 모델)      */
+/* ------------------------------------------------------------------ */
+
+/** 벤토 카드 4종 — 기본 순서(로컬 순서 저장이 없을 때) */
+export const BENTO_CARD_KEYS = ['focus', 'questions', 'projects', 'upcoming'];
+export const BENTO_CARD_LABEL = {
+  focus: '긴급 · 오늘 할 일',
+  questions: 'AI 확인 대기',
+  projects: '진행 중 프로젝트',
+  upcoming: '다가오는 일정 · 장보기',
+};
+
+/** 로컬에 저장된 카드 순서를 4개 키의 유효한 순열로 정규화한다(누락·중복·모르는 키 보정). */
+export function normalizeBentoOrder(order) {
+  const out = [];
+  if (Array.isArray(order)) {
+    for (const k of order) {
+      if (BENTO_CARD_KEYS.indexOf(k) !== -1 && out.indexOf(k) === -1) out.push(k);
+    }
+  }
+  for (const k of BENTO_CARD_KEYS) {
+    if (out.indexOf(k) === -1) out.push(k);
+  }
+  return out;
+}
+
+/** 카드 키 하나를 한 칸 앞(-1) 또는 뒤(+1)로 옮긴 새 순서(키보드 접근성용). 경계면 그대로. */
+export function moveBentoKey(order, key, delta) {
+  const arr = normalizeBentoOrder(order);
+  const i = arr.indexOf(key);
+  const j = i + (Number(delta) < 0 ? -1 : Number(delta) > 0 ? 1 : 0);
+  if (i === -1 || j < 0 || j >= arr.length || i === j) return arr;
+  const tmp = arr[i];
+  arr[i] = arr[j];
+  arr[j] = tmp;
+  return arr;
+}
+
+/**
+ * '내일로 미루기' 패치 — 오늘이나 그 이전으로 잡힌 실행 예정일/마감일만 내일로 옮긴다.
+ *  - 내일 이후로 남아 있는 마감일(예: 프로토타입 버그 수정 dueAt = 오늘+2)은 건드리지 않는다.
+ */
+export function bentoPostponePatch(item, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  const tomorrow = addDaysStr(today, 1);
+  const patch = {};
+  if (item && item.scheduledAt && item.scheduledAt <= today) patch.scheduledAt = tomorrow;
+  if (item && item.dueAt && item.dueAt <= today) patch.dueAt = tomorrow;
+  if (!patch.scheduledAt && !patch.dueAt) patch.scheduledAt = tomorrow;
+  return patch;
+}
+
+/**
+ * '오늘로' 패치(밀린 항목 되돌리기) — 오늘보다 이전으로 지난 실행 예정일/마감일을 오늘로 당긴다.
+ *  - 이미 오늘 이후로 잡힌 날짜는 그대로 둔다.
+ */
+export function bentoTodayPatch(item, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  const patch = {};
+  if (item && item.scheduledAt && item.scheduledAt < today) patch.scheduledAt = today;
+  if (item && item.dueAt && item.dueAt < today) patch.dueAt = today;
+  if (!patch.scheduledAt && !patch.dueAt) patch.scheduledAt = today;
+  return patch;
+}
+
+/**
+ * AI 질문의 원클릭 대표 선택지.
+ *  - 선택지에 ‘오늘’이 들어간 것이 있으면 그것을 ‘오늘로 확정’ 으로 쓴다.
+ *  - 없으면 첫 번째 선택지, 선택지가 없으면 ‘확인’.
+ */
+export function bentoQuestionPrimary(q) {
+  const choices = Array.isArray(q && q.choices) ? q.choices.map((c) => String(c)) : [];
+  const todayChoice = choices.filter((c) => c.indexOf('오늘') !== -1)[0];
+  if (todayChoice) return { answer: todayChoice, label: '오늘로 확정', isToday: true, choices: choices };
+  if (choices.length) return { answer: choices[0], label: choices[0], isToday: false, choices: choices };
+  return { answer: '확인', label: '확인', isToday: false, choices: choices };
+}
+
+/**
+ * 벤토 '오늘 보기' 모델 — 단일 itemId 상태에서 파생(별도 저장 없음).
+ *  kpi: { today(남은 오늘 할 일), todayTotal, todayDone, overdue, projects, completionPct }
+ *  focus: 밀린 일(긴급) + 오늘 할 일 행 — { id, item, kind:'overdue'|'today', badge, when, actions }
+ *  questions: 지금 확인 대기(due) 질문 — { question, primary, linkedTitle }
+ *  projects: 진행 중 프로젝트 + 말단 작업 기준 진행률 — { item, done, total, pct, dueDays }
+ *  upcoming / shopping / notes: 다가오는 일정 · 장보기 · 메모 행
+ */
+export function buildBentoModel(state, todayStr, nowDate) {
+  const today = todayStr || toDateStr(new Date());
+  const nowMs = nowDate ? new Date(nowDate).getTime() : Date.now();
+  const m = pcExecutionModel(state, today);
+  const all = Object.values((state && state.items) || {});
+  const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+
+  const todayItems = m.today || [];
+  const todayDone = todayItems.filter((i) => i.status === 'done').length;
+  const todayTotal = todayItems.length;
+  const kpi = {
+    today: todayTotal - todayDone,
+    todayTotal,
+    todayDone,
+    overdue: (m.overdue || []).length,
+    projects: (m.projects || []).length,
+    completionPct: todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0,
+  };
+
+  const dateKey = (it) => it.dueAt || it.scheduledAt || '9999-99-99';
+  function whenLabel(it) {
+    const dates = [it.dueAt, it.scheduledAt].filter(Boolean).sort();
+    const d = dates[0];
+    if (!d) return '';
+    const dh = diffDays(today, d);
+    if (dh === null) return '';
+    if (dh < 0) return `${-dh}일 지남`;
+    if (dh === 0) return '오늘';
+    if (dh <= 7) return `D-${dh}`;
+    return shortMonthDay(d);
+  }
+
+  const overdueRows = (m.overdue || [])
+    .slice()
+    .sort((a, b) => String(dateKey(a)).localeCompare(String(dateKey(b))) || (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title)))
+    .map((it) => ({
+      id: it.id,
+      item: it,
+      kind: 'overdue',
+      badge: '긴급',
+      when: whenLabel(it),
+      actions: ['complete', 'today', 'postpone'],
+    }));
+  const overdueIds = new Set(overdueRows.map((r) => r.id));
+  const todayRows = todayItems
+    .filter((i) => i.status !== 'done' && !overdueIds.has(i.id))
+    .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(dateKey(a)).localeCompare(String(dateKey(b))) || String(a.title).localeCompare(String(b.title)))
+    .map((it) => ({
+      id: it.id,
+      item: it,
+      kind: 'today',
+      badge: CATEGORY_LABEL[it.category] || '할 일',
+      when: whenLabel(it) || '오늘',
+      actions: ['complete', 'postpone'],
+    }));
+  const focus = overdueRows.concat(todayRows);
+
+  const questions = (state.questions || [])
+    .filter((q) => {
+      if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= nowMs;
+      if (q.status === 'snoozed') return !!q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= nowMs;
+      return false;
+    })
+    .slice()
+    .sort((a, b) => (b.priority || 0) - (a.priority || 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map((q) => {
+      const linked = q.linkedItemId && state.items[q.linkedItemId] ? state.items[q.linkedItemId] : null;
+      return { question: q, primary: bentoQuestionPrimary(q), linkedTitle: linked ? linked.title : null };
+    });
+
+  const projects = (m.projects || [])
+    .map((p) => {
+      const pr = getProgress(state, p.id) || { done: 0, total: 0, pct: null };
+      const dueDays = p.dueAt ? diffDays(today, p.dueAt) : null;
+      return { item: p, done: pr.done, total: pr.total, pct: pr.pct == null ? 0 : pr.pct, dueDays };
+    })
+    .sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || (a.dueDays == null ? 999 : a.dueDays) - (b.dueDays == null ? 999 : b.dueDays) || String(a.item.title).localeCompare(String(b.item.title)));
+
+  const isLeaf = (i) => getChildrenIds(state, i.id).length === 0;
+  const todayIds = new Set(todayItems.map((i) => i.id));
+  const upcoming = all
+    .filter((i) => {
+      if (i.type === 'note' || !active(i) || !isLeaf(i)) return false;
+      if (['done', 'optional'].indexOf(i.status) !== -1) return false;
+      if (todayIds.has(i.id) || overdueIds.has(i.id)) return false;
+      if (i.dueAt) return i.dueAt > today;
+      return !!i.scheduledAt && i.scheduledAt > today;
+    })
+    .sort((a, b) => String(a.dueAt || a.scheduledAt).localeCompare(String(b.dueAt || b.scheduledAt)) || (b.important ? 1 : 0) - (a.important ? 1 : 0))
+    .map((it) => ({ id: it.id, item: it, kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: whenLabel(it) }));
+
+  const shopping = all
+    .filter((i) => i.type === 'task' && i.category === 'shopping' && active(i) && i.status !== 'done' && isLeaf(i))
+    .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map((it) => ({ id: it.id, item: it, kind: 'shopping', badge: '장보기', when: '' }));
+
+  const notes = all
+    .filter((i) => i.type === 'note' && active(i))
+    .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
+    .map((it) => ({ id: it.id, item: it, kind: 'note', badge: '메모', when: '' }));
+
+  return {
+    kpi,
+    focus,
+    questions,
+    projects,
+    upcoming,
+    shopping,
+    notes,
+    counts: {
+      focus: focus.length,
+      questions: questions.length,
+      projects: projects.length,
+      upcoming: upcoming.length + shopping.length + notes.length,
+    },
+  };
+}
+
+/* ------------------------------------------------------------------ */
 /* P1 JSON 백업/복원 (로컬 파일 Export/Import — 외부 전송 없음)          */
 /* ------------------------------------------------------------------ */
 
@@ -2133,6 +2338,56 @@ export function createStore(options) {
         },
         { label: '질문 답변' }
       );
+    },
+    /**
+     * P4 벤토 'AI 확인 대기' 원클릭 — ‘오늘로 확정’.
+     *  - bentoQuestionPrimary 로 대표 선택지(‘오늘’ 포함 선택지 → 없으면 첫 선택지)를 골라 답변 처리한다.
+     *  - choiceActions 는 answerQuestion 과 같은 규칙으로 적용한다.
+     *  - ‘오늘’ 선택지이고 연결된 활성 task/event 가 있으면 실행 예정일을 오늘로 당긴다.
+     * 반환: { ok, answer, question } | { ok:false, reason }
+     */
+    confirmQuestionToday(id) {
+      const q0 = state.questions.find((x) => x.id === id);
+      if (!q0) return { ok: false, reason: '질문을 찾을 수 없습니다.' };
+      if (q0.status !== 'open' && q0.status !== 'snoozed') return { ok: false, reason: '이미 처리된 질문입니다.' };
+      const primary = bentoQuestionPrimary(q0);
+      const todayStr = toDateStr(clock());
+      const nowIso = clock().toISOString();
+      commit(
+        (s) => {
+          const q = s.questions.find((x) => x.id === id);
+          if (!q) return;
+          q.answer = primary.answer;
+          q.status = 'answered';
+          q.answeredAt = nowIso;
+          const action = q.choiceActions && q.choiceActions[primary.answer];
+          const item = q.linkedItemId ? s.items[q.linkedItemId] : null;
+          if (item) {
+            const allowed = item.status !== 'archived' && item.status !== 'cancelled' && item.status !== 'done';
+            if (allowed && action) {
+              if (action.type === 'schedule' && action.date) item.scheduledAt = action.date;
+              if (action.type === 'reschedule-due' && action.date) {
+                item.scheduledAt = action.date;
+                item.dueAt = action.date;
+              }
+              if (action.type === 'status' && action.status) {
+                item.status = action.status;
+                item.completedAt = action.status === 'done' ? nowIso : null;
+                if (action.status !== 'done') item.autoDone = false;
+              }
+              if (action.type !== 'none') item.updatedAt = nowIso;
+            }
+            if (allowed && primary.isToday && (item.type === 'task' || item.type === 'event') && item.scheduledAt !== todayStr) {
+              item.scheduledAt = todayStr;
+              item.updatedAt = nowIso;
+            }
+            if (allowed) recomputeAncestorsFrom(item.id);
+          }
+          return q;
+        },
+        { label: '질문 오늘로 확정' }
+      );
+      return { ok: true, answer: primary.answer, question: state.questions.find((x) => x.id === id) };
     },
     /**
      * 기기 안의 데이터만 읽어 새 질문을 만든다.

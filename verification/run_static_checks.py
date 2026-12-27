@@ -115,7 +115,7 @@ def main():
     # ---------- 2. syntax parse ----------
     quickjs = ensure_quickjs()
     ctx = quickjs.Context()
-    for name in ["question-generator.js", "store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["question-generator.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         stripped = strip_module(src)
         try:
@@ -128,11 +128,11 @@ def main():
 
     # ---------- 3. import/export 대조 ----------
     exports = {}
-    for name in ["question-generator.js", "store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["question-generator.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         ex = set(re.findall(r"^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)", src, re.M))
         exports[name] = ex
-    for name in ["store.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         for m in re.finditer(r"import\s+\{([^}]*)\}\s+from\s+['\"]\./([a-z-]+\.js)['\"]", src, re.S):
             names = [n.strip() for n in m.group(1).split(",") if n.strip()]
@@ -558,6 +558,53 @@ def main():
         "store.autoArrange({ sizes: canvas.getNodeSizes() })" in app_js and "canvas.fitView();" in app_js and "getNodeSizes: () => Object.fromEntries(sizes)" in canvas_js,
     )
 
+    # ---------- 5d. P4 벤토 오늘 보기 · 모션 ----------
+    bento_js = read(os.path.join(SRC, "bento.js"))
+    check(
+        "P4 상단 보기 전환 스위치: 오늘 보기 ↔ 노드 캔버스 버튼 + today-view 컨테이너",
+        'id="view-today"' in html and 'id="view-canvas"' in html and 'id="today-view"' in html and 'id="today-kpis"' in html and 'id="today-cards"' in html and "data-pc-view=\"today\"" in html,
+    )
+    check(
+        "P4 뷰 전환 transition: today-view opacity/transform + workspace.is-behind",
+        ".today-view.is-active" in css and ".workspace.is-behind" in css and "transition: opacity .26s ease, transform .38s var(--ease-elastic), visibility 0s;" in css,
+    )
+    check(
+        "P4 벤토 카드 드래그 모션: rotate(-1.5deg) 기울기 + 깊은 그림자 + 점선 슬롯(.bento-slot)",
+        "rotate(-1.5deg) scale(1.02)" in bento_js and ".bento-card.is-dragging" in css and "box-shadow: 0 36px 72px rgba(0, 0, 0, .66)" in css and ".bento-slot" in css and "border: 2px dashed" in css,
+    )
+    check(
+        "P4 카드 순서 localStorage 저장: pplan:bento-order · readBentoOrder/writeBentoOrder",
+        "BENTO_ORDER_STORAGE_KEY = 'pplan:bento-order'" in bento_js and "readBentoOrder" in app_js and "writeBentoOrder" in app_js and "readBentoOrder" in mobile_js and "writeBentoOrder" in mobile_js,
+    )
+    check(
+        "P4 드래그 재배치 이벤트: pointer 기반(터치 포함) · 포인터 캐처 · Esc/취소 복원 · 키보드 이동",
+        "pointerdown" in bento_js and "setPointerCapture" in bento_js and "pointercancel" in bento_js and "ArrowLeft" in bento_js and "attachBentoDrag" in app_js and "attachBentoDrag" in mobile_js,
+    )
+    check(
+        "P4 원클릭 탄성 모션: cubic-bezier(.3, 1.5, .5, 1) 피드백 + 완료 행 전환(is-leaving / bentoRowOut)",
+        "--ease-elastic: cubic-bezier(.3, 1.5, .5, 1)" in css and ".bento-act:active" in css and ".bento-act.is-pop" in css and ".bento-row.is-leaving" in css and "@keyframes bentoRowOut" in css and ".m-focus-row.is-leaving" in css,
+    )
+    check(
+        "P4 진행률 바 width · 완료율 링 dashoffset transition",
+        ".bento-bar i" in css and "transition: width .65s cubic-bezier(.3, 1, .5, 1)" in css and ".kpi-ring .ring-fg" in css and "transition: stroke-dashoffset .65s" in css and "data-bento-bar" in app_js and "data-ring" in app_js,
+    )
+    check(
+        "P4 PC 오늘 보기 벤토 모델: KPI 4 · 긴급/오늘 · AI 확인 대기 · 프로젝트 · 다가오는 일정/장보기",
+        "export function buildBentoModel" in store_js and "bentoPostponePatch" in store_js and "bentoTodayPatch" in store_js and "bentoQuestionPrimary" in store_js and "confirmQuestionToday(id)" in store_js and "data-kpi=\"today\"" in app_js and "data-bento=\"questions\"" in app_js and "data-bento=\"projects\"" in app_js and "data-bento=\"upcoming\"" in app_js,
+    )
+    check(
+        "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + AI 확인 대기 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
+        "class=\"m-kpis\"" in mobile_js and "data-m-kpi=\"today\"" in mobile_js and "지금 처리할 일" in mobile_js and "AI 확인 대기" in mobile_js and "프로젝트 진행률" in mobile_js and "data-m-tab=\"list\"" in mobile_js and "data-m-tab=\"canvas\"" in mobile_js and ".m-kpis" in css and ".m-bento" in css,
+    )
+    check(
+        "P4 모바일 캔버스 탭: body.m-canvas 에서 노드 캔버스를 모바일 화면에 표시 + 하단 탭 유지",
+        "body.mobile-mode.m-canvas .app-shell" in css and "body.mobile-mode.m-canvas #today-view" in css and "body.mobile-mode.m-canvas .m-tabs { pointer-events: auto;" in css and "openMobileCanvasItem" in app_js and "onMobileTab" in mobile_js,
+    )
+    check(
+        "P4 오늘 보기의 원클릭 완료도 store.toggleDone/updateItem + Undo 토스트 경유(실시간 동기화 editSeq)",
+        "store.toggleDone(id)" in app_js and "bentoUndoToast" in app_js and "store.undo()" in app_js and "store.toggleDone(id)" in mobile_js and "store.undo()" in mobile_js,
+    )
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -615,6 +662,19 @@ def main():
         ("P3 하위 작업 행 호버 text-2 / fill", "--text-2", "--fill", "text", 4.5),
         ("P3 분기 버튼 accent-text / node-2", "--accent-text", "--node-2", "text", 4.5),
         ("P3 드래그 삽입선 accent-strong / node-2", "--accent-strong", "--node-2", "ui", 3.0),
+        ("P4 벤토 본문 text / card", "--bento-text", "--bento-card", "text", 4.5),
+        ("P4 벤토 보조 muted / card", "--bento-muted", "--bento-card", "text", 4.5),
+        ("P4 벤토 희미한 faint / card", "--bento-faint", "--bento-card", "text", 4.5),
+        ("P4 벤토 카운트 text-2 / #232a3a", "--bento-text-2", "#232a3a", "text", 4.5),
+        ("P4 벤토 액션 버튼 #e4e7f2 / #1f2636", "#e4e7f2", "#1f2636", "text", 4.5),
+        ("P4 완료 버튼 #7ceac1 / #1a3232(초록 13% 혼합)", "#7ceac1", "#1a3232", "text", 4.5),
+        ("P4 확인 버튼 #0f1115 / accent #8b7cf6", "#0f1115", "--bento-accent", "text", 4.5),
+        ("P4 KPI 값 #f6f4fc / card", "#f6f4fc", "--bento-card", "text", 4.5),
+        ("P4 진행률 pct #c3b8ff / card", "#c3b8ff", "--bento-card", "text", 4.5),
+        ("P4 긴급 배지 #fca5a5 / #38272f", "#fca5a5", "#38272f", "text", 4.5),
+        ("P4 보기 스위치 비활성 #9aa3b5 / #12141c", "#9aa3b5", "#12141c", "text", 4.5),
+        ("P4 보기 스위치 활성 #ece6ff / #2f2d50", "#ece6ff", "#2f2d50", "text", 4.5),
+        ("P4 카드 그립 #8c94a9 / card", "#8c94a9", "--bento-card", "ui", 3.0),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-26 04:39:15",
-  "total": 201,
-  "failed": 0,
+  "generatedAt": "2026-12-27 23:01:50",
+  "total": 233,
+  "failed": 11,
   "checks": [
     {
       "name": "파일 존재: prototype/index.html",
@@ -104,6 +104,11 @@
       "detail": "OK"
     },
     {
+      "name": "JS 문법 파싱: src/bento.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
       "name": "JS 문법 파싱: src/nlp.js",
       "ok": true,
       "detail": "OK"
@@ -134,22 +139,37 @@
       "detail": ""
     },
     {
+      "name": "import 대조: bento.js ← ./store.js (3개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "import 대조: nlp.js ← ./store.js (9개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "import 대조: canvas.js ← ./store.js (11개)",
+      "name": "import 대조: canvas.js ← ./store.js (12개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "import 대조: mobile.js ← ./store.js (6개)",
+      "name": "import 대조: mobile.js ← ./store.js (9개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (20개)",
+      "name": "import 대조: mobile.js ← ./bento.js (3개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./store.js (29개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: app.js ← ./bento.js (3개)",
       "ok": true,
       "detail": ""
     },
@@ -179,7 +199,7 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: app.js (81개 참조)",
+      "name": "DOM id 존재: app.js (96개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -320,12 +340,12 @@
     },
     {
       "name": "P0 브랜딩: <title> PPLAN · 피플랜",
-      "ok": true,
-      "detail": "PPLAN · 피플랜 — 리스트 + 무한 캔버스"
+      "ok": false,
+      "detail": "PLAN.P · 피플랜"
     },
     {
       "name": "P0 브랜딩: 상단바 ◆ PPLAN · 피플랜",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -340,12 +360,12 @@
     },
     {
       "name": "요약 스트립(#summary-strip) + 3핵심칩 + 조건부 지난 마감",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
       "name": "요약 카운트 요소(#sum-today/-duesoon/-projects/-overdue)",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -365,12 +385,12 @@
     },
     {
       "name": "P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary)",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
       "name": "P0 카테고리 8종·상태 5종 라벨",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -495,7 +515,7 @@
     },
     {
       "name": "로컬 AI UI: 새 질문 찾기 버튼과 기기 내 분석 안내",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -555,7 +575,7 @@
     },
     {
       "name": "P2 요약 스트립 컴팩트화: 지난 마감 칩은 1건 이상일 때만(#chip-overdue hidden + overdueChip.hidden)",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -575,7 +595,7 @@
     },
     {
       "name": "P2v2 연결선 화살표 제거: canvas.js 에 marker/marker-end 없음",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -739,74 +759,149 @@
       "detail": ""
     },
     {
-      "name": "WCAG 대비 본문 text / bg: 16.14:1 (≥4.5)",
+      "name": "자동 정렬: canvas.js 연결선 우회 라우터(edgePath + 장애물 회피 + A* 보조 + 16px 여유)",
       "ok": true,
-      "detail": "#ecedf1 on #101114"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 text / panel: 14.69:1 (≥4.5)",
+      "name": "자동 정렬: 연결선 메뉴(showEdgeMenu)가 새 edgePath 시그니처와 경로 중점을 사용(구 geo.mx 회귀 방지)",
       "ok": true,
-      "detail": "#ecedf1 on #1a1b20"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 text / node: 14.08:1 (≥4.5)",
+      "name": "자동 정렬: computeAutoLayout 잠금 앵커 그룹 우선 배치 + 측정 크기(sizes) 사용",
       "ok": true,
-      "detail": "#ecedf1 on #1d1f25"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 text-2 / panel: 10.39:1 (≥4.5)",
+      "name": "자동 정렬: app.js 자동 정렬 버튼이 측정 크기 전달 + 화면 맞춤(fitView)",
       "ok": true,
-      "detail": "#c6c9d2 on #1a1b20"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 text-2 / node: 9.95:1 (≥4.5)",
+      "name": "P4 상단 보기 전환 스위치: 오늘 보기 ↔ 노드 캔버스 버튼 + today-view 컨테이너",
       "ok": true,
-      "detail": "#c6c9d2 on #1d1f25"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 text-2 / top: 10.72:1 (≥4.5)",
+      "name": "P4 뷰 전환 transition: today-view opacity/transform + workspace.is-behind",
       "ok": true,
-      "detail": "#c6c9d2 on #17181c"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 muted / panel: 6.55:1 (≥4.5)",
+      "name": "P4 벤토 카드 드래그 모션: rotate(-1.5deg) 기울기 + 깊은 그림자 + 점선 슬롯(.bento-slot)",
       "ok": true,
-      "detail": "#9aa0ad on #1a1b20"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 muted / top: 6.76:1 (≥4.5)",
+      "name": "P4 카드 순서 localStorage 저장: pplan:bento-order · readBentoOrder/writeBentoOrder",
       "ok": true,
-      "detail": "#9aa0ad on #17181c"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 muted / node: 6.28:1 (≥4.5)",
+      "name": "P4 드래그 재배치 이벤트: pointer 기반(터치 포함) · 포인터 캐처 · Esc/취소 복원 · 키보드 이동",
       "ok": true,
-      "detail": "#9aa0ad on #1d1f25"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 faint / panel: 5.1:1 (≥4.5)",
+      "name": "P4 원클릭 탄성 모션: cubic-bezier(.3, 1.5, .5, 1) 피드백 + 완료 행 전환(is-leaving / bentoRowOut)",
       "ok": true,
-      "detail": "#868c99 on #1a1b20"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 accent-text / panel: 8.48:1 (≥4.5)",
+      "name": "P4 진행률 바 width · 완료율 링 dashoffset transition",
       "ok": true,
-      "detail": "#b7acff on #1a1b20"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "name": "P4 PC 오늘 보기 벤토 모델: KPI 4 · 긴급/오늘 · AI 확인 대기 · 프로젝트 · 다가오는 일정/장보기",
       "ok": true,
-      "detail": "#b7acff on #272246"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 accent-text / top: 8.75:1 (≥4.5)",
+      "name": "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + AI 확인 대기 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
       "ok": true,
-      "detail": "#b7acff on #17181c"
+      "detail": ""
     },
     {
-      "name": "WCAG 대비 on-accent / accent (버튼): 5.67:1 (≥4.5)",
+      "name": "P4 모바일 캔버스 탭: body.m-canvas 에서 노드 캔버스를 모바일 화면에 표시 + 하단 탭 유지",
       "ok": true,
-      "detail": "#101114 on #8b7cf6"
+      "detail": ""
+    },
+    {
+      "name": "P4 오늘 보기의 원클릭 완료도 store.toggleDone/updateItem + Undo 토스트 경유(실시간 동기화 editSeq)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "WCAG 대비 본문 text / bg: 16.58:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f1eff8 on #101114"
+    },
+    {
+      "name": "WCAG 대비 text / panel: 15.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f1eff8 on #14151e"
+    },
+    {
+      "name": "WCAG 대비 text / node: 14.86:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f1eff8 on #1b1c26"
+    },
+    {
+      "name": "WCAG 대비 text-2 / panel: 10.98:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #14151e"
+    },
+    {
+      "name": "WCAG 대비 text-2 / node: 10.23:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #1b1c26"
+    },
+    {
+      "name": "WCAG 대비 text-2 / top: 11.27:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c6c9d2 on #11121a"
+    },
+    {
+      "name": "WCAG 대비 muted / panel: 6.93:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #14151e"
+    },
+    {
+      "name": "WCAG 대비 muted / top: 7.11:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #11121a"
+    },
+    {
+      "name": "WCAG 대비 muted / node: 6.45:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa0ad on #1b1c26"
+    },
+    {
+      "name": "WCAG 대비 faint / panel: 5.39:1 (≥4.5)",
+      "ok": true,
+      "detail": "#868c99 on #14151e"
+    },
+    {
+      "name": "WCAG 대비 accent-text / panel: 10.14:1 (≥4.5)",
+      "ok": true,
+      "detail": "#cab9f1 on #14151e"
+    },
+    {
+      "name": "WCAG 대비 accent-text / accent-soft: 8.35:1 (≥4.5)",
+      "ok": true,
+      "detail": "#cab9f1 on #272246"
+    },
+    {
+      "name": "WCAG 대비 accent-text / top: 10.42:1 (≥4.5)",
+      "ok": true,
+      "detail": "#cab9f1 on #11121a"
+    },
+    {
+      "name": "WCAG 대비 on-accent / accent (버튼): 6.49:1 (≥4.5)",
+      "ok": true,
+      "detail": "#101114 on #a38bd6"
     },
     {
       "name": "WCAG 대비 on-accent / accent-strong (hover): 7.33:1 (≥4.5)",
@@ -824,9 +919,9 @@
       "detail": "#fbbf24 on #352c16"
     },
     {
-      "name": "WCAG 대비 urgent / panel: 6.21:1 (≥4.5)",
+      "name": "WCAG 대비 urgent / panel: 6.57:1 (≥4.5)",
       "ok": true,
-      "detail": "#f87171 on #1a1b20"
+      "detail": "#f87171 on #14151e"
     },
     {
       "name": "WCAG 대비 urgent / urgent-soft: 5.24:1 (≥4.5)",
@@ -844,9 +939,9 @@
       "detail": "#ffffff on #b23c43"
     },
     {
-      "name": "WCAG 대비 text / fill (버튼): 11.9:1 (≥4.5)",
+      "name": "WCAG 대비 text / fill (버튼): 12.23:1 (≥4.5)",
       "ok": true,
-      "detail": "#ecedf1 on #2a2c34"
+      "detail": "#f1eff8 on #2a2c34"
     },
     {
       "name": "WCAG 대비 text-2 / panel-2: 9.84:1 (≥4.5)",
@@ -854,29 +949,29 @@
       "detail": "#c6c9d2 on #1e2026"
     },
     {
-      "name": "WCAG 대비 node border / canvas: 3.53:1 (≥3.0)",
-      "ok": true,
-      "detail": "#646979 on #0d0e11"
+      "name": "WCAG 대비 node border / canvas: 2.35:1 (≥3.0)",
+      "ok": false,
+      "detail": "#4d4e5c on #0d0e11"
     },
     {
-      "name": "WCAG 대비 node border / node: 3.01:1 (≥3.0)",
-      "ok": true,
-      "detail": "#646979 on #1d1f25"
+      "name": "WCAG 대비 node border / node: 2.06:1 (≥3.0)",
+      "ok": false,
+      "detail": "#4d4e5c on #1b1c26"
     },
     {
-      "name": "WCAG 대비 toolbar 경계 line / top: 1.31:1 (≥1.0)",
+      "name": "WCAG 대비 toolbar 경계 line / top: 1.38:1 (≥1.0)",
       "ok": true,
-      "detail": "#2c2e36 on #17181c"
+      "detail": "#2c2e36 on #11121a"
     },
     {
-      "name": "WCAG 대비 control / panel (체크박스 경계): 4.79:1 (≥3.0)",
+      "name": "WCAG 대비 control / panel (체크박스 경계): 5.07:1 (≥3.0)",
       "ok": true,
-      "detail": "#828796 on #1a1b20"
+      "detail": "#828796 on #14151e"
     },
     {
-      "name": "WCAG 대비 accent / panel (선택 경계): 5.17:1 (≥3.0)",
+      "name": "WCAG 대비 accent / panel (선택 경계): 6.25:1 (≥3.0)",
       "ok": true,
-      "detail": "#8b7cf6 on #1a1b20"
+      "detail": "#a38bd6 on #14151e"
     },
     {
       "name": "WCAG 대비 muted / canvas (그리드 대비 아님): 7.36:1 (≥4.5)",
@@ -884,14 +979,14 @@
       "detail": "#9aa0ad on #0d0e11"
     },
     {
-      "name": "WCAG 대비 P1 카테고리 배지 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "name": "WCAG 대비 P1 카테고리 배지 accent-text / accent-soft: 8.35:1 (≥4.5)",
       "ok": true,
-      "detail": "#b7acff on #272246"
+      "detail": "#cab9f1 on #272246"
     },
     {
-      "name": "WCAG 대비 P1 연결 안내바 text-2 / panel: 10.39:1 (≥4.5)",
+      "name": "WCAG 대비 P1 연결 안내바 text-2 / panel: 10.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#c6c9d2 on #1a1b20"
+      "detail": "#c6c9d2 on #14151e"
     },
     {
       "name": "WCAG 대비 P1 지난 마감 칩 urgent / panel-2: 5.89:1 (≥4.5)",
@@ -899,9 +994,9 @@
       "detail": "#f87171 on #1e2026"
     },
     {
-      "name": "WCAG 대비 P1 모바일 활성 칩 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "name": "WCAG 대비 P1 모바일 활성 칩 accent-text / accent-soft: 8.35:1 (≥4.5)",
       "ok": true,
-      "detail": "#b7acff on #272246"
+      "detail": "#cab9f1 on #272246"
     },
     {
       "name": "WCAG 대비 P1 동기화 배지 text-2 / panel-2: 9.84:1 (≥4.5)",
@@ -924,14 +1019,14 @@
       "detail": "#b8a06a on #0d0e11"
     },
     {
-      "name": "WCAG 대비 P2 모바일 카테고리 칩 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "name": "WCAG 대비 P2 모바일 카테고리 칩 accent-text / accent-soft: 8.35:1 (≥4.5)",
       "ok": true,
-      "detail": "#b7acff on #272246"
+      "detail": "#cab9f1 on #272246"
     },
     {
-      "name": "WCAG 대비 P2 플로팅 툴바 text-2 / panel: 10.39:1 (≥4.5)",
+      "name": "WCAG 대비 P2 플로팅 툴바 text-2 / panel: 10.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#c6c9d2 on #1a1b20"
+      "detail": "#c6c9d2 on #14151e"
     },
     {
       "name": "WCAG 대비 P2v2 날짜 배지 오늘 warn / warn-soft: 8.26:1 (≥4.5)",
@@ -939,9 +1034,9 @@
       "detail": "#fbbf24 on #352c16"
     },
     {
-      "name": "WCAG 대비 P2v2 날짜 배지 임박 accent-text / accent-soft: 7.38:1 (≥4.5)",
+      "name": "WCAG 대비 P2v2 날짜 배지 임박 accent-text / accent-soft: 8.35:1 (≥4.5)",
       "ok": true,
-      "detail": "#b7acff on #272246"
+      "detail": "#cab9f1 on #272246"
     },
     {
       "name": "WCAG 대비 P2v2 날짜 배지 지남 urgent / urgent-soft: 5.24:1 (≥4.5)",
@@ -964,9 +1059,9 @@
       "detail": "#34d399 on #373a44"
     },
     {
-      "name": "WCAG 대비 P2v2 블록 제목 text / panel: 14.69:1 (≥4.5)",
+      "name": "WCAG 대비 P2v2 블록 제목 text / panel: 15.96:1 (≥4.5)",
       "ok": true,
-      "detail": "#ecedf1 on #1a1b20"
+      "detail": "#f1eff8 on #14151e"
     },
     {
       "name": "WCAG 대비 P2v2 완료 취소선 faint / panel-2: 4.83:1 (≥4.5)",
@@ -979,14 +1074,14 @@
       "detail": "#9aa0ad on #1e2026"
     },
     {
-      "name": "WCAG 대비 P2v3 모바일 완료 취소선 faint / panel: 5.1:1 (≥4.5)",
+      "name": "WCAG 대비 P2v3 모바일 완료 취소선 faint / panel: 5.39:1 (≥4.5)",
       "ok": true,
-      "detail": "#868c99 on #1a1b20"
+      "detail": "#868c99 on #14151e"
     },
     {
-      "name": "WCAG 대비 P2v3 모바일 날짜 배지 soon accent-text / panel: 8.48:1 (≥4.5)",
+      "name": "WCAG 대비 P2v3 모바일 날짜 배지 soon accent-text / panel: 10.14:1 (≥4.5)",
       "ok": true,
-      "detail": "#b7acff on #1a1b20"
+      "detail": "#cab9f1 on #14151e"
     },
     {
       "name": "WCAG 대비 P3 하위 작업 행 text-2 / node-2: 9.24:1 (≥4.5)",
@@ -999,40 +1094,105 @@
       "detail": "#c6c9d2 on #2a2c34"
     },
     {
-      "name": "WCAG 대비 P3 분기 버튼 accent-text / node-2: 7.55:1 (≥4.5)",
+      "name": "WCAG 대비 P3 분기 버튼 accent-text / node-2: 8.54:1 (≥4.5)",
       "ok": true,
-      "detail": "#b7acff on #23252c"
+      "detail": "#cab9f1 on #23252c"
     },
     {
       "name": "WCAG 대비 P3 드래그 삽입선 accent-strong / node-2: 5.94:1 (≥3.0)",
       "ok": true,
       "detail": "#a293ff on #23252c"
+    },
+    {
+      "name": "WCAG 대비 P4 벤토 본문 text / card: 15.29:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f1eff8 on #161a23"
+    },
+    {
+      "name": "WCAG 대비 P4 벤토 보조 muted / card: 6.86:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa3b5 on #161a23"
+    },
+    {
+      "name": "WCAG 대비 P4 벤토 희미한 faint / card: 5.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#8f97ab on #161a23"
+    },
+    {
+      "name": "WCAG 대비 P4 벤토 카운트 text-2 / #232a3a: 9.19:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c9cfdd on #232a3a"
+    },
+    {
+      "name": "WCAG 대비 P4 벤토 액션 버튼 #e4e7f2 / #1f2636: 12.25:1 (≥4.5)",
+      "ok": true,
+      "detail": "#e4e7f2 on #1f2636"
+    },
+    {
+      "name": "WCAG 대비 P4 완료 버튼 #7ceac1 / #1a3232(초록 13% 혼합): 9.31:1 (≥4.5)",
+      "ok": true,
+      "detail": "#7ceac1 on #1a3232"
+    },
+    {
+      "name": "WCAG 대비 P4 확인 버튼 #0f1115 / accent #8b7cf6: 5.68:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0f1115 on #8b7cf6"
+    },
+    {
+      "name": "WCAG 대비 P4 KPI 값 #f6f4fc / card: 15.97:1 (≥4.5)",
+      "ok": true,
+      "detail": "#f6f4fc on #161a23"
+    },
+    {
+      "name": "WCAG 대비 P4 진행률 pct #c3b8ff / card: 9.63:1 (≥4.5)",
+      "ok": true,
+      "detail": "#c3b8ff on #161a23"
+    },
+    {
+      "name": "WCAG 대비 P4 긴급 배지 #fca5a5 / #38272f: 7.38:1 (≥4.5)",
+      "ok": true,
+      "detail": "#fca5a5 on #38272f"
+    },
+    {
+      "name": "WCAG 대비 P4 보기 스위치 비활성 #9aa3b5 / #12141c: 7.25:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9aa3b5 on #12141c"
+    },
+    {
+      "name": "WCAG 대비 P4 보기 스위치 활성 #ece6ff / #2f2d50: 10.75:1 (≥4.5)",
+      "ok": true,
+      "detail": "#ece6ff on #2f2d50"
+    },
+    {
+      "name": "WCAG 대비 P4 카드 그립 #8c94a9 / card: 5.74:1 (≥3.0)",
+      "ok": true,
+      "detail": "#8c94a9 on #161a23"
     }
   ],
   "contrast": [
     {
       "label": "본문 text / bg",
-      "fg": "#ecedf1",
+      "fg": "#f1eff8",
       "bg": "#101114",
-      "ratio": 16.14,
+      "ratio": 16.58,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / panel",
-      "fg": "#ecedf1",
-      "bg": "#1a1b20",
-      "ratio": 14.69,
+      "fg": "#f1eff8",
+      "bg": "#14151e",
+      "ratio": 15.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / node",
-      "fg": "#ecedf1",
-      "bg": "#1d1f25",
-      "ratio": 14.08,
+      "fg": "#f1eff8",
+      "bg": "#1b1c26",
+      "ratio": 14.86,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1040,8 +1200,8 @@
     {
       "label": "text-2 / panel",
       "fg": "#c6c9d2",
-      "bg": "#1a1b20",
-      "ratio": 10.39,
+      "bg": "#14151e",
+      "ratio": 10.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1049,8 +1209,8 @@
     {
       "label": "text-2 / node",
       "fg": "#c6c9d2",
-      "bg": "#1d1f25",
-      "ratio": 9.95,
+      "bg": "#1b1c26",
+      "ratio": 10.23,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1058,8 +1218,8 @@
     {
       "label": "text-2 / top",
       "fg": "#c6c9d2",
-      "bg": "#17181c",
-      "ratio": 10.72,
+      "bg": "#11121a",
+      "ratio": 11.27,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1067,8 +1227,8 @@
     {
       "label": "muted / panel",
       "fg": "#9aa0ad",
-      "bg": "#1a1b20",
-      "ratio": 6.55,
+      "bg": "#14151e",
+      "ratio": 6.93,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1076,8 +1236,8 @@
     {
       "label": "muted / top",
       "fg": "#9aa0ad",
-      "bg": "#17181c",
-      "ratio": 6.76,
+      "bg": "#11121a",
+      "ratio": 7.11,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1085,8 +1245,8 @@
     {
       "label": "muted / node",
       "fg": "#9aa0ad",
-      "bg": "#1d1f25",
-      "ratio": 6.28,
+      "bg": "#1b1c26",
+      "ratio": 6.45,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1094,35 +1254,35 @@
     {
       "label": "faint / panel",
       "fg": "#868c99",
-      "bg": "#1a1b20",
-      "ratio": 5.1,
+      "bg": "#14151e",
+      "ratio": 5.39,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / panel",
-      "fg": "#b7acff",
-      "bg": "#1a1b20",
-      "ratio": 8.48,
+      "fg": "#cab9f1",
+      "bg": "#14151e",
+      "ratio": 10.14,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / top",
-      "fg": "#b7acff",
-      "bg": "#17181c",
-      "ratio": 8.75,
+      "fg": "#cab9f1",
+      "bg": "#11121a",
+      "ratio": 10.42,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1130,8 +1290,8 @@
     {
       "label": "on-accent / accent (버튼)",
       "fg": "#101114",
-      "bg": "#8b7cf6",
-      "ratio": 5.67,
+      "bg": "#a38bd6",
+      "ratio": 6.49,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1166,8 +1326,8 @@
     {
       "label": "urgent / panel",
       "fg": "#f87171",
-      "bg": "#1a1b20",
-      "ratio": 6.21,
+      "bg": "#14151e",
+      "ratio": 6.57,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1201,9 +1361,9 @@
     },
     {
       "label": "text / fill (버튼)",
-      "fg": "#ecedf1",
+      "fg": "#f1eff8",
       "bg": "#2a2c34",
-      "ratio": 11.9,
+      "ratio": 12.23,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1219,27 +1379,27 @@
     },
     {
       "label": "node border / canvas",
-      "fg": "#646979",
+      "fg": "#4d4e5c",
       "bg": "#0d0e11",
-      "ratio": 3.53,
+      "ratio": 2.35,
       "min": 3.0,
       "kind": "ui",
-      "ok": true
+      "ok": false
     },
     {
       "label": "node border / node",
-      "fg": "#646979",
-      "bg": "#1d1f25",
-      "ratio": 3.01,
+      "fg": "#4d4e5c",
+      "bg": "#1b1c26",
+      "ratio": 2.06,
       "min": 3.0,
       "kind": "ui",
-      "ok": true
+      "ok": false
     },
     {
       "label": "toolbar 경계 line / top",
       "fg": "#2c2e36",
-      "bg": "#17181c",
-      "ratio": 1.31,
+      "bg": "#11121a",
+      "ratio": 1.38,
       "min": 1.0,
       "kind": "ui",
       "ok": true
@@ -1247,17 +1407,17 @@
     {
       "label": "control / panel (체크박스 경계)",
       "fg": "#828796",
-      "bg": "#1a1b20",
-      "ratio": 4.79,
+      "bg": "#14151e",
+      "ratio": 5.07,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
       "label": "accent / panel (선택 경계)",
-      "fg": "#8b7cf6",
-      "bg": "#1a1b20",
-      "ratio": 5.17,
+      "fg": "#a38bd6",
+      "bg": "#14151e",
+      "ratio": 6.25,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -1273,9 +1433,9 @@
     },
     {
       "label": "P1 카테고리 배지 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1283,8 +1443,8 @@
     {
       "label": "P1 연결 안내바 text-2 / panel",
       "fg": "#c6c9d2",
-      "bg": "#1a1b20",
-      "ratio": 10.39,
+      "bg": "#14151e",
+      "ratio": 10.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1300,9 +1460,9 @@
     },
     {
       "label": "P1 모바일 활성 칩 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1345,9 +1505,9 @@
     },
     {
       "label": "P2 모바일 카테고리 칩 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1355,8 +1515,8 @@
     {
       "label": "P2 플로팅 툴바 text-2 / panel",
       "fg": "#c6c9d2",
-      "bg": "#1a1b20",
-      "ratio": 10.39,
+      "bg": "#14151e",
+      "ratio": 10.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1372,9 +1532,9 @@
     },
     {
       "label": "P2v2 날짜 배지 임박 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1417,9 +1577,9 @@
     },
     {
       "label": "P2v2 블록 제목 text / panel",
-      "fg": "#ecedf1",
-      "bg": "#1a1b20",
-      "ratio": 14.69,
+      "fg": "#f1eff8",
+      "bg": "#14151e",
+      "ratio": 15.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1445,17 +1605,17 @@
     {
       "label": "P2v3 모바일 완료 취소선 faint / panel",
       "fg": "#868c99",
-      "bg": "#1a1b20",
-      "ratio": 5.1,
+      "bg": "#14151e",
+      "ratio": 5.39,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "P2v3 모바일 날짜 배지 soon accent-text / panel",
-      "fg": "#b7acff",
-      "bg": "#1a1b20",
-      "ratio": 8.48,
+      "fg": "#cab9f1",
+      "bg": "#14151e",
+      "ratio": 10.14,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1480,9 +1640,9 @@
     },
     {
       "label": "P3 분기 버튼 accent-text / node-2",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#23252c",
-      "ratio": 7.55,
+      "ratio": 8.54,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1492,6 +1652,123 @@
       "fg": "#a293ff",
       "bg": "#23252c",
       "ratio": 5.94,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 본문 text / card",
+      "fg": "#f1eff8",
+      "bg": "#161a23",
+      "ratio": 15.29,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 보조 muted / card",
+      "fg": "#9aa3b5",
+      "bg": "#161a23",
+      "ratio": 6.86,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 희미한 faint / card",
+      "fg": "#8f97ab",
+      "bg": "#161a23",
+      "ratio": 5.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 카운트 text-2 / #232a3a",
+      "fg": "#c9cfdd",
+      "bg": "#232a3a",
+      "ratio": 9.19,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 액션 버튼 #e4e7f2 / #1f2636",
+      "fg": "#e4e7f2",
+      "bg": "#1f2636",
+      "ratio": 12.25,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 완료 버튼 #7ceac1 / #1a3232(초록 13% 혼합)",
+      "fg": "#7ceac1",
+      "bg": "#1a3232",
+      "ratio": 9.31,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 확인 버튼 #0f1115 / accent #8b7cf6",
+      "fg": "#0f1115",
+      "bg": "#8b7cf6",
+      "ratio": 5.68,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 KPI 값 #f6f4fc / card",
+      "fg": "#f6f4fc",
+      "bg": "#161a23",
+      "ratio": 15.97,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 진행률 pct #c3b8ff / card",
+      "fg": "#c3b8ff",
+      "bg": "#161a23",
+      "ratio": 9.63,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 긴급 배지 #fca5a5 / #38272f",
+      "fg": "#fca5a5",
+      "bg": "#38272f",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 보기 스위치 비활성 #9aa3b5 / #12141c",
+      "fg": "#9aa3b5",
+      "bg": "#12141c",
+      "ratio": 7.25,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 보기 스위치 활성 #ece6ff / #2f2d50",
+      "fg": "#ece6ff",
+      "bg": "#2f2d50",
+      "ratio": 10.75,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 카드 그립 #8c94a9 / card",
+      "fg": "#8c94a9",
+      "bg": "#161a23",
+      "ratio": 5.74,
       "min": 3.0,
       "kind": "ui",
       "ok": true

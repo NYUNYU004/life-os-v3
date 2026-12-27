@@ -509,7 +509,7 @@ SMOKE_STEPS = r"""
 
 def main():
     quickjs = ensure_quickjs()
-    names = ["question-generator.js", "store.js", "nlp.js", "canvas.js", "mobile.js", "sync.js", "app.js"]
+    names = ["question-generator.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "sync.js", "app.js"]
     parts = [open(os.path.join(HERE, "dom_stub.js"), encoding="utf-8").read()]
     for n in names:
         code = strip_module(open(os.path.join(SRC, n), encoding="utf-8").read())

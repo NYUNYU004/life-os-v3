@@ -20,9 +20,10 @@ v1.0(`/workspace/life-os-design/`)과 v2.0(`/workspace/life-os-v2/`)은 비교 �
 | **P2 미니멀 UI 개편 (PPLAN)** | ① 상단바 단일화(`◆ PPLAN` + 중앙 둥근 입력 + 우측 4아이콘) ② 캔버스 툴바 → 우상단 컴팩트 플로팅 필(선택 도구는 선택 시에만, 미니맵 기본 숨김) ③ 경량 기본 시드(6항목·3노드·넓은 간격) + 1.5px 은은한 연결선 ④ 요약 스트립 3칩 + 지난 마감은 1건 이상일 때만 ⑤ 모바일 첫 화면 정리(AI 카드 제거 → 🔔 시트, 둥근 입력·3칩·여유 있는 2줄 카드) — `docs/PPLAN-HANDOVER-LOG.md` 13장 |
 | **P2 v2 좌측 3블록 개편 (PPLAN)** | ① 연결선 **화살표 제거**(마커 없는 1.5px 은은한 곡선) ② 좌측 `내 목록`을 **3블록**(`1A·2A·3B`): ① `할 일`(일반 할 일 + 일정 통합, 날짜 배지 `오늘`·`D-2`·`12/27` 로만 강조) ② `프로젝트`(구분선 + 카드 컨테이너 · 진행률 바 · 하위 작업 트리) ③ `메모 · 장보기`(맨 아래 별도 블록) ③ **완료 항목 제자리 취소선**(`2A` — 사라지거나 `완료` 섹션으로 이동하지 않음) ④ 0건 블록 숨김·행 36px/13.5px 여유 위계 ⑤ `docs/PPLAN-CORE-PRINCIPLES.md`(기획 원칙 01~15 원문) — `docs/PPLAN-HANDOVER-LOG.md` 14장 |
 | **P3 Tree Todo식 조작·터치 드래그 개편 (PPLAN)** | ① 모바일(PC모드 포함) **터치 드래그·패닝·핀치줌** — `touch-action: none`·활성 포인터(`pointerId`) 추적·`setPointerCapture`·`pointercancel` 원복·두 손가락 핀치 줌/팬·`.port-out::after` 36px 히트박스 ② 빈 캔버스 더블클릭(또는 `N`/`＋ 새 노드`) → 제목 → Enter → **첫 하위 작업 → Enter 연속 추가** ③ 하위 작업 행 **`＋` 분기 버튼** → 오른쪽 빈 자리에 이미 연결된 독립 자식 노드 ④ 하위 작업 행 **왼쪽 그립 드래그**(마우스·터치) → 같은 노드 순서 변경·다른 노드로 이동(`store.moveSubtask`) ⑤ 다크모드 유지 + 노드 카드/둥근 하위 작업 행/보조 아이콘 hover·선택 노출 — `docs/PPLAN-HANDOVER-LOG.md` 16장 |
+| **P4 벤토 오늘 보기 · 모션 (PPLAN)** | ① PC 상단 `오늘 보기` ↔ `노드 캔버스` 전환 + **벤토 대시보드**(KPI 4카드 · 긴급·오늘 할 일 · AI 확인 대기 · 진행 중 프로젝트 · 다가오는 일정·장보기, 원클릭 완료/내일로/오늘로/확정/보류 → 실제 `store`·Undo·`sync.js` 반영) ② **벤토 카드 드래그 재배치 모션** — 기울어진 카드(`rotate(-1.5deg)`·깊은 그림자) + 점선 슬롯(`.bento-slot`) + 스왑 + 키보드 + `localStorage pplan:bento-order` ③ 원클릭 탄성 피드백(`cubic-bezier(.3,1.5,.5,1)`) · 완료 행 전환(`is-leaving`) · 진행률 바 width/완료율 링 dashoffset/뷰 전환 transition ④ 모바일 390px 홈 벤토(2×2 KPI · 지금 처리할 일 · AI 확인 대기 · 프로젝트 진행률 · 다가오는 일정) + 하단 탭 `오늘/목록/캔버스` — `docs/PPLAN-HANDOVER-LOG.md` 17장 |
 | 데이터 모델 | 단일 `itemId`, 3종 엣지, leaf 진행률, 노드 제거 vs 데이터 삭제 — `docs/DATA-MODEL-SYNC.md` |
 | 인터랙티브 프로토타입 | 빌드 없이 실행되는 ES 모듈 웹앱 + IndexedDB 영구 저장 — [`prototype/`](./prototype/README.md) |
-| 자동 검증 | QuickJS 로직 398검사 · 정적 201검사 · 대비 54쌍 · 가짜 DOM 스텁 스모크 51스텝 전부 통과 — `verification/` |
+| 자동 검증 | QuickJS 로직 454검사(전수 통과) · 정적 233검사 · 대비 67쌍 · 가짜 DOM 스텁 스모크 51스텝 · 실브라우저 P4 자가검증 54검사(전수 통과) — `verification/` (PR #6 이후 정적 11·스모크 5·대비 2건은 `main` 기준선부터 기존 실패 — 17.8 참고) |
 | 정직성 구분 | 실제 구현 vs 규칙 기반 시뮬레이션 — `docs/IMPLEMENTATION-VS-SIMULATION.md` · 검증 결과/수동 체크리스트 — `docs/USABILITY-VERIFICATION.md` |
 
 ## 폴더 구조
@@ -49,12 +50,15 @@ life-os-v3/
 │   ├── src/mobile.js                  390px 전용 뷰 (첫 화면 요약 스트립 포함)
 │   ├── src/app.js                     상단바·리스트·검색·AI 알림센터·설정·요약 스트립·인라인 편집·JSON 백업·동기화 배지 배선
 │   ├── src/sync.js                    PC↔모바일 실시간 동기화 (선택형·로컬 우선 — 기존 Supabase memos 재사용, 코드/충돌/에코 규칙) (P1)
+│   ├── src/bento.js                   벤토 카드 순서 저장(localStorage pplan:bento-order) · 드래그 재배치 모션(기울기·점선 슬롯·키보드) (P4)
 │   ├── tests/browser-selftest.html    브라우저 자가 검증 (수동 1회 실행)
+│   ├── tests/bento-selftest.html      P4 벤토 오늘 보기 · 모션 실브라우저 자가 검증 (54검사)
+│   ├── tests/preview-frame.html       QA·스크린샷용 크기 지정 iframe 미리보기 (?w=1440&h=900&view=today)
 │   ├── assets/fonts/                  Pretendard 4종 (로컬)
 │   └── README.md                      실행 방법 + React+TS+Vite+React Flow 전환 가이드
 └── verification/
-    ├── run_logic_tests.py + logic_tests.js   QuickJS 자동 검증 (398검사 — P0/P1/P2 v2 좌측 3블록·인라인 편집·JSON 백업·동기화·로컬 AI 질문·미니멀 시드·P3 moveSubtask/분기 위치/핀치 계산 포함)
-    ├── run_static_checks.py                  구조·문법·DOM id·대비·P0/P1/P2 v2·P3 터치/분기/드래그 요소 실측 (201검사 + 54쌍)
+    ├── run_logic_tests.py + logic_tests.js   QuickJS 자동 검증 (454검사 — P0/P1/P2 v2 좌측 3블록·인라인 편집·JSON 백업·동기화·로컬 AI 질문·미니멀 시드·P3 moveSubtask/분기 위치/핀치 계산·P4 벤토 모델/카드 순서/원클릭 패치 포함)
+    ├── run_static_checks.py                  구조·문법·DOM id·대비·P0/P1/P2 v2·P3 터치/분기/드래그·P4 벤토/모션 요소 실측 (233검사 + 67쌍)
     ├── run_dom_smoke.py + dom_stub.js        가짜 DOM 스텁 스모크 (51스텝, 실제 브라우저 아님)
     ├── logic_test_report.json · static_check_report.json · contrast_report.json · dom_smoke_report.json
     └── .pylib/                               quickjs 1.19.4 (테스트 전용 소형 의존성)
@@ -75,7 +79,7 @@ python3 verification/run_static_checks.py
 python3 verification/run_dom_smoke.py
 ```
 
-## 검증 결과 요약 (P3 실행 — 2026-12-26)
+## 검증 결과 요약 (P4 실행 — 2026-12-27; 아래 P3 표는 이력, 최신 수치는 `docs/PPLAN-HANDOVER-LOG.md` 17.5 참고)
 
 | 구분 | 결과 |
 |---|---|

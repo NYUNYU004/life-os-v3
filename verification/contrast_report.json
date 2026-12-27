@@ -1,29 +1,29 @@
 {
-  "generatedAt": "2026-12-26 04:39:15",
+  "generatedAt": "2026-12-27 23:01:50",
   "pairs": [
     {
       "label": "본문 text / bg",
-      "fg": "#ecedf1",
+      "fg": "#f1eff8",
       "bg": "#101114",
-      "ratio": 16.14,
+      "ratio": 16.58,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / panel",
-      "fg": "#ecedf1",
-      "bg": "#1a1b20",
-      "ratio": 14.69,
+      "fg": "#f1eff8",
+      "bg": "#14151e",
+      "ratio": 15.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / node",
-      "fg": "#ecedf1",
-      "bg": "#1d1f25",
-      "ratio": 14.08,
+      "fg": "#f1eff8",
+      "bg": "#1b1c26",
+      "ratio": 14.86,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -31,8 +31,8 @@
     {
       "label": "text-2 / panel",
       "fg": "#c6c9d2",
-      "bg": "#1a1b20",
-      "ratio": 10.39,
+      "bg": "#14151e",
+      "ratio": 10.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -40,8 +40,8 @@
     {
       "label": "text-2 / node",
       "fg": "#c6c9d2",
-      "bg": "#1d1f25",
-      "ratio": 9.95,
+      "bg": "#1b1c26",
+      "ratio": 10.23,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -49,8 +49,8 @@
     {
       "label": "text-2 / top",
       "fg": "#c6c9d2",
-      "bg": "#17181c",
-      "ratio": 10.72,
+      "bg": "#11121a",
+      "ratio": 11.27,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -58,8 +58,8 @@
     {
       "label": "muted / panel",
       "fg": "#9aa0ad",
-      "bg": "#1a1b20",
-      "ratio": 6.55,
+      "bg": "#14151e",
+      "ratio": 6.93,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -67,8 +67,8 @@
     {
       "label": "muted / top",
       "fg": "#9aa0ad",
-      "bg": "#17181c",
-      "ratio": 6.76,
+      "bg": "#11121a",
+      "ratio": 7.11,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -76,8 +76,8 @@
     {
       "label": "muted / node",
       "fg": "#9aa0ad",
-      "bg": "#1d1f25",
-      "ratio": 6.28,
+      "bg": "#1b1c26",
+      "ratio": 6.45,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -85,35 +85,35 @@
     {
       "label": "faint / panel",
       "fg": "#868c99",
-      "bg": "#1a1b20",
-      "ratio": 5.1,
+      "bg": "#14151e",
+      "ratio": 5.39,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / panel",
-      "fg": "#b7acff",
-      "bg": "#1a1b20",
-      "ratio": 8.48,
+      "fg": "#cab9f1",
+      "bg": "#14151e",
+      "ratio": 10.14,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / top",
-      "fg": "#b7acff",
-      "bg": "#17181c",
-      "ratio": 8.75,
+      "fg": "#cab9f1",
+      "bg": "#11121a",
+      "ratio": 10.42,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -121,8 +121,8 @@
     {
       "label": "on-accent / accent (버튼)",
       "fg": "#101114",
-      "bg": "#8b7cf6",
-      "ratio": 5.67,
+      "bg": "#a38bd6",
+      "ratio": 6.49,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -157,8 +157,8 @@
     {
       "label": "urgent / panel",
       "fg": "#f87171",
-      "bg": "#1a1b20",
-      "ratio": 6.21,
+      "bg": "#14151e",
+      "ratio": 6.57,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -192,9 +192,9 @@
     },
     {
       "label": "text / fill (버튼)",
-      "fg": "#ecedf1",
+      "fg": "#f1eff8",
       "bg": "#2a2c34",
-      "ratio": 11.9,
+      "ratio": 12.23,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -210,27 +210,27 @@
     },
     {
       "label": "node border / canvas",
-      "fg": "#646979",
+      "fg": "#4d4e5c",
       "bg": "#0d0e11",
-      "ratio": 3.53,
+      "ratio": 2.35,
       "min": 3.0,
       "kind": "ui",
-      "ok": true
+      "ok": false
     },
     {
       "label": "node border / node",
-      "fg": "#646979",
-      "bg": "#1d1f25",
-      "ratio": 3.01,
+      "fg": "#4d4e5c",
+      "bg": "#1b1c26",
+      "ratio": 2.06,
       "min": 3.0,
       "kind": "ui",
-      "ok": true
+      "ok": false
     },
     {
       "label": "toolbar 경계 line / top",
       "fg": "#2c2e36",
-      "bg": "#17181c",
-      "ratio": 1.31,
+      "bg": "#11121a",
+      "ratio": 1.38,
       "min": 1.0,
       "kind": "ui",
       "ok": true
@@ -238,17 +238,17 @@
     {
       "label": "control / panel (체크박스 경계)",
       "fg": "#828796",
-      "bg": "#1a1b20",
-      "ratio": 4.79,
+      "bg": "#14151e",
+      "ratio": 5.07,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
       "label": "accent / panel (선택 경계)",
-      "fg": "#8b7cf6",
-      "bg": "#1a1b20",
-      "ratio": 5.17,
+      "fg": "#a38bd6",
+      "bg": "#14151e",
+      "ratio": 6.25,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -264,9 +264,9 @@
     },
     {
       "label": "P1 카테고리 배지 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -274,8 +274,8 @@
     {
       "label": "P1 연결 안내바 text-2 / panel",
       "fg": "#c6c9d2",
-      "bg": "#1a1b20",
-      "ratio": 10.39,
+      "bg": "#14151e",
+      "ratio": 10.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -291,9 +291,9 @@
     },
     {
       "label": "P1 모바일 활성 칩 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -336,9 +336,9 @@
     },
     {
       "label": "P2 모바일 카테고리 칩 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -346,8 +346,8 @@
     {
       "label": "P2 플로팅 툴바 text-2 / panel",
       "fg": "#c6c9d2",
-      "bg": "#1a1b20",
-      "ratio": 10.39,
+      "bg": "#14151e",
+      "ratio": 10.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -363,9 +363,9 @@
     },
     {
       "label": "P2v2 날짜 배지 임박 accent-text / accent-soft",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#272246",
-      "ratio": 7.38,
+      "ratio": 8.35,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -408,9 +408,9 @@
     },
     {
       "label": "P2v2 블록 제목 text / panel",
-      "fg": "#ecedf1",
-      "bg": "#1a1b20",
-      "ratio": 14.69,
+      "fg": "#f1eff8",
+      "bg": "#14151e",
+      "ratio": 15.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -436,17 +436,17 @@
     {
       "label": "P2v3 모바일 완료 취소선 faint / panel",
       "fg": "#868c99",
-      "bg": "#1a1b20",
-      "ratio": 5.1,
+      "bg": "#14151e",
+      "ratio": 5.39,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "P2v3 모바일 날짜 배지 soon accent-text / panel",
-      "fg": "#b7acff",
-      "bg": "#1a1b20",
-      "ratio": 8.48,
+      "fg": "#cab9f1",
+      "bg": "#14151e",
+      "ratio": 10.14,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -471,9 +471,9 @@
     },
     {
       "label": "P3 분기 버튼 accent-text / node-2",
-      "fg": "#b7acff",
+      "fg": "#cab9f1",
       "bg": "#23252c",
-      "ratio": 7.55,
+      "ratio": 8.54,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -483,6 +483,123 @@
       "fg": "#a293ff",
       "bg": "#23252c",
       "ratio": 5.94,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 본문 text / card",
+      "fg": "#f1eff8",
+      "bg": "#161a23",
+      "ratio": 15.29,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 보조 muted / card",
+      "fg": "#9aa3b5",
+      "bg": "#161a23",
+      "ratio": 6.86,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 희미한 faint / card",
+      "fg": "#8f97ab",
+      "bg": "#161a23",
+      "ratio": 5.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 카운트 text-2 / #232a3a",
+      "fg": "#c9cfdd",
+      "bg": "#232a3a",
+      "ratio": 9.19,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 벤토 액션 버튼 #e4e7f2 / #1f2636",
+      "fg": "#e4e7f2",
+      "bg": "#1f2636",
+      "ratio": 12.25,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 완료 버튼 #7ceac1 / #1a3232(초록 13% 혼합)",
+      "fg": "#7ceac1",
+      "bg": "#1a3232",
+      "ratio": 9.31,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 확인 버튼 #0f1115 / accent #8b7cf6",
+      "fg": "#0f1115",
+      "bg": "#8b7cf6",
+      "ratio": 5.68,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 KPI 값 #f6f4fc / card",
+      "fg": "#f6f4fc",
+      "bg": "#161a23",
+      "ratio": 15.97,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 진행률 pct #c3b8ff / card",
+      "fg": "#c3b8ff",
+      "bg": "#161a23",
+      "ratio": 9.63,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 긴급 배지 #fca5a5 / #38272f",
+      "fg": "#fca5a5",
+      "bg": "#38272f",
+      "ratio": 7.38,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 보기 스위치 비활성 #9aa3b5 / #12141c",
+      "fg": "#9aa3b5",
+      "bg": "#12141c",
+      "ratio": 7.25,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 보기 스위치 활성 #ece6ff / #2f2d50",
+      "fg": "#ece6ff",
+      "bg": "#2f2d50",
+      "ratio": 10.75,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "P4 카드 그립 #8c94a9 / card",
+      "fg": "#8c94a9",
+      "bg": "#161a23",
+      "ratio": 5.74,
       "min": 3.0,
       "kind": "ui",
       "ok": true

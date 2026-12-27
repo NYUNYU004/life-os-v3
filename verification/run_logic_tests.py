@@ -67,6 +67,8 @@ def main():
         question_generator_js = strip_module(f.read())
     with open(os.path.join(SRC, "store.js"), encoding="utf-8") as f:
         store_js = strip_module(f.read())
+    with open(os.path.join(SRC, "bento.js"), encoding="utf-8") as f:
+        bento_js = strip_module(f.read())
     with open(os.path.join(SRC, "nlp.js"), encoding="utf-8") as f:
         nlp_js = strip_module(f.read())
     with open(os.path.join(SRC, "sync.js"), encoding="utf-8") as f:
@@ -80,7 +82,7 @@ def main():
     with open(os.path.join(HERE, "logic_tests.js"), encoding="utf-8") as f:
         tests_js = f.read()
 
-    script = "\n".join([question_generator_js, "\n/* ===== store.js ===== */\n", store_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== canvas.js edge router ===== */\n", edge_router_js, "\n/* ===== tests ===== */\n", tests_js])
+    script = "\n".join([question_generator_js, "\n/* ===== store.js ===== */\n", store_js, "\n/* ===== bento.js ===== */\n", bento_js, "\n/* ===== nlp.js ===== */\n", nlp_js, "\n/* ===== sync.js ===== */\n", sync_js, "\n/* ===== canvas.js edge router ===== */\n", edge_router_js, "\n/* ===== tests ===== */\n", tests_js])
     tmp_path = os.path.join(HERE, "_combined_for_test.js")
     with open(tmp_path, "w", encoding="utf-8") as f:
         f.write(script)
@@ -107,6 +109,7 @@ def main():
     report["module"] = {
         "question-generator.js lines": question_generator_js.count("\n") + 1,
         "store.js lines": store_js.count("\n") + 1,
+        "bento.js lines": bento_js.count("\n") + 1,
         "nlp.js lines": nlp_js.count("\n") + 1,
         "sync.js lines": sync_js.count("\n") + 1,
     }
