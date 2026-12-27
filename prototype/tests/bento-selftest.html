@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PLAN.P — P4 벤토 오늘 보기 · 모션 브라우저 자가 검증</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+      header { padding: 14px 18px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      h1 { font-size: 15px; margin: 0; }
+      button { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #544891; background: #272246; color: #b7acff; font-weight: 600; cursor: pointer; }
+      #summary { font-weight: 700; }
+      main { display: grid; grid-template-columns: 360px minmax(1050px, 1fr); gap: 14px; padding: 14px 18px; align-items: start; }
+      #log { display: flex; flex-direction: column; gap: 4px; max-height: 82vh; overflow: auto; }
+      .item { padding: 6px 8px; border-radius: 8px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.45; }
+      .ok { border-color: #256551; background: #17332a; }
+      .fail { border-color: #7b3c40; background: #3a2326; }
+      iframe { width: 100%; height: 860px; border: 1px solid #3e414c; border-radius: 12px; background: #0d0e11; }
+      .note { font-size: 11.5px; color: #9aa0ad; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>PLAN.P — P4 벤토 오늘 보기 · 모션 자가 검증</h1>
+      <button type="button" id="run">검증 실행</button>
+      <span id="summary">대기 중</span>
+      <span class="note">오늘 보기 ↔ 노드 캔버스 · 벤토 카드 드래그(기울기/점선 슬롯/저장) · 원클릭 모션 · 모바일 홈 벤토</span>
+    </header>
+    <main>
+      <div id="log"></div>
+      <iframe id="app" src="../index.html" title="PLAN.P 프로토타입"></iframe>
+    </main>
+    <script>
+      const logEl = document.getElementById('log');
+      const summaryEl = document.getElementById('summary');
+      const iframe = document.getElementById('app');
+      let passed = 0;
+      let failed = 0;
+
+      function add(name, ok, detail) {
+        const div = document.createElement('div');
+        div.className = 'item ' + (ok ? 'ok' : 'fail');
+        div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+        logEl.appendChild(div);
+        if (ok) passed++;
+        else failed++;
+        summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+      }
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function waitFor(fn, timeout) {
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+          (function loop() {
+            let v = false;
+            try {
+              v = fn();
+            } catch (e) {
+              v = false;
+            }
+            if (v) return resolve(true);
+            if (Date.now() - t0 > (timeout || 5000)) return resolve(false);
+            setTimeout(loop, 60);
+          })();
+        });
+      }
+      function loadIframe() {
+        return new Promise((resolve) => {
+          iframe.addEventListener('load', () => resolve(), { once: true });
+          iframe.src = '../index.html?bento-selftest=' + Date.now();
+        });
+      }
+
+      async function run() {
+        logEl.innerHTML = '';
+        passed = 0;
+        failed = 0;
+        summaryEl.textContent = '실행 중…';
+        const booted = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS, 9000);
+        add('앱 부팅(__lifeOS · renderToday/setPcView 노출)', booted && typeof iframe.contentWindow.__lifeOS.renderToday === 'function' && typeof iframe.contentWindow.__lifeOS.setPcView === 'function');
+        if (!booted) return;
+        const win = iframe.contentWindow;
+        const doc = win.document;
+        const api = win.__lifeOS;
+        const store = api.store;
+        const canvas = api.canvas;
+        const pe = (type, target, x, y, pointerId, pointerType) =>
+          target.dispatchEvent(
+            new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: pointerId || 51, pointerType: pointerType || 'mouse', button: 0, buttons: 0, isPrimary: true })
+          );
+        const cards = () => Array.from(doc.querySelectorAll('#today-cards .bento-card'));
+        const order = () => cards().map((c) => c.dataset.bento).join(',');
+
+        // ---------- 준비: 기본 시드 + 카드 순서 초기화 + 노드 캔버스 기본 진입 ----------
+        win.localStorage.removeItem('pplan:bento-order');
+        store.resetTo(api.seedInitialState);
+        api.setPcView('canvas');
+        await sleep(300);
+
+        add('기본 진입은 기존 노드 캔버스 (오늘 보기 비활성)', doc.querySelector('#app-shell').dataset.pcView === 'canvas' && !doc.querySelector('#today-view').classList.contains('is-active') && !doc.querySelector('.workspace').classList.contains('is-behind'));
+
+        // ---------- 1. 오늘 보기 ↔ 노드 캔버스 전환 + transition ----------
+        doc.querySelector('#view-today').click();
+        await sleep(60);
+        const todayEl = doc.querySelector('#today-view');
+        add('오늘 보기 클릭 → today-view 활성 · workspace 뒤로 · aria-pressed', doc.querySelector('#app-shell').dataset.pcView === 'today' && todayEl.classList.contains('is-active') && doc.querySelector('.workspace').classList.contains('is-behind') && doc.querySelector('#view-today').getAttribute('aria-pressed') === 'true' && doc.querySelector('#view-canvas').getAttribute('aria-pressed') === 'false');
+        const tvStyle = win.getComputedStyle(todayEl);
+        add('뷰 전환 transition 적용 (opacity/transform)', parseFloat(tvStyle.transitionDuration) > 0 && tvStyle.transitionProperty.indexOf('opacity') !== -1 && tvStyle.transitionProperty.indexOf('transform') !== -1, `${tvStyle.transitionProperty} / ${tvStyle.transitionDuration}`);
+        await sleep(280);
+        add('오늘 보기 KPI 4카드: 오늘 4 · 밀린 0 · 프로젝트 1 · 완료율 0%', doc.querySelectorAll('#today-kpis .kpi-card').length === 4 && doc.querySelector('.kpi-today .kpi-value').textContent.trim() === '4' && doc.querySelector('.kpi-overdue .kpi-value').textContent.trim() === '0' && doc.querySelector('.kpi-projects .kpi-value').textContent.trim() === '1' && doc.querySelector('.kpi-completion .kpi-value').textContent.trim() === '0%');
+        add('벤토 카드 4개 + 기본 순서(focus→questions→projects→upcoming)', order() === 'focus,questions,projects,upcoming', order());
+        add('긴급·오늘 할 일 4행 + 각 행 완료/내일로/이동 버튼', doc.querySelectorAll('.bento-focus .bento-row').length === 4 && doc.querySelectorAll('.bento-focus .bento-row [data-bento-act="complete"]').length === 4 && doc.querySelectorAll('.bento-focus .bento-row [data-bento-act="postpone"]').length === 4 && doc.querySelectorAll('.bento-focus .bento-row [data-bento-act="open"]').length === 4);
+        add('AI 확인 대기 3질문 + 첫 질문 ‘오늘로 확정’ 버튼', doc.querySelectorAll('.bento-questions .bento-q').length === 3 && doc.querySelector('.bento-questions [data-bento-act="q-confirm"]') && doc.querySelector('.bento-questions [data-bento-act="q-confirm"]').textContent.trim() === '오늘로 확정');
+        add('진행 중 프로젝트: PPLAN 출시 준비 50% (1/2) + 진행률 바', doc.querySelectorAll('.bento-projects .bento-proj').length === 1 && doc.querySelector('.bento-proj .bento-proj-pct').textContent.trim() === '50%' && doc.querySelector('.bento-proj .bento-bar i'));
+
+        // ---------- 2. 완료율 링 · 진행률 바 transition ----------
+        const ring = doc.querySelector('[data-ring]');
+        const ringBefore = ring ? parseFloat(win.getComputedStyle(ring).strokeDashoffset) : null;
+        const barEl = doc.querySelector('.bento-proj .bento-bar i');
+        const barTransition = barEl ? win.getComputedStyle(barEl).transitionProperty : '';
+        add('진행률 바 width transition + 완료율 링 dashoffset transition', barTransition.indexOf('width') !== -1 && win.getComputedStyle(ring).transitionProperty.indexOf('stroke-dashoffset') !== -1, `${barTransition} / ${win.getComputedStyle(ring).transitionProperty}`);
+        await sleep(750); // 0% → 50% 진행률 바 width transition 이 끝날 때까지
+        add('시드 50% 진행률 바 실제 폭 50% (transition 후)', barEl && Math.abs(barEl.getBoundingClientRect().width / barEl.parentElement.getBoundingClientRect().width - 0.5) < 0.05, barEl ? (barEl.getBoundingClientRect().width / barEl.parentElement.getBoundingClientRect().width).toFixed(2) : 'none');
+
+        // ---------- 3. 드래그 재배치 모션: 기울기 · 점선 슬롯 · 스왑 · localStorage ----------
+        const focusCard = doc.querySelector('.bento-card[data-bento="focus"]');
+        const grip = focusCard.querySelector('[data-bento-grip]');
+        const gr = grip.getBoundingClientRect();
+        const gx = gr.left + gr.width / 2;
+        const gy = gr.top + gr.height / 2;
+        pe('pointerdown', grip, gx, gy, 61, 'mouse');
+        await sleep(40);
+        const dragged = doc.querySelector('.bento-card.is-dragging');
+        const slot = doc.querySelector('.bento-slot');
+        const dcs = dragged ? win.getComputedStyle(dragged) : null;
+        const scs = slot ? win.getComputedStyle(slot) : null;
+        add('드래그 시작: 기울어진 카드(is-dragging · position fixed · z-index 200 · 깊은 그림자)', !!dragged && dragged.dataset.bento === 'focus' && dcs.position === 'fixed' && dcs.zIndex === '200' && dcs.boxShadow !== 'none', dcs ? `${dcs.position} z=${dcs.zIndex}` : 'none');
+        // rotate(-1.5deg) → matrix(a,b,c,d,..) 의 b ≈ sin(-1.5°) ≈ -0.0262
+        const m = dcs && dcs.transform !== 'none' ? dcs.transform.match(/matrix\(([^)]+)\)/) : null;
+        const bVal = m ? parseFloat(m[1].split(',')[1]) : null;
+        add('드래그 카드 rotate(-1.5deg) 기울기 (transform matrix b≈-0.026)', m && Math.abs(bVal + 0.026) < 0.006, m ? `b=${bVal}` : dcs && dcs.transform);
+        add('빈 자리 점선 슬롯(.bento-slot, 2px dashed)', !!slot && scs.borderTopStyle === 'dashed' && parseFloat(scs.borderTopWidth) === 2 && parseFloat(slot.style.height) > 100, scs ? `${scs.borderTopWidth} ${scs.borderTopStyle} h=${slot.style.height}` : 'none');
+
+        // 프로젝트 카드 왼쪽 위로 끌어가면 그 앞에 슬롯이 들어간다 (2열 그리드 = 좌우 절반 판정)
+        const projCard = doc.querySelector('.bento-card[data-bento="projects"]');
+        const pr = projCard.getBoundingClientRect();
+        const tx = pr.left + pr.width * 0.25;
+        const ty = pr.top + pr.height / 2;
+        pe('pointermove', doc.querySelector('#today-cards'), gx + 8, gy + 8, 61, 'mouse');
+        pe('pointermove', doc.querySelector('#today-cards'), (gx + tx) / 2, (gy + ty) / 2, 61, 'mouse');
+        pe('pointermove', doc.querySelector('#today-cards'), tx, ty, 61, 'mouse');
+        await sleep(40);
+        const slotNow = doc.querySelector('.bento-slot');
+        const slotIdx = slotNow ? Array.from(doc.querySelector('#today-cards').children).indexOf(slotNow) : -1;
+        const projIdx = Array.from(doc.querySelector('#today-cards').children).indexOf(projCard);
+        add('다른 카드 위로 끌면 점선 슬롯이 그 카드 앞 자리로 이동', !!slotNow && slotIdx !== -1 && slotIdx === projIdx - 1, `slot=${slotIdx} project=${projIdx}`);
+        pe('pointerup', doc.querySelector('#today-cards'), tx, ty, 61, 'mouse');
+        await sleep(420);
+        add('드롭 → 카드 스왑(focus 가 projects 앞으로) · 슬롯 정리', order() === 'questions,focus,projects,upcoming' && !doc.querySelector('.bento-slot') && !doc.querySelector('.bento-card.is-dragging'), order());
+        const savedOrder = win.localStorage.getItem('pplan:bento-order');
+        add('localStorage pplan:bento-order 에 새 순서 저장', savedOrder === JSON.stringify(['questions', 'focus', 'projects', 'upcoming']), String(savedOrder));
+
+        // pointercancel → 원래 자리 유지
+        const focusGrip2 = doc.querySelector('.bento-card[data-bento="focus"] [data-bento-grip]');
+        const r2 = focusGrip2.getBoundingClientRect();
+        pe('pointerdown', focusGrip2, r2.left + r2.width / 2, r2.top + r2.height / 2, 62, 'touch');
+        pe('pointermove', doc.querySelector('#today-cards'), r2.left + 12, r2.top + 40, 62, 'touch');
+        await sleep(30);
+        pe('pointercancel', doc.querySelector('#today-cards'), r2.left + 12, r2.top + 40, 62, 'touch');
+        await sleep(120);
+        add('터치 포인터 드래그 중 pointercancel → 순서 원복 · 슬롯 제거', order() === 'questions,focus,projects,upcoming' && !doc.querySelector('.bento-slot') && !doc.querySelector('.bento-card.is-dragging'), order());
+
+        // 키보드: focus 카드 그립에 ← → projects 앞으로
+        const kg = doc.querySelector('.bento-card[data-bento="focus"] [data-bento-grip]');
+        kg.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+        await sleep(60);
+        add('그립 키보드 ← → 카드 한 칸 앞으로 이동 + 저장', order() === 'focus,questions,projects,upcoming' && win.localStorage.getItem('pplan:bento-order') === JSON.stringify(['focus', 'questions', 'projects', 'upcoming']), order());
+
+        // ---------- 4. 원클릭 완료 모션 + KPI/링/바/목록/캔버스 동기화 ----------
+        const exRow = Array.from(doc.querySelectorAll('.bento-focus .bento-row')).find((r) => r.textContent.indexOf('운동 30분') !== -1);
+        const exId = exRow.dataset.bentoRow;
+        const doneBtn = exRow.querySelector('[data-bento-act="complete"]');
+        const clickEv = new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win });
+        doneBtn.dispatchEvent(clickEv);
+        const leavingNow = !!doc.querySelector('.bento-row.is-leaving');
+        const exStatusNow = store.getState().items[exId].status;
+        await sleep(70);
+        const kpiTodayAfter = doc.querySelector('.kpi-today .kpi-value').textContent.trim();
+        const kpiPctAfter = doc.querySelector('.kpi-completion .kpi-value').textContent.trim();
+        const ringTarget = parseFloat(doc.querySelector('[data-ring]').style.strokeDashoffset);
+        add('완료 클릭 즉시 store 상태 done + 완료 모션(is-leaving 행)', exStatusNow === 'done' && leavingNow, `status=${exStatusNow} leaving=${leavingNow}`);
+        add('완료 → KPI 오늘 3 · 완료율 25% · 링 목표 dashoffset 75 로 전환', kpiTodayAfter === '3' && kpiPctAfter === '25%' && Math.abs(ringTarget - 75) < 0.5 && ringBefore === 100, `${kpiTodayAfter} / ${kpiPctAfter} / ring ${ringBefore}→${ringTarget}`);
+        add('완료 → 상단 요약 스트립(1/4 완료) · 좌측 목록 is-done 동기화', doc.querySelector('#sum-completion').textContent.indexOf('1/4') !== -1 && !!doc.querySelector(`#left-scroll .row.is-done[data-item-id="${exId}"]`));
+        const btnTransition = win.getComputedStyle(doneBtn).transitionTimingFunction || '';
+        add('원클릭 버튼 탄성 커브(cubic-bezier(.3, 1.5, .5, 1)) + active scale', doc.querySelector('.bento-act') && win.getComputedStyle(doc.querySelector('.bento-act')).transitionTimingFunction.indexOf('cubic-bezier(0.3, 1.5, 0.5, 1)') !== -1, win.getComputedStyle(doc.querySelector('.bento-act')).transitionTimingFunction);
+        await sleep(700);
+        add('완료 모션 종료 후 is-leaving 행 정리 · KPI 유지', !doc.querySelector('.bento-row.is-leaving') && doc.querySelector('.kpi-today .kpi-value').textContent.trim() === '3' && Math.abs(parseFloat(win.getComputedStyle(doc.querySelector('[data-ring]')).strokeDashoffset) - 75) < 1);
+        // Undo
+        store.undo();
+        await sleep(850);
+        add('Undo → 상태·KPI·진행률 원복(오늘 4 · 0% · 100)', store.getState().items[exId].status === 'todo' && doc.querySelector('.kpi-today .kpi-value').textContent.trim() === '4' && doc.querySelector('.kpi-completion .kpi-value').textContent.trim() === '0%' && Math.abs(parseFloat(win.getComputedStyle(doc.querySelector('[data-ring]')).strokeDashoffset) - 100) < 1);
+
+        // 진행률 바 width 변화: 하위 작업 추가 → 1/3 (33%) 로 바 폭이 좁아진다
+        const proj = Object.values(store.getState().items).find((i) => i.title === 'PPLAN 출시 준비');
+        const subRes = store.addSubtask(proj.id, '벤토 QA 하위 작업');
+        await sleep(160);
+        const barAfter = doc.querySelector('.bento-proj .bento-bar i');
+        const barDataPct = barAfter ? barAfter.dataset.pct : null;
+        add('하위 작업 추가 → 진행률 33% · 진행률 바 width/data-pct 갱신', subRes.ok && barDataPct === '33' && barAfter.style.width === '33%' && doc.querySelector('.bento-proj .bento-proj-pct').textContent.trim() === '33%', `data-pct=${barDataPct} width=${barAfter && barAfter.style.width}`);
+        await sleep(700);
+        const barWidthRatio = barAfter.getBoundingClientRect().width / barAfter.parentElement.getBoundingClientRect().width;
+        add('진행률 바 실제 폭이 33% 로 transition 후 도달', Math.abs(barWidthRatio - 0.33) < 0.05, barWidthRatio.toFixed(2));
+        store.undo();
+        await sleep(150);
+
+        // ---------- 5. 내일로 · 다가오는 일정 · AI 확인 대기 원클릭 ----------
+        const meetingRow = Array.from(doc.querySelectorAll('.bento-focus .bento-row')).find((r) => r.textContent.indexOf('오전 팀 회의') !== -1);
+        const meetingId = meetingRow.dataset.bentoRow;
+        meetingRow.querySelector('[data-bento-act="postpone"]').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        const meetingAfter = store.getState().items[meetingId];
+        const tmr = new Date();
+        tmr.setDate(tmr.getDate() + 1);
+        const tmrStr = `${tmr.getFullYear()}-${String(tmr.getMonth() + 1).padStart(2, '0')}-${String(tmr.getDate()).padStart(2, '0')}`;
+        add('내일로 → is-leaving 모션 + 실행 예정일 내일 + KPI 오늘 3', !!doc.querySelector('.bento-row.is-leaving') && meetingAfter.scheduledAt === tmrStr && doc.querySelector('.kpi-today .kpi-value').textContent.trim() === '3', meetingAfter.scheduledAt + ' / ' + tmrStr);
+        await sleep(600);
+        add('다가오는 일정 · 장보기 카드에 D-1 행 등장', doc.querySelector('.bento-upcoming .bento-row') && doc.querySelector('.bento-upcoming').textContent.indexOf('오전 팀 회의') !== -1 && doc.querySelector('.bento-upcoming').textContent.indexOf('D-1') !== -1);
+        store.undo();
+        await sleep(120);
+
+        const qConfirm = doc.querySelector('.bento-questions [data-bento-act="q-confirm"]');
+        const qCard = qConfirm.closest('.bento-q');
+        const qId = qCard.dataset.bqId;
+        qConfirm.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        const qAfter = store.getState().questions.find((q) => q.id === qId);
+        add('오늘로 확정 → 질문 answered(오늘) + is-answered 모션', qAfter.status === 'answered' && qAfter.answer === '오늘' && !!doc.querySelector('.bento-q.is-answered'));
+        await sleep(600);
+        add('확정 후 AI 확인 대기 2질문', doc.querySelectorAll('.bento-questions .bento-q').length === 2);
+        store.undo();
+        await sleep(120);
+        const qSnooze = doc.querySelector('.bento-questions [data-bento-act="q-snooze"]');
+        const qSid = qSnooze.closest('.bento-q').dataset.bqId;
+        qSnooze.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        await sleep(120);
+        const qS = store.getState().questions.find((q) => q.id === qSid);
+        add('보류 클릭 → snoozed(내일 오전 9시) + 대기 목록에서 제외', qS.status === 'snoozed' && !!qS.snoozeUntil, String(qS.snoozeUntil));
+        store.undo();
+        await sleep(120);
+
+        // ---------- 6. KPI 클릭 → 필터 + 노드 캔버스로 이동 / 프로젝트 카드 → 캔버스 포커스 ----------
+        const projBtn = doc.querySelector('.bento-proj');
+        projBtn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        await sleep(300);
+        const sel = canvas.getSelection ? canvas.getSelection() : { nodes: [] };
+        add('프로젝트 카드 클릭 → 노드 캔버스로 이동 + 프로젝트 노드 포커스', doc.querySelector('#app-shell').dataset.pcView === 'canvas' && sel.nodes.length > 0 && store.getState().canvas.nodes[sel.nodes[0]].itemId === proj.id, JSON.stringify(Array.from(sel.nodes || [])));
+        doc.querySelector('#view-today').click();
+        await sleep(320);
+        doc.querySelector('.kpi-overdue').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        await sleep(200);
+        const af = store.getState().settings.activeFilter;
+        add('KPI 밀린 일 클릭 → 노드 캔버스 + 좌측 목록 밀린 일 필터', doc.querySelector('#app-shell').dataset.pcView === 'canvas' && af && af.kind === 'summary' && af.summary === 'overdue' && doc.querySelector('#left-scroll .filter-banner'), JSON.stringify(af));
+        store.setSetting('activeFilter', null);
+        doc.querySelector('#view-today').click();
+        await sleep(320);
+
+        // ---------- 7. 모바일 홈 벤토 + 하단 탭(오늘/목록/캔버스) ----------
+        doc.querySelector('#toggle-mobile').click();
+        await sleep(300);
+        const mframe = doc.querySelector('#mobile-frame');
+        add('모바일 390px 보기: 프레임 390px · 2×2 KPI 4개', doc.body.classList.contains('mobile-mode') && Math.round(mframe.getBoundingClientRect().width) === 390 && doc.querySelectorAll('#mobile-frame .m-kpis .m-kpi').length === 4);
+        add('모바일 홈: 지금 처리할 일(원클릭) · AI 확인 대기 · 프로젝트 진행률 벤토 카드', doc.querySelectorAll('#mobile-frame .m-panel-today .m-bento .m-bento-card').length === 4 && !!doc.querySelector('#mobile-frame [data-m-bento-act="complete"]') && !!doc.querySelector('#mobile-frame .m-ai-card') && !!doc.querySelector('#mobile-frame .m-proj-row .m-progress-bar i'));
+        add('모바일 하단 탭 3개(오늘 · 목록 · 캔버스)', doc.querySelectorAll('#mobile-frame .m-tabs [data-m-tab]').length === 3 && !!doc.querySelector('#mobile-frame [data-m-tab="today"]') && !!doc.querySelector('#mobile-frame [data-m-tab="list"]') && !!doc.querySelector('#mobile-frame [data-m-tab="canvas"]'));
+        // 모바일 완료 모션
+        const mDoneBtn = doc.querySelector('#mobile-frame .m-panel-today [data-m-bento-act="complete"]');
+        const mRow = mDoneBtn.closest('.m-focus-row');
+        const mId = mDoneBtn.dataset.id;
+        mDoneBtn.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        await sleep(60);
+        add('모바일 완료 클릭 → store done + is-leaving 모션 + KPI 갱신', store.getState().items[mId].status === 'done' && !!doc.querySelector('#mobile-frame .m-focus-row.is-leaving') && doc.querySelector('#mobile-frame .m-kpi-today .m-kpi-val').textContent.trim() === '3');
+        await sleep(600);
+        store.undo();
+        await sleep(150);
+        // 모바일 탭: 목록
+        doc.querySelector('#mobile-frame [data-m-tab="list"]').click();
+        await sleep(160);
+        add('모바일 목록 탭 → 3블록 목록 패널 활성(할 일·프로젝트 블록)', doc.querySelector('#mobile-frame .m-panel-list').classList.contains('active') && !!doc.querySelector('#mobile-frame #m-sec-today') && !!doc.querySelector('#mobile-frame #m-sec-projects') && win.getComputedStyle(doc.querySelector('#mobile-frame .m-panel-today')).display === 'none');
+        // 모바일 탭: 캔버스
+        doc.querySelector('#mobile-frame [data-m-tab="canvas"]').click();
+        await sleep(320);
+        const shellBox = doc.querySelector('#app-shell').getBoundingClientRect();
+        add('모바일 캔버스 탭 → body.m-canvas · 노드 캔버스 표시(390px 폼) · 하단 탭 유지', doc.body.classList.contains('m-canvas') && win.getComputedStyle(doc.querySelector('#app-shell')).display === 'flex' && Math.round(shellBox.width) === 390 && win.getComputedStyle(doc.querySelector('#mobile-frame .m-tabs')).display === 'flex' && !!doc.querySelector('#node-layer .node'));
+        doc.querySelector('#mobile-frame [data-m-tab="today"]').click();
+        await sleep(280);
+        add('모바일 오늘 탭 복귀 → m-canvas 해제 · 벤토 패널 활성', !doc.body.classList.contains('m-canvas') && doc.querySelector('#mobile-frame .m-panel-today').classList.contains('active') && win.getComputedStyle(doc.querySelector('#mobile-frame .m-panel-today')).display !== 'none');
+        // 모바일 벤토 드래그(터치 포인터) — 기울기 + 점선 슬롯 + 순서 저장
+        win.localStorage.removeItem('pplan:bento-order');
+        api.mobile.render();
+        await sleep(120);
+        const mCards = () => Array.from(doc.querySelectorAll('#mobile-frame .m-bento .m-bento-card'));
+        const mOrder = () => mCards().map((c) => c.dataset.bento).join(',');
+        const mGrip = doc.querySelector('#mobile-frame .m-bento .m-bento-card[data-bento="focus"] [data-bento-grip]');
+        const mgr = mGrip.getBoundingClientRect();
+        pe('pointerdown', mGrip, mgr.left + 10, mgr.top + 10, 71, 'touch');
+        await sleep(40);
+        const mDrag = doc.querySelector('#mobile-frame .m-bento-card.is-dragging');
+        const mSlot = doc.querySelector('#mobile-frame .m-bento .bento-slot');
+        add('모바일 카드 드래그(터치): 기울어진 카드 + 점선 슬롯', !!mDrag && !!mSlot && win.getComputedStyle(mDrag).position === 'fixed' && win.getComputedStyle(mSlot).borderTopStyle === 'dashed');
+        const mSecond = doc.querySelector('#mobile-frame .m-bento .m-bento-card[data-bento="questions"]');
+        const msr = mSecond.getBoundingClientRect();
+        pe('pointermove', doc.querySelector('#mobile-frame .m-bento'), mgr.left + 12, mgr.top + 30, 71, 'touch');
+        const mtx = msr.left + msr.width / 2;
+        const mty = msr.top + msr.height * 0.8;
+        pe('pointermove', doc.querySelector('#mobile-frame .m-bento'), mgr.left + 12, mgr.top + 30, 71, 'touch');
+        pe('pointermove', doc.querySelector('#mobile-frame .m-bento'), mtx, mty, 71, 'touch');
+        await sleep(40);
+        pe('pointerup', doc.querySelector('#mobile-frame .m-bento'), mtx, mty, 71, 'touch');
+        await sleep(420);
+        add('모바일 드래그 드롭(아래 절반 → 뒤로) → 순서 변경 + localStorage 저장', mOrder() === 'questions,focus,projects,upcoming' && win.localStorage.getItem('pplan:bento-order') === JSON.stringify(['questions', 'focus', 'projects', 'upcoming']), `${mOrder()} / ${win.localStorage.getItem('pplan:bento-order')}`);
+        // 모바일 AI 오늘로 확정
+        const mAi = doc.querySelector('#mobile-frame .m-ai-card [data-m-bento-act="q-confirm"]');
+        const mAiQ = mAi ? mAi.dataset.qid : null;
+        if (mAi) mAi.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win }));
+        await sleep(120);
+        const mQa = mAiQ ? store.getState().questions.find((q) => q.id === mAiQ) : null;
+        add('모바일 AI 오늘로 확정 → answered(오늘)', !!mQa && mQa.status === 'answered' && mQa.answer === '오늘');
+        store.undo();
+        await sleep(120);
+
+        // ---------- 정리: 모바일 해제 · 시드 복원 · 카드 순서 기본값 ----------
+        doc.querySelector('#toggle-mobile').click();
+        await sleep(200);
+        win.localStorage.removeItem('pplan:bento-order');
+        store.resetTo(api.seedInitialState);
+        api.setPcView('canvas');
+        await sleep(250);
+        add('정리: PC 노드 캔버스 · 기본 시드 · 카드 순서 기본값 복원', doc.querySelector('#app-shell').dataset.pcView === 'canvas' && !doc.body.classList.contains('mobile-mode') && Object.keys(store.getState().items).length === 6 && win.localStorage.getItem('pplan:bento-order') === null);
+
+        summaryEl.textContent = `완료 — 통과 ${passed} · 실패 ${failed}`;
+      }
+
+      document.getElementById('run').addEventListener('click', run);
+      window.addEventListener('load', () => setTimeout(run, 700));
+    </script>
+  </body>
+</html>

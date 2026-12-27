@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>PLAN.P — 프레임 미리보기 (QA · 스크린샷용)</title>
+    <style>
+      html, body { margin: 0; background: #08090b; }
+      #frame { display: block; border: 0; background: #0f1115; }
+    </style>
+  </head>
+  <body>
+    <!--
+      QA · 스크린샷용 도우미: 지정한 크기의 iframe 안에서 프로토타입을 그대로 띄운다.
+      예) preview-frame.html?w=1440&h=900&view=today
+          preview-frame.html?w=390&h=844&view=today
+      view=today|canvas 이면 앱의 PC 보기(pcView)를 그 값으로 맞춘다.
+    -->
+    <iframe id="frame" title="PLAN.P 미리보기"></iframe>
+    <script>
+      const q = new URLSearchParams(location.search);
+      const w = Number(q.get('w')) || 1440;
+      const h = Number(q.get('h')) || 900;
+      const view = q.get('view');
+      const src = q.get('src') || '../index.html';
+      const frame = document.getElementById('frame');
+      frame.style.width = w + 'px';
+      frame.style.height = h + 'px';
+      frame.src = src + (src.indexOf('?') === -1 ? '?' : '&') + 'frame=' + w + 'x' + h + '&t=' + Date.now();
+
+      function ready() {
+        try {
+          const api = frame.contentWindow.__lifeOS;
+          if (!api) return false;
+          if (view === 'today' || view === 'canvas') api.setPcView(view);
+          document.title = 'READY ' + w + 'x' + h + ' ' + (view || '');
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+      frame.addEventListener('load', () => {
+        const t0 = Date.now();
+        (function loop() {
+          if (ready()) return;
+          if (Date.now() - t0 > 8000) return;
+          setTimeout(loop, 80);
+        })();
+      });
+    </script>
+  </body>
+</html>

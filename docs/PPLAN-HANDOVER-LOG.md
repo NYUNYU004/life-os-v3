@@ -716,3 +716,97 @@ python3 verification/run_dom_smoke.py
 - 브랜치: `feat/pplan-tree-todo-ux` → base `main` (병합 안 함 — OPEN PR)
 - PR: https://github.com/NYUNYU004/life-os-v3/pull/5 (base `main` ← head `feat/pplan-tree-todo-ux`, OPEN, 병합 안 함)
 - 요약: 모바일(PC모드 포함) 터치 드래그·패닝·핀치줌(`touch-action: none` · `pointerId` 추적 · `setPointerCapture` · `pointercancel` 원복 · `computePinchView` · `.port-out::after` 36px 히트박스) + 빈 캔버스 더블클릭/두 번 탭 → 제목 Enter → 첫 하위 작업 → Enter 연속 추가 + 하위 작업 `＋` 분기(`computeBranchNodePosition`) + 왼쪽 그립 포인터 드래그 순서 변경·다른 노드로 이동(`store.moveSubtask`) + 다크모드 유지·노드 카드 여백/둥근 하위 작업 행/보조 아이콘 hover·선택 노출. 자동 검증 3종(398/201/51)·대비 54 통과, 실브라우저 `browser-selftest.html` **55/55 통과**, 미리보기 `https://nyunyu004.github.io/daily-memo/` 반영·기본 시드 초기화 완료.
+
+---
+
+## 17. P4 — PC '오늘 보기' 벤토 대시보드 · 모바일 홈 벤토 · 드래그 재배치/원클릭/전환 모션 (2026-12-27)
+
+> 작성: 2026-12-27 · 브랜치: `feat/pplan-bento-today-view` (base `origin/main` = `56442ea`, PR #7 자동 정렬 병합 후)
+> 요청: 사용자가 확인한 시안(`downloads/pplan-bento-pc.png`, `downloads/pplan-bento-mobile.png`) 방향대로 PC '오늘 보기' + 모바일 홈 벤토 대시보드를 구현하고, "모션도 저런 식으로 구현 가능해야 해" — 벤토 카드 드래그 재배치(기울기·점선 슬롯·스왑·localStorage) · 원클릭 탄성 피드백 · 완료 행 전환 · 진행률 바/링/뷰 전환 transition.
+> 기존 계약 보존: IndexedDB `life-os-v3-db`/`life-os-v3`, `VERSION = 3`, `items`/`edges`/`questions`/`canvas`, `sync.js` 실시간 동기화, 노드 캔버스(자동 정렬·연결선 우회 라우팅·터치 드래그·핀치·Undo), 좌측 목록(시간순/프로젝트별), `buildLeftListModel` 3블록. `main` 병합 없음(OPEN PR).
+
+### 17.1 PC '오늘 보기' 벤토 대시보드 (`store.js` · `app.js` · `index.html` · `styles.css`)
+
+- **보기 전환**: 상단바에 `오늘 보기` ↔ `노드 캔버스` 세그먼트 스위치(`#view-today` · `#view-canvas`, `aria-pressed`). 기본 진입은 기존 노드 캔버스(`settings.pcView` 없음/`canvas`) 그대로. 전환은 `#today-view.is-active` / `.workspace.is-behind` + opacity·transform transition(.22~.38s, `cubic-bezier(.3,1.5,.5,1)`). 오늘 보기에서 캔버스 단축키는 비활성.
+- **상단 KPI 4카드** (`#today-kpis`): 오늘 할 일(남은 수 + 완료 수/전체) · 밀린 일 · 진행 중 프로젝트 · 완료율 %(SVG 링, `stroke-dashoffset` transition). 클릭 → 해당 `summary` 필터를 노드 캔버스 좌측 목록에 적용하고 캔버스로 이동.
+- **벤토 카드 4종** (`#today-cards`, 2열 그리드): ① `긴급 · 오늘 할 일` — 밀린 일(긴급 배지, [완료][오늘로][이동]) + 오늘 할 일([완료][내일로][이동]) ② `AI 확인 대기` — 지금 대기(due) 질문 + 선택지 원클릭(`오늘로 확정` = `store.confirmQuestionToday`, 나머지 선택지, `보류` = 내일 오전 9시) ③ `진행 중 프로젝트` — 말단 작업 기준 진행률 바(`width` transition) + `D-N` + 클릭 시 캔버스의 프로젝트 노드로 포커스 ④ `다가오는 일정 · 장보기` — 다가오는 마감(`D-N`)·장보기([완료])·메모([확인] → 속성 편집 시트) · 빈 상태 안내.
+- **원클릭 → 즉시 store 반영**: 완료 `store.toggleDone` / 내일로·오늘로 `store.updateItem` / 질문 `confirmQuestionToday`·`answerQuestion`·`snoozeQuestion` — 모두 기존 `commit` 경로라 Undo(히스토리)와 `sync.js` 의 `meta.updatedAt/editSeq` 동기화 트리거를 그대로 탄다. 토스트에 `되돌리기` 액션.
+- **속성 편집 시트**: 오늘 보기에서 행 제목·메모 [확인] 을 누르면 기존 인라인 편집기를 `#inline-editor.today-sheet`(우측 플로팅)로 띄운다(캔버스/모바일의 기존 편집기 그대로).
+- **행 모션**: 완료/미루기 클릭 시 해당 행을 `bentoLeaving` 에 잠시 남겨 `.bento-row.is-leaving`(취소선 + 초록빛 → 오른쪽으로 사라짐, `bentoRowOut`)을 보여 준 뒤 목록에서 제거. 질문도 `.bento-q.is-answered` 로 빠지는 모션.
+
+### 17.2 벤토 카드 드래그 재배치 모션 (`prototype/src/bento.js` 신규)
+
+- 카드 머리의 그립(`[data-bento-grip]` ⠿)을 포인터로 끌면(마우스·터치 공용):
+  - 끌고 있는 카드는 `position: fixed` + `transform: translate(...) rotate(-1.5deg) scale(1.02)` + `z-index: 200` + 깊은 그림자(`0 36px 72px rgba(0,0,0,.66)`).
+  - 원래 자리에는 점선 슬롯 `.bento-slot`(`border: 2px dashed rgba(139,124,246,.75)`)이 남고, 다른 카드 위로 지나가면 앞/뒤 자리로 이동한다(2열 그리드 = 좌우 절반, 1열 = 위아래 절반 판정).
+  - 놓으면 슬롯 자리로 `cubic-bezier(.3,1.5,.5,1)` 220ms 로 돌아가 DOM 순서 확정 + `is-settling` 팝. `pointercancel`/이동 없음 = 원래 자리 복원. 키보드: 그립 포커스에서 ←/↑ 이전, →/↓ 다음.
+  - 순서는 `localStorage['pplan:bento-order']` 에 4키 순열로 저장(PC·모바일 공용, `normalizeBentoOrder` 로 누락·중복 보정). PC `#today-cards` 와 모바일 `.m-bento` 모두 같은 `attachBentoDrag` 사용.
+
+### 17.3 모바일 홈 벤토 + 하단 탭(`mobile.js`)
+
+- 첫 화면(`오늘` 탭)을 벤토로: 2×2 KPI(오늘·밀린·프로젝트·완료율 링) → `.m-bento` 카드 4종(지금 처리할 일 [완료][내일로·오늘로] · AI 확인 대기 [`오늘로 확정`/첫 선택지][보류][+N개] · 프로젝트 진행률 · 다가오는 일정·장보기) — PC 와 같은 `buildBentoModel`/`bentoPostponePatch`/`bentoTodayPatch`/`confirmQuestionToday` 사용, 같은 leaving 모션·진행률 transition.
+- 하단 탭을 `오늘` · `목록` · `캔버스` 3개로: `목록` 은 기존 3블록 목록(할 일/프로젝트/메모·장보기 + 요약 칩 3개)을 DOM 에 유지한 채 패널 전환(탭 전환 시에만 `mPanelIn`). `캔버스` 는 `body.m-canvas` 로 PC 노드 캔버스를 모바일 화면에 띄우고(390px 폼 미리보기에서는 390px 컬럼), 하단 탭은 그대로 유지해 되돌아온다. 프로젝트 카드 탭 → 캔버스 탭 + 해당 노드 포커스.
+- 기존 모바일 셀렉터(`m-summary`, `m-sec-today`, `m-sec-projects`, `m-sec-notes`, `data-m-item`, `data-m-check`, `data-m-edit`, `m-progress-bar` 등)는 그대로 유지.
+
+### 17.4 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | `BENTO_CARD_KEYS/LABEL` · `normalizeBentoOrder` · `moveBentoKey` · `bentoPostponePatch` · `bentoTodayPatch` · `bentoQuestionPrimary` · `buildBentoModel` · `store.confirmQuestionToday(id)` 추가 |
+| `prototype/src/bento.js` (신규) | `BENTO_ORDER_STORAGE_KEY('pplan:bento-order')` · `parseBentoOrder` · `serializeBentoOrder` · `readBentoOrder` · `writeBentoOrder` · `attachBentoDrag`(포인터/터치 드래그·점선 슬롯·기울기·키보드) |
+| `prototype/src/app.js` | `renderToday` · KPI/벤토 카드/질문 렌더 · 원클릭 액션(완료/내일로/오늘로/이동/프로젝트/질문) · leaving 모션 관리 · 진행률 바/링 애니메이션 · `setPcView` · `openItemOnCanvas` · `setMobileTab`/`openMobileCanvasItem` · `applyLayout` 의 뷰 전환·`today-mode` · 인라인 편집기 `today-sheet` · 캔버스 단축키 가드 · `__lifeOS.renderToday/setPcView/setMobileTab` 노출 |
+| `prototype/src/mobile.js` | 탭 구조(오늘/목록/캔버스) · 오늘 탭 벤토(KPI·지금 처리할 일·AI 확인 대기·프로젝트 진행률·다가오는 일정) · 목록 탭 기존 3블록 유지 · 원클릭 액션/leaving/드래그/진행률 애니메이션 · `setTab/getTab` 노출 |
+| `prototype/index.html` | 상단 보기 전환 스위치 · `#today-view`(`#today-kpis`, `#today-cards`) |
+| `prototype/styles.css` | P4 섹션(약 640줄): 벤토 토큰(#0f1115/#161a23/#8b7cf6) · view-switch · today-view/workspace 전환 transition · KPI·벤토 카드·행·버튼·질문·프로젝트 바·`.bento-slot`·is-dragging/is-settling/is-leaving/is-answered/bentoPop/bentoRowOut · 진행률 width/링 dashoffset transition · today-sheet · 모바일 KPI/벤토/탭/캔버스 모드(390px 미리보기 정렬 포함) |
+| `prototype/tests/bento-selftest.html` (신규) | 실브라우저 자가 검증 54검사(뷰 전환·KPI·드래그 기울기/점선 슬롯/스왑/저장/취소/키보드·원클릭 완료 모션·링/바 transition·내일로·AI 확정/보류·KPI 필터·모바일 벤토/탭/캔버스/모바일 드래그) |
+| `prototype/tests/preview-frame.html` (신규) | QA·스크린샷용 크기 지정 iframe 미리보기(`?w=1440&h=900&view=today`, `?w=390&h=844&view=today`) |
+| `verification/logic_tests.js` · `run_logic_tests.py` | [25] P4 37검사 추가, `bento.js` 로드 |
+| `verification/run_static_checks.py` | P4 정적 12검사 + 대비 쌍 13개 추가, `bento.js` 문법/import 대조 포함 |
+| `verification/run_dom_smoke.py` | `bento.js` 로드 추가 |
+| `verification/*_report.json` | 3종 자동 검증 재실행 결과 갱신 |
+| `README.md` | P4 행·검증 수치 반영 |
+
+### 17.5 자동 검증 결과 (2026-12-27, 이 브랜치)
+
+| 검증 | 결과 | 비고 |
+|---|---|---|
+| 로직 (`run_logic_tests.py`, QuickJS) | **454 / 454 통과, 실패 0** | 기존 417 + [25] P4 37 (카드 순서 정규화/이동/저장 · postpone/today 패치 · 질문 대표 선택지 · 시드 모델 KPI/focus/질문/프로젝트/다가오는 · 완료·미루기·Undo · 확정/보류 · 긴급/장보기/메모 · 로컬 AI 질문 확정) |
+| 정적 (`run_static_checks.py`) | **233검사 · 실패 11** | P4 정적 12검사 **모두 통과**. 실패 11건은 `main`(`56442ea`) 기준선과 동일한 기존 실패(PR #6 PLAN.P P0 의 PLAN.P 브랜딩·요약 스트립·화살표 제거·노드 경계 대비 — 17.9 참고) |
+| WCAG 대비 (`contrast_report.json`) | **65 / 67 통과** | P4 13쌍 모두 통과(본문 15.29 · muted 6.86 · faint 5.96 · 확인 버튼 5.68 · 긴급 배지 7.38 등). 미통과 2건은 위 기존 노드 경계 쌍 |
+| 가짜 DOM 스텁 스모크 (`run_dom_smoke.py`, QuickJS) | **51스텝 · 실패 5** | `main` 기준선과 동일한 기존 5실패(요약 칩 숨김·좌측 3블록 시간순 기본·화살표·P3 체인 — PR #6/#7 이후). 신규 예외 없음 |
+| **실브라우저 자가 검증** (`tests/bento-selftest.html`, Chromium 원격 브라우저, `daily-memo` Pages) | **54 / 54 통과, 실패 0** | 17.7 참고 |
+
+### 17.6 수동 체크리스트
+
+1. PC: 상단 `오늘 보기` → KPI 4카드 · 벤토 카드 4개. `노드 캔버스` → 기존 캔버스·좌측 목록 그대로.
+2. 벤토 카드 그립(⠿)을 끌어 다른 카드 위로 → 카드가 -1.5° 기울어 떠 있고 빈 자리에 점선 슬롯, 놓으면 자리 스왑 + "카드 순서를 저장했어요" → 새로고침 후에도 순서 유지(다른 기기와는 별도 — localStorage).
+3. `완료` 클릭 → 행이 취소선과 함께 사라지고 KPI·완료율 링·프로젝트 진행률 바·상단 요약·좌측 목록·캔버스 노드가 함께 갱신. 토스트 `되돌리기` → 원복.
+4. `내일로` → 다가오는 일정에 D-1 로 등장. `이동`/프로젝트 카드 → 노드 캔버스로 전환 + 해당 노드 포커스. KPI 클릭 → 해당 필터 + 캔버스.
+5. AI 확인 대기: `오늘로 확정`/선택지/`보류` → 질문이 빠지고 차례가 넘어온다. 연결 항목이 있으면 실행 예정일이 오늘로 반영.
+6. 모바일 390px: 첫 화면 벤토 → 하단 `목록`(기존 3블록) · `캔버스`(노드 캔버스, 하단 탭 유지) → `오늘` 복귀. 모바일 카드 그립 드래그로 순서 변경.
+
+### 17.7 미리보기 배포 · 실브라우저 검증
+
+- `NYUNYU004/daily-memo` `main` 배포(최종 `7848f97`): `prototype/` 전체 + 신규 `src/bento.js` · `tests/bento-selftest.html` · `tests/preview-frame.html`. GitHub Pages `pages build and deployment` 성공 확인. 라이브: https://nyunyu004.github.io/daily-memo/
+- **`tests/bento-selftest.html` 실제 Chromium(원격 브라우저) 실행: 통과 54 · 실패 0**
+  - 뷰 전환: 기본 캔버스 → `오늘 보기` 클릭 시 `data-pc-view=today`·`#today-view.is-active`·`.workspace.is-behind`, transition opacity/transform 확인.
+  - KPI(오늘 4·밀린 0·프로젝트 1·0%)/카드 4개 순서/행 버튼/AI 3질문/프로젝트 50% 바.
+  - 드래그: `is-dragging` position fixed·z-index 200·그림자, transform matrix b≈-0.026(-1.5°), `.bento-slot` 2px dashed + 높이, 다른 카드 앞으로 슬롯 이동 → 드롭 후 순서 `questions,focus,projects,upcoming` · `pplan:bento-order` 저장 → 키보드 ← 원복 → `pointercancel` 원복. 모바일 `.m-bento` 터치 포인터 드래그도 동일하게 기울기/슬롯/순서 변경/저장 확인.
+  - 원클릭: 완료 즉시 `store` done + `.bento-row.is-leaving` + KPI 3·25%·링 목표 dashoffset 75·상단 요약 `1/4 완료`·좌측 목록 `is-done` → 0.7s 후 leaving 정리·링 실제 75 → Undo 원복(4·0%·100). 하위 작업 추가 → 진행률 33% 바 data-pct/width/실제 폭. 내일로 → D-1 행 등장. AI `오늘로 확정`/`보류` → answered/snoozed. 프로젝트 카드 → 캔버스 + 노드 선택. KPI 밀린 일 → 캔버스 + `filter-banner`.
+  - 모바일: 390px 프레임·KPI 4·벤토 카드 4·하단 탭 3개·완료 모션·목록 탭(3블록 패널)·캔버스 탭(`body.m-canvas`, app-shell 390px 폭, 하단 탭 유지)·오늘 탭 복귀·AI 확정.
+- **스크린샷**: `downloads/pplan-bento-live-pc.png` (1440×900, `preview-frame.html?w=1440&h=900&view=today` 프레임 — 자연어로 원격 추가한 `우유 떨어짐`→`우유 사기`, `12월 30일 보고서 마감`, `내일 병원 예약 확인`, `메모: 대청소 계획 정리` 가 다가오는 카드에 반영된 실제 화면), `downloads/pplan-bento-live-mobile.png` (390×844, 같은 데이터).
+  - 참고: 원격 브라우저의 실제 뷰포트는 1920×945 이고, 위 두 장은 지정 크기 iframe 안에서 앱을 실제 레이아웃한 뒤 그 영역을 캡처한 것이다.
+- 검증 후 `daily-memo-site` 상태를 설정 ⚙ → 초기화(기본 시드 6항목·3질문·노드 3) + 노드 캔버스 보기 + 카드 순서 기본값으로 되돌렸다.
+
+### 17.8 기준선(`main` `56442ea`)에서 이미 실패 중인 자동 검사
+
+이번 브랜치 이전부터 `main` 에서 아래 자동 검사가 실패해 있었으며 이번 변경으로 새로 실패하게 된 검사는 없다(실행 결과 수치 동일: 정적 11 · 스모크 5 · 대비 2).
+
+- 정적 11: `P0 브랜딩 <title>`·`상단바 ◆ PPLAN · 피플랜`·`요약 스트립 3핵심칩`·`요약 카운트 요소`·`요약 스토어 API`·`카테고리 8종·상태 5종 라벨`·`로컬 AI UI`·`P2 요약 스트립 컴팩트화`·`P2v2 화살표 제거`·`WCAG node border/canvas 2.35:1`·`node border/node 2.06:1` — PR #6 (PLAN.P PC P0, Codex) 이후 `index.html`/`store.js`/`canvas.js`/토큰이 바뀐 뒤 갱신되지 않은 검사와 토큰 경계값.
+- 스모크 5: `요약 스트립 지난 마감 숨김`·`좌측 3블록 기본(할 일·프로젝트만)`·`메모·장보기 블록`·`연결선 화살표 제거`·`P3 빠른 생성 체인` — 가짜 DOM 스텁과 PR #6/#7 이후 화면 구조 차이.
+- `prototype/tests/browser-selftest.html`(기존)도 같은 이유로 전부 통과하지 않는다(PR #6 검토 문서 `verification/PLANP_P0_HANDOFF_REVIEW.md` 참고 — 48 통과 후 중단). 이번 브랜치는 기존 자가 검증 파일을 건드리지 않고 P4 전용 `tests/bento-selftest.html` 을 따로 두었다.
+
+### 17.9 P4 PR 요약
+
+- 브랜치: `feat/pplan-bento-today-view` → base `main` (병합 안 함 — OPEN PR)
+- 요약: PC '오늘 보기' 벤토 대시보드(KPI 4 · 긴급/오늘 할 일 · AI 확인 대기 · 진행 중 프로젝트 · 다가오는 일정/장보기, 원클릭 완료/내일로/오늘로/확정/보류 → 실제 store·Undo·sync 반영) + 상단 `오늘 보기 ↔ 노드 캔버스` 전환 + 벤토 카드 드래그 재배치 모션(기울기·점선 슬롯·스왑·키보드·localStorage `pplan:bento-order`) + 원클릭 탄성 피드백/완료 행 전환/진행률 바·링·뷰 전환 transition + 모바일 390px 홈 벤토(2×2 KPI·지금 처리할 일·AI 확인 대기·프로젝트 진행률·다가오는 일정)와 하단 탭 `오늘/목록/캔버스`. 로직 454/454 · P4 정적 12/12 · P4 대비 13/13 · 실브라우저 자가검증 54/54 통과, 미리보기 `https://nyunyu004.github.io/daily-memo/` 배포.

@@ -1,6 +1,6 @@
 {
   "total": 51,
-  "failed": 0,
+  "failed": 5,
   "steps": [
     {
       "name": "모듈 초기화 후 상태 존재(items>0)",
@@ -148,7 +148,8 @@
     },
     {
       "name": "P2 요약 스트립: 지난 마감 0건이면 chip-overdue 숨김 · 1건 이상이면 표시",
-      "ok": true
+      "ok": false,
+      "error": "    at <anonymous> (<input>:9716)\n    at step (<input>:9564)\n    at <anonymous> (<input>:9726)\n    at <eval> (<input>:10015)\n"
     },
     {
       "name": "P2 플로팅 툴바·선택 도구 필: 선택 전에는 숨김, 선택 시 표시",
@@ -160,7 +161,8 @@
     },
     {
       "name": "P2v2 좌측 3블록: 기본 시드는 할 일·프로젝트 2블록만(빈 메모·장보기 숨김) · 구 섹션 없음",
-      "ok": true
+      "ok": false,
+      "error": "    at <anonymous> (<input>:9760)\n    at step (<input>:9564)\n    at <anonymous> (<input>:9770)\n    at <eval> (<input>:10015)\n"
     },
     {
       "name": "P2v2 2A 제자리 취소선: 완료 체크해도 같은 블록·같은 순서, is-done 행 유지",
@@ -168,11 +170,13 @@
     },
     {
       "name": "P2v2 메모·장보기 블록: 항목 추가 시 3번째 블록 표시 · 완료 항목 제자리",
-      "ok": true
+      "ok": false,
+      "error": "    at <anonymous> (<input>:9790)\n    at step (<input>:9564)\n    at <anonymous> (<input>:9802)\n    at <eval> (<input>:10015)\n"
     },
     {
       "name": "P2v2 연결선 화살표 제거: edge-layer 에 marker/marker-end 없음 · edge-line 2개",
-      "ok": true
+      "ok": false,
+      "error": "    at <anonymous> (<input>:9818)\n    at step (<input>:9564)\n    at <anonymous> (<input>:9824)\n    at <eval> (<input>:10015)\n"
     },
     {
       "name": "P2v3 모바일 3블록: 할 일→프로젝트→메모·장보기 · 다가오는 마감 섹션 없음 · 날짜 배지",
@@ -192,7 +196,8 @@
     },
     {
       "name": "P3 빠른 생성 체인: 새 노드 → 제목 Enter → 첫 하위 작업 입력 → Enter 연속 추가 → 빈 Enter 종료",
-      "ok": true
+      "ok": false,
+      "error": "    at <anonymous> (<input>:9958)\n    at step (<input>:9564)\n    at <anonymous> (<input>:9960)\n    at <eval> (<input>:10015)\n"
     },
     {
       "name": "P3 하위 작업 분기: ＋ 자식 노드로 펼치기 → 오른쪽 빈 자리에 독립 노드 + parent_child 유지 · 중복 없음",
@@ -207,7 +212,7 @@
       "ok": true
     }
   ],
-  "elapsedMs": 368.0,
+  "elapsedMs": 577.8,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-26 04:39:15"
+  "verifiedAt": "2026-12-27 23:01:51"
 }
