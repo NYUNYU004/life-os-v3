@@ -1911,5 +1911,95 @@
     check('시나리오 29 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('30', '[30] 자동 정렬 related·sequence 포함 · 연결선 포트(상하·좌우·같은 열) 경로');
+  try {
+    // 30-1~7: related 로 이어진 프로젝트·작업을 좌→우 열로 배치(같은 x 열 위아래로 쌓이지 않음)
+    var s30 = freshEmpty();
+    var P1 = s30.addItem({ title: 'PPLAN 출시 준비', category: 'project' }).id;
+    var P1c = s30.addSubtask(P1, '프로토타입 버그 수정').item.id;
+    var P2 = s30.addItem({ title: '프로젝트', category: 'project' }).id;
+    var P3 = s30.addItem({ title: '프로제그', category: 'project' }).id;
+    var T1 = s30.addItem({ title: '미니멀 UI 시안 검토', category: 'work' }).id;
+    var IND = s30.addItem({ title: '치과 예약', category: 'health' }).id;
+    var nP1 = s30.placeOnCanvas(P1, 72, 72).id;
+    var nP1c = s30.placeOnCanvas(P1c, 200, 72).id;
+    var nP2 = s30.placeOnCanvas(P2, 72, 400).id;
+    var nP3 = s30.placeOnCanvas(P3, 72, 600).id;
+    var nT1 = s30.placeOnCanvas(T1, 72, 900).id;
+    var nIND = s30.placeOnCanvas(IND, 500, 900).id;
+    var rA30 = s30.tryAddEdge(P2, P3, 'related'); // 프로젝트 ↔ 프로제그
+    var rB30 = s30.tryAddEdge(T1, P1, 'related'); // 미니멀 → PPLAN (related, 역방향)
+    s30.setNodeLocked(nP1, true);
+    var edgesBefore30 = JSON.stringify(s30.getState().edges);
+    s30.autoArrange({ sizes: {} });
+    var n30 = s30.getState().canvas.nodes;
+    check('30-1 related 연결된 두 프로젝트가 좌→우 다른 열에 배치(겹침 없음)', rA30.ok && n30[nP3].x >= n30[nP2].x + 332 + 160, 'x ' + n30[nP2].x + ' → ' + n30[nP3].x);
+    check('30-2 related 로 이어진 작업(미니멀 UI 시안 검토)이 프로젝트 오른쪽 열로 합류', rB30.ok && n30[nT1].x >= n30[nP1].x + 332 + 160, 'PPLAN right=' + (n30[nP1].x + 332) + ' T1.x=' + n30[nT1].x);
+    check('30-3 PPLAN 하위 작업과 관련 작업이 같은 1단계 오른쪽 열', n30[nP1c].x === n30[nT1].x && n30[nP1c].x >= n30[nP1].x + 332 + 160, JSON.stringify({ p1c: n30[nP1c].x, t1: n30[nT1].x }));
+    function rect30(id) { return { x: n30[id].x, y: n30[id].y, w: 332, h: 150 }; }
+    function hit30(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
+    var all30 = [nP1, nP1c, nP2, nP3, nT1, nIND].map(rect30);
+    var ov30 = 0;
+    for (var i30 = 0; i30 < all30.length; i30++) for (var j30 = i30 + 1; j30 < all30.length; j30++) if (hit30(all30[i30], all30[j30])) ov30++;
+    check('30-4 related 병합 후에도 노드 겹침 없음', ov30 === 0, 'overlaps=' + ov30);
+    check('30-5 자동 정렬이 state.edges 와 진행률을 변경하지 않음', JSON.stringify(s30.getState().edges) === edgesBefore30 && getProgress(s30.getState(), P1).total === 1);
+    var projBottom30 = Math.max(n30[nP1].y + 150, n30[nP1c].y + 150, n30[nP2].y + 150, n30[nP3].y + 150, n30[nT1].y + 150);
+    check('30-6 독립 작업(치과 예약)은 프로젝트 영역 아래로 분리', n30[nIND].y >= projBottom30 + 200 - 0.01, 'IND y=' + n30[nIND].y + ' bottom=' + projBottom30);
+    var snap30 = JSON.stringify(Object.keys(n30).sort().map(function (id) { return [id, n30[id].x, n30[id].y]; }));
+    s30.autoArrange({ sizes: {} });
+    var n30b = s30.getState().canvas.nodes;
+    check('30-7 related 포함 자동 정렬 반복 실행 결정적', snap30 === JSON.stringify(Object.keys(n30b).sort().map(function (id) { return [id, n30b[id].x, n30b[id].y]; })));
+    // 30-8: sequence 는 방향대로 from 이 왼쪽
+    var sQ30 = freshEmpty();
+    var Q1 = sQ30.addItem({ title: '선행 작업' }).id;
+    var Q2 = sQ30.addItem({ title: '후속 작업' }).id;
+    var nQ1 = sQ30.placeOnCanvas(Q1, 72, 600).id;
+    var nQ2 = sQ30.placeOnCanvas(Q2, 72, 100).id;
+    sQ30.tryAddEdge(Q1, Q2, 'sequence');
+    sQ30.autoArrange({ sizes: {} });
+    var q30 = sQ30.getState().canvas.nodes;
+    check('30-8 sequence 연결: 선행(from)이 왼쪽 · 후속(to)이 오른쪽 열', q30[nQ2].x >= q30[nQ1].x + 332 + 160, 'x ' + q30[nQ1].x + ' → ' + q30[nQ2].x);
+
+    // 30-9~: edgePath 포트 선택 — 상하 / 좌우 / 같은 열
+    var topA30 = { x: 100, y: 100, w: 332, h: 140 };
+    var botB30 = { x: 100, y: 400, w: 332, h: 180 };
+    var vp30 = edgePath(topA30, botB30, []);
+    check('30-9 가로 겹침 + 세로 분리 → 하단 중앙 → 상단 중앙 직결(bottom-top)', vp30.dir === 'bottom-top' && vp30.d.indexOf('M 266 240 L 266 264') === 0 && /L 266 400$/.test(vp30.d), vp30.d);
+    var vp30b = edgePath(botB30, topA30, []);
+    check('30-10 반대 방향 → 상단 중앙 → 하단 중앙(top-bottom)', vp30b.dir === 'top-bottom' && vp30b.d.indexOf('M 266 400 L 266 376') === 0 && /L 266 240$/.test(vp30b.d), vp30b.d);
+    var sideA30 = { x: 100, y: 100, w: 332, h: 140 };
+    var sideB30 = { x: 600, y: 300, w: 332, h: 140 };
+    var hp30 = edgePath(sideA30, sideB30, []);
+    check('30-11 오른쪽으로 충분히 떨어짐 → 우측→좌측(right-left)', hp30.dir === 'right-left' && hp30.d.indexOf('M 432 ') === 0 && /L 600 /.test(hp30.d), hp30.d);
+    var hp30b = edgePath(sideB30, sideA30, []);
+    check('30-12 왼쪽으로 충분히 떨어짐 → 좌측→우측(left-right)', hp30b.dir === 'left-right' && hp30b.d.indexOf('M 600 ') === 0 && /L 432 /.test(hp30b.d), hp30b.d);
+    var hp30c = edgePath(sideB30, sideA30, [], { side: 'right-left' });
+    check('30-12b left-right 상태에서 side=right-left 를 강제해도 기하학대로 좌측→우측(짧은 경로)', hp30c.dir === 'left-right', hp30c.dir + ' ' + hp30c.d);
+    // 가로로 겹치고 세로로도 가까운(위아래 어긋난) 두 카드 → 같은 쪽 포트 2회 꺾임, 카드 관통 없음
+    var ovA30 = { x: 10, y: 66, w: 268, h: 40 };
+    var ovB30 = { x: 120, y: 140, w: 310, h: 120 }; // 위 카드 bottom=106, 아래 카드 top=140 (34px — 상하 직결 여유보다 작음)
+    var sp30 = edgePath(ovA30, ovB30, []);
+    var sp30pts = pathPoints(sp30.d);
+    var sp30hit = false;
+    for (var s30i = 1; s30i < sp30pts.length; s30i++) if (segHitsRect(sp30pts[s30i - 1], sp30pts[s30i], ovA30, -0.5) || segHitsRect(sp30pts[s30i - 1], sp30pts[s30i], ovB30, -0.5)) sp30hit = true;
+    check('30-13 가로 겹침(위아래 어긋남) → 좌→좌/우→우 같은 쪽 포트 · 2회 꺾임 · 카드 관통 없음', (sp30.dir === 'left-left' || sp30.dir === 'right-right') && sp30pts.length <= 5 && !sp30hit, sp30.dir + ' pts=' + sp30pts.length + ' ' + sp30.d);
+    check('30-14 같은 쪽 포트는 시작점이 그 쪽 모서리(좌→좌면 a.x, 우→우면 a.x+a.w)', sp30.dir === 'left-left' ? sp30.d.indexOf('M 10 86') === 0 : sp30.d.indexOf('M 278 86') === 0, sp30.d);
+    // 세로 간격이 48px 미만이면 상하 직결 불가 → 같은 쪽 포트로 안전하게
+    var nearA30 = { x: 100, y: 100, w: 332, h: 140 };
+    var nearB30 = { x: 100, y: 260, w: 332, h: 140 }; // 위 카드 bottom=240, 아래 카드 top=260 (20px)
+    var np30 = edgePath(nearA30, nearB30, []);
+    check('30-15 세로 간격 48px 미만이면 상하 직결 대신 같은 쪽 포트', np30.dir === 'right-right' || np30.dir === 'left-left', np30.dir + ' ' + np30.d);
+    // 상하 직결 시 장애물 카드가 사이에 있으면 관통하지 않고 우회
+    var mid30 = { x: 100, y: 330, w: 332, h: 60 };
+    var vpOb30 = edgePath({ x: 100, y: 100, w: 332, h: 140 }, { x: 100, y: 460, w: 332, h: 140 }, [mid30]);
+    var vpObPts = pathPoints(vpOb30.d);
+    var vpObHit = false;
+    for (var v30i = 1; v30i < vpObPts.length; v30i++) if (segHitsRect(vpObPts[v30i - 1], vpObPts[v30i], mid30, 0.5)) vpObHit = true;
+    check('30-16 상하 직결 경로 사이 장애물 카드 관통 없음(우회)', vpOb30.dir === 'bottom-top' && !vpObHit, vpOb30.d);
+  } catch (e) {
+    check('시나리오 30 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

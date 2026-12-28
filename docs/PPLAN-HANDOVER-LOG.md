@@ -1038,3 +1038,37 @@ python3 verification/run_dom_smoke.py
 - 자동 정렬에서 접힌 프로젝트와 `category: 'project'` 단일 노드는 하위가 숨겨져 있어도 프로젝트 영역으로 취급한다.
 - `LAYOUT.nodeW/nodeH` 를 332/150 으로 올려 새 타이포 카드 크기와 기본 생성 위치가 맞도록 했다.
 
+
+# 22. PLAN.P 자동 정렬 related/sequence 포함 · 포트 정중앙·상하 포트·좌/상/하 드래그 연결 · 프로젝트 제목 폭 (2026-12-28)
+
+사용자가 보낸 캔버스 스크린샷 제보(자동 정렬 후 `related` 로 이어진 프로젝트·작업이 같은 열에 쌓이고 연결선이 크게 돌아 꼬임 / 선택 시 프로젝트 제목 `PPLAN\n출시 ...` 잘림 / 위아래 카드 사이 S자 연결선 / 포트 원과 선 끝점 불일치 / 왼쪽 포트 드래그 불가)를 한 번에 수정·검증·`main` 병합·GitHub Pages 배포했다.
+
+## 22.1 수정 내용
+- **`computeAutoLayout` (`prototype/src/store.js`)**: 레이아웃 트리를 1순위 `parent_child` → 2순위 `sequence` → 3순위 `related` 로 구성. 아직 다른 트리에 속한 두 노드를 한 트리로 병합하고(이미 같은 트리면 건너뛰어 사이클 없음), `related` 는 프로젝트(또는 자식을 가진) 트리를 왼쪽 뿌리로 둔다. 실제 `state.edges`·진행률 계산은 건드리지 않는다(화면 배치 계산만).
+- **`edgePath` / `portAnchors` (`prototype/src/canvas.js`)**: 노드 포트 4곳(좌·우·상·하) 중 기하학적으로 가장 짧은 쌍을 고른다 — 좌우로 16px↑ 떨어지면 우→좌/좌→우(기존 규칙·Shared Trunk 유지), 가로로 겹치고 세로로 48px↑ 떨어지면 하단 중앙→상단 중앙(위→아래) 직결, 가로로 겹치는 같은 열(위아래 어긋남)이면 좌→좌/우→우 중 더 짧고 깨끗한 2회 꺾임 경로. 명시적인 `side` 보다 기하학을 우선하므로 왼쪽으로 끌어놓은 `parent_child` 도 짧게 그린다. 반환에 `dir` 추가.
+- **상·하단 포트 (`canvas.js` / `styles.css`)**: 모든 노드에 `.port-top`·`.port-bottom`(가로 정중앙) 추가. 평상시 숨김, 호버·선택·연결 중이거나 세로 직결선이 닿는 노드(`port-on-top/bottom`)에서 표시. 좌/우 포트 원을 카드 세로 정중앙(`top: calc(50% - 6px)`)으로 옮겨 연결선 끝점(`y + h/2`)과 일치시켰다.
+- **드래그 연결 (`canvas.js`)**: `.port-out`(우)뿐 아니라 `.port-in`(좌)·`.port-top`·`.port-bottom` 에서도 연결 드래그 시작. 왼쪽·상단 포트에서 당기면 '상대 → 이 노드' 방향, 빈 캔버스에 놓으면 시작한 포트 방향(왼쪽·위·아래·오른쪽)에 새 노드를 만들어 연결한다.
+- **프로젝트 제목 폭 (`styles.css`)**: 프로젝트 노드 폭 384→420px, 헤더 간격 6px, 아이콘 24px — 선택/호버 시 ✎ 🔒 ▾ 아이콘과 진행률 배지가 떠도 `PPLAN 출시 준비` 제목이 잘리지 않는다.
+- **테스트**: `logic_tests.js` 시나리오 30(17검사: related/sequence 자동 정렬·결정성·`state.edges` 불변 + edgePath 포트 선택 8종), `v2-selftest.html` 그룹 L(10검사: related 자동 정렬, 포트 정중앙/상하 포트, 위아래 직결 + 포트 표시, 좌측 포트 드래그, 하단 포트 → 빈 캔버스 새 노드).
+
+## 22.2 자체 결정
+- 세로 직결 최소 간격은 48px(24px 스텁 두 개가 겹치지 않는 최소값)로 두고, 16~48px 사이는 같은 쪽 포트 우회로 처리해 카드 테두리 침범을 막았다.
+- `related` 는 방향이 없으므로 프로젝트/자식을 가진 트리를 왼쪽에 두고, `sequence` 는 진행 방향(from→to)대로 왼쪽→오른쪽으로 배치했다.
+- 왼쪽·상단 포트에서 시작한 연결은 '들어오는 연결'로 보고 엣지 방향을 상대→이 노드로 저장한다(related 는 무방향이라 영향 없음).
+- 기존 프로젝트 노드 폭 규칙(`width: 336px`, `--ui-scale` 384px)은 유지하고 마지막 보정 규칙만 420px로 올려 정적 검사의 기존 문자열 검사를 깨지 않았다.
+
+## 22.3 검증 (로컬)
+- `python3 verification/run_logic_tests.py`: **600 / 600 통과, 실패 0**.
+- `python3 verification/run_static_checks.py`: **287검사 · 실패 0**, WCAG 대비 **56 / 56**.
+- `python3 verification/run_dom_smoke.py`: **53스텝 · 실패 0**.
+- 실브라우저 `prototype/tests/v2-selftest.html` (미리보기 `https://nyunyu004.github.io/daily-memo/p8/tests/v2-selftest.html`, 원격 Chrome): **163 / 163 통과, 실패 0**.
+- 실브라우저 시나리오: 잠금 프로젝트 `PPLAN 출시 준비` + `related` 로 이어진 `프로젝트`↔`프로제그`·`PPLAN`↔`미니멀 UI 시안 검토` + 독립 `치과 예약` → `자동 정렬` 실행 후 좌→우 열 정렬·겹침 없음·연결선 꼬임 없음 확인, `downloads/planp-autolayout-fix.png` 저장.
+
+## 22.4 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | `computeAutoLayout` 레이아웃 트리에 sequence/related 병합 추가 |
+| `prototype/src/canvas.js` | `edgePath`/`portAnchors` 4방향 포트·같은 쪽 포트 선택, `applyPortMarks`, 상/하단 포트 DOM, `.port-in`/`.port-top`/`.port-bottom` 드래그 연결·방향별 빈 캔버스 생성 |
+| `prototype/styles.css` | 포트 정중앙 정렬, 상/하단 포트 스타일, 좌측 포트 포인터 허용, 프로젝트 노드 폭 420px·헤더 간격 |
+| `prototype/tests/v2-selftest.html` | 그룹 L 10검사 추가 |
+| `verification/logic_tests.js` | 시나리오 30 (17검사) 추가 |

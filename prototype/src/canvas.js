@@ -573,12 +573,16 @@ export function createCanvasController({ store, root, ui }) {
         nodeEl.appendChild(body);
       }
 
-      // port (out) — drag to connect
+      // ports — 좌(들어오는)·우(나가는)·상·하(세로 배치 직결) 모두 드래그해서 연결 시작 가능
       if (!node.collapsed) {
-        const port = el('div', 'node-port port-out', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true' });
+        const port = el('div', 'node-port port-out', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'right' });
         nodeEl.appendChild(port);
-        const portIn = el('div', 'node-port port-in', { 'aria-hidden': 'true' });
+        const portIn = el('div', 'node-port port-in', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'left' });
         nodeEl.appendChild(portIn);
+        const portTop = el('div', 'node-port port-top', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'top' });
+        nodeEl.appendChild(portTop);
+        const portBottom = el('div', 'node-port port-bottom', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'bottom' });
+        nodeEl.appendChild(portBottom);
       }
       // 8-2 노드 외부 + 버튼 — 프로젝트·일반 작업 노드 호버/선택 시 우측 연결 포트 근처에 1개만
       if (item.type !== 'note') {
@@ -604,6 +608,7 @@ export function createCanvasController({ store, root, ui }) {
       if (srcEl) srcEl.classList.add('connect-source');
     }
 
+    applyPortMarks();
     updateEmptyHint();
     updateToolbarState();
     if (editing) focusEditor();
@@ -1223,15 +1228,13 @@ export function createCanvasController({ store, root, ui }) {
     emptyHint.hidden = !empty;
   }
 
+  /* 연결선 경로 — 노드 포트(좌·우·상·하) 중 기하학적으로 가장 짧고 자연스러운 쌍을 고른다.
+   *  - 좌우로 충분히 떨어짐(16px↑): 우측 → 좌측(또는 반대) — 기존 규칙·Shared Trunk 유지
+   *  - 가로로 겹치고 세로로 충분히 떨어짐(48px↑): 하단 중앙 → 상단 중앙 직결
+   *  - 가로로 겹치는 같은 열(위아래 어긋남): 좌→좌 / 우→우 중 더 짧은 바깥 우회
+   * 양 끝 카드도 장애물로 취급하고 16px 여유(CLEAR)를 지킨다. */
   function edgePath(a, b, obstacles) {
     const o = arguments[3] || {};
-    const anchors = portAnchors(a, b, o);
-    const start = anchors.start;
-    const end = anchors.end;
-    const s = { x: start.x + anchors.out.x, y: start.y + anchors.out.y };
-    const t = { x: end.x + anchors.into.x, y: end.y + anchors.into.y };
-    // 양 끝 카드도 장애물로 취급한다 — 경로가 자기 카드(또는 상대 카드)를 가로지르지 않게.
-    // 출발·도착 스텁은 카드 테두리에서 24px 바깥이라 16px 여유(CLEAR) 밖에 있다.
     obstacles = obstacles || [];
     const list = [];
     const seen = new Set();
@@ -1255,50 +1258,76 @@ export function createCanvasController({ store, root, ui }) {
     const good = (points) => points.every((p, i) => !i || clear(points[i - 1], p));
     const avoid = Array.isArray(o.avoid) ? o.avoid : [];
     const score = (points) => length(points) + avoidCost(points, avoid);
-    const candidates = [];
-    if (s.x === t.x || s.y === t.y) candidates.push([s, t]);
-    candidates.push([s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]);
-    for (const r of list) {
-      for (const x of [r.x - 24, r.x + r.w + 24]) candidates.push([s, { x, y: s.y }, { x, y: t.y }, t]);
-      for (const y of [r.y - 24, r.y + r.h + 24]) candidates.push([s, { x: s.x, y }, { x: t.x, y }, t]);
+    // 후보 포트 쌍 하나에 대한 최적 직각 경로
+    const routeFor = (anchors) => {
+      const start = anchors.start;
+      const end = anchors.end;
+      const s = { x: start.x + anchors.out.x, y: start.y + anchors.out.y };
+      const t = { x: end.x + anchors.into.x, y: end.y + anchors.into.y };
+      const candidates = [];
+      if (s.x === t.x || s.y === t.y) candidates.push([s, t]);
+      candidates.push([s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]);
+      for (const r of list) {
+        for (const x of [r.x - 24, r.x + r.w + 24]) candidates.push([s, { x, y: s.y }, { x, y: t.y }, t]);
+        for (const y of [r.y - 24, r.y + r.h + 24]) candidates.push([s, { x: s.x, y }, { x: t.x, y }, t]);
+      }
+      const goods = candidates.filter(good);
+      let path = goods.length ? goods.slice().sort((u, v) => score(u) - score(v))[0] : routeAroundObstacles(s, t, list, clear, avoid);
+      if (!path) {
+        // Last resort (e.g. cards overlap so tightly no lane exists): pick the dogleg that crosses fewer cards.
+        const fallback = [[s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]];
+        const hits = (pts) => pts.slice(1).reduce((sum, p, i) => sum + (clear(pts[i], p) ? 0 : 1), 0);
+        path = fallback.sort((u, v) => hits(u) - hits(v) || score(u) - score(v))[0];
+      }
+      const blocked = path.slice(1).reduce((sum, p, i) => sum + (clear(path[i], p) ? 0 : 1), 0);
+      return { anchors, path, cost: score(path) + blocked * 1000000, blocked };
+    };
+
+    const primary = portAnchors(a, b, o);
+    const options = [primary];
+    // 가로로 겹치는 위아래 노드(같은 열)는 같은 쪽 포트 두 방향(좌→좌 · 우→우) 중 더 짧고 깨끗한 경로를 고른다
+    if (primary.dir === 'right-right') options.push(portAnchorsFor(a, b, 'left-left'));
+    else if (primary.dir === 'left-left') options.push(portAnchorsFor(a, b, 'right-right'));
+    let best = null;
+    for (const anchors of options) {
+      const r = routeFor(anchors);
+      if (!best || r.cost < best.cost) best = r;
     }
-    const goods = candidates.filter(good);
-    let path = goods.length ? goods.slice().sort((u, v) => score(u) - score(v))[0] : routeAroundObstacles(s, t, list, clear, avoid);
-    if (!path) {
-      // Last resort (e.g. cards overlap so tightly no lane exists): pick the dogleg that crosses fewer cards.
-      const fallback = [[s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]];
-      const hits = (pts) => pts.slice(1).reduce((sum, p, i) => sum + (clear(pts[i], p) ? 0 : 1), 0);
-      path = fallback.sort((u, v) => hits(u) - hits(v) || score(u) - score(v))[0];
-    }
-    const points = [start].concat(path, [end]);
-    return { d: points.map((p, i) => `${i ? 'L' : 'M'} ${Math.round(p.x)} ${Math.round(p.y)}`).join(' ') };
+    const points = [best.anchors.start].concat(best.path, [best.anchors.end]);
+    return {
+      d: points.map((p, i) => `${i ? 'L' : 'M'} ${Math.round(p.x)} ${Math.round(p.y)}`).join(' '),
+      dir: best.anchors.dir,
+    };
   }
 
-  /* 포트 앵커 — 노드에는 좌측 port-in / 우측 port-out 만 있으므로 모든 연결선은 좌/우 포트를 쓴다.
-   *  - parent_child 는 자식이 부모보다 아래/살짝 왼쪽에 있어도 항상 부모 우측 → 자식 좌측.
-   *  - 그 외(related·sequence)는 상대 가로 위치로 우측→좌측 / 좌측→우측을 고른다(상·하단 꽂힘 없음). */
-  function portAnchors(a, b, opts) {
-    const o = opts || {};
+  /* 포트 앵커 — 노드 포트는 좌(port-in)·우(port-out)·상(port-top)·하(port-bottom) 네 곳.
+   *  - 좌우 분리: 우→좌 / 좌→우
+   *  - 가로로 겹치고 세로로 떨어짐: 하→상(위 노드 하단 중앙 → 아래 노드 상단 중앙) / 상→하
+   *  - 같은 열(가로로 겹치고 세로로도 가까움): 좌→좌 / 우→우 */
+  function portAnchorsFor(a, b, dir) {
     const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
     const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
-    let dir = o.side;
-    if (dir !== 'right-left' && dir !== 'left-right') dir = bcx >= acx ? 'right-left' : 'left-right';
-    if (dir === 'right-left') {
-      return {
-        dir,
-        start: { x: a.x + a.w, y: acy },
-        end: { x: b.x, y: bcy },
-        out: { x: 24, y: 0 },
-        into: { x: -24, y: 0 },
-      };
-    }
-    return {
-      dir,
-      start: { x: a.x, y: acy },
-      end: { x: b.x + b.w, y: bcy },
-      out: { x: -24, y: 0 },
-      into: { x: 24, y: 0 },
-    };
+    if (dir === 'right-left') return { dir, start: { x: a.x + a.w, y: acy }, end: { x: b.x, y: bcy }, out: { x: 24, y: 0 }, into: { x: -24, y: 0 } };
+    if (dir === 'left-right') return { dir, start: { x: a.x, y: acy }, end: { x: b.x + b.w, y: bcy }, out: { x: -24, y: 0 }, into: { x: 24, y: 0 } };
+    if (dir === 'right-right') return { dir, start: { x: a.x + a.w, y: acy }, end: { x: b.x + b.w, y: bcy }, out: { x: 24, y: 0 }, into: { x: 24, y: 0 } };
+    if (dir === 'left-left') return { dir, start: { x: a.x, y: acy }, end: { x: b.x, y: bcy }, out: { x: -24, y: 0 }, into: { x: -24, y: 0 } };
+    if (dir === 'bottom-top') return { dir, start: { x: acx, y: a.y + a.h }, end: { x: bcx, y: b.y }, out: { x: 0, y: 24 }, into: { x: 0, y: -24 } };
+    return { dir: 'top-bottom', start: { x: acx, y: a.y }, end: { x: bcx, y: b.y + b.h }, out: { x: 0, y: -24 }, into: { x: 0, y: 24 } };
+  }
+
+  function portAnchors(a, b, opts) {
+    const HS = 16; // 좌우 분리 최소 간격
+    const VG = 48; // 상하 직결 최소 간격(24px 스텁 두 개가 겹치지 않는 간격)
+    // 1) 좌우로 충분히 떨어짐 — 기존 규칙 우선
+    if (b.x >= a.x + a.w + HS) return portAnchorsFor(a, b, 'right-left');
+    if (a.x >= b.x + b.w + HS) return portAnchorsFor(a, b, 'left-right');
+    // 2) 가로로 겹치고 세로로 떨어짐 — 상하단 중앙 포트로 직결
+    if (b.y >= a.y + a.h + VG) return portAnchorsFor(a, b, 'bottom-top');
+    if (a.y >= b.y + b.h + VG) return portAnchorsFor(a, b, 'top-bottom');
+    // 3) 같은 열(가로로 겹치고 세로로도 가까움) — 같은 쪽 포트(좌→좌 / 우→우), 짧은 쪽 우선
+    const rightLen = Math.abs(a.x + a.w - (b.x + b.w));
+    const leftLen = Math.abs(a.x - b.x);
+    return portAnchorsFor(a, b, rightLen <= leftLen ? 'right-right' : 'left-left');
   }
 
   function segHitsRect(p, q, r, inset) {
@@ -1683,6 +1712,35 @@ export function createCanvasController({ store, root, ui }) {
       g.appendChild(hit);
       g.appendChild(line);
       edgeLayer.appendChild(g);
+    }
+    applyPortMarks();
+  }
+
+  /** 세로 직결(상·하단 포트) 경로에 쓰이는 노드의 상/하단 포트를 강조 표시한다. */
+  function applyPortMarks() {
+    nodeLayer.querySelectorAll('.port-on-top, .port-on-bottom').forEach((n) => n.classList.remove('port-on-top', 'port-on-bottom'));
+    const s = state();
+    for (const e of s.edges || []) {
+      const fn = nodeIdOfItem(e.from);
+      const tn = nodeIdOfItem(e.to);
+      if (!fn || !tn) continue;
+      const a = getNodeRect(fn), b = getNodeRect(tn);
+      if (!a || !b) continue;
+      let dir = null;
+      if (b.x >= a.x + a.w + 16) dir = 'right-left';
+      else if (a.x >= b.x + b.w + 16) dir = 'left-right';
+      else if (b.y >= a.y + a.h + 48) dir = 'bottom-top';
+      else if (a.y >= b.y + b.h + 48) dir = 'top-bottom';
+      if (dir !== 'bottom-top' && dir !== 'top-bottom') continue;
+      const fEl = nodeLayer.querySelector(`.node[data-node-id="${fn}"]`);
+      const tEl = nodeLayer.querySelector(`.node[data-node-id="${tn}"]`);
+      if (dir === 'bottom-top') {
+        if (fEl) fEl.classList.add('port-on-bottom');
+        if (tEl) tEl.classList.add('port-on-top');
+      } else {
+        if (fEl) fEl.classList.add('port-on-top');
+        if (tEl) tEl.classList.add('port-on-bottom');
+      }
     }
   }
 
@@ -2320,10 +2378,11 @@ export function createCanvasController({ store, root, ui }) {
     }
 
     // 툴바/오버레이 등은 canvas 밖
-    if (target.closest('.port-out')) {
+    const portEl = target.closest('.port-out, .port-in, .port-top, .port-bottom');
+    if (portEl && portEl.closest('.node')) {
       e.preventDefault();
       e.stopPropagation();
-      beginConnect(e, target.closest('.node').dataset.nodeId);
+      beginConnect(e, portEl.closest('.node').dataset.nodeId, portEl.dataset.port || 'right');
       return;
     }
     if (target.closest('#edge-menu')) return;
@@ -2406,19 +2465,25 @@ export function createCanvasController({ store, root, ui }) {
     return wasConnecting;
   }
 
-  function beginConnect(e, nodeId) {
+  function beginConnect(e, nodeId, port) {
     const node = state().canvas.nodes[nodeId];
     if (!node) return;
     const r = nodeElRect(nodeId);
+    const fromPort = port === 'left' || port === 'top' || port === 'bottom' ? port : 'right';
+    let x1 = r.x + r.w, y1 = r.y + r.h / 2;
+    if (fromPort === 'left') { x1 = r.x; y1 = r.y + r.h / 2; }
+    else if (fromPort === 'top') { x1 = r.x + r.w / 2; y1 = r.y; }
+    else if (fromPort === 'bottom') { x1 = r.x + r.w / 2; y1 = r.y + r.h; }
     const type = state().canvas.connectType || 'related';
     connecting = {
       fromNodeId: nodeId,
       fromItemId: node.itemId,
+      fromPort,
       type,
-      x1: r.x + r.w,
-      y1: r.y + Math.min(34, r.h / 2),
-      x2: r.x + r.w,
-      y2: r.y + Math.min(34, r.h / 2),
+      x1,
+      y1,
+      x2: x1,
+      y2: y1,
     };
     drag = { kind: 'connect', pointerId: e.pointerId, pointerType: pointerTypeOf(e) };
     capturePointer(viewport, e.pointerId);
@@ -2713,30 +2778,42 @@ export function createCanvasController({ store, root, ui }) {
   function finishConnect(conn, e) {
     const over = document.elementFromPoint(e.clientX, e.clientY);
     const targetNodeEl = over && over.closest ? over.closest('.node') : null;
+    // 왼쪽·상단 포트에서 당기면 '이 노드로 들어오는 연결' → 상대 → 이 노드 방향
+    const incoming = conn.fromPort === 'left' || conn.fromPort === 'top';
     if (targetNodeEl) {
       const targetNode = state().canvas.nodes[targetNodeEl.dataset.nodeId];
       if (!targetNode) return;
       if (targetNode.itemId === conn.fromItemId) return;
-      const res = store.tryAddEdge(conn.fromItemId, targetNode.itemId, conn.type);
+      const fromItem = incoming ? targetNode.itemId : conn.fromItemId;
+      const toItem = incoming ? conn.fromItemId : targetNode.itemId;
+      const res = store.tryAddEdge(fromItem, toItem, conn.type);
       if (!res.ok) {
         if (ui && ui.toast) ui.toast(res.reason, 'warn');
       } else if (ui && ui.toast) {
-        ui.toast(`${EDGE_TYPES[conn.type]} 연결: ‘${state().items[conn.fromItemId].title}’ → ‘${state().items[targetNode.itemId].title}’`);
+        ui.toast(`${EDGE_TYPES[conn.type]} 연결: ‘${state().items[fromItem].title}’ → ‘${state().items[toItem].title}’`);
       }
       return;
     }
-    // 빈 공간에 드롭 → 새 노드 생성 + 연결
+    // 빈 공간에 드롭 → 새 노드 생성 + 연결 (시작한 포트 방향에 새 노드를 배치)
     const w = screenToWorld(e.clientX, e.clientY);
     const inCanvas = e.clientX >= viewport.getBoundingClientRect().left && e.clientY >= viewport.getBoundingClientRect().top;
     if (!inCanvas) return;
+    const srcRect = nodeElRect(conn.fromNodeId);
+    let nx = w.x - 110;
+    let ny = w.y - 20;
+    if (conn.fromPort === 'right') { nx = srcRect.x + srcRect.w + 160; ny = w.y - 24; }
+    else if (conn.fromPort === 'left') { nx = srcRect.x - 160 - 320; ny = w.y - 24; }
+    else if (conn.fromPort === 'bottom') { nx = w.x - 160; ny = srcRect.y + srcRect.h + 100; }
+    else if (conn.fromPort === 'top') { nx = w.x - 160; ny = srcRect.y - 100 - 150; }
     store.beginBatch('빈 공간에 새 노드');
     const created = store.addItem(
       { title: '새 작업', type: 'task', category: 'life', source: 'canvas' },
       { source: 'canvas', label: '빈 공간에 새 노드' }
     );
-    const node = store.placeOnCanvas(created.id, w.x - 110, w.y - 20, { label: '빈 공간에 새 노드' });
+    const node = store.placeOnCanvas(created.id, nx, ny, { label: '빈 공간에 새 노드' });
     if (node) {
-      store.tryAddEdge(conn.fromItemId, created.id, conn.type);
+      if (incoming) store.tryAddEdge(created.id, conn.fromItemId, conn.type);
+      else store.tryAddEdge(conn.fromItemId, created.id, conn.type);
       selection.nodes.clear();
       selection.edges.clear();
       selection.stickies.clear();
