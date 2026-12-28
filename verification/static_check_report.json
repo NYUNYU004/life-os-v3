@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28 21:23:47",
-  "total": 302,
+  "generatedAt": "2026-12-28 23:22:35",
+  "total": 303,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r10-20261228b",
+      "name": "index.html 참조 존재: ./styles.css?v=r11-20261228e",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,12 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r10-20261228b",
+      "name": "index.html 참조 존재: ./assets/pplan-icon.svg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 참조 존재: ./src/app.js?v=r11-20261228e",
       "ok": true,
       "detail": ""
     },
@@ -144,7 +149,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (115개 참조)",
+      "name": "DOM id 존재: app.js (119개 참조)",
       "ok": true,
       "detail": ""
     },

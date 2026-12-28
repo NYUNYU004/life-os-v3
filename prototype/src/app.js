@@ -62,8 +62,8 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r10-20261228b';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r10-20261228b';
+} from './store.js?v=r11-20261228e';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r11-20261228e';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,10 +71,10 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r10-20261228b';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r10-20261228b';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r10-20261228b';
-import { createMobileView } from './mobile.js?v=r10-20261228b';
+} from './sync.js?v=r11-20261228e';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r11-20261228e';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r11-20261228e';
+import { createMobileView } from './mobile.js?v=r11-20261228e';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) =>
@@ -1701,6 +1701,13 @@ let todayQuestionIndex = 0; // 확인 필요 배너: 한 번에 1개 질문
 let todayPrevRing = null; // 진행률 링 애니메이션용 이전 값
 let todayQuestionCustomOpen = false;
 let todayQuestionSnoozeOpen = false;
+let todayAlertOpen = false; // r11: 확인 필요 1줄 공지 — 클릭하면 질문·답변 펼침
+let todayPrevOpen = true; // r11: 오늘 카드 '이전 미완료' 펼침 상태
+let tvCalView = null; // r11 미니 캘린더 표시 월 { y, m }
+let tvCalSelected = null; // r11 미니 캘린더 선택 날짜 'YYYY-MM-DD'
+let tvNoteAdding = false; // r11 오늘의 메모 추가 입력 열림
+let focusSettingsOpen = false; // r11 포커스 타이머 설정 열림
+let tvQuickAddOpen = false; // r11 헤더 빠른 추가 입력 열림
 let todayEffectiveLayout = null;
 
 function quickAddFromCard(card, text) {
@@ -1977,9 +1984,17 @@ function tvProjectRow(p, prevPct) {
       <span class="tv-proj-name">${esc(p.item.title)}</span>
       <span class="tv-proj-meta">${dueTxt ? `<span class="tv-proj-due${p.dueDays < 0 ? ' is-overdue' : ''}">${dueTxt}</span>` : ''}<span class="tv-proj-pct">${p.pct}%</span></span>
     </span>
-    <span class="tv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}" aria-label="${esc(p.item.title)} 진행률 ${p.pct}%"><i data-tv-bar="p:${p.item.id}" style="width:${prevPct || 0}%"></i></span>
-    <span class="tv-proj-count">${p.total ? `${p.done}/${p.total} 작업 완료` : '하위 작업 없음'}</span>
+    <span class="tv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}" aria-label="${esc(p.item.title)} 진행률 ${p.pct}%"><i data-tv-bar="p:${p.item.id}" data-pct="${p.pct}" style="width:${prevPct || 0}%"></i></span>
+    <span class="tv-proj-count">${p.total ? `${p.done} / ${p.total} 작업 완료` : '하위 작업 없음'}</span>
   </button>`;
+}
+
+/** `2026-12-29` → { num: '29', wk: '화' } — 예정 카드의 작은 날짜 블록 */
+function tvDayBlock(dateStr) {
+  const p = String(dateStr || '').split('-').map(Number);
+  if (p.length < 3) return { num: String(dateStr || ''), wk: '' };
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  return { num: String(p[2]).padStart(2, '0'), wk: '일월화수목금토'[d.getDay()] };
 }
 
 function tvUpcomingSection(model) {
@@ -1994,9 +2009,13 @@ function tvUpcomingSection(model) {
   let html = '';
   for (const d of dates) {
     const rows = groups.get(d).slice().sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || String(a.item.title).localeCompare(String(b.item.title)));
+    const db = tvDayBlock(d);
     html += `<div class="tv-up-group">
-      <div class="tv-up-head"><span class="tv-up-date">${esc(tvDayMonth(d))}</span><span class="tv-up-dday">${esc(tvDday(d, store.today()))}</span></div>
-      ${rows.map((r) => tvUpcomingRow(r)).join('')}
+      <div class="tv-up-datebox" title="${esc(tvDayMonth(d))} · ${esc(tvDday(d, store.today()))}" aria-label="${esc(tvDayMonth(d))} ${esc(tvDday(d, store.today()))}">
+        <span class="tv-up-daynum">${esc(db.num)}</span>
+        <span class="tv-up-daywk">${esc(db.wk)}</span>
+      </div>
+      <div class="tv-up-rows">${rows.map((r) => tvUpcomingRow(r)).join('')}</div>
     </div>`;
   }
   return html || '<div class="tv-empty">예정 작업이 없어요.</div>';
@@ -2280,6 +2299,11 @@ const TV_ICON = {
   folder: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>',
   bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
   flame: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 3.2-2.2 4.6-2.2 7.4a2.4 2.4 0 0 0 4.8 0c0-1-.3-1.8-.8-2.6 2.6 1.2 4.6 3.8 4.6 6.7A6.4 6.4 0 0 1 5.6 14.5C5.6 9.7 9.6 6.9 12 3Z"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  calendarSm: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  layers: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3.5 12.5 8.5 4.7 8.5-4.7"/><path d="m3.5 16.5 8.5 4.7 8.5-4.7"/></svg>',
+  timer: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5"/></svg>',
+  note: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/></svg>',
 };
 
 /** 13절 상단 공지형 확인 필요 배너 — 한 번에 1개 질문 · 좌우 화살표(이전/다음) · 1/N · 바로 누르는 선택지 · 나중에 답하기. */
@@ -2306,33 +2330,40 @@ function tvAlertBanner(notifModel) {
   const taskHtml = entry.itemId
     ? `<button type="button" class="tv-q-task tv-q-task-link" data-notif-item="${esc(entry.itemId)}" title="노드 캔버스에서 찾아가기">${esc(entry.itemTitle || '알림')}</button>`
     : `<span class="tv-q-task">${esc(entry.itemTitle || '알림')}</span>`;
-  return `<div class="tv-alert-inner" data-widget="questions" data-tq-id="${esc(qid)}">
+  const isOpen = !!todayAlertOpen;
+  return `<div class="tv-alert-inner${isOpen ? ' is-open' : ''}" data-widget="questions" data-tq-id="${esc(qid)}">
     <span class="tv-alert-tag">${TV_ICON.bell} 확인 필요</span>
     <div class="tv-alert-main">
-      <div class="tv-q-top">${taskHtml}</div>
-      <p class="tv-q-text">${esc(entry.text || '')}</p>
-      ${choices.length ? `<div class="tv-q-choices">${btns}</div>` : ''}
-      <div class="tv-q-custom-row">
-        <button type="button" class="tv-q-link" data-tq-act="custom-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionCustomOpen ? 'true' : 'false'}">직접 입력</button>
-        <span class="tv-q-dot" aria-hidden="true">·</span>
-        <button type="button" class="tv-q-link" data-tq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionSnoozeOpen ? 'true' : 'false'}">나중에 답하기</button>
+      <div class="tv-alert-line" data-tq-act="toggle" role="button" tabindex="0" aria-expanded="${isOpen ? 'true' : 'false'}" title="${isOpen ? '접기' : '눌러서 질문과 답변 보기'}">
+        ${taskHtml}
+        <p class="tv-q-text">${esc(entry.text || '')}</p>
+        <span class="tv-alert-open-hint" aria-hidden="true">${isOpen ? '접기' : '답하기'}</span>
       </div>
-      ${todayQuestionCustomOpen || !choices.length
-        ? `<form class="tv-q-form" data-tq-free="${esc(qid)}"><input type="text" class="tv-q-input" data-tq-input placeholder="답변을 입력하세요" aria-label="직접 답변" autocomplete="off" /><button type="submit" class="tv-q-choice tv-q-primary">답변</button></form>`
-        : ''}
-      ${todayQuestionSnoozeOpen
-        ? `<div class="tv-q-snooze" role="group" aria-label="나중에 답하기">
-            <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
-            <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
-            <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
-          </div>`
-        : ''}
+      <div class="tv-alert-detail"${isOpen ? '' : ' hidden'}>
+        ${choices.length ? `<div class="tv-q-choices">${btns}</div>` : ''}
+        <div class="tv-q-custom-row">
+          <button type="button" class="tv-q-link" data-tq-act="custom-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionCustomOpen ? 'true' : 'false'}">직접 입력</button>
+          <span class="tv-q-dot" aria-hidden="true">·</span>
+          <button type="button" class="tv-q-link" data-tq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionSnoozeOpen ? 'true' : 'false'}">나중에 답하기</button>
+        </div>
+        ${todayQuestionCustomOpen || !choices.length
+          ? `<form class="tv-q-form" data-tq-free="${esc(qid)}"><input type="text" class="tv-q-input" data-tq-input placeholder="답변을 입력하세요" aria-label="직접 답변" autocomplete="off" /><button type="submit" class="tv-q-choice tv-q-primary">답변</button></form>`
+          : ''}
+        ${todayQuestionSnoozeOpen
+          ? `<div class="tv-q-snooze" role="group" aria-label="나중에 답하기">
+              <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+              <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+              <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+            </div>`
+          : ''}
+      </div>
     </div>
     <div class="tv-alert-nav" role="group" aria-label="질문 이동">
       <button type="button" class="tv-alert-arrow" data-tq-act="prev" aria-label="이전 질문" title="이전 질문"${todayQuestionIndex <= 0 ? ' disabled' : ''}>‹</button>
       <span class="tv-alert-pos" aria-label="질문 ${todayQuestionIndex + 1} / ${count}">${todayQuestionIndex + 1} / ${count}</span>
       <button type="button" class="tv-alert-arrow" data-tq-act="next" aria-label="다음 질문" title="다음 질문"${todayQuestionIndex >= count - 1 ? ' disabled' : ''}>›</button>
     </div>
+    <button type="button" class="tv-alert-chev" data-tq-act="toggle" aria-label="${isOpen ? '질문 접기' : '질문 펼치기'}" aria-expanded="${isOpen ? 'true' : 'false'}" title="${isOpen ? '접기' : '펼치기'}">${isOpen ? '⌃' : '⌄'}</button>
   </div>`;
 }
 
@@ -2350,31 +2381,36 @@ function renderToday() {
   if (todayDateEl) todayDateEl.textContent = dateTxt;
   if (topbarDateEl) topbarDateEl.textContent = dateTxt;
 
-  // ---- ① 확인 필요 알림 배너(상단) ----
+  // ---- ① 확인 필요 알림(한 줄 공지형 — 클릭하면 질문과 답변 버튼 펼침) ----
   if (todayAlertEl) todayAlertEl.innerHTML = tvAlertBanner(notifModel);
 
-  // ---- ② 오늘 날짜·진행 상황 (진행률 링 + 지표) ----
+  // ---- ② 가로 요약 바(진행률 링 + 핵심 통계) ----
   const prevRing = todayPrevRing == null ? 0 : todayPrevRing;
   const ringPct = k.completionPct;
+  const remainTxt = k.todayTotal === 0 ? '할 일 없음' : k.today > 0 ? `남은 ${k.today}개` : '모두 완료';
   todayKpisEl.innerHTML = `
     <div class="tv-sum-item tv-sum-static tv-sum-progress-cell" data-kpi="completion" title="오늘 진행률 ${ringPct}% · ${k.todayDone}/${k.todayTotal} 완료">
       <span class="tv-ring" role="img" aria-label="오늘 진행률 ${ringPct}%">
         <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="tv-ring-bg" cx="32" cy="32" r="26"></circle><circle class="tv-ring-fg" data-tv-ring data-pct="${ringPct}" cx="32" cy="32" r="26" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:${100 - prevRing}"></circle></svg>
         <b class="tv-ring-num">${ringPct}%</b>
       </span>
-      <span class="tv-sum-label">오늘 진행률<small>${k.todayDone} / ${k.todayTotal} 완료</small></span>
+      <span class="tv-sum-col tv-sum-label">오늘 진행률<small>${k.todayDone} / ${k.todayTotal} 완료</small></span>
     </div>
-    <button type="button" class="tv-sum-item" data-kpi="today" title="오늘 작업만 보기 필터">
+    <button type="button" class="tv-sum-item" data-kpi="today" title="오늘 작업만 보기 필터 — 오늘 할 일 전체 ${k.todayTotal}개 · ${remainTxt}">
       <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.sun}</span>
-      <span class="tv-sum-col"><span class="tv-sum-num">${k.today}</span><span class="tv-sum-label">오늘 할 일</span></span>
+      <span class="tv-sum-col"><span class="tv-sum-label">오늘 할 일</span><span class="tv-sum-num">${k.todayTotal}</span><span class="tv-sum-sub">${remainTxt}</span></span>
+    </button>
+    <div class="tv-sum-item tv-sum-static" title="다가오는 일정 ${model.upcoming.length}개">
+      <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.calendar}</span>
+      <span class="tv-sum-col"><span class="tv-sum-label">다가오는 일정</span><span class="tv-sum-num">${model.upcoming.length}</span></span>
+    </div>
+    <button type="button" class="tv-sum-item" data-kpi="projects" title="진행 중 프로젝트 보기">
+      <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.layers}</span>
+      <span class="tv-sum-col"><span class="tv-sum-label">진행 중 프로젝트</span><span class="tv-sum-num">${model.counts.projects}</span></span>
     </button>
     <button type="button" class="tv-sum-item" data-kpi="overdue" title="기한 초과 작업만 보기 필터">
       <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.flame}</span>
-      <span class="tv-sum-col"><span class="tv-sum-num${k.overdue ? ' is-overdue' : ''}">${k.overdue}</span><span class="tv-sum-label">기한 초과</span></span>
-    </button>
-    <button type="button" class="tv-sum-item" data-kpi="projects" title="진행 중 프로젝트 보기">
-      <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.folder}</span>
-      <span class="tv-sum-col"><span class="tv-sum-num">${k.projects}</span><span class="tv-sum-label">진행 중 프로젝트</span></span>
+      <span class="tv-sum-col"><span class="tv-sum-label">기한 초과</span><span class="tv-sum-num${k.overdue ? ' is-overdue' : ''}">${k.overdue}</span></span>
     </button>`;
 
   // ---- ③④⑤ 3열 보드(오늘 / 예정 / 미정) + 진행 중 프로젝트 ----
@@ -2398,28 +2434,45 @@ function renderToday() {
       <span class="tv-w-tools">${headTools(key)}</span>
     </header>`;
 
-  // ③ 오늘 (기한 초과 포함 — 날짜·D-day로 구분)
-  const todayRows = model.focus.map((r) => tvTodayRow(r));
+  // ③ 오늘 — 얇은 라임 진행률 바 + 오늘 할 일 + 접을 수 있는 '이전 미완료'(기한 초과)
+  const overdueFocus = model.focus.filter((r) => r.kind === 'overdue');
+  const todayOnlyFocus = model.focus.filter((r) => r.kind !== 'overdue');
+  const todayRowsHtml = todayOnlyFocus.map((r) => tvTodayRow(r)).join('');
+  const overdueRowsHtml = overdueFocus.map((r) => tvTodayRow(r)).join('');
+  const emptyTodayHtml = todayOnlyFocus.length || overdueFocus.length ? '' : '<div class="tv-empty">오늘 할 일이 없어요. 여유로운 하루네요.</div>';
+  const todayPrevBlock = overdueFocus.length
+    ? `<div class="tv-prev-block">
+        <button type="button" class="tv-prev-toggle" data-tv-act="toggle-overdue" aria-expanded="${todayPrevOpen ? 'true' : 'false'}" title="이전 미완료 작업 펼치기/접기">
+          <span class="tv-prev-ico" aria-hidden="true">${TV_ICON.clock}</span>
+          <span>이전 미완료 ${overdueFocus.length}</span>
+          <span class="tv-prev-chev" aria-hidden="true">${todayPrevOpen ? '⌃' : '⌄'}</span>
+        </button>
+        ${todayPrevOpen ? `<div class="tv-prev-list">${overdueRowsHtml}</div>` : ''}
+      </div>`
+    : '';
   const todayHtml = `<article class="tv-widget tv-w-today" data-widget="today" aria-label="오늘">
     ${colHead('today', TV_ICON.sun, '오늘', model.counts.focus)}
+    <div class="tv-today-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${ringPct}" aria-label="오늘 진행률 ${ringPct}%"><i data-tv-bar="today" data-pct="${ringPct}" style="width:${prevRing}%"></i></div>
     ${quickForm('today')}
-    <div class="tv-w-body">${todayRows.length ? todayRows.join('') : '<div class="tv-empty">오늘 할 일이 없어요. 여유로운 하루네요.</div>'}</div>
+    <div class="tv-w-body">${todayRowsHtml}${emptyTodayHtml}${todayPrevBlock}</div>
   </article>`;
 
-  // ⑤-1 예정
+  // ⑤-1 예정 — 날짜 블록(숫자+요일) + 해당 날짜 할 일 목록 2컬럼
   const upcomingHtml = `<article class="tv-widget tv-w-upcoming" data-widget="upcoming" aria-label="예정">
     ${colHead('upcoming', TV_ICON.calendar, '예정', model.upcoming.length)}
     ${quickForm('upcoming')}
     <div class="tv-w-body tv-up-body">${tvUpcomingSection(model)}</div>
   </article>`;
 
-  // ⑤-2 미정
+  // ⑤-2 미정 — 하단 점선 '+ 빠른 추가'
   const lm = buildUnifiedLeftModel(st, today);
   const undatedCount = (lm.undated || []).filter((it) => keepVisibleByDoneFilter(st, it)).length;
   const undatedHtml = `<article class="tv-widget tv-w-undated" data-widget="undated" aria-label="미정">
     ${colHead('undated', TV_ICON.inbox, '미정', undatedCount)}
     ${quickForm('undated')}
-    <div class="tv-w-body">${tvUndatedSection(st, today)}</div>
+    <div class="tv-w-body tv-undated-body">${tvUndatedSection(st, today)}
+      <button type="button" class="tv-undated-add" data-tv-quick-add="undated" aria-expanded="${todayQuickAdd && todayQuickAdd.card === 'undated' ? 'true' : 'false'}" title="미정 할 일 추가">＋ 빠른 추가</button>
+    </div>
   </article>`;
 
   // ④ 진행 중 프로젝트
@@ -2435,6 +2488,8 @@ function renderToday() {
   </article>`;
 
   todayCardsEl.innerHTML = todayHtml + upcomingHtml + undatedHtml + projectsHtml;
+  // ---- 우측 레일(미니 캘린더 · 포커스 타이머 · 오늘의 메모) + 좌측 내비 알림 배지 ----
+  renderTvRail(notifModel);
   const applyLayoutNow = () => {
     if (todayQuickAdd && todayCardsEl.querySelector) {
       const qinp = todayCardsEl.querySelector('[data-tv-quick-input]');
@@ -2456,6 +2511,336 @@ function renderToday() {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(applyLayoutNow);
   else applyLayoutNow();
 }
+
+/* ----------------------------------------------------------------------------
+   r11 — 우측 위젯: 미니 캘린더 · 포커스 타이머 · 오늘의 메모 (모두 실제 데이터·동작)
+   -------------------------------------------------------------------------- */
+function renderTvRail(notifModel) {
+  renderTvCalendar();
+  renderFocusTimerCard();
+  renderTvNotes();
+  const badge = document.getElementById('tv-nav-alert-count');
+  if (badge) {
+    const n = (notifModel && notifModel.due ? notifModel.due.length : ((getNotificationModel && getNotificationModel().due) || []).length) || 0;
+    badge.textContent = String(n);
+    badge.hidden = !n;
+  }
+}
+
+/* ---- 미니 캘린더 ---- */
+function renderTvCalendar() {
+  const el = document.getElementById('tv-cal');
+  if (!el) return;
+  const today = store.today();
+  const tp = today.split('-').map(Number);
+  if (!tvCalView) tvCalView = { y: tp[0], m: tp[1] };
+  if (!tvCalSelected) tvCalSelected = today;
+  const y = tvCalView.y, m = tvCalView.m;
+  const first = new Date(y, m - 1, 1);
+  const startWd = first.getDay();
+  const days = new Date(y, m, 0).getDate();
+  const st = store.getState();
+  const byDate = new Map();
+  for (const it of Object.values(st.items || {})) {
+    if (!it || it.type === 'note' || it.status === 'archived' || it.status === 'cancelled' || it.category === 'project') continue;
+    const d = effectiveDueAt(it);
+    if (!d) continue;
+    if (!byDate.has(d)) byDate.set(d, []);
+    byDate.get(d).push(it);
+  }
+  const fmt = (yy, mm, dd) => `${yy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+  const total = Math.ceil((startWd + days) / 7) * 7;
+  let cells = '';
+  for (let i = 0; i < total; i += 1) {
+    const dt = new Date(y, m - 1, 1 - startWd + i);
+    const ds = fmt(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
+    const inMonth = dt.getMonth() === m - 1;
+    const list = byDate.get(ds) || [];
+    const openCount = list.filter((x) => x.status !== 'done').length;
+    const n = list.length;
+    const cls = ['tv-cal-day', inMonth ? '' : 'is-out', ds === today ? 'is-today' : '', ds === tvCalSelected ? 'is-selected' : '', n ? 'has-due' : '', n && openCount ? 'has-open' : ''].filter(Boolean).join(' ');
+    const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일${ds === today ? ' (오늘)' : ''}${n ? `, 일정 ${n}개` : ''}`;
+    cells += `<button type="button" class="${cls}" data-tvc-act="pick" data-date="${ds}" aria-label="${aria}" aria-pressed="${ds === tvCalSelected}" title="${aria}">${dt.getDate()}${n ? '<i class="tv-cal-dot" aria-hidden="true"></i>' : ''}</button>`;
+  }
+  const selItems = (byDate.get(tvCalSelected) || []).slice().sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title)));
+  const sp = String(tvCalSelected || today).split('-').map(Number);
+  const selWd = '일월화수목금토'[new Date(sp[0], sp[1] - 1, sp[2]).getDay()];
+  const listHtml = selItems.length
+    ? selItems.slice(0, 4).map((it) => {
+        const done = it.status === 'done';
+        return `<div class="tv-cal-row${done ? ' is-done' : ''}">
+          <button type="button" class="tv-check${done ? ' is-on' : ''}" data-tv-act="complete" data-id="${it.id}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>
+          <button type="button" class="tv-cal-row-title" data-tv-act="edit" data-id="${it.id}" title="${esc(it.title)} — 상세 보기">${esc(it.title)}</button>
+        </div>`;
+      }).join('') + (selItems.length > 4 ? `<div class="tv-cal-more">외 ${selItems.length - 4}개</div>` : '')
+    : `<div class="tv-cal-empty">${tvCalSelected === today ? '오늘 예정된 할 일이 없어요.' : '이 날 예정된 할 일이 없어요.'}</div>`;
+  const wds = ['일', '월', '화', '수', '목', '금', '토'];
+  el.innerHTML = `<header class="tv-rail-head">
+      <h2 class="tv-rail-title tv-cal-title">${y}년 ${m}월</h2>
+      <div class="tv-cal-nav">
+        <button type="button" class="tv-rail-icon" data-tvc-act="prev" aria-label="이전 달" title="이전 달">‹</button>
+        <button type="button" class="tv-rail-icon" data-tvc-act="next" aria-label="다음 달" title="다음 달">›</button>
+      </div>
+    </header>
+    <div class="tv-cal-grid">
+      ${wds.map((w) => `<span class="tv-cal-wd" aria-hidden="true">${w}</span>`).join('')}
+      ${cells}
+    </div>
+    <div class="tv-cal-sel">
+      <div class="tv-cal-sel-head"><span>${sp[1]}월 ${sp[2]}일 ${selWd}요일</span>${tvCalSelected === today ? '<em class="tv-cal-today-tag">오늘</em>' : ''}</div>
+      ${listHtml}
+      <form class="tv-cal-add" data-tvc-form="${tvCalSelected}" autocomplete="off">
+        <input type="text" class="tv-cal-add-input" data-tvc-input placeholder="이 날 할 일 추가" aria-label="${sp[1]}월 ${sp[2]}일 할 일 추가" autocomplete="off" />
+        <button type="submit" class="tv-cal-add-btn" aria-label="추가" title="추가">＋</button>
+      </form>
+    </div>`;
+}
+
+/* ---- 포커스 타이머 (localStorage 로 새로고침 후에도 남은 시간·실행 상태 이어감) ---- */
+const FOCUS_STORAGE_KEY = 'pplan:focus-timer';
+const FOCUS_PRESETS = [15, 25, 45, 50];
+let focusAudioCtx = null;
+let focusTickTimer = null;
+function focusDefaultState() { return { minutes: 25, remainingMs: 25 * 60000, endAt: null, running: false, completedAt: null }; }
+function loadFocusTimerState() {
+  try {
+    const raw = window.localStorage.getItem(FOCUS_STORAGE_KEY);
+    if (!raw) return focusDefaultState();
+    const p = JSON.parse(raw);
+    const minutes = Math.min(180, Math.max(1, Math.round(Number(p.minutes) || 25)));
+    const durationMs = minutes * 60000;
+    let remainingMs = Number.isFinite(Number(p.remainingMs)) ? Math.min(durationMs, Math.max(0, Number(p.remainingMs))) : durationMs;
+    const running = !!p.running && Number.isFinite(Number(p.endAt));
+    const endAt = running ? Number(p.endAt) : null;
+    return { minutes, remainingMs, endAt, running, completedAt: p.completedAt || null };
+  } catch (e) { return focusDefaultState(); }
+}
+let focusTimer = loadFocusTimerState();
+function saveFocusTimerState() {
+  try {
+    window.localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify({ minutes: focusTimer.minutes, remainingMs: focusTimer.remainingMs, endAt: focusTimer.endAt, running: focusTimer.running, completedAt: focusTimer.completedAt }));
+  } catch (e) { /* 저장 불가 무시 */ }
+}
+function focusRemainingMs() {
+  if (focusTimer.running && focusTimer.endAt != null) return Math.max(0, focusTimer.endAt - Date.now());
+  return Math.max(0, focusTimer.remainingMs);
+}
+function fmtFocusTime(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const mm = Math.floor(total / 60), ss = total % 60;
+  return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+}
+function focusAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!focusAudioCtx) focusAudioCtx = new Ctx();
+    if (focusAudioCtx.state === 'suspended' && focusAudioCtx.resume) focusAudioCtx.resume();
+    return focusAudioCtx;
+  } catch (e) { return null; }
+}
+function focusBeep() {
+  const ctx = focusAudio();
+  if (!ctx) return;
+  try {
+    const now = ctx.currentTime;
+    [0, 0.22, 0.44].forEach((off, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = i === 2 ? 1175 : 880;
+      g.gain.setValueAtTime(0.0001, now + off);
+      g.gain.exponentialRampToValueAtTime(0.18, now + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + off + 0.16);
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start(now + off);
+      o.stop(now + off + 0.18);
+    });
+  } catch (e) { /* 오디오 불가 무시 */ }
+}
+function stopFocusTick() {
+  if (focusTickTimer) { clearInterval(focusTickTimer); focusTickTimer = null; }
+}
+function startFocusTick() {
+  if (focusTickTimer) return;
+  focusTickTimer = setInterval(() => {
+    if (!focusTimer.running) { stopFocusTick(); return; }
+    if (focusRemainingMs() <= 0) { completeFocusTimer(); return; }
+    updateFocusTimerDom();
+  }, 250);
+}
+function completeFocusTimer() {
+  const wasRunning = focusTimer.running;
+  focusTimer.running = false;
+  focusTimer.endAt = null;
+  focusTimer.remainingMs = 0;
+  focusTimer.completedAt = Date.now();
+  saveFocusTimerState();
+  stopFocusTick();
+  updateFocusTimerDom();
+  if (wasRunning) {
+    focusBeep();
+    if (typeof toast === 'function') toast(`집중 타이머 완료 — ${focusTimer.minutes}분을 채웠어요!`, 'success');
+    const card = document.getElementById('tv-focus');
+    if (card) {
+      card.classList.add('is-complete');
+      setTimeout(() => card.classList.remove('is-complete'), 2200);
+    }
+  }
+}
+function toggleFocusTimer() {
+  if (focusTimer.running) {
+    focusTimer.remainingMs = focusRemainingMs();
+    focusTimer.running = false;
+    focusTimer.endAt = null;
+    saveFocusTimerState();
+    updateFocusTimerDom();
+  } else {
+    let rem = focusRemainingMs();
+    if (rem <= 0) rem = focusTimer.minutes * 60000;
+    focusTimer.remainingMs = rem;
+    focusTimer.endAt = Date.now() + rem;
+    focusTimer.running = true;
+    focusTimer.completedAt = null;
+    focusAudio(); // 사용자 클릭(제스처) 시점에 오디오 컨텍스트 잠금 해제
+    saveFocusTimerState();
+    updateFocusTimerDom();
+  }
+}
+function resetFocusTimer() {
+  focusTimer.running = false;
+  focusTimer.endAt = null;
+  focusTimer.remainingMs = focusTimer.minutes * 60000;
+  focusTimer.completedAt = null;
+  stopFocusTick();
+  saveFocusTimerState();
+  updateFocusTimerDom();
+}
+function setFocusMinutes(min) {
+  const m = Math.min(180, Math.max(1, Math.round(Number(min) || 25)));
+  focusTimer.minutes = m;
+  resetFocusTimer();
+}
+function updateFocusTimerDom() {
+  const el = document.getElementById('tv-focus');
+  if (!el) return;
+  const timeEl = el.querySelector('#tv-focus-time');
+  if (!timeEl) return;
+  const rem = focusRemainingMs();
+  if (focusTimer.running && rem <= 0) { completeFocusTimer(); return; }
+  const done = !focusTimer.running && rem <= 0;
+  timeEl.textContent = fmtFocusTime(rem);
+  const play = el.querySelector('#tv-focus-play');
+  if (play) {
+    play.textContent = focusTimer.running ? '❚❚' : '▶';
+    play.setAttribute('aria-label', focusTimer.running ? '일시정지' : '시작');
+    play.setAttribute('aria-pressed', focusTimer.running ? 'true' : 'false');
+  }
+  el.classList.toggle('is-running', !!focusTimer.running);
+  el.classList.toggle('is-done', done);
+  el.classList.toggle('is-paused', !focusTimer.running && rem > 0 && rem < focusTimer.minutes * 60000);
+  const status = el.querySelector('#tv-focus-status');
+  if (status) status.textContent = done ? `${focusTimer.minutes}분 집중 완료!` : focusTimer.running ? '집중 중…' : rem < focusTimer.minutes * 60000 ? '일시정지됨' : `준비됨 · ${focusTimer.minutes}분`;
+  const set = el.querySelector('#tv-focus-settings');
+  if (set) set.hidden = !focusSettingsOpen;
+  const gear = el.querySelector('[data-tvf-act="settings"]');
+  if (gear) gear.setAttribute('aria-expanded', focusSettingsOpen ? 'true' : 'false');
+  el.querySelectorAll('.tv-focus-preset').forEach((b) => {
+    const on = Number(b.dataset.min) === focusTimer.minutes;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  const inp = el.querySelector('[data-tvf-input]');
+  if (inp && document.activeElement !== inp) inp.value = String(focusTimer.minutes);
+  if (focusTimer.running) startFocusTick(); else stopFocusTick();
+}
+function renderFocusTimerCard() {
+  const el = document.getElementById('tv-focus');
+  if (!el) return;
+  const presets = FOCUS_PRESETS.map((m) => `<button type="button" class="tv-focus-preset${focusTimer.minutes === m ? ' is-active' : ''}" data-tvf-act="preset" data-min="${m}" aria-pressed="${focusTimer.minutes === m}">${m}분</button>`).join('');
+  el.innerHTML = `<header class="tv-rail-head">
+      <h2 class="tv-rail-title"><span class="tv-rail-ico" aria-hidden="true">${TV_ICON.timer}</span>포커스 타이머</h2>
+      <button type="button" class="tv-rail-icon" data-tvf-act="settings" aria-label="타이머 시간 설정" aria-expanded="${focusSettingsOpen ? 'true' : 'false'}" title="시간 설정">⚙</button>
+    </header>
+    <div class="tv-focus-body">
+      <div class="tv-focus-time" id="tv-focus-time" role="timer" aria-label="남은 집중 시간">--:--</div>
+      <div class="tv-focus-controls">
+        <button type="button" class="tv-focus-btn tv-focus-reset" data-tvf-act="reset" aria-label="초기화" title="초기화 (처음부터)">↺</button>
+        <button type="button" class="tv-focus-btn tv-focus-play" id="tv-focus-play" data-tvf-act="toggle" aria-label="시작" title="시작 / 일시정지">▶</button>
+      </div>
+    </div>
+    <div class="tv-focus-status" id="tv-focus-status" aria-live="polite"></div>
+    <div class="tv-focus-settings" id="tv-focus-settings"${focusSettingsOpen ? '' : ' hidden'}>
+      <div class="tv-focus-settings-label">집중 시간 (분)</div>
+      <div class="tv-focus-presets" role="group" aria-label="프리셋">${presets}</div>
+      <form class="tv-focus-custom" data-tvf-form autocomplete="off">
+        <input type="number" min="1" max="180" step="1" class="tv-focus-input" data-tvf-input value="${focusTimer.minutes}" aria-label="직접 분 입력" />
+        <button type="submit" class="tv-focus-apply">적용</button>
+      </form>
+    </div>`;
+  if (focusTimer.running && focusRemainingMs() <= 0) {
+    // 앱을 닫아둔 사이 타이머가 끝난 경우: 재실행하자마자 완료 알림
+    focusTimer.running = true;
+    completeFocusTimer();
+  } else {
+    updateFocusTimerDom();
+  }
+}
+
+/* ---- 오늘의 메모 (실제 note 항목) ---- */
+function renderTvNotes() {
+  const el = document.getElementById('tv-notes');
+  if (!el) return;
+  const st = store.getState();
+  const notes = Object.values(st.items || {})
+    .filter((i) => i && i.type === 'note' && i.status !== 'archived' && i.status !== 'cancelled')
+    .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')) || String(a.title).localeCompare(String(b.title)));
+  const rows = notes.length
+    ? notes.map((n) => `<li class="tv-note-row"><span class="tv-note-bullet" aria-hidden="true"></span><button type="button" class="tv-note-title" data-tv-act="note" data-id="${n.id}" title="${esc(n.title)} — 메모 열기">${esc(n.title)}</button></li>`).join('')
+    : '<li class="tv-note-empty">적어둔 메모가 없어요. ＋로 바로 추가해 보세요.</li>';
+  el.innerHTML = `<header class="tv-rail-head">
+      <h2 class="tv-rail-title"><span class="tv-rail-ico" aria-hidden="true">${TV_ICON.note}</span>오늘의 메모</h2>
+      <button type="button" class="tv-rail-icon" data-tvn-act="toggle" aria-label="메모 추가" title="메모 추가" aria-expanded="${tvNoteAdding ? 'true' : 'false'}">＋</button>
+    </header>
+    ${tvNoteAdding ? `<form class="tv-note-form" data-tvn-form autocomplete="off"><input type="text" class="tv-note-input" data-tvn-input placeholder="메모를 입력하고 Enter" aria-label="메모 추가" autocomplete="off" /><button type="submit" class="tv-cal-add-btn" aria-label="추가" title="추가">＋</button></form>` : ''}
+    <ul class="tv-note-list">${rows}</ul>`;
+}
+
+function handleTvNav(kind) {
+  if (kind === 'home') { setPcView('today'); return; }
+  if (kind === 'canvas') { setPcView('canvas'); return; }
+  if (kind === 'projects') {
+    store.setSetting('pcView', 'canvas');
+    store.setSetting('activeFilter', null);
+    if (store.getState().settings.leftCollapsed) store.setSetting('leftCollapsed', false);
+    switchLeftTab('project');
+    return;
+  }
+  if (kind === 'tasks') {
+    store.setSetting('pcView', 'canvas');
+    store.setSetting('activeFilter', null);
+    if (store.getState().settings.leftCollapsed) store.setSetting('leftCollapsed', false);
+    switchLeftTab('time');
+    return;
+  }
+  if (kind === 'notes') {
+    const card = document.getElementById('tv-notes');
+    if (card) {
+      if (card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      card.classList.add('is-flash');
+      setTimeout(() => card.classList.remove('is-flash'), 1000);
+    }
+    if (!tvNoteAdding) { tvNoteAdding = true; renderTvNotes(); }
+    const inp = document.querySelector('#tv-notes [data-tvn-input]');
+    if (inp && inp.focus) inp.focus();
+    return;
+  }
+  if (kind === 'alerts') { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
+  if (kind === 'settings') { const b = document.getElementById('settings-btn'); if (b) b.click(); return; }
+}
+
+// 부팅 직후 타이머 초기화는 boot() 에서 처리한다(토스트·DOM 준비 후).
 
 /* ---- 4절 위젯 헤더 드래그 이동 · 측면/하단/모서리 리사이즈 · 하단 핸들 더블클릭 자동 맞춤 ---- */
 let widgetDrag = null;
@@ -2741,6 +3126,65 @@ todayCardsEl.addEventListener('dblclick', (e) => {
 });
 
 todayViewEl.addEventListener('click', (e) => {
+  // ---- r11 좌측 내비게이션 / 헤더 액션 / 우측 위젯 ----
+  const tvnav = e.target.closest('[data-tvnav]');
+  if (tvnav) { e.stopPropagation(); handleTvNav(tvnav.dataset.tvnav); return; }
+  if (e.target.closest('#tv-search-btn')) {
+    const sb = document.getElementById('search-open');
+    if (sb) sb.click();
+    return;
+  }
+  if (e.target.closest('#tv-quickadd-btn')) {
+    tvQuickAddOpen = !tvQuickAddOpen;
+    const pop = document.getElementById('tv-quickadd-pop');
+    const qb = document.getElementById('tv-quickadd-btn');
+    if (pop) pop.hidden = !tvQuickAddOpen;
+    if (qb) qb.setAttribute('aria-expanded', tvQuickAddOpen ? 'true' : 'false');
+    if (tvQuickAddOpen) { const qi = document.getElementById('tv-quickadd-input'); if (qi) { qi.value = ''; if (qi.focus) qi.focus(); } }
+    return;
+  }
+  if (e.target.closest('#tv-quickadd-cancel')) {
+    tvQuickAddOpen = false;
+    const pop = document.getElementById('tv-quickadd-pop');
+    const qb = document.getElementById('tv-quickadd-btn');
+    if (pop) pop.hidden = true;
+    if (qb) qb.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  const tvc = e.target.closest('[data-tvc-act]');
+  if (tvc) {
+    const act = tvc.dataset.tvcAct;
+    if (act === 'prev' || act === 'next') {
+      const base = new Date(tvCalView.y, tvCalView.m - 1 + (act === 'next' ? 1 : -1), 1);
+      tvCalView = { y: base.getFullYear(), m: base.getMonth() + 1 };
+      renderTvCalendar();
+      return;
+    }
+    if (act === 'pick') {
+      tvCalSelected = tvc.dataset.date || tvCalSelected;
+      // 선택한 날짜가 다른 달이면 그 달로 달력 이동
+      const p = String(tvCalSelected).split('-').map(Number);
+      if (p.length === 3 && tvCalView && (p[0] !== tvCalView.y || p[1] !== tvCalView.m)) tvCalView = { y: p[0], m: p[1] };
+      renderTvCalendar();
+      return;
+    }
+  }
+  const tvf = e.target.closest('[data-tvf-act]');
+  if (tvf) {
+    const act = tvf.dataset.tvfAct;
+    if (act === 'toggle') toggleFocusTimer();
+    else if (act === 'reset') resetFocusTimer();
+    else if (act === 'settings') { focusSettingsOpen = !focusSettingsOpen; updateFocusTimerDom(); }
+    else if (act === 'preset') { setFocusMinutes(Number(tvf.dataset.min)); }
+    return;
+  }
+  const tvn = e.target.closest('[data-tvn-act]');
+  if (tvn) {
+    tvNoteAdding = !tvNoteAdding;
+    renderTvNotes();
+    if (tvNoteAdding) { const ni = document.querySelector('#tv-notes [data-tvn-input]'); if (ni && ni.focus) ni.focus(); }
+    return;
+  }
   const undatedToggle = e.target.closest('[data-tv-act="toggle-undated"]');
   if (undatedToggle) {
     todayUndatedExpanded = !todayUndatedExpanded;
@@ -2771,6 +3215,11 @@ todayViewEl.addEventListener('click', (e) => {
   if (tq) {
     const act = tq.dataset.tqAct;
     const qid = tq.dataset.qid;
+    if (act === 'toggle') {
+      todayAlertOpen = !todayAlertOpen;
+      renderToday();
+      return;
+    }
     if (act === 'prev' || act === 'next') {
       const dueLen = (getNotificationModel().due || []).length;
       if (dueLen > 0) {
@@ -2797,6 +3246,7 @@ todayViewEl.addEventListener('click', (e) => {
       const mode = tq.dataset.mode;
       todayQuestionSnoozeOpen = false;
       store.snoozeQuestion(qid, mode);
+      todayAlertOpen = false;
       const label = { '1h': '1시간 뒤', '3h': '3시간 뒤', tomorrow: '내일 오전 9시' }[mode] || mode;
       toast(`나중에 다시 알려드릴게요 — ${label}`);
       renderToday();
@@ -2808,6 +3258,7 @@ todayViewEl.addEventListener('click', (e) => {
       const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
       todayQuestionCustomOpen = false;
       todayQuestionSnoozeOpen = false;
+      todayAlertOpen = false;
       todayQuestionIndex = 0;
       if (res && res.ok === false) toast(res.reason || '반영하지 못했어요.', 'warn');
       else {
@@ -2844,12 +3295,65 @@ todayViewEl.addEventListener('click', (e) => {
   if (kind === 'complete') bentoComplete(id);
   else if (kind === 'project') openItemOnCanvas(id);
   else if (kind === 'edit' || kind === 'note') openInlineEditor(id, 'today');
+  else if (kind === 'toggle-overdue') { todayPrevOpen = !todayPrevOpen; renderToday(); }
 });
 
 $('#view-today').addEventListener('click', () => setPcView('today'));
 $('#view-canvas').addEventListener('click', () => setPcView('canvas'));
 
 todayViewEl.addEventListener('submit', (e) => {
+  // ---- r11 헤더 빠른 추가 / 미니 캘린더 날짜 추가 / 오늘의 메모 추가 / 포커스 타이머 시간 설정 ----
+  if (e.target && e.target.id === 'tv-quickadd-pop') {
+    e.preventDefault();
+    const qi = document.getElementById('tv-quickadd-input');
+    const val = qi ? qi.value.trim() : '';
+    if (!val) { if (qi) qi.focus(); return; }
+    tvQuickAddOpen = false;
+    const pop = document.getElementById('tv-quickadd-pop');
+    const qb = document.getElementById('tv-quickadd-btn');
+    if (pop) pop.hidden = true;
+    if (qb) qb.setAttribute('aria-expanded', 'false');
+    quickAddFromCard('today', val);
+    return;
+  }
+  const calForm = e.target && e.target.closest ? e.target.closest('[data-tvc-form]') : null;
+  if (calForm) {
+    e.preventDefault();
+    const date = calForm.dataset.tvcForm;
+    const inp = calForm.querySelector('[data-tvc-input]');
+    const val = inp ? inp.value.trim() : '';
+    if (!val) { if (inp) inp.focus(); return; }
+    store.addItem({ title: val, dueAt: date, category: 'life', source: 'manual' }, { label: '날짜에 할 일 추가' });
+    toast(`‘${val}’을(를) ${date.slice(5).replace('-', '/')}에 추가했어요.`, 'success', {
+      actionLabel: '되돌리기',
+      onAction: () => { store.undo(); },
+    });
+    renderToday();
+    return;
+  }
+  const noteForm = e.target && e.target.closest ? e.target.closest('[data-tvn-form]') : null;
+  if (noteForm) {
+    e.preventDefault();
+    const inp = noteForm.querySelector('[data-tvn-input]');
+    const val = inp ? inp.value.trim() : '';
+    if (!val) { if (inp) inp.focus(); return; }
+    tvNoteAdding = false;
+    store.addItem({ title: val, type: 'note', category: 'idea', source: 'manual' }, { label: '메모 추가' });
+    renderToday();
+    return;
+  }
+  const focusForm = e.target && e.target.closest ? e.target.closest('[data-tvf-form]') : null;
+  if (focusForm) {
+    e.preventDefault();
+    const inp = focusForm.querySelector('[data-tvf-input]');
+    const val = Number(inp ? inp.value : 25);
+    if (!Number.isFinite(val) || val < 1 || val > 180) { toast('1분에서 180분 사이로 입력해 주세요.', 'warn'); return; }
+    setFocusMinutes(val);
+    focusSettingsOpen = false;
+    updateFocusTimerDom();
+    toast(`포커스 타이머를 ${focusTimer.minutes}분으로 설정했어요.`);
+    return;
+  }
   const form = e.target && e.target.closest ? e.target.closest('[data-tq-free]') : null;
   if (form) {
     e.preventDefault();
@@ -2888,7 +3392,25 @@ todayViewEl.addEventListener('input', (e) => {
   if (inp && todayQuickAdd) todayQuickAdd.draft = inp.value;
 });
 todayViewEl.addEventListener('keydown', (e) => {
+  const line = e.target && e.target.closest ? e.target.closest('.tv-alert-line') : null;
+  if (line && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    todayAlertOpen = !todayAlertOpen;
+    renderToday();
+    const l2 = todayAlertEl && todayAlertEl.querySelector('.tv-alert-line');
+    if (l2 && l2.focus) l2.focus();
+    return;
+  }
   if (e.key !== 'Escape') return;
+  if (tvQuickAddOpen) {
+    tvQuickAddOpen = false;
+    const pop = document.getElementById('tv-quickadd-pop');
+    const qb = document.getElementById('tv-quickadd-btn');
+    if (pop) pop.hidden = true;
+    if (qb) { qb.setAttribute('aria-expanded', 'false'); if (qb.focus) qb.focus(); }
+    return;
+  }
+  if (focusSettingsOpen) { focusSettingsOpen = false; updateFocusTimerDom(); return; }
   const form = e.target && e.target.closest ? e.target.closest('[data-tv-quick-form]') : null;
   if (form) {
     e.preventDefault();
@@ -4196,6 +4718,13 @@ async function boot() {
     console.warn('[PPLAN] ensureIndependentNodes skipped', err);
   }
   renderSync();
+  // r11: 앱을 닫아둔 사이 포커스 타이머가 끝났거나 실행 중이면 이어서 처리
+  try {
+    if (focusTimer.running) {
+      if (focusRemainingMs() <= 0) { focusTimer.running = true; completeFocusTimer(); }
+      else startFocusTick();
+    }
+  } catch (e) { /* 무시 */ }
   // 초기 안내 (한 번만)
   try {
     if (!sessionStorage.getItem('lifeos-v3-welcomed')) {
@@ -4240,6 +4769,13 @@ async function boot() {
     activateSync,
     deactivateSync,
     utf8: typeof TextEncoder !== 'undefined',
+    // r11: 포커스 타이머 검증용 훅
+    focusTimer: {
+      getState: () => ({ minutes: focusTimer.minutes, remainingMs: focusRemainingMs(), running: focusTimer.running, endAt: focusTimer.endAt, completedAt: focusTimer.completedAt }),
+      toggle: toggleFocusTimer,
+      reset: resetFocusTimer,
+      setMinutes: setFocusMinutes,
+    },
   };
 }
 

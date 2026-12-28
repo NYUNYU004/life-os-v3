@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r10-20261228b" />
+    <link rel="stylesheet" href="./styles.css?v=r11-20261228e" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
@@ -172,30 +172,92 @@
       <!-- PC '오늘 보기' — 날짜 헤더 · 가로형 요약 스트립 · 자유 배치 위젯 (내용은 app.js renderToday) -->
       <main id="today-view" class="today-view" aria-label="오늘 보기" aria-hidden="true">
         <div id="today-scroll" class="tv-scroll">
-          <div id="today-bento" class="tv-inner">
-            <header class="tv-head">
-              <div class="tv-head-titles">
-                <div id="today-date" class="tv-date" aria-live="polite"></div>
-                <h1 class="tv-title">오늘 보기</h1>
+          <div id="today-bento" class="tv-inner tv-shell">
+            <!-- 좌측 200px 아이콘 내비게이션 — 모두 실제 화면 전환/기능에 연결 -->
+            <aside class="tv-nav" aria-label="오늘 보기 내비게이션">
+              <div class="tv-nav-brand" aria-label="P.Plan · 피플랜">
+                <img class="tv-nav-logo" src="./assets/pplan-icon.svg" alt="" aria-hidden="true" width="23" height="30" />
+                <span class="tv-nav-name">P<span class="tv-nav-dot">.</span>Plan</span>
               </div>
-              <div class="tv-head-actions">
-                <button type="button" id="today-screen-settings-btn" class="tv-settings-btn" title="화면 설정 — 글자 크기 · 위젯 배치" aria-label="화면 설정" aria-haspopup="dialog" aria-expanded="false">⚙ 화면 설정</button>
-                <div id="today-screen-settings" class="popup today-screen-settings" hidden role="dialog" aria-label="오늘 보기 화면 설정">
-                  <div class="tss-label">글자 크기</div>
-                  <div class="tss-scale" role="group" aria-label="글자 크기">
-                    <button type="button" class="tss-scale-btn" data-ui-scale="0.9">작게<small>90%</small></button>
-                    <button type="button" class="tss-scale-btn" data-ui-scale="1">기본<small>100%</small></button>
-                    <button type="button" class="tss-scale-btn" data-ui-scale="1.15">크게<small>115%</small></button>
-                    <button type="button" class="tss-scale-btn" data-ui-scale="1.3">매우 크게<small>130%</small></button>
-                  </div>
-                  <div class="tss-divider"></div>
-                  <button type="button" class="btn" id="today-layout-reset">위젯 배치 초기화</button>
+              <nav class="tv-nav-list">
+                <button type="button" class="tv-nav-item is-active" data-tvnav="home" aria-current="page" title="홈 · 오늘 보기">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+                  <span>홈</span>
+                </button>
+                <button type="button" class="tv-nav-item" data-tvnav="canvas" title="노드 캔버스">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="8" cy="19" r="2.2"/><path d="M8 7.4 15.9 11M15.6 13.5 9.8 17.6"/></svg>
+                  <span>캔버스</span>
+                </button>
+                <button type="button" class="tv-nav-item" data-tvnav="projects" title="프로젝트 목록 보기">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+                  <span>프로젝트</span>
+                </button>
+                <button type="button" class="tv-nav-item" data-tvnav="tasks" title="할 일 목록 보기">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.7 2.7L16 9.5"/></svg>
+                  <span>할 일</span>
+                </button>
+                <button type="button" class="tv-nav-item" data-tvnav="notes" title="오늘의 메모로 이동">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/><path d="M7.5 9h9M7.5 13h6"/></svg>
+                  <span>메모</span>
+                </button>
+              </nav>
+              <div class="tv-nav-foot">
+                <button type="button" class="tv-nav-item" data-tvnav="alerts" title="알림함">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                  <span>알림</span>
+                  <span id="tv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
+                </button>
+                <button type="button" class="tv-nav-item" data-tvnav="settings" title="설정 · 데이터">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+                  <span>설정</span>
+                </button>
+              </div>
+            </aside>
+
+            <!-- 중앙: 헤더(날짜 한 곳) → 요약 바 → 확인 필요 알림 → 3열 보드 → 프로젝트 -->
+            <div class="tv-center">
+              <header class="tv-head">
+                <div class="tv-head-titles">
+                  <h1 id="today-date" class="tv-date tv-title" aria-live="polite"></h1>
+                  <p class="tv-head-sub">오늘도 한 걸음만 시작해볼까요?</p>
                 </div>
-              </div>
-            </header>
-            <section id="today-alert" class="tv-alert" aria-label="확인 필요" aria-live="polite"></section>
-            <section id="today-kpis" class="tv-summary" aria-label="오늘 요약"></section>
-            <div id="today-cards" class="tv-widgets tv-board"></div>
+                <div class="tv-head-actions">
+                  <button type="button" id="tv-search-btn" class="tv-head-btn tv-head-icon" title="통합 검색 (Ctrl+K)" aria-label="통합 검색">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.6-3.6"/></svg>
+                  </button>
+                  <div class="tv-quick-wrap">
+                    <button type="button" id="tv-quickadd-btn" class="tv-quickadd-btn" aria-expanded="false" aria-controls="tv-quickadd-pop">＋ 빠른 추가</button>
+                    <form id="tv-quickadd-pop" class="tv-quickadd-pop" hidden autocomplete="off">
+                      <input type="text" id="tv-quickadd-input" class="tv-quick-input" placeholder="할 일을 입력하고 Enter — 오늘 할 일로 추가" aria-label="빠른 추가" autocomplete="off" />
+                      <button type="submit" class="tv-quick-submit">추가</button>
+                      <button type="button" id="tv-quickadd-cancel" class="tv-quick-cancel" title="닫기" aria-label="빠른 추가 닫기">✕</button>
+                    </form>
+                  </div>
+                  <button type="button" id="today-screen-settings-btn" class="tv-settings-btn" title="화면 설정 — 글자 크기 · 위젯 배치" aria-label="화면 설정" aria-haspopup="dialog" aria-expanded="false">⚙ 화면 설정</button>
+                  <div id="today-screen-settings" class="popup today-screen-settings" hidden role="dialog" aria-label="오늘 보기 화면 설정">
+                    <div class="tss-label">글자 크기</div>
+                    <div class="tss-scale" role="group" aria-label="글자 크기">
+                      <button type="button" class="tss-scale-btn" data-ui-scale="0.9">작게<small>90%</small></button>
+                      <button type="button" class="tss-scale-btn" data-ui-scale="1">기본<small>100%</small></button>
+                      <button type="button" class="tss-scale-btn" data-ui-scale="1.15">크게<small>115%</small></button>
+                      <button type="button" class="tss-scale-btn" data-ui-scale="1.3">매우 크게<small>130%</small></button>
+                    </div>
+                    <div class="tss-divider"></div>
+                    <button type="button" class="btn" id="today-layout-reset">위젯 배치 초기화</button>
+                  </div>
+                </div>
+              </header>
+              <section id="today-kpis" class="tv-summary" aria-label="오늘 요약"></section>
+              <section id="today-alert" class="tv-alert" aria-label="확인 필요" aria-live="polite"></section>
+              <div id="today-cards" class="tv-widgets tv-board"></div>
+            </div>
+
+            <!-- 우측 240px: 실제 동작하는 미니 캘린더 · 포커스 타이머 · 오늘의 메모 -->
+            <aside class="tv-rail" aria-label="오늘 위젯">
+              <section id="tv-cal" class="tv-rail-card tv-cal" aria-label="미니 캘린더"></section>
+              <section id="tv-focus" class="tv-rail-card tv-focus" aria-label="포커스 타이머"></section>
+              <section id="tv-notes" class="tv-rail-card tv-notes" aria-label="오늘의 메모"></section>
+            </aside>
           </div>
         </div>
       </main>
@@ -458,6 +520,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r10-20261228b"></script>
+    <script type="module" src="./src/app.js?v=r11-20261228e"></script>
   </body>
 </html>
