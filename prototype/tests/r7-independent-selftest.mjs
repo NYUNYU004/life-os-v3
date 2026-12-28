@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import {createStore,createEmptyState,canvasAreaOfItem,getProjectProgress,buildUnifiedLeftModel} from '../src/store.js?v=r6-20261228';
+import {shouldShowCanvasEdge,chooseProjectDropTarget} from '../src/canvas.js';
+const today='2026-12-28';
+const store=createStore({initial:createEmptyState(),now:()=>new Date(today+'T12:00:00')});
+function add(title,category='life'){const i=store.addItem({title,category,type:'task'});return {i,n:store.placeOnCanvas(i.id,0,0)}}
+const p=add('project','project'), a=add('undated'), b=add('sibling');
+const ref=store.tryAddEdge(p.i.id,a.i.id,'related');
+assert(ref.ok);
+const s=()=>store.getState();
+assert.equal(canvasAreaOfItem(s(),a.i.id,today),'undated');
+assert(!shouldShowCanvasEdge(s(),s().edges[0],today));
+assert(store.reparentNodes([a.n.id],p.n.id).ok);
+assert.equal(canvasAreaOfItem(s(),a.i.id,today),'projects');
+assert.equal(getProjectProgress(s(),p.i.id).total,1);
+assert(!buildUnifiedLeftModel(s(),today).undated.some(x=>x.id===a.i.id));
+assert.equal(s().edges.filter(e=>shouldShowCanvasEdge(s(),e,today)).length,1,'only one hierarchy line; no duplicate legacy reference');
+assert(store.tryAddEdge(p.i.id,b.i.id,'parent_child').ok);
+assert.equal(s().edges.filter(e=>shouldShowCanvasEdge(s(),e,today)).length,2);
+const c={id:p.n.id,rect:{x:100,y:100,w:200,h:100}};
+assert.equal(chooseProjectDropTarget({x:150,y:150},null,[c]),c);
+assert.equal(chooseProjectDropTarget({x:310,y:150},{x:130,y:130,w:180,h:60},[c]),c);
+assert.equal(chooseProjectDropTarget({x:500,y:500},{x:500,y:500,w:100,h:60},[c]),null);
+console.log('PASS: independent reference visibility, project drag incorporation, overlap resolution, progress, sidebar, duplicate edges');

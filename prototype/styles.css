@@ -7335,3 +7335,21 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .left-panel .lblock-area .area-head-label { color: #F5F6F8; }
 .left-panel .lblock-area-today .area-head-label { color: #D2EC75; }
 .left-panel .proj-item > .row .row-title { color: #D2EC75; }
+
+/* Confirmed schedule design: column headings + underline, not framed panels. */
+.canvas-area-block,.canvas-area-block[data-area-block="today"] { background:transparent; border-color:transparent; border-radius:8px; }
+.canvas-area-block.is-target { background:rgba(210,236,117,.055); border:1px dashed #D2EC75; box-shadow:none; }
+.canvas-area-head.area-head-static { padding:0 16px; background:transparent; border:0; border-radius:0; }
+.canvas-area-head.area-head-static::before { content:""; position:absolute; bottom:1px; left:16px; right:16px; height:1px; background:#41464F; pointer-events:none; }
+.canvas-area-head.area-head-static .area-title svg { display:none; }
+.canvas-area-head.area-head-static .area-title { font-weight:500; }
+.canvas-area-head[data-area="upcoming"] .area-title,.canvas-area-head[data-area="undated"] .area-title { color:#B3BAC5; }
+.node.is-independent.is-compact-task { min-height:56px; padding:12px 14px; border-radius:9px; }
+.node.is-independent.is-compact-task .node-head { align-items:center; min-height:28px; padding:0; gap:9px; }
+.node.is-independent.is-compact-task .node-title { font-size:calc(18px * var(--ui-scale)); line-height:1.3; }
+.node.is-independent.is-compact-task .node-body { display:none !important; }
+.node.is-independent.is-compact-task .node-icon { opacity:0; }
+.node.is-independent.is-compact-task:hover .node-icon,.node.is-independent.is-compact-task.selected .node-icon,.node.is-independent.is-compact-task.locked .node-icon,.node.is-independent.is-compact-task:focus-within .node-icon { opacity:1; }
+.node.is-independent .node-port { opacity:0; }
+.node.is-independent:hover .node-port,.node.is-independent.selected .node-port { opacity:1; }
+.compact-due { flex:none; font-size:12px; color:#B3BAC5; white-space:nowrap; }

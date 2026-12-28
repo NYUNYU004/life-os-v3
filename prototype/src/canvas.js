@@ -40,6 +40,32 @@ import {
 } from './store.js?v=r6-20261228';
 import { parseExternalTextLines } from './nlp.js?v=r6-20261228';
 
+/** The three schedule lanes are not part of any project graph. */
+export function shouldShowCanvasEdge(s, e, today) {
+  const a = canvasAreaOfItem(s, e.from, today), b = canvasAreaOfItem(s, e.to, today);
+  if (a !== 'projects' || b !== 'projects') return false;
+  // A previous reference must not create a second line after an item is incorporated.
+  if (e.type !== 'parent_child' && s.edges.some(x => x.type === 'parent_child' &&
+      ((x.from === e.from && x.to === e.to) || (x.from === e.to && x.to === e.from)))) return false;
+  return true;
+}
+
+/** Use geometry as well as hit-testing, including the last pointer release position. */
+export function chooseProjectDropTarget(point, draggedRect, candidates) {
+  let best = null, score = 0;
+  for (const c of candidates) {
+    const r = c.rect;
+    if (!r) continue;
+    if (point.x >= r.x && point.x <= r.x+r.w && point.y >= r.y && point.y <= r.y+r.h) return c;
+    if (!draggedRect) continue;
+    const overlap = Math.max(0,Math.min(r.x+r.w,draggedRect.x+draggedRect.w)-Math.max(r.x,draggedRect.x)) *
+      Math.max(0,Math.min(r.y+r.h,draggedRect.y+draggedRect.h)-Math.max(r.y,draggedRect.y));
+    const ratio = overlap / Math.max(1,Math.min(r.w*r.h,draggedRect.w*draggedRect.h));
+    if (ratio >= .25 && ratio > score) {score=ratio;best=c;}
+  }
+  return best;
+}
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ZOOM_MIN = 0.02;
@@ -479,6 +505,8 @@ export function createCanvasController({ store, root, ui }) {
       });
       const hasChecklist = checklistKids.length > 0;
       const hasAnyChild = children.length > 0;
+      const independent = !isProjectOwnedItem(s,item.id) && !isNote;
+      const compact = independent && !hasChecklist && !(editing && editing.nodeId === node.id && editing.kind === 'subtask');
       const selected = selection.nodes.has(node.id);
 
       let progress = null;
@@ -498,6 +526,8 @@ export function createCanvasController({ store, root, ui }) {
       nodeEl.style.left = node.x + 'px';
       nodeEl.style.top = node.y + 'px';
       nodeEl.dataset.nodeKind = isProject ? 'project' : 'task';
+      if (independent) nodeEl.classList.add('is-independent');
+      if (compact) nodeEl.classList.add('is-compact-task');
       if (hidden) nodeEl.style.display = 'none';
       if (!knownNodeIds.has(node.id)) {
         knownNodeIds.add(node.id);
@@ -555,6 +585,11 @@ export function createCanvasController({ store, root, ui }) {
         titleWrap.appendChild(h3);
       }
       head.appendChild(titleWrap);
+      if (compact && effectiveDueAt(item) && effectiveDueAt(item) !== today) {
+        const date = el('span', 'compact-due');
+        date.innerHTML = nodeDateChip(item,today);
+        head.appendChild(date);
+      }
 
       if (node.collapsed) {
         const hid = hiddenDescendantCount(s, node);
@@ -568,6 +603,10 @@ export function createCanvasController({ store, root, ui }) {
       const editBtn = el('button', 'node-icon', { type: 'button', title: '속성 편집 (카테고리·상태·날짜)', 'aria-label': '속성 편집', 'data-action': 'edit' });
       editBtn.textContent = '✎';
       head.appendChild(editBtn);
+      if (compact && item.type === 'task') {
+        const plus = el('button','node-icon compact-sub-add',{type:'button','data-action':'add-sub','aria-label':'체크리스트 추가',title:'체크리스트 추가'});
+        plus.textContent = '＋'; head.appendChild(plus);
+      }
 
       const lockBtn = el('button', 'node-icon', { type: 'button', title: node.locked ? '위치 고정 해제' : '위치 고정', 'aria-label': '위치 고정', 'data-action': 'lock' });
       lockBtn.textContent = node.locked ? '🔒' : '🔓';
@@ -686,7 +725,7 @@ export function createCanvasController({ store, root, ui }) {
       }
 
       // ports — 좌(들어오는)·우(나가는)·상·하 모두 드래그해서 연결 시작 가능
-      if (!node.collapsed) {
+      if (!node.collapsed && !independent) {
         const port = el('div', 'node-port port-out', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'right' });
         nodeEl.appendChild(port);
         const portIn = el('div', 'node-port port-in', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'left' });
@@ -696,7 +735,7 @@ export function createCanvasController({ store, root, ui }) {
         const portBottom = el('div', 'node-port port-bottom', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'bottom' });
         nodeEl.appendChild(portBottom);
       }
-      if (item.type !== 'note') {
+      if (item.type !== 'note' && !independent) {
         const addChild = el('button', 'node-add-child', { type: 'button', 'data-action': 'add-child', title: '하위 작업 만들기', 'aria-label': '하위 작업 만들기' });
         addChild.textContent = '+';
         nodeEl.appendChild(addChild);
@@ -2042,6 +2081,7 @@ export function createCanvasController({ store, root, ui }) {
     // 표시할 연결선 목록
     const visible = [];
     for (const e of s.edges) {
+      if (!shouldShowCanvasEdge(s,e,store.today())) continue;
       const fromNode = nodeIdOfItem(e.from);
       const toNode = nodeIdOfItem(e.to);
       if (!fromNode || !toNode) continue; // 캔버스에 없으면 연결선도 표시하지 않음(데이터 엣지는 유지)
@@ -2122,6 +2162,7 @@ export function createCanvasController({ store, root, ui }) {
     nodeLayer.querySelectorAll('.port-on-top, .port-on-bottom').forEach((n) => n.classList.remove('port-on-top', 'port-on-bottom'));
     const s = state();
     for (const e of s.edges || []) {
+      if (!shouldShowCanvasEdge(s,e,store.today())) continue;
       const fn = nodeIdOfItem(e.from);
       const tn = nodeIdOfItem(e.to);
       if (!fn || !tn) continue;
@@ -3577,6 +3618,22 @@ export function createCanvasController({ store, root, ui }) {
     return getNodeRect(nodeId) || { x: 0, y: 0, w: 300, h: 130 };
   }
 
+  function independentProjectTarget(d, e, includeOverlap = true) {
+    const st = state(), n = st.canvas.nodes[d.primary], it = n && st.items[n.itemId];
+    if (!it || it.type !== 'task' || isProjectOwnedItem(st,it.id) || d.starts.size !== 1 || n.locked) return null;
+    const pt = screenToWorld(e.clientX,e.clientY);
+    if (areaAtWorldPoint(pt.x,pt.y)) return null;
+    const deltaX = (e.clientX-d.startX)/currentView().zoom, deltaY = (e.clientY-d.startY)/currentView().zoom;
+    const sz = sizes.get(n.id) || {w:LAYOUT.nodeW,h:56};
+    const rect = {x:n.x+deltaX,y:n.y+deltaY,w:sz.w,h:sz.h};
+    const candidates = Object.values(st.canvas.nodes).filter(t => t.id !== n.id && !isHiddenByGroup(t) &&
+      isProjectOwnedItem(st,t.itemId) && st.items[t.itemId]?.type === 'task' &&
+      canAddEdge(st,t.itemId,it.id,'parent_child').ok)
+      .map(t => ({node:t,item:st.items[t.itemId],rect:getNodeRect(t.id),el:nodeLayer.querySelector('.node[data-node-id="'+t.id+'"]')}))
+      .filter(t => t.el && t.rect);
+    return chooseProjectDropTarget(pt,includeOverlap?rect:null,candidates);
+  }
+
   function onPointerMove(e) {
     lastPointer = { x: e.clientX, y: e.clientY };
     if (pointers.has(e.pointerId)) {
@@ -3708,12 +3765,7 @@ export function createCanvasController({ store, root, ui }) {
           sEl.classList.add('sticky-drop-target');
         } else if (primaryIndependent) {
           // 5차 04절: 독립 작업 드래그
-          let incTarget = null;
-          if (nEl && nEl.dataset.nodeId !== drag.primary) {
-            const tn = sNow.canvas.nodes[nEl.dataset.nodeId];
-            const tItem = tn && sNow.items[tn.itemId];
-            if (tItem && isProjectOwnedItem(sNow, tItem.id) && primaryItem.type !== 'event') incTarget = { node: tn, item: tItem, el: nEl };
-          }
+          const incTarget = independentProjectTarget(drag,e);
           if (incTarget) {
             drag.dropKind = 'incorporate';
             drag.dropTargetId = incTarget.node.id;
@@ -3829,8 +3881,13 @@ export function createCanvasController({ store, root, ui }) {
     if (!drag) return;
     if (drag.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
     const d = drag;
-    drag = null;
     const cancelled = e.type === 'pointercancel';
+    if (!cancelled && d.kind === 'nodes' && d.moved && !['sticky','area','reorder'].includes(d.dropKind)) {
+      const target = independentProjectTarget(d,e);
+      if (target) {d.dropKind='incorporate';d.dropTargetId=target.node.id;}
+      else if (d.dropKind === 'incorporate') {d.dropKind=null;d.dropTargetId=null;}
+    }
+    drag = null;
     viewport.classList.remove('panning', 'connecting', 'marquee-selecting');
     releasePointer(viewport, e.pointerId);
     if (d.kind === 'marquee') {
@@ -3983,7 +4040,7 @@ export function createCanvasController({ store, root, ui }) {
           const it = nd && sEnd.items[nd.itemId];
           render();
           scheduleIndependentReflow();
-          if (ui && ui.toast) ui.toast(`‘${it ? it.title : '작업'}’은(는) 하단 독립 작업 영역에 자동 정렬되어 배치됩니다`);
+          if (ui && ui.toast) ui.toast(`프로젝트에 넣으려면 프로젝트 카드 위에 놓으세요. 날짜 변경은 오늘·예정·미정 제목 아래에 놓으세요.`);
           renderQuickbar();
           return;
         }
@@ -4031,6 +4088,13 @@ export function createCanvasController({ store, root, ui }) {
       const fromItem = incoming ? targetNode.itemId : conn.fromItemId;
       const toItem = incoming ? conn.fromItemId : targetNode.itemId;
       const edgeType = resolveCanvasConnectionType(state(), fromItem, toItem, conn.type);
+      const fromArea = canvasAreaOfItem(state(), fromItem, store.today());
+      const toArea = canvasAreaOfItem(state(), toItem, store.today());
+      if (fromArea !== toArea && !(edgeType === 'parent_child' && fromArea === 'projects' && toArea !== 'projects' && state().items[toItem]?.type === 'task')) {
+        if (ui && ui.toast) ui.toast('독립 영역 간 연결은 만들지 않아요. 프로젝트에 넣으려면 작업을 프로젝트 위로 드래그하세요.', 'warn');
+        return;
+      }
+
       if (conn.type === 'auto' && edgeType === 'parent_child' && getParentIds(state(), toItem).some((id) => id !== fromItem)) {
         if (ui && ui.toast) ui.toast('이미 소속이 있는 작업이에요. 노드를 프로젝트 위로 옮겨 소속을 변경하거나 관련 연결을 선택하세요.', 'warn');
         return;
