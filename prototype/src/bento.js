@@ -7,7 +7,7 @@
  * - 드래그(포인터 이벤트 — 마우스·터치 공용):
  *     P5: 우상단 그립(⠿)뿐 아니라 버튼·링크·입력창·스크롤바 등 상호작용 요소를 제외한
  *         카드 본체 어디든 눌러(마우스: 이동 시작 / 터치: 길게 누르기) 바로 위치를 스왑한다.
- *     끌고 있는 카드는 살짝 기울고(rotate -1.5deg) 떠 보이며, 빈 자리에는 점선 슬롯(.bento-slot)이 남는다.
+ *     끌고 있는 카드는 기울기 없이(rotate 0deg) 살짝 뜨며(scale 1.015 · 깊은 그림자), 빈 자리에는 점선 슬롯(.bento-slot)이 남는다.
  *     놓으면 카드가 슬롯 자리로 탄성 있게 돌아가고 순서를 저장한다. Esc/pointercancel 이면 원래 자리로 되돌린다.
  * - 키보드: 그립에 포커스를 두고 ←/↑ 이전, →/↓ 다음 칸으로 이동.
  * - 순수 함수(normalizeBentoOrder / moveBentoKey)는 store.js 에 있다(로직 테스트 공용).
@@ -159,7 +159,7 @@ export function attachBentoDrag(container, opts) {
     return !!(
       el &&
       el.closest &&
-      el.closest('button, a, input, textarea, select, option, [contenteditable="true"], [role="button"], [data-bento-grip], [data-bento-resize], [data-bento-span]')
+      el.closest('button, a, input, textarea, select, option, form, [contenteditable="true"], [role="button"], [data-bento-grip], [data-bento-resize], [data-bento-span], [data-bento-quick-add], [data-bento-quick-form], [data-bento-quick-input], [data-m-bento-quick-add], [data-m-bento-quick-form], [data-m-bento-quick-input]')
     );
   }
 
@@ -220,7 +220,7 @@ export function attachBentoDrag(container, opts) {
     card.style.height = rect.height + 'px';
     card.style.margin = '0';
     card.style.zIndex = '200';
-    card.style.transform = 'rotate(-1.5deg) scale(1.02)';
+    card.style.transform = 'rotate(0deg) scale(1.015)';
     card.style.transition = 'none';
     drag = {
       pointerId,
@@ -306,7 +306,7 @@ export function attachBentoDrag(container, opts) {
     if (!drag.moved && Math.abs(dx) + Math.abs(dy) < 5) return;
     drag.moved = true;
     if (e.cancelable && e.preventDefault) e.preventDefault();
-    drag.card.style.transform = `translate(${dx}px, ${dy}px) rotate(-1.5deg) scale(1.02)`;
+    drag.card.style.transform = `translate(${dx}px, ${dy}px) rotate(0deg) scale(1.015)`;
     const others = getCards().filter((c) => c !== drag.card);
     let target = null;
     for (let i = 0; i < others.length; i += 1) {
@@ -363,7 +363,7 @@ export function attachBentoDrag(container, opts) {
     const slotRect = d.slot.getBoundingClientRect();
     const curRect = d.card.getBoundingClientRect();
     d.card.style.transition = 'transform 220ms cubic-bezier(.3, 1.5, .5, 1)';
-    d.card.style.transform = `translate(${slotRect.left - curRect.left}px, ${slotRect.top - curRect.top}px) rotate(0deg) scale(1)`;
+    d.card.style.transform = `translate(${slotRect.left - curRect.left}px, ${slotRect.top - curRect.top}px) scale(1)`;
     setTimeout(() => {
       if (d.slot && d.slot.parentNode === container) container.insertBefore(d.card, d.slot);
       if (d.slot && d.slot.parentNode) d.slot.parentNode.removeChild(d.slot);

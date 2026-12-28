@@ -46,6 +46,12 @@ export function createMobileView({ store, root, ui }) {
   let tabJustSwitched = true;
   let mBentoOrder = readBentoOrder(mStorage);
   let mBentoDrag = null;
+  let mQuickAdd = null; // { card, draft } — 모바일 벤토 카드별 + 추가 인라인 입력
+  const M_QUICK_PLACEHOLDER = {
+    focus: '오늘 할 일 입력 후 Enter (예: 치과 예약)',
+    projects: '새 프로젝트 이름 입력 후 Enter',
+    upcoming: '일정 · 장보기 입력 후 Enter (예: 우유 떨어짐)',
+  };
   const mSnoozeOpen = new Set();
   let mCustomOpen = null;
   const mLeaving = new Map(); // id → { timer, card, kind, badge, when }
@@ -205,13 +211,26 @@ export function createMobileView({ store, root, ui }) {
     </div>`;
   }
 
-  function bentoCardHtml(key, titleHtml, count, inner, extraCls) {
+  function bentoCardHtml(key, titleHtml, count, inner, extraCls, quickPlaceholder) {
+    const quickBtn = quickPlaceholder
+      ? `<button type="button" class="m-bento-quick-add" data-m-bento-quick-add="${key}" aria-expanded="${mQuickAdd && mQuickAdd.card === key ? 'true' : 'false'}" title="빠르게 추가">＋ 추가</button>`
+      : '';
+    const quickForm =
+      quickPlaceholder && mQuickAdd && mQuickAdd.card === key
+        ? `<form class="m-bento-quick-form" data-m-bento-quick-form="${key}" autocomplete="off">
+            <input type="text" class="m-bento-quick-input" data-m-bento-quick-input="${key}" value="${esc(mQuickAdd.draft || '')}" placeholder="${esc(quickPlaceholder)}" aria-label="빠른 추가 입력" />
+            <button type="submit" class="m-bento-quick-submit">추가</button>
+            <button type="button" class="m-bento-quick-cancel" data-m-bento-quick-cancel="${key}" aria-label="취소">✕</button>
+          </form>`
+        : '';
     return `<article class="m-card m-bento-card ${extraCls || ''}" data-bento="${key}">
       <div class="m-card-head">
         <span class="m-bento-title">${titleHtml}</span>
         <span class="m-card-count">${count}</span>
+        ${quickBtn}
         <button type="button" class="m-grip" data-bento-grip aria-label="길게 끌어 카드 순서 변경" title="드래그해서 순서 변경">⠿</button>
       </div>
+      ${quickForm}
       ${inner}
     </article>`;
   }
@@ -247,7 +266,9 @@ export function createMobileView({ store, root, ui }) {
       'focus',
       '<i class="m-bento-dot is-urgent" aria-hidden="true"></i>지금 처리할 일',
       bento.counts.focus,
-      `<div class="m-focus-list">${focusRows.length ? focusRows.join('') : '<div class="m-empty">오늘 처리할 일이 없어요.</div>'}</div>`
+      `<div class="m-focus-list">${focusRows.length ? focusRows.join('') : '<div class="m-empty">오늘 처리할 일이 없어요.</div>'}</div>`,
+      '',
+      M_QUICK_PLACEHOLDER.focus
     );
 
     // 확인 필요 — 상단 알림함과 같은 통합 모델(bento.questions) · 같은 규칙(선택지 최대 3개 · 나중에 답하기)
@@ -278,7 +299,9 @@ export function createMobileView({ store, root, ui }) {
       'projects',
       '<i class="m-bento-ico" aria-hidden="true">▣</i>프로젝트 진행률',
       bento.counts.projects,
-      projRows || '<div class="m-empty">진행 중인 프로젝트가 없어요.</div>'
+      projRows || '<div class="m-empty">진행 중인 프로젝트가 없어요.</div>',
+      '',
+      M_QUICK_PLACEHOLDER.projects
     );
 
     // 다가오는 일정 · 장보기 · 메모
@@ -294,7 +317,9 @@ export function createMobileView({ store, root, ui }) {
       'upcoming',
       '<i class="m-bento-ico" aria-hidden="true">▦</i>다가오는 일정 · 장보기',
       bento.counts.upcoming,
-      `<div class="m-focus-list">${upRows.length ? upRows.join('') : '<div class="m-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>`
+      `<div class="m-focus-list">${upRows.length ? upRows.join('') : '<div class="m-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>`,
+      '',
+      M_QUICK_PLACEHOLDER.upcoming
     );
 
     const htmlByKey = { focus: focusCard, questions: aiCard, projects: projectsCard, upcoming: upcomingCard };
@@ -424,6 +449,13 @@ export function createMobileView({ store, root, ui }) {
         if (ui && ui.toast) ui.toast('카드 순서를 저장했어요.', '', { duration: 1600 });
       },
     });
+    if (mQuickAdd && frame.querySelector) {
+      const qinp = frame.querySelector('[data-m-bento-quick-input]');
+      if (qinp && qinp.focus) {
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { qinp.focus(); if (qinp.select) qinp.select(); });
+        else qinp.focus();
+      }
+    }
 
     // 진행률 바 · 완료율 링 전환 모션
     const animate = () => {
@@ -530,6 +562,26 @@ export function createMobileView({ store, root, ui }) {
 
   frame.addEventListener('click', (e) => {
     if (!e.target || !e.target.closest) return;
+    const mQuickBtn = e.target.closest('[data-m-bento-quick-add]');
+    if (mQuickBtn) {
+      const key = mQuickBtn.dataset.mBentoQuickAdd;
+      mQuickAdd = mQuickAdd && mQuickAdd.card === key ? null : { card: key, draft: '' };
+      render();
+      if (!mQuickAdd) {
+        const btn = frame.querySelector(`[data-m-bento-quick-add="${key}"]`);
+        if (btn && btn.focus) btn.focus();
+      }
+      return;
+    }
+    const mQuickCancel = e.target.closest('[data-m-bento-quick-cancel]');
+    if (mQuickCancel) {
+      const key = mQuickCancel.dataset.mBentoQuickCancel;
+      mQuickAdd = null;
+      render();
+      const btn = frame.querySelector(`[data-m-bento-quick-add="${key}"]`);
+      if (btn && btn.focus) btn.focus();
+      return;
+    }
     const check = e.target.closest('[data-m-check]');
     if (check) {
       store.toggleDone(check.dataset.mCheck);
@@ -674,6 +726,17 @@ export function createMobileView({ store, root, ui }) {
   });
 
   frame.addEventListener('submit', (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.mBentoQuickForm) {
+      e.preventDefault();
+      const key = e.target.dataset.mBentoQuickForm;
+      const qinp = e.target.querySelector('[data-m-bento-quick-input]');
+      const val = qinp ? qinp.value.trim() : '';
+      if (!val) { if (qinp) qinp.focus(); return; }
+      mQuickAdd = null;
+      if (ui && ui.quickAdd) ui.quickAdd(key, val);
+      render();
+      return;
+    }
     if (e.target && e.target.dataset && e.target.dataset.mNqFree) {
       e.preventDefault();
       const inp = e.target.querySelector('[data-m-nq-free-input]');
@@ -694,10 +757,27 @@ export function createMobileView({ store, root, ui }) {
     }
   });
 
+  frame.addEventListener('input', (e) => {
+    const inp = e.target && e.target.closest ? e.target.closest('[data-m-bento-quick-input]') : null;
+    if (inp && mQuickAdd) mQuickAdd.draft = inp.value;
+  });
+  frame.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const form = e.target && e.target.closest ? e.target.closest('[data-m-bento-quick-form]') : null;
+    if (!form) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const key = form.dataset.mBentoQuickForm;
+    mQuickAdd = null;
+    render();
+    const btn = frame.querySelector(`[data-m-bento-quick-add="${key}"]`);
+    if (btn && btn.focus) btn.focus();
+  });
+
   return {
     render,
     setTab: (tab) => setActiveTab(tab),
     getTab: () => activeTab,
-    _internal: { frame, getLeaving: () => Array.from(mLeaving.keys()), getOrder: () => mBentoOrder.slice() },
+    _internal: { frame, getLeaving: () => Array.from(mLeaving.keys()), getOrder: () => mBentoOrder.slice(), getQuickAdd: () => (mQuickAdd ? Object.assign({}, mQuickAdd) : null) },
   };
 }

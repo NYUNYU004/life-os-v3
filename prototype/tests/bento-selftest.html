@@ -135,10 +135,11 @@
         const dcs = dragged ? win.getComputedStyle(dragged) : null;
         const scs = slot ? win.getComputedStyle(slot) : null;
         add('드래그 시작: 기울어진 카드(is-dragging · position fixed · z-index 200 · 깊은 그림자)', !!dragged && dragged.dataset.bento === 'focus' && dcs.position === 'fixed' && dcs.zIndex === '200' && dcs.boxShadow !== 'none', dcs ? `${dcs.position} z=${dcs.zIndex}` : 'none');
-        // rotate(-1.5deg) → matrix(a,b,c,d,..) 의 b ≈ sin(-1.5°) ≈ -0.0262
+        // rotate(0deg) scale(1.015) → matrix(a,b,c,d,..) 의 b = 0, a ≈ 1.015
         const m = dcs && dcs.transform !== 'none' ? dcs.transform.match(/matrix\(([^)]+)\)/) : null;
+        const aVal = m ? parseFloat(m[1].split(',')[0]) : null;
         const bVal = m ? parseFloat(m[1].split(',')[1]) : null;
-        add('드래그 카드 rotate(-1.5deg) 기울기 (transform matrix b≈-0.026)', m && Math.abs(bVal + 0.026) < 0.006, m ? `b=${bVal}` : dcs && dcs.transform);
+        add('드래그 카드 기울기 제거(rotate 0deg) · 살짝 확대(scale 1.015)', m && Math.abs(bVal) < 0.002 && Math.abs(aVal - 1.015) < 0.02, m ? `a=${aVal} b=${bVal}` : dcs && dcs.transform);
         add('빈 자리 점선 슬롯(.bento-slot, 2px dashed)', !!slot && scs.borderTopStyle === 'dashed' && parseFloat(scs.borderTopWidth) === 2 && parseFloat(slot.style.height) > 100, scs ? `${scs.borderTopWidth} ${scs.borderTopStyle} h=${slot.style.height}` : 'none');
 
         // 프로젝트 카드 왼쪽 위로 끌어가면 그 앞에 슬롯이 들어간다 (2열 그리드 = 좌우 절반 판정)

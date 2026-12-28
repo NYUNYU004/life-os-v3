@@ -42,6 +42,7 @@ export const CATEGORY_LABEL = {
   study: '공부',
   event: '일정',
   idea: '아이디어',
+  project: '프로젝트',
 };
 
 export const EXCLUDED_STATUSES = ['optional', 'archived', 'cancelled'];
@@ -371,8 +372,8 @@ export function getSummaryCounts(state, todayStr) {
     const dd = diffDays(today, effectiveDueAt(i));
     return dd !== null && dd >= 0 && dd <= SUMMARY_DUE_SOON_DAYS;
   }).length;
-  const projects = tasks.filter((i) => active(i) && hasChildren(i)).length;
-  const leafActive = tasks.filter((i) => !hasChildren(i) && (i.status === 'todo' || i.status === 'optional'));
+  const projects = tasks.filter((i) => active(i) && (hasChildren(i) || i.category === 'project')).length;
+  const leafActive = tasks.filter((i) => !hasChildren(i) && i.category !== 'project' && (i.status === 'todo' || i.status === 'optional'));
   const pending = leafActive.length;
   const optionalTasks = leafActive.filter((i) => i.status === 'optional').length;
   const questions = (state.questions || []).filter((q) => q.status === 'open' || q.status === 'snoozed').length;
@@ -406,9 +407,9 @@ export function filterItemsBySummary(state, kind, todayStr) {
       return dd !== null && dd >= 0 && dd <= SUMMARY_DUE_SOON_DAYS;
     });
   } else if (kind === 'projects') {
-    rows = items.filter((i) => i.type === 'task' && active(i) && hasChildren(i));
+    rows = items.filter((i) => i.type === 'task' && active(i) && (hasChildren(i) || i.category === 'project'));
   } else if (kind === 'pending') {
-    rows = items.filter((i) => i.type === 'task' && !hasChildren(i) && (i.status === 'todo' || i.status === 'optional'));
+    rows = items.filter((i) => i.type === 'task' && !hasChildren(i) && i.category !== 'project' && (i.status === 'todo' || i.status === 'optional'));
   } else {
     return [];
   }
@@ -428,11 +429,11 @@ export function filterItemsBySummary(state, kind, todayStr) {
  */
 export function pcExecutionModel(state, today) {
   const items = Object.values(state.items).filter(i => !['archived','cancelled'].includes(i.status));
-  const leaf = items.filter(i => i.type !== 'note' && !getChildrenIds(state,i.id).length);
+  const leaf = items.filter(i => i.type !== 'note' && i.category !== 'project' && !getChildrenIds(state,i.id).length);
   const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });
   const todays = leaf.filter(i => effectiveDueAt(i) === today);
   const overdueSet = new Set(overdue.map(i=>i.id)), todaySet = new Set(todays.map(i=>i.id));
-  const projects = items.filter(i => i.type !== 'note' && i.status !== 'done' && getChildrenIds(state,i.id).length && !getParentIds(state,i.id).length);
+  const projects = items.filter(i => i.type !== 'note' && i.status !== 'done' && (getChildrenIds(state,i.id).length || i.category === 'project') && !getParentIds(state,i.id).length);
   const upcoming = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d > today && !overdueSet.has(i.id) && !todaySet.has(i.id); });
   const undated = leaf.filter(i => !effectiveDueAt(i) && !overdueSet.has(i.id) && !todaySet.has(i.id));
   return {overdue, today:todays, projects, upcoming, undated, done:todays.filter(i=>i.status==='done').length};
@@ -505,7 +506,7 @@ export function buildLeftListModel(state, todayStr) {
   const all = Object.values((state && state.items) || {});
   const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
 
-  const parents = all.filter((i) => i.type === 'task' && active(i) && getChildrenIds(state, i.id).length > 0);
+  const parents = all.filter((i) => i.type === 'task' && active(i) && (getChildrenIds(state, i.id).length > 0 || i.category === 'project'));
   const parentIds = new Set(parents.map((p) => p.id));
   const childIds = new Set();
   const walkChildren = (pid) => {
@@ -788,9 +789,10 @@ export function buildBentoModel(state, todayStr, nowDate) {
   const projects = (m.projects || [])
     .map((p) => {
       const pr = getProgress(state, p.id) || { done: 0, total: 0, pct: null };
+      const hasCh = getChildrenIds(state, p.id).length > 0;
       const due = effectiveDueAt(p);
       const dueDays = due ? diffDays(today, due) : null;
-      return { item: p, done: pr.done, total: pr.total, pct: pr.pct == null ? 0 : pr.pct, dueDays };
+      return { item: p, done: hasCh ? pr.done : 0, total: hasCh ? pr.total : 0, pct: hasCh && pr.pct != null ? pr.pct : 0, dueDays };
     })
     .sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || (a.dueDays == null ? 999 : a.dueDays) - (b.dueDays == null ? 999 : b.dueDays) || String(a.item.title).localeCompare(String(b.item.title)));
 
@@ -798,7 +800,7 @@ export function buildBentoModel(state, todayStr, nowDate) {
   const todayIds = new Set(todayItems.map((i) => i.id));
   const upcoming = all
     .filter((i) => {
-      if (i.type === 'note' || !active(i) || !isLeaf(i)) return false;
+      if (i.type === 'note' || !active(i) || i.category === 'project' || !isLeaf(i)) return false;
       if (['done', 'optional'].indexOf(i.status) !== -1) return false;
       if (todayIds.has(i.id) || overdueIds.has(i.id)) return false;
       const d = effectiveDueAt(i);

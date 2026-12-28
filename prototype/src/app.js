@@ -50,7 +50,7 @@ import {
   generateSyncCode,
   buildSyncLink,
 } from './sync.js';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES } from './nlp.js';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput } from './nlp.js';
 import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js';
 import { createMobileView } from './mobile.js';
 
@@ -231,6 +231,7 @@ const mobile = createMobileView({
     // P4 모바일 홈 벤토 — 하단 탭(오늘/목록/캔버스) 전환과 프로젝트 이동
     onMobileTab: (tab) => setMobileTab(tab),
     openCanvasItem: (itemId) => openMobileCanvasItem(itemId),
+    quickAdd: (card, text) => quickAddFromCard(card, text),
   },
 });
 
@@ -1100,6 +1101,36 @@ const bentoStorage = (() => {
 let bentoOrder = readBentoOrder(bentoStorage);
 let bentoLayout = readBentoLayout(bentoStorage);
 let bentoDrag = null;
+let bentoQuickAdd = null; // { card: 'focus'|'projects'|'upcoming', draft } — 카드별 + 추가 인라인 입력
+const BENTO_QUICK_PLACEHOLDER = {
+  focus: '오늘 할 일 입력 후 Enter (예: 치과 예약 · 내일 병원)',
+  projects: '새 프로젝트 이름 입력 후 Enter',
+  upcoming: '일정 · 장보기 입력 후 Enter (예: 우유 떨어짐 · 12월 30일 보고서 마감)',
+};
+const BENTO_QUICK_LABEL = { focus: '긴급 · 오늘 할 일', projects: '진행 중 프로젝트', upcoming: '다가오는 일정 · 장보기' };
+
+function quickAddFromCard(card, text) {
+  const t = String(text || '').trim();
+  if (!t) return { ok: false };
+  const res = applyQuickAddInput(store, card, t, new Date());
+  if (res.pendingConfirm.length) {
+    toast(`확인 필요: ${res.summary || '입력을 확인해 주세요'}`, 'warn');
+    pendingQueue = res.pendingConfirm.slice();
+    showNextPending();
+    return res;
+  }
+  const ok = res.actions.some((a) => a.ok);
+  if (res.summary) {
+    toast(res.summary, ok ? 'success' : 'warn', {
+      actionLabel: ok && store.canUndo() ? '되돌리기' : null,
+      onAction: () => {
+        store.undo();
+        toast('방금 추가를 되돌렸어요.');
+      },
+    });
+  }
+  return res;
+}
 const bentoLeaving = new Map(); // id → { timer, card, kind, badge, when } — 완료/미루기 행이 사라지기 전 모션용
 const bentoLeavingQ = new Map(); // 질문 id → timer — 답변/보류 직후 빠지는 모션용
 const bentoPrevPct = new Map(); // 'p:<id>' → 마지막으로 그린 진행률(%)
@@ -1386,6 +1417,15 @@ function renderToday() {
     return `<button type="button" class="bento-span-btn${wide ? ' is-wide' : ''}" data-bento-span="${key}" aria-pressed="${wide ? 'true' : 'false'}" title="${wide ? '한 칸으로 줄이기' : '두 칸으로 넓히기'}" aria-label="카드 너비 전환">${wide ? '⇤' : '⇔'}</button>` +
       `<button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>`;
   };
+  const quickBtn = (key) => `<button type="button" class="bento-quick-add" data-bento-quick-add="${key}" aria-expanded="${bentoQuickAdd && bentoQuickAdd.card === key ? 'true' : 'false'}" aria-label="${esc(BENTO_QUICK_LABEL[key])}에 추가" title="빠르게 추가">＋ 추가</button>`;
+  const quickForm = (key) =>
+    bentoQuickAdd && bentoQuickAdd.card === key
+      ? `<form class="bento-quick-form" data-bento-quick-form="${key}" autocomplete="off">
+          <input type="text" class="bento-quick-input" data-bento-quick-input="${key}" value="${esc(bentoQuickAdd.draft || '')}" placeholder="${esc(BENTO_QUICK_PLACEHOLDER[key])}" aria-label="${esc(BENTO_QUICK_LABEL[key])} 빠른 추가 입력" />
+          <button type="submit" class="bento-quick-submit" title="추가 (Enter)">추가</button>
+          <button type="button" class="bento-quick-cancel" data-bento-quick-cancel="${key}" title="취소 (Esc)" aria-label="취소">✕</button>
+        </form>`
+      : '';
   const resizeHandle = (key) => `<div class="bento-resize" data-bento-resize="${key}" role="separator" aria-orientation="horizontal" aria-label="카드 높이 조절" title="드래그해서 카드 높이 조절 · 더블클릭하면 초기화"></div>`;
 
   // ---- 1) KPI 4카드 ----
@@ -1425,8 +1465,10 @@ function renderToday() {
       <header class="bento-head">
         <span class="bento-title"><i class="bento-dot is-urgent" aria-hidden="true"></i>긴급 · 오늘 할 일</span>
         <span class="bento-count">${model.counts.focus}</span>
+        ${quickBtn('focus')}
         ${headBtns('focus')}
       </header>
+      ${quickForm('focus')}
       <div class="bento-body">${focusRowsHtml.length ? focusRowsHtml.join('') : '<div class="bento-empty">오늘 처리할 일이 없어요. 여유로운 하루네요.</div>'}</div>
       ${resizeHandle('focus')}
     </article>`;
@@ -1445,8 +1487,10 @@ function renderToday() {
       <header class="bento-head">
         <span class="bento-title"><i class="bento-ico-folder" aria-hidden="true">▣</i>진행 중 프로젝트</span>
         <span class="bento-count">${model.counts.projects}</span>
+        ${quickBtn('projects')}
         ${headBtns('projects')}
       </header>
+      ${quickForm('projects')}
       <div class="bento-body">${model.projects
         .map((p) => {
           const key = 'p:' + p.item.id;
@@ -1466,8 +1510,10 @@ function renderToday() {
       <header class="bento-head">
         <span class="bento-title"><i class="bento-ico-cal" aria-hidden="true">▦</i>다가오는 일정 · 장보기</span>
         <span class="bento-count">${model.counts.upcoming}</span>
+        ${quickBtn('upcoming')}
         ${headBtns('upcoming')}
       </header>
+      ${quickForm('upcoming')}
       <div class="bento-body">${upRowsHtml.length ? upRowsHtml.join('') : '<div class="bento-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>
       ${resizeHandle('upcoming')}
     </article>`;
@@ -1475,6 +1521,13 @@ function renderToday() {
   const htmlByKey = { focus: focusHtml, questions: questionsHtml, projects: projectsHtml, upcoming: upcomingHtml };
   todayCardsEl.innerHTML = bentoOrder.map((key) => htmlByKey[key] || '').join('');
   attachTodayBentoDrag();
+  if (bentoQuickAdd && todayCardsEl.querySelector) {
+    const qinp = todayCardsEl.querySelector('[data-bento-quick-input]');
+    if (qinp && qinp.focus) {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { qinp.focus(); if (qinp.select) qinp.select(); });
+      else qinp.focus();
+    }
+  }
 
   // 진행률 바 · 완료율 링: 렌더 직후 이전 값 → 새 값으로 부드럽게 전환
   const animate = () => {
@@ -1565,6 +1618,26 @@ todayCardsEl.addEventListener('dblclick', (e) => {
 });
 
 todayViewEl.addEventListener('click', (e) => {
+  const quickAddBtn = e.target.closest('[data-bento-quick-add]');
+  if (quickAddBtn) {
+    const key = quickAddBtn.dataset.bentoQuickAdd;
+    bentoQuickAdd = bentoQuickAdd && bentoQuickAdd.card === key ? null : { card: key, draft: '' };
+    renderToday();
+    if (!bentoQuickAdd) {
+      const btn = todayCardsEl.querySelector(`[data-bento-quick-add="${key}"]`);
+      if (btn && btn.focus) btn.focus();
+    }
+    return;
+  }
+  const quickCancel = e.target.closest('[data-bento-quick-cancel]');
+  if (quickCancel) {
+    const key = quickCancel.dataset.bentoQuickCancel;
+    bentoQuickAdd = null;
+    renderToday();
+    const btn = todayCardsEl.querySelector(`[data-bento-quick-add="${key}"]`);
+    if (btn && btn.focus) btn.focus();
+    return;
+  }
   const spanBtn = e.target.closest('[data-bento-span]');
   if (spanBtn) {
     const key = spanBtn.dataset.bentoSpan;
@@ -1616,6 +1689,38 @@ todayViewEl.addEventListener('click', (e) => {
 
 $('#view-today').addEventListener('click', () => setPcView('today'));
 $('#view-canvas').addEventListener('click', () => setPcView('canvas'));
+
+todayCardsEl.addEventListener('submit', (e) => {
+  const form = e.target && e.target.closest ? e.target.closest('[data-bento-quick-form]') : null;
+  if (!form) return;
+  e.preventDefault();
+  const key = form.dataset.bentoQuickForm;
+  const inp = form.querySelector('[data-bento-quick-input]');
+  const val = inp ? inp.value.trim() : '';
+  if (!val) {
+    if (inp) inp.focus();
+    return;
+  }
+  bentoQuickAdd = null;
+  quickAddFromCard(key, val);
+  renderToday();
+});
+todayCardsEl.addEventListener('input', (e) => {
+  const inp = e.target && e.target.closest ? e.target.closest('[data-bento-quick-input]') : null;
+  if (inp && bentoQuickAdd) bentoQuickAdd.draft = inp.value;
+});
+todayCardsEl.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  const form = e.target && e.target.closest ? e.target.closest('[data-bento-quick-form]') : null;
+  if (!form) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const key = form.dataset.bentoQuickForm;
+  bentoQuickAdd = null;
+  renderToday();
+  const btn = todayCardsEl.querySelector(`[data-bento-quick-add="${key}"]`);
+  if (btn && btn.focus) btn.focus();
+});
 
 /* ----------------------------------------------------------------------------
    P0 항목 속성 인라인 편집 (리스트 행 · 캔버스 노드 · 모바일 공용)
@@ -2686,6 +2791,8 @@ async function boot() {
     handleNotificationAction,
     getBentoLayout: () => JSON.parse(JSON.stringify(bentoLayout)),
     getBentoOrder: () => bentoOrder.slice(),
+    quickAddFromCard,
+    getBentoQuickAdd: () => (bentoQuickAdd ? Object.assign({}, bentoQuickAdd) : null),
     getLeftWidthPct: () => readStoredLeftWidth(store.getState().settings.leftWidthPct),
     exportBackup,
     importBackupText,
