@@ -279,7 +279,8 @@
           const compactCols = wKeys.every((k1) => wKeys.every((k2) => {
             if (k1 === k2) return true;
             const a = rs[k1], b = rs[k2];
-            if (!xOverlap(a, b) || yOverlap(a, b)) return !yOverlap(a, b) || k1 === k2;
+            if (!xOverlap(a, b)) return true;
+            if (yOverlap(a, b)) return false;
             const upper = a.top < b.top ? a : b, lower = a.top < b.top ? b : a;
             const gap = lower.top - upper.bottom;
             if (gap >= 9 && gap <= 19) return true;
