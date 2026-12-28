@@ -56,6 +56,9 @@ import {
   normalizeTodayLayout,
   DEFAULT_CANVAS_FILTER,
   UI_FONT_SCALES,
+  getProjectProgress,
+  keepVisibleByDoneFilter,
+  isDoneHiddenByFilter,
 } from './store.js';
 import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js';
 import {
@@ -876,8 +879,7 @@ function projectHtml(proj, opts) {
   const pct = pr.pct == null ? 0 : pr.pct;
   const hasKids = proj.children && proj.children.length > 0;
   const label = hasKids ? (pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외') : '0/0 · 0%';
-  let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;
-  html += rowHtml(p, { hideProgress: true, compact: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
+  let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;  html += rowHtml(p, { hideProgress: true, compact: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
   html += o.noAdd ? '' : secQuickFormHtml('project:' + p.id);
   html += `<div class="proj-progress">
     <span class="proj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><span class="proj-bar-fill" style="width:${pct}%"></span></span>
@@ -988,11 +990,12 @@ function renderLeft() {
     const banner = `<div class="filter-banner"><span title="${esc(label)}">${esc(label)} · ${rows.length}개</span><button type="button" data-filter-clear="1" title="필터 해제 (Esc)" aria-label="필터 해제">✕</button></div>`;
     if (isTimeTab) {
       const groups = pcTimeGroups(rows, today);
+      const vis = (list) => list.filter((it) => keepVisibleByDoneFilter(st, it));
       const sections = [
-        ['pc-overdue', LEFT_AREA_LABEL.overdue, groups.overdue],
-        ['pc-today', LEFT_AREA_LABEL.today, groups.today],
-        ['pc-upcoming', LEFT_AREA_LABEL.upcoming, groups.upcoming],
-        ['pc-undated', LEFT_AREA_LABEL.undated, groups.undated],
+        ['pc-overdue', LEFT_AREA_LABEL.overdue, vis(groups.overdue)],
+        ['pc-today', LEFT_AREA_LABEL.today, vis(groups.today)],
+        ['pc-upcoming', LEFT_AREA_LABEL.upcoming, vis(groups.upcoming)],
+        ['pc-undated', LEFT_AREA_LABEL.undated, vis(groups.undated)],
       ]
         .filter(([, , list]) => list.length > 0)
         .map(([key, secLabel, list]) => timeSection(key, secLabel, list, { noAdd: true }))
@@ -1010,11 +1013,13 @@ function renderLeft() {
   if (isTimeTab) {
     const m = pcExecutionModel(st, today);
     const lo = st.settings.leftOrder;
+    // 5차: 완료 작업 숨기기 필터를 사용자가 고른 경우에만 완료 항목을 뺀다(기본은 제자리 유지)
+    const vis = (list) => list.filter((it) => keepVisibleByDoneFilter(st, it));
     leftScroll.innerHTML =
-      timeSection('pc-overdue', LEFT_AREA_LABEL.overdue, sortByLeftOrder(m.overdue, lo)) +
-      timeSection('pc-today', LEFT_AREA_LABEL.today, sortByLeftOrder(m.today.filter((i) => !m.overdue.some((o) => o.id === i.id)), lo)) +
-      timeSection('pc-upcoming', LEFT_AREA_LABEL.upcoming, sortByLeftOrder(m.upcoming, lo)) +
-      timeSection('pc-undated', LEFT_AREA_LABEL.undated, sortByLeftOrder(m.undated, lo));
+      timeSection('pc-overdue', LEFT_AREA_LABEL.overdue, sortByLeftOrder(vis(m.overdue), lo)) +
+      timeSection('pc-today', LEFT_AREA_LABEL.today, sortByLeftOrder(vis(m.today.filter((i) => !m.overdue.some((o) => o.id === i.id))), lo)) +
+      timeSection('pc-upcoming', LEFT_AREA_LABEL.upcoming, sortByLeftOrder(vis(m.upcoming), lo)) +
+      timeSection('pc-undated', LEFT_AREA_LABEL.undated, sortByLeftOrder(vis(m.undated), lo));
     $('#left-count').textContent = `${all.filter((i) => i.status !== 'archived' && i.status !== 'cancelled').length}항목`;
     restoreLeftInputFocus();
     return;
@@ -1627,7 +1632,7 @@ function renderSummary() {
   const m=pcExecutionModel(st,store.today());
   $('#sum-today').textContent=String(m.today.length);
   $('#sum-overdue').textContent=String(m.overdue.length);
-  $('#sum-projects').textContent=String(m.projects.length);
+  $('#sum-projects').textContent=String((m.activeProjects || m.projects).length);
   const sumAllEl = $('#sum-all');
   if (sumAllEl) sumAllEl.textContent = String(Object.values(st.items).filter((i) => i && i.status !== 'archived' && i.status !== 'cancelled').length);
   $('#sum-completion').textContent=`${m.done}/${m.today.length} 완료`;
@@ -1964,7 +1969,7 @@ function tvTodayRow(r) {
 
 function tvProjectRow(p, prevPct) {
   const dueTxt = p.dueDays == null ? '' : p.dueDays < 0 ? `D+${-p.dueDays}` : p.dueDays === 0 ? 'D-day' : `D-${p.dueDays}`;
-  return `<button type="button" class="tv-proj" data-tv-act="project" data-id="${p.item.id}" title="노드 캔버스에서 ‘${esc(p.item.title)}’ 프로젝트로 이동">
+  return `<button type="button" class="tv-proj${p.item.status === 'done' ? ' is-done' : ''}" data-tv-act="project" data-id="${p.item.id}" title="노드 캔버스에서 ‘${esc(p.item.title)}’ 프로젝트로 이동">
     <span class="tv-proj-top">
       <span class="tv-proj-name">${esc(p.item.title)}</span>
       <span class="tv-proj-meta">${dueTxt ? `<span class="tv-proj-due${p.dueDays < 0 ? ' is-overdue' : ''}">${dueTxt}</span>` : ''}<span class="tv-proj-pct">${p.pct}%</span></span>
@@ -1987,7 +1992,7 @@ function tvUpcomingSection(model, st, today, leaving) {
   const undatedLeaves = pcExecutionModel(st, today).undated || [];
   for (const it of undatedLeaves) {
     if (it.category === 'shopping') continue;
-    if (it.status === 'done') continue;
+    if (!keepVisibleByDoneFilter(st, it)) continue;
     if (undatedIds.has(it.id)) continue;
     undatedIds.add(it.id);
     undated.push({ id: it.id, item: it, kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '' });
@@ -3061,6 +3066,15 @@ inlineEditorEl.addEventListener('click', (e) => {
   }
   if (e.target.closest('#ie-due-clear')) {
     applyInlinePatch({ dueAt: null, scheduledAt: null }, '마감일 변경', '마감일을 지웠어요.');
+    return;
+  }
+  if (e.target.closest('#ie-quick-today')) {
+    applyInlinePatch({ dueAt: store.today(), scheduledAt: null }, '날짜 변경', '오늘로 옮겼어요.');
+    return;
+  }
+  if (e.target.closest('#ie-quick-tomorrow')) {
+    applyInlinePatch({ dueAt: addDaysStr(store.today(), 1), scheduledAt: null }, '날짜 변경', '내일로 미뤘어요.');
+    return;
   }
 });
 

@@ -142,7 +142,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "area-move-date"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "m-sec-overdue", "m-sec-upcoming", "m-sec-undated", "area-move-date"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
@@ -198,10 +198,10 @@ def main():
     check("요약 카운트 요소(#sum-today/-overdue/-projects/-completion)", all(f'id="{i}"' in html for i in ["sum-today", "sum-overdue", "sum-projects", "sum-completion"]))
     summary_pos = mobile_js.find('class="m-summary"')
     nlpm_pos = mobile_js.find('id="m-nlp-form"')
-    check("모바일 요약 스트립: 빠른 입력 바로 아래 + 3칩(오늘·마감·프로젝트)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "dueSoon", "projects"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
+    check("모바일 요약 스트립: 빠른 입력 아래 목록 패널 + 영역 칩(오늘·예정·미정)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "upcoming", "undated"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
     check("P0 인라인 편집 패널(#inline-editor) + 마감일 단일 필드", all(x in html for x in ['id="inline-editor"', 'id="ie-category"', 'id="ie-status"', 'id="ie-due"', 'id="ie-important"']) and 'id="ie-scheduled"' not in html)
     check("P0 인라인 편집 스토어 API(updateItemProperties)", "updateItemProperties(id, patch, meta)" in store_js and "updateItemProperties(" in app_js)
-    check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary · pcExecutionModel)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "function pcExecutionModel" in store_js and "pcExecutionModel(" in app_js and "getSummaryCounts(" in mobile_js)
+    check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary · pcExecutionModel)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "function pcExecutionModel" in store_js and "pcExecutionModel(" in app_js and "buildUnifiedLeftModel(" in mobile_js and "export function buildUnifiedLeftModel" in store_js)
     check(
         "P0 카테고리 9종·상태 7종 라벨",
         all(k in store_js for k in ["shopping: '장보기'", "work: '업무'", "life: '생활'", "health: '건강'", "admin: '행정'", "study: '공부'", "event: '일정'", "idea: '아이디어'", "project: '프로젝트'"])
@@ -335,11 +335,11 @@ def main():
     check(
         "P2 모바일 첫 화면: AI 질문 카드 제거(m-sec-ai 없음) · 3개 요약 칩 · 빠른 입력 → 요약 → 카드 → 탭 순서",
         'm-sec-ai' not in mobile_js and 'm-card ai' not in mobile_js
-        and mobile_js.find('class="m-nlp"') > 0 and mobile_js.find('class="m-summary"') > mobile_js.find('class="m-nlp"') and mobile_js.find('id="m-sec-today"') > mobile_js.find('class="m-summary"') and mobile_js.find('class="m-tabs"') > mobile_js.find('id="m-sec-today"'),
+        and mobile_js.find('class="m-nlp"') > 0 and mobile_js.find('class="m-summary"') > mobile_js.find('class="m-nlp"') and mobile_js.find('id="m-sec-projects"') > mobile_js.find('class="m-summary"') and mobile_js.find('class="m-tabs"') > mobile_js.find('id="m-sec-projects"'),
     )
     check(
         "P2 모바일 행: 여유 있는 카드 행(min-height 56px · 제목/메타 2줄 · 카테고리 칩)",
-        re.search(r"\.m-row\s*\{[^}]*min-height:\s*56px", css, re.S) is not None and 'm-row-main' in mobile_js and 'm-cat' in mobile_js and '.m-cat' in css,
+        re.search(r"\.m-row\s*\{[^}]*min-height:\s*56px", css, re.S) is not None and 'm-row-main' in mobile_js and 'm-cat' not in mobile_js and '.m-check' in css,
     )
     check("P2 문서: 핸드오버 로그에 P2 미니멀 UI 기록", "## 13. P2" in handover_md and "미니멀" in handover_md)
 
@@ -411,23 +411,21 @@ def main():
 
     # ---------- 5g. P2 v3 — 모바일 3블록 통일 · 선택(optional) 체크 · 구버전 시드 자동 갱신 ----------
     check(
-        "P2v3 모바일 공통 모델(buildLeftListModel·leftDateBadge) 사용 + 구 마감 섹션/완료 제외 정렬 제거",
-        "buildLeftListModel(" in mobile_js
+        "5차 모바일 공통 모델(buildUnifiedLeftModel·leftDateBadge) 사용 + 구 마감 섹션/완료 제외 정렬 제거",
+        "buildUnifiedLeftModel(" in mobile_js
         and "leftDateBadge(" in mobile_js
-        and "m-sec-upcoming" not in mobile_js
         and "다가오는 마감" not in mobile_js
         and "a.status === 'done'" not in mobile_js
         and "i.status !== 'done'" not in mobile_js
         and "status === 'todo'" not in mobile_js,
     )
     check(
-        "P2v3 모바일 3블록 렌더: 할 일(#m-sec-today) · 프로젝트(#m-sec-projects, data-m-project) · 메모 · 장보기(#m-sec-notes, 0건 숨김)",
-        'id="m-sec-today"' in mobile_js
-        and 'id="m-sec-projects"' in mobile_js
-        and 'id="m-sec-notes"' in mobile_js
-        and 'data-m-project="${p.id}"' in mobile_js
-        and "model.notes.length" in mobile_js
-        and "LEFT_LIST_BLOCKS" in mobile_js,
+        "5차 모바일 목록 렌더: 프로젝트(#m-sec-projects, data-m-project) → 기한 초과/오늘/예정/미정(m-area-card, m-sec-${key})",
+        'id="m-sec-projects"' in mobile_js
+        and 'm-area-card' in mobile_js
+        and 'id="m-sec-${key}"' in mobile_js
+        and 'm-cat' not in mobile_js
+        and 'data-m-project="${p.id}"' in mobile_js,
     )
     check(
         "P2v3 모바일 제자리 취소선 CSS(.m-row.is-done .m-title line-through 1.5px · --faint, is-optional 이탤릭)",
@@ -619,7 +617,7 @@ def main():
     check("P5 완료 확인 모달 제거 — 즉시 완료(하위 포함) · Undo 유지", "function requestToggle" in app_js and "하위 작업도 완료할까요" not in app_js and "store.toggleDone(id)" in app_js)
     check("P5 실행 예정일 제거 — 노드 예정 배지·편집기 입력창 삭제 · 단일 마감일", 'id="ie-scheduled"' not in html and "실행 예정일" not in html and "chip-schedule" not in canvas_js and "execution" not in canvas_js and "effectiveDueAt" in store_js and "item.dueAt || item.scheduledAt" in canvas_js and "effectiveDueAt(" in app_js)
     check("P5 토스트 단축(~1.8초) · 최신 1개만 교체", "TOAST_MS_DEFAULT = 1800" in app_js and "toastContainer.innerHTML = ''" in app_js and "while (toastContainer.children.length > 4)" not in app_js)
-    check("P5 완료 항목 제자리 유지 — 시간순 목록·긴급 오늘 할 일 카드(pcExecutionModel 포함)", "const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });" in store_js and ".filter((i) => !overdueIds.has(i.id))" in store_js and "bento-row-is-done" not in app_js and "is-done" in app_js and ".bento-row.is-done .bento-row-title" in css and ".m-focus-row.is-done .m-focus-title" in css)
+    check("5차 완료 항목 제자리 유지 — 공통 모델(pcExecutionModel·buildUnifiedLeftModel·buildBentoModel)·PC/모바일 체크 통일", "export function isDoneHiddenByFilter" in store_js and "export function keepVisibleByDoneFilter" in store_js and "const hideDone = isDoneHiddenByFilter(state)" in store_js and "export function getProjectProgress" in store_js and 'data-m-bento-act="complete"' in mobile_js and 'data-tv-act="complete"' in app_js and ".bento-row.is-done .bento-row-title" in css and ".m-focus-row.is-done .m-focus-title" in css and "bento-row-is-done" not in app_js)
     check("P5 일정(event)도 클릭 가능한 동그라미 완료 체크 — row-check event span 제거", "row-check event" not in app_js and "m-check event" not in mobile_js and 'data-row-check="${item.id}"' in app_js and 'data-m-check="${item.id}"' in mobile_js)
     check("P5 오늘 보기 리뉴얼 — 오늘 할 일 간결 체크박스 · 프로젝트 이동 · 상세 열기(미루기/이동 버튼 없음)", "tvTodayRow" in app_js and 'data-tv-act="complete"' in app_js and 'data-tv-act="project"' in app_js and 'data-tv-act="edit"' in app_js and "data-bento-act=\"open\"" not in app_js)
     check("P5 벤토 카드 본체 꾹 눌러 이동 — 그립 외 카드 본체·상호작용 요소 제외·롱프레스", "isInteractiveTarget" in bento_js and "isScrollbarHit" in bento_js and "setTimeout(() => {" in bento_js and "pending" in bento_js and "fromBody" in bento_js and "rotate(0deg) scale(1.015)" in bento_js and "data-bento-quick-add" in bento_js and "data-bento-quick-input" in bento_js)
@@ -747,11 +745,12 @@ def main():
           and "export function buildUnifiedLeftModel" in store_js and "export function canvasAreaOfItem" in store_js and "export function computeAreaGeometry" in store_js
           and "CANVAS_AREA_LABEL" in store_js and "reflowArea(areaKey, opts)" in store_js and "ensureIndependentNodes(opts)" in store_js and "migrateDefaultSeedProjectType" in store_js
           and "areas: { collapsed: {}, positions: {} }" in store_js)
-    check("4차 자동 정렬: 프로젝트 상단 계층 + 독립 작업 4영역(상단 240/가로 160/형제 80/영역 80/열 40/행 14/헤더 28+20) · 기한 초과 없으면 숨김",
-          all(t in store_js for t in ["areaGap: 80", "colGap: 40", "rowGap: 14", "headH: 28", "headGap: 20", "indepW: 332"])
+    check("5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 332) · 기한 초과 없으면 숨김 · 공통 소속 판별",
+          all(t in store_js for t in ["areaGap: 120", "emptyProjGap: 24", "colGap: 40", "rowGap: 14", "headH: 28", "headGap: 20", "indepW: 332"])
+          and "const visibleCats = CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || counts.overdue > 0);" in store_js
           and "const visOverdue = model.overdue.length > 0;" in store_js and "CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || visOverdue)" in store_js
-          and "flowBottom + Math.max(L.projectGap, 240)" in store_js and "colX[d] = colX[d - 1] + prevW + Math.max(160, L.gapX)" in store_js
-          and "L.rowGap" in store_js and "areaColumns[cat]" in store_js)
+          and "flowBottom + L.areaGap" in store_js and "export function isProjectOwnedItem" in store_js and "export function projectRootOfItem" in store_js
+          and "reflowIndependentAreas(opts) {" in store_js and "reorderInArea(itemId, beforeItemId) {" in store_js and "toggleStickyCollapsed(stickyId) {" in store_js)
     check("4차 프로젝트/일반 작업 노드 디자인(7·8절): #272C22/#87974E 1.5px · PROJECT 라벨/폴더 #414B2D · 진행률 26px · 바 6px #41463A · #B7B9B0 · 일반 #262626/#686868 1px · 3px 체크리스트 바 #9EAD54/#454545 · 기한 초과 날짜만 레드",
           all(t in css for t in ["background: #272C22", "border: 1.5px solid #87974E", "background: #414B2D", "font-size: calc(26px * var(--ui-scale)", "height: 6px", "background: #41463A", "color: #B7B9B0", "background: #262626", "border: 1px solid #686868", "height: 3px", "background: #454545", "background: #9EAD54", ".node .node-date.is-overdue { color: #E07A7A; }", ".node-proj-label"])
           and "plabel.textContent = 'PROJECT'" in canvas_js and "const isProject = isProjectItem(item);" in canvas_js

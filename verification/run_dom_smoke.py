@@ -232,14 +232,14 @@ SMOKE_STEPS = r"""
     if (mh.indexOf('m-sec-ai') !== -1) throw new Error('AI card should be gone from mobile first screen');
     var chips = mh.match(/data-m-summary=/g) || [];
     if (chips.length !== 3) throw new Error('summary chips=' + chips.length);
-    var order = ['class="m-nlp"', 'class="m-summary"', 'id="m-sec-today"', 'class="m-tabs"'];
+    var order = ['class="m-nlp"', 'class="m-summary"', 'id="m-sec-projects"', 'id="m-sec-today"', 'class="m-tabs"'];
     var last = -1;
     for (var i = 0; i < order.length; i += 1) {
       var at = mh.indexOf(order[i]);
       if (at < 0 || at <= last) throw new Error('mobile order broken at ' + order[i]);
       last = at;
     }
-    if (mh.indexOf('m-row-main') === -1 || mh.indexOf('m-cat') === -1) throw new Error('spacious mobile row markup missing');
+    if (mh.indexOf('m-row-main') === -1) throw new Error('spacious mobile row markup missing');
   });
 
   // ---- P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 화살표 제거 ----
@@ -317,22 +317,28 @@ SMOKE_STEPS = r"""
   });
 
   // ---- P2 v3 — 모바일 3블록 통일(1A·2A·3B) · 제자리 취소선 · 선택(optional) 체크 · 구버전 시드 갱신 ----
-  step('P2v3 모바일 3블록: 할 일→프로젝트→메모·장보기 · 다가오는 마감 섹션 없음 · 날짜 배지', function () {
+  step('5차 모바일 목록: 공통 모델(프로젝트→기한 초과→오늘→예정→미정) · 카테고리 태그/완료 버튼 제거', function () {
     store.resetTo(seedInitialState);
     renderAll();
     mobile.render();
     var mh = mobile._internal.frame.innerHTML || '';
-    if (mh.indexOf('id="m-sec-upcoming"') !== -1 || mh.indexOf('다가오는 마감') !== -1) throw new Error('upcoming section still rendered on mobile');
-    var atT = mh.indexOf('id="m-sec-today"');
+    if (mh.indexOf('다가오는 마감') !== -1) throw new Error('legacy upcoming section still rendered on mobile');
     var atP = mh.indexOf('id="m-sec-projects"');
-    if (atT < 0 || atP < 0 || atP <= atT) throw new Error('3-block order broken (today→projects)');
-    if (mh.indexOf('id="m-sec-notes"') !== -1) throw new Error('empty notes block should be hidden');
-    var todayBlock = mh.slice(atT, atP);
-    if (todayBlock.indexOf('할 일') === -1) throw new Error('tasks block title missing');
-    if (todayBlock.indexOf('m-chip today') === -1 || mh.indexOf('m-chip soon') === -1) throw new Error('date badges missing (today in tasks / soon in project child)');
+    var atT = mh.indexOf('id="m-sec-today"');
+    if (atP < 0 || atT < 0 || atT <= atP) throw new Error('unified order broken (projects→overdue→today)');
+    if (mh.indexOf('id="m-sec-notes"') !== -1) throw new Error('legacy notes block should be gone');
+    if (mh.indexOf('m-cat') !== -1) throw new Error('category tag (m-cat) should be removed on mobile');
+    if (/<button[^>]*class="m-act[^"]*"[^>]*>완료<\/button>/.test(mh)) throw new Error('legacy 완료 button should be removed');
+    var projectsBlock = mh.slice(0, atT);
+    var todayBlock = mh.slice(atT);
+    if (projectsBlock.indexOf('미니멀 UI 시안 검토') === -1) throw new Error('project child missing from projects block');
+    if (todayBlock.indexOf('운동 30분') === -1) throw new Error('independent today task missing from today block');
+    if (todayBlock.indexOf('미니멀 UI 시안 검토') !== -1) throw new Error('project child duplicated into today bottom area');
     if (mh.indexOf('m-progress-bar') === -1 || mh.indexOf('data-m-project="') === -1) throw new Error('project progress/card missing');
+    var todaySec = mh.slice(atT, mh.indexOf('id="m-sec-undated"'));
+    if (todaySec.indexOf('m-chip') === -1) throw new Error('date badge missing');
   });
-  step('P2v3 모바일 체크: 할 일·장보기 완료해도 사라지지 않고 같은 자리 is-done 취소선', function () {
+  step('5차 모바일 체크: 완료해도 제자리 is-done·취소선·체크박스 유지 · 메모는 체크박스 없음', function () {
     store.resetTo(seedInitialState);
     var st = store.getState();
     var ex = Object.values(st.items).filter(function (i) { return i.title === '운동 30분'; })[0];
@@ -342,16 +348,21 @@ SMOKE_STEPS = r"""
     mobile.render();
     var mh0 = mobile._internal.frame.innerHTML;
     var order0 = orderOf(mh0);
-    var notesAt = mh0.indexOf('id="m-sec-notes"');
-    if (notesAt < 0 || mh0.slice(notesAt).indexOf('우유 사기') === -1) throw new Error('shopping item not in notes block');
+    if (mh0.indexOf('우유 사기') === -1 || mh0.indexOf('메모 확인') === -1) throw new Error('undated shopping/memo not rendered in unified list');
     store.toggleDone(ex.id);
     store.toggleDone(shop.id);
     mobile.render();
     var mh1 = mobile._internal.frame.innerHTML;
-    if (orderOf(mh1) !== order0) throw new Error('mobile row order changed after completing');
+    if (orderOf(mh1) !== order0) throw new Error('mobile row order changed after completing (should stay in place)');
     if (!new RegExp('class="[^"]*is-done[^"]*" data-m-item="' + ex.id + '"').test(mh1)) throw new Error('task row not in-place is-done');
     if (!new RegExp('class="[^"]*is-done[^"]*" data-m-item="' + shop.id + '"').test(mh1)) throw new Error('shopping row not in-place is-done');
+    if (!new RegExp('data-m-check="' + ex.id + '"[^>]*>[^<]*✓').test(mh1)) throw new Error('done row should still show lime check');
     if (new RegExp('data-m-check="' + memo.id + '"').test(mh1)) throw new Error('note row should not have a checkbox');
+    store.setDoneDisplay('hide');
+    mobile.render();
+    var mh2 = mobile._internal.frame.innerHTML;
+    if (mh2.indexOf('data-m-item="' + ex.id + '"') !== -1) throw new Error('hide filter should hide done row');
+    store.setDoneDisplay('dim');
     store.resetTo(seedInitialState);
     renderAll();
   });

@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>P.Plan — 5차 반응형 검수 (1280×800 · 1440×900 · 1920×1080)</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+      header { padding: 12px 16px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      h1 { font-size: 15px; margin: 0; }
+      button { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #56622f; background: #2b3020; color: #C4D86B; font-weight: 600; cursor: pointer; }
+      #summary { font-weight: 700; }
+      main { display: grid; grid-template-columns: 420px 1fr; gap: 12px; padding: 12px 16px; align-items: start; }
+      #log { display: flex; flex-direction: column; gap: 3px; max-height: 92vh; overflow: auto; }
+      .item { padding: 5px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+      .ok { border-color: #256551; background: #17332a; }
+      .fail { border-color: #7b3c40; background: #3a2326; }
+      .grp { margin-top: 6px; padding: 4px 7px; font-weight: 700; color: #C4D86B; }
+      #stage { overflow: auto; border: 1px solid #3e414c; border-radius: 10px; background: #0d0e11; padding: 8px; }
+      iframe { border: 1px solid #3e414c; border-radius: 10px; background: #0d0e11; display: block; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>P.Plan — 5차 반응형 검수 (1280×800 · 1440×900 · 1920×1080)</h1>
+      <button type="button" id="run">검증 실행</button>
+      <span id="summary">대기 중</span>
+    </header>
+    <main>
+      <div id="log"></div>
+      <div id="stage"><iframe id="app" src="../index.html?vp=1" style="width:1280px;height:800px" title="P.Plan 프로토타입"></iframe></div>
+    </main>
+    <script>
+      const logEl = document.getElementById('log');
+      const summaryEl = document.getElementById('summary');
+      const iframe = document.getElementById('app');
+      let passed = 0, failed = 0;
+      const results = [];
+      window.__vpresults = results;
+      function add(name, ok, detail) {
+        results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+        const d = document.createElement('div');
+        d.className = 'item ' + (ok ? 'ok' : 'fail');
+        d.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+        logEl.appendChild(d);
+        if (ok) passed++; else failed++;
+        summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+      }
+      function grp(t) { const d = document.createElement('div'); d.className = 'grp'; d.textContent = t; logEl.appendChild(d); }
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function waitFor(fn, timeout) {
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+          (function loop() {
+            let v = false;
+            try { v = fn(); } catch (e) { v = false; }
+            if (v) return resolve(true);
+            if (Date.now() - t0 > (timeout || 5000)) return resolve(false);
+            setTimeout(loop, 50);
+          })();
+        });
+      }
+
+      async function run() {
+        logEl.innerHTML = ''; results.length = 0; passed = 0; failed = 0;
+        summaryEl.textContent = '실행 중…';
+        await new Promise((resolve) => {
+          try { if (iframe.contentWindow && iframe.contentWindow.__lifeOS) return resolve(true); } catch (e) {}
+          let done = false; const fin = () => { if (!done) { done = true; resolve(true); } };
+          iframe.addEventListener('load', fin, { once: true }); setTimeout(fin, 10000);
+        });
+        const booted = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS && iframe.contentWindow.__lifeOS.store, 40000);
+        add('부팅(__lifeOS 훅)', booted);
+        if (!booted) return;
+        const win = iframe.contentWindow;
+        const doc = win.document;
+        const api = win.__lifeOS;
+        const store = api.store;
+        const canvas = api.canvas;
+        const errors = [];
+        win.addEventListener('error', (ev) => errors.push(String((ev && ev.message) || ev)));
+        const $ = (sel) => doc.querySelector(sel);
+        const $$ = (sel) => Array.from(doc.querySelectorAll(sel));
+
+        const setup = () => {
+          store.resetTo(api.seedInitialState);
+          store.setUiFontScale(1);
+          store.setDoneDisplay('dim');
+          store.setSetting('mobilePreview', false);
+          store.setSetting('pcView', 'canvas');
+          store.setSetting('pcListMode', 'project');
+          store.setSetting('activeFilter', null);
+          store.setSetting('leftOrder', []);
+          const today = store.today();
+          const p = Object.values(store.getState().items).find((i) => i.title === 'PPLAN 출시 준비');
+          const c = Object.values(store.getState().items).find((i) => i.title === '프로토타입 버그 수정');
+          store.addSubtask(c.id, '영역별 자동 정렬');
+          store.addSubtask(p.id, '모바일 입력 간소화', { dueAt: today });
+          store.addItem({ title: '서류 제출', category: 'admin', dueAt: '2026-12-20' });
+          store.addItem({ title: '병원 예약', category: 'health', dueAt: '2027-01-05' });
+          store.addItem({ title: '책상 정리', category: 'life' });
+          const s1 = store.getState();
+          for (const it of Object.values(s1.items)) {
+            if (Object.values(s1.canvas.nodes).some((n) => n.itemId === it.id)) continue;
+            if (it.category === 'project') continue;
+            if (it.title === '영역별 자동 정렬' || it.title === '모바일 입력 간소화') store.placeOnCanvas(it.id, 900, 300);
+            else if (it.title === '서류 제출' || it.title === '병원 예약' || it.title === '책상 정리') store.placeOnCanvas(it.id, 100, 800);
+          }
+          store.ensureIndependentNodes({});
+          if (typeof canvas.runAutoArrange === 'function') canvas.runAutoArrange();
+          else store.autoArrange({});
+          const s2 = store.getState();
+          const pn = Object.values(s2.canvas.nodes).find((n) => n.itemId === p.id);
+          const st = store.addSticky({ x: pn.x + 520, y: pn.y + 10, w: 240, h: 180, color: 'steel', attachedNodeId: pn.id, autoH: true }, { label: '메모' });
+          store.addStickyItem(st.id, '노드 간격 개선');
+          store.addStickyItem(st.id, '영역별 자동 정렬');
+          store.addStickyItem(st.id, '모바일 입력 간소화');
+          return st.id;
+        };
+
+        for (const [W, H] of [[1280, 800], [1440, 900], [1920, 1080]]) {
+          grp(`${W}×${H}`);
+          iframe.style.width = W + 'px'; iframe.style.height = H + 'px';
+          await sleep(120);
+          const stickyId = setup();
+          await sleep(260);
+          if (typeof canvas.fitView === 'function') canvas.fitView();
+          await sleep(260);
+          win.dispatchEvent(new win.Event('resize'));
+          await sleep(300);
+          const v = store.getState().canvas.view;
+          const vp = $('#canvas-viewport').getBoundingClientRect();
+          const left = $('#left-panel').getBoundingClientRect();
+          const shell = $('#app-shell').getBoundingClientRect();
+          const overflowX = doc.documentElement.scrollWidth > win.innerWidth + 1;
+          const shellFits = shell.right <= win.innerWidth + 1 && shell.bottom <= win.innerHeight + 1;
+          add(`${W}×${H} 뷰포트 · 앱 셸이 화면 안에 맞고 가로 넘침 없음`, win.innerWidth === W && win.innerHeight === H && !overflowX && shellFits && left.width >= 150 && vp.width >= 400, JSON.stringify({ iw: win.innerWidth, ih: win.innerHeight, overflowX, shellFits, left: Math.round(left.width), vp: Math.round(vp.width) + '×' + Math.round(vp.height) }));
+          const headEls = $$('.canvas-area-head');
+          const heads = headEls.map((h) => ({ key: h.dataset.area, top: parseFloat(h.style.top), left: parseFloat(h.style.left), h: Math.round(h.getBoundingClientRect().height * 10) / 10 }));
+          const indep = heads.filter((h) => ['overdue', 'today', 'upcoming', 'undated'].includes(h.key));
+          const sameTop = indep.length === 4 && indep.every((h) => Math.abs(h.top - indep[0].top) < 0.5);
+          const colGapOk = indep.every((h, i) => i === 0 || Math.abs((h.left - indep[i - 1].left) - 372) < 1);
+          const sameHeight = indep.length === 4 && indep.every((h) => Math.abs(h.h - indep[0].h) < 0.6);
+          add(`${W}×${H} 하단 4영역(기한 초과→오늘→예정→미정) 고정 그리드 · 헤더 동일 높이`, sameTop && colGapOk && sameHeight, JSON.stringify(heads));
+          const todayHead = headEls.find((h) => h.dataset.area === 'today');
+          const todayTop = todayHead ? todayHead.getBoundingClientRect().top : 0;
+          const projBottoms = $$('#node-layer .node').map((n) => n.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom < todayTop).map((r) => r.bottom);
+          const pNode = projBottoms.length ? Math.max.apply(null, projBottoms) : 0;
+          const gapWorld = (todayTop - pNode) / v.zoom;
+          add(`${W}×${H} 프로젝트 영역 최하단 + 120px 이상 여백`, projBottoms.length > 0 && gapWorld >= 119 && gapWorld < 123, 'gap=' + gapWorld.toFixed(1) + ' zoom=' + v.zoom.toFixed(2) + ' projBottom=' + Math.round(pNode));
+          const stEl = doc.querySelector(`#sticky-layer .sticky[data-sticky-id="${stickyId}"]`);
+          const stRect = stEl.getBoundingClientRect();
+          const tab = stEl.querySelector('.sticky-tab');
+          const moreBtn = stEl.querySelector('.sticky-more');
+          const collapseBtn = stEl.querySelector('[data-sticky-collapse]');
+          const inView = stRect.left >= vp.left - 2 && stRect.right <= vp.right + 2 && stRect.top >= vp.top - 2 && stRect.bottom <= vp.bottom + 2;
+          const hoverMatched = Math.abs(moreBtn.getBoundingClientRect().height - collapseBtn.getBoundingClientRect().height) < 1.5 && tab.getBoundingClientRect().left < moreBtn.getBoundingClientRect().left;
+          const noOverflowTab = tab.scrollWidth <= tab.clientWidth + 1;
+          add(`${W}×${H} D안 탭형 메모: 탭·접기·더보기 같은 높이 한 줄 · 탭 말줄임 · 화면 안에 표시`, inView && hoverMatched && noOverflowTab, JSON.stringify({ inView, hoverMatched, noOverflowTab, tab: tab.textContent }));
+          const line = doc.querySelector('#sticky-link-layer .sticky-link');
+          const lr = line ? line.getBoundingClientRect() : null;
+          add(`${W}×${H} 소속 점선 표시(화면 좌표 안) · 1.25px 점선`, !!line && lr.width + lr.height > 4 && win.getComputedStyle(line).strokeWidth === '1.25px', line ? `${Math.round(lr.left)},${Math.round(lr.top)} → ${Math.round(lr.right)},${Math.round(lr.bottom)}` : 'none');
+          collapseBtn.click();
+          await sleep(200);
+          const stCol = doc.querySelector(`#sticky-layer .sticky[data-sticky-id="${stickyId}"]`);
+          const colRect = stCol.getBoundingClientRect();
+          const colPreview = stCol.querySelector('.sticky-preview');
+          add(`${W}×${H} 메모 접기: 미리보기+개수 표시 · 높이 축소 · 점선 유지`, stCol.classList.contains('is-collapsed') && colPreview && colPreview.textContent === '노드 간격 개선' && colRect.height < stRect.height && !!doc.querySelector('#sticky-link-layer .sticky-link'), JSON.stringify({ hOpen: Math.round(stRect.height), hCol: Math.round(colRect.height), count: stCol.querySelector('.sticky-item-count') && stCol.querySelector('.sticky-item-count').textContent }));
+          stCol.querySelector('[data-sticky-collapse]').click();
+          await sleep(200);
+          const stEx = doc.querySelector(`#sticky-layer .sticky[data-sticky-id="${stickyId}"]`);
+          add(`${W}×${H} 메모 펼치기 복원`, !stEx.classList.contains('is-collapsed') && stEx.querySelectorAll('.sticky-item').length === 3 && Math.abs(stEx.getBoundingClientRect().height - stRect.height) < 2);
+        }
+        add('전체 실행 중 JS 오류 없음', errors.length === 0, errors.join(' | '));
+        summaryEl.textContent = `완료 — 통과 ${passed} · 실패 ${failed}`;
+      }
+      document.getElementById('run').addEventListener('click', () => { run().catch((e) => { add('실행 예외', false, e && e.stack ? e.stack : e); }); });
+    </script>
+  </body>
+</html>

@@ -1248,3 +1248,55 @@ python3 verification/run_dom_smoke.py
 - `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
 - 실브라우저(원격 Chrome, `daily-memo` Pages p15): `v2-selftest.html` **N 그룹 6/6 통과**(N1 로고 SVG 로드·점 `rgb(212,243,84)`, N2 파비콘 link, N3 projects/today 헤더 비겹침 `ov=0`, N4 전부 왼쪽 열에서 오른쪽 열 이동 `xPct=50.53`, N5 세로 간격 `gapL=14.0 / gapR=14.8`, 빈 프로젝트 카드 높이 93.3px). 기존 C그룹(위젯 리사이즈·자동 맞춤) 11/11 유지.
 - 라이브 `https://nyunyu004.github.io/life-os-v3/prototype/` 배포 후 SHA-256 일치 확인 및 상단 로고 스크린샷 저장(`downloads/planp-v4-with-logo.png`).
+
+## 28. PLAN.P 캔버스·메모 시스템 통합 개선 (5차 · P0~P2) + PC·모바일 완료 상태 통일 (2026-12-28)
+
+### 28.1 실제 오류 원인
+- **영역 분류가 날짜 중심**: 기존 `canvasAreaOfItem`/`computeAutoLayout`이 프로젝트 소속을 날짜(`effectiveDueAt`)로 재분류해, 날짜 없는 하위 작업·손자 작업·오늘 날짜 하위 작업이 하단 `미정/오늘/예정/기한 초과` 영역으로 빠지거나 진행률 분모가 어긋났다.
+- **영역 헤더·배치가 저장 좌표(`positions`) 의존**: 프로젝트가 없거나 삭제되면 상단 빈 공간이 남고, 빈 영역 헤더가 노드와 겹칠 수 있었다. 하단 독립 작업에 임의 좌표 저장이 허용되어 자동 재배치가 없었다.
+- **메모가 부모와 무관한 절대 좌표**: 부착만 `attachedNodeId`로 두고 위치는 절대 좌표라 부모 이동 시 동반 이동·복원이 보장되지 않았고, 메모 드래그 중 소속 변경/유지 규칙이 없었다.
+- **모바일 완료 버튼·카테고리 태그 파편화**: 모바일만 `[완료]/[미루기]/[오늘로]` 버튼과 카테고리 태그를 따로 두고 `buildLeftListModel`(3블록)을 써 PC·캔버스와 분류·명칭이 달랐다. 완료 시 `markLeaving` 애니메이션으로 사라지는 동작도 있었다.
+- **소속 판별 중복**: 캔버스·좌측·모바일·진행률이 각자 부모 관계를 계산해 서로 다른 결과를 낼 수 있었다.
+
+### 28.2 P0~P2 완료 여부
+| 구분 | 항목 | 상태 |
+|---|---|---|
+| P0-1 | 공통 소속 판별(`projectRootOfItem`/`isProjectOwnedItem`)·진행률(`getProjectProgress`)·영역 개수·좌측·모바일·캔버스 일원화 (02절) | 완료 |
+| P0-2 | 상단 프로젝트 자유 배치 / 하단 독립 작업 고정 그리드(120px 여백·기한 초과 숨김·열 40·행 14·헤더 28) (03절) | 완료 |
+| P0-3 | 독립 작업 드래그: 같은 카테고리 순서 변경, 다른 카테고리 날짜 확인 모달, 빈 캔버스 복귀, 프로젝트 편입 메뉴(하위 노드/내부 체크리스트/취소), 소속 해제(하위 보존·확인), 1회 Undo (04절) | 완료 |
+| P0-4 | 메모 소속(`attachedNodeId`)+상대 좌표(`relX/relY`), 부착 가이드·점선 미리보기·대상 강조, 동반 이동, 소속 변경 제안, 해제, 부모 삭제 보존 (05절) | 완료 |
+| P1-5 | 자동 정렬 7단계(소속→계층→부착 메모 포함 외곽→프로젝트 충돌→+120px 하단→카테고리→충돌 검수), 프로젝트 없으면 상단 빈 공간 없음, 독립 메모는 장애물로만 (06절) | 완료 |
+| P1-6 | D안 컴팩트 탭형 메모(탭 `↳ 부모명`/`메모`, 접기·더보기 같은 높이, 패딩 12·간격 8·본문 15px·탭 12.5px/500·6px·1px·너비 240, 5색 팔레트, 접힘 미리보기·개수·크기 보존) (07절) | 완료 |
+| P1-7 | 생성 직후 본문 포커스, 직접 편집, 8방향 리사이즈(줌 보정·더블클릭 내용 맞춤·수동 높이 스크롤), 더보기(색·소속 변경·소속 해제·삭제), 메모↔작업 양방향 전환 (08절) | 완료 |
+| P1-8 | 좌측 목록(프로젝트별/시간순)·상단 요약·모바일 목록 일치, 프로젝트 소속 작업 하단 중복 금지, 메모 집계 제외 (09절) | 완료 |
+| P2-9 | 하단 카테고리 제목 20px Semibold·열 여백 40·세로 14·120px, 부모↔메모 짧은 점선(팔레트 연동 1.25px·화살표 없음·접어도 유지), 120~180ms 모션 (10절) | 완료 |
+| P0 추가 | PC·모바일 완료 상태 통일: 모바일 완료 버튼 제거·작업명 왼쪽 체크박스, 완료 시 자동 숨김/이동 금지(제자리 체크·취소선·강조 감소·재해제 가능), `doneDisplay==='hide'`일 때만 숨김, 모바일 공통 모델·명칭 통일(기한 초과/오늘/예정/미정) | 완료 |
+
+### 28.3 주요 수정 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | 공통 소속 판별(`projectRootOfItem`/`isProjectOwnedItem`), `getProjectProgress`, `isDoneHiddenByFilter`/`keepVisibleByDoneFilter`, `canvasAreaOfItem` 소속 우선, `LAYOUT.areaGap:120`·`emptyProjGap:24`, `computeAreaGeometry`/`computeAutoLayout` 고정 그리드 재작성, `updateSticky`(autoH/collapsed/rel), `toggleStickyCollapsed`, `reflowIndependentAreas`, `reorderInArea`, `addSticky` rel 계산, `pcExecutionModel`(activeProjects), `buildUnifiedLeftModel`·`buildBentoModel` 완료 필터 통일 |
+| `prototype/src/canvas.js` | D안 탭형 메모 렌더, 접기/펼치기, 더보기(5색·소속 변경·해제·삭제), 부착 가이드·점선 미리보기·대상 강조, 상대 좌표 저장/갱신, 소속 점선(`#sticky-link-layer`), 8방향 리사이즈·자동 맞춤, 독립 작업 드래그(순서·영역·편입 메뉴·소속 해제), 프로젝트 영역만 일괄 이동, rAF 자동 재배치, 메모↔작업 양방향 전환 |
+| `prototype/src/app.js` | 요약 `activeProjects`, 시간순 목록 완료 필터, 좌측/캔버스 완료 필터 일치, 오늘 보기 완료 제자리, 인라인 편집 [오늘]/[내일로 미루기] |
+| `prototype/src/mobile.js` | `buildUnifiedLeftModel` 전환(프로젝트→기한 초과→오늘→예정→미정), 카테고리 태그·완료/미루기/오늘로 버튼 제거, 작업명 왼쪽 체크박스 + 제자리 완료, KPI/영역 명칭 통일 |
+| `prototype/styles.css` | 5차 블록 추가(탭형 메모 D안, 점선·가이드, 편입 강조, 빠른 날짜 버튼, 모바일·PC 체크 공통 스타일) |
+| `prototype/index.html` | `#sticky-link-layer` SVG, 인라인 편집 빠른 날짜 버튼 |
+| `prototype/tests/r5-selftest.html` | 실브라우저 5차 검수 88검사(A~E + 모바일·완료 상태) 신규 |
+| `prototype/tests/r5-viewports.html` | 실브라우저 반응형 검수(1280×800·1440×900·1920×1080) 31검사 신규 |
+| `verification/logic_tests.js` · `run_static_checks.py` · `run_dom_smoke.py` | 시나리오 32(5차 고정 그리드·공통 소속) 및 모바일·완료 상태·자동 정렬 정적/DOM 검사 갱신 |
+| `docs/DATA-MODEL-SYNC.md` | §10 메모 소속·상대 좌표·완료 표시 정책 추가 |
+
+### 28.4 통합 검수 결과
+- `python3 verification/run_logic_tests.py`: **642 / 642 통과, 실패 0**.
+- `python3 verification/run_static_checks.py`: **316 검사 실패 0**, WCAG 대비 **72 / 72**.
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
+- 실브라우저(원격 Chrome, `daily-memo` Pages p21): `r5-selftest.html` **88 / 88 통과, 실패 0** — A 프로젝트 데이터·배치(다단계·날짜 무시 소속·진행률·120px·체크리스트 확장·related 제외·프로젝트 0), B 작업 이동(순서·날짜 확인 모달·편입 메뉴 2종·소속 해제+1회 Undo·데이터 보존), C 메모(생성 포커스·부착 가이드/점선 미리보기·rel 저장·탭 자동 갱신·동반 이동·소속 유지·소속 변경·색 연동 점선·접기/펼치기·부모 삭제 보존), D 메모(디자인 수치·줌 0.8 리사이즈 정확·수동 높이·더블클릭 자동 맞춤·메모↔작업 양방향 전환·기존 제목 보존), E(좌측·캔버스 개수 일치·요약·Undo/Redo·숨기기 필터·새로고침 복원·줌 단축키·오류 없음), M(PC 캔버스·좌측·오늘 보기와 모바일 목록·오늘 보기에서 완료 제자리 유지·라임 체크·취소선·해제·KPI 정확·필터·새로고침 유지·390px 프레임).
+- 실브라우저 `r5-viewports.html`: **31 / 31 통과** — 1280×800·1440×900·1920×1080 각각 앱 셸 넘침 없음, 하단 4영역 고정 그리드·헤더 동일 높이, 프로젝트 최하단 +120px, D안 탭형 메모 한 줄 헤더, 소속 점선, 접기·펼치기.
+- 실브라우저 `v2-selftest.html`: C그룹(위젯 리사이즈·자동 맞춤) 11/11 · N그룹(로고·파비콘·헤더 비겹침) 6/6 통과. 구 P2 시절 타이포그래피(A1·A2 등 19px/700·16px/600) 등 일부 그룹은 P5 이후 바뀐 화면과 기대값이 어긋나 본 회차 이전부터 실패 상태이며 이번 회차에서 손대지 않았다.
+- 라이브 `https://nyunyu004.github.io/life-os-v3/prototype/` 배포 후 `index.html`·`src/store.js`·`src/canvas.js`·`src/app.js`·`src/mobile.js`·`styles.css` SHA-256 일치 확인.
+- 스크린샷: `downloads/planp-v5-autolayout.png`(자동 정렬 결과) · `downloads/planp-v5-memo-attached.png`(부착 메모·점선) · `downloads/planp-v5-memo-collapsed.png`(접힌 메모) · 기본 시드 복원 전/후 구분 `downloads/planp-v5-before-restore.png` / `downloads/planp-v5-after-restore.png`.
+
+### 28.5 미해결·남은 참고
+- 구 `v2-selftest.html`의 P2 시절 기대값(A/B/D/F/H/I/J/L/M 일부)은 이번 회차 범위 밖의 오래된 기준이라 갱신하지 않았다(5차 이후 동작은 `r5-selftest.html`·`r5-viewports.html`로 검증).
+- 모바일 실제 기기(390×844) 대신 앱의 `모바일 390px 뷰` 프레임 및 반응형 하네스로 검증했다.
+
