@@ -660,6 +660,92 @@ export function confirmPending(store, pending, choice) {
   return { ok: false };
 }
 
+/* ------------------------------ 빠른 추가 (카드별 + 추가) ------------------------------ */
+
+export const QUICK_ADD_CARDS = ['focus', 'projects', 'upcoming'];
+
+/**
+ * 카드별 빠른 추가 기본값 — 자연어로 해석된 add intent 에 카드 성격을 입힌다.
+ *  - focus: 날짜 표현이 없으면 마감일(dueAt) = 오늘. 자연어 날짜가 있으면 그 해석을 우선한다.
+ *  - projects: category 'project' 로 생성.
+ *  - upcoming: 날짜가 없으면 category 'shopping' 으로 장보기 목록에 바로 표시(날짜가 있으면 자연어 해석 그대로).
+ */
+export function applyQuickAddDefaults(intent, cardKey, todayStr) {
+  const out = Object.assign({}, intent);
+  const hasDate = !!(out.scheduledAt || out.dueAt || out.remindAt);
+  if (cardKey === 'focus') {
+    if (!hasDate) out.dueAt = todayStr;
+  } else if (cardKey === 'projects') {
+    out.category = 'project';
+  } else if (cardKey === 'upcoming') {
+    if (!hasDate) out.category = 'shopping';
+  }
+  return out;
+}
+
+/**
+ * 카드별 인라인 입력에서 받은 문장을 기존 NLP 규칙으로 해석해 store.addItem(commit/Undo/sync)으로 추가한다.
+ * 한 번의 입력에서 나온 여러 항목은 beginBatch/endBatch 로 Undo 1단계에 묶는다.
+ */
+export function applyQuickAddInput(store, cardKey, text, nowDate) {
+  const card = QUICK_ADD_CARDS.indexOf(cardKey) !== -1 ? cardKey : 'focus';
+  const raw = String(text || '').trim();
+  const result = { card, original: raw, actions: [], pendingConfirm: [], summary: '', items: [] };
+  if (!raw) return result;
+  const now = nowDate || store.now();
+  const today = toDateStr(now);
+  const state = store.getState();
+  const parsed = parseKoreanInput(raw, { today, now, state });
+  const batching = typeof store.beginBatch === 'function';
+  if (batching) store.beginBatch('빠른 추가');
+  for (const intent0 of parsed.intents) {
+    if (intent0.kind !== 'add') {
+      result.actions.push({ type: intent0.kind, ok: false, message: '추가할 항목 문장을 입력해 주세요.' });
+      continue;
+    }
+    const intent = applyQuickAddDefaults(intent0, card, today);
+    if (intent.needsConfirm) {
+      result.pendingConfirm.push({ type: 'add', intent });
+      continue;
+    }
+    const item = store.addItem(
+      {
+        title: intent.title,
+        type: intent.itemType,
+        category: intent.category,
+        important: intent.important,
+        status: intent.status,
+        scheduledAt: intent.scheduledAt,
+        dueAt: intent.dueAt,
+        remindAt: intent.remindAt,
+        memo: intent.memo || '',
+        source: 'nlp',
+        rawText: intent.raw,
+      },
+      { source: 'nlp', label: '빠른 추가' }
+    );
+    result.actions.push({ type: 'add', ok: true, itemId: item.id, title: item.title, intent });
+    result.items.push(item);
+  }
+  if (batching) store.endBatch();
+  const parts = [];
+  for (const a of result.actions) {
+    if (a.type === 'add' && a.ok) {
+      const it = store.getState().items[a.itemId];
+      const when = it.category === 'shopping' ? '장보기' : it.dueAt ? `마감 ${it.dueAt}` : it.scheduledAt ? `${it.scheduledAt} 예정` : '';
+      parts.push(`‘${a.title}’${when ? ` (${when})` : ''}`);
+    } else if (a.message) parts.push(a.message);
+  }
+  for (const p of result.pendingConfirm) {
+    if (p.type === 'add') parts.push(`‘${p.intent.title}’ 확인 필요(중복/모호)`);
+  }
+  result.summary = parts.join(' · ');
+  if (result.items.length && typeof store.recordRawCapture === 'function') {
+    store.recordRawCapture(raw, { summary: result.summary });
+  }
+  return result;
+}
+
 /* --------------------------- adapter interface ----------------------------- */
 
 /**

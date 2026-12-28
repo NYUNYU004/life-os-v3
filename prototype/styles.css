@@ -5146,3 +5146,142 @@ body.bento-resizing { user-select: none; cursor: ns-resize; }
   font-size: 13px;
   color-scheme: dark;
 }
+
+/* ============================================================================
+   P6 — 상단바 고정(sticky) · 벤토 카드별 ＋ 추가 인라인 입력 · 드래그 기울기 제거
+   ========================================================================== */
+
+/* 1) PC 상단바(자연어 입력 · 뷰 스위치 · 알림함) — 오늘 보기에서 스크롤해도 화면 상단 고정 */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 70;
+}
+body.today-mode .topbar {
+  position: sticky;
+  top: 0;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .32);
+}
+
+/* 2) 벤토 카드 헤더 ＋ 추가 버튼 · 인라인 입력칸(PC) */
+.bento-quick-add {
+  margin-left: auto;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 124, 246, .45);
+  background: rgba(139, 124, 246, .12);
+  color: #d6ccff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, transform .26s var(--ease-elastic);
+}
+.bento-quick-add:hover { background: rgba(139, 124, 246, .24); border-color: rgba(139, 124, 246, .75); color: #f0ecff; }
+.bento-quick-add:active { transform: scale(.92); }
+.bento-quick-add[aria-expanded="true"] { background: rgba(139, 124, 246, .3); border-color: #8b7cf6; color: #f6f3ff; }
+.bento-quick-add + .bento-span-btn { margin-left: 4px; }
+.bento-quick-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 14px 8px 18px;
+  padding: 5px 6px 5px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 124, 246, .5);
+  background: #12151e;
+  box-shadow: 0 0 0 3px rgba(139, 124, 246, .1);
+  flex-shrink: 0;
+}
+.bento-quick-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--bento-text);
+  font-size: 13px;
+}
+.bento-quick-input::placeholder { color: var(--bento-faint); font-size: 12px; }
+.bento-quick-submit {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(139, 124, 246, .85);
+  background: linear-gradient(180deg, #a99cff, #8b7cf6);
+  color: #0f1115;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.bento-quick-cancel {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9aa3b5;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.bento-quick-cancel:hover { background: #222938; color: #e2ddf8; }
+
+/* 3) 모바일 오늘 탭 벤토 카드 ＋ 추가 버튼 · 인라인 입력칸 */
+.m-bento-quick-add {
+  margin-left: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(139, 124, 246, .45);
+  background: rgba(139, 124, 246, .12);
+  color: #d6ccff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.m-bento-quick-add[aria-expanded="true"] { background: rgba(139, 124, 246, .3); border-color: #8b7cf6; color: #f6f3ff; }
+.m-bento-quick-form {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 2px 0 8px;
+  padding: 4px 5px 4px 9px;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 124, 246, .5);
+  background: #12151e;
+}
+.m-bento-quick-input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--bento-text);
+  font-size: 13px;
+}
+.m-bento-quick-input::placeholder { color: var(--bento-faint); font-size: 11.5px; }
+.m-bento-quick-submit {
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(139, 124, 246, .85);
+  background: linear-gradient(180deg, #a99cff, #8b7cf6);
+  color: #0f1115;
+  font-size: 11.5px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.m-bento-quick-cancel {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9aa3b5;
+  font-size: 12px;
+  flex-shrink: 0;
+}

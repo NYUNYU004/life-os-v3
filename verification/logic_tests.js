@@ -1452,5 +1452,42 @@
     check('시나리오 26 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('27', '[27] P6 — 벤토 카드별 빠른 추가(+추가) · 상단바 sticky 정적 확인 준비');
+  try {
+    var t27 = toDateStr(NOW);
+    var s27 = freshSeed();
+    var before27 = Object.keys(s27.getState().items).length;
+    var qFocus27 = applyQuickAddInput(s27, 'focus', '은행 잔고 확인', NOW);
+    var itFocus27 = qFocus27.items[0];
+    check('27-1 긴급·오늘 할 일 빠른 추가: 날짜 없으면 dueAt = 오늘', !!itFocus27 && itFocus27.dueAt === t27 && itFocus27.scheduledAt === null, itFocus27 ? JSON.stringify({ dueAt: itFocus27.dueAt, cat: itFocus27.category }) : 'none');
+    check('27-2 빠른 추가도 NLP 규칙대로 캔버스 노드 자동 배치', !!itFocus27 && Object.values(s27.getState().canvas.nodes).some(function (n) { return n.itemId === itFocus27.id; }));
+    var qDate27 = applyQuickAddInput(s27, 'focus', '내일 병원 예약', NOW);
+    var itDate27 = qDate27.items[0];
+    check('27-3 자연어로 다른 날짜를 적으면 그 해석 우선(scheduledAt 내일 · dueAt 없음)', !!itDate27 && itDate27.scheduledAt === '2026-12-25' && itDate27.dueAt === null, itDate27 ? JSON.stringify({ s: itDate27.scheduledAt, d: itDate27.dueAt }) : 'none');
+    var qProj27 = applyQuickAddInput(s27, 'projects', '마케팅 캠페인 기획', NOW);
+    var itProj27 = qProj27.items[0];
+    var bm27 = buildBentoModel(s27.getState(), t27, NOW);
+    check('27-4 진행 중 프로젝트 빠른 추가: category project + 카드·KPI 프로젝트 목록에 즉시 반영', !!itProj27 && itProj27.category === 'project' && bm27.projects.some(function (p) { return p.item.id === itProj27.id; }) && pcExecutionModel(s27.getState(), t27).projects.some(function (p) { return p.id === itProj27.id; }));
+    var qShop27 = applyQuickAddInput(s27, 'upcoming', '우유 떨어짐', NOW);
+    var itShop27 = qShop27.items[0];
+    var bm27b = buildBentoModel(s27.getState(), t27, NOW);
+    check('27-5 다가오는 일정·장보기 빠른 추가: 날짜 없으면 장보기로 들어가 카드에 즉시 표시', !!itShop27 && itShop27.category === 'shopping' && itShop27.title === '우유 사기' && bm27b.shopping.some(function (r) { return r.id === itShop27.id; }));
+    var qUp27 = applyQuickAddInput(s27, 'upcoming', '12월 30일 보고서 마감', NOW);
+    var itUp27 = qUp27.items[0];
+    var bm27c = buildBentoModel(s27.getState(), t27, NOW);
+    check('27-6 자연어 날짜가 있으면 일정으로 해석되어 다가오는 일정 카드에 표시', !!itUp27 && itUp27.dueAt === '2026-12-30' && bm27c.upcoming.some(function (r) { return r.id === itUp27.id; }), itUp27 ? JSON.stringify({ dueAt: itUp27.dueAt, cat: itUp27.category }) : 'none');
+    var after27 = Object.keys(s27.getState().items).length;
+    var s27u = freshSeed();
+    var b27u = Object.keys(s27u.getState().items).length;
+    applyQuickAddInput(s27u, 'focus', '새 할 일 하나 추가', NOW);
+    var mid27u = Object.keys(s27u.getState().items).length;
+    s27u.undo();
+    check('27-7 빠른 추가 1회 = Undo 1단계로 되돌림', after27 === before27 + 5 && mid27u === b27u + 1 && Object.keys(s27u.getState().items).length === b27u);
+    eq('27-8 짧은 제목 중복은 확인 대기(pendingConfirm)', applyQuickAddInput(freshSeed(), 'focus', '운동 30분', NOW).pendingConfirm.length, 1);
+  } catch (e) {
+    check('시나리오 27 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

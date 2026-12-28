@@ -872,3 +872,40 @@ python3 verification/run_dom_smoke.py
 - 실브라우저 자가검증 `prototype/tests/p5-selftest.html` (원격 Chromium, `daily-memo` Pages 미리보기): **53 / 53 통과, 실패 0** — 알림함 팝오버 400px·두 탭·타이포 위계(13/16/14px)·여백(20/16px)·선택지 3개 제한·나중에 답하기 확장·보류/답변 즉시 제거·관련 노드 반영·빈 상태 문구 · 긴급·오늘 할 일 제자리 완료/KPI/완료 취소 · 카드 본체 마우스 드래그·터치 롱프레스 스왑·저장 · 카드 너비 2칸/높이 리사이즈/초기화 · 좌우 너비 드래그·저장·초기화 · 좌측 목록 행 어디든 드래그 순서 변경·버튼 제외 · 우클릭 새 목록(빈 공간·노드) · 삭제 모달 문구/건너뛰기/설정 토글/Undo · 상위 완료 모달 제거 · 단일 마감일/기존 scheduledAt 폴백 · 일정 체크 · 토스트 1개·1.8초 소멸.
 - 라이브 페이지(`https://nyunyu004.github.io/life-os-v3/prototype/`) PC 1440×900 수동 검증 및 스크린샷: `downloads/pplan-p5-today.png`, `downloads/pplan-p5-canvas.png` (검증 후 기본 시드로 초기화).
 - 검증 후 라이브/미리보기 상태는 기본 시드로 초기화(공유 데이터 아님 — 브라우저 로컬 IndexedDB/localStorage).
+
+---
+
+## 19. P6 — 상단바 고정(sticky) · 벤토 카드별 `＋ 추가` · 카드 드래그 기울기 제거
+
+### 19.1 반영 내용
+- **상단바 고정**: PC `오늘 보기`에서 `.topbar`를 `position: sticky; top: 0`(z-index 70)으로 고정하고, `body.today-mode .topbar`에 그림자를 줘서 스크롤해도 자연어 입력창(`할 일을 적어보세요…`)·뷰 스위치·알림함이 항상 화면 상단에 남는다.
+- **벤토 카드별 `＋ 추가`**(PC `오늘 보기` + 모바일 `오늘` 탭, 대상 3카드: `긴급 · 오늘 할 일` / `진행 중 프로젝트` / `다가오는 일정 · 장보기`):
+  - 헤더 우측(`↔`·그립 옆)에 `＋ 추가` 버튼 → 카드 상단에 컴팩트한 인라인 입력칸(Enter 추가 / Esc·✕ 취소).
+  - `긴급 · 오늘 할 일`: 날짜 표현이 없으면 `dueAt = 오늘`(자연어로 다른 날짜를 적으면 그 해석 우선).
+  - `진행 중 프로젝트`: `category: 'project'`로 생성. `CATEGORY_LABEL`에 `project: '프로젝트'` 추가, 하위 작업이 없어도 프로젝트 카드·좌측 프로젝트 블록·KPI에 집계되도록 프로젝트 판정에 `category === 'project'` 포함(진행률 0%, ‘하위 작업 없음’).
+  - `다가오는 일정 · 장보기`: 날짜가 없으면 `category: 'shopping'`으로 장보기 목록에 즉시 표시, 날짜가 있으면 NLP 해석 그대로 일정으로 표시.
+  - 기존 `applyParsedInput`과 같은 NLP 엔진(`nlp.js` `applyQuickAddInput`) → `store.addItem(source:'nlp')` → `commit`·Undo·`sync.js` 경로 그대로. 캔버스 노드 자동 배치도 기존 NLP 규칙과 동일.
+  - 카드 드래그(`bento.js` `isInteractiveTarget`)가 `[data-bento-quick-add]`·`[data-bento-quick-form]`·`[data-bento-quick-input]`(및 모바일 대응 셀렉터)·`form`을 제외해 입력칸 클릭/포커스가 드래그를 가로채지 않는다.
+- **카드 드래그 기울기 제거**: `rotate(-1.5deg) scale(1.02)` → `rotate(0deg) scale(1.015)`(기울기 0°, 살짝 뜨는 확대·깊은 그림자·점선 슬롯은 유지).
+
+### 19.2 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/nlp.js` | `applyQuickAddDefaults` · `applyQuickAddInput` (카드별 빠른 추가 — NLP 해석 + store.addItem·beginBatch) |
+| `prototype/src/store.js` | `CATEGORY_LABEL.project` · `category === 'project'` 프로젝트 판정(getSummaryCounts/filterItemsBySummary/pcExecutionModel/buildLeftListModel/buildBentoModel) · leaf 프로젝트 진행률 0/‘하위 작업 없음’ |
+| `prototype/src/bento.js` | 드래그 transform `rotate(0deg) scale(1.015)` · 상호작용 요소 예외에 빠른 추가 버튼/폼/입력 추가 |
+| `prototype/src/app.js` | PC 오늘 보기 3카드 `＋ 추가` 버튼·인라인 입력(Enter/Esc)·`quickAddFromCard`·Undo 토스트 · `__lifeOS.quickAddFromCard` |
+| `prototype/src/mobile.js` | 모바일 오늘 탭 3카드 `＋ 추가`·인라인 입력(Enter/Esc)·`ui.quickAdd` 연결 |
+| `prototype/styles.css` | P6 섹션: sticky topbar · `.bento-quick-add/form/input` · `.m-bento-quick-add/form/input` |
+| `prototype/tests/p5-selftest.html` | C1 기대값(rotate 0deg·scale 1.015) 갱신 + [L] 11검사 추가(sticky·3카드 버튼·인라인 입력·드래그 비충돌·focus/projects/upcoming 빠른 추가·Undo·Esc·모바일) |
+| `prototype/tests/bento-selftest.html` | 드래그 기울기 기대값 갱신(rotate 0deg·scale 1.015) |
+| `verification/logic_tests.js` | [27] P6 빠른 추가 8검사 추가 |
+| `verification/run_static_checks.py` | P4/P5 기울기 기대값 갱신 + P6 정적 3검사 추가 |
+
+### 19.3 검증
+- 로직 `run_logic_tests.py`: **480 / 480 통과, 실패 0** (기존 472 + P6 8).
+- 정적 `run_static_checks.py`: **253검사 · 실패 10** — P6 정적 3검사 포함 신규 검사 전부 통과, 실패 10건은 `main` 기준선부터 있던 기존 실패(PLAN.P 브랜딩·요약 스트립·화살표·노드 경계 대비).
+- 대비 `contrast_report.json`: **65 / 67** (기준선과 동일).
+- 가짜 DOM 스텁 스모크: **51스텝 · 실패 5** (기준선과 동일).
+- 실브라우저 자가검증 `prototype/tests/p5-selftest.html` (원격 Chromium): **64 / 64 통과, 실패 0** (기존 53 + P6 11).
+- `bento-selftest.html`의 드래그 기울기 검사는 `a=1.015 b=0`으로 통과. (같은 파일의 P5 이전 기대값 9건은 P5에서 시드·버튼이 바뀌어 기존부터 실패하던 항목으로 이번 변경과 무관.)

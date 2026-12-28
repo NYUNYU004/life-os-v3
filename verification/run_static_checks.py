@@ -571,8 +571,8 @@ def main():
         ".today-view.is-active" in css and ".workspace.is-behind" in css and "transition: opacity .26s ease, transform .38s var(--ease-elastic), visibility 0s;" in css,
     )
     check(
-        "P4 벤토 카드 드래그 모션: rotate(-1.5deg) 기울기 + 깊은 그림자 + 점선 슬롯(.bento-slot)",
-        "rotate(-1.5deg) scale(1.02)" in bento_js and ".bento-card.is-dragging" in css and "box-shadow: 0 36px 72px rgba(0, 0, 0, .66)" in css and ".bento-slot" in css and "border: 2px dashed" in css,
+        "P4 벤토 카드 드래그 모션: 기울기 제거(rotate 0deg · scale 1.015) + 깊은 그림자 + 점선 슬롯(.bento-slot)",
+        "rotate(0deg) scale(1.015)" in bento_js and "rotate(-1.5deg)" not in bento_js and ".bento-card.is-dragging" in css and "box-shadow: 0 36px 72px rgba(0, 0, 0, .66)" in css and ".bento-slot" in css and "border: 2px dashed" in css,
     )
     check(
         "P4 카드 순서 localStorage 저장: pplan:bento-order · readBentoOrder/writeBentoOrder",
@@ -618,7 +618,7 @@ def main():
     check("P5 완료 항목 제자리 유지 — 시간순 목록·긴급 오늘 할 일 카드(pcExecutionModel 포함)", "const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });" in store_js and ".filter((i) => !overdueIds.has(i.id))" in store_js and "bento-row-is-done" not in app_js and "is-done" in app_js and ".bento-row.is-done .bento-row-title" in css and ".m-focus-row.is-done .m-focus-title" in css)
     check("P5 일정(event)도 클릭 가능한 동그라미 완료 체크 — row-check event span 제거", "row-check event" not in app_js and "m-check event" not in mobile_js and 'data-row-check="${item.id}"' in app_js and 'data-m-check="${item.id}"' in mobile_js)
     check("P5 오늘 보기 버튼 정리 — 내일로→미루기 · 이동 버튼 제거", "미루기</button>" in app_js and "data-bento-act=\"postpone\"" in app_js and ">이동</button>" not in app_js and "data-bento-act=\"open\"" not in app_js)
-    check("P5 벤토 카드 본체 꾹 눌러 이동 — 그립 외 카드 본체·상호작용 요소 제외·롱프레스", "isInteractiveTarget" in bento_js and "isScrollbarHit" in bento_js and "setTimeout(() => {" in bento_js and "pending" in bento_js and "fromBody" in bento_js and "rotate(-1.5deg) scale(1.02)" in bento_js)
+    check("P5 벤토 카드 본체 꾹 눌러 이동 — 그립 외 카드 본체·상호작용 요소 제외·롱프레스", "isInteractiveTarget" in bento_js and "isScrollbarHit" in bento_js and "setTimeout(() => {" in bento_js and "pending" in bento_js and "fromBody" in bento_js and "rotate(0deg) scale(1.015)" in bento_js and "data-bento-quick-add" in bento_js and "data-bento-quick-input" in bento_js)
     check("P5 좌우 너비 localStorage 저장 · 벤토 카드 너비(1칸/2칸)/높이 리사이즈", "pplan:left-width-pct" in app_js and "writeStoredLeftWidth" in app_js and "data-bento-span" in app_js and "data-bento-resize" in app_js and "pplan:bento-layout" in bento_js and ".bento-card.is-wide" in css and ".bento-card.has-custom-height" in css and ".bento-resize" in css)
     check("P5 통합 알림함 모델 — 팝오버·오늘 보기 카드 공용(buildNotificationModel)", "export function buildNotificationModel" in store_js and "buildNotificationModel(" in app_js and "notifCardHtml(" in app_js and "notifModel.due.map" in app_js and "notificationChoices" in store_js)
     check("P5 알림 팝오버 — 400px·두 탭(확인 필요/전체 알림)·헤더", 'data-qtab="now">확인 필요' in html and 'data-qtab="box">전체 알림' in html and 'id="qdue-count"' in html and re.search(r"\.question-popup\s*\{[^}]*width:\s*400px", css, re.S) is not None and ".notif-head" in css)
@@ -626,6 +626,12 @@ def main():
     check("P5 알림 규칙 — 한 문장·선택지 최대 3개·답변 즉시 제거·나중에 답하기 하나로 통합", ".slice(0, 3)" in store_js and "data-nq-act=\"snooze-toggle\"" in app_js and "notif-snooze" in app_js and "나중에 답하기" in app_js and "data-nq-act=\"answer\"" in app_js and "data-nq-act=\"confirm\"" in app_js)
     check("P5 알림 빈 상태 — 확인할 알림이 없어요 · 직접 입력은 선택지 없을 때만", "확인할 알림이 없어요" in app_js and "확인할 알림이 없어요" in mobile_js and "choices.length === 0 ?" in app_js and "choices.length === 0 ?" in mobile_js)
     check("P5 알림 필수 문구 — AI 확인 대기·질문함 탭 라벨 제거(확인 필요/전체 알림)", "AI 확인 대기" not in app_js and "AI 확인 대기" not in mobile_js and "AI 질문" not in app_js and "질문함 <span" not in html and "지금 질문" not in html)
+
+    # ---------- 5j. P6 — 상단바 sticky · 카드별 ＋ 추가 · 기울기 0deg ----------
+    nlp_js = read(os.path.join(SRC, "nlp.js"))
+    check("P6 상단바 고정(sticky) — 오늘 보기 스크롤에도 입력창·뷰 스위치 유지", ".topbar {" in css and "position: sticky;" in css and "body.today-mode .topbar" in css and "top: 0;" in css)
+    check("P6 벤토 카드별 ＋ 추가 — focus/projects/upcoming 버튼·인라인 입력(Enter/Esc)·모바일 포함", "data-bento-quick-add=\"${key}\"" in app_js and "data-bento-quick-form=\"${key}\"" in app_js and "quickForm('focus')" in app_js and "quickForm('projects')" in app_js and "quickForm('upcoming')" in app_js and "data-m-bento-quick-add=\"${key}\"" in mobile_js and "data-m-bento-quick-form=\"${key}\"" in mobile_js and ".bento-quick-add" in css and ".m-bento-quick-add" in css)
+    check("P6 카드별 빠른 추가 규칙 — focus dueAt 오늘 기본 · projects category project · upcoming 장보기 + NLP/store.addItem 경로", "export function applyQuickAddInput" in nlp_js and "out.dueAt = todayStr" in nlp_js and "out.category = 'project'" in nlp_js and "out.category = 'shopping'" in nlp_js and "store.addItem(" in nlp_js and "source: 'nlp'" in nlp_js and "quickAddFromCard" in app_js)
 
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))

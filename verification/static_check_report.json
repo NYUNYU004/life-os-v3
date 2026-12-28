@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28 10:18:50",
-  "total": 250,
+  "generatedAt": "2026-12-28 10:39:13",
+  "total": 253,
   "failed": 10,
   "checks": [
     {
@@ -179,7 +179,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./nlp.js (3개)",
+      "name": "import 대조: app.js ← ./nlp.js (4개)",
       "ok": true,
       "detail": ""
     },
@@ -789,7 +789,7 @@
       "detail": ""
     },
     {
-      "name": "P4 벤토 카드 드래그 모션: rotate(-1.5deg) 기울기 + 깊은 그림자 + 점선 슬롯(.bento-slot)",
+      "name": "P4 벤토 카드 드래그 모션: 기울기 제거(rotate 0deg · scale 1.015) + 깊은 그림자 + 점선 슬롯(.bento-slot)",
       "ok": true,
       "detail": ""
     },
@@ -915,6 +915,21 @@
     },
     {
       "name": "P5 알림 필수 문구 — AI 확인 대기·질문함 탭 라벨 제거(확인 필요/전체 알림)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P6 상단바 고정(sticky) — 오늘 보기 스크롤에도 입력창·뷰 스위치 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P6 벤토 카드별 ＋ 추가 — focus/projects/upcoming 버튼·인라인 입력(Enter/Esc)·모바일 포함",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P6 카드별 빠른 추가 규칙 — focus dueAt 오늘 기본 · projects category project · upcoming 장보기 + NLP/store.addItem 경로",
       "ok": true,
       "detail": ""
     },
