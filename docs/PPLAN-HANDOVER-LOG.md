@@ -869,5 +869,6 @@ python3 verification/run_dom_smoke.py
 - 정적 `run_static_checks.py`: **250검사 · 실패 10** — P5 정적 검사 전부 통과, 실패 10건은 `main` 기준선부터 있던 기존 실패(PLAN.P 브랜딩·요약 스트립·화살표·노드 경계 대비).
 - 대비 `contrast_report.json`: **65 / 67** (기존과 동일, 미통과 2건은 노드 경계 기존 쌍).
 - 가짜 DOM 스텁 스모크: **51스텝 · 실패 5** (기준선과 동일).
-- 실브라우저 자가검증 `prototype/tests/p5-selftest.html` (원격 Chromium, `daily-memo` Pages 미리보기) 및 라이브 페이지 수동 검증 결과는 PR 본문 참고.
+- 실브라우저 자가검증 `prototype/tests/p5-selftest.html` (원격 Chromium, `daily-memo` Pages 미리보기): **53 / 53 통과, 실패 0** — 알림함 팝오버 400px·두 탭·타이포 위계(13/16/14px)·여백(20/16px)·선택지 3개 제한·나중에 답하기 확장·보류/답변 즉시 제거·관련 노드 반영·빈 상태 문구 · 긴급·오늘 할 일 제자리 완료/KPI/완료 취소 · 카드 본체 마우스 드래그·터치 롱프레스 스왑·저장 · 카드 너비 2칸/높이 리사이즈/초기화 · 좌우 너비 드래그·저장·초기화 · 좌측 목록 행 어디든 드래그 순서 변경·버튼 제외 · 우클릭 새 목록(빈 공간·노드) · 삭제 모달 문구/건너뛰기/설정 토글/Undo · 상위 완료 모달 제거 · 단일 마감일/기존 scheduledAt 폴백 · 일정 체크 · 토스트 1개·1.8초 소멸.
+- 라이브 페이지(`https://nyunyu004.github.io/life-os-v3/prototype/`) PC 1440×900 수동 검증 및 스크린샷: `downloads/pplan-p5-today.png`, `downloads/pplan-p5-canvas.png` (검증 후 기본 시드로 초기화).
 - 검증 후 라이브/미리보기 상태는 기본 시드로 초기화(공유 데이터 아님 — 브라우저 로컬 IndexedDB/localStorage).
