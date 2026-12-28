@@ -37,8 +37,8 @@ import {
   CANVAS_AREA_LABEL,
   CANVAS_AREA_ORDER,
   addDaysStr,
-} from './store.js';
-import { parseExternalTextLines } from './nlp.js';
+} from './store.js?v=r6-20261228';
+import { parseExternalTextLines } from './nlp.js?v=r6-20261228';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
