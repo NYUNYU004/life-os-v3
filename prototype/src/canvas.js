@@ -2476,6 +2476,7 @@ export function createCanvasController({ store, root, ui }) {
         renderEdges();
         renderGroups();
         renderMinimap();
+        renderQuickbar();
         return;
       }
       nodeLayer.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
@@ -2487,6 +2488,7 @@ export function createCanvasController({ store, root, ui }) {
         renderGroups();
         renderMinimap();
         showLinkChoice(d, e);
+        renderQuickbar();
         return;
       }
       if (d.moved && d.dropKind === 'sticky' && d.dropTargetId) {
@@ -2528,6 +2530,7 @@ export function createCanvasController({ store, root, ui }) {
           if (ui && ui.toast) ui.toast(`노드 ${moves.length}개 이동 · 위치가 수동 위치로 저장됩니다`);
         }
       }
+      renderQuickbar();
       return;
     }
     if (d.kind === 'connect' && connecting) {

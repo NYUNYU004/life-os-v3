@@ -2264,6 +2264,7 @@ export function createStore(options) {
   function persist() {
     if (!adapter) return;
     if (saveTimer) clearTimeout(saveTimer);
+    setSaveStatus('saving');
     if (typeof setTimeout === 'function') {
       saveTimer = setTimeout(persistNow, 120);
     } else {

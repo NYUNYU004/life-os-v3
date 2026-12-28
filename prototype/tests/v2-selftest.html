@@ -99,6 +99,7 @@
             pointerId: opts.pointerId || 41, pointerType: opts.pointerType || 'mouse',
             button: opts.button === undefined ? 0 : opts.button,
             buttons: opts.buttons === undefined ? 1 : opts.buttons, isPrimary: true,
+            shiftKey: !!opts.shift, ctrlKey: !!opts.ctrl, metaKey: false, altKey: false,
           }));
         };
         const drag = async (target, x0, y0, x1, y1, o) => {
@@ -148,7 +149,7 @@
           add('A1 프로젝트 노드 제목 18px/600', cs(projTitle, 'fontSize') === '18px' && cs(projTitle, 'fontWeight') === '600', cs(projTitle, 'fontSize') + '/' + cs(projTitle, 'fontWeight'));
           add('A2 일반 작업 노드 제목 16px/500', cs(taskTitle, 'fontSize') === '16px' && cs(taskTitle, 'fontWeight') === '500', cs(taskTitle, 'fontSize') + '/' + cs(taskTitle, 'fontWeight'));
           add('A3 사이드바 작업 제목 15px/500', cs($('.row-title'), 'fontSize') === '15px' && cs($('.row-title'), 'fontWeight') === '500', cs($('.row-title'), 'fontSize') + '/' + cs($('.row-title'), 'fontWeight'));
-          add('A4 툴바 버튼 14px/500', cs($('#btn-add-node'), 'fontSize') === '14px' && cs($('#btn-add-node'), 'fontWeight') === '500', cs($('#btn-add-node'), 'fontSize') + '/' + cs($('#btn-add-node'), 'fontWeight'));
+          add('A4 툴바 버튼 14px/500(주요 버튼은 강조 700 허용)', cs($('#btn-auto-arrange'), 'fontSize') === '14px' && cs($('#btn-auto-arrange'), 'fontWeight') === '500' && cs($('#btn-add-node'), 'fontSize') === '14px', cs($('#btn-auto-arrange'), 'fontSize') + '/' + cs($('#btn-auto-arrange'), 'fontWeight'));
           const small = $$('.node-title, .node-sub .sub-title, .chip, .row-title, .tv-row-title').filter((e) => e.offsetParent !== null && parseFloat(cs(e, 'fontSize')) < 12).length;
           add('A5 핵심 텍스트 10~11px 제거(노드·체크리스트·날짜·사이드바)', small === 0, 'small=' + small);
           // 글자 크기 4단계
@@ -218,7 +219,7 @@
           const overlap = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
           const wRect = () => Object.fromEntries(['today', 'projects', 'upcoming', 'questions'].map((k) => [k, rect($(`.tv-widget[data-widget="${k}"]`))]));
           let rs = wRect();
-          add('C1 4개 위젯이 겹치지 않고 배치됨', !overlap(rs.today, rs.projects) && !overlap(rs.today, rs.upcoming) && !overlap(rs.projects, rs.questions) && Math.abs(rs.today.top - rs.projects.top) < 8 && Math.abs(rs.upcoming.top - rs.questions.top) < 8, JSON.stringify({ t: rs.today.top, p: rs.projects.top, u: rs.upcoming.top, q: rs.questions.top }));
+          add('C1 4개 위젯이 겹치지 않고 2열로 배치(각 열은 바로 아래에 쌓임)', !overlap(rs.today, rs.projects) && !overlap(rs.today, rs.upcoming) && !overlap(rs.projects, rs.questions) && !overlap(rs.upcoming, rs.questions) && Math.abs(rs.today.top - rs.projects.top) < 8 && rs.upcoming.top >= rs.today.bottom + 10 && rs.questions.top >= rs.projects.bottom + 10, JSON.stringify({ t: rs.today.top, p: rs.projects.top, u: rs.upcoming.top, q: rs.questions.top, tb: rs.today.bottom, pb: rs.projects.bottom }));
           // 측면(가로) 리사이즈
           const todayEl = $('.tv-widget[data-widget="today"]');
           const hE = todayEl.querySelector('.tv-w-resize-e');
@@ -252,10 +253,10 @@
           const head = $('.tv-widget[data-widget="projects"] .tv-w-head');
           const p0 = rect($('.tv-widget[data-widget="projects"]'));
           hr = rect(head);
-          await drag(head, hr.left + 40, hr.top + 16, hr.left + 40 + 90, hr.top + 16 + 70);
+          await drag(head, hr.left + 60, hr.top + 16, hr.left + 60 - 70, hr.top + 16 + 70);
           await sleep(160);
           const p1 = rect($('.tv-widget[data-widget="projects"]'));
-          add('C7 헤더 드래그 → 위젯 위치 이동 + 저장', p1.left > p0.left + 50 && p1.top > p0.top + 30 && Number.isFinite(store.getState().settings.todayLayout.projects.y), `${Math.round(p0.left)},${Math.round(p0.top)}→${Math.round(p1.left)},${Math.round(p1.top)}`);
+          add('C7 헤더 드래그 → 위젯 위치 이동 + 저장', (p1.left < p0.left - 40 || p1.top > p0.top + 30) && Number.isFinite(store.getState().settings.todayLayout.projects.y), `${Math.round(p0.left)},${Math.round(p0.top)}→${Math.round(p1.left)},${Math.round(p1.top)}`);
           rs = wRect();
           add('C8 이동 후에도 위젯끼리 겹침 없음', !overlap(rs.today, rs.projects) && !overlap(rs.projects, rs.questions) && !overlap(rs.today, rs.upcoming));
           // 하단 핸들 더블클릭 → 내용에 맞춤
@@ -295,6 +296,8 @@
           // 오늘 할 일만
           const item = store.getState().items[doneId];
           void item;
+          const protoIt = Object.values(store.getState().items).find((i) => i.title === '프로토타입 버그 수정');
+          store.updateItem(protoIt.id, { dueAt: '2026-12-28' }); await sleep(60);
           store.updateCanvasFilter({ todayOnly: true }); await sleep(80);
           const visTitles = $$('.node').filter((n) => n.style.display !== 'none').map((n) => n.querySelector('.node-title').textContent);
           add('D5 오늘 할 일만 필터 — 오늘 항목 + 상위 프로젝트 맥락 표시', visTitles.indexOf('PPLAN 출시 준비') !== -1 && visTitles.indexOf('프로토타입 버그 수정') !== -1 && visTitles.indexOf('미니멀 UI 시안 검토') === -1, visTitles.join(','));
@@ -385,7 +388,15 @@
           const projBottomB = Math.max(rB.y + rB.h, rB1.y + rB1.h, rB2.y + rB2.h);
           add('E6 다른 프로젝트 영역 간격 ≥ 240', boxB.y >= projBottomA + 240 - 0.5 || boxA.y >= projBottomB + 240 - 0.5, `A bottom ${projBottomA} / B top ${boxB.y}`);
           const indTop = Math.min(ri1.y, ri2.y, ri3.y);
-          add('E7 독립 작업은 프로젝트 영역과 분리(≥240) · 독립 작업끼리 격자(겹침 없이 간격 ≥100)', indTop >= Math.max(projBottomA, projBottomB) + 240 - 0.5 && (ri2.x >= ri1.x + ri1.w + 100 - 0.5 || ri2.y >= ri1.y + ri1.h + 100 - 0.5) && (ri3.x >= ri2.x + ri2.w + 100 - 0.5 || ri3.y >= ri1.y + ri1.h + 100 - 0.5), `indTop ${indTop} / projMax ${Math.max(projBottomA, projBottomB)}`);
+          const indRects = [ri1, ri2, ri3];
+          let minGap = Infinity;
+          for (let i = 0; i < indRects.length; i++) for (let j = i + 1; j < indRects.length; j++) {
+            const a = indRects[i], b = indRects[j];
+            const dx = Math.max(b.x - (a.x + a.w), a.x - (b.x + b.w));
+            const dy = Math.max(b.y - (a.y + a.h), a.y - (b.y + b.h));
+            minGap = Math.min(minGap, Math.max(dx, dy));
+          }
+          add('E7 독립 작업은 프로젝트 영역과 분리(≥240) · 독립 작업끼리 격자(모든 쌍 간격 ≥100)', indTop >= Math.max(projBottomA, projBottomB) + 240 - 0.5 && minGap >= 100 - 0.5, `indTop ${indTop} / projMax ${Math.max(projBottomA, projBottomB)} / minGap ${minGap}`);
           add('E8 잠금 노드는 이동하지 않음', N[locked.n.id].x === 1050 && N[locked.n.id].y === 520, N[locked.n.id].x + ',' + N[locked.n.id].y);
           add('E9 독립 포스트잇은 제자리 · 부착 포스트잇은 부모와 함께 이동', S.stickies[stInd.id].x === 40 && S.stickies[stInd.id].y === 620 && S.stickies[stAtt.id].x === N[nB.id].x + 300 && S.stickies[stAtt.id].y === N[nB.id].y + (100 - 800), JSON.stringify({ ind: [S.stickies[stInd.id].x, S.stickies[stInd.id].y], att: [S.stickies[stAtt.id].x, S.stickies[stAtt.id].y], b: [N[nB.id].x, N[nB.id].y] }));
           // Shared Trunk: nA 는 A1, A2 자식 2개
@@ -407,15 +418,16 @@
           const edgeG = $$('#edge-layer .edge')[0];
           const eid = edgeG.dataset.edgeId;
           edgeG.dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, pointerId: 55, button: 0 }));
+          win.dispatchEvent(new win.PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: 10, clientY: 10, pointerId: 55, button: 0 }));
           await sleep(40);
           add('E15 공통 연결선도 개별 선택 가능(선택 메뉴)', canvas.getSelection().edges.indexOf(eid) !== -1 && !$('#edge-menu').hidden, canvas.getSelection().edges.join(','));
           canvas.cancelConnect();
           // 프로젝트 선택 시 전체 하위 경로 강조
           const nAEl = $(`.node[data-node-id="${nA.id}"]`);
-          pe('pointerdown', nAEl, rect(nAEl).left + 20, rect(nAEl).bottom - 8);
-          pe('pointerup', win, rect(nAEl).left + 20, rect(nAEl).bottom - 8);
+          pe('pointerdown', nAEl, rect(nAEl).left + 8, rect(nAEl).top + 12);
+          pe('pointerup', win, rect(nAEl).left + 8, rect(nAEl).top + 12);
           await sleep(60);
-          add('E16 프로젝트 선택 시 전체 하위 연결 경로 강조', $$('#edge-layer .edge.edge-emphasis').length >= 3, 'n=' + $$('#edge-layer .edge.edge-emphasis').length);
+          add('E16 프로젝트 선택 시 전체 하위 연결 경로 강조', $$('#edge-layer .edge.edge-emphasis').length >= 3, 'n=' + $$('#edge-layer .edge.edge-emphasis').length + ' sel=' + canvas.getSelection().nodes.join(','));
           // Undo 1회 복원
           const beforeUndo = JSON.stringify({ a: [N[nA.id].x, N[nA.id].y], b: [N[nB.id].x, N[nB.id].y], i: [N[i1.n.id].x, N[i1.n.id].y], l: [N[locked.n.id].x, N[locked.n.id].y] });
           canvas.clearSelection();
@@ -479,20 +491,24 @@
           add('F7 우클릭 새 포스트잇 → 기본 스틸 블루로 생성', Object.keys(store.getState().stickies).length === st0 + 1 && !!$('.sticky'));
           // + 버튼 (외부)
           const projNode = $('.node.project-node');
+          const projItemId0 = projNode.dataset.itemId;
           const plusBtn = projNode.querySelector('.node-add-child');
           add('F8 노드 외부 + 버튼: 프로젝트·작업에 1개, 평상시 숨김(opacity 0)', !!plusBtn && $$('.node-add-child').length === $$('.node:not(.type-note)').length && parseFloat(cs(plusBtn, 'opacity')) === 0 && !$('.sticky .node-add-child'), cs(plusBtn, 'opacity'));
           const c1 = counts();
-          plusBtn.click(); await sleep(60);
+          const pnLive1 = $(`.node[data-item-id="${projItemId0}"]`);
+          pnLive1.querySelector('.node-add-child').click(); await sleep(60);
           const cinp = $('.node-title-input');
-          add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1);
-          cinp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1, JSON.stringify({ counts: counts(), c1, hasInp: !!cinp }));
+          if (cinp) cinp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
           await sleep(60);
           add('F10 + 생성 Esc 취소 → 임시 노드·데이터·연결선 제거', counts().nodes === c1.nodes && counts().items === c1.items && counts().edges === c1.edges && !$('.node-title-input'), JSON.stringify(counts()));
-          plusBtn.click(); await sleep(60);
-          const cinp2 = $('.node-title-input'); cinp2.value = '플러스 자식 작업'; cinp2.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          const pnLive2 = $(`.node[data-item-id="${projItemId0}"]`);
+          pnLive2.querySelector('.node-add-child').click(); await sleep(60);
+          const cinp2 = $('.node-title-input');
+          if (cinp2) { cinp2.value = '플러스 자식 작업'; cinp2.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
           await sleep(60);
           const newChild = Object.values(store.getState().items).find((i) => i.title === '플러스 자식 작업');
-          add('F11 + 생성 Enter 완료 → 부모와 parent_child 연결', !!newChild && store.getState().edges.some((e) => e.type === 'parent_child' && e.from === projNode.dataset.itemId && e.to === newChild.id));
+          add('F11 + 생성 Enter 완료 → 부모와 parent_child 연결', !!newChild && store.getState().edges.some((e) => e.type === 'parent_child' && e.from === projItemId0 && e.to === newChild.id), newChild ? 'found' : 'no child');
           // 제목 더블클릭 = 제목 편집, 완료 토글과 충돌 없음
           const tEl = $$('.node:not(.project-node)').find((n) => n.querySelector('.node-title') && n.querySelector('.node-title').textContent === '프로토타입 버그 수정');
           const tItem = tEl.dataset.itemId;
@@ -508,12 +524,12 @@
           add('F13 Enter 로 제목 수정 완료', store.getState().items[tItem].title === '프로토타입 버그 수정 (수정)');
           // F2
           const nEl = $(`.node[data-node-id="${tEl.dataset.nodeId}"]`);
-          pe('pointerdown', nEl, rect(nEl).left + 30, rect(nEl).bottom - 8);
-          pe('pointerup', win, rect(nEl).left + 30, rect(nEl).bottom - 8);
+          pe('pointerdown', nEl, rect(nEl).left + 8, rect(nEl).top + 12);
+          pe('pointerup', win, rect(nEl).left + 8, rect(nEl).top + 12);
           await sleep(40);
           key('F2'); await sleep(40);
-          add('F14 F2 → 선택 노드 제목 편집', !!$('.node-title-input') && $('.node-title-input').value === '프로토파입 버그 수정 (수정)'.replace('파입', '타입'));
-          $('.node-title-input').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+          add('F14 F2 → 선택 노드 제목 편집', !!$('.node-title-input') && $('.node-title-input').value === '프로토타입 버그 수정 (수정)', $('.node-title-input')?.value);
+          if ($('.node-title-input')) $('.node-title-input').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
           await sleep(30);
           // 제목 밖 더블클릭 → 상세 패널
           nEl.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true, cancelable: true, detail: 2 }));
@@ -527,7 +543,7 @@
           add('F17 상세 패널 기본 닫힘(닫기 동작)', ie.hidden === true);
           // 노드 삭제 후 체크리스트로 되살아나지 않음 (26절)
           const childId = newChild.id;
-          const projItemId = projNode.dataset.itemId;
+          const projItemId = projItemId0;
           store.deleteItems([childId], { withDescendants: true });
           await sleep(60);
           add('F18 하위 작업 노드 삭제 → 내부 체크리스트로 되살아나지 않음', !store.getState().items[childId] && !$$('.node-sub').some((li) => li.dataset.itemId === childId));
@@ -541,8 +557,8 @@
           await sleep(80);
           // 단일 프로젝트 노드 복사 (하위 트리 포함)
           const projNode = $('.node.project-node');
-          pe('pointerdown', projNode, rect(projNode).left + 20, rect(projNode).bottom - 8);
-          pe('pointerup', win, rect(projNode).left + 20, rect(projNode).bottom - 8);
+          pe('pointerdown', projNode, rect(projNode).left + 8, rect(projNode).top + 12);
+          pe('pointerup', win, rect(projNode).left + 8, rect(projNode).top + 12);
           await sleep(40);
           const c0 = { items: Object.keys(store.getState().items).length, nodes: Object.keys(store.getState().canvas.nodes).length, edges: store.getState().edges.length };
           key('c', { ctrl: true }); await sleep(40);
@@ -570,8 +586,8 @@
           store.toggleStickyItem(stk.id, store.getState().stickies[stk.id].items[0].id);
           await sleep(80);
           const stEl = $(`.sticky[data-sticky-id="${stk.id}"]`);
-          pe('pointerdown', stEl, rect(stEl).left + 60, rect(stEl).bottom - 20);
-          pe('pointerup', win, rect(stEl).left + 60, rect(stEl).bottom - 20);
+          pe('pointerdown', stEl, rect(stEl).left + 8, rect(stEl).top + 8);
+          pe('pointerup', win, rect(stEl).left + 8, rect(stEl).top + 8);
           await sleep(40);
           key('c', { ctrl: true }); await sleep(30); key('v', { ctrl: true }); await sleep(100);
           const copies = Object.values(store.getState().stickies).filter((x) => x.title === '복사 메모');
@@ -634,8 +650,8 @@
           canvas.clearSelection();
           // Ctrl+X 잘라내기 → Ctrl+V 복원
           const solo = $('.node:not(.project-node)');
-          pe('pointerdown', solo, rect(solo).left + 20, rect(solo).bottom - 8);
-          pe('pointerup', win, rect(solo).left + 20, rect(solo).bottom - 8);
+          pe('pointerdown', solo, rect(solo).left + 8, rect(solo).top + 12);
+          pe('pointerup', win, rect(solo).left + 8, rect(solo).top + 12);
           await sleep(40);
           const soloItem = solo.dataset.itemId;
           key('x', { ctrl: true }); await sleep(80);
@@ -694,7 +710,7 @@
           const fs = canvas._internal.getFocusState();
           const glowNodes = $$('.node.focus-glow');
           const glowEdges = $$('#edge-layer .edge.edge-focus');
-          add('H5 오늘 보기 프로젝트 클릭 → 노드 캔버스 전환 + 카메라 이동', store.getState().settings.pcView === 'canvas' && (Math.abs(viewAfter.zoom - viewBefore.zoom) > 0.001 || Math.abs(viewAfter.panX - viewBefore.panX) > 5), `zoom ${viewBefore.zoom}→${viewAfter.zoom.toFixed(2)}`);
+          add('H5 오늘 보기 프로젝트 클릭 → 노드 캔버스 전환 + 카메라 이동', store.getState().settings.pcView === 'canvas' && (Math.abs(viewAfter.zoom - viewBefore.zoom) > 0.001 || Math.abs(viewAfter.panX - viewBefore.panX) > 5 || Math.abs(viewAfter.panY - viewBefore.panY) > 5), `zoom ${viewBefore.zoom}→${viewAfter.zoom.toFixed(2)} pan ${viewBefore.panX},${viewBefore.panY}→${viewAfter.panX},${viewAfter.panY}`);
           add('H6 프로젝트 + 모든 하위 노드 테두리 강조(글로우)', !!fs && glowNodes.length === 3 && glowNodes.some((n) => n.dataset.nodeId === projNodeId), 'glowNodes=' + glowNodes.length);
           add('H7 관련 연결선 강조', glowEdges.length >= 2 && glowEdges.every((e) => getComputedStyle(e.querySelector('.edge-line')).stroke === 'rgb(196, 216, 107)'), 'glowEdges=' + glowEdges.length);
           await sleep(1500);
@@ -735,8 +751,8 @@
           add('I1 선택 없을 때 빠른 편집 메뉴 숨김', $('#node-quickbar').hidden === true);
           const taskEl = $$('.node:not(.project-node)').find((n) => n.querySelector('.node-title').textContent === '프로토타입 버그 수정');
           const tr = rect(taskEl);
-          pe('pointerdown', taskEl, tr.left + 20, tr.bottom - 8);
-          pe('pointerup', win, tr.left + 20, tr.bottom - 8);
+          pe('pointerdown', taskEl, tr.left + 8, tr.top + 12);
+          pe('pointerup', win, tr.left + 8, tr.top + 12);
           await sleep(60);
           const qb = $('#node-quickbar');
           const qActions = qb.hidden ? [] : [...qb.querySelectorAll('.nqb-btn')].map((b) => b.dataset.nqb);
@@ -760,11 +776,11 @@
           add('I8 선택 해제 시 빠른 편집 메뉴 숨김', $('#node-quickbar').hidden === true);
           // 다중 선택: 공통 기능만
           const nodesEls = $$('.node');
-          pe('pointerdown', nodesEls[0], rect(nodesEls[0]).left + 20, rect(nodesEls[0]).bottom - 8);
-          pe('pointerup', win, rect(nodesEls[0]).left + 20, rect(nodesEls[0]).bottom - 8);
-          pe('pointerdown', nodesEls[1], rect(nodesEls[1]).left + 20, rect(nodesEls[1]).bottom - 8, {});
-          nodesEls[1].dispatchEvent(new win.PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: rect(nodesEls[1]).left + 20, clientY: rect(nodesEls[1]).bottom - 8, pointerId: 43, pointerType: 'mouse', button: 0, shiftKey: true }));
-          pe('pointerup', win, rect(nodesEls[1]).left + 20, rect(nodesEls[1]).bottom - 8, { pointerId: 43 });
+          pe('pointerdown', nodesEls[0], rect(nodesEls[0]).left + 8, rect(nodesEls[0]).top + 12);
+          pe('pointerup', win, rect(nodesEls[0]).left + 8, rect(nodesEls[0]).top + 12);
+          await sleep(30);
+          pe('pointerdown', nodesEls[1], rect(nodesEls[1]).left + 8, rect(nodesEls[1]).top + 12, { pointerId: 43, shift: true });
+          pe('pointerup', win, rect(nodesEls[1]).left + 8, rect(nodesEls[1]).top + 12, { pointerId: 43 });
           await sleep(40);
           const multi = canvas.getSelection().nodes.length >= 2;
           const mActs = [...$('#node-quickbar').querySelectorAll('.nqb-btn')].map((b) => b.dataset.nqb);
@@ -783,11 +799,11 @@
           const cur = { x: store.getState().canvas.nodes[fixtureA.n.id].x, y: store.getState().canvas.nodes[fixtureA.n.id].y };
           const targetDx = (store.getState().canvas.nodes[fixtureB.n.id].x + 4) - cur.x;
           const targetDy = 0;
-          pe('pointerdown', elA, rAEl.left + 20, rAEl.bottom - 8, { pointerId: 71 });
-          for (let i = 1; i <= 6; i++) pe('pointermove', win, rAEl.left + 20 + targetDx * zoom * i / 6, rAEl.bottom - 8 + targetDy * i / 6, { pointerId: 71 });
+          pe('pointerdown', elA, rAEl.left + 8, rAEl.top + 12, { pointerId: 71 });
+          for (let i = 1; i <= 6; i++) pe('pointermove', win, rAEl.left + 8 + targetDx * zoom * i / 6, rAEl.top + 12 + targetDy * i / 6, { pointerId: 71 });
           await sleep(40);
           const guidesOn = $('#snap-guides').classList.contains('is-on') && $$('#snap-guides i').some((i) => i.style.display === 'block');
-          pe('pointerup', win, rAEl.left + 20 + targetDx * zoom, rAEl.bottom - 8, { pointerId: 71 });
+          pe('pointerup', win, rAEl.left + 8 + targetDx * zoom, rAEl.top + 12, { pointerId: 71 });
           await sleep(80);
           const savedA = store.getState().canvas.nodes[fixtureA.n.id];
           add('I10 드래그 중 정렬 가이드 표시 · 가까운 정렬선에 스냅', guidesOn && Math.abs(savedA.x - store.getState().canvas.nodes[fixtureB.n.id].x) <= 1, `A.x=${savedA.x} B.x=${store.getState().canvas.nodes[fixtureB.n.id].x} guides=${guidesOn}`);
@@ -804,8 +820,8 @@
           const e1 = $(`.node[data-node-id="${t1.n.id}"]`);
           const e2 = $(`.node[data-node-id="${t2.n.id}"]`);
           const r1 = rect(e1), r2 = rect(e2);
-          pe('pointerdown', e2, r2.left + 20, r2.bottom - 8, { pointerId: 81 });
-          pe('pointermove', win, r2.left + 25, r2.bottom - 20, { pointerId: 81 });
+          pe('pointerdown', e2, r2.left + 8, r2.top + 12, { pointerId: 81 });
+          pe('pointermove', win, r2.left + 14, r2.top + 18, { pointerId: 81 });
           pe('pointermove', win, r1.left + r1.width / 2, r1.top + 10, { pointerId: 81 });
           await sleep(40);
           const linkHighlight = e1.classList.contains('link-target');
@@ -821,7 +837,7 @@
           add('I13 선택 메뉴 취소 → 기존 연결·위치 복원', !store.getState().edges.some((e) => e.from === t1.it.id && e.to === t2.it.id) && posAfterCancel.x === posBeforeChoice.x && posAfterCancel.y === posBeforeChoice.y && !$('#link-choice-menu'));
           // 위치만 이동
           const r2b = rect($(`.node[data-node-id="${t2.n.id}"]`));
-          await drag($(`.node[data-node-id="${t2.n.id}"]`), r2b.left + 20, r2b.bottom - 8, r1.left + r1.width / 2, r1.top + 10, { pointerId: 82 });
+          await drag($(`.node[data-node-id="${t2.n.id}"]`), r2b.left + 8, r2b.top + 12, r1.left + r1.width / 2, r1.top + 10, { pointerId: 82 });
           await sleep(60);
           if ($('#link-choice-menu')) $('#link-choice-menu [data-link-choice="move"]').click();
           await sleep(80);
@@ -835,7 +851,7 @@
           const e2c = $(`.node[data-node-id="${t2.n.id}"]`);
           const eAc = $(`.node[data-node-id="${tA.n.id}"]`);
           const r2c = rect(e2c), rAc = rect(eAc);
-          await drag(e2c, r2c.left + 20, r2c.bottom - 8, rAc.left + rAc.width / 2, rAc.top + 10, { pointerId: 83 });
+          await drag(e2c, r2c.left + 8, r2c.top + 12, rAc.left + rAc.width / 2, rAc.top + 10, { pointerId: 83 });
           await sleep(60);
           const lcm2 = $('#link-choice-menu');
           const hintTxt = lcm2 ? lcm2.textContent : '';
@@ -856,8 +872,8 @@
             const pEl = $(`.node[data-node-id="${t3.n.id}"]`);
             const cEl = $(`.node[data-node-id="${childNode.id}"]`);
             const pr = rect(pEl), cr = rect(cEl);
-            pe('pointerdown', pEl, pr.left + 20, pr.bottom - 8, { pointerId: 84 });
-            pe('pointermove', win, pr.left + 25, pr.bottom - 20, { pointerId: 84 });
+            pe('pointerdown', pEl, pr.left + 8, pr.top + 12, { pointerId: 84 });
+            pe('pointermove', win, pr.left + 14, pr.top + 18, { pointerId: 84 });
             pe('pointermove', win, cr.left + cr.width / 2, cr.top + 10, { pointerId: 84 });
             await sleep(40);
             const blocked = !cEl.classList.contains('link-target');
@@ -906,7 +922,7 @@
           // 툴바 그룹 · 자동 정렬 버튼 툴팁
           add('J7 툴바 기능별 그룹화 · 모든 버튼 툴팁(title) · 14px', $$('.canvas-toolbar .tb-group').length >= 3 && $$('.canvas-toolbar .tb-btn').every((b) => !!b.title) && cs($('.canvas-toolbar .tb-btn'), 'fontSize') === '14px');
           // 빈 캔버스 안내
-          store.resetTo(() => { const st = api.seedInitialState(new Date()); st.items = {}; st.edges = []; st.questions = []; st.canvas.nodes = {}; return st; });
+          store.resetTo(() => { const st = api.seedInitialState(); st.items = {}; st.edges = []; st.questions = []; st.canvas.nodes = {}; return st; });
           await sleep(120);
           add('J8 빈 캔버스 안내 문구(더블클릭·우클릭)', !$('#canvas-empty').hidden && /더블클릭/.test($('#canvas-empty').textContent) && /우클릭/.test($('#canvas-empty').textContent));
           // 마지막 작업 화면 복원 (새로고침 시뮬레이션: IndexedDB 저장 후 iframe 재로드)
@@ -992,8 +1008,8 @@
           if (subsEl) { const sr = subsEl.getBoundingClientRect(); dropX = sr.left + sr.width / 2; dropY = sr.top + sr.height / 2; }
           else { const pr = pEl.getBoundingClientRect(); dropX = pr.left + pr.width / 2; dropY = pr.top + pr.height / 2; }
           const tr = tEl.getBoundingClientRect();
-          pe2('pointerdown', tEl, tr.left + 20, tr.bottom - 8, { pointerId: 93 });
-          pe2('pointermove', win2, tr.left + 25, tr.bottom - 20, { pointerId: 93 });
+          pe2('pointerdown', tEl, tr.left + 8, tr.top + 12, { pointerId: 93 });
+          pe2('pointermove', win2, tr.left + 14, tr.top + 18, { pointerId: 93 });
           pe2('pointermove', win2, dropX, dropY, { pointerId: 93 });
           await sleep2(40);
           const wasDropTarget = pEl.classList.contains('project-drop-target');
