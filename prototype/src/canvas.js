@@ -23,6 +23,24 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ZOOM_MIN = 0.02;
 const ZOOM_MAX = 2.0;
+export const SKIP_DELETE_CONFIRM_KEY = 'pplan:skip-delete-confirm';
+
+function skipDeleteConfirm() {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(SKIP_DELETE_CONFIRM_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+}
+function setSkipDeleteConfirm(on) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (on) localStorage.setItem(SKIP_DELETE_CONFIRM_KEY, '1');
+    else localStorage.removeItem(SKIP_DELETE_CONFIRM_KEY);
+  } catch (e) {
+    /* 저장 불가 시 무시 */
+  }
+}
 
 function el(tag, cls, attrs) {
   const e = document.createElement(tag);
@@ -148,14 +166,12 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function dateChips(item, today) {
-    const out = [];
-    if (item.dueAt) {
-      const dd = diffDays(today, item.dueAt);
-      const cls = dd < 0 ? 'chip chip-danger' : dd <= 1 ? 'chip chip-warn' : 'chip';
-      out.push(`<span class="${cls}" title="마감일">${dd < 0 ? 'D+'+(-dd) : dd === 0 ? 'D-day' : 'D-'+dd} · ${fmtShortDate(item.dueAt)}</span>`);
-    }
-    if (item.scheduledAt) out.push(`<span class="chip chip-schedule" title="실행 예정일">예정 ${fmtShortDate(item.scheduledAt)}</span>`);
-    return out.join('');
+    // P5: 단일 마감일 기준 — 마감일(dueAt), 없으면 기존 scheduledAt 을 폴백한다.
+    const due = item.dueAt || item.scheduledAt || null;
+    if (!due) return '';
+    const dd = diffDays(today, due);
+    const cls = dd < 0 ? 'chip chip-danger' : dd <= 1 ? 'chip chip-warn' : 'chip';
+    return `<span class="${cls}" title="마감일">${dd < 0 ? 'D+'+(-dd) : dd === 0 ? 'D-day' : 'D-'+dd} · ${fmtShortDate(due)}</span>`;
   }
 
   function renderNodes() {
@@ -1363,6 +1379,69 @@ export function createCanvasController({ store, root, ui }) {
     api.createNodeAt(e.clientX, e.clientY);
   }
 
+  /* ------------------------ context menu (right click) --------------------- */
+
+  let ctxMenu = null;
+
+  function hideContextMenu() {
+    if (ctxMenu && ctxMenu.parentElement) ctxMenu.parentElement.removeChild(ctxMenu);
+    ctxMenu = null;
+  }
+
+  function showContextMenu(clientX, clientY) {
+    hideContextMenu();
+    const menu = document.createElement('div');
+    menu.id = 'canvas-context-menu';
+    menu.className = 'canvas-context-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = '<button type="button" class="ctx-item" role="menuitem" data-ctx-action="new-list">＋ 새 목록 생성</button>';
+    document.body.appendChild(menu);
+    const mw = menu.offsetWidth || 172;
+    const mh = menu.offsetHeight || 40;
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    menu.style.left = Math.max(8, Math.min(clientX, vw - mw - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(clientY, vh - mh - 8)) + 'px';
+    menu._client = { x: clientX, y: clientY };
+    ctxMenu = menu;
+  }
+
+  function onViewportContextMenu(e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty, .connect-guide, #edge-menu, input, textarea, select')) return;
+    const onNode = !!t.closest('.node');
+    if (!onNode && !isEmptyCanvasTarget(t)) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    showContextMenu(e.clientX, e.clientY);
+  }
+
+  function onDocumentPointerDownForMenu(e) {
+    if (!ctxMenu) return;
+    if (e.target && ctxMenu.contains && ctxMenu.contains(e.target)) return;
+    hideContextMenu();
+  }
+  function onDocumentClickForMenu(e) {
+    const t = e.target;
+    const btn = t && t.closest ? t.closest('[data-ctx-action]') : null;
+    if (!btn || !ctxMenu) return;
+    if (typeof e.preventDefault === 'function') e.preventDefault();
+    const pos = ctxMenu._client || { x: 0, y: 0 };
+    hideContextMenu();
+    if (btn.dataset.ctxAction === 'new-list') {
+      api.createNodeAt(pos.x + 10, pos.y + 6);
+      if (ui && ui.toast) ui.toast('새 목록을 만들었어요. 제목을 입력하세요.');
+    }
+  }
+  function onDocumentKeyForMenu(e) {
+    if (e.key === 'Escape' && ctxMenu) hideContextMenu();
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pointerdown', onDocumentPointerDownForMenu, true);
+    document.addEventListener('click', onDocumentClickForMenu);
+    document.addEventListener('keydown', onDocumentKeyForMenu);
+  }
+
   /* ------------------------ quick create / branch node -------------------- */
 
   function startQuickCreate(nodeId) {
@@ -1639,18 +1718,27 @@ export function createCanvasController({ store, root, ui }) {
         const itemIds = ids.map((nid) => state().canvas.nodes[nid] && state().canvas.nodes[nid].itemId).filter(Boolean);
         const titles = itemIds.map((iid) => state().items[iid].title);
         const run = () => {
-          store.deleteItems(itemIds, { label: '데이터 영구 삭제' });
+          store.deleteItems(itemIds, { label: '삭제' });
           selection.nodes.clear();
           render();
-          if (ui && ui.toast) ui.toast('데이터를 영구 삭제했어요(Undo 가능).');
+          if (ui && ui.toast) ui.toast('삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
         };
+        if (skipDeleteConfirm()) {
+          run();
+          return;
+        }
         if (ui && ui.confirm) {
           ui.confirm({
-            title: '데이터를 영구 삭제할까요?',
-            message: `선택한 ${ids.length}개 항목을 데이터에서 삭제합니다: ${titles.join(', ')}. 연결선과 캔버스 노드도 함께 사라지며, 목록에서도 없어집니다. (실행 후 Ctrl+Z 로 되돌릴 수 있음)`,
-            confirmLabel: '영구 삭제',
+            title: '삭제하시겠습니까?',
+            message: `선택한 ${ids.length}개 항목을 삭제합니다: ${titles.join(', ')}. 연결선과 캔버스 노드도 함께 사라지며, 목록에서도 없어집니다. (실행 후 Ctrl+Z 로 되돌릴 수 있음)`,
+            extraHtml: '<label class="confirm-skip"><input type="checkbox" id="confirm-skip-next" /> 다음부터 묻지 않기</label>',
+            confirmLabel: '삭제',
             danger: true,
-            onConfirm: run,
+            onConfirm: () => {
+              const chk = typeof document.querySelector === 'function' ? document.querySelector('#confirm-skip-next') : null;
+              if (chk && chk.checked) setSkipDeleteConfirm(true);
+              run();
+            },
           });
         } else run();
       },
@@ -1713,6 +1801,7 @@ export function createCanvasController({ store, root, ui }) {
   nodeLayer.addEventListener('focusout', onEditBlur);
   // P3: 빈 캔버스 더블클릭 → 새 노드 + 제목 입력 → Enter 로 하위 작업 연속 추가
   viewport.addEventListener('dblclick', onViewportDblClick);
+  viewport.addEventListener('contextmenu', onViewportContextMenu);
 
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
@@ -1826,6 +1915,31 @@ export function createCanvasController({ store, root, ui }) {
       }
       return node;
     },
+
+    /** 좌측 목록 행을 캔버스 위에 놓았을 때: 그 자리에 노드로 올린다(이미 있으면 선택) */
+    placeItemAtScreen(itemId, clientX, clientY) {
+      const item = state().items[itemId];
+      if (!item) return null;
+      const existing = Object.values(state().canvas.nodes).find((n) => n.itemId === itemId);
+      if (existing) {
+        selection.nodes.clear();
+        selection.nodes.add(existing.id);
+        render();
+        selectAndFocusNode(existing.id);
+        if (ui && ui.toast) ui.toast(`‘${item.title}’은(는) 이미 캔버스에 있어요. 같은 itemId 노드를 선택했습니다.`);
+        return existing;
+      }
+      const w = screenToWorld(clientX, clientY);
+      const node = store.placeOnCanvas(itemId, w.x - 110, w.y - 28, { label: '캔버스로 드래그' });
+      if (node) {
+        selection.nodes.clear();
+        selection.nodes.add(node.id);
+        render();
+        if (ui && ui.toast) ui.toast(`‘${item.title}’ 노드 생성 — 같은 itemId 를 참조(데이터 복제 없음)`);
+      }
+      return node;
+    },
+    hideContextMenu,
 
     /** P3: 하위 작업을 부모 노드 오른쪽 빈 자리에 이미 연결된(parent_child) 자식 노드로 펼친다 */
     branchSubtask: branchSubtaskToNode,
@@ -1960,6 +2074,9 @@ export function createCanvasController({ store, root, ui }) {
       getPointerCount: () => pointers.size,
       isEmptyCanvasTarget,
       pointerPair,
+      showContextMenu,
+      hideContextMenu,
+      isContextMenuOpen: () => !!ctxMenu,
     },
   };
 

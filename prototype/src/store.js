@@ -144,6 +144,8 @@ export function createEmptyState() {
       leftCollapsed: false,
       mobilePreview: false,
       activeFilter: null, // {kind:'week'|'today'|'search'|'notes', label, ...}
+      leftOrder: [], // 좌측 목록에서 드래그로 정한 수동 순서(항목 id 배열) — 없으면 기본 정렬
+      notifyMode: 'inapp', // 알림 수신 방식: inapp | push (이메일은 초기 버전 제외)
     },
     meta: { createdAt: new Date().toISOString(), updatedAt: null, seed: null }, // updatedAt: 마지막 로컬 편집 시각(동기화 LWW 기준)
   };
@@ -288,20 +290,38 @@ export function getProgress(state, itemId) {
 }
 
 /**
- * 이번 주/오늘 같은 날짜 범위에 걸리는 작업(마감일 또는 실행 예정일이 범위 안) — 목록 필터용
+ * 단일 날짜 기준 — 마감일(dueAt)이 우선이고, 기존 데이터에 실행 예정일(scheduledAt)만 있으면
+ * 그 날짜를 마감일처럼 안전하게 폴백한다(데이터는 지우지 않음).
+ */
+export function effectiveDueAt(item) {
+  if (!item) return null;
+  return item.dueAt || item.scheduledAt || null;
+}
+
+/** 좌측 목록 수동 순서(leftOrder)를 먼저 적용하고, 없으면 기존 정렬 순서를 유지한다. */
+export function sortByLeftOrder(items, order) {
+  const list = Array.isArray(items) ? items : [];
+  const idx = new Map();
+  if (Array.isArray(order)) order.forEach((id, i) => { if (!idx.has(id)) idx.set(id, i); });
+  return list
+    .map((it, i) => ({ it, i, o: idx.has(it.id) ? idx.get(it.id) : Infinity }))
+    .sort((a, b) => (a.o !== b.o ? a.o - b.o : a.i - b.i))
+    .map((x) => x.it);
+}
+
+/**
+ * 이번 주/오늘 같은 날짜 범위에 걸리는 작업(마감일 기준) — 목록 필터용
  */
 export function filterItemsByRange(state, range) {
   const start = range.start;
   const end = range.end;
   return Object.values(state.items)
-    .filter(
-      (i) =>
-        i.type !== 'note' &&
-        i.status !== 'cancelled' &&
-        i.status !== 'archived' &&
-        ((i.scheduledAt && i.scheduledAt >= start && i.scheduledAt <= end) || (i.dueAt && i.dueAt >= start && i.dueAt <= end))
-    )
-    .sort((a, b) => String(a.scheduledAt || a.dueAt).localeCompare(String(b.scheduledAt || b.dueAt)));
+    .filter((i) => {
+      if (i.type === 'note' || i.status === 'cancelled' || i.status === 'archived') return false;
+      const d = effectiveDueAt(i);
+      return !!d && d >= start && d <= end;
+    })
+    .sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))));
 }
 
 /* ------------------------------------------------------------------ */
@@ -341,14 +361,14 @@ export function getSummaryCounts(state, todayStr) {
       (i.type === 'task' || i.type === 'event') &&
       active(i) &&
       i.status !== 'done' &&
-      (i.scheduledAt === today || i.dueAt === today)
+      effectiveDueAt(i) === today
   ).length;
   const overdue = tasks.filter(
-    (i) => active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) < 0
+    (i) => active(i) && i.status === 'todo' && effectiveDueAt(i) && diffDays(today, effectiveDueAt(i)) !== null && diffDays(today, effectiveDueAt(i)) < 0
   ).length;
   const dueSoon = tasks.filter((i) => {
-    if (!(active(i) && i.status === 'todo' && i.dueAt)) return false;
-    const dd = diffDays(today, i.dueAt);
+    if (!(active(i) && i.status === 'todo' && effectiveDueAt(i))) return false;
+    const dd = diffDays(today, effectiveDueAt(i));
     return dd !== null && dd >= 0 && dd <= SUMMARY_DUE_SOON_DAYS;
   }).length;
   const projects = tasks.filter((i) => active(i) && hasChildren(i)).length;
@@ -373,16 +393,16 @@ export function filterItemsBySummary(state, kind, todayStr) {
         (i.type === 'task' || i.type === 'event') &&
         active(i) &&
         i.status !== 'done' &&
-        (i.scheduledAt === today || i.dueAt === today)
+        effectiveDueAt(i) === today
     );
   } else if (kind === 'overdue') {
     rows = items.filter(
-      (i) => i.type === 'task' && active(i) && i.status === 'todo' && i.dueAt && diffDays(today, i.dueAt) !== null && diffDays(today, i.dueAt) < 0
+      (i) => i.type === 'task' && active(i) && i.status === 'todo' && effectiveDueAt(i) && diffDays(today, effectiveDueAt(i)) !== null && diffDays(today, effectiveDueAt(i)) < 0
     );
   } else if (kind === 'dueSoon') {
     rows = items.filter((i) => {
-      if (!(i.type === 'task' && active(i) && i.status === 'todo' && i.dueAt)) return false;
-      const dd = diffDays(today, i.dueAt);
+      if (!(i.type === 'task' && active(i) && i.status === 'todo' && effectiveDueAt(i))) return false;
+      const dd = diffDays(today, effectiveDueAt(i));
       return dd !== null && dd >= 0 && dd <= SUMMARY_DUE_SOON_DAYS;
     });
   } else if (kind === 'projects') {
@@ -393,23 +413,28 @@ export function filterItemsBySummary(state, kind, todayStr) {
     return [];
   }
   return rows.sort((a, b) => {
-    const da = a.dueAt || a.scheduledAt || '9999-99-99';
-    const db = b.dueAt || b.scheduledAt || '9999-99-99';
+    const da = effectiveDueAt(a) || '9999-99-99';
+    const db = effectiveDueAt(b) || '9999-99-99';
     if (da !== db) return String(da).localeCompare(String(db));
     return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title));
   });
 }
 
-
+/**
+ * PC 좌측 '시간순' 목록 모델 — 단일 마감일(effectiveDueAt) 기준으로 분류한다.
+ * P5(2A): 완료(done) 항목도 목록에서 사라지지 않고 원래 섹션 제자리에 남는다(상태는 정렬에 쓰지 않음).
+ *  - overdue: 마감일 < 오늘 / today: 마감일 = 오늘 / upcoming: 마감일 > 오늘 / undated: 날짜 없음
+ *  - projects: 진행 중 프로젝트(완료되지 않은 것)
+ */
 export function pcExecutionModel(state, today) {
   const items = Object.values(state.items).filter(i => !['archived','cancelled'].includes(i.status));
   const leaf = items.filter(i => i.type !== 'note' && !getChildrenIds(state,i.id).length);
-  const overdue = leaf.filter(i => i.status !== 'done' && ((i.dueAt && i.dueAt < today) || (i.scheduledAt && i.scheduledAt < today)));
-  const todays = leaf.filter(i => i.scheduledAt === today || i.dueAt === today);
+  const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });
+  const todays = leaf.filter(i => effectiveDueAt(i) === today);
   const overdueSet = new Set(overdue.map(i=>i.id)), todaySet = new Set(todays.map(i=>i.id));
   const projects = items.filter(i => i.type !== 'note' && i.status !== 'done' && getChildrenIds(state,i.id).length && !getParentIds(state,i.id).length);
-  const upcoming = leaf.filter(i => i.status !== 'done' && !overdueSet.has(i.id) && !todaySet.has(i.id) && ((i.scheduledAt && i.scheduledAt>today)||(i.dueAt && i.dueAt>today)));
-  const undated = items.filter(i => !getChildrenIds(state,i.id).length && !overdueSet.has(i.id) && !todaySet.has(i.id) && !upcoming.includes(i) && i.status !== 'done');
+  const upcoming = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d > today && !overdueSet.has(i.id) && !todaySet.has(i.id); });
+  const undated = leaf.filter(i => !effectiveDueAt(i) && !overdueSet.has(i.id) && !todaySet.has(i.id));
   return {overdue, today:todays, projects, upcoming, undated, done:todays.filter(i=>i.status==='done').length};
 }
 export function pcFilterItems(state, today) {
@@ -418,7 +443,7 @@ export function pcFilterItems(state, today) {
   if(f.kind==='summary') {
     const m=pcExecutionModel(state,today);
     if(f.summary==='today') return m.today;
-    if(f.summary==='overdue') return m.overdue;
+    if(f.summary==='overdue') return m.overdue.filter(i=>i.status!=='done');
     if(f.summary==='projects') return m.projects;
   }
   if(f.kind==='range') return filterItemsByRange(state,f.range);
@@ -445,33 +470,24 @@ export function shortMonthDay(dateStr) {
 }
 
 /**
- * 좌측 목록 날짜 배지 (P2 v2) — 예정·마감 임박은 별도 섹션 없이 이 배지로만 강조한다.
- *  - 마감일: 지남 12/01 · 오늘 · D-2(7일 이내) · 12/27(그 이후)
- *  - 실행 예정일(마감일 없을 때): 오늘 · D-2(7일 이내) · 12/25
+ * 좌측 목록 날짜 배지 — 단일 마감일 기준(마감일이 없으면 기존 scheduledAt 을 폴백).
+ *  - 지남 12/01 · 오늘 · D-2(7일 이내) · 12/27(그 이후)
  */
 export function leftDateBadge(item, todayStr) {
   const today = todayStr || toDateStr(new Date());
   if (!item) return null;
-  if (item.dueAt) {
-    const dd = diffDays(today, item.dueAt);
-    if (dd === null) return null;
-    if (dd < 0) return { text: `지남 ${shortMonthDay(item.dueAt)}`, cls: 'overdue', kind: 'due', title: `마감일 ${item.dueAt} · ${-dd}일 지남` };
-    if (dd === 0) return { text: '오늘', cls: 'today', kind: 'due', title: `마감일 ${item.dueAt}` };
-    if (dd <= 7) return { text: `D-${dd}`, cls: 'soon', kind: 'due', title: `마감일 ${item.dueAt}` };
-    return { text: shortMonthDay(item.dueAt), cls: '', kind: 'due', title: `마감일 ${item.dueAt}` };
-  }
-  if (item.scheduledAt) {
-    const dd = diffDays(today, item.scheduledAt);
-    if (dd === null) return null;
-    if (dd === 0) return { text: '오늘', cls: 'today', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
-    if (dd > 0 && dd <= 7) return { text: `D-${dd}`, cls: 'sched', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
-    return { text: shortMonthDay(item.scheduledAt), cls: 'sched', kind: 'sched', title: `실행 예정일 ${item.scheduledAt}` };
-  }
-  return null;
+  const due = effectiveDueAt(item);
+  if (!due) return null;
+  const dd = diffDays(today, due);
+  if (dd === null) return null;
+  if (dd < 0) return { text: `지남 ${shortMonthDay(due)}`, cls: 'overdue', kind: 'due', title: `마감일 ${due} · ${-dd}일 지남` };
+  if (dd === 0) return { text: '오늘', cls: 'today', kind: 'due', title: `마감일 ${due}` };
+  if (dd <= 7) return { text: `D-${dd}`, cls: 'soon', kind: 'due', title: `마감일 ${due}` };
+  return { text: shortMonthDay(due), cls: '', kind: 'due', title: `마감일 ${due}` };
 }
 
 function leftListDateKey(item) {
-  return item.dueAt || item.scheduledAt || '9999-99-99';
+  return effectiveDueAt(item) || '9999-99-99';
 }
 
 /**
@@ -505,7 +521,8 @@ export function buildLeftListModel(state, todayStr) {
     if (i.type === 'task' && !active(i) && getChildrenIds(state, i.id).length > 0) walkChildren(i.id);
   }
 
-  const tasks = all
+  const order = state.settings && Array.isArray(state.settings.leftOrder) ? state.settings.leftOrder : [];
+  const tasks = sortByLeftOrder(all
     .filter((i) => {
       if (!active(i)) return false;
       if (i.type === 'event') return !childIds.has(i.id);
@@ -519,9 +536,9 @@ export function buildLeftListModel(state, todayStr) {
       const db = leftListDateKey(b);
       if (da !== db) return String(da).localeCompare(String(db));
       return (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-    });
+    }), order);
 
-  const projects = parents.map((p) => {
+  const projectsRaw = parents.map((p) => {
     const progress = getProgress(state, p.id);
     const children = [];
     const collect = (pid, depth) => {
@@ -535,14 +552,15 @@ export function buildLeftListModel(state, todayStr) {
     collect(p.id, 1);
     return { item: p, progress, children };
   });
+  const projects = sortByLeftOrder(projectsRaw.map((p, i) => ({ id: p.item.id, p, i })), order).map((x) => x.p);
 
-  const notes = all
+  const notes = sortByLeftOrder(all
     .filter((i) => active(i) && (i.type === 'note' || (i.type === 'task' && i.category === 'shopping')))
     .sort((a, b) => {
       const d = (b.important ? 1 : 0) - (a.important ? 1 : 0);
       if (d !== 0) return d;
       return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
-    });
+    }), order);
 
   return { tasks, projects, notes };
 }
@@ -555,7 +573,7 @@ export function buildLeftListModel(state, todayStr) {
 export const BENTO_CARD_KEYS = ['focus', 'questions', 'projects', 'upcoming'];
 export const BENTO_CARD_LABEL = {
   focus: '긴급 · 오늘 할 일',
-  questions: 'AI 확인 대기',
+  questions: '확인 필요',
   projects: '진행 중 프로젝트',
   upcoming: '다가오는 일정 · 장보기',
 };
@@ -587,43 +605,107 @@ export function moveBentoKey(order, key, delta) {
 }
 
 /**
- * '내일로 미루기' 패치 — 오늘이나 그 이전으로 잡힌 실행 예정일/마감일만 내일로 옮긴다.
+ * '미루기' 패치 — 단일 마감일(dueAt)이 오늘이거나 그 이전이면 내일로 옮긴다.
  *  - 내일 이후로 남아 있는 마감일(예: 프로토타입 버그 수정 dueAt = 오늘+2)은 건드리지 않는다.
+ *  - 기존 데이터에 scheduledAt 만 있는 경우에도 dueAt 을 내일로 써서 단일 마감일을 옮긴다(원본 scheduledAt 은 보존).
  */
 export function bentoPostponePatch(item, todayStr) {
   const today = todayStr || toDateStr(new Date());
   const tomorrow = addDaysStr(today, 1);
   const patch = {};
-  if (item && item.scheduledAt && item.scheduledAt <= today) patch.scheduledAt = tomorrow;
-  if (item && item.dueAt && item.dueAt <= today) patch.dueAt = tomorrow;
-  if (!patch.scheduledAt && !patch.dueAt) patch.scheduledAt = tomorrow;
+  const due = effectiveDueAt(item);
+  if (due && due <= today) patch.dueAt = tomorrow;
+  if (!patch.dueAt && !due) patch.dueAt = tomorrow;
   return patch;
 }
 
 /**
- * '오늘로' 패치(밀린 항목 되돌리기) — 오늘보다 이전으로 지난 실행 예정일/마감일을 오늘로 당긴다.
+ * '오늘로' 패치(밀린 항목 되돌리기) — 오늘보다 이전으로 지난 마감일을 오늘로 당긴다.
  *  - 이미 오늘 이후로 잡힌 날짜는 그대로 둔다.
  */
 export function bentoTodayPatch(item, todayStr) {
   const today = todayStr || toDateStr(new Date());
   const patch = {};
-  if (item && item.scheduledAt && item.scheduledAt < today) patch.scheduledAt = today;
-  if (item && item.dueAt && item.dueAt < today) patch.dueAt = today;
-  if (!patch.scheduledAt && !patch.dueAt) patch.scheduledAt = today;
+  const due = effectiveDueAt(item);
+  if (due && due < today) patch.dueAt = today;
+  if (!patch.dueAt && !due) patch.dueAt = today;
   return patch;
 }
 
 /**
- * AI 질문의 원클릭 대표 선택지.
+ * 알림 질문의 원클릭 대표 선택지 — 주요 선택지는 최대 3개로 제한한다.
  *  - 선택지에 ‘오늘’이 들어간 것이 있으면 그것을 ‘오늘로 확정’ 으로 쓴다.
  *  - 없으면 첫 번째 선택지, 선택지가 없으면 ‘확인’.
  */
 export function bentoQuestionPrimary(q) {
-  const choices = Array.isArray(q && q.choices) ? q.choices.map((c) => String(c)) : [];
+  const choices = Array.isArray(q && q.choices) ? q.choices.map((c) => String(c)).filter(Boolean).slice(0, 3) : [];
   const todayChoice = choices.filter((c) => c.indexOf('오늘') !== -1)[0];
   if (todayChoice) return { answer: todayChoice, label: '오늘로 확정', isToday: true, choices: choices };
   if (choices.length) return { answer: choices[0], label: choices[0], isToday: false, choices: choices };
   return { answer: '확인', label: '확인', isToday: false, choices: choices };
+}
+
+/** 알림함 상태 라벨(전체 알림 탭) */
+export const NOTIF_STATUS_LABEL = {
+  open: '확인 필요',
+  snoozed: '나중에',
+  answered: '답변함',
+  archived: '보관함',
+  dismissed: '숨김',
+};
+
+/** 알림 카드의 주요 답변 선택지 — 최대 3개 */
+export function notificationChoices(q) {
+  if (!q || !Array.isArray(q.choices)) return [];
+  return q.choices.map((c) => String(c)).filter(Boolean).slice(0, 3);
+}
+
+function isQuestionDueAt(q, nowMs) {
+  if (!q) return false;
+  if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= nowMs;
+  if (q.status === 'snoozed') return !!q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= nowMs;
+  return false;
+}
+
+/**
+ * 통합 알림함 모델 — 상단 알림 팝오버와 '오늘 보기' 확인 필요 카드가 함께 쓰는 단일 출처.
+ *  - due: 지금 확인이 필요한 알림(open 또는 보류 시각이 도래) — 우선순위순
+ *  - all: 전체 알림(확인 필요 → 나중에 → 답변함 → 보관함 → 숨김)
+ *  - 각 항목: { id, question, itemId, itemTitle, text, choices(≤3), primary, due, status, answer, snoozeUntil }
+ */
+export function buildNotificationModel(state, todayStr, nowDate) {
+  void todayStr;
+  const nowMs = nowDate ? new Date(nowDate).getTime() : Date.now();
+  const items = (state && state.items) || {};
+  const all = ((state && state.questions) || []).map((q) => {
+    const linked = q.linkedItemId && items[q.linkedItemId] ? items[q.linkedItemId] : null;
+    const choices = notificationChoices(q);
+    const primary = bentoQuestionPrimary({ choices });
+    return {
+      id: q.id,
+      question: q,
+      itemId: linked ? linked.id : null,
+      itemTitle: linked ? linked.title : null,
+      text: String(q.text || '').trim(),
+      choices,
+      primary,
+      due: isQuestionDueAt(q, nowMs),
+      status: q.status || 'open',
+      answer: q.answer || null,
+      snoozeUntil: q.snoozeUntil || null,
+    };
+  });
+  const due = all
+    .filter((x) => x.due)
+    .sort((a, b) => (b.question.priority || 0) - (a.question.priority || 0) || String(a.question.createdAt || '').localeCompare(String(b.question.createdAt || '')));
+  const statusOrder = { open: 0, snoozed: 1, answered: 2, archived: 3, dismissed: 4 };
+  const list = all.slice().sort((a, b) => {
+    if (a.due !== b.due) return a.due ? -1 : 1;
+    const so = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
+    if (so) return so;
+    return (b.question.priority || 0) - (a.question.priority || 0) || String(a.question.createdAt || '').localeCompare(String(b.question.createdAt || ''));
+  });
+  return { due, all: list, counts: { due: due.length, total: all.length } };
 }
 
 /**
@@ -648,15 +730,14 @@ export function buildBentoModel(state, todayStr, nowDate) {
     today: todayTotal - todayDone,
     todayTotal,
     todayDone,
-    overdue: (m.overdue || []).length,
+    overdue: (m.overdue || []).filter((i) => i.status !== 'done').length,
     projects: (m.projects || []).length,
     completionPct: todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0,
   };
 
-  const dateKey = (it) => it.dueAt || it.scheduledAt || '9999-99-99';
+  const dateKey = (it) => effectiveDueAt(it) || '9999-99-99';
   function whenLabel(it) {
-    const dates = [it.dueAt, it.scheduledAt].filter(Boolean).sort();
-    const d = dates[0];
+    const d = effectiveDueAt(it);
     if (!d) return '';
     const dh = diffDays(today, d);
     if (dh === null) return '';
@@ -666,6 +747,7 @@ export function buildBentoModel(state, todayStr, nowDate) {
     return shortMonthDay(d);
   }
 
+  // P5: 완료한 행도 제자리에 남는다(긴급·오늘 할 일 카드) — 상태는 정렬에 쓰지 않는다.
   const overdueRows = (m.overdue || [])
     .slice()
     .sort((a, b) => String(dateKey(a)).localeCompare(String(dateKey(b))) || (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title)))
@@ -679,7 +761,7 @@ export function buildBentoModel(state, todayStr, nowDate) {
     }));
   const overdueIds = new Set(overdueRows.map((r) => r.id));
   const todayRows = todayItems
-    .filter((i) => i.status !== 'done' && !overdueIds.has(i.id))
+    .filter((i) => !overdueIds.has(i.id))
     .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(dateKey(a)).localeCompare(String(dateKey(b))) || String(a.title).localeCompare(String(b.title)))
     .map((it) => ({
       id: it.id,
@@ -691,23 +773,23 @@ export function buildBentoModel(state, todayStr, nowDate) {
     }));
   const focus = overdueRows.concat(todayRows);
 
-  const questions = (state.questions || [])
-    .filter((q) => {
-      if (q.status === 'open') return !q.remindAt || new Date(q.remindAt).getTime() <= nowMs;
-      if (q.status === 'snoozed') return !!q.snoozeUntil && new Date(q.snoozeUntil).getTime() <= nowMs;
-      return false;
-    })
-    .slice()
-    .sort((a, b) => (b.priority || 0) - (a.priority || 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
-    .map((q) => {
-      const linked = q.linkedItemId && state.items[q.linkedItemId] ? state.items[q.linkedItemId] : null;
-      return { question: q, primary: bentoQuestionPrimary(q), linkedTitle: linked ? linked.title : null };
-    });
+  // 통합 알림함 모델과 같은 규칙·같은 선택지(최대 3개)를 쓴다.
+  const notif = buildNotificationModel(state, today, nowDate);
+  const questions = notif.due.map((e) => ({
+    id: e.id,
+    question: e.question,
+    primary: e.primary,
+    linkedTitle: e.itemTitle,
+    itemTitle: e.itemTitle,
+    text: e.text,
+    choices: e.choices,
+  }));
 
   const projects = (m.projects || [])
     .map((p) => {
       const pr = getProgress(state, p.id) || { done: 0, total: 0, pct: null };
-      const dueDays = p.dueAt ? diffDays(today, p.dueAt) : null;
+      const due = effectiveDueAt(p);
+      const dueDays = due ? diffDays(today, due) : null;
       return { item: p, done: pr.done, total: pr.total, pct: pr.pct == null ? 0 : pr.pct, dueDays };
     })
     .sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || (a.dueDays == null ? 999 : a.dueDays) - (b.dueDays == null ? 999 : b.dueDays) || String(a.item.title).localeCompare(String(b.item.title)));
@@ -719,10 +801,10 @@ export function buildBentoModel(state, todayStr, nowDate) {
       if (i.type === 'note' || !active(i) || !isLeaf(i)) return false;
       if (['done', 'optional'].indexOf(i.status) !== -1) return false;
       if (todayIds.has(i.id) || overdueIds.has(i.id)) return false;
-      if (i.dueAt) return i.dueAt > today;
-      return !!i.scheduledAt && i.scheduledAt > today;
+      const d = effectiveDueAt(i);
+      return !!d && d > today;
     })
-    .sort((a, b) => String(a.dueAt || a.scheduledAt).localeCompare(String(b.dueAt || b.scheduledAt)) || (b.important ? 1 : 0) - (a.important ? 1 : 0))
+    .sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))) || (b.important ? 1 : 0) - (a.important ? 1 : 0))
     .map((it) => ({ id: it.id, item: it, kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: whenLabel(it) }));
 
   const shopping = all
@@ -1205,24 +1287,17 @@ export function seedInitialState(clock) {
   node(p1c1, LAYOUT.originX + LAYOUT.nodeW + LAYOUT.gapX, LAYOUT.originY);
   node(p1c2, LAYOUT.originX + LAYOUT.nodeW + LAYOUT.gapX, LAYOUT.originY + LAYOUT.nodeH + LAYOUT.gapY);
 
-  // --- AI 질문 시드 3개 ---
+  // --- 확인 필요 알림 시드 2개 (짧은 한 문장 · 선택지 최대 3개 · 결정이 필요한 것만) ---
   addQuestion(state, {
-    text: '‘프로토타입 버그 수정’은 오늘 할까요, 내일로 미룰까요?',
-    hint: `마감일은 ${addDaysStr(today, 2)} 로 잡혀 있어요. 실행 예정일은 오늘입니다.`,
+    text: '‘프로토타입 버그 수정’, 오늘 할까요 내일 할까요?',
+    hint: `마감일은 ${addDaysStr(today, 2)} 이에요.`,
     choices: ['오늘', '내일', '이번 주말'],
     linkedItemId: p1c2.id,
     remindMode: 'inapp',
   });
   addQuestion(state, {
-    text: '‘치과 예약’ 전에 챙길 것이 있을까요?',
-    hint: '오늘 일정으로 잡혀 있어요. 신분증·보험증을 미리 확인해 두면 좋아요.',
-    choices: ['없음', '보험증 챙기기', '예약 시간 확인'],
-    linkedItemId: ev2.id,
-    remindMode: 'push',
-  });
-  addQuestion(state, {
-    text: '‘PPLAN 출시 준비’에 ‘배포 체크리스트’도 추가할까요?',
-    hint: '진행률은 1/2 예요. 규칙 기반 시뮬레이션 제안입니다.',
+    text: '‘PPLAN 출시 준비’에 ‘배포 체크리스트’를 추가할까요?',
+    hint: '하위 작업으로 추가하면 진행률에 반영됩니다.',
     choices: ['추가', '아니요'],
     linkedItemId: p1.id,
     remindMode: 'inapp',
@@ -2319,7 +2394,10 @@ export function createStore(options) {
           const action = q.choiceActions && q.choiceActions[answer];
           const item = q.linkedItemId ? s.items[q.linkedItemId] : null;
           if (action && item) {
-            if (action.type === 'schedule' && action.date) item.scheduledAt = action.date;
+            if (action.type === 'schedule' && action.date) {
+              item.dueAt = action.date;
+              item.scheduledAt = action.date;
+            }
             if (action.type === 'reschedule-due' && action.date) {
               item.scheduledAt = action.date;
               item.dueAt = action.date;
@@ -2365,7 +2443,10 @@ export function createStore(options) {
           if (item) {
             const allowed = item.status !== 'archived' && item.status !== 'cancelled' && item.status !== 'done';
             if (allowed && action) {
-              if (action.type === 'schedule' && action.date) item.scheduledAt = action.date;
+              if (action.type === 'schedule' && action.date) {
+                item.dueAt = action.date;
+                item.scheduledAt = action.date;
+              }
               if (action.type === 'reschedule-due' && action.date) {
                 item.scheduledAt = action.date;
                 item.dueAt = action.date;
@@ -2377,7 +2458,8 @@ export function createStore(options) {
               }
               if (action.type !== 'none') item.updatedAt = nowIso;
             }
-            if (allowed && primary.isToday && (item.type === 'task' || item.type === 'event') && item.scheduledAt !== todayStr) {
+            if (allowed && primary.isToday && (item.type === 'task' || item.type === 'event') && effectiveDueAt(item) !== todayStr) {
+              item.dueAt = todayStr;
               item.scheduledAt = todayStr;
               item.updatedAt = nowIso;
             }

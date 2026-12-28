@@ -4836,3 +4836,313 @@ body.mobile-mode.m-canvas:not(.mobile-real) .mobile-frame {
   .bento-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .bento-cards { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ============================================================================
+   P5 — 피드백 12건 일괄 반영 · 통합 알림함 UX 정리
+   ========================================================================== */
+
+/* 1) 삭제 확인 모달 — 다음부터 묻지 않기 */
+.confirm-skip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--text-2);
+  cursor: pointer;
+  user-select: none;
+}
+.confirm-skip input { width: 16px; height: 16px; accent-color: var(--accent); }
+
+/* 2) 캔버스 우클릭 컨텍스트 메뉴 */
+.canvas-context-menu {
+  position: fixed;
+  z-index: 260;
+  min-width: 168px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  box-shadow: var(--overlay-shadow);
+}
+.canvas-context-menu .ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.canvas-context-menu .ctx-item:hover { background: var(--accent-soft); color: var(--accent-text); }
+
+/* 3) 좌측 목록 행 어디든 꾹 눌러 드래그 이동 */
+.row { touch-action: pan-y; }
+.row.is-reordering { opacity: .35; }
+body.left-row-dragging { user-select: none; cursor: grabbing; }
+body.left-row-dragging .row { cursor: grabbing; }
+.row-drag-ghost {
+  position: fixed;
+  z-index: 280;
+  pointer-events: none;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+  color: var(--text);
+  font-size: 13px;
+  box-shadow: var(--overlay-shadow);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transform: rotate(-1.5deg);
+}
+.row.drop-before::before,
+.row.drop-after::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent-strong);
+  pointer-events: none;
+}
+.row.drop-before::before { top: -2px; }
+.row.drop-after::after { bottom: -2px; }
+
+/* 6) 토스트 1개 교체 표시 */
+.toast-container { gap: 0; }
+
+/* 10·11) 벤토 카드 본체 꾹 눌러 이동 · 카드 너비(1칸↔2칸)/높이 조절 */
+.bento-card { touch-action: pan-y; }
+.bento-card.is-wide { grid-column: span 2; }
+.bento-card.has-custom-height { max-height: none; }
+.bento-slot.is-wide { grid-column: span 2; }
+.bento-span-btn {
+  margin-left: auto;
+  width: 32px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #8c94a9;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease, border-color .18s ease;
+}
+.bento-span-btn:hover { background: #222938; color: #e2ddf8; border-color: #343c53; }
+.bento-span-btn.is-wide { color: #c3b8ff; border-color: rgba(139, 124, 246, .55); background: rgba(139, 124, 246, .14); }
+.bento-span-btn + .bento-grip { margin-left: 4px; }
+.bento-resize {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 14px;
+  cursor: ns-resize;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bento-resize::after {
+  content: '⋯';
+  letter-spacing: 2px;
+  font-size: 14px;
+  color: #5c6478;
+  opacity: .55;
+  transition: color .15s ease, opacity .15s ease;
+}
+.bento-card:hover .bento-resize::after { opacity: .95; }
+.bento-resize:hover::after { color: var(--accent-text); opacity: 1; }
+.bento-body { padding-bottom: 20px; }
+body.bento-resizing { user-select: none; cursor: ns-resize; }
+.bento-row.is-done { opacity: .72; }
+.bento-row.is-done .bento-row-title { text-decoration: line-through; color: var(--bento-faint); }
+.bento-row.is-done .bento-done-check { color: #34d399; font-weight: 800; }
+.bento-act.is-done-btn { border-color: rgba(139, 124, 246, .55); background: rgba(139, 124, 246, .12); color: #c3b8ff; }
+
+/* 9) 오늘 보기 — [완료] [미루기] 버튼 크기 유지 */
+.bento-focus .bento-act { font-size: 12.5px; }
+.m-focus-row.is-done { opacity: .75; }
+.m-focus-row.is-done .m-focus-title { text-decoration: line-through; color: var(--faint); }
+
+/* 설정: 알림 수신 방식 */
+.setting-select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--input);
+  color: var(--text);
+  font-size: 12.5px;
+}
+
+/* ============================================================================
+   통합 알림함 — 상단 팝오버(약 400px) · 오늘 보기 확인 필요 카드 공용
+   작업명 13px / 핵심 질문 16px / 버튼 14px 이상 / 카드 내부 20px / 카드 간격 16px
+   ========================================================================== */
+.question-popup {
+  width: 400px;
+  max-width: calc(100vw - 16px);
+  max-height: min(78vh, 700px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 16px;
+}
+.notif-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.notif-head-title { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+.notif-tabs { gap: 4px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
+.notif-tabs .popup-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  padding: 8px 10px;
+}
+.notif-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.notif-list { display: flex; flex-direction: column; gap: 16px; }
+.bento-notif-body { display: flex; flex-direction: column; gap: 16px; }
+.notif-card {
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+}
+.notif-card.is-notdue { opacity: .78; }
+.notif-task-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.notif-task { font-size: 13px; font-weight: 600; color: var(--accent-text); letter-spacing: 0.01em; }
+.notif-question {
+  margin: 0 0 14px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text);
+  word-break: keep-all;
+}
+.notif-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.notif-btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: transform .24s var(--ease-elastic), background-color .16s ease, border-color .16s ease, color .16s ease;
+}
+.notif-btn:hover { border-color: var(--accent-line); color: var(--text); }
+.notif-btn:active { transform: scale(.95); }
+.notif-btn.is-pop { animation: bentoPop .36s var(--ease-elastic); }
+.notif-btn.notif-primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.notif-btn.notif-primary:hover { background: var(--accent-strong); }
+.notif-btn.notif-ghost { background: transparent; border-color: var(--line); color: var(--text-2); }
+.notif-btn.notif-ghost:hover { background: var(--fill); color: var(--text); }
+.notif-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.notif-snooze {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.notif-custom-row { display: flex; gap: 8px; width: 100%; margin-top: 2px; }
+.notif-custom-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--input);
+  color: var(--text);
+  font-size: 14px;
+  color-scheme: dark;
+}
+.notif-free { display: flex; gap: 8px; margin-bottom: 12px; }
+.notif-free-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--input);
+  color: var(--text);
+  font-size: 14px;
+}
+.notif-empty { padding: 28px 12px; text-align: center; font-size: 14px; color: var(--muted); }
+.notif-answer { margin: 0 0 10px; font-size: 13px; color: var(--text-2); }
+.notif-status { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.notif-status.answered { color: var(--done); }
+.notif-status.snoozed { color: var(--warn); }
+.notif-card-history .notif-question { font-size: 15px; font-weight: 500; margin-bottom: 8px; }
+
+/* 모바일 확인 필요 카드 — 같은 알림 모델·규칙 */
+.m-notif-card {
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-strong);
+}
+.m-notif-card + .m-notif-card { margin-top: 12px; }
+.m-notif-task { font-size: 12.5px; font-weight: 600; color: var(--accent-text); margin-bottom: 6px; }
+.m-notif-q { margin: 0 0 10px; font-size: 15.5px; font-weight: 600; line-height: 1.45; color: var(--text); word-break: keep-all; }
+.m-notif-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.m-notif-choices .m-act,
+.m-notif-snooze-btn { min-height: 36px; font-size: 13.5px; padding: 0 12px; }
+.m-notif-snooze { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.m-notif-snooze .m-act { min-height: 34px; font-size: 13px; }
+.m-notif-free { display: flex; gap: 6px; margin-bottom: 8px; }
+.m-notif-free input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--input);
+  color: var(--text);
+  font-size: 13.5px;
+  padding: 0 8px;
+}
+.m-notif-custom { display: flex; gap: 6px; width: 100%; }
+.m-notif-custom input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--input);
+  color: var(--text);
+  font-size: 13px;
+  color-scheme: dark;
+}

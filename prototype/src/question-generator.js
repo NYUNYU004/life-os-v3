@@ -1,9 +1,10 @@
 /*
- * PPLAN — 로컬 AI 질문 생성기
+ * PPLAN — 확인 알림질문 생성기
  * ---------------------------------------------------------------------------
- * 외부 API나 서버를 호출하지 않는다. 브라우저에 저장된 항목의 마감일·예정일·
- * 중요도·최근 수정 시각·프로젝트 진행 상태만 읽어, 지금 결정하면 좋은 질문을
- * 규칙 기반으로 만든다. 데이터는 기기 밖으로 나가지 않는다.
+ * 외부 API나 서버를 호출하지 않는다. 브라우저에 저장된 항목의 마감일·
+ * 중요도·최근 수정 시각·프로젝트 진행 상태만 읽어, 실제 결정이 필요한
+ * 작업에 대해서만 질문을 만든다. 날짜가 이미 있는 항목에는 미리 답을 정해 둘
+ * 필요 없이, 부가적인 조언 질문은 생성하지 않는다.
  */
 
 function pad2(n) {
@@ -40,6 +41,10 @@ function nextMondayStr(today) {
   const dow = d.getDay();
   const diff = dow === 1 ? 7 : (8 - dow) % 7 || 7;
   return addDaysStr(today, diff);
+}
+
+function dueOf(item) {
+  return item && (item.dueAt || item.scheduledAt || null);
 }
 
 function updatedDate(item) {
@@ -112,8 +117,8 @@ export function generateLocalQuestionCandidates(state, nowDate) {
     if (item.dueAt && item.dueAt < today) {
       const overdueDays = diffDays(item.dueAt, today);
       candidates.push(candidate({
-        text: `‘${title}’의 마감이 ${overdueDays}일 지났어요. 어떻게 할까요?`,
-        hint: `마감일은 ${item.dueAt}입니다. 선택하면 항목에 바로 반영돼요.`,
+        text: `마감이 ${overdueDays}일 지났는데, 오늘 처리할까요?`,
+        hint: `마감일 ${item.dueAt}`,
         choices: ['오늘 하기로 옮기기', '내일로 마감 미루기', '완료로 표시'],
         choiceActions: {
           '오늘 하기로 옮기기': { type: 'schedule', date: today },
@@ -128,51 +133,15 @@ export function generateLocalQuestionCandidates(state, nowDate) {
       continue;
     }
 
-    // 2) 마감이 가까운데 실행 예정일이 없거나 마감보다 늦다.
-    if (item.dueAt) {
-      const daysLeft = diffDays(today, item.dueAt);
-      const needsSchedule = !item.scheduledAt || item.scheduledAt > item.dueAt;
-      if (daysLeft >= 0 && daysLeft <= 3 && needsSchedule) {
-        const choices = [];
-        const choiceActions = {};
-        const addChoice = (label, action) => {
-          if (!choices.includes(label)) {
-            choices.push(label);
-            choiceActions[label] = action;
-          }
-        };
-        addChoice('오늘 하기', { type: 'schedule', date: today });
-        if (daysLeft > 0) addChoice('내일 하기', { type: 'schedule', date: tomorrow });
-        if (daysLeft > 1) addChoice('마감 전날 하기', { type: 'schedule', date: addDaysStr(item.dueAt, -1) });
-        if (daysLeft === 0) {
-          addChoice('내일로 마감 미루기', { type: 'reschedule-due', date: tomorrow });
-          addChoice('완료로 표시', { type: 'status', status: 'done' });
-        }
-        candidates.push(candidate({
-          text: daysLeft === 0
-            ? `‘${title}’은 오늘이 마감이에요. 언제 할까요?`
-            : `‘${title}’의 마감이 ${daysLeft}일 남았어요. 언제 할까요?`,
-          hint: `마감일은 ${item.dueAt}이고, 실행 예정일이 아직 정해지지 않았어요.`,
-          choices,
-          choiceActions,
-          linkedItemId: item.id,
-          dedupeKey: `due-soon:${item.id}:${item.dueAt}:${item.scheduledAt || 'none'}`,
-          reason: '가까운 마감 감지',
-          priority: 90 - daysLeft + (item.important ? 5 : 0),
-        }));
-        continue;
-      }
-    }
-
-    // 하위 작업은 상위 프로젝트 질문과 중복되지 않도록 마감 관련 질문만 만든다.
+    // 날짜가 있는 항목은 미리 답을 정해 둘 질문을 만들지 않는다(날짜 없는 항목·실제 결정만).
     if (parentChildIds.has(item.id)) continue;
 
-    // 3) 중요한데 날짜가 없는 항목.
-    if (item.important && !item.scheduledAt && !item.dueAt) {
+    // 2) 중요한데 날짜가 없는 항목.
+    if (item.important && !dueOf(item)) {
       const monday = nextMondayStr(today);
       candidates.push(candidate({
-        text: `중요 표시한 ‘${title}’은 언제 시작할까요?`,
-        hint: '중요 표시가 있지만 실행 예정일과 마감일이 모두 비어 있어요.',
+        text: '날짜 없는 중요한 할 일, 언제 시작할까요?',
+        hint: '날짜가 아직 없어요.',
         choices: ['오늘 시작', '내일 시작', '다음 주 월요일 시작'],
         choiceActions: {
           '오늘 시작': { type: 'schedule', date: today },
@@ -187,15 +156,15 @@ export function generateLocalQuestionCandidates(state, nowDate) {
       continue;
     }
 
-    // 4) 오랫동안 움직임이 없는 프로젝트.
+    // 3) 오랫동안 움직임이 없는 프로젝트.
     if (isProject && staleDays !== null && staleDays >= 7) {
       const leaves = descendants.filter((id) => !(children[id] || []).length);
       const countable = leaves.filter((id) => !['optional', 'archived', 'cancelled'].includes(state.items[id].status));
       const done = countable.filter((id) => state.items[id].status === 'done').length;
       if (countable.length && done < countable.length) {
         candidates.push(candidate({
-          text: `‘${title}’ 프로젝트가 ${staleDays}일째 멈춰 있어요. 다음 단계를 정할까요?`,
-          hint: `진행률은 ${done}/${countable.length}이고, 마지막 수정은 ${lastTouched}입니다.`,
+          text: `프로젝트가 ${staleDays}일째 멈춰 있는데, 다음 단계를 정할까요?`,
+          hint: `진행률 ${done}/${countable.length}`,
           choices: ['오늘 다음 단계 정하기', '선택으로 보류하기', '그대로 두기'],
           choiceActions: {
             '오늘 다음 단계 정하기': { type: 'schedule', date: today },
@@ -211,11 +180,11 @@ export function generateLocalQuestionCandidates(state, nowDate) {
       }
     }
 
-    // 5) 날짜 없이 오래 방치된 일반 할 일.
-    if (!isProject && !item.scheduledAt && !item.dueAt && staleDays !== null && staleDays >= 14) {
+    // 4) 날짜 없이 오래 방치된 일반 할 일.
+    if (!isProject && !dueOf(item) && staleDays !== null && staleDays >= 14) {
       candidates.push(candidate({
-        text: `‘${title}’은 ${staleDays}일째 날짜 없이 남아 있어요. 어떻게 할까요?`,
-        hint: `마지막 수정은 ${lastTouched}입니다.`,
+        text: `${staleDays}일째 날짜 없이 남아 있는데, 어떻게 할까요?`,
+        hint: '',
         choices: ['오늘 하기', '선택으로 보류하기', '보관하기'],
         choiceActions: {
           '오늘 하기': { type: 'schedule', date: today },

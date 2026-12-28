@@ -230,8 +230,8 @@
     var mapBefore = JSON.parse(JSON.stringify(Object.values(s5.getState().items).filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0]));
     var res3 = applyParsedInput(s5, '지도 오류 내일로 미뤄줘', NOW);
     var mapAfter = Object.values(s5.getState().items).filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0];
-    check('“지도 오류 내일로 미뤄줘” → 실행 예정일만 내일(2026-12-25)로 변경', res3.actions[0].type === 'reschedule' && res3.actions[0].ok && mapAfter.scheduledAt === '2026-12-25' && res3.actions[0].field === 'scheduledAt', JSON.stringify(res3.actions[0]));
-    check('일정 변경 시 dueAt/remindAt 등 다른 날짜 필드는 유지', mapAfter.dueAt === mapBefore.dueAt && mapAfter.remindAt === mapBefore.remindAt && mapAfter.important === mapBefore.important);
+    check('“지도 오류 내일로 미뤄줘” → 마감일 내일(2026-12-25)로 변경', res3.actions[0].type === 'reschedule' && res3.actions[0].ok && mapAfter.scheduledAt === '2026-12-25' && mapAfter.dueAt === '2026-12-25' && res3.actions[0].field === 'scheduledAt', JSON.stringify(res3.actions[0]));
+    check('일정 변경 시 remindAt·important 등 다른 필드는 유지', mapAfter.remindAt === mapBefore.remindAt && mapAfter.important === mapBefore.important);
 
     var res4 = applyParsedInput(s5, '이번 주에 뭐 해야 하지?', NOW);
     check('“이번 주에 뭐 해야 하지?” → 이번 주 필터(12/21–12/27)', res4.filter && res4.filter.kind === 'range' && res4.filter.range.start === '2026-12-21' && res4.filter.range.end === '2026-12-27', JSON.stringify(res4.filter));
@@ -291,16 +291,16 @@
   try {
     var s6 = freshSeed();
     var due0 = s6.dueQuestions(NOW);
-    eq('시드 질문 3개 모두 지금 도래', due0.length, 3);
-    check('openQuestionCount = 3', s6.openQuestionCount(NOW) === 3);
+    eq('시드 알림 질문 2개 모두 지금 도래', due0.length, 2);
+    check('openQuestionCount = 2', s6.openQuestionCount(NOW) === 2);
     var q = due0[0];
     check('질문에 선택지가 있다', Array.isArray(q.choices) && q.choices.length > 0);
 
     s6.snoozeQuestion(q.id, '1h');
     var qq = s6.getState().questions.filter(function (x) { return x.id === q.id; })[0];
     check('1시간 뒤 보류 → snoozed + snoozeUntil = +60분', qq.status === 'snoozed' && new Date(qq.snoozeUntil).getTime() === NOW.getTime() + 3600000);
-    eq('보류 직후 도래 질문 3 → 2', s6.dueQuestions(NOW).length, 2);
-    eq('61분 뒤 다시 도래', s6.dueQuestions(new Date(NOW.getTime() + 61 * 60000)).length, 3);
+    eq('보류 직후 도래 질문 2 → 1', s6.dueQuestions(NOW).length, 1);
+    eq('61분 뒤 다시 도래', s6.dueQuestions(new Date(NOW.getTime() + 61 * 60000)).length, 2);
 
     s6.restoreQuestion(q.id);
     eq('다시 열기 → open 복원', s6.getState().questions.filter(function (x) { return x.id === q.id; })[0].status, 'open');
@@ -481,12 +481,12 @@
     var today12 = toDateStr(NOW);
     eq('기준일 = 2026-12-24', today12, '2026-12-24');
     var c12 = getSummaryCounts(s12.getState(), today12);
-    eq('시드: 오늘 4 (예정 오늘 task 2 + 일정 2)', c12.today, 4);
-    eq('시드: 마감 임박(3일 내) 1', c12.dueSoon, 1);
+    eq('시드: 오늘 3 (단일 마감일 오늘 task 1 + 일정 2)', c12.today, 3);
+    eq('시드: 마감 임박(오늘~3일 내) 2 (운동 30분 오늘 + 프로토타입 버그 수정 D-2)', c12.dueSoon, 2);
     eq('시드: 진행 프로젝트 1', c12.projects, 1);
     eq('시드: 미완료/보류(말단 todo/optional) 2', c12.pending, 2);
-    eq('시드: 질문(open/snoozed) 3', c12.questions, 3);
-    eq('시드: 보류·질문 = 선택 task 0 + 질문 3 = 3', c12.holdQuestions, 3);
+    eq('시드: 질문(open/snoozed) 2', c12.questions, 2);
+    eq('시드: 보류·질문 = 선택 task 0 + 질문 2 = 2', c12.holdQuestions, 2);
 
     ['today', 'dueSoon', 'projects', 'pending'].forEach(function (kind) {
       eq('필터 결과 길이 = 카운트 (' + kind + ')', filterItemsBySummary(s12.getState(), kind, today12).length, c12[kind]);
@@ -497,7 +497,7 @@
       rowsToday12.some(function (i) { return i.title === '운동 30분'; }) && rowsToday12.some(function (i) { return i.title === '오전 팀 회의'; })
     );
     var rowsSoon12 = filterItemsBySummary(s12.getState(), 'dueSoon', today12);
-    check('마감 임박 필터 = 프로토타입 버그 수정(D+2) 1건', rowsSoon12.length === 1 && rowsSoon12[0].title === '프로토타입 버그 수정');
+    check('마감 임박 필터 = 운동 30분(오늘) + 프로토타입 버그 수정(D-2) 2건', rowsSoon12.length === 2 && rowsSoon12.some(function (i) { return i.title === '프로토타입 버그 수정'; }) && rowsSoon12.some(function (i) { return i.title === '운동 30분'; }));
     check('진행 프로젝트 필터는 하위가 있는 task 만', filterItemsBySummary(s12.getState(), 'projects', today12).every(function (i) { return getChildrenIds(s12.getState(), i.id).length > 0; }));
     check('미완료/보류 필터는 프로젝트(상위) 제외', filterItemsBySummary(s12.getState(), 'pending', today12).every(function (i) { return getChildrenIds(s12.getState(), i.id).length === 0; }));
     eq('알 수 없는 요약 종류는 빈 배열', filterItemsBySummary(s12.getState(), 'nope', today12).length, 0);
@@ -505,23 +505,23 @@
     // 속성 변경 → 요약 카운트 즉시 반영 (단일 itemId 상태에서 파생)
     var exercise12 = Object.values(s12.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
     s12.updateItemProperties(exercise12.id, { scheduledAt: null, dueAt: '2026-12-25' }, { label: '날짜 변경' });
-    eq('예정일을 지우고 내일 마감 → 오늘 4→3', getSummaryCounts(s12.getState(), today12).today, 3);
-    eq('마감 임박 1→2 (내일 마감 추가)', getSummaryCounts(s12.getState(), today12).dueSoon, 2);
+    eq('마감일을 내일로 옮김 → 오늘 3→2', getSummaryCounts(s12.getState(), today12).today, 2);
+    eq('마감 임박 2 유지 (내일 마감 + D-2)', getSummaryCounts(s12.getState(), today12).dueSoon, 2);
     s12.updateItemProperties(exercise12.id, { status: 'optional' }, { label: '상태 변경' });
     eq('선택(optional) 은 마감 임박(todo 한정)에서 빠짐 → 1', getSummaryCounts(s12.getState(), today12).dueSoon, 1);
     eq('미완료/보류는 optional 포함이므로 2 유지', getSummaryCounts(s12.getState(), today12).pending, 2);
-    eq('보류·질문 = 선택 task 1 + 질문 3 = 4', getSummaryCounts(s12.getState(), today12).holdQuestions, 4);
+    eq('보류·질문 = 선택 task 1 + 질문 2 = 3', getSummaryCounts(s12.getState(), today12).holdQuestions, 3);
     s12.updateItemProperties(exercise12.id, { status: 'archived' }, { label: '상태 변경' });
     eq('보관(archived) 제외 → pending 1', getSummaryCounts(s12.getState(), today12).pending, 1);
-    eq('보관 후 보류·질문 3 (선택 task 0 + 질문 3)', getSummaryCounts(s12.getState(), today12).holdQuestions, 3);
+    eq('보관 후 보류·질문 2 (선택 task 0 + 질문 2)', getSummaryCounts(s12.getState(), today12).holdQuestions, 2);
     s12.updateItemProperties(exercise12.id, { status: 'cancelled' }, { label: '상태 변경' });
     eq('취소(cancelled) 제외 → pending 1 유지', getSummaryCounts(s12.getState(), today12).pending, 1);
     check('취소 상태는 오늘 필터에서도 제외', filterItemsBySummary(s12.getState(), 'today', today12).every(function (i) { return i.id !== exercise12.id; }));
 
     var q12 = s12.getState().questions[0];
     s12.answerQuestion(q12.id, '오늘');
-    eq('질문 답변 → questions 3→2', getSummaryCounts(s12.getState(), today12).questions, 2);
-    eq('holdQuestions 도 1 감소 → 2', getSummaryCounts(s12.getState(), today12).holdQuestions, 2);
+    eq('질문 답변 → questions 2→1', getSummaryCounts(s12.getState(), today12).questions, 1);
+    eq('holdQuestions 도 1 감소 → 1', getSummaryCounts(s12.getState(), today12).holdQuestions, 1);
 
     var c12e = getSummaryCounts(freshEmpty().getState(), today12);
     eq('빈 상태 카운트 모두 0', JSON.stringify(c12e), JSON.stringify({ today: 0, overdue: 0, dueSoon: 0, projects: 0, pending: 0, questions: 0, holdQuestions: 0 }));
@@ -675,12 +675,12 @@
     var today15 = toDateStr(NOW);
     var c15a = getSummaryCounts(s15.getState(), today15);
     eq('시드: 지난 마감 0', c15a.overdue, 0);
-    eq('시드: 마감 임박(오늘~3일 내) 1 유지', c15a.dueSoon, 1);
+    eq('시드: 마감 임박(오늘~3일 내) 2 유지', c15a.dueSoon, 2);
     var ex15 = Object.values(s15.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
     s15.updateItemProperties(ex15.id, { scheduledAt: null, dueAt: '2026-12-22' }, { label: '마감일 변경' });
     var c15b = getSummaryCounts(s15.getState(), today15);
     eq('지난 마감(2일 지남) → overdue 1', c15b.overdue, 1);
-    eq('dueSoon 에는 포함되지 않음(1 유지)', c15b.dueSoon, 1);
+    eq('지난 마감으로 옮긴 항목은 dueSoon 에서 빠짐(1 유지: 프로토타입 버그 수정)', c15b.dueSoon, 1);
     var rows15 = filterItemsBySummary(s15.getState(), 'overdue', today15);
     check('overdue 필터 = 지난 마감 항목만', rows15.length === 1 && rows15[0].id === ex15.id);
     eq('overdue 필터 길이 = 카운트', rows15.length, c15b.overdue);
@@ -851,12 +851,13 @@
     var child18 = s18.addSubtask(project18.id, '다음 단계', { createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z' }).item;
     var stale18 = s18.addItem({ title: '오래된 미정 작업', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-20T00:00:00.000Z' });
     var candidates18 = generateLocalQuestionCandidates(s18.getState(), NOW);
-    eq('후보 5종 감지', candidates18.length, 5);
+    eq('후보 4종 감지 (날짜 있는 가까운 마감은 제외)', candidates18.length, 4);
     eq('지난 마감이 최우선', candidates18[0].linkedItemId, overdue18.id);
-    check('가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지',
-      [dueSoon18.id, important18.id, project18.id, stale18.id].every(function (id) {
+    check('날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지',
+      [important18.id, project18.id, stale18.id].every(function (id) {
         return candidates18.some(function (q) { return q.linkedItemId === id; });
       }));
+    check('날짜가 있는 가까운 마감·일반 준비물 질문은 생성하지 않음', !candidates18.some(function (q) { return q.linkedItemId === dueSoon18.id; }) && candidates18.every(function (q) { return !/준비물|챙길|보험증/.test(q.text); }));
     var created18 = s18.generateLocalQuestions();
     eq('대기 질문은 최대 3개까지 생성', created18.length, 3);
     eq('상한 도달 시 추가 생성 없음', s18.generateLocalQuestions().length, 0);
@@ -907,9 +908,9 @@
     check('미니맵 기본 숨김(showMinimap === false)', st19.canvas.showMinimap === false && createEmptyState().canvas.showMinimap === false);
     eq('연결 유형 기본값 related', st19.canvas.connectType, 'related');
     var c19 = getSummaryCounts(st19, toDateStr(NOW));
-    eq('요약 카운트(오늘 4 · 지난 마감 0 · 마감 임박 1 · 프로젝트 1 · 미완료/보류 2 · 질문 3)', JSON.stringify(c19), JSON.stringify({ today: 4, overdue: 0, dueSoon: 1, projects: 1, pending: 2, questions: 3, holdQuestions: 3 }));
+    eq('요약 카운트(오늘 3 · 지난 마감 0 · 마감 임박 2 · 프로젝트 1 · 미완료/보류 2 · 질문 2)', JSON.stringify(c19), JSON.stringify({ today: 3, overdue: 0, dueSoon: 2, projects: 1, pending: 2, questions: 2, holdQuestions: 2 }));
     check('지난 마감 0건 → PC 칩 숨김 조건(overdue === 0)', c19.overdue === 0);
-    check('시드 질문 3개 모두 실제 항목 연결', st19.questions.length === 3 && st19.questions.every(function (q) { return !!st19.items[q.linkedItemId]; }));
+    check('시드 알림 질문 2개 모두 실제 항목 연결', st19.questions.length === 2 && st19.questions.every(function (q) { return !!st19.items[q.linkedItemId]; }));
     check('장보기·메모 시드 없음(첫 화면 가볍게)', !items19.some(function (i) { return i.category === 'shopping' || i.type === 'note'; }));
     check('운동 30분은 오늘 필터에 포함', filterItemsBySummary(st19, 'today', toDateStr(NOW)).some(function (i) { return i.title === '운동 30분'; }));
   } catch (e) {
@@ -941,7 +942,7 @@
     var sched20 = s20.addItem({ title: '모레 예정', scheduledAt: '2026-12-26' });
     eq('배지: 7일 밖 마감 → 1/4', leftDateBadge(far20, today20).text, '1/4');
     eq('배지: 지난 마감 → 지남 12/20', leftDateBadge(past20, today20).text + ':' + leftDateBadge(past20, today20).cls, '지남 12/20:overdue');
-    eq('배지: 예정 D+2 → D-2(예정)', leftDateBadge(sched20, today20).text + ':' + leftDateBadge(sched20, today20).cls, 'D-2:sched');
+    eq('배지: 기존 scheduledAt 만 있는 항목도 마감일처럼 D-2(soon) 로 폴백', leftDateBadge(sched20, today20).text + ':' + leftDateBadge(sched20, today20).cls, 'D-2:soon');
 
     // 2A — 완료 항목은 사라지거나 이동하지 않고 제자리 취소선
     var ex20 = Object.values(s20.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0];
@@ -1316,11 +1317,11 @@
 
     // 25-2 원클릭 패치(미루기 · 오늘로)
     var t25 = toDateStr(NOW); // 2026-12-24
-    eq('25-12 오늘 예정 + 내일 이후 마감 → 실행 예정일만 내일로', bentoPostponePatch({ scheduledAt: t25, dueAt: '2026-12-26' }, t25), { scheduledAt: '2026-12-25' });
+    eq('25-12 단일 마감일이 미래면(12/26) 미루기 없음', bentoPostponePatch({ scheduledAt: t25, dueAt: '2026-12-26' }, t25), {});
     eq('25-13 밀린 마감 → 마감일 내일로', bentoPostponePatch({ dueAt: '2026-12-22', scheduledAt: null }, t25), { dueAt: '2026-12-25' });
-    eq('25-14 날짜 없음 → 실행 예정일 내일로', bentoPostponePatch({}, t25), { scheduledAt: '2026-12-25' });
-    eq('25-15 밀린 날짜 오늘로 당기기', bentoTodayPatch({ scheduledAt: '2026-12-20', dueAt: '2026-12-22' }, t25), { scheduledAt: t25, dueAt: t25 });
-    eq('25-16 이미 미래인 마감일은 그대로', bentoTodayPatch({ scheduledAt: '2026-12-20', dueAt: '2026-12-30' }, t25), { scheduledAt: t25 });
+    eq('25-14 날짜 없음 → 마감일 내일로', bentoPostponePatch({}, t25), { dueAt: '2026-12-25' });
+    eq('25-15 밀린 날짜 오늘로 당기기(단일 마감일)', bentoTodayPatch({ scheduledAt: '2026-12-20', dueAt: '2026-12-22' }, t25), { dueAt: t25 });
+    eq('25-16 이미 미래인 마감일은 그대로', bentoTodayPatch({ scheduledAt: '2026-12-20', dueAt: '2026-12-30' }, t25), {});
 
     // 25-3 질문 대표 선택지
     var pToday25 = bentoQuestionPrimary({ choices: ['오늘', '내일', '이번 주말'] });
@@ -1334,39 +1335,40 @@
     var s25 = freshSeed();
     var st25 = s25.getState();
     var m25 = buildBentoModel(st25, t25, NOW);
-    check('25-20 시드 KPI: 오늘 4 · 밀린 0 · 프로젝트 1 · 완료율 0%', m25.kpi.today === 4 && m25.kpi.overdue === 0 && m25.kpi.projects === 1 && m25.kpi.completionPct === 0 && m25.kpi.todayTotal === 4, JSON.stringify(m25.kpi));
-    check('25-21 focus 4행(오늘) — 완료+미루기 액션', m25.focus.length === 4 && m25.focus.every(function (r) { return r.kind === 'today' && r.actions.indexOf('complete') !== -1 && r.actions.indexOf('postpone') !== -1; }));
-    check('25-22 AI 확인 대기 3건 + 첫 질문 오늘로 확정', m25.questions.length === 3 && m25.questions[0].primary.isToday === true && m25.counts.questions === 3);
+    check('25-20 시드 KPI: 오늘 3 · 밀린 0 · 프로젝트 1 · 완료율 0%', m25.kpi.today === 3 && m25.kpi.overdue === 0 && m25.kpi.projects === 1 && m25.kpi.completionPct === 0 && m25.kpi.todayTotal === 3, JSON.stringify(m25.kpi));
+    check('25-21 focus 3행(오늘) — 완료+미루기 액션', m25.focus.length === 3 && m25.focus.every(function (r) { return r.kind === 'today' && r.actions.indexOf('complete') !== -1 && r.actions.indexOf('postpone') !== -1; }));
+    check('25-22 확인 필요 2건 + 첫 질문 오늘로 확정', m25.questions.length === 2 && m25.questions[0].primary.isToday === true && m25.counts.questions === 2);
     check('25-23 프로젝트 진행률 50% (1/2)', m25.projects.length === 1 && m25.projects[0].pct === 50 && m25.projects[0].done === 1 && m25.projects[0].total === 2);
-    check('25-24 오늘 항목은 다가오는 일정에 중복 없음', m25.upcoming.length === 0 && m25.shopping.length === 0 && m25.notes.length === 0 && m25.counts.upcoming === 0);
+    check('25-24 오늘 항목은 다가오는 일정에 중복 없음 · 프로토타입 버그 수정은 D-2 로 다가오는 카드', m25.upcoming.length === 1 && m25.upcoming[0].item.title === '프로토타입 버그 수정' && m25.upcoming[0].when === 'D-2' && m25.shopping.length === 0 && m25.notes.length === 0 && m25.counts.upcoming === 1);
 
     // 25-5 원클릭 완료 · 미루기 → 모델 갱신 + Undo
     var todayRow25 = m25.focus.filter(function (r) { return r.item.title === '운동 30분'; })[0];
     s25.toggleDone(todayRow25.id);
     var m25b = buildBentoModel(s25.getState(), t25, NOW);
-    check('25-25 완료 → 오늘 3 · 완료율 25% · focus 3행', m25b.kpi.today === 3 && m25b.kpi.completionPct === 25 && m25b.focus.length === 3, JSON.stringify(m25b.kpi));
+    var m25bRow = m25b.focus.filter(function (r) { return r.id === todayRow25.id; })[0];
+    check('25-25 완료 → 오늘 2 · 완료율 33% · focus 행은 제자리에 is-done 유지', m25b.kpi.today === 2 && m25b.kpi.completionPct === 33 && m25b.focus.length === 3 && !!m25bRow && m25bRow.item.status === 'done' && m25b.focus.indexOf(m25bRow) === m25.focus.findIndex(function (r) { return r.id === todayRow25.id; }), JSON.stringify(m25b.kpi));
     s25.undo();
-    check('25-26 Undo → 상태·모델 원복', s25.getState().items[todayRow25.id].status === 'todo' && buildBentoModel(s25.getState(), t25, NOW).kpi.today === 4);
+    check('25-26 Undo → 상태·모델 원복', s25.getState().items[todayRow25.id].status === 'todo' && buildBentoModel(s25.getState(), t25, NOW).kpi.today === 3);
 
     var ev25 = m25.focus.filter(function (r) { return r.item.title === '오전 팀 회의'; })[0];
     s25.updateItem(ev25.id, bentoPostponePatch(ev25.item, t25), { label: '내일로 미루기' });
     var m25c = buildBentoModel(s25.getState(), t25, NOW);
-    check('25-27 내일로 → 오늘 목록에서 빠지고 실행 예정일 내일', m25c.kpi.today === 3 && s25.getState().items[ev25.id].scheduledAt === '2026-12-25' && m25c.focus.every(function (r) { return r.id !== ev25.id; }));
+    check('25-27 미루기 → 오늘 목록에서 빠지고 마감일 내일', m25c.kpi.today === 2 && s25.getState().items[ev25.id].dueAt === '2026-12-25' && m25c.focus.every(function (r) { return r.id !== ev25.id; }));
     check('25-28 내일로 미룬 항목은 다가오는 일정에 D-1로 나타남', m25c.upcoming.some(function (r) { return r.id === ev25.id && r.when === 'D-1'; }));
     s25.undo();
-    check('25-29 Undo → 오늘 4행 원복', buildBentoModel(s25.getState(), t25, NOW).kpi.today === 4);
+    check('25-29 Undo → 오늘 3행 원복', buildBentoModel(s25.getState(), t25, NOW).kpi.today === 3);
 
     // 25-6 AI 질문 원클릭 확정 · 보류
     var qToday25 = m25.questions[0].question;
     var res25 = s25.confirmQuestionToday(qToday25.id);
     var qAfter25 = s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0];
     check('25-30 오늘로 확정 → answered + answer 오늘', res25.ok && qAfter25.status === 'answered' && qAfter25.answer === '오늘');
-    check('25-31 확정 후 대기 질문 2건', buildBentoModel(s25.getState(), t25, NOW).questions.length === 2);
+    check('25-31 확정 후 확인 필요 1건', buildBentoModel(s25.getState(), t25, NOW).questions.length === 1);
     s25.undo();
     check('25-32 Undo → 질문 open 원복', s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0].status === 'open');
     s25.confirmQuestionToday(qToday25.id);
     s25.snoozeQuestion(qToday25.id, 'tomorrow');
-    check('25-33 보류(내일) → snoozed + 대기 목록에서 빠짐', s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0].status === 'snoozed' && buildBentoModel(s25.getState(), t25, NOW).questions.length === 2);
+    check('25-33 보류(내일) → snoozed + 확인 필요 목록에서 빠짐', s25.getState().questions.filter(function (q) { return q.id === qToday25.id; })[0].status === 'snoozed' && buildBentoModel(s25.getState(), t25, NOW).questions.length === 1);
 
     // 25-7 밀린 항목(긴급) + 오늘로 + 장보기 · 메모 행
     var s25d = freshSeed();
@@ -1376,21 +1378,78 @@
     var m25d = buildBentoModel(s25d.getState(), t25, NOW);
     var od25 = m25d.focus.filter(function (r) { return r.id === overdueItem25.id; })[0];
     check('25-34 밀린 일 → 긴급 행(오늘로·내일로·완료) + KPI', !!od25 && od25.kind === 'overdue' && od25.badge === '긴급' && od25.actions.indexOf('today') !== -1 && od25.actions.indexOf('postpone') !== -1 && m25d.kpi.overdue === 1 && od25.when === '4일 지남', JSON.stringify(od25 && { badge: od25.badge, when: od25.when, actions: od25.actions }));
-    check('25-35 장보기·메모 → 다가오는 카드 행', m25d.shopping.length === 1 && m25d.shopping[0].id === shop25.id && m25d.notes.length === 1 && m25d.notes[0].id === memo25.id && m25d.counts.upcoming === 2);
+    check('25-35 장보기·메모 → 다가오는 카드 행', m25d.shopping.length === 1 && m25d.shopping[0].id === shop25.id && m25d.notes.length === 1 && m25d.notes[0].id === memo25.id && m25d.counts.upcoming === 3);
     s25d.updateItem(overdueItem25.id, bentoTodayPatch(overdueItem25, t25), { label: '오늘로 당기기' });
     var m25e = buildBentoModel(s25d.getState(), t25, NOW);
-    check('25-36 밀린 항목 오늘로 → overdue 0 · 오늘 5 · focus는 오늘 행', m25e.kpi.overdue === 0 && m25e.kpi.today === 5 && m25e.focus.some(function (r) { return r.id === overdueItem25.id && r.kind === 'today'; }));
+    check('25-36 밀린 항목 오늘로 → overdue 0 · 오늘 4 · focus는 오늘 행', m25e.kpi.overdue === 0 && m25e.kpi.today === 4 && m25e.focus.some(function (r) { return r.id === overdueItem25.id && r.kind === 'today'; }));
 
-    // 25-8 마감 지난 항목의 로컬 AI 질문 → 오늘로 확정 시 choiceActions + 실행 예정일 오늘
+    // 25-8 마감 지난 항목 질문 → 오늘로 확정 시 choiceActions + 마감일 오늘
     var s25f = freshSeed();
     var odItem25 = s25f.addItem({ title: '지난 마감 과제', dueAt: '2026-12-22' });
     var qg25 = generateLocalQuestionCandidates(s25f.getState(), NOW).filter(function (c) { return c.linkedItemId === odItem25.id; })[0];
     var q25f = s25f.addQuestion(qg25);
     var r25f = s25f.confirmQuestionToday(q25f.id);
     var it25f = s25f.getState().items[odItem25.id];
-    check('25-37 마감 지난 질문 오늘로 확정 → 답변 + 실행 예정일 오늘', r25f.ok && r25f.answer === '오늘 하기로 옮기기' && it25f.scheduledAt === t25 && s25f.getState().questions.filter(function (q) { return q.id === q25f.id; })[0].status === 'answered');
+    check('25-37 마감 지난 질문 오늘로 확정 → 답변 + 마감일 오늘', r25f.ok && r25f.answer === '오늘 하기로 옮기기' && it25f.dueAt === t25 && s25f.getState().questions.filter(function (q) { return q.id === q25f.id; })[0].status === 'answered');
   } catch (e) {
     check('시나리오 25 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('26', '[26] P5 — 단일 마감일 · 제자리 완료 유지 · 통합 알림함 모델 · 카드 레이아웃 저장');
+  try {
+    // 26-1 단일 마감일 폴백
+    var t26 = toDateStr(NOW);
+    eq('26-1 effectiveDueAt: dueAt 우선', effectiveDueAt({ dueAt: '2026-12-30', scheduledAt: '2026-12-24' }), '2026-12-30');
+    eq('26-2 effectiveDueAt: dueAt 비면 scheduledAt 폴백', effectiveDueAt({ dueAt: null, scheduledAt: '2026-12-24' }), '2026-12-24');
+    eq('26-3 effectiveDueAt: 둘 다 없으면 null', effectiveDueAt({}), null);
+
+    // 26-2 좌측 수동 순서
+    var ord26 = sortByLeftOrder([{ id: 'a' }, { id: 'b' }, { id: 'c' }], ['c', 'a']);
+    eq('26-4 sortByLeftOrder: 지정 순서 우선 + 나머지는 원래 순서', ord26.map(function (x) { return x.id; }).join(','), 'c,a,b');
+
+    // 26-3 시간순 모델 — 완료해도 제자리 유지 · scheduledAt 폴백 · dueAt 우선
+    var s26 = freshSeed();
+    var m26a = pcExecutionModel(s26.getState(), t26);
+    eq('26-5 시드 시간순: 오늘 3 (dueAt 우선으로 프로토타입 버그 수정은 D-2 upcoming)', m26a.today.length + '/' + m26a.upcoming.length, '3/1');
+    var ev26 = m26a.today.filter(function (i) { return i.title === '오전 팀 회의'; })[0];
+    var todayIds26 = m26a.today.map(function (i) { return i.id; });
+    s26.toggleDone(ev26.id);
+    var m26b = pcExecutionModel(s26.getState(), t26);
+    check('26-6 일정(event) 완료해도 오늘 섹션 제자리 유지(사라지지 않음)', m26b.today.some(function (i) { return i.id === ev26.id && i.status === 'done'; }) && m26b.today.map(function (i) { return i.id; }).join(',') === todayIds26.join(','));
+    s26.toggleDone(ev26.id);
+    check('26-7 완료 해제(재클릭) → todo 복원', s26.getState().items[ev26.id].status === 'todo');
+    var oldSched26 = s26.addItem({ title: '구 예정일만', scheduledAt: t26 });
+    var m26c = pcExecutionModel(s26.getState(), t26);
+    check('26-8 scheduledAt 만 있는 기존 항목도 오늘 보기 판정에 포함(폴백)', m26c.today.some(function (i) { return i.id === oldSched26.id; }));
+
+    // 26-4 통합 알림함 모델 — 두 탭 · 최대 3개 선택지 · 반응 즉시 제거
+    var s26n = freshSeed();
+    var notif26 = buildNotificationModel(s26n.getState(), t26, NOW);
+    eq('26-9 시드 확인 필요 2건 · 전체 2건', notif26.counts.due + '/' + notif26.counts.total, '2/2');
+    check('26-10 알림 항목에 작업명(itemTitle) · 짧은 질문 · 선택지 최대 3개', notif26.due.every(function (e) { return !!e.itemTitle && typeof e.text === 'string' && e.text.length > 0 && e.choices.length >= 1 && e.choices.length <= 3; }));
+    var longQ26 = s26n.addQuestion({ text: '선택지가 많은 질문?', choices: ['첫째', '둘째', '셋째', '넷째', '다섯째'], linkedItemId: ev26.id });
+    var notif26b = buildNotificationModel(s26n.getState(), t26, NOW);
+    var longE26 = notif26b.due.filter(function (e) { return e.id === longQ26.id; })[0];
+    check('26-11 주요 답변 선택지는 최대 3개로 제한', !!longE26 && longE26.choices.length === 3 && longE26.choices.join(',') === '첫째,둘째,셋째');
+    var firstQ26 = notif26.due[0];
+    s26n.answerQuestion(firstQ26.id, firstQ26.choices[0]);
+    var notif26c = buildNotificationModel(s26n.getState(), t26, NOW);
+    check('26-12 답변하면 확인 필요에서 즉시 사라지고 전체 알림에는 답변함으로 남음', notif26c.due.every(function (e) { return e.id !== firstQ26.id; }) && notif26c.all.some(function (e) { return e.id === firstQ26.id && e.status === 'answered'; }));
+    var snoozeQ26 = notif26c.due[0];
+    s26n.snoozeQuestion(snoozeQ26.id, 'tomorrow');
+    var notif26d = buildNotificationModel(s26n.getState(), t26, NOW);
+    check('26-13 나중에 답하기 보류 → 확인 필요에서 빠지고 전체에 나중에로 남음', notif26d.due.every(function (e) { return e.id !== snoozeQ26.id; }) && notif26d.all.some(function (e) { return e.id === snoozeQ26.id && e.status === 'snoozed'; }));
+    var seedQ26 = s26n.getState().questions.filter(function (q) { return q.id === notif26.due[0].id; })[0];
+    check('26-14 시드 질문은 짧은 한 문장 · 준비물/기술 문구 없음', !!seedQ26 && !/[\n]/.test(seedQ26.text) && !/AI|로컬|규칙|준비물|챙길/.test(seedQ26.text));
+
+    // 26-5 벤토 카드 레이아웃 localStorage 저장/복원
+    var layStore26 = { _v: {}, getItem: function (k) { return this._v[k] === undefined ? null : this._v[k]; }, setItem: function (k, v) { this._v[k] = String(v); } };
+    eq('26-15 readBentoLayout(빈 저장) → 빈 객체', JSON.stringify(readBentoLayout(layStore26)), '{}');
+    check('26-16 writeBentoLayout 저장 후 복원(span 2 · height)', writeBentoLayout(layStore26, { focus: { span: 2, height: 420 }, questions: { span: 1, height: 99999 } }) === true && readBentoLayout(layStore26).focus.span === 2 && readBentoLayout(layStore26).focus.height === 420 && readBentoLayout(layStore26).questions.height === 1200);
+    eq('26-17 normalizeBentoLayout: 모르는 키·잘못된 값 제거', JSON.stringify(normalizeBentoLayout({ bogus: { span: 2 }, focus: { span: 3, height: 10 } })), '{}');
+  } catch (e) {
+    check('시나리오 26 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });

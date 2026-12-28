@@ -35,8 +35,13 @@ import {
   bentoQuestionPrimary,
   BENTO_CARD_LABEL,
   shortMonthDay,
+  effectiveDueAt,
+  sortByLeftOrder,
+  buildNotificationModel,
+  NOTIF_STATUS_LABEL,
+  notificationChoices,
 } from './store.js';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder } from './bento.js';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -46,7 +51,7 @@ import {
   buildSyncLink,
 } from './sync.js';
 import { applyParsedInput, confirmPending, NLP_EXAMPLES } from './nlp.js';
-import { createCanvasController } from './canvas.js';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js';
 import { createMobileView } from './mobile.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -90,9 +95,17 @@ const sync = createSyncController({
    -------------------------------------------------------------------------- */
 
 const toastContainer = $('#toast-container');
+const TOAST_MS_DEFAULT = 1800;
+let toastTimer = null;
 
 function toast(message, type, opts) {
   const o = opts || {};
+  // P5: 토스트는 최신 1개만 교체 표시(여러 개가 쌓여 하단을 가리지 않음) · 기본 표시 시간 단축(~1.8초)
+  if (toastTimer) {
+    clearTimeout(toastTimer);
+    toastTimer = null;
+  }
+  toastContainer.innerHTML = '';
   const el = document.createElement('div');
   el.className = 'toast' + (type ? ' ' + type : '');
   el.innerHTML = `<span class="toast-msg">${esc(message)}</span>`;
@@ -115,9 +128,11 @@ function toast(message, type, opts) {
   x.addEventListener('click', () => el.remove());
   el.appendChild(x);
   toastContainer.appendChild(el);
-  while (toastContainer.children.length > 4) toastContainer.firstElementChild.remove();
-  const ms = o.duration || (o.actionLabel ? 9000 : 4500);
-  setTimeout(() => el.remove(), ms);
+  const ms = o.duration || (o.actionLabel ? TOAST_MS_DEFAULT : 2000);
+  toastTimer = setTimeout(() => {
+    if (el.parentElement === toastContainer) el.remove();
+    if (toastContainer.children.length === 0) toastTimer = null;
+  }, ms);
   return el;
 }
 
@@ -180,12 +195,10 @@ function selectActiveProject(id) {
   if(st.settings.pcActiveProject!==result) store.setSetting('pcActiveProject',result);
 }
 function requestToggle(id) {
-  const st=store.getState(), item=st.items[id];
-  if(!item||item.type==='note') return;
-  const pr=getProgress(st,id);
-  if(item.status!=='done' && pr.hasChildren && pr.total>pr.done){
-    openConfirm({title:'하위 작업도 완료할까요?',message:`‘${item.title}’의 남은 하위 작업 ${pr.total-pr.done}개도 함께 완료됩니다.`,confirmLabel:'모두 완료',onConfirm:()=>store.toggleDone(id)});
-  }else store.toggleDone(id);
+  // P5: 완료 확인 모달 없이 즉시 완료(하위 작업 포함) — 실수했을 땐 Undo 토스트/Ctrl+Z 로 되돌린다.
+  const st = store.getState(), item = st.items[id];
+  if (!item || item.type === 'note') return;
+  store.toggleDone(id);
 }
 const uiBridge = {
   toast,
@@ -315,7 +328,7 @@ function showNextPending() {
       title: intent.confirmReason === 'duplicate' ? '이미 비슷한 항목이 있어요' : '이 항목을 추가할까요?',
       message:
         `‘${intent.title}’` +
-        (intent.scheduledAt ? ` (실행 예정 ${intent.scheduledAt})` : intent.dueAt ? ` (마감 ${intent.dueAt})` : '') +
+        (intent.dueAt ? ` (마감 ${intent.dueAt})` : intent.scheduledAt ? ` (마감 ${intent.scheduledAt})` : '') +
         `\n` +
         (intent.confirmReason === 'duplicate'
           ? `비슷한 기존 항목: ${intent.similar.map((x) => `‘${x.title}’`).join(', ')}\n중복일 수 있어 자동으로 저장하지 않았습니다.`
@@ -345,7 +358,7 @@ function showNextPending() {
     message: isDelete
       ? `‘${intent.target}’에 해당하는 항목을 데이터에서 삭제합니다. 연결선·캔버스 노드도 함께 사라지며, 목록에서도 없어집니다.`
       : p.type === 'reschedule'
-      ? `‘${intent.target}’ → ${intent.field === 'dueAt' ? '마감일' : intent.field === 'remindAt' ? '알림 시점' : '실행 예정일'} ${intent.scheduledAt} (${intent.field === 'dueAt' ? 'dueAt' : intent.field === 'remindAt' ? 'remindAt' : 'scheduledAt'} 만 변경, 나머지 날짜 필드는 유지)`
+      ? `‘${intent.target}’ → ${intent.field === 'remindAt' ? '알림 시점' : '마감일'} ${intent.scheduledAt} (${intent.field === 'remindAt' ? '알림 시점만 변경' : '마감일 변경'})`
       : `‘${intent.target}’에 해당하는 항목이 여러 개예요.`,
     extraHtml: candHtml(p.candidates || []),
     confirmLabel: isDelete ? '삭제' : '적용',
@@ -435,7 +448,7 @@ function renderSearchResults(q) {
     if (notes.length) html += `<div class="sr-group-title">메모 (${notes.length})</div>` + notes.map(srItemHtml).join('');
     if (qs.length)
       html +=
-        `<div class="sr-group-title">AI 질문 (${qs.length})</div>` +
+        `<div class="sr-group-title">알림 (${qs.length})</div>` +
         qs
           .map(
             (qq) =>
@@ -448,10 +461,11 @@ function renderSearchResults(q) {
   searchResults.innerHTML = html;
 }
 function srItemHtml(it) {
-  const meta = [CATEGORY_LABEL[it.category], STATUS_LABEL[it.status], it.scheduledAt ? `예정 ${it.scheduledAt}` : '', it.dueAt ? `마감 ${it.dueAt}` : '']
+  const due = effectiveDueAt(it);
+  const meta = [CATEGORY_LABEL[it.category], STATUS_LABEL[it.status], due ? `마감 ${due}` : '']
     .filter(Boolean)
     .join(' · ');
-  const icon = it.type === 'note' ? '✎' : it.type === 'event' ? '◷' : it.status === 'done' ? '✓' : '○';
+  const icon = it.type === 'note' ? '✎' : it.status === 'done' ? '✓' : '○';
   return `<div class="sr-item" data-sr-item="${it.id}"><span class="sr-icon">${icon}</span><span class="sr-title">${esc(it.title)}</span><span class="sr-meta">${esc(meta)}</span></div>`;
 }
 searchOverlay.addEventListener('click', (e) => {
@@ -569,8 +583,8 @@ function rowHtml(item, opts) {
 
   let check;
   if (isNote) check = `<span class="row-check" style="visibility:hidden" aria-hidden="true"></span>`;
-  else if (isEvent) check = `<span class="row-check event" aria-hidden="true" title="일정"></span>`;
-  else check = `<button type="button" class="row-check${done ? ' on' : ''}" data-row-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`;
+  // P5: 일정(event)도 할 일과 같은 동그라미 완료 체크 버튼으로 통일 — 클릭해 완료/해제할 수 있다.
+  else check = `<button type="button" class="row-check${done ? ' on' : ''}" data-row-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : (isEvent ? '일정 완료 처리' : '완료 처리')}">${done ? '✓' : ''}</button>`;
 
   let title;
   if (listState.renamingId === item.id) {
@@ -582,10 +596,10 @@ function rowHtml(item, opts) {
   const progressPill = progress && !o.hideProgress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
   const star = `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>`;
   const date = di ? `<span class="row-date ${di.cls}" title="${esc(di.title)}">${esc(di.text)}</span>` : '';
-  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="속성 편집 (카테고리·상태·예정일·마감일·중요)" aria-label="속성 편집">✎</button>`;
+  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="속성 편집 (카테고리·상태·마감일·중요)" aria-label="속성 편집">✎</button>`;
   const openBtn = `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
 
-  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="true" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}</div>`;
+  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="false" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}</div>`;
 }
 
 /**
@@ -648,6 +662,7 @@ function renderLeft() {
     } else if (filter.kind === 'summary') {
       rows = filterItemsBySummary(st, filter.summary, today);
     }
+    rows = sortByLeftOrder(rows, st.settings.leftOrder);
     const rowsHtml = rows
       .map((it) => {
         const parents = getParentIds(st, it.id);
@@ -673,7 +688,8 @@ function renderLeft() {
       const collapsed=listState.collapsedSections.has(key);
       return `<section class="lblock lblock-time"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed?'▸':'▾'}</span>${label}<span class="time-count">${list.length}</span></button>${collapsed?'':`<div role="list">${list.map(it=>rowHtml(it,{hideProgress:true})).join('')||'<p class="time-empty">없음</p>'}</div>`}</section>`;
     };
-    leftScroll.innerHTML=section('pc-overdue','밀린 할 일',m.overdue)+section('pc-today','오늘 할 일',m.today.filter(i=>!m.overdue.some(o=>o.id===i.id)))+section('pc-upcoming','다가오는 할 일',m.upcoming)+section('pc-undated','미분류 · 날짜 미정',m.undated);
+    const lo = st.settings.leftOrder;
+    leftScroll.innerHTML=section('pc-overdue','밀린 할 일',sortByLeftOrder(m.overdue,lo))+section('pc-today','오늘 할 일',sortByLeftOrder(m.today.filter(i=>!m.overdue.some(o=>o.id===i.id)),lo))+section('pc-upcoming','다가오는 할 일',sortByLeftOrder(m.upcoming,lo))+section('pc-undated','미분류 · 날짜 미정',sortByLeftOrder(m.undated,lo));
     $('#left-count').textContent=`${all.filter(i=>i.status!=='archived').length}항목`;
     return;
   }
@@ -708,7 +724,14 @@ $('#scope-today').addEventListener('click',()=>{store.setSetting('activeFilter',
 $('#scope-completed').addEventListener('click',()=>store.setSetting('pcShowDone',store.getState().settings.pcShowDone===false));
 
 
+let suppressLeftClick = false;
 leftScroll.addEventListener('click', (e) => {
+  if (suppressLeftClick) {
+    suppressLeftClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+    return;
+  }
   const st = store.getState();
   const filterClear = e.target.closest('[data-filter-clear]');
   if (filterClear) {
@@ -806,24 +829,197 @@ leftScroll.addEventListener(
   true
 );
 
-leftScroll.addEventListener('dragstart', (e) => {
-  const row = e.target.closest('.row');
-  if (!row) return;
-  if (e.target.closest('input')) {
-    e.preventDefault();
+/* P5: 좌측 목록 행 어디든 누르거나 꾹 눌러 드래그해 순서 변경 · 캔버스에 올리기 (포인터 이벤트 — 마우스·터치 공용) ---- */
+let leftDrag = null;
+
+function isLeftRowControl(el) {
+  return !!(
+    el &&
+    el.closest &&
+    el.closest('button, input, textarea, select, a, [contenteditable="true"], [data-row-check], [data-row-caret]')
+  );
+}
+
+function clearLeftDropMarks() {
+  leftScroll.querySelectorAll('.row.drop-before, .row.drop-after').forEach((r) => r.classList.remove('drop-before', 'drop-after'));
+}
+
+function startLeftDrag() {
+  const d = leftDrag;
+  if (!d) return;
+  if (d.timer) {
+    clearTimeout(d.timer);
+    d.timer = null;
+  }
+  d.phase = 'active';
+  d.row.classList.add('is-reordering');
+  document.body.classList.add('left-row-dragging');
+  const ghost = document.createElement('div');
+  ghost.className = 'row-drag-ghost';
+  ghost.setAttribute('aria-hidden', 'true');
+  const tt = d.row.querySelector('.row-title');
+  ghost.textContent = tt ? tt.textContent : '';
+  document.body.appendChild(ghost);
+  d.ghost = ghost;
+  d.touchBlocker = (ev) => {
+    if (ev.cancelable) ev.preventDefault();
+  };
+  document.addEventListener('touchmove', d.touchBlocker, { passive: false });
+  updateLeftDrag({ clientX: d.lastX, clientY: d.lastY });
+}
+
+function updateLeftDrag(e) {
+  const d = leftDrag;
+  if (!d || d.phase !== 'active') return;
+  if (d.ghost) {
+    d.ghost.style.left = e.clientX + 14 + 'px';
+    d.ghost.style.top = e.clientY - 14 + 'px';
+  }
+  clearLeftDropMarks();
+  d.target = null;
+  d.dropAfter = false;
+  const lr = leftScroll.getBoundingClientRect();
+  if (e.clientX > lr.right + 6) return; // 왼쪽 목록 밖(캔버스 위) → 캔버스 드롭 후보
+  const sib = Array.from(d.parentEl.children).filter((el) => el.classList && el.classList.contains('row') && el !== d.row);
+  let beforeEl = null;
+  for (const el of sib) {
+    const r = el.getBoundingClientRect();
+    if (e.clientY < r.top + r.height / 2) {
+      beforeEl = el;
+      break;
+    }
+  }
+  if (beforeEl) {
+    d.target = beforeEl;
+    d.dropAfter = false;
+    beforeEl.classList.add('drop-before');
+  } else if (sib.length) {
+    d.target = sib[sib.length - 1];
+    d.dropAfter = true;
+    d.target.classList.add('drop-after');
+  }
+}
+
+function finishLeftDrag(e, cancelled) {
+  const d = leftDrag;
+  if (!d) return;
+  if (e && e.pointerId !== undefined && d.pointerId !== undefined && e.pointerId !== d.pointerId) return;
+  leftDrag = null;
+  if (d.timer) clearTimeout(d.timer);
+  if (d.touchBlocker) document.removeEventListener('touchmove', d.touchBlocker);
+  if (d.phase !== 'active') return;
+  d.row.classList.remove('is-reordering');
+  document.body.classList.remove('left-row-dragging');
+  if (d.ghost && d.ghost.parentElement) d.ghost.parentElement.removeChild(d.ghost);
+  clearLeftDropMarks();
+  suppressLeftClick = true;
+  setTimeout(() => {
+    suppressLeftClick = false;
+  }, 80);
+  if (cancelled || !e) return;
+  const x = e.clientX;
+  const y = e.clientY;
+  const vp = $('#canvas-viewport');
+  const vpRect = vp ? vp.getBoundingClientRect() : null;
+  const inCanvas =
+    vpRect &&
+    x >= vpRect.left &&
+    x <= vpRect.right &&
+    y >= vpRect.top &&
+    y <= vpRect.bottom &&
+    !document.body.classList.contains('today-mode');
+  if (inCanvas) {
+    canvas.placeItemAtScreen(d.itemId, x, y);
     return;
   }
+  if (!d.target) return;
+  const projItem = d.parentEl.closest ? d.parentEl.closest('.proj-item') : null;
+  if (projItem && d.parentEl.classList.contains('proj-kids')) {
+    const projId = projItem.dataset.projId;
+    const sib = Array.from(d.parentEl.children).filter((el) => el.classList && el.classList.contains('row'));
+    const ti = sib.indexOf(d.target);
+    let beforeItemId = null;
+    if (!d.dropAfter) beforeItemId = d.target.dataset.itemId;
+    else {
+      const next = sib[ti + 1];
+      beforeItemId = next ? next.dataset.itemId : null;
+    }
+    if (beforeItemId !== d.itemId) {
+      const res = store.moveSubtask(d.itemId, projId, { beforeItemId });
+      if (res && res.ok && res.changed) {
+        const it = store.getState().items[d.itemId];
+        toast(`‘${it ? it.title : ''}’ 순서를 바꿨어요.`);
+      }
+    }
+    return;
+  }
+  const order = Array.from(leftScroll.querySelectorAll('.row[data-item-id]'))
+    .map((el) => el.dataset.itemId)
+    .filter(Boolean);
+  const without = order.filter((id) => id !== d.itemId);
+  const ti = without.indexOf(d.target.dataset.itemId);
+  if (ti === -1) return;
+  without.splice(d.dropAfter ? ti + 1 : ti, 0, d.itemId);
+  store.setSetting('leftOrder', without);
+  toast('목록 순서를 저장했어요.');
+}
+
+leftScroll.addEventListener('pointerdown', (e) => {
+  if (leftDrag) return;
+  if (e.pointerType === 'mouse' && e.button !== undefined && e.button !== 0) return;
+  const row = e.target && e.target.closest ? e.target.closest('.row') : null;
+  if (!row || !leftScroll.contains(row)) return;
+  if (isLeftRowControl(e.target)) return; // 버튼·체크박스·입력창 등 상호작용 요소는 제외
   const id = row.dataset.itemId;
   if (!id) return;
-  e.dataTransfer.setData('application/x-lifeos-item', id);
-  e.dataTransfer.setData('text/plain', id);
-  e.dataTransfer.effectAllowed = 'copy';
-  row.classList.add('dragging');
+  const isTouch = e.pointerType === 'touch' || e.pointerType === 'pen';
+  leftDrag = {
+    phase: 'pending',
+    row,
+    itemId: id,
+    pointerId: e.pointerId,
+    isTouch,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    parentEl: row.parentElement,
+    timer: null,
+    ghost: null,
+    target: null,
+    dropAfter: false,
+  };
+  if (isTouch) {
+    leftDrag.timer = setTimeout(() => {
+      if (leftDrag && leftDrag.phase === 'pending') startLeftDrag();
+    }, 280);
+  }
 });
-leftScroll.addEventListener('dragend', (e) => {
-  const row = e.target.closest('.row');
-  if (row) row.classList.remove('dragging');
+
+window.addEventListener('pointermove', (e) => {
+  if (!leftDrag) return;
+  if (e.pointerId !== undefined && leftDrag.pointerId !== undefined && e.pointerId !== leftDrag.pointerId) return;
+  leftDrag.lastX = e.clientX;
+  leftDrag.lastY = e.clientY;
+  if (leftDrag.phase === 'pending') {
+    const dist = Math.hypot(e.clientX - leftDrag.startX, e.clientY - leftDrag.startY);
+    if (leftDrag.isTouch) {
+      if (dist > 8) {
+        if (leftDrag.timer) clearTimeout(leftDrag.timer);
+        leftDrag = null; // 스크롤에 맡긴다
+      }
+      return;
+    }
+    if (dist < 5) return;
+    startLeftDrag();
+  }
+  if (leftDrag && leftDrag.phase === 'active') {
+    if (e.cancelable && e.preventDefault) e.preventDefault();
+    updateLeftDrag(e);
+  }
 });
+window.addEventListener('pointerup', (e) => finishLeftDrag(e, false));
+window.addEventListener('pointercancel', (e) => finishLeftDrag(e, true));
 
 function placeItemOnCanvas(itemId) {
   const st = store.getState();
@@ -902,6 +1098,7 @@ const bentoStorage = (() => {
   }
 })();
 let bentoOrder = readBentoOrder(bentoStorage);
+let bentoLayout = readBentoLayout(bentoStorage);
 let bentoDrag = null;
 const bentoLeaving = new Map(); // id → { timer, card, kind, badge, when } — 완료/미루기 행이 사라지기 전 모션용
 const bentoLeavingQ = new Map(); // 질문 id → timer — 답변/보류 직후 빠지는 모션용
@@ -960,19 +1157,21 @@ function openItemOnCanvas(itemId) {
 }
 
 function bentoComplete(id) {
-  const it = store.getState().items[id];
-  if (!it || it.status === 'done') return;
-  const pr = getProgress(store.getState(), id);
-  if (it.status !== 'done' && pr && pr.hasChildren && pr.total > pr.done) {
-    requestToggle(id);
+  const st = store.getState();
+  const it = st.items[id];
+  if (!it) return;
+  // P5: 긴급·오늘 할 일 카드는 완료해도 행이 사라지지 않고 제자리에서 체크/줄줄긋기(is-done)로 남는다.
+  if (it.status === 'done') {
+    store.toggleDone(id);
+    bentoUndoToast(`‘${it.title}’ 완료를 해제했어요.`);
     return;
   }
-  if (it.type === 'task' && it.category === 'shopping') {
-    bentoMarkLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
-  } else if (pr && pr.hasChildren) {
-    bentoMarkLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
-  } else {
-    bentoMarkLeaving(id, { card: 'focus', kind: 'today', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
+  const due = effectiveDueAt(it);
+  const inFocus = !!due && due <= store.today();
+  if (!inFocus) {
+    // 다가오는 일정·장보기 카드에서 완료한 경우에만 기존 슬라이드아웃 모션을 유지한다.
+    if (it.type === 'task' && it.category === 'shopping') bentoMarkLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
+    else bentoMarkLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
   }
   store.toggleDone(id);
   bentoUndoToast(`‘${it.title}’ 완료했어요.`);
@@ -995,76 +1194,156 @@ function bentoBringToday(id) {
   bentoUndoToast(`‘${it.title}’ 오늘로 당겼어요.`);
 }
 
-function bentoAnswerQuestion(qid, choice) {
-  const q = store.getState().questions.find((x) => x.id === qid);
-  if (!q) return;
-  bentoMarkQuestionLeaving(qid);
-  if (choice == null) {
-    const res = store.confirmQuestionToday(qid);
-    if (res && res.ok) bentoUndoToast(`확정: “${res.answer}”`);
+/* ---- 통합 알림함 — 상단 알림 팝오버 + '오늘 보기' 확인 필요 카드가 함께 쓰는 카드 렌더러 ---- */
+let notifSnoozeOpen = new Set();
+let notifCustomOpen = null;
+
+function notifCardHtml(entry, opts) {
+  const o = opts || {};
+  const q = entry.question || {};
+  const qid = entry.id || q.id;
+  const itemTitle = entry.itemTitle || (entry.linkedTitle != null ? entry.linkedTitle : null);
+  const text = entry.text || q.text || '';
+  const choices = (entry.choices || notificationChoices(q)).slice(0, 3);
+  const primary = entry.primary || bentoQuestionPrimary({ choices });
+  if (o.history) {
+    const statusLabel = NOTIF_STATUS_LABEL[entry.status] || entry.status || '';
+    const when = entry.snoozeUntil ? ` · ${fmtDateTime(entry.snoozeUntil)}` : '';
+    return `<div class="notif-card notif-card-history" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || '')}">
+      <div class="notif-task-row"><span class="notif-task">${esc(itemTitle || '알림')}</span><span class="notif-status ${esc(entry.status || '')}">${esc(statusLabel)}${esc(when)}</span></div>
+      <p class="notif-question">${esc(text)}</p>
+      ${entry.answer ? `<p class="notif-answer">답변: ${esc(entry.answer)}</p>` : ''}
+      <div class="notif-foot">
+        ${entry.status !== 'open' && entry.status !== 'answered' ? `<button type="button" class="notif-btn notif-ghost" data-nq-act="restore" data-qid="${esc(qid)}">다시 열기</button>` : ''}
+        ${entry.status !== 'open' && entry.status !== 'answered' ? `<button type="button" class="notif-btn notif-ghost" data-nq-act="opennow" data-qid="${esc(qid)}">지금 답하기</button>` : ''}
+      </div>
+    </div>`;
+  }
+  const open = notifSnoozeOpen.has(qid);
+  const customOpen = notifCustomOpen === qid;
+  const btns = choices
+    .map((c, i) => {
+      if (i === 0 && primary.isToday) {
+        return `<button type="button" class="notif-btn notif-primary" data-nq-act="confirm" data-qid="${esc(qid)}" title="${esc(c)}">오늘로 확정</button>`;
+      }
+      return `<button type="button" class="notif-btn${i === 0 ? ' notif-primary' : ''}" data-nq-act="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(c)}</button>`;
+    })
+    .join('');
+  return `<div class="notif-card${entry.due === false ? ' is-notdue' : ''}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || 'open')}">
+    <div class="notif-task-row"><span class="notif-task">${esc(itemTitle || '알림')}</span></div>
+    <p class="notif-question">${esc(text)}</p>
+    ${choices.length ? `<div class="notif-choices">${btns}</div>` : ''}
+    ${choices.length === 0 ? `<form class="notif-free" data-nq-free="${esc(qid)}"><input type="text" class="notif-free-input" data-nq-free-input placeholder="답변을 입력하세요" aria-label="직접 답변" /><button type="submit" class="notif-btn">답변</button></form>` : ''}
+    <div class="notif-foot">
+      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${open ? 'true' : 'false'}">나중에 답하기</button>
+    </div>
+    ${open ? `<div class="notif-snooze" role="group" aria-label="나중에 답하기">
+      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze-custom" data-qid="${esc(qid)}">직접 지정</button>
+      ${customOpen ? `<div class="notif-custom-row"><input type="datetime-local" data-nq-custom-input="${esc(qid)}" aria-label="다시 알림 시각" /><button type="button" class="notif-btn notif-primary" data-nq-act="snooze-custom-apply" data-qid="${esc(qid)}">이 시각에</button></div>` : ''}
+    </div>` : ''}
+  </div>`;
+}
+
+function rerenderNotifications() {
+  if (!questionPopup.hidden) renderQuestionPopup();
+  if (pcView() === 'today' && !document.body.classList.contains('mobile-mode')) renderToday();
+  if (document.body.classList.contains('mobile-mode') && mobile && typeof mobile.render === 'function') mobile.render();
+}
+
+function handleNotificationAction(actEl) {
+  if (!actEl) return;
+  const kind = actEl.dataset.nqAct;
+  const qid = actEl.dataset.qid;
+  if (kind === 'snooze-toggle') {
+    if (notifSnoozeOpen.has(qid)) notifSnoozeOpen.delete(qid);
+    else notifSnoozeOpen.add(qid);
+    if (notifCustomOpen === qid) notifCustomOpen = null;
+    rerenderNotifications();
     return;
   }
-  store.answerQuestion(qid, choice);
-  bentoUndoToast(`답변 저장: “${choice}”`);
-}
-
-function bentoSnoozeQuestion(qid) {
-  bentoMarkQuestionLeaving(qid);
-  store.snoozeQuestion(qid, 'tomorrow');
-  bentoUndoToast('질문을 보류했어요 — 내일 오전 9시에 다시 확인해요.');
-}
-
-function bentoMarkQuestionLeaving(qid) {
-  if (bentoLeavingQ.has(qid)) clearTimeout(bentoLeavingQ.get(qid));
-  const timer = setTimeout(() => {
-    bentoLeavingQ.delete(qid);
-    if (pcView() === 'today' && !document.body.classList.contains('mobile-mode')) renderToday();
-  }, 440);
-  bentoLeavingQ.set(qid, timer);
-}
-
-function bentoQHtml(q, primary, linkedTitle, leaving) {
-  const choices = leaving
-    ? ''
-    : primary.choices.length
-    ? primary.choices
-        .map((c, i) => {
-          const first = i === 0;
-          if (first && primary.isToday) {
-            // ‘오늘로 확정’ 은 confirmQuestionToday 로 처리(선택지 답변 + 연결 항목 실행 예정일 오늘로)
-            return `<button type="button" class="bento-act act-confirm" data-bento-act="q-confirm" data-qid="${q.id}" title="${esc(c)}">오늘로 확정</button>`;
-          }
-          return `<button type="button" class="bento-act" data-bento-act="q-answer" data-qid="${q.id}" data-choice="${esc(c)}">${esc(c)}</button>`;
-        })
-        .join('')
-    : `<button type="button" class="bento-act act-confirm" data-bento-act="q-confirm" data-qid="${q.id}">${esc(primary.label)}</button>`;
-  return `<div class="bento-q${leaving ? ' is-answered' : ''}" data-bq-id="${q.id}">
-    <p class="bento-q-text">${esc(q.text)}</p>
-    ${q.hint ? `<p class="bento-q-hint">${esc(q.hint)}</p>` : ''}
-    ${linkedTitle ? `<p class="bento-q-linked">관련 항목 · ${esc(linkedTitle)}</p>` : ''}
-    ${
-      leaving
-        ? `<div class="bento-q-acts"><span class="bento-leaving-mark" aria-hidden="true">✓</span><span class="bento-q-linked">${esc(q.answer || '보류')} 처리</span></div>`
-        : `<div class="bento-q-acts">${choices}<button type="button" class="bento-act act-ghost" data-bento-act="q-snooze" data-qid="${q.id}" title="내일 오전 9시에 다시 확인">보류</button></div>`
+  if (kind === 'snooze-custom') {
+    notifCustomOpen = qid;
+    rerenderNotifications();
+    return;
+  }
+  if (kind === 'snooze-custom-apply') {
+    const inp = document.querySelector(`[data-nq-custom-input="${qid}"]`);
+    const until = inp && inp.value ? new Date(inp.value) : null;
+    if (!until || isNaN(until.getTime())) {
+      toast('다시 알릴 날짜와 시각을 선택해 주세요.', 'warn');
+      return;
     }
-  </div>`;
+    notifSnoozeOpen.delete(qid);
+    notifCustomOpen = null;
+    store.snoozeQuestion(qid, 'custom', until.toISOString());
+    toast(`나중에 다시 알려드릴게요 — ${fmtDateTime(until.toISOString())}`);
+    rerenderNotifications();
+    return;
+  }
+  if (kind === 'snooze') {
+    const mode = actEl.dataset.mode;
+    notifSnoozeOpen.delete(qid);
+    notifCustomOpen = null;
+    store.snoozeQuestion(qid, mode);
+    const label = { '1h': '1시간 뒤', '3h': '3시간 뒤', tomorrow: '내일 오전 9시' }[mode] || mode;
+    toast(`나중에 다시 알려드릴게요 — ${label}`);
+    rerenderNotifications();
+    return;
+  }
+  if (kind === 'answer' || kind === 'confirm') {
+    const q0 = store.getState().questions.find((x) => x.id === qid);
+    const choice = kind === 'confirm' ? null : actEl.dataset.choice;
+    const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
+    notifSnoozeOpen.delete(qid);
+    if (notifCustomOpen === qid) notifCustomOpen = null;
+    if (res && res.ok === false) toast(res.reason || '반영하지 못했어요.', 'warn');
+    else {
+      const linked = q0 && q0.linkedItemId && store.getState().items[q0.linkedItemId];
+      toast(linked ? `‘${linked.title}’에 반영했어요.` : '답변을 저장했어요.', 'success', {
+        actionLabel: '되돌리기',
+        onAction: () => {
+          store.undo();
+          rerenderNotifications();
+        },
+      });
+    }
+    rerenderNotifications();
+    return;
+  }
+  if (kind === 'restore') {
+    store.restoreQuestion(qid);
+    toast('다시 열었어요.');
+    rerenderNotifications();
+    return;
+  }
+  if (kind === 'opennow') {
+    const q = store.getState().questions.find((x) => x.id === qid);
+    if (q && q.status !== 'open') store.restoreQuestion(q.id);
+    questionTab = 'now';
+    rerenderNotifications();
+  }
 }
 
 function bentoFocusRow(r, leaving) {
   const it = r.item;
   const urgent = r.kind === 'overdue';
+  const isDone = it.status === 'done';
   const acts = leaving
     ? ''
+    : isDone
+    ? `<button type="button" class="bento-act act-done is-done-btn" data-bento-act="complete" data-id="${it.id}" title="완료 해제">완료 취소</button>`
     : [
         `<button type="button" class="bento-act act-done" data-bento-act="complete" data-id="${it.id}" title="완료 처리">완료</button>`,
         urgent
           ? `<button type="button" class="bento-act" data-bento-act="today" data-id="${it.id}" title="오늘로 당기기">오늘로</button>`
-          : `<button type="button" class="bento-act" data-bento-act="postpone" data-id="${it.id}" title="내일로 미루기">내일로</button>`,
-        `<button type="button" class="bento-act act-ghost" data-bento-act="open" data-id="${it.id}" title="노드 캔버스에서 보기">이동</button>`,
+          : `<button type="button" class="bento-act" data-bento-act="postpone" data-id="${it.id}" title="내일로 미루기">미루기</button>`,
       ].join('');
-  return `<div class="bento-row${urgent ? ' is-urgent' : ''}${leaving ? ' is-leaving' : ''}" data-bento-row="${it.id}">
+  return `<div class="bento-row${urgent ? ' is-urgent' : ''}${isDone ? ' is-done' : ''}${leaving ? ' is-leaving' : ''}" data-bento-row="${it.id}">
     <span class="bento-badge ${urgent ? 'is-urgent' : 'is-cat'}">${esc(r.badge)}</span>
-    <button type="button" class="bento-row-title" data-bento-act="edit" data-id="${it.id}" title="${esc(it.title)} — 속성 편집">${esc(it.title)}${it.important ? ' <span class="bento-star" aria-label="중요">★</span>' : ''}</button>
+    <button type="button" class="bento-row-title" data-bento-act="edit" data-id="${it.id}" title="${esc(it.title)} — 속성 편집">${isDone ? '<span class="bento-done-check" aria-hidden="true">✓</span> ' : ''}${esc(it.title)}${it.important ? ' <span class="bento-star" aria-label="중요">★</span>' : ''}</button>
     <span class="bento-when">${esc(r.when || '')}</span>
     <span class="bento-acts">${leaving ? '<span class="bento-leaving-mark" aria-hidden="true">✓</span>' : acts}</span>
   </div>`;
@@ -1091,7 +1370,23 @@ function renderToday() {
   if (bentoDrag && bentoDrag.isDragging()) return; // 드래그 중에는 재렌더 보류
   const st = store.getState();
   const model = buildBentoModel(st, store.today(), store.now());
+  const notifModel = buildNotificationModel(st, store.today(), store.now());
   const k = model.kpi;
+  // 카드별 레이아웃(너비 1칸/2칸 · 높이) — localStorage 'pplan:bento-layout'
+  const cardAttrs = (key) => {
+    const l = bentoLayout[key] || {};
+    return l.height ? ` data-custom-height="${l.height}" style="height:${l.height}px"` : '';
+  };
+  const cardClass = (base, key) => {
+    const l = bentoLayout[key] || {};
+    return `bento-card ${base}${l.span === 2 ? ' is-wide' : ''}${l.height ? ' has-custom-height' : ''}`;
+  };
+  const headBtns = (key) => {
+    const wide = (bentoLayout[key] || {}).span === 2;
+    return `<button type="button" class="bento-span-btn${wide ? ' is-wide' : ''}" data-bento-span="${key}" aria-pressed="${wide ? 'true' : 'false'}" title="${wide ? '한 칸으로 줄이기' : '두 칸으로 넓히기'}" aria-label="카드 너비 전환">${wide ? '⇤' : '⇔'}</button>` +
+      `<button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>`;
+  };
+  const resizeHandle = (key) => `<div class="bento-resize" data-bento-resize="${key}" role="separator" aria-orientation="horizontal" aria-label="카드 높이 조절" title="드래그해서 카드 높이 조절 · 더블클릭하면 초기화"></div>`;
 
   // ---- 1) KPI 4카드 ----
   const prevCompletion = bentoPrevCompletion == null ? 0 : bentoPrevCompletion;
@@ -1126,38 +1421,31 @@ function renderToday() {
     if (info.card === 'upcoming' && !upIds.has(id)) upRowsHtml.push(bentoUpcomingRow({ item: it, kind: info.kind, badge: info.badge, when: info.when }, true));
   });
 
-  const focusHtml = `<article class="bento-card bento-focus" data-bento="focus" aria-label="긴급 · 오늘 할 일">
+  const focusHtml = `<article class="${cardClass('bento-focus', 'focus')}" data-bento="focus"${cardAttrs('focus')} aria-label="긴급 · 오늘 할 일">
       <header class="bento-head">
         <span class="bento-title"><i class="bento-dot is-urgent" aria-hidden="true"></i>긴급 · 오늘 할 일</span>
         <span class="bento-count">${model.counts.focus}</span>
-        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+        ${headBtns('focus')}
       </header>
       <div class="bento-body">${focusRowsHtml.length ? focusRowsHtml.join('') : '<div class="bento-empty">오늘 처리할 일이 없어요. 여유로운 하루네요.</div>'}</div>
+      ${resizeHandle('focus')}
     </article>`;
 
-  const questionsHtml = `<article class="bento-card bento-questions" data-bento="questions" aria-label="AI 확인 대기">
+  const questionsHtml = `<article class="${cardClass('bento-questions', 'questions')}" data-bento="questions"${cardAttrs('questions')} aria-label="확인 필요">
       <header class="bento-head">
-        <span class="bento-title"><i class="bento-spark" aria-hidden="true">✦</i>AI 확인 대기</span>
-        <span class="bento-count">${model.counts.questions}</span>
-        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+        <span class="bento-title"><i class="bento-spark" aria-hidden="true">✦</i>확인 필요</span>
+        <span class="bento-count">${notifModel.counts.due}</span>
+        ${headBtns('questions')}
       </header>
-      <div class="bento-body">${(() => {
-        const qHtml = model.questions.map(({ question: q, primary, linkedTitle }) => bentoQHtml(q, primary, linkedTitle, false));
-        const dueIds = new Set(model.questions.map((x) => x.question.id));
-        bentoLeavingQ.forEach((timer, qid) => {
-          if (dueIds.has(qid)) return;
-          const q = (st.questions || []).find((x) => x.id === qid);
-          if (q) qHtml.push(bentoQHtml(q, bentoQuestionPrimary(q), null, true));
-        });
-        return qHtml.length ? qHtml.join('') : '<div class="bento-empty">확인을 기다리는 AI 질문이 없어요.</div>';
-      })()}</div>
+      <div class="bento-body bento-notif-body">${notifModel.due.length ? notifModel.due.map((entry) => notifCardHtml(entry, {})).join('') : '<div class="bento-empty">확인할 알림이 없어요</div>'}</div>
+      ${resizeHandle('questions')}
     </article>`;
 
-  const projectsHtml = `<article class="bento-card bento-projects" data-bento="projects" aria-label="진행 중 프로젝트">
+  const projectsHtml = `<article class="${cardClass('bento-projects', 'projects')}" data-bento="projects"${cardAttrs('projects')} aria-label="진행 중 프로젝트">
       <header class="bento-head">
         <span class="bento-title"><i class="bento-ico-folder" aria-hidden="true">▣</i>진행 중 프로젝트</span>
         <span class="bento-count">${model.counts.projects}</span>
-        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+        ${headBtns('projects')}
       </header>
       <div class="bento-body">${model.projects
         .map((p) => {
@@ -1171,15 +1459,17 @@ function renderToday() {
           </button>`;
         })
         .join('') || '<div class="bento-empty">진행 중인 프로젝트가 없어요.</div>'}</div>
+      ${resizeHandle('projects')}
     </article>`;
 
-  const upcomingHtml = `<article class="bento-card bento-upcoming" data-bento="upcoming" aria-label="다가오는 일정 · 장보기">
+  const upcomingHtml = `<article class="${cardClass('bento-upcoming', 'upcoming')}" data-bento="upcoming"${cardAttrs('upcoming')} aria-label="다가오는 일정 · 장보기">
       <header class="bento-head">
         <span class="bento-title"><i class="bento-ico-cal" aria-hidden="true">▦</i>다가오는 일정 · 장보기</span>
         <span class="bento-count">${model.counts.upcoming}</span>
-        <button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>
+        ${headBtns('upcoming')}
       </header>
       <div class="bento-body">${upRowsHtml.length ? upRowsHtml.join('') : '<div class="bento-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>
+      ${resizeHandle('upcoming')}
     </article>`;
 
   const htmlByKey = { focus: focusHtml, questions: questionsHtml, projects: projectsHtml, upcoming: upcomingHtml };
@@ -1217,7 +1507,84 @@ function attachTodayBentoDrag() {
   });
 }
 
+/* P5: 카드 너비(1칸↔2칸) 토글 · 카드 높이 드래그 리사이즈 — localStorage 'pplan:bento-layout' 에 저장 */
+const bentoResize = { state: null };
+todayCardsEl.addEventListener('pointerdown', (e) => {
+  const handleEl = e.target && e.target.closest ? e.target.closest('[data-bento-resize]') : null;
+  if (!handleEl) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const card = handleEl.closest('.bento-card');
+  if (!card) return;
+  const key = handleEl.dataset.bentoResize;
+  const rect = card.getBoundingClientRect();
+  bentoResize.state = { key, card, pointerId: e.pointerId, startY: e.clientY, startH: rect.height, h: null };
+  document.body.classList.add('bento-resizing');
+  try {
+    if (handleEl.setPointerCapture && e.pointerId !== undefined) handleEl.setPointerCapture(e.pointerId);
+  } catch (err) {
+    /* 무시 */
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  const rs = bentoResize.state;
+  if (!rs) return;
+  if (e.pointerId !== undefined && rs.pointerId !== undefined && e.pointerId !== rs.pointerId) return;
+  const dy = e.clientY - rs.startY;
+  const h = Math.max(160, Math.min(1200, Math.round(rs.startH + dy)));
+  rs.h = h;
+  rs.card.style.height = h + 'px';
+  rs.card.classList.add('has-custom-height');
+  rs.card.dataset.customHeight = String(h);
+});
+window.addEventListener('pointerup', () => {
+  const rs = bentoResize.state;
+  if (!rs) return;
+  bentoResize.state = null;
+  document.body.classList.remove('bento-resizing');
+  if (rs.h == null) return;
+  bentoLayout = normalizeBentoLayout(Object.assign({}, bentoLayout, { [rs.key]: Object.assign({}, bentoLayout[rs.key], { height: rs.h }) }));
+  writeBentoLayout(bentoStorage, bentoLayout);
+  toast('카드 높이를 저장했어요.');
+});
+window.addEventListener('pointercancel', () => {
+  if (bentoResize.state) {
+    bentoResize.state = null;
+    document.body.classList.remove('bento-resizing');
+  }
+});
+todayCardsEl.addEventListener('dblclick', (e) => {
+  const handleEl = e.target && e.target.closest ? e.target.closest('[data-bento-resize]') : null;
+  if (!handleEl) return;
+  const key = handleEl.dataset.bentoResize;
+  const cur = Object.assign({}, bentoLayout[key] || {});
+  delete cur.height;
+  bentoLayout = normalizeBentoLayout(Object.assign({}, bentoLayout, { [key]: cur }));
+  writeBentoLayout(bentoStorage, bentoLayout);
+  renderToday();
+});
+
 todayViewEl.addEventListener('click', (e) => {
+  const spanBtn = e.target.closest('[data-bento-span]');
+  if (spanBtn) {
+    const key = spanBtn.dataset.bentoSpan;
+    const cur = Object.assign({}, bentoLayout[key] || {});
+    cur.span = cur.span === 2 ? 1 : 2;
+    bentoLayout = normalizeBentoLayout(Object.assign({}, bentoLayout, { [key]: cur }));
+    writeBentoLayout(bentoStorage, bentoLayout);
+    renderToday();
+    toast(cur.span === 2 ? '카드를 두 칸으로 넓혔어요.' : '카드를 한 칸으로 줄였어요.');
+    return;
+  }
+  const nq = e.target.closest('[data-nq-act]');
+  if (nq) {
+    if (nq.classList) {
+      nq.classList.add('is-pop');
+      setTimeout(() => nq.classList.remove('is-pop'), 420);
+    }
+    handleNotificationAction(nq);
+    return;
+  }
   const kpi = e.target.closest('[data-kpi]');
   if (kpi) {
     const kind = kpi.dataset.kpi;
@@ -1245,9 +1612,6 @@ todayViewEl.addEventListener('click', (e) => {
   else if (kind === 'open') openItemOnCanvas(id);
   else if (kind === 'project') openItemOnCanvas(id);
   else if (kind === 'edit' || kind === 'note') openInlineEditor(id, 'today');
-  else if (kind === 'q-answer') bentoAnswerQuestion(act.dataset.qid, act.dataset.choice);
-  else if (kind === 'q-confirm') bentoAnswerQuestion(act.dataset.qid, null);
-  else if (kind === 'q-snooze') bentoSnoozeQuestion(act.dataset.qid);
 });
 
 $('#view-today').addEventListener('click', () => setPcView('today'));
@@ -1255,7 +1619,7 @@ $('#view-canvas').addEventListener('click', () => setPcView('canvas'));
 
 /* ----------------------------------------------------------------------------
    P0 항목 속성 인라인 편집 (리스트 행 · 캔버스 노드 · 모바일 공용)
-   카테고리 / 상태 / 실행 예정일(scheduledAt) / 마감일(dueAt) / 중요(important)
+   카테고리 / 상태 / 마감일(dueAt, 단일 날짜) / 중요(important)
    -------------------------------------------------------------------------- */
 
 const inlineEditorEl = $('#inline-editor');
@@ -1309,7 +1673,6 @@ function refreshInlineEditor() {
   $('#ie-title').textContent = it.title;
   const cat = $('#ie-category');
   const status = $('#ie-status');
-  const scheduled = $('#ie-scheduled');
   const due = $('#ie-due');
   const important = $('#ie-important');
   const titleInput = $('#ie-title-input');
@@ -1320,8 +1683,7 @@ function refreshInlineEditor() {
   if (noteInput && focused !== noteInput) noteInput.value = it.memo || '';
   cat.value = it.category;
   status.value = it.status;
-  scheduled.value = it.scheduledAt || '';
-  due.value = it.dueAt || '';
+  due.value = effectiveDueAt(it) || '';
   important.checked = !!it.important;
   const states=[['todo','시작 전'],['progress','진행 중'],['hold','보류'],['done','완료']];
   const mapped=it.status==='optional'?'hold':it.status;
@@ -1397,12 +1759,8 @@ inlineEditorEl.addEventListener('click', (e) => {
     closeInlineEditor();
     return;
   }
-  if (e.target.closest('#ie-scheduled-clear')) {
-    applyInlinePatch({ scheduledAt: null }, '실행 예정일 변경', '실행 예정일을 지웠어요.');
-    return;
-  }
   if (e.target.closest('#ie-due-clear')) {
-    applyInlinePatch({ dueAt: null }, '마감일 변경', '마감일을 지웠어요.');
+    applyInlinePatch({ dueAt: null, scheduledAt: null }, '마감일 변경', '마감일을 지웠어요.');
   }
 });
 
@@ -1423,10 +1781,9 @@ inlineEditorEl.addEventListener('change', (e) => {
     applyInlinePatch({ category: t.value }, '카테고리 변경', `카테고리 → ${CATEGORY_LABEL[t.value] || t.value}`);
   } else if (t.id === 'ie-status') {
     applyInlinePatch({ status: t.value }, '상태 변경', `상태 → ${STATUS_LABEL[t.value] || t.value}`);
-  } else if (t.id === 'ie-scheduled') {
-    applyInlinePatch({ scheduledAt: t.value || null }, '실행 예정일 변경', t.value ? `실행 예정일 → ${t.value}` : '실행 예정일을 지웠어요.');
   } else if (t.id === 'ie-due') {
-    applyInlinePatch({ dueAt: t.value || null }, '마감일 변경', t.value ? `마감일 → ${t.value}` : '마감일을 지웠어요.');
+    if (t.value) applyInlinePatch({ dueAt: t.value }, '마감일 변경', `마감일 → ${t.value}`);
+    else applyInlinePatch({ dueAt: null, scheduledAt: null }, '마감일 변경', '마감일을 지웠어요.');
   } else if (t.id === 'ie-important') {
     applyInlinePatch({ important: !!t.checked }, '중요 표시', t.checked ? '중요 표시를 켰어요.' : '중요 표시를 껐어요.');
   }
@@ -1459,11 +1816,33 @@ fillInlineEditorOptions();
 
 /* left collapse / resize ---------------------------------------------------- */
 
+/* P5: 좌우 너비 — 경계선 드래그로 조절하고 localStorage 에도 저장한다 */
+const LEFT_WIDTH_STORAGE_KEY = 'pplan:left-width-pct';
+const LEFT_WIDTH_DEFAULT = 19;
+function readStoredLeftWidth(fallback) {
+  try {
+    const raw = window.localStorage.getItem(LEFT_WIDTH_STORAGE_KEY);
+    const n = raw == null ? NaN : Number(raw);
+    if (Number.isFinite(n) && n >= 16 && n <= 42) return Math.round(n * 10) / 10;
+  } catch (e) {
+    /* 저장 접근 불가 무시 */
+  }
+  const f = Number(fallback);
+  return Number.isFinite(f) ? f : LEFT_WIDTH_DEFAULT;
+}
+function writeStoredLeftWidth(pct) {
+  try {
+    window.localStorage.setItem(LEFT_WIDTH_STORAGE_KEY, String(pct));
+  } catch (e) {
+    /* 저장 접근 불가 무시 */
+  }
+}
+
 function applyLayout() {
   const st = store.getState();
   const collapsed = !!st.settings.leftCollapsed;
   leftPanel.classList.toggle('collapsed', collapsed);
-  leftPanel.style.width = collapsed ? '0px' : `${st.settings.leftWidthPct}%`;
+  leftPanel.style.width = collapsed ? '0px' : `${readStoredLeftWidth(st.settings.leftWidthPct)}%`;
   leftResizer.hidden = collapsed;
   leftExpandBtn.hidden = !collapsed;
 
@@ -1507,9 +1886,13 @@ leftExpandBtn.addEventListener('click', () => store.setSetting('leftCollapsed', 
 let resizing = null;
 leftResizer.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  resizing = { startX: e.clientX, startPct: store.getState().settings.leftWidthPct, wsWidth: workspaceEl.clientWidth };
+  resizing = { startX: e.clientX, startPct: readStoredLeftWidth(store.getState().settings.leftWidthPct), wsWidth: workspaceEl.clientWidth };
   leftResizer.classList.add('active');
-  leftResizer.setPointerCapture && leftResizer.setPointerCapture(e.pointerId);
+  try {
+    leftResizer.setPointerCapture && leftResizer.setPointerCapture(e.pointerId);
+  } catch (err) {
+    /* 합성 이벤트 등 활성 포인터가 없을 때 무시 */
+  }
 });
 window.addEventListener('pointermove', (e) => {
   if (!resizing) return;
@@ -1523,11 +1906,19 @@ window.addEventListener('pointerup', () => {
   leftResizer.classList.remove('active');
   const pct = resizing.currentPct;
   resizing = null;
-  if (pct != null) store.setSetting('leftWidthPct', pct);
+  if (pct != null) {
+    writeStoredLeftWidth(pct);
+    store.setSetting('leftWidthPct', pct);
+  }
+});
+leftResizer.addEventListener('dblclick', () => {
+  writeStoredLeftWidth(LEFT_WIDTH_DEFAULT);
+  store.setSetting('leftWidthPct', LEFT_WIDTH_DEFAULT);
+  toast('좌우 너비를 기본값으로 되돌렸어요.');
 });
 
 /* ----------------------------------------------------------------------------
-   AI 알림센터 (bell + popup + 질문함)
+   P5 통합 알림함 (상단 알림 팝오버 · 확인 필요 / 전체 알림)
    -------------------------------------------------------------------------- */
 
 const bellBtn = $('#bell-btn');
@@ -1536,19 +1927,10 @@ const questionPopup = $('#question-popup');
 const questionNow = $('#question-now');
 const questionBox = $('#question-box');
 const qboxCount = $('#qbox-count');
+const qdueCount = $('#qdue-count');
 
 let qPopupOpen = false;
-let questionTab = 'now'; // now | box
-let customSnoozeOpen = false;
-
-function qStatusLabel(q) {
-  if (q.status === 'open') return '대기';
-  if (q.status === 'snoozed') return '보류';
-  if (q.status === 'archived') return '보관';
-  if (q.status === 'dismissed') return '다시 묻지 않음';
-  if (q.status === 'answered') return '답변됨';
-  return q.status;
-}
+let questionTab = 'now'; // now(확인 필요) | box(전체 알림)
 
 function fmtDateTime(iso) {
   if (!iso) return '';
@@ -1557,90 +1939,39 @@ function fmtDateTime(iso) {
   return `${d.getMonth() + 1}/${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}`;
 }
 
-function updateBell() {
-  const n = store.openQuestionCount();
-  bellBadge.hidden = n === 0;
-  bellBadge.textContent = String(n);
-  qboxCount.textContent = String(store.getState().questions.length);
+function getNotificationModel() {
+  return buildNotificationModel(store.getState(), store.today(), store.now());
 }
 
-function renderQuestionPopup() {
-  const st = store.getState();
-  const due = store.dueQuestions();
-  questionPopup.querySelectorAll('.popup-tab').forEach((t) => t.classList.toggle('active', t.dataset.qtab === questionTab));
-
-  // ---- 지금 질문: 한 번에 1개 ----
-  if (!due.length) {
-    questionNow.innerHTML = `<div class="q-empty">지금 처리할 질문이 없어요.<br/>위의 <b>새 질문 찾기</b>를 누르면 기기 안 데이터만 분석해 질문을 만들어요.</div>`;
-  } else {
-    const q = due[0];
-    const total = due.length;
-    questionNow.innerHTML = `
-      <div class="q-progress">질문 1 / ${total} · 한 번에 하나씩만 물어봐요${q.status === 'snoozed' ? ' (보류 후 다시 도래)' : ''}</div>
-      ${q.source === 'local-ai' ? `<span class="q-reason">로컬 AI · ${esc(q.reason || '상태 분석')}</span>` : ''}
-      <p class="q-title">${esc(q.text)}</p>
-      ${q.hint ? `<p class="q-hint">${esc(q.hint)}</p>` : ''}
-      <div class="q-choices">
-        ${(q.choices || []).map((c) => `<button type="button" class="q-choice" data-q-choice="${esc(c)}" data-qid="${q.id}">${esc(c)}</button>`).join('')}
-      </div>
-      <form class="q-free" data-q-free-form="${q.id}" autocomplete="off">
-        <input type="text" data-q-free-input placeholder="직접 답변 입력" aria-label="직접 답변" />
-        <button type="submit">답변</button>
-      </form>
-      <div class="q-section-label">나중에 답하기 — 보류 6가지</div>
-      <div class="q-snooze">
-        <button type="button" data-q-snooze="1h" data-qid="${q.id}">1시간 뒤</button>
-        <button type="button" data-q-snooze="3h" data-qid="${q.id}">3시간 뒤</button>
-        <button type="button" data-q-snooze="tomorrow" data-qid="${q.id}">내일 (오전 9시)</button>
-        <button type="button" data-q-snooze="custom" data-qid="${q.id}">직접 지정</button>
-        <button type="button" data-q-snooze="archive" data-qid="${q.id}">알림 없이 보관</button>
-        <button type="button" data-q-snooze="dismiss" data-qid="${q.id}">다시 묻지 않기</button>
-      </div>
-      ${
-        customSnoozeOpen
-          ? `<div class="q-custom-row">
-              <input type="datetime-local" id="q-custom-until" aria-label="다시 물을 시점 직접 지정" />
-              <button type="button" data-q-custom-apply="${q.id}">이 시점에 다시</button>
-            </div>`
-          : ''
-      }
-      <div class="q-section-label">다시 물을 때 알림 방식 (3종)</div>
-      <div class="q-remind" role="radiogroup" aria-label="알림 방식">
-        <label><input type="radio" name="q-remind-mode" value="inapp" data-q-remind="${q.id}" ${q.remindMode === 'inapp' ? 'checked' : ''}/> 앱 내 알림</label>
-        <label><input type="radio" name="q-remind-mode" value="push" data-q-remind="${q.id}" ${q.remindMode === 'push' ? 'checked' : ''}/> 푸시 알림</label>
-        <label><input type="radio" name="q-remind-mode" value="email" data-q-remind="${q.id}" ${q.remindMode === 'email' ? 'checked' : ''}/> 이메일 요약</label>
-      </div>
-      <div class="q-note">재질문 시점(보류)은 할 일의 기한(<code>dueAt</code>)과 <b>독립</b>적으로 관리됩니다 — 질문을 미뤄도 할 일 마감일은 바뀌지 않아요.<br/>로컬 AI 질문은 기기 안 데이터만 분석하며 외부로 전송하지 않습니다. 알림 발송 자체는 시뮬레이션입니다(실제 푸시·이메일은 나가지 않음).</div>`;
+function updateBell() {
+  const notif = getNotificationModel();
+  const n = notif.counts.due;
+  if (bellBadge) {
+    bellBadge.hidden = n === 0;
+    bellBadge.textContent = String(n);
   }
+  if (qdueCount) qdueCount.textContent = String(n);
+  if (qboxCount) qboxCount.textContent = String(notif.counts.total);
+}
 
-  // ---- 질문함 ----
-  const order = { open: 0, snoozed: 1, archived: 2, answered: 3, dismissed: 4 };
-  const list = st.questions.slice().sort((a, b) => (order[a.status] ?? 9) - (order[b.status] ?? 9));
-  questionBox.innerHTML = list.length
-    ? list
-        .map((q) => {
-          const linked = q.linkedItemId && st.items[q.linkedItemId] ? st.items[q.linkedItemId].title : null;
-          return `<div class="qbox-item">
-            <div class="qbox-text">${esc(q.text)}<span class="qbox-status ${q.status}">${esc(qStatusLabel(q))}</span></div>
-            <div class="qbox-meta">${q.answer ? `답변: ${esc(q.answer)} · ` : ''}${q.snoozeUntil ? `다시 물을 시점 ${fmtDateTime(q.snoozeUntil)}` : ''}${
-            linked ? ` · 관련 할 일: ${esc(linked)}` : ''
-          }</div>
-            <div class="qbox-actions">
-              ${q.status !== 'open' && q.status !== 'answered' ? `<button type="button" data-q-restore="${q.id}">다시 열기</button>` : ''}
-              ${q.status !== 'answered' ? `<button type="button" data-q-opennow="${q.id}">지금 답하기</button>` : ''}
-            </div>
-          </div>`;
-        })
-        .join('')
-    : `<div class="q-empty">질문함이 비어 있어요.</div>`;
-
+/* P5: 통합 알림함 — 확인 필요 / 전체 알림 두 탭 · 카드는 아닐함 공용 모델(notifCardHtml)로 그린다 */
+function renderQuestionPopup() {
+  const model = getNotificationModel();
+  questionPopup.querySelectorAll('.popup-tab').forEach((t) => t.classList.toggle('active', t.dataset.qtab === questionTab));
+  questionNow.innerHTML = model.due.length
+    ? model.due.map((entry) => notifCardHtml(entry, {})).join('')
+    : '<div class="notif-empty">확인할 알림이 없어요</div>';
+  questionBox.innerHTML = model.all.length
+    ? model.all.map((entry) => notifCardHtml(entry, { history: true })).join('')
+    : '<div class="notif-empty">확인할 알림이 없어요</div>';
   questionNow.hidden = questionTab !== 'now';
   questionBox.hidden = questionTab !== 'box';
+  updateBell();
 }
 
 const bellWrap = bellBtn.closest('.bell-wrap');
 function ensureMobileMode() {
-  // 모바일 뷰에서 질문 팝업을 열 때: 팝업을 body 로 옮겨 fixed 시트로 표시
+  // 모바일 뷰에서 알림함을 열 때: 팝업을 body 로 옮겨 fixed 시트로 표시
   if (document.body.classList.contains('mobile-mode')) {
     if (questionPopup.parentElement !== document.body) document.body.appendChild(questionPopup);
     questionPopup.classList.add('mobile-sheet');
@@ -1690,8 +2021,7 @@ questionPopup.addEventListener('click', (e) => {
   e.stopPropagation();
   const tab = e.target.closest('[data-qtab]');
   if (tab) {
-    questionTab = tab.dataset.qtab;
-    customSnoozeOpen = false;
+    questionTab = tab.dataset.qtab === 'box' ? 'box' : 'now';
     renderQuestionPopup();
     return;
   }
@@ -1699,85 +2029,32 @@ questionPopup.addEventListener('click', (e) => {
     closeQuestionPopup();
     return;
   }
-  if (e.target.closest('#q-generate')) {
-    const created = store.generateLocalQuestions();
-    questionTab = 'now';
-    renderQuestionPopup();
-    updateBell();
-    toast(created.length ? `로컬 AI 질문 ${created.length}개를 만들었어요.` : '지금 새로 만들 질문이 없어요.', created.length ? 'success' : '');
-    return;
-  }
-  const choice = e.target.closest('[data-q-choice]');
-  if (choice) {
-    const before = store.getState().questions.find((q) => q.id === choice.dataset.qid);
-    store.answerQuestion(choice.dataset.qid, choice.dataset.qChoice);
-    store.generateLocalQuestions();
-    customSnoozeOpen = false;
-    toast(before && before.choiceActions && before.choiceActions[choice.dataset.qChoice]
-      ? `답변을 항목에 반영했어요: “${choice.dataset.qChoice}”`
-      : `답변 저장: “${choice.dataset.qChoice}”`, 'success');
-    return;
-  }
-  const snz = e.target.closest('[data-q-snooze]');
-  if (snz) {
-    const qid = snz.dataset.qid;
-    const mode = snz.dataset.qSnooze;
-    if (mode === 'custom') {
-      customSnoozeOpen = true;
-      renderQuestionPopup();
-      return;
+  const act = e.target.closest('[data-nq-act]');
+  if (act) {
+    if (act.classList) {
+      act.classList.add('is-pop');
+      setTimeout(() => act.classList.remove('is-pop'), 420);
     }
-    store.snoozeQuestion(qid, mode);
-    customSnoozeOpen = false;
-    const label = { '1h': '1시간 뒤', '3h': '3시간 뒤', tomorrow: '내일 오전 9시', archive: '알림 없이 보관', dismiss: '다시 묻지 않음' }[mode] || mode;
-    toast(`질문을 보류했어요 — ${label}${mode === 'archive' || mode === 'dismiss' ? ' (질문함에서 확인)' : ''}`);
-    return;
-  }
-  const apply = e.target.closest('[data-q-custom-apply]');
-  if (apply) {
-    const inp = $('#q-custom-until');
-    if (inp && inp.value) {
-      const until = new Date(inp.value);
-      if (!isNaN(until.getTime())) {
-        store.snoozeQuestion(apply.dataset.qCustomApply, 'custom', until.toISOString());
-        customSnoozeOpen = false;
-        toast(`질문을 ${fmtDateTime(until.toISOString())} 에 다시 물어볼게요.`);
-      }
-    } else toast('다시 물을 날짜·시각을 선택해 주세요.', 'warn');
-    return;
-  }
-  const restore = e.target.closest('[data-q-restore]');
-  if (restore) {
-    store.restoreQuestion(restore.dataset.qRestore);
-    toast('질문을 다시 열었어요.');
-    return;
-  }
-  const openNow = e.target.closest('[data-q-opennow]');
-  if (openNow) {
-    const q = store.getState().questions.find((x) => x.id === openNow.dataset.qOpennow);
-    if (q) {
-      questionTab = 'now';
-      if (q.status !== 'open') store.restoreQuestion(q.id);
-      renderQuestionPopup();
-    }
+    handleNotificationAction(act);
   }
 });
-questionPopup.addEventListener('change', (e) => {
-  const r = e.target.closest('[data-q-remind]');
-  if (r) {
-    store.setRemindMode(r.dataset.qRemind, r.value);
-    toast(`알림 방식을 바꿨어요: ${{ inapp: '앱 내 알림', push: '푸시 알림', email: '이메일 요약' }[r.value]} (발송은 시뮬레이션)`);
-  }
-});
-questionPopup.addEventListener('submit', (e) => {
-  const form = e.target.closest('[data-q-free-form]');
+document.addEventListener('submit', (e) => {
+  const form = e.target && e.target.closest ? e.target.closest('[data-nq-free]') : null;
   if (!form) return;
   e.preventDefault();
-  const inp = form.querySelector('[data-q-free-input]');
+  const inp = form.querySelector('[data-nq-free-input]');
   const val = inp ? inp.value.trim() : '';
   if (!val) return;
-  store.answerQuestion(form.dataset.qFreeForm, val);
-  toast(`답변 저장: “${val}”`, 'success');
+  const qid = form.dataset.nqFree;
+  store.answerQuestion(qid, val);
+  toast('답변을 저장했어요.', 'success', {
+    actionLabel: '되돌리기',
+    onAction: () => {
+      store.undo();
+      rerenderNotifications();
+    },
+  });
+  rerenderNotifications();
 });
 
 document.addEventListener('click', (e) => {
@@ -1796,11 +2073,34 @@ document.addEventListener('click', (e) => {
 const settingsBtn = $('#settings-btn');
 const settingsPopup = $('#settings-popup');
 const toggleMobile = $('#toggle-mobile');
+const toggleDeleteConfirm = $('#toggle-delete-confirm');
+const settingNotifyMode = $('#setting-notify-mode');
+
+function deleteConfirmEnabled() {
+  try {
+    return window.localStorage.getItem(SKIP_DELETE_CONFIRM_KEY) !== '1';
+  } catch (e) {
+    return true;
+  }
+}
+function setDeleteConfirmEnabled(on) {
+  try {
+    if (on) window.localStorage.removeItem(SKIP_DELETE_CONFIRM_KEY);
+    else window.localStorage.setItem(SKIP_DELETE_CONFIRM_KEY, '1');
+  } catch (e) {
+    /* 저장 접근 불가 무시 */
+  }
+}
+function syncSettingsControls() {
+  toggleMobile.checked = !!store.getState().settings.mobilePreview;
+  if (toggleDeleteConfirm) toggleDeleteConfirm.checked = deleteConfirmEnabled();
+  if (settingNotifyMode) settingNotifyMode.value = store.getState().settings.notifyMode === 'push' ? 'push' : 'inapp';
+}
 
 settingsBtn.addEventListener('click', (e) => {
   e.stopPropagation();
   settingsPopup.hidden = !settingsPopup.hidden;
-  toggleMobile.checked = !!store.getState().settings.mobilePreview;
+  syncSettingsControls();
   if (!settingsPopup.hidden) {
     closeQuestionPopup();
     if (syncPopupOpen) closeSyncPopup();
@@ -1813,6 +2113,19 @@ toggleMobile.addEventListener('change', () => {
   if (toggleMobile.checked) toast('모바일 390px 보기로 전환했습니다. 상단 설정(⚙)에서 PC 보기로 되돌릴 수 있어요.');
   else toast('PC 보기로 전환했습니다.');
 });
+if (toggleDeleteConfirm) {
+  toggleDeleteConfirm.addEventListener('change', () => {
+    setDeleteConfirmEnabled(toggleDeleteConfirm.checked);
+    toast(toggleDeleteConfirm.checked ? '삭제 전 확인 모달을 켰어요.' : '삭제 전 확인 모달을 껐어요 — 삭제 후에도 Ctrl+Z 로 되돌릴 수 있어요.');
+  });
+}
+if (settingNotifyMode) {
+  settingNotifyMode.addEventListener('change', () => {
+    const v = settingNotifyMode.value === 'push' ? 'push' : 'inapp';
+    store.setSetting('notifyMode', v);
+    toast(`알림 수신 방식을 바꿨어요: ${v === 'push' ? '푸시 알림' : '앱 내 알림'}`);
+  });
+}
 
 function loadPreset(count) {
   openConfirm({
@@ -2302,7 +2615,7 @@ function renderAll() {
   renderLeft();
   updateBell();
   if (inlineEditor) refreshInlineEditor();
-  if (settingsPopup && !settingsPopup.hidden) toggleMobile.checked = !!store.getState().settings.mobilePreview;
+  if (settingsPopup && !settingsPopup.hidden) syncSettingsControls();
   if (qPopupOpen) renderQuestionPopup();
   renderSync();
   if (!$('#search-overlay').hidden) renderSearchResults(searchInput.value);
@@ -2344,8 +2657,8 @@ async function boot() {
   try {
     if (!sessionStorage.getItem('lifeos-v3-welcomed')) {
       sessionStorage.setItem('lifeos-v3-welcomed', '1');
-      const due = store.dueQuestions().length;
-      toast(`PPLAN · 피플랜 — 제목을 클릭하면 완료 처리되고, 노드를 더블클릭하면 상세가 열립니다.${due ? ` AI 질문 ${due}개가 기다리고 있어요(🔔).` : ''}`, '', { duration: 6500 });
+      const due = getNotificationModel().counts.due;
+      toast(`PPLAN · 피플랜 — 제목을 클릭하면 완료 처리되고, 노드를 더블클릭하면 상세가 열립니다.${due ? ` 확인할 알림 ${due}개가 기다리고 있어요(🔔).` : ''}`, '', { duration: 6500 });
     }
   } catch (e) {
     /* sessionStorage 불가 시 무시 */
@@ -2366,6 +2679,14 @@ async function boot() {
     renderToday,
     setPcView,
     setMobileTab,
+    getNotificationModel,
+    renderQuestionPopup,
+    openQuestionPopup,
+    closeQuestionPopup,
+    handleNotificationAction,
+    getBentoLayout: () => JSON.parse(JSON.stringify(bentoLayout)),
+    getBentoOrder: () => bentoOrder.slice(),
+    getLeftWidthPct: () => readStoredLeftWidth(store.getState().settings.leftWidthPct),
     exportBackup,
     importBackupText,
     activateSync,

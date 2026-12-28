@@ -142,7 +142,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
@@ -174,8 +174,8 @@ def main():
     check("설정: 100개 프리셋 버튼", 'id="load-100"' in html and "loadPreset(100)" in read(os.path.join(SRC, "app.js")))
     check("설정: 초기화 버튼", 'id="reset-default"' in html)
     check("설정: PC/모바일 미리보기 토글", 'id="toggle-mobile"' in html)
-    check("보류 6옵션(1h/3h/tomorrow/custom/archive/dismiss) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['"1h"', '"3h"', '"tomorrow"', '"custom"', '"archive"', '"dismiss"']))
-    check("알림 방식 3종(inapp/push/email)", all(s in read(os.path.join(SRC, "app.js")) for s in ['value="inapp"', 'value="push"', 'value="email"']))
+    check("P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['data-mode="1h"', 'data-mode="3h"', 'data-mode="tomorrow"', "snoozeQuestion(qid, 'custom'"]))
+    check("P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)", 'id="setting-notify-mode"' in html and 'value="inapp"' in html and 'value="push"' in html and 'value="email"' not in html and "notifyMode" in read(os.path.join(SRC, "app.js")))
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)
     check("캔버스 SVG 엣지 레이어", 'id="edge-layer"' in html)
 
@@ -196,7 +196,7 @@ def main():
     summary_pos = mobile_js.find('class="m-summary"')
     nlpm_pos = mobile_js.find('id="m-nlp-form"')
     check("모바일 요약 스트립: 빠른 입력 바로 아래 + 3칩(오늘·마감·프로젝트)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "dueSoon", "projects"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
-    check("P0 인라인 편집 패널(#inline-editor) + 5개 필드", all(x in html for x in ['id="inline-editor"', 'id="ie-category"', 'id="ie-status"', 'id="ie-scheduled"', 'id="ie-due"', 'id="ie-important"']))
+    check("P0 인라인 편집 패널(#inline-editor) + 마감일 단일 필드", all(x in html for x in ['id="inline-editor"', 'id="ie-category"', 'id="ie-status"', 'id="ie-due"', 'id="ie-important"']) and 'id="ie-scheduled"' not in html)
     check("P0 인라인 편집 스토어 API(updateItemProperties)", "updateItemProperties(id, patch, meta)" in store_js and "updateItemProperties(" in app_js)
     check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "getSummaryCounts(" in app_js and "getSummaryCounts(" in mobile_js)
     check(
@@ -269,16 +269,18 @@ def main():
     question_generator_js = read(os.path.join(SRC, "question-generator.js"))
     check("로컬 AI 파일 존재: prototype/src/question-generator.js", os.path.isfile(os.path.join(SRC, "question-generator.js")))
     check(
-        "로컬 AI UI: 새 질문 찾기 버튼과 기기 내 분석 안내",
-        'id="q-generate"' in html and "기기 안에서만 분석" in html and "q-generate" in app_js and ".q-generator-bar" in css,
+        "P5 통합 알림함: 생성 버튼·기술 문구 제거(로컬 AI·규칙 기반 없음)",
+        'id="q-generate"' not in html and "기기 안에서만 분석" not in html and "q-generator-bar" not in app_js and "로컬 AI" not in app_js and "규칙 기반" not in app_js,
     )
     check(
         "로컬 AI store API: 생성·상한·중복 방지·답변 반영",
         all(x in store_js for x in ["generateLocalQuestions(options)", "dedupeKey", "choiceActions", "source === 'local-ai'"]),
     )
     check(
-        "로컬 AI 규칙: 지난 마감·가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정",
-        all(x in question_generator_js for x in ["지난 마감 감지", "가까운 마감 감지", "날짜 없는 중요 항목 감지", "멈춘 프로젝트 감지", "오래된 미정 항목 감지"]),
+        "P5 알림 질문 생성 규칙: 지난 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정(날짜 있는 항목·준비물 제외)",
+        all(x in question_generator_js for x in ["지난 마감 감지", "날짜 없는 중요 항목 감지", "멈춘 프로젝트 감지", "오래된 미정 항목 감지"])
+        and "가까운 마감 감지" not in question_generator_js
+        and "준비물" not in question_generator_js,
     )
     check("로컬 AI는 외부 API를 호출하지 않음",
         all(x not in question_generator_js for x in ["fetch(", "XMLHttpRequest", "https://", "http://"]),
@@ -593,8 +595,8 @@ def main():
         "export function buildBentoModel" in store_js and "bentoPostponePatch" in store_js and "bentoTodayPatch" in store_js and "bentoQuestionPrimary" in store_js and "confirmQuestionToday(id)" in store_js and "data-kpi=\"today\"" in app_js and "data-bento=\"questions\"" in app_js and "data-bento=\"projects\"" in app_js and "data-bento=\"upcoming\"" in app_js,
     )
     check(
-        "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + AI 확인 대기 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
-        "class=\"m-kpis\"" in mobile_js and "data-m-kpi=\"today\"" in mobile_js and "지금 처리할 일" in mobile_js and "AI 확인 대기" in mobile_js and "프로젝트 진행률" in mobile_js and "data-m-tab=\"list\"" in mobile_js and "data-m-tab=\"canvas\"" in mobile_js and ".m-kpis" in css and ".m-bento" in css,
+        "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + 확인 필요 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
+        "class=\"m-kpis\"" in mobile_js and "data-m-kpi=\"today\"" in mobile_js and "지금 처리할 일" in mobile_js and "확인 필요" in mobile_js and "프로젝트 진행률" in mobile_js and "data-m-tab=\"list\"" in mobile_js and "data-m-tab=\"canvas\"" in mobile_js and ".m-kpis" in css and ".m-bento" in css,
     )
     check(
         "P4 모바일 캔버스 탭: body.m-canvas 에서 노드 캔버스를 모바일 화면에 표시 + 하단 탭 유지",
@@ -604,6 +606,26 @@ def main():
         "P4 오늘 보기의 원클릭 완료도 store.toggleDone/updateItem + Undo 토스트 경유(실시간 동기화 editSeq)",
         "store.toggleDone(id)" in app_js and "bentoUndoToast" in app_js and "store.undo()" in app_js and "store.toggleDone(id)" in mobile_js and "store.undo()" in mobile_js,
     )
+
+    # ---------- 5i. P5 — 피드백 12건 일괄 반영 · 통합 알림함 UX 정리 ----------
+    bento_js = read(os.path.join(SRC, "bento.js"))
+    check("P5 삭제 확인 모달 문구: 삭제하시겠습니까? / 삭제 · 다음부터 묻지 않기 체크박스", "삭제하시겠습니까?" in canvas_js and "confirmLabel: '삭제'" in canvas_js and "confirm-skip-next" in canvas_js and "다음부터 묻지 않기" in canvas_js and "데이터를 영구 삭제할까요" not in canvas_js and "영구 삭제" not in canvas_js and "SKIP_DELETE_CONFIRM_KEY" in app_js and 'id="toggle-delete-confirm"' in html)
+    check("P5 캔버스·노드 우클릭 컨텍스트 메뉴 — 새 목록 생성", "onViewportContextMenu" in canvas_js and "viewport.addEventListener('contextmenu', onViewportContextMenu)" in canvas_js and "data-ctx-action=\"new-list\"" in canvas_js and "새 목록 생성" in canvas_js and ".canvas-context-menu" in css)
+    check("P5 좌측 목록 행 어디든 꾹 눌러 드래그 재정렬 — 버튼·입력 제외 · leftOrder 저장", "leftScroll.addEventListener('pointerdown'" in app_js and "isLeftRowControl" in app_js and "startLeftDrag" in app_js and "finishLeftDrag" in app_js and "store.setSetting('leftOrder'" in app_js and "sortByLeftOrder(" in app_js and "draggable=\"false\"" in app_js and ".row-drag-ghost" in css)
+    check("P5 완료 확인 모달 제거 — 즉시 완료(하위 포함) · Undo 유지", "function requestToggle" in app_js and "하위 작업도 완료할까요" not in app_js and "store.toggleDone(id)" in app_js)
+    check("P5 실행 예정일 제거 — 노드 예정 배지·편집기 입력창 삭제 · 단일 마감일", 'id="ie-scheduled"' not in html and "실행 예정일" not in html and "chip-schedule" not in canvas_js and "execution" not in canvas_js and "effectiveDueAt" in store_js and "item.dueAt || item.scheduledAt" in canvas_js and "effectiveDueAt(" in app_js)
+    check("P5 토스트 단축(~1.8초) · 최신 1개만 교체", "TOAST_MS_DEFAULT = 1800" in app_js and "toastContainer.innerHTML = ''" in app_js and "while (toastContainer.children.length > 4)" not in app_js)
+    check("P5 완료 항목 제자리 유지 — 시간순 목록·긴급 오늘 할 일 카드(pcExecutionModel 포함)", "const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });" in store_js and ".filter((i) => !overdueIds.has(i.id))" in store_js and "bento-row-is-done" not in app_js and "is-done" in app_js and ".bento-row.is-done .bento-row-title" in css and ".m-focus-row.is-done .m-focus-title" in css)
+    check("P5 일정(event)도 클릭 가능한 동그라미 완료 체크 — row-check event span 제거", "row-check event" not in app_js and "m-check event" not in mobile_js and 'data-row-check="${item.id}"' in app_js and 'data-m-check="${item.id}"' in mobile_js)
+    check("P5 오늘 보기 버튼 정리 — 내일로→미루기 · 이동 버튼 제거", "미루기</button>" in app_js and "data-bento-act=\"postpone\"" in app_js and ">이동</button>" not in app_js and "data-bento-act=\"open\"" not in app_js)
+    check("P5 벤토 카드 본체 꾹 눌러 이동 — 그립 외 카드 본체·상호작용 요소 제외·롱프레스", "isInteractiveTarget" in bento_js and "isScrollbarHit" in bento_js and "setTimeout(() => {" in bento_js and "pending" in bento_js and "fromBody" in bento_js and "rotate(-1.5deg) scale(1.02)" in bento_js)
+    check("P5 좌우 너비 localStorage 저장 · 벤토 카드 너비(1칸/2칸)/높이 리사이즈", "pplan:left-width-pct" in app_js and "writeStoredLeftWidth" in app_js and "data-bento-span" in app_js and "data-bento-resize" in app_js and "pplan:bento-layout" in bento_js and ".bento-card.is-wide" in css and ".bento-card.has-custom-height" in css and ".bento-resize" in css)
+    check("P5 통합 알림함 모델 — 팝오버·오늘 보기 카드 공용(buildNotificationModel)", "export function buildNotificationModel" in store_js and "buildNotificationModel(" in app_js and "notifCardHtml(" in app_js and "notifModel.due.map" in app_js and "notificationChoices" in store_js)
+    check("P5 알림 팝오버 — 400px·두 탭(확인 필요/전체 알림)·헤더", 'data-qtab="now">확인 필요' in html and 'data-qtab="box">전체 알림' in html and 'id="qdue-count"' in html and re.search(r"\.question-popup\s*\{[^}]*width:\s*400px", css, re.S) is not None and ".notif-head" in css)
+    check("P5 알림 카드 위계 — 작업명 13px · 질문 16px · 버튼 14px · 카드 여백 20px · 간격 16px", re.search(r"\.notif-task\s*\{[^}]*font-size:\s*13px", css, re.S) is not None and re.search(r"\.notif-question\s*\{[^}]*font-size:\s*16px", css, re.S) is not None and re.search(r"\.notif-btn\s*\{[^}]*font-size:\s*14px", css, re.S) is not None and re.search(r"\.notif-card\s*\{[^}]*padding:\s*20px", css, re.S) is not None and re.search(r"\.notif-list\s*\{[^}]*gap:\s*16px", css, re.S) is not None and re.search(r"\.bento-notif-body\s*\{[^}]*gap:\s*16px", css, re.S) is not None)
+    check("P5 알림 규칙 — 한 문장·선택지 최대 3개·답변 즉시 제거·나중에 답하기 하나로 통합", ".slice(0, 3)" in store_js and "data-nq-act=\"snooze-toggle\"" in app_js and "notif-snooze" in app_js and "나중에 답하기" in app_js and "data-nq-act=\"answer\"" in app_js and "data-nq-act=\"confirm\"" in app_js)
+    check("P5 알림 빈 상태 — 확인할 알림이 없어요 · 직접 입력은 선택지 없을 때만", "확인할 알림이 없어요" in app_js and "확인할 알림이 없어요" in mobile_js and "choices.length === 0 ?" in app_js and "choices.length === 0 ?" in mobile_js)
+    check("P5 알림 필수 문구 — AI 확인 대기·질문함 탭 라벨 제거(확인 필요/전체 알림)", "AI 확인 대기" not in app_js and "AI 확인 대기" not in mobile_js and "AI 질문" not in app_js and "질문함 <span" not in html and "지금 질문" not in html)
 
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))

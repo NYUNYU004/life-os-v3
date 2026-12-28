@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-27T14:01:50.812Z",
-  "total": 454,
+  "generatedAt": "2026-12-28T00:59:36.574Z",
+  "total": 472,
   "failed": 0,
   "results": [
     {
@@ -296,17 +296,17 @@
     {
       "name": "홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28",
       "ok": true,
-      "detail": "{\"id\":\"itm_my5x32c6_i2dw11l\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6kkyba_gbx8yf1j\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
     },
     {
       "name": "쌀 떨어짐 → 장보기 \"쌀 사기\"",
       "ok": true,
-      "detail": "{\"id\":\"itm_my5x32c6_av3d7a1n\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6kkyba_1bvnte1l\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
     },
     {
       "name": "온누리맵 지도 오류 → 비급함(important=false) + 메모",
       "ok": true,
-      "detail": "{\"id\":\"itm_my5x32c6_awbzw11p\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6kkyba_6uqqm31n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
     },
     {
       "name": "원문 보존(rawText)",
@@ -336,15 +336,15 @@
     {
       "name": "“쌀 샀어” → 장보기 쌀 완료",
       "ok": true,
-      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my5x32c6_av3d7a1n\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
+      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my6kkyba_1bvnte1l\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
     },
     {
-      "name": "“지도 오류 내일로 미뤄줘” → 실행 예정일만 내일(2026-12-25)로 변경",
+      "name": "“지도 오류 내일로 미뤄줘” → 마감일 내일(2026-12-25)로 변경",
       "ok": true,
-      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my5x32c6_awbzw11p\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"실행 예정일\",\"value\":\"2026-12-25\"}"
+      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my6kkyba_6uqqm31n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"마감일\",\"value\":\"2026-12-25\"}"
     },
     {
-      "name": "일정 변경 시 dueAt/remindAt 등 다른 날짜 필드는 유지",
+      "name": "일정 변경 시 remindAt·important 등 다른 필드는 유지",
       "ok": true,
       "detail": ""
     },
@@ -459,12 +459,12 @@
       "title": "[6] AI 알림센터·보류 — 6옵션, 알림 방식 3종, 기한 독립"
     },
     {
-      "name": "시드 질문 3개 모두 지금 도래",
+      "name": "시드 알림 질문 2개 모두 지금 도래",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
-      "name": "openQuestionCount = 3",
+      "name": "openQuestionCount = 2",
       "ok": true,
       "detail": ""
     },
@@ -479,14 +479,14 @@
       "detail": ""
     },
     {
-      "name": "보류 직후 도래 질문 3 → 2",
+      "name": "보류 직후 도래 질문 2 → 1",
       "ok": true,
-      "detail": "got=2 expected=2"
+      "detail": "got=1 expected=1"
     },
     {
       "name": "61분 뒤 다시 도래",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "다시 열기 → open 복원",
@@ -656,7 +656,7 @@
     {
       "name": "복원 후 도래 질문 수 동일",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
       "section": true,
@@ -716,7 +716,7 @@
     {
       "name": "프로젝트 진행률(1/2=50%) 즉시 계산",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my5x32cn_51uxzrg7\",\"itm_my5x32cn_aihlupg8\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6kkybq_fglnhg3\",\"itm_my6kkybq_4xze8tg4\"]}"
     },
     {
       "name": "하위 작업 제목/완료 여부 직접 조회 가능",
@@ -774,14 +774,14 @@
       "detail": "got=\"2026-12-24\" expected=\"2026-12-24\""
     },
     {
-      "name": "시드: 오늘 4 (예정 오늘 task 2 + 일정 2)",
+      "name": "시드: 오늘 3 (단일 마감일 오늘 task 1 + 일정 2)",
       "ok": true,
-      "detail": "got=4 expected=4"
+      "detail": "got=3 expected=3"
     },
     {
-      "name": "시드: 마감 임박(3일 내) 1",
+      "name": "시드: 마감 임박(오늘~3일 내) 2 (운동 30분 오늘 + 프로토타입 버그 수정 D-2)",
       "ok": true,
-      "detail": "got=1 expected=1"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "시드: 진행 프로젝트 1",
@@ -794,24 +794,24 @@
       "detail": "got=2 expected=2"
     },
     {
-      "name": "시드: 질문(open/snoozed) 3",
+      "name": "시드: 질문(open/snoozed) 2",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
-      "name": "시드: 보류·질문 = 선택 task 0 + 질문 3 = 3",
+      "name": "시드: 보류·질문 = 선택 task 0 + 질문 2 = 2",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "필터 결과 길이 = 카운트 (today)",
       "ok": true,
-      "detail": "got=4 expected=4"
+      "detail": "got=3 expected=3"
     },
     {
       "name": "필터 결과 길이 = 카운트 (dueSoon)",
       "ok": true,
-      "detail": "got=1 expected=1"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "필터 결과 길이 = 카운트 (projects)",
@@ -829,7 +829,7 @@
       "detail": ""
     },
     {
-      "name": "마감 임박 필터 = 프로토타입 버그 수정(D+2) 1건",
+      "name": "마감 임박 필터 = 운동 30분(오늘) + 프로토타입 버그 수정(D-2) 2건",
       "ok": true,
       "detail": ""
     },
@@ -849,12 +849,12 @@
       "detail": "got=0 expected=0"
     },
     {
-      "name": "예정일을 지우고 내일 마감 → 오늘 4→3",
+      "name": "마감일을 내일로 옮김 → 오늘 3→2",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
-      "name": "마감 임박 1→2 (내일 마감 추가)",
+      "name": "마감 임박 2 유지 (내일 마감 + D-2)",
       "ok": true,
       "detail": "got=2 expected=2"
     },
@@ -869,9 +869,9 @@
       "detail": "got=2 expected=2"
     },
     {
-      "name": "보류·질문 = 선택 task 1 + 질문 3 = 4",
+      "name": "보류·질문 = 선택 task 1 + 질문 2 = 3",
       "ok": true,
-      "detail": "got=4 expected=4"
+      "detail": "got=3 expected=3"
     },
     {
       "name": "보관(archived) 제외 → pending 1",
@@ -879,9 +879,9 @@
       "detail": "got=1 expected=1"
     },
     {
-      "name": "보관 후 보류·질문 3 (선택 task 0 + 질문 3)",
+      "name": "보관 후 보류·질문 2 (선택 task 0 + 질문 2)",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "취소(cancelled) 제외 → pending 1 유지",
@@ -894,14 +894,14 @@
       "detail": ""
     },
     {
-      "name": "질문 답변 → questions 3→2",
+      "name": "질문 답변 → questions 2→1",
       "ok": true,
-      "detail": "got=2 expected=2"
+      "detail": "got=1 expected=1"
     },
     {
-      "name": "holdQuestions 도 1 감소 → 2",
+      "name": "holdQuestions 도 1 감소 → 1",
       "ok": true,
-      "detail": "got=2 expected=2"
+      "detail": "got=1 expected=1"
     },
     {
       "name": "빈 상태 카운트 모두 0",
@@ -1149,9 +1149,9 @@
       "detail": "got=0 expected=0"
     },
     {
-      "name": "시드: 마감 임박(오늘~3일 내) 1 유지",
+      "name": "시드: 마감 임박(오늘~3일 내) 2 유지",
       "ok": true,
-      "detail": "got=1 expected=1"
+      "detail": "got=2 expected=2"
     },
     {
       "name": "지난 마감(2일 지남) → overdue 1",
@@ -1159,7 +1159,7 @@
       "detail": "got=1 expected=1"
     },
     {
-      "name": "dueSoon 에는 포함되지 않음(1 유지)",
+      "name": "지난 마감으로 옮긴 항목은 dueSoon 에서 빠짐(1 유지: 프로토타입 버그 수정)",
       "ok": true,
       "detail": "got=1 expected=1"
     },
@@ -1499,17 +1499,22 @@
       "title": "[18] 로컬 AI 질문 생성 — 감지·우선순위·상한·중복 방지·답변 반영"
     },
     {
-      "name": "후보 5종 감지",
+      "name": "후보 4종 감지 (날짜 있는 가까운 마감은 제외)",
       "ok": true,
-      "detail": "got=5 expected=5"
+      "detail": "got=4 expected=4"
     },
     {
       "name": "지난 마감이 최우선",
       "ok": true,
-      "detail": "got=\"itm_my5x32db_72t6dbkp\" expected=\"itm_my5x32db_72t6dbkp\""
+      "detail": "got=\"itm_my6kkycd_41peiikb\" expected=\"itm_my6kkycd_41peiikb\""
     },
     {
-      "name": "가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지",
+      "name": "날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "날짜가 있는 가까운 마감·일반 준비물 질문은 생성하지 않음",
       "ok": true,
       "detail": ""
     },
@@ -1531,7 +1536,7 @@
     {
       "name": "도래 질문은 우선순위순",
       "ok": true,
-      "detail": "got=\"itm_my5x32db_72t6dbkp\" expected=\"itm_my5x32db_72t6dbkp\""
+      "detail": "got=\"itm_my6kkycd_41peiikb\" expected=\"itm_my6kkycd_41peiikb\""
     },
     {
       "name": "답변 선택이 마감일·예정일에 반영",
@@ -1619,9 +1624,9 @@
       "detail": "got=\"related\" expected=\"related\""
     },
     {
-      "name": "요약 카운트(오늘 4 · 지난 마감 0 · 마감 임박 1 · 프로젝트 1 · 미완료/보류 2 · 질문 3)",
+      "name": "요약 카운트(오늘 3 · 지난 마감 0 · 마감 임박 2 · 프로젝트 1 · 미완료/보류 2 · 질문 2)",
       "ok": true,
-      "detail": "got=\"{\\\"today\\\":4,\\\"overdue\\\":0,\\\"dueSoon\\\":1,\\\"projects\\\":1,\\\"pending\\\":2,\\\"questions\\\":3,\\\"holdQuestions\\\":3}\" expected=\"{\\\"today\\\":4,\\\"overdue\\\":0,\\\"dueSoon\\\":1,\\\"projects\\\":1,\\\"pending\\\":2,\\\"questions\\\":3,\\\"holdQuestions\\\":3}\""
+      "detail": "got=\"{\\\"today\\\":3,\\\"overdue\\\":0,\\\"dueSoon\\\":2,\\\"projects\\\":1,\\\"pending\\\":2,\\\"questions\\\":2,\\\"holdQuestions\\\":2}\" expected=\"{\\\"today\\\":3,\\\"overdue\\\":0,\\\"dueSoon\\\":2,\\\"projects\\\":1,\\\"pending\\\":2,\\\"questions\\\":2,\\\"holdQuestions\\\":2}\""
     },
     {
       "name": "지난 마감 0건 → PC 칩 숨김 조건(overdue === 0)",
@@ -1629,7 +1634,7 @@
       "detail": ""
     },
     {
-      "name": "시드 질문 3개 모두 실제 항목 연결",
+      "name": "시드 알림 질문 2개 모두 실제 항목 연결",
       "ok": true,
       "detail": ""
     },
@@ -1709,9 +1714,9 @@
       "detail": "got=\"지남 12/20:overdue\" expected=\"지남 12/20:overdue\""
     },
     {
-      "name": "배지: 예정 D+2 → D-2(예정)",
+      "name": "배지: 기존 scheduledAt 만 있는 항목도 마감일처럼 D-2(soon) 로 폴백",
       "ok": true,
-      "detail": "got=\"D-2:sched\" expected=\"D-2:sched\""
+      "detail": "got=\"D-2:soon\" expected=\"D-2:soon\""
     },
     {
       "name": "할 일 완료 체크 후에도 목록 수 그대로(사라지지 않음)",
@@ -1726,7 +1731,7 @@
     {
       "name": "상태 무관 정렬 — 할 일 순서 불변",
       "ok": true,
-      "detail": "got=\"itm_my5x32de_7um08qlu,itm_my5x32de_emv60rlk,itm_my5x32de_eyk8uoll,itm_my5x32de_a0iiuulm,itm_my5x32df_7zv792lv,itm_my5x32de_835hm4lt\" expected=\"itm_my5x32de_7um08qlu,itm_my5x32de_emv60rlk,itm_my5x32de_eyk8uoll,itm_my5x32de_a0iiuulm,itm_my5x32df_7zv792lv,itm_my5x32de_835hm4lt\""
+      "detail": "got=\"itm_my6kkycg_vzbrtld,itm_my6kkycf_etdnhdl4,itm_my6kkycf_c0v0dkl5,itm_my6kkycf_si0nwl6,itm_my6kkycg_31wh6ele,itm_my6kkycg_8p55m3lc\" expected=\"itm_my6kkycg_vzbrtld,itm_my6kkycf_etdnhdl4,itm_my6kkycf_c0v0dkl5,itm_my6kkycf_si0nwl6,itm_my6kkycg_31wh6ele,itm_my6kkycg_8p55m3lc\""
     },
     {
       "name": "모델에 별도 완료 블록 없음",
@@ -1736,7 +1741,7 @@
     {
       "name": "프로젝트 하위 작업 완료 → 트리에서 사라지지 않고 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my5x32de_128983lg,itm_my5x32de_gj6yhrlh\" expected=\"itm_my5x32de_128983lg,itm_my5x32de_gj6yhrlh\""
+      "detail": "got=\"itm_my6kkycf_diy4iql0,itm_my6kkycf_54kky4l1\" expected=\"itm_my6kkycf_diy4iql0,itm_my6kkycf_54kky4l1\""
     },
     {
       "name": "하위 작업 완료 상태 + 진행률 2/2 · 100%",
@@ -1771,7 +1776,7 @@
     {
       "name": "장보기 완료 체크 → 메모·장보기 블록 제자리 유지(순서 불변)",
       "ok": true,
-      "detail": "got=\"itm_my5x32dg_a81xcvly,itm_my5x32dh_3o04jvlz\" expected=\"itm_my5x32dg_a81xcvly,itm_my5x32dh_3o04jvlz\""
+      "detail": "got=\"itm_my6kkyci_ba43d2lh,itm_my6kkycj_5kk5j6li\" expected=\"itm_my6kkyci_ba43d2lh,itm_my6kkycj_5kk5j6li\""
     },
     {
       "name": "완료된 장보기 항목 상태 done",
@@ -1816,7 +1821,7 @@
     {
       "name": "할 일 순서 불변(상태 무관 정렬)",
       "ok": true,
-      "detail": "got=\"itm_my5x32di_758w8tm5,itm_my5x32di_bpczgpm6,itm_my5x32di_gg3tc4m7\" expected=\"itm_my5x32di_758w8tm5,itm_my5x32di_bpczgpm6,itm_my5x32di_gg3tc4m7\""
+      "detail": "got=\"itm_my6kkyck_4mqo27lo,itm_my6kkyck_7kcubllp,itm_my6kkyck_1vgxeflq\" expected=\"itm_my6kkyck_4mqo27lo,itm_my6kkyck_7kcubllp,itm_my6kkyck_1vgxeflq\""
     },
     {
       "name": "완료된 항목 재클릭 → 복원(todo)",
@@ -1826,7 +1831,7 @@
     {
       "name": "복원 후에도 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my5x32di_758w8tm5,itm_my5x32di_bpczgpm6,itm_my5x32di_gg3tc4m7\" expected=\"itm_my5x32di_758w8tm5,itm_my5x32di_bpczgpm6,itm_my5x32di_gg3tc4m7\""
+      "detail": "got=\"itm_my6kkyck_4mqo27lo,itm_my6kkyck_7kcubllp,itm_my6kkyck_1vgxeflq\" expected=\"itm_my6kkyck_4mqo27lo,itm_my6kkyck_7kcubllp,itm_my6kkyck_1vgxeflq\""
     },
     {
       "name": "프로젝트 하위 선택 항목 직접 체크 → 완료",
@@ -1836,7 +1841,7 @@
     {
       "name": "하위 선택 항목 완료 → 진행률 분모·분자 함께 증가",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my5x32di_dx8g2rm1\",\"itm_my5x32di_ezmqegm2\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my5x32di_dx8g2rm1\",\"itm_my5x32di_ezmqegm2\",\"itm_my5x32dj_5p0vtnme\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6kkyck_axcdwlk\",\"itm_my6kkyck_g01e2rll\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6kkyck_axcdwlk\",\"itm_my6kkyck_g01e2rll\",\"itm_my6kkycl_1gh86glw\"]}"
     },
     {
       "name": "상위 체크 시 선택(optional) 하위는 그대로 유지",
@@ -1856,7 +1861,7 @@
     {
       "name": "장보기 완료 후에도 메모·장보기 목록 수·순서 그대로",
       "ok": true,
-      "detail": "got=\"itm_my5x32dm_eopf9kmi,itm_my5x32dm_7nh2sqmj\" expected=\"itm_my5x32dm_eopf9kmi,itm_my5x32dm_7nh2sqmj\""
+      "detail": "got=\"itm_my6kkyco_ety4w1m0,itm_my6kkycp_ae9c1em1\" expected=\"itm_my6kkyco_ety4w1m0,itm_my6kkycp_ae9c1em1\""
     },
     {
       "name": "완료된 장보기 항목이 같은 자리에서 done 상태",
@@ -2269,9 +2274,9 @@
       "detail": "got=[\"focus\",\"questions\",\"projects\",\"upcoming\"] expected=[\"focus\",\"questions\",\"projects\",\"upcoming\"]"
     },
     {
-      "name": "25-12 오늘 예정 + 내일 이후 마감 → 실행 예정일만 내일로",
+      "name": "25-12 단일 마감일이 미래면(12/26) 미루기 없음",
       "ok": true,
-      "detail": "got={\"scheduledAt\":\"2026-12-25\"} expected={\"scheduledAt\":\"2026-12-25\"}"
+      "detail": "got={} expected={}"
     },
     {
       "name": "25-13 밀린 마감 → 마감일 내일로",
@@ -2279,19 +2284,19 @@
       "detail": "got={\"dueAt\":\"2026-12-25\"} expected={\"dueAt\":\"2026-12-25\"}"
     },
     {
-      "name": "25-14 날짜 없음 → 실행 예정일 내일로",
+      "name": "25-14 날짜 없음 → 마감일 내일로",
       "ok": true,
-      "detail": "got={\"scheduledAt\":\"2026-12-25\"} expected={\"scheduledAt\":\"2026-12-25\"}"
+      "detail": "got={\"dueAt\":\"2026-12-25\"} expected={\"dueAt\":\"2026-12-25\"}"
     },
     {
-      "name": "25-15 밀린 날짜 오늘로 당기기",
+      "name": "25-15 밀린 날짜 오늘로 당기기(단일 마감일)",
       "ok": true,
-      "detail": "got={\"scheduledAt\":\"2026-12-24\",\"dueAt\":\"2026-12-24\"} expected={\"scheduledAt\":\"2026-12-24\",\"dueAt\":\"2026-12-24\"}"
+      "detail": "got={\"dueAt\":\"2026-12-24\"} expected={\"dueAt\":\"2026-12-24\"}"
     },
     {
       "name": "25-16 이미 미래인 마감일은 그대로",
       "ok": true,
-      "detail": "got={\"scheduledAt\":\"2026-12-24\"} expected={\"scheduledAt\":\"2026-12-24\"}"
+      "detail": "got={} expected={}"
     },
     {
       "name": "25-17 오늘 선택지 → 오늘로 확정",
@@ -2309,17 +2314,17 @@
       "detail": ""
     },
     {
-      "name": "25-20 시드 KPI: 오늘 4 · 밀린 0 · 프로젝트 1 · 완료율 0%",
+      "name": "25-20 시드 KPI: 오늘 3 · 밀린 0 · 프로젝트 1 · 완료율 0%",
       "ok": true,
-      "detail": "{\"today\":4,\"todayTotal\":4,\"todayDone\":0,\"overdue\":0,\"projects\":1,\"completionPct\":0}"
+      "detail": "{\"today\":3,\"todayTotal\":3,\"todayDone\":0,\"overdue\":0,\"projects\":1,\"completionPct\":0}"
     },
     {
-      "name": "25-21 focus 4행(오늘) — 완료+미루기 액션",
+      "name": "25-21 focus 3행(오늘) — 완료+미루기 액션",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "25-22 AI 확인 대기 3건 + 첫 질문 오늘로 확정",
+      "name": "25-22 확인 필요 2건 + 첫 질문 오늘로 확정",
       "ok": true,
       "detail": ""
     },
@@ -2329,14 +2334,14 @@
       "detail": ""
     },
     {
-      "name": "25-24 오늘 항목은 다가오는 일정에 중복 없음",
+      "name": "25-24 오늘 항목은 다가오는 일정에 중복 없음 · 프로토타입 버그 수정은 D-2 로 다가오는 카드",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "25-25 완료 → 오늘 3 · 완료율 25% · focus 3행",
+      "name": "25-25 완료 → 오늘 2 · 완료율 33% · focus 행은 제자리에 is-done 유지",
       "ok": true,
-      "detail": "{\"today\":3,\"todayTotal\":4,\"todayDone\":1,\"overdue\":0,\"projects\":1,\"completionPct\":25}"
+      "detail": "{\"today\":2,\"todayTotal\":3,\"todayDone\":1,\"overdue\":0,\"projects\":1,\"completionPct\":33}"
     },
     {
       "name": "25-26 Undo → 상태·모델 원복",
@@ -2344,7 +2349,7 @@
       "detail": ""
     },
     {
-      "name": "25-27 내일로 → 오늘 목록에서 빠지고 실행 예정일 내일",
+      "name": "25-27 미루기 → 오늘 목록에서 빠지고 마감일 내일",
       "ok": true,
       "detail": ""
     },
@@ -2354,7 +2359,7 @@
       "detail": ""
     },
     {
-      "name": "25-29 Undo → 오늘 4행 원복",
+      "name": "25-29 Undo → 오늘 3행 원복",
       "ok": true,
       "detail": ""
     },
@@ -2364,7 +2369,7 @@
       "detail": ""
     },
     {
-      "name": "25-31 확정 후 대기 질문 2건",
+      "name": "25-31 확정 후 확인 필요 1건",
       "ok": true,
       "detail": ""
     },
@@ -2374,7 +2379,7 @@
       "detail": ""
     },
     {
-      "name": "25-33 보류(내일) → snoozed + 대기 목록에서 빠짐",
+      "name": "25-33 보류(내일) → snoozed + 확인 필요 목록에서 빠짐",
       "ok": true,
       "detail": ""
     },
@@ -2389,24 +2394,114 @@
       "detail": ""
     },
     {
-      "name": "25-36 밀린 항목 오늘로 → overdue 0 · 오늘 5 · focus는 오늘 행",
+      "name": "25-36 밀린 항목 오늘로 → overdue 0 · 오늘 4 · focus는 오늘 행",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "25-37 마감 지난 질문 오늘로 확정 → 답변 + 실행 예정일 오늘",
+      "name": "25-37 마감 지난 질문 오늘로 확정 → 답변 + 마감일 오늘",
       "ok": true,
       "detail": ""
+    },
+    {
+      "section": true,
+      "id": "26",
+      "title": "[26] P5 — 단일 마감일 · 제자리 완료 유지 · 통합 알림함 모델 · 카드 레이아웃 저장"
+    },
+    {
+      "name": "26-1 effectiveDueAt: dueAt 우선",
+      "ok": true,
+      "detail": "got=\"2026-12-30\" expected=\"2026-12-30\""
+    },
+    {
+      "name": "26-2 effectiveDueAt: dueAt 비면 scheduledAt 폴백",
+      "ok": true,
+      "detail": "got=\"2026-12-24\" expected=\"2026-12-24\""
+    },
+    {
+      "name": "26-3 effectiveDueAt: 둘 다 없으면 null",
+      "ok": true,
+      "detail": "got=null expected=null"
+    },
+    {
+      "name": "26-4 sortByLeftOrder: 지정 순서 우선 + 나머지는 원래 순서",
+      "ok": true,
+      "detail": "got=\"c,a,b\" expected=\"c,a,b\""
+    },
+    {
+      "name": "26-5 시드 시간순: 오늘 3 (dueAt 우선으로 프로토타입 버그 수정은 D-2 upcoming)",
+      "ok": true,
+      "detail": "got=\"3/1\" expected=\"3/1\""
+    },
+    {
+      "name": "26-6 일정(event) 완료해도 오늘 섹션 제자리 유지(사라지지 않음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-7 완료 해제(재클릭) → todo 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-8 scheduledAt 만 있는 기존 항목도 오늘 보기 판정에 포함(폴백)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-9 시드 확인 필요 2건 · 전체 2건",
+      "ok": true,
+      "detail": "got=\"2/2\" expected=\"2/2\""
+    },
+    {
+      "name": "26-10 알림 항목에 작업명(itemTitle) · 짧은 질문 · 선택지 최대 3개",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-11 주요 답변 선택지는 최대 3개로 제한",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-12 답변하면 확인 필요에서 즉시 사라지고 전체 알림에는 답변함으로 남음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-13 나중에 답하기 보류 → 확인 필요에서 빠지고 전체에 나중에로 남음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-14 시드 질문은 짧은 한 문장 · 준비물/기술 문구 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-15 readBentoLayout(빈 저장) → 빈 객체",
+      "ok": true,
+      "detail": "got=\"{}\" expected=\"{}\""
+    },
+    {
+      "name": "26-16 writeBentoLayout 저장 후 복원(span 2 · height)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "26-17 normalizeBentoLayout: 모르는 키·잘못된 값 제거",
+      "ok": true,
+      "detail": "got=\"{}\" expected=\"{}\""
     }
   ],
-  "elapsedMs": 86.9,
+  "elapsedMs": 89.0,
   "engine": "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음",
   "module": {
-    "question-generator.js lines": 235,
-    "store.js lines": 2600,
-    "bento.js lines": 275,
-    "nlp.js lines": 674,
+    "question-generator.js lines": 204,
+    "store.js lines": 2682,
+    "bento.js lines": 449,
+    "nlp.js lines": 679,
     "sync.js lines": 630
   },
-  "verifiedAt": "2026-12-27 23:01:50"
+  "verifiedAt": "2026-12-28 09:59:36"
 }

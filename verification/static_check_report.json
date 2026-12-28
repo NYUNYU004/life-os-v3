@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-27 23:01:50",
-  "total": 233,
-  "failed": 11,
+  "generatedAt": "2026-12-28 10:00:25",
+  "total": 250,
+  "failed": 10,
   "checks": [
     {
       "name": "파일 존재: prototype/index.html",
@@ -154,7 +154,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: mobile.js ← ./store.js (9개)",
+      "name": "import 대조: mobile.js ← ./store.js (10개)",
       "ok": true,
       "detail": ""
     },
@@ -164,12 +164,12 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (29개)",
+      "name": "import 대조: app.js ← ./store.js (34개)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./bento.js (3개)",
+      "name": "import 대조: app.js ← ./bento.js (6개)",
       "ok": true,
       "detail": ""
     },
@@ -184,7 +184,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./canvas.js (1개)",
+      "name": "import 대조: app.js ← ./canvas.js (2개)",
       "ok": true,
       "detail": ""
     },
@@ -199,12 +199,12 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: app.js (96개 참조)",
+      "name": "DOM id 존재: app.js (97개 참조)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "DOM id 존재: canvas.js (20개 참조)",
+      "name": "DOM id 존재: canvas.js (21개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -319,12 +319,12 @@
       "detail": ""
     },
     {
-      "name": "보류 6옵션(1h/3h/tomorrow/custom/archive/dismiss) 렌더",
+      "name": "P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "알림 방식 3종(inapp/push/email)",
+      "name": "P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)",
       "ok": true,
       "detail": ""
     },
@@ -374,7 +374,7 @@
       "detail": ""
     },
     {
-      "name": "P0 인라인 편집 패널(#inline-editor) + 5개 필드",
+      "name": "P0 인라인 편집 패널(#inline-editor) + 마감일 단일 필드",
       "ok": true,
       "detail": ""
     },
@@ -514,8 +514,8 @@
       "detail": ""
     },
     {
-      "name": "로컬 AI UI: 새 질문 찾기 버튼과 기기 내 분석 안내",
-      "ok": false,
+      "name": "P5 통합 알림함: 생성 버튼·기술 문구 제거(로컬 AI·규칙 기반 없음)",
+      "ok": true,
       "detail": ""
     },
     {
@@ -524,7 +524,7 @@
       "detail": ""
     },
     {
-      "name": "로컬 AI 규칙: 지난 마감·가까운 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정",
+      "name": "P5 알림 질문 생성 규칙: 지난 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정(날짜 있는 항목·준비물 제외)",
       "ok": true,
       "detail": ""
     },
@@ -819,7 +819,7 @@
       "detail": ""
     },
     {
-      "name": "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + AI 확인 대기 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
+      "name": "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + 확인 필요 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
       "ok": true,
       "detail": ""
     },
@@ -830,6 +830,91 @@
     },
     {
       "name": "P4 오늘 보기의 원클릭 완료도 store.toggleDone/updateItem + Undo 토스트 경유(실시간 동기화 editSeq)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 삭제 확인 모달 문구: 삭제하시겠습니까? / 삭제 · 다음부터 묻지 않기 체크박스",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 캔버스·노드 우클릭 컨텍스트 메뉴 — 새 목록 생성",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 좌측 목록 행 어디든 꾹 눌러 드래그 재정렬 — 버튼·입력 제외 · leftOrder 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 완료 확인 모달 제거 — 즉시 완료(하위 포함) · Undo 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 실행 예정일 제거 — 노드 예정 배지·편집기 입력창 삭제 · 단일 마감일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 토스트 단축(~1.8초) · 최신 1개만 교체",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 완료 항목 제자리 유지 — 시간순 목록·긴급 오늘 할 일 카드(pcExecutionModel 포함)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 일정(event)도 클릭 가능한 동그라미 완료 체크 — row-check event span 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 오늘 보기 버튼 정리 — 내일로→미루기 · 이동 버튼 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 벤토 카드 본체 꾹 눌러 이동 — 그립 외 카드 본체·상호작용 요소 제외·롱프레스",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 좌우 너비 localStorage 저장 · 벤토 카드 너비(1칸/2칸)/높이 리사이즈",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 통합 알림함 모델 — 팝오버·오늘 보기 카드 공용(buildNotificationModel)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 알림 팝오버 — 400px·두 탭(확인 필요/전체 알림)·헤더",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 알림 카드 위계 — 작업명 13px · 질문 16px · 버튼 14px · 카드 여백 20px · 간격 16px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 알림 규칙 — 한 문장·선택지 최대 3개·답변 즉시 제거·나중에 답하기 하나로 통합",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 알림 빈 상태 — 확인할 알림이 없어요 · 직접 입력은 선택지 없을 때만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "P5 알림 필수 문구 — AI 확인 대기·질문함 탭 라벨 제거(확인 필요/전체 알림)",
       "ok": true,
       "detail": ""
     },
