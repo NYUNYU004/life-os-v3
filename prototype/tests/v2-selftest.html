@@ -249,14 +249,47 @@
           await sleep(160);
           const r1 = rect($('.tv-widget[data-widget="today"]'));
           add('C6 모서리 드래그 → 가로·세로 동시 조절', r1.width > r0.width + 40 && r1.height > r0.height + 20, `${Math.round(r0.width)}×${Math.round(r0.height)}→${Math.round(r1.width)}×${Math.round(r1.height)}`);
-          // 헤더 드래그 이동
+          // 위젯을 키웠다가 자동 맞춤으로 줄이면 아래 위젯이 빈 공간 없이 위로 복귀 (컴팩트 재배치)
+          const upBefore = rect($('.tv-widget[data-widget="upcoming"]')).top;
+          const growH = $('.tv-widget[data-widget="today"] .tv-w-resize-s');
+          let ghr = rect(growH);
+          await drag(growH, ghr.left + ghr.width / 2, ghr.top + ghr.height / 2, ghr.left + ghr.width / 2, ghr.top + ghr.height / 2 + 90);
+          await sleep(150);
+          const upGrown = rect($('.tv-widget[data-widget="upcoming"]')).top;
+          const tGrown = rect($('.tv-widget[data-widget="today"]'));
+          const shrinkH = $('.tv-widget[data-widget="today"] .tv-w-resize-s');
+          shrinkH.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+          await sleep(170);
+          const tBack = rect($('.tv-widget[data-widget="today"]'));
+          const upBack = rect($('.tv-widget[data-widget="upcoming"]')).top;
+          add('C6b 위젯을 키웠다가 자동 맞춤으로 줄이면 아래 위젯이 빈 공간 없이 위로 복귀', upGrown > upBefore + 40 && tGrown.bottom + 10 <= upGrown + 1 && upBack < upGrown - 30 && Math.abs(upBack - tBack.bottom - 14) <= 5, `${Math.round(upBefore)}→${Math.round(upGrown)}→${Math.round(upBack)} (today bottom ${Math.round(tBack.bottom)})`);
+          // 헤더 드래그 이동 → 컴팩트 2열 그리드에서 자리 스왑·재정렬
           const head = $('.tv-widget[data-widget="projects"] .tv-w-head');
           const p0 = rect($('.tv-widget[data-widget="projects"]'));
           hr = rect(head);
           await drag(head, hr.left + 60, hr.top + 16, hr.left + 60 - 70, hr.top + 16 + 70);
           await sleep(160);
           const p1 = rect($('.tv-widget[data-widget="projects"]'));
-          add('C7 헤더 드래그 → 위젯 위치 이동 + 저장', (p1.left < p0.left - 40 || p1.top > p0.top + 30) && Number.isFinite(store.getState().settings.todayLayout.projects.y), `${Math.round(p0.left)},${Math.round(p0.top)}→${Math.round(p1.left)},${Math.round(p1.top)}`);
+          rs = wRect();
+          const colTops = ['today', 'projects'].map((k) => Math.min(rs.today.top, rs.projects.top, rs.upcoming.top, rs.questions.top));
+          const compactCols = (() => {
+            const cols = {};
+            for (const k of ['today', 'projects', 'upcoming', 'questions']) {
+              const mid = (rs.today.left + rs.projects.left) / 2;
+              const col = rs[k].left < mid ? 'L' : 'R';
+              (cols[col] = cols[col] || []).push(rs[k]);
+            }
+            return Object.values(cols).every((arr) => {
+              arr.sort((a, b) => a.top - b.top);
+              if (arr[0].top > 6) return false;
+              for (let i = 1; i < arr.length; i++) {
+                const gap = arr[i].top - arr[i - 1].bottom;
+                if (gap < 8 || gap > 24) return false;
+              }
+              return true;
+            });
+          })();
+          add('C7 헤더 드래그 → 다른 열에 놓으면 자리 스왑(임의 좌표 없이 위쪽부터 컴팩트 정렬) + 저장', (p1.left < p0.left - 40 || p1.top > p0.top + 30) && Number.isFinite(store.getState().settings.todayLayout.projects.y) && compactCols && colTops.length === 2, `${Math.round(p0.left)},${Math.round(p0.top)}→${Math.round(p1.left)},${Math.round(p1.top)} compact=${compactCols}`);
           rs = wRect();
           add('C8 이동 후에도 위젯끼리 겹침 없음', !overlap(rs.today, rs.projects) && !overlap(rs.projects, rs.questions) && !overlap(rs.today, rs.upcoming));
           // 하단 핸들 더블클릭 → 내용에 맞춤

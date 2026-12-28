@@ -16,6 +16,8 @@ import {
   getChildrenIds,
   getParentIds,
   getProgress,
+  findOpenNodePosition,
+  addDaysStr,
   filterItemsByRange,
   filterItemsBySummary,
   getSummaryCounts,
@@ -56,7 +58,7 @@ import {
   generateSyncCode,
   buildSyncLink,
 } from './sync.js';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput } from './nlp.js';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js';
 import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js';
 import { createMobileView } from './mobile.js';
 
@@ -576,6 +578,147 @@ const listState = {
   renamingId: null,
   selectedItemId: null,
 };
+let rowTitleClickTimer = null;
+let sidebarQuickAdd = null; // { target: 'pc-today' | 'pc-upcoming' | 'pc-undated' | 'tasks' | 'projects' | 'notes' | 'project:<id>' }
+const SEC_QUICK_PLACEHOLDER = {
+  'pc-overdue': '밀린 할 일 추가 후 Enter',
+  'pc-today': '오늘 할 일 추가 후 Enter',
+  'pc-upcoming': '다가오는 할 일 추가 후 Enter (날짜 없으면 내일)',
+  'pc-undated': '미분류 할 일 추가 후 Enter',
+  tasks: '할 일 추가 후 Enter',
+  projects: '새 프로젝트 이름 입력 후 Enter',
+  notes: '메모 · 장보기 추가 후 Enter',
+};
+function secAddBtnHtml(target, label) {
+  return `<button type="button" class="sec-add-btn" data-sec-add="${esc(target)}" title="${esc(label)} 추가" aria-label="${esc(label)} 추가">＋</button>`;
+}
+function secQuickFormHtml(target) {
+  if (!sidebarQuickAdd || sidebarQuickAdd.target !== target) return '';
+  const targetLabel = target.indexOf('project:') === 0 ? '하위 작업' : target;
+  const ph = target.indexOf('project:') === 0 ? '하위 작업 추가 후 Enter' : (SEC_QUICK_PLACEHOLDER[target] || '추가할 내용 입력 후 Enter');
+  return `<form class="sec-quick-form" data-sec-quick-form="${esc(target)}" autocomplete="off">
+    <input type="text" class="sec-quick-input" data-sec-quick-input="${esc(target)}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" />
+    <button type="submit" class="sec-quick-submit" title="추가 (Enter)">추가</button>
+    <button type="button" class="sec-quick-cancel" data-sec-quick-cancel="1" title="취소 (Esc)" aria-label="취소">✕</button>
+  </form>`;
+}
+function startRowRename(itemId) {
+  const st = store.getState();
+  if (!st.items[itemId]) return;
+  if (rowTitleClickTimer) { clearTimeout(rowTitleClickTimer); rowTitleClickTimer = null; }
+  sidebarQuickAdd = null;
+  listState.renamingId = itemId;
+  listState.selectedItemId = itemId;
+  renderLeft();
+  const inp = leftScroll.querySelector(`[data-rename-input="${itemId}"]`);
+  if (inp) {
+    inp.focus();
+    inp.select();
+  }
+}
+function canvasOpenWorldStart() {
+  const v = store.getState().canvas.view;
+  const vp = $('#canvas-viewport').getBoundingClientRect();
+  return {
+    x: Math.round((vp.width / 2 - v.panX) / v.zoom - 166),
+    y: Math.round((vp.height / 2 - v.panY) / v.zoom - 60),
+  };
+}
+function sidebarPlaceNewNode(itemId) {
+  const s2 = store.getState();
+  if (Object.values(s2.canvas.nodes).some((n) => n.itemId === itemId)) return;
+  const p0 = canvasOpenWorldStart();
+  const pos = findOpenNodePosition(s2, p0.x, p0.y);
+  store.placeOnCanvas(itemId, pos.x, pos.y, { label: '빠른 추가' });
+}
+function sidebarQuickAddSubmit(target, rawValue) {
+  const raw = String(rawValue == null ? '' : rawValue).replace(/\r\n?/g, '\n').trim();
+  if (!raw) return { ok: false };
+  const st0 = store.getState();
+  const today = store.today();
+  const tomorrow = addDaysStr(today, 1);
+  const created = [];
+  let projectId = null;
+  let kind = target;
+  if (String(target).indexOf('project:') === 0) {
+    kind = 'project-child';
+    projectId = String(target).slice(8);
+  }
+  store.beginBatch('빠른 추가');
+  try {
+    if (kind === 'project-child') {
+      if (!st0.items[projectId]) return { ok: false, created };
+      const parentNode = Object.values(st0.canvas.nodes).find((n) => n.itemId === projectId);
+      for (const line of raw.split('\n').map((x) => x.trim()).filter(Boolean)) {
+        const r = store.addSubtask(projectId, line);
+        if (!r || !r.ok || !r.item) continue;
+        const s2 = store.getState();
+        const pos = parentNode ? computeBranchNodePosition(s2, parentNode.id) : findOpenNodePosition(s2, canvasOpenWorldStart().x, canvasOpenWorldStart().y);
+        if (pos) store.placeOnCanvas(r.item.id, pos.x, pos.y, { label: '하위 작업 추가' });
+        created.push(r.item);
+      }
+      return { ok: created.length > 0, created };
+    }
+    if (kind === 'projects') {
+      const it = store.addItem({ title: raw, type: 'task', category: 'project', source: 'manual' }, { label: '프로젝트 추가' });
+      sidebarPlaceNewNode(it.id);
+      created.push(it);
+      return { ok: true, created };
+    }
+    if (kind === 'notes') {
+      const it = store.addItem({ title: raw, type: 'note', category: 'shopping', source: 'manual' }, { label: '메모 추가' });
+      sidebarPlaceNewNode(it.id);
+      created.push(it);
+      return { ok: true, created };
+    }
+    if (kind === 'tasks') kind = 'undated';
+    const lines = parseExternalTextLines(raw, { today });
+    for (const line of lines) {
+      const title = String(line.title || '').trim();
+      if (!title) continue;
+      let dueAt = null;
+      if (kind === 'pc-today') dueAt = line.dueAt || today;
+      else if (kind === 'pc-upcoming') dueAt = line.dueAt || tomorrow;
+      else dueAt = null;
+      const cat = line.category && CATEGORY_LABEL[line.category] ? line.category : 'life';
+      const it = store.addItem(
+        { title, type: 'task', category: cat, dueAt, scheduledAt: null, source: 'manual' },
+        { label: '빠른 추가' }
+      );
+      if (it) {
+        sidebarPlaceNewNode(it.id);
+        created.push(it);
+      }
+    }
+    return { ok: created.length > 0, created };
+  } finally {
+    store.endBatch();
+  }
+}
+function focusSidebarQuickInput() {
+  if (!sidebarQuickAdd || !leftScroll || !leftScroll.querySelector) return;
+  const qi = leftScroll.querySelector(`[data-sec-quick-input="${sidebarQuickAdd.target}"]`);
+  if (qi && qi.focus) qi.focus();
+}
+function submitSidebarQuickForm(form) {
+  if (!form) return;
+  const target = form.dataset.secQuickForm || (sidebarQuickAdd && sidebarQuickAdd.target);
+  const inp = form.querySelector('[data-sec-quick-input]');
+  const val = inp ? inp.value : '';
+  const res = sidebarQuickAddSubmit(target, val);
+  sidebarQuickAdd = null;
+  renderLeft();
+  if (res && res.ok && res.created && res.created.length) {
+    const names = res.created.map((it) => `‘${it.title}’`).join(', ');
+    toast(`${names} 추가했어요.`, 'success', {
+      actionLabel: '되돌리기',
+      onAction: () => {
+        store.undo();
+        toast('방금 추가를 되돌렸어요.');
+      },
+    });
+  }
+}
 
 function rowHtml(item, opts) {
   const o = opts || {};
@@ -616,10 +759,10 @@ function rowHtml(item, opts) {
   const progressPill = progress && !o.hideProgress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
   const star = `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>`;
   const date = di ? `<span class="row-date ${di.cls}" title="${esc(di.title)}">${esc(di.text)}</span>` : '';
-  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="속성 편집 (카테고리·상태·마감일·중요)" aria-label="속성 편집">✎</button>`;
+  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="제목 수정" aria-label="제목 수정">✎</button>`;
   const openBtn = `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
 
-  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="false" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}</div>`;
+  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="false" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}${o.extraBtn || ''}</div>`;
 }
 
 /**
@@ -634,7 +777,9 @@ function blockHtml(key, rowsHtml, count, opts) {
     <div class="lblock-head">
       <span class="lblock-title" data-sec-toggle="${key}"><span class="sec-caret">${collapsed ? '▸' : '▾'}</span>${esc(LEFT_LIST_BLOCKS[key])}</span>
       <span class="lblock-count">${count}</span>
+      ${secAddBtnHtml(key, LEFT_LIST_BLOCKS[key])}
     </div>
+    ${secQuickFormHtml(key)}
     ${collapsed ? '' : `<div class="lblock-body" role="list">${rowsHtml}</div>`}
   </section>`;
 }
@@ -646,7 +791,8 @@ function projectHtml(proj) {
   const pct = pr.pct == null ? 0 : pr.pct;
   const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
   let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;
-  html += rowHtml(p, { hideProgress: true });
+  html += rowHtml(p, { hideProgress: true, extraBtn: secAddBtnHtml('project:' + p.id, '하위 작업') });
+  html += secQuickFormHtml('project:' + p.id);
   html += `<div class="proj-progress">
     <span class="proj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><span class="proj-bar-fill" style="width:${pct}%"></span></span>
     <span class="proj-pct" title="말단 작업 기준 진행률">${esc(label)}</span>
@@ -706,7 +852,7 @@ function renderLeft() {
     const m=pcExecutionModel(st,today);
     const section=(key,label,list)=>{
       const collapsed=listState.collapsedSections.has(key);
-      return `<section class="lblock lblock-time"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed?'▸':'▾'}</span>${label}<span class="time-count">${list.length}</span></button>${collapsed?'':`<div role="list">${list.map(it=>rowHtml(it,{hideProgress:true})).join('')||'<p class="time-empty">없음</p>'}</div>`}</section>`;
+      return `<section class="lblock lblock-time"><div class="sec-head-row"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed?'▸':'▾'}</span>${label}<span class="time-count">${list.length}</span></button>${secAddBtnHtml(key,label)}</div>${secQuickFormHtml(key)}${collapsed?'':`<div role="list">${list.map(it=>rowHtml(it,{hideProgress:true})).join('')||'<p class="time-empty">없음</p>'}</div>`}</section>`;
     };
     const lo = st.settings.leftOrder;
     leftScroll.innerHTML=section('pc-overdue','밀린 할 일',sortByLeftOrder(m.overdue,lo))+section('pc-today','오늘 할 일',sortByLeftOrder(m.today.filter(i=>!m.overdue.some(o=>o.id===i.id)),lo))+section('pc-upcoming','다가오는 할 일',sortByLeftOrder(m.upcoming,lo))+section('pc-undated','미분류 · 날짜 미정',sortByLeftOrder(m.undated,lo));
@@ -759,6 +905,30 @@ leftScroll.addEventListener('click', (e) => {
     store.setSetting('activeFilter', null);
     return;
   }
+  const secAdd = e.target.closest('[data-sec-add]');
+  if (secAdd) {
+    e.preventDefault();
+    e.stopPropagation();
+    const target = secAdd.dataset.secAdd;
+    sidebarQuickAdd = sidebarQuickAdd && sidebarQuickAdd.target === target ? null : { target };
+    listState.renamingId = null;
+    if (target.indexOf('project:') === 0) {
+      const pid = target.slice(8);
+      listState.collapsedParents.delete(pid);
+      const cur = Object.assign({}, st.settings.leftCollapsedProjects || {});
+      if (cur[pid]) { delete cur[pid]; store.setSetting('leftCollapsedProjects', cur); }
+    }
+    renderLeft();
+    focusSidebarQuickInput();
+    return;
+  }
+  const secCancel = e.target.closest('[data-sec-quick-cancel]');
+  if (secCancel) {
+    e.preventDefault();
+    sidebarQuickAdd = null;
+    renderLeft();
+    return;
+  }
   const secToggle = e.target.closest('[data-sec-toggle]');
   if (secToggle) {
     const k = secToggle.dataset.secToggle;
@@ -792,7 +962,15 @@ leftScroll.addEventListener('click', (e) => {
     return;
   }
   const title=e.target.closest('[data-row-title]');
-  if(title && st.items[title.dataset.rowTitle]?.type==='task') { if(e.detail<2) requestToggle(title.dataset.rowTitle); return; }
+  if(title) {
+    const tid = title.dataset.rowTitle;
+    if (st.items[tid]?.type === 'task') {
+      if (e.detail >= 2) return;
+      if (rowTitleClickTimer) clearTimeout(rowTitleClickTimer);
+      rowTitleClickTimer = setTimeout(() => { rowTitleClickTimer = null; requestToggle(tid); }, 230);
+      return;
+    }
+  }
   const star = e.target.closest('[data-row-star]');
   if (star) {
     store.toggleImportant(star.dataset.rowStar);
@@ -800,9 +978,8 @@ leftScroll.addEventListener('click', (e) => {
   }
   const editBtn = e.target.closest('[data-row-edit]');
   if (editBtn) {
-    const id = editBtn.dataset.rowEdit;
-    listState.selectedItemId = id;
-    openInlineEditor(id, 'row');
+    // 연필(✎)은 오른쪽 상세 패널 대신 이 자리에서 인라인 제목 수정
+    startRowRename(editBtn.dataset.rowEdit);
     return;
   }
   const openBtn = e.target.closest('[data-row-open]');
@@ -826,12 +1003,37 @@ leftScroll.addEventListener('click', (e) => {
 });
 
 leftScroll.addEventListener('dblclick', (e) => {
+  const title = e.target.closest('[data-row-title]');
+  if (title) {
+    e.preventDefault();
+    startRowRename(title.dataset.rowTitle);
+    return;
+  }
   const row=e.target.closest('.row');
-  if(!row || e.target.closest('[data-row-title],button,input'))return;
+  if(!row || e.target.closest('button,input'))return;
   openInlineEditor(row.dataset.itemId,'row');
 });
 
+leftScroll.addEventListener('submit', (e) => {
+  const form = e.target.closest && e.target.closest('[data-sec-quick-form]');
+  if (!form) return;
+  e.preventDefault();
+  submitSidebarQuickForm(form);
+});
+
 leftScroll.addEventListener('keydown', (e) => {
+  const qinp = e.target.closest('[data-sec-quick-input]');
+  if (qinp) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      submitSidebarQuickForm(qinp.closest('form'));
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      sidebarQuickAdd = null;
+      renderLeft();
+    }
+    return;
+  }
   const inp = e.target.closest('[data-rename-input]');
   if (!inp) return;
   if (e.key === 'Enter') {
@@ -1321,7 +1523,7 @@ const T_WIDGET_KEYS = ['today', 'projects', 'upcoming', 'questions'];
 const T_WIDGET_LABEL = { today: '오늘 할 일', projects: '진행 중 프로젝트', upcoming: '다가오는 일정', questions: '확인 필요' };
 const T_WIDGET_MIN_W = 280;
 const T_WIDGET_MIN_H = 120;
-const T_WIDGET_GAP = 20;
+const T_WIDGET_GAP = 14;
 
 let todayQuickAdd = null; // { card: 'today' | 'projects' | 'upcoming', draft }
 const TODAY_QUICK_PLACEHOLDER = {
@@ -1708,13 +1910,13 @@ function tvQuestionWidget(notifModel) {
   </div>`;
 }
 
-/* ---- 4절 위젯 자유 배치 레이아웃 ---- */
+/* ---- 4절 위젯 컴팩트 2열 배치(추가/삭제 없는 고정 4위젯) ---- */
 function defaultTodayLayout() {
   return {
-    today: { xPct: 0, y: 0, wPct: 49, autoH: true },
-    projects: { xPct: 51, y: 0, wPct: 49, autoH: true },
-    upcoming: { xPct: 0, wPct: 49, autoH: true },
-    questions: { xPct: 51, wPct: 49, autoH: true },
+    today: { xPct: 0, y: 0, wPct: 49.5, autoH: true },
+    projects: { xPct: 50.5, y: 0, wPct: 49.5, autoH: true },
+    upcoming: { xPct: 0, wPct: 49.5, autoH: true },
+    questions: { xPct: 50.5, wPct: 49.5, autoH: true },
   };
 }
 function getEffectiveTodayLayout() {
@@ -1734,37 +1936,40 @@ function getEffectiveTodayLayout() {
   }
   return out;
 }
-function resolveWidgetOverlaps(list) {
-  const order = list.slice().sort((a, b) => {
-    const ay = Number.isFinite(a.y) ? a.y : Number.MAX_SAFE_INTEGER;
-    const by = Number.isFinite(b.y) ? b.y : Number.MAX_SAFE_INTEGER;
-    return (ay - by) || (a.x - b.x) || (T_WIDGET_KEYS.indexOf(a.key) - T_WIDGET_KEYS.indexOf(b.key));
-  });
+/**
+ * 컴팩트 2열 패킹: 위젯 4개는 고정이므로 항상 y=0 부터 빈틈없이 쌓는다.
+ *  - 가로 범위가 겹치는 위젯은 바로 위 위젯 아래(T_WIDGET_GAP)에 밀착 → 위젯을 줄이면 아래 위젯이 자동으로 올라온다
+ *  - order(키 배열)가 있으면 그 위→아래 순서를, 없으면 저장된 y → x 순서를 따른다
+ */
+function resolveWidgetOverlaps(list, order) {
+  const rankOf = (it) => {
+    if (Array.isArray(order)) {
+      const i = order.indexOf(it.key);
+      if (i !== -1) return i;
+    }
+    const ry = Number.isFinite(it.rawY) ? it.rawY : 1e9;
+    return 1e6 + ry * 1000 + it.x * 0.01 + T_WIDGET_KEYS.indexOf(it.key) * 0.0001;
+  };
+  const ordered = list.slice().sort((a, b) => rankOf(a) - rankOf(b));
   const placed = [];
-  for (const it of order) {
-    if (!Number.isFinite(it.y)) {
-      // 자동 세로 위치: 같은 가로 영역(열)에서 이미 자리 잡은 위젯들 바로 아래
-      let colBottom = null;
-      for (const p of placed) {
-        if (it.x < p.x + p.w + T_WIDGET_GAP && it.x + it.w + T_WIDGET_GAP > p.x) {
-          colBottom = colBottom == null ? p.y + p.h : Math.max(colBottom, p.y + p.h);
-        }
-      }
-      it.y = colBottom == null ? 0 : Math.round(colBottom + T_WIDGET_GAP);
+  for (const it of ordered) {
+    let floor = null;
+    for (const p of placed) {
+      const xOverlap = it.x < p.x + p.w - 1 && it.x + it.w > p.x + 1;
+      if (xOverlap) floor = floor == null ? p.y + p.h : Math.max(floor, p.y + p.h);
     }
-    for (let pass = 0; pass < 24; pass++) {
-      let moved = false;
-      for (const p of placed) {
-        if (it.x < p.x + p.w + T_WIDGET_GAP && it.x + it.w + T_WIDGET_GAP > p.x && it.y < p.y + p.h + T_WIDGET_GAP && it.y + it.h + T_WIDGET_GAP > p.y) {
-          it.y = Math.round(p.y + p.h + T_WIDGET_GAP);
-          moved = true;
-        }
-      }
-      if (!moved) break;
-    }
+    it.y = floor == null ? 0 : Math.round(floor + T_WIDGET_GAP);
     placed.push(it);
   }
   return placed;
+}
+function todayWidgetOrder(layout, override) {
+  const eff = Object.assign({}, layout || {}, override || {});
+  return T_WIDGET_KEYS.slice().sort((a, b) => {
+    const ea = eff[a] || {}, eb = eff[b] || {};
+    const ya = Number.isFinite(ea.y) ? ea.y : 1e9, yb = Number.isFinite(eb.y) ? eb.y : 1e9;
+    return (ya - yb) || ((ea.xPct || 0) - (eb.xPct || 0)) || (T_WIDGET_KEYS.indexOf(a) - T_WIDGET_KEYS.indexOf(b));
+  });
 }
 /**
  * 현재 DOM 의 위젯 크기를 측정해 겹치지 않게 재배치한다.
@@ -1803,9 +2008,9 @@ function layoutTodayWidgets(opts) {
     } else {
       h = Math.max(T_WIDGET_MIN_H, Math.round(Number(l.h) || 260));
     }
-    items.push({ key, x, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, el });
+    items.push({ key, x, rawY: Number.isFinite(l.y) ? Math.round(l.y) : null, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, el });
   }
-  const resolved = resolveWidgetOverlaps(items);
+  const resolved = resolveWidgetOverlaps(items, o.order);
   let maxBottom = 0;
   for (const it of resolved) {
     it.el.style.left = it.x + 'px';
@@ -1974,6 +2179,31 @@ function tvWidgetFromEvent(e, sel) {
   if (!el) return null;
   return el.closest('.tv-widget');
 }
+function clearWidgetDropTargets() {
+  if (!todayCardsEl || !todayCardsEl.querySelectorAll) return;
+  todayCardsEl.querySelectorAll('.tv-widget.is-drop-target').forEach((el) => el.classList.remove('is-drop-target'));
+}
+function widgetDropTargetAt(d, clientX, clientY) {
+  if (!d || !d.dropRects) return null;
+  for (const dr of d.dropRects) {
+    const r = dr.rect;
+    if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) return dr.key;
+  }
+  return null;
+}
+/** 리사이즈 중 실시간 컴팩트: 드래그 중인 위젯의 현재 크기로 아래/겹치는 위젯을 빈틈없이 밀착시킨다(저장 없음) */
+function previewWidgetCompact(d) {
+  if (!d || d.dir === 'move') return;
+  const override = {};
+  override[d.key] = {
+    xPct: Math.round((d.cur.x / d.containerW) * 10000) / 100,
+    y: Math.round(d.startTop),
+    wPct: Math.round((d.cur.w / d.containerW) * 10000) / 100,
+    h: Math.round(d.cur.h),
+    autoH: false,
+  };
+  layoutTodayWidgets({ override });
+}
 todayCardsEl.addEventListener('pointerdown', (e) => {
   if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
   const handleEl = e.target && e.target.closest ? e.target.closest('[data-tv-resize]') : null;
@@ -1989,6 +2219,9 @@ todayCardsEl.addEventListener('pointerdown', (e) => {
   const parentRect = todayCardsEl.getBoundingClientRect();
   const left = rect.left - parentRect.left;
   const top = rect.top - parentRect.top;
+  const dropRects = Array.from(todayCardsEl.querySelectorAll('.tv-widget'))
+    .filter((el) => el !== card)
+    .map((el) => ({ key: el.dataset.widget, rect: el.getBoundingClientRect(), top: el.getBoundingClientRect().top - parentRect.top, height: el.getBoundingClientRect().height }));
   e.preventDefault();
   e.stopPropagation();
   widgetDrag = {
@@ -1997,13 +2230,19 @@ todayCardsEl.addEventListener('pointerdown', (e) => {
     card,
     pointerId: e.pointerId,
     active: false,
+    moved: false,
     startX: e.clientX,
     startY: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
     startLeft: left,
     startTop: top,
     startW: rect.width,
     startH: rect.height,
     containerW,
+    containerRect: parentRect,
+    dropRects,
+    hoverTarget: null,
     cur: { x: left, y: top, w: rect.width, h: rect.height, autoH: false },
   };
   document.body.classList.add('tv-widget-dragging');
@@ -2023,17 +2262,30 @@ window.addEventListener('pointermove', (e) => {
   if (!d.active) {
     if (Math.hypot(dx, dy) < 3) return;
     d.active = true;
+    d.moved = true;
     d.card.classList.add('is-dragging-widget');
   }
+  d.lastX = e.clientX;
+  d.lastY = e.clientY;
   const minW = Math.max(240, Math.round(T_WIDGET_MIN_W * (Number(store.getState().settings.uiFontScale) || 1)));
   let { x, y, w, h } = d.cur;
   if (d.dir === 'move') {
+    // 시각적 드래그 고스트만 따라오게 하고, 실제 배치는 드롭 위치에 스왑·재정렬로 스냅한다.
     x = Math.max(0, Math.min(d.containerW - d.startW, Math.round(d.startLeft + dx)));
     y = Math.max(0, Math.round(d.startTop + dy));
     w = d.startW;
     h = d.startH;
     d.card.style.left = x + 'px';
     d.card.style.top = y + 'px';
+    const target = widgetDropTargetAt(d, e.clientX, e.clientY);
+    if (d.hoverTarget !== target) {
+      d.hoverTarget = target;
+      clearWidgetDropTargets();
+      if (target) {
+        const el = todayCardsEl.querySelector(`.tv-widget[data-widget="${target}"]`);
+        if (el) el.classList.add('is-drop-target');
+      }
+    }
   } else {
     if (d.dir === 'e' || d.dir === 'se') w = Math.max(minW, Math.min(d.containerW - d.startLeft, Math.round(d.startW + dx)));
     if (d.dir === 's' || d.dir === 'se') h = Math.max(T_WIDGET_MIN_H, Math.round(d.startH + dy));
@@ -2045,7 +2297,9 @@ window.addEventListener('pointermove', (e) => {
       d.card.style.height = h + 'px';
     }
   }
-  d.cur = { x, y, w, h, autoH: d.dir === 'move' ? false : false };
+  d.cur = { x, y, w, h, autoH: false };
+  // 리사이즈 중에도 같은/겹치는 열의 아래 위젯이 빈 공간 없이 위쪽부터 밀착한다.
+  previewWidgetCompact(d);
 });
 function finishWidgetDrag(cancelled) {
   const d = widgetDrag;
@@ -2053,38 +2307,83 @@ function finishWidgetDrag(cancelled) {
   widgetDrag = null;
   document.body.classList.remove('tv-widget-dragging');
   if (d.card) d.card.classList.remove('is-dragging-widget');
+  clearWidgetDropTargets();
   if (!d.active || cancelled) {
     renderToday();
     return;
   }
   const containerW = d.containerW;
+  const eff = getEffectiveTodayLayout();
+  const liveEff = todayEffectiveLayout || eff;
+  const order = todayWidgetOrder(liveEff);
   const override = {};
+  if (d.dir === 'move') {
+    // 고정 4위젯 컴팩트 그리드: 임의 좌표에 붕 띄우지 않고 다른 위젯/열에 놓으면 자리(열·순서)를 스왑·재정렬한다.
+    const key = d.key;
+    const targetKey = widgetDropTargetAt(d, d.lastX, d.lastY);
+    if (targetKey && targetKey !== key) {
+      const ka = eff[key] || {}, kb = eff[targetKey] || {};
+      const def = defaultTodayLayout();
+      override[key] = Object.assign({}, ka, {
+        xPct: Number.isFinite(kb.xPct) ? kb.xPct : def[targetKey].xPct,
+        wPct: Number.isFinite(kb.wPct) ? kb.wPct : def[targetKey].wPct,
+      });
+      override[targetKey] = Object.assign({}, kb, {
+        xPct: Number.isFinite(ka.xPct) ? ka.xPct : def[key].xPct,
+        wPct: Number.isFinite(ka.wPct) ? ka.wPct : def[key].wPct,
+      });
+      delete override[key].y;
+      delete override[targetKey].y;
+      const ia = order.indexOf(key), ib = order.indexOf(targetKey);
+      if (ia !== -1 && ib !== -1) { order[ia] = targetKey; order[ib] = key; }
+      layoutTodayWidgets({ save: true, override, order, label: '위젯 순서 변경' });
+      toast('위젯 위치를 바꿨어요.');
+      return;
+    }
+    // 위젯 밖(빈 영역·반대편 열)에 드롭 → 포인터가 놓인 열로 옮기고 세로 위치에 맞춰 끼워 넣는다.
+    const cr = d.containerRect || todayCardsEl.getBoundingClientRect();
+    const relX = d.lastX - cr.left;
+    const relY = d.lastY - cr.top;
+    const xVals = T_WIDGET_KEYS.map((k) => (Number.isFinite(eff[k] && eff[k].xPct) ? eff[k].xPct : 0));
+    const leftX = Math.min.apply(null, xVals);
+    const rightX = Math.max.apply(null, xVals);
+    const colX = relX < containerW / 2 ? leftX : rightX;
+    const insertY = Math.max(0, relY - d.startH / 2);
+    const others = order.filter((k) => k !== key);
+    const nextOrder = [];
+    let inserted = false;
+    for (const k of others) {
+      const dr = (d.dropRects || []).find((x) => x.key === k);
+      const cy = dr ? dr.top + dr.height / 2 : 0;
+      if (!inserted && insertY < cy) { nextOrder.push(key); inserted = true; }
+      nextOrder.push(k);
+    }
+    if (!inserted) nextOrder.push(key);
+    const curX = Number.isFinite(eff[key] && eff[key].xPct) ? eff[key].xPct : 0;
+    const changed = Math.abs(curX - colX) > 0.5 || nextOrder.join(',') !== order.join(',');
+    if (!changed) { renderToday(); return; }
+    override[key] = Object.assign({}, eff[key], { xPct: colX });
+    delete override[key].y;
+    layoutTodayWidgets({ save: true, override, order: nextOrder, label: '위젯 순서 변경' });
+    toast('위젯 위치를 바꿨어요.');
+    return;
+  }
+  // 리사이즈(e/s/se): 크기 저장 + 같은/겹치는 열의 아래 위젯은 컴팩트 배치로 자동 밀착(빈 공간 없음)
   override[d.key] = {
     xPct: Math.round((d.cur.x / containerW) * 10000) / 100,
     y: Math.round(d.cur.y),
     wPct: Math.round((d.cur.w / containerW) * 10000) / 100,
-    h: d.dir === 'move' ? d.startH : Math.round(d.cur.h),
+    h: Math.round(d.cur.h),
     autoH: false,
   };
-  if (d.dir === 'move') {
-    // 이동은 크기 유지(autoH 상태였는지 보존)
-    const eff = getEffectiveTodayLayout()[d.key] || {};
-    override[d.key].autoH = eff.autoH !== false;
-    if (override[d.key].autoH) delete override[d.key].h;
-  }
   const card = d.card;
   card.style.left = d.cur.x + 'px';
   card.style.top = d.cur.y + 'px';
   card.style.width = d.cur.w + 'px';
-  if (override[d.key].h != null) {
-    card.classList.remove('is-autoh');
-    card.style.height = override[d.key].h + 'px';
-  } else {
-    card.classList.add('is-autoh');
-    card.style.height = 'auto';
-  }
-  layoutTodayWidgets({ save: true, override, label: d.dir === 'move' ? '위젯 위치 이동' : '위젯 크기 변경' });
-  toast(d.dir === 'move' ? '위젯 위치를 저장했어요.' : '위젯 크기를 저장했어요.');
+  card.classList.remove('is-autoh');
+  card.style.height = override[d.key].h + 'px';
+  layoutTodayWidgets({ save: true, override, label: '위젯 크기 변경' });
+  toast('위젯 크기를 저장했어요.');
 }
 window.addEventListener('pointerup', (e) => {
   if (!widgetDrag) return;
