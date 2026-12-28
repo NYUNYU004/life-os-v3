@@ -1072,3 +1072,10 @@ python3 verification/run_dom_smoke.py
 | `prototype/styles.css` | 포트 정중앙 정렬, 상/하단 포트 스타일, 좌측 포트 포인터 허용, 프로젝트 노드 폭 420px·헤더 간격 |
 | `prototype/tests/v2-selftest.html` | 그룹 L 10검사 추가 |
 | `verification/logic_tests.js` | 시나리오 30 (17검사) 추가 |
+
+## 22.5 GitHub · 운영 배포
+- 브랜치 `fix/planp-autolayout-related-edges` (커밋 `e499e28`) → PR **#15** (`https://github.com/NYUNYU004/life-os-v3/pull/15`) → `main` 병합 커밋 `259f625` → `pages build and deployment` (head `259f625`) **completed success**.
+- 운영 URL: `https://nyunyu004.github.io/life-os-v3/prototype/` — 라이브 파일 SHA-256 로컬 `main` 과 11개 파일 모두 일치 확인:
+  `index.html 8f6094110a…`, `styles.css 724b7a0577…`, `src/store.js 3bae9e3a84…`, `src/canvas.js bcd01f5c17…`, `src/app.js f314381304…`, `src/nlp.js e39db1a6d4…`, `src/sync.js 0c48afd9d4…`, `src/bento.js d8d75cab10…`, `src/mobile.js 188762f51c…`, `src/question-generator.js 11cbecb26c…`, `tests/v2-selftest.html a5162eedf2…`.
+- 라이브 `prototype/tests/v2-selftest.html`: **163 / 163 통과, 실패 0** (원격 Chrome). 라이브 앱에서 포트 4종·정렬 결과 렌더 확인 후 설정 → `초기화 (기본 데이터로)` 로 기본 시드(6항목·노드 3개) 복원 완료(“기본 데이터로 초기화했어요.”).
+- 미리보기: `https://nyunyu004.github.io/daily-memo/p8/tests/v2-selftest.html` (동일 바이트 검증용, daily-memo `main` 커밋 `ad1ed28`).
