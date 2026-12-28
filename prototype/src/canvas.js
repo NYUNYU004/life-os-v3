@@ -153,6 +153,9 @@ export function createCanvasController({ store, root, ui }) {
     const v = currentView();
     world.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
     world.style.setProperty('--zoom', String(v.zoom));
+    // 축소 배율에서도 노드·포스트잇 제목이 화면에서 100% 크기처럼 선명히 읽히도록 역보정
+    const zoomComp = Math.min(2.2, Math.max(1, 1 / Math.max(0.05, v.zoom)));
+    world.style.setProperty('--zoom-comp', String(Math.round(zoomComp * 1000) / 1000));
     // Semantic Zoom (3-5): 축소/보통/확대 단계를 캔버스 루트에 표시 — 데이터·좌표는 변하지 않는다
     const level = v.zoom < 0.6 ? 'far' : v.zoom > 1.15 ? 'near' : 'mid';
     root.dataset.zoomLevel = level;
@@ -1220,52 +1223,151 @@ export function createCanvasController({ store, root, ui }) {
     emptyHint.hidden = !empty;
   }
 
-  /* ------------------------------ edge render ----------------------------- */
-
   function edgePath(a, b, obstacles) {
-    let start, end, out, into;
-    if (b.x >= a.x + a.w + 16) {
-      start = { x: a.x + a.w, y: a.y + a.h / 2 }; end = { x: b.x, y: b.y + b.h / 2 };
-      out = { x: 24, y: 0 }; into = { x: -24, y: 0 };
-    } else if (a.x >= b.x + b.w + 16) {
-      start = { x: a.x, y: a.y + a.h / 2 }; end = { x: b.x + b.w, y: b.y + b.h / 2 };
-      out = { x: -24, y: 0 }; into = { x: 24, y: 0 };
-    } else if (b.y >= a.y + a.h) {
-      start = { x: a.x + a.w / 2, y: a.y + a.h }; end = { x: b.x + b.w / 2, y: b.y };
-      out = { x: 0, y: 24 }; into = { x: 0, y: -24 };
-    } else {
-      start = { x: a.x + a.w / 2, y: a.y }; end = { x: b.x + b.w / 2, y: b.y + b.h };
-      out = { x: 0, y: -24 }; into = { x: 0, y: 24 };
+    const o = arguments[3] || {};
+    const anchors = portAnchors(a, b, o);
+    const start = anchors.start;
+    const end = anchors.end;
+    const s = { x: start.x + anchors.out.x, y: start.y + anchors.out.y };
+    const t = { x: end.x + anchors.into.x, y: end.y + anchors.into.y };
+    // 양 끝 카드도 장애물로 취급한다 — 경로가 자기 카드(또는 상대 카드)를 가로지르지 않게.
+    // 출발·도착 스텁은 카드 테두리에서 24px 바깥이라 16px 여유(CLEAR) 밖에 있다.
+    obstacles = obstacles || [];
+    const list = [];
+    const seen = new Set();
+    for (const r of obstacles) {
+      if (!r || !Number.isFinite(r.x) || !Number.isFinite(r.w)) continue;
+      const k = [r.x, r.y, r.w, r.h].join(',');
+      if (seen.has(k)) continue;
+      seen.add(k);
+      list.push(r);
     }
-    const s = { x: start.x + out.x, y: start.y + out.y };
-    const t = { x: end.x + into.x, y: end.y + into.y };
+    for (const r of [a, b]) {
+      const k = [r.x, r.y, r.w, r.h].join(',');
+      if (seen.has(k)) continue;
+      seen.add(k);
+      list.push(r);
+    }
     // 16px clearance (candidate lines run 24px off each card edge): keeps routes from
     // brushing card borders/ports when two cards leave only a narrow gap between them.
     const CLEAR = 16;
-    const clear = (p, q) => !obstacles.some((r) => {
-      const left = r.x - CLEAR, right = r.x + r.w + CLEAR, top = r.y - CLEAR, bottom = r.y + r.h + CLEAR;
-      if (p.x === q.x) return p.x > left && p.x < right && Math.max(p.y, q.y) > top && Math.min(p.y, q.y) < bottom;
-      if (p.y === q.y) return p.y > top && p.y < bottom && Math.max(p.x, q.x) > left && Math.min(p.x, q.x) < right;
-      return true;
-    });
+    const clear = (p, q) => !obstacles.some((r) => segHitsRect(p, q, r, CLEAR)) && !segHitsRect(p, q, a, CLEAR) && !segHitsRect(p, q, b, CLEAR);
     const good = (points) => points.every((p, i) => !i || clear(points[i - 1], p));
+    const avoid = Array.isArray(o.avoid) ? o.avoid : [];
+    const score = (points) => length(points) + avoidCost(points, avoid);
     const candidates = [];
     if (s.x === t.x || s.y === t.y) candidates.push([s, t]);
     candidates.push([s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]);
-    for (const r of obstacles) {
+    for (const r of list) {
       for (const x of [r.x - 24, r.x + r.w + 24]) candidates.push([s, { x, y: s.y }, { x, y: t.y }, t]);
       for (const y of [r.y - 24, r.y + r.h + 24]) candidates.push([s, { x: s.x, y }, { x: t.x, y }, t]);
     }
-    let path = candidates.filter(good).sort((u, v) => length(u) - length(v))[0];
-    if (!path) path = routeAroundObstacles(s, t, obstacles, clear);
+    const goods = candidates.filter(good);
+    let path = goods.length ? goods.slice().sort((u, v) => score(u) - score(v))[0] : routeAroundObstacles(s, t, list, clear, avoid);
     if (!path) {
       // Last resort (e.g. cards overlap so tightly no lane exists): pick the dogleg that crosses fewer cards.
       const fallback = [[s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]];
       const hits = (pts) => pts.slice(1).reduce((sum, p, i) => sum + (clear(pts[i], p) ? 0 : 1), 0);
-      path = fallback.sort((u, v) => hits(u) - hits(v) || length(u) - length(v))[0];
+      path = fallback.sort((u, v) => hits(u) - hits(v) || score(u) - score(v))[0];
     }
-    const points = [start, ...path, end];
+    const points = [start].concat(path, [end]);
     return { d: points.map((p, i) => `${i ? 'L' : 'M'} ${Math.round(p.x)} ${Math.round(p.y)}`).join(' ') };
+  }
+
+  /* 포트 앵커 — 노드에는 좌측 port-in / 우측 port-out 만 있으므로 모든 연결선은 좌/우 포트를 쓴다.
+   *  - parent_child 는 자식이 부모보다 아래/살짝 왼쪽에 있어도 항상 부모 우측 → 자식 좌측.
+   *  - 그 외(related·sequence)는 상대 가로 위치로 우측→좌측 / 좌측→우측을 고른다(상·하단 꽂힘 없음). */
+  function portAnchors(a, b, opts) {
+    const o = opts || {};
+    const acx = a.x + a.w / 2, acy = a.y + a.h / 2;
+    const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2;
+    let dir = o.side;
+    if (dir !== 'right-left' && dir !== 'left-right') dir = bcx >= acx ? 'right-left' : 'left-right';
+    if (dir === 'right-left') {
+      return {
+        dir,
+        start: { x: a.x + a.w, y: acy },
+        end: { x: b.x, y: bcy },
+        out: { x: 24, y: 0 },
+        into: { x: -24, y: 0 },
+      };
+    }
+    return {
+      dir,
+      start: { x: a.x, y: acy },
+      end: { x: b.x + b.w, y: bcy },
+      out: { x: -24, y: 0 },
+      into: { x: 24, y: 0 },
+    };
+  }
+
+  function segHitsRect(p, q, r, inset) {
+    const c = inset == null ? 16 : inset;
+    const left = r.x - c, right = r.x + r.w + c, top = r.y - c, bottom = r.y + r.h + c;
+    if (p.x === q.x) return p.x > left && p.x < right && Math.max(p.y, q.y) > top && Math.min(p.y, q.y) < bottom;
+    if (p.y === q.y) return p.y > top && p.y < bottom && Math.max(p.x, q.x) > left && Math.min(p.x, q.x) < right;
+    return true;
+  }
+
+  // 이미 그린 연결선(트렁크 등)과 같은 좌표로 겹치면 큰 감점, 직각 교차는 작게 감점 → 불필요한 평행·중복 선 방지.
+  function segAvoidCost(p, q, seg) {
+    const vSeg = p.x === q.x;
+    const vOther = seg[0] === seg[2];
+    const x1 = Math.min(p.x, q.x), x2 = Math.max(p.x, q.x);
+    const y1 = Math.min(p.y, q.y), y2 = Math.max(p.y, q.y);
+    if (vSeg && vOther) {
+      if (Math.abs(p.x - seg[0]) > 2.5) return 0;
+      const ov = Math.min(y2, Math.max(seg[1], seg[3])) - Math.max(y1, Math.min(seg[1], seg[3]));
+      return ov > 4 ? ov * 90 : 0;
+    }
+    if (!vSeg && !vOther) {
+      if (Math.abs(p.y - seg[1]) > 2.5) return 0;
+      const ov = Math.min(x2, Math.max(seg[0], seg[2])) - Math.max(x1, Math.min(seg[0], seg[2]));
+      return ov > 4 ? ov * 90 : 0;
+    }
+    if (vSeg) {
+      const sx = seg[0], sy1 = Math.min(seg[1], seg[3]), sy2 = Math.max(seg[1], seg[3]);
+      if (sx > x1 + 2 && sx < x2 - 2 && p.y > sy1 + 2 && p.y < sy2 - 2) return 18;
+    } else {
+      const sy = seg[1], sx1 = Math.min(seg[0], seg[2]), sx2 = Math.max(seg[0], seg[2]);
+      if (sy > y1 + 2 && sy < y2 - 2 && p.x > sx1 + 2 && p.x < sx2 - 2) return 18;
+    }
+    return 0;
+  }
+  function avoidCost(points, avoid) {
+    if (!avoid || !avoid.length) return 0;
+    let score = 0;
+    for (let i = 1; i < points.length; i++) {
+      const p = points[i - 1], q = points[i];
+      if (p.x !== q.x && p.y !== q.y) continue;
+      for (let k = 0; k < avoid.length; k++) score += segAvoidCost(p, q, avoid[k]);
+    }
+    return score;
+  }
+  // 둥근 경로 문자열(Q 제어점 = 직각 모서리)에서 직각 폴리라인 근사점 추출
+  function pathPolyline(d) {
+    const pts = [];
+    const re = /([MLQ])([^MLQ]*)/g;
+    let m;
+    while ((m = re.exec(String(d || '')))) {
+      const nums = (m[2].match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+      if (m[1] === 'Q') {
+        if (nums.length >= 2) pts.push({ x: nums[0], y: nums[1] });
+        if (nums.length >= 4) pts.push({ x: nums[2], y: nums[3] });
+      } else if (nums.length >= 2) {
+        pts.push({ x: nums[0], y: nums[1] });
+      }
+    }
+    return pts;
+  }
+  function pathSegs(d) {
+    const pts = pathPolyline(d);
+    const segs = [];
+    for (let i = 1; i < pts.length; i++) {
+      const p = pts[i - 1], q = pts[i];
+      segs.push([Math.min(p.x, q.x), Math.min(p.y, q.y), Math.max(p.x, q.x), Math.max(p.y, q.y)]);
+    }
+    return segs;
   }
 
   function length(points) {
@@ -1298,6 +1400,7 @@ export function createCanvasController({ store, root, ui }) {
 
   // Sparse orthogonal grid is used only when short doglegs are blocked.
   function routeAroundObstacles(start, end, obstacles, clear) {
+    const avoid = arguments[4] || [];
     const near = obstacles;
     const xs = [...new Set([start.x, end.x, ...near.flatMap((r) => [r.x - 24, r.x + r.w + 24])])].sort((a, b) => a - b);
     const ys = [...new Set([start.y, end.y, ...near.flatMap((r) => [r.y - 24, r.y + r.h + 24])])].sort((a, b) => a - b);
@@ -1316,7 +1419,9 @@ export function createCanvasController({ store, root, ui }) {
       const xi = xs.indexOf(cur.x), yi = ys.indexOf(cur.y);
       for (const [nx, ny] of [[xs[xi - 1], cur.y], [xs[xi + 1], cur.y], [cur.x, ys[yi - 1]], [cur.x, ys[yi + 1]]]) {
         if (nx === undefined || ny === undefined || !clear(cur, { x: nx, y: ny })) continue;
-        const nid = key(nx, ny), cost = cur.cost + Math.abs(nx - cur.x) + Math.abs(ny - cur.y);
+        const nid = key(nx, ny);
+        const extra = avoid && avoid.length ? avoidCost([cur, { x: nx, y: ny }], avoid) : 0;
+        const cost = cur.cost + Math.abs(nx - cur.x) + Math.abs(ny - cur.y) + extra;
         if (cost >= (best.get(nid) ?? Infinity)) continue;
         best.set(nid, cost); prev.set(nid, { id, point: { x: cur.x, y: cur.y } }); open.push({ x: nx, y: ny, cost });
       }
@@ -1394,80 +1499,106 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   /**
-   * 7절 Shared Trunk — 같은 부모에서 오른쪽으로 나가는 여러 parent_child 연결선을
-   * 공통 가로 → 공통 세로(T자 분기) → 각 하위 작업으로 그리는 경로 계획.
-   * 각 연결선은 자기 path 를 갖되(개별 선택·해제·강조 유지), 공통 구간은 정확히 같은 좌표로 겹쳐
-   * 두께·밝기가 증가하지 않는다. 반환: [d, d, ...] (targets 순서와 동일)
+   * 7절 Shared Trunk — 같은 부모에서 나가는 parent_child 연결선 묶음.
+   *  - 자식이 오른쪽에 있으면: 공통 가로 → 공통 세로 버스(T자 분기) → 각 자식 좌측 포트.
+   *  - 자식이 부모 아래/살짝 왼쪽이면: 같은 부모의 우측 포트에서 출발해 장애물을 피해
+   *    자식 좌측 포트로 들어가는 직각 라운드 경로(겹침 없음)로 라우팅한다.
+   * 반환: targets 순서와 같은 [d, d, ...] (실패 시 null)
    */
-  function sharedTrunkPaths(parentRect, targets, obstacles) {
+  function sharedTrunkPaths(parentRect, targets, obstacles, opts) {
+    const o = opts || {};
     const CLEAR = 16;
     const exit = { x: parentRect.x + parentRect.w, y: parentRect.y + parentRect.h / 2 };
-    const centers = targets.map((b) => ({ x: b.x, y: b.y + b.h / 2 }));
-    const minY = Math.min(exit.y, Math.min.apply(null, centers.map((p) => p.y)));
-    const maxY = Math.max(exit.y, Math.max.apply(null, centers.map((p) => p.y)));
-    const minChildX = Math.min.apply(null, centers.map((p) => p.x));
-    const segHits = (p, q, r) => {
-      const left = r.x - CLEAR, right = r.x + r.w + CLEAR, top = r.y - CLEAR, bottom = r.y + r.h + CLEAR;
-      if (p.x === q.x) return p.x > left && p.x < right && Math.max(p.y, q.y) > top && Math.min(p.y, q.y) < bottom;
-      if (p.y === q.y) return p.y > top && p.y < bottom && Math.max(p.x, q.x) > left && Math.min(p.x, q.x) < right;
-      return true;
-    };
-    const span = minChildX - exit.x;
-    if (span < 40) return null;
-    const candidates = new Set([exit.x + 28, exit.x + 44, minChildX - 28, minChildX - 44]);
-    for (const r of obstacles) {
-      if (r.y - CLEAR < maxY && r.y + r.h + CLEAR > minY) {
-        candidates.add(r.x - 28);
-        candidates.add(r.x + r.w + 28);
-      }
-    }
-    const xs = Array.from(candidates).filter((x) => x > exit.x + 12 && x < minChildX - 8).sort((a, b) => a - b);
-    if (!xs.length) xs.push(exit.x + span / 2);
-    let best = null;
-    for (const busX of xs) {
-      let hits = 0;
-      const trunkSeg = [exit, { x: busX, y: exit.y }];
-      const busSeg = [{ x: busX, y: minY }, { x: busX, y: maxY }];
-      for (const r of obstacles) {
-        if (segHits(trunkSeg[0], trunkSeg[1], r)) hits += 1;
-        if (segHits(busSeg[0], busSeg[1], r)) hits += 1;
-      }
-      for (let i = 0; i < targets.length; i++) {
-        const p = { x: busX, y: centers[i].y };
-        const q = centers[i];
-        for (const r of obstacles) {
-          if (r.id === targets[i].id) continue;
-          if (segHits(p, q, r)) hits += 1;
-        }
-      }
-      const length = Math.abs(busX - exit.x) + (maxY - minY) + targets.reduce((sum, b, i) => sum + Math.abs(centers[i].x - busX), 0);
-      const score = hits * 100000 + length;
-      if (!best || score < best.score) best = { busX, score };
-    }
-    const busX = best.busX;
-    const out = [];
+    const avoid = o.avoid || [];
+    if (!targets.length) return null;
+    const rightIdx = [];
+    const otherIdx = [];
     for (let i = 0; i < targets.length; i++) {
-      const cy = centers[i].y;
-      const cx = centers[i].x;
-      let pts;
-      if (Math.abs(cy - exit.y) < 0.5) {
-        pts = [exit, { x: cx, y: cy }];
-      } else {
-        pts = [exit, { x: busX, y: exit.y }, { x: busX, y: cy }, { x: cx, y: cy }];
+      if (targets[i].x >= exit.x + 16) rightIdx.push(i);
+      else otherIdx.push(i);
+    }
+    const out = new Array(targets.length).fill(null);
+    const placedSegs = [];
+    if (rightIdx.length >= 1) {
+      const minChildX = Math.min.apply(null, rightIdx.map((i) => targets[i].x));
+      const ys = rightIdx.map((i) => targets[i].y + targets[i].h / 2);
+      const minY = Math.min.apply(null, [exit.y].concat(ys));
+      const maxY = Math.max.apply(null, [exit.y].concat(ys));
+      const span = minChildX - exit.x;
+      let xs = [];
+      if (span >= 40) {
+        const cand = new Set([exit.x + 28, exit.x + 44, minChildX - 28, minChildX - 44]);
+        for (const r of obstacles) {
+          if (r.y - CLEAR < maxY && r.y + r.h + CLEAR > minY) {
+            cand.add(r.x - 28);
+            cand.add(r.x + r.w + 28);
+          }
+        }
+        xs = Array.from(cand).filter((x) => x > exit.x + 12 && x < minChildX - 8).sort((a, b) => a - b);
       }
-      // 중복·일직선 꼭짓점 제거
-      const clean = [];
-      for (const p of pts) {
-        const q = { x: Math.round(p.x), y: Math.round(p.y) };
-        if (clean.length && clean[clean.length - 1].x === q.x && clean[clean.length - 1].y === q.y) continue;
-        if (clean.length >= 2) {
-          const a = clean[clean.length - 2], b = clean[clean.length - 1];
-          if ((a.x === b.x && b.x === q.x) || (a.y === b.y && b.y === q.y)) clean[clean.length - 1] = q;
-          else clean.push(q);
-        } else clean.push(q);
+      if (!xs.length) xs.push(exit.x + span / 2);
+      let best = null;
+      for (const busX of xs) {
+        let hits = 0;
+        const trunkP = exit, trunkQ = { x: busX, y: exit.y };
+        const busP = { x: busX, y: minY }, busQ = { x: busX, y: maxY };
+        for (const r of obstacles) {
+          if (segHitsRect(trunkP, trunkQ, r, CLEAR)) hits += 1;
+          if (segHitsRect(busP, busQ, r, CLEAR)) hits += 1;
+        }
+        for (let k = 0; k < rightIdx.length; k++) {
+          const b = targets[rightIdx[k]];
+          const cy = b.y + b.h / 2;
+          if (Math.abs(cy - exit.y) < 0.5) continue;
+          for (const r of obstacles) {
+            if (r.id === b.id) continue;
+            if (segHitsRect({ x: busX, y: cy }, { x: b.x, y: cy }, r, CLEAR)) hits += 1;
+          }
+        }
+        const ov = avoidCost([exit, trunkQ], avoid) + avoidCost([busP, busQ], avoid);
+        const len = Math.abs(busX - exit.x) + (maxY - minY) + rightIdx.reduce((sum, i) => sum + Math.abs(targets[i].x - busX), 0);
+        const sc = hits * 100000 + ov + len;
+        if (!best || sc < best.score) best = { busX, score: sc };
       }
-      const raw = clean.map((p, k) => `${k ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
-      out.push(roundedPathD(raw, 10));
+      const busX = best.busX;
+      for (let k = 0; k < rightIdx.length; k++) {
+        const i = rightIdx[k];
+        const b = targets[i];
+        const cy = b.y + b.h / 2;
+        let pts;
+        if (Math.abs(cy - exit.y) < 0.5) pts = [exit, { x: b.x, y: cy }];
+        else pts = [exit, { x: busX, y: exit.y }, { x: busX, y: cy }, { x: b.x, y: cy }];
+        // 이 가지가 다른 카드를 관통하면 공유 트렁크 대신 개별 우회 경로로 보낸다.
+        let branchClear = true;
+        for (let j = 1; j < pts.length && branchClear; j++) {
+          for (const r of obstacles) {
+            if (r.id === b.id) continue;
+            if (segHitsRect(pts[j - 1], pts[j], r, CLEAR)) { branchClear = false; break; }
+          }
+        }
+        if (!branchClear) continue;
+        const clean = [];
+        for (const p of pts) {
+          const q = { x: Math.round(p.x), y: Math.round(p.y) };
+          if (clean.length && clean[clean.length - 1].x === q.x && clean[clean.length - 1].y === q.y) continue;
+          if (clean.length >= 2) {
+            const pa = clean[clean.length - 2], pb = clean[clean.length - 1];
+            if ((pa.x === pb.x && pb.x === q.x) || (pa.y === pb.y && pb.y === q.y)) clean[clean.length - 1] = q;
+            else clean.push(q);
+          } else clean.push(q);
+        }
+        const raw = clean.map((p, idx2) => `${idx2 ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
+        out[i] = roundedPathD(raw, 10);
+        for (const sg of pathSegs(out[i])) placedSegs.push(sg);
+      }
+    }
+    // 오른쪽으로 공유 트렁크를 못 만든 자식(또는 아래/왼쪽 자식)은 우측 포트→좌측 포트 직각 우회
+    for (let i = 0; i < targets.length; i++) {
+      if (out[i]) continue;
+      const b = targets[i];
+      const geo = edgePath(parentRect, b, obstacles, { side: 'right-left', avoid: avoid.concat(placedSegs) });
+      out[i] = roundedPathD(geo.d, 10);
+      for (const sg of pathSegs(out[i])) placedSegs.push(sg);
     }
     return out;
   }
@@ -1482,31 +1613,8 @@ export function createCanvasController({ store, root, ui }) {
     const emphasis = highlightedEdgeIds(s);
     const focusEdges = focusState && focusState.edgeIds ? focusState.edgeIds : null;
 
-    // Shared Trunk: 같은 부모에서 오른쪽으로 나가는 parent_child 연결선 묶음
-    const trunkByEdge = new Map();
-    const byParent = new Map();
-    for (const e of s.edges) {
-      if (e.type !== 'parent_child') continue;
-      const fromNode = nodeIdOfItem(e.from);
-      const toNode = nodeIdOfItem(e.to);
-      if (!fromNode || !toNode) continue;
-      const fromN = s.canvas.nodes[fromNode], toN = s.canvas.nodes[toNode];
-      if (isHiddenByGroup(fromN) || isHiddenByGroup(toN)) continue;
-      const a = getNodeRect(fromNode), b = getNodeRect(toNode);
-      if (!a || !b) continue;
-      if (b.x < a.x + a.w + 16) continue; // 오른쪽으로 나가는 연결만 T자 트렁크
-      if (!byParent.has(fromNode)) byParent.set(fromNode, []);
-      byParent.get(fromNode).push({ edgeId: e.id, fromNode, toNode, a, b });
-    }
-    for (const [fromNode, list] of byParent.entries()) {
-      if (list.length < 2) continue;
-      const parentRect = list[0].a;
-      const obs = obstacles.filter((r) => r.id !== fromNode);
-      const ds = sharedTrunkPaths(parentRect, list.map((x) => x.b), obs);
-      if (!ds) continue;
-      list.forEach((item, idx) => trunkByEdge.set(item.edgeId, ds[idx]));
-    }
-
+    // 표시할 연결선 목록
+    const visible = [];
     for (const e of s.edges) {
       const fromNode = nodeIdOfItem(e.from);
       const toNode = nodeIdOfItem(e.to);
@@ -1517,12 +1625,59 @@ export function createCanvasController({ store, root, ui }) {
       const a = getNodeRect(fromNode);
       const b = getNodeRect(toNode);
       if (!a || !b) continue;
-      const dTrunk = trunkByEdge.get(e.id);
-      const geo = dTrunk ? { d: null } : edgePath(a, b, obstacles.filter((r) => r.id !== fromNode && r.id !== toNode));
+      visible.push({ e, fromNode, toNode, a, b });
+    }
+
+    // 1) parent_child 연결선 — 부모별로 묶어 공유 트렁크(또는 겹침 없는 직각 경로)로 먼저 라우팅
+    const routeD = new Map();
+    const trunkIds = new Set();
+    const usedSegs = [];
+    const byParent = new Map();
+    for (const item of visible) {
+      if (item.e.type !== 'parent_child') continue;
+      if (!byParent.has(item.fromNode)) byParent.set(item.fromNode, []);
+      byParent.get(item.fromNode).push(item);
+    }
+    for (const [fromNode, list] of byParent.entries()) {
+      const parentRect = list[0].a;
+      const obs = obstacles.filter((r) => r.id !== fromNode);
+      if (list.length >= 2) {
+        const targets = list.map((x) => ({ id: x.toNode, x: x.b.x, y: x.b.y, w: x.b.w, h: x.b.h }));
+        const ds = sharedTrunkPaths(parentRect, targets, obs, { avoid: usedSegs.slice() });
+        if (ds) {
+          list.forEach((item, idx) => {
+            if (ds[idx]) { routeD.set(item.e.id, ds[idx]); trunkIds.add(item.e.id); }
+          });
+        }
+      }
+      for (const item of list) {
+        if (routeD.has(item.e.id)) continue;
+        const geo = edgePath(item.a, item.b, obstacles, { side: 'right-left', avoid: usedSegs.slice() });
+        routeD.set(item.e.id, roundedPathD(geo.d, 10));
+      }
+      for (const item of list) {
+        const d = routeD.get(item.e.id);
+        if (d) for (const sg of pathSegs(d)) usedSegs.push(sg);
+      }
+    }
+
+    // 2) related·sequence — 기존 트렁크/경로와 같은 좌표로 겹치지 않게 라우팅(직각 교차만 허용)
+    for (const item of visible) {
+      if (routeD.has(item.e.id)) continue;
+      const geo = edgePath(item.a, item.b, obstacles, { avoid: usedSegs.slice() });
+      const d = roundedPathD(geo.d, 10);
+      routeD.set(item.e.id, d);
+      for (const sg of pathSegs(d)) usedSegs.push(sg);
+    }
+
+    // 3) 원래 순서대로 SVG 생성
+    for (const item of visible) {
+      const e = item.e;
+      const dTrunk = trunkIds.has(e.id) ? routeD.get(e.id) : null;
       const isFocus = !!(focusEdges && focusEdges.has(e.id));
       const cls = `edge edge-${e.type}` + (selection.edges.has(e.id) ? ' selected' : '') + (emphasis.has(e.id) ? ' edge-emphasis' : '') + (isFocus ? ' edge-focus' : '') + (dTrunk ? ' edge-trunk' : '');
       const g = svgEl('g', { class: cls, 'data-edge-id': e.id, 'data-type': e.type });
-      const lineD = dTrunk || roundedPathD(geo.d, 10);
+      const lineD = routeD.get(e.id) || roundedPathD(edgePath(item.a, item.b, obstacles).d, 10);
       const hit = svgEl('path', { d: lineD, class: 'edge-hit' });
       const line = svgEl('path', { d: lineD, class: 'edge-line' });
       g.appendChild(hit);
@@ -3643,7 +3798,8 @@ export function createCanvasController({ store, root, ui }) {
     const pad = 48;
     const bw = Math.max(1, maxX - minX);
     const bh = Math.max(1, maxY - minY);
-    const zoom = clamp(Math.min((r.width - pad * 2) / bw, (r.height - pad * 2) / bh), ZOOM_MIN, 1.2);
+    // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 (100%로 강제 확대하지 않음)
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, (r.height - pad * 2) / bh), 0.75, 0.85);
     const panX = (r.width - bw * zoom) / 2 - minX * zoom;
     const panY = (r.height - bh * zoom) / 2 - minY * zoom;
     store.setView({ zoom, panX, panY });

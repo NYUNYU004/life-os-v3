@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 13:26:03",
+  "generatedAt": "2026-12-28 14:29:12",
   "total": 287,
   "failed": 0,
   "checks": [
@@ -169,7 +169,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (40개)",
+      "name": "import 대조: app.js ← ./store.js (42개)",
       "ok": true,
       "detail": ""
     },
@@ -184,7 +184,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./nlp.js (4개)",
+      "name": "import 대조: app.js ← ./nlp.js (5개)",
       "ok": true,
       "detail": ""
     },
