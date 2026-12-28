@@ -2337,5 +2337,76 @@
     check('시나리오 32 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('33', '[33] r10 — 반복 일정 완료 시 다음 회차 생성 · 캔버스 전체 초기화(설정 보존) · 진행률 중복 금지');
+  try {
+    // 33-1 반복 날짜 계산
+    check('33-1 nextRecurrenceDate: daily +1 · weekly +7 · monthly 말일 보정',
+      nextRecurrenceDate('2026-12-28', 'daily') === '2026-12-29' && nextRecurrenceDate('2026-12-28', 'weekly') === '2027-01-04' && nextRecurrenceDate('2026-01-31', 'monthly') === '2026-02-28' && nextRecurrenceDate('2026-12-28', null) === null);
+
+    // 33-2 반복 작업 완료 → 원본은 완료 기록 유지, 다음 날짜의 새 작업 생성
+    var s33 = freshEmpty();
+    var R33 = s33.addItem({ title: '약 먹기', category: 'life', dueAt: T32, recurrence: 'daily' }).id;
+    s33.placeOnCanvas(R33, 100, 100);
+    s33.toggleDone(R33);
+    var st33 = s33.getState();
+    var orig33 = st33.items[R33];
+    var next33 = Object.values(st33.items).filter(function (i) { return i.id !== R33 && i.seriesId === R33; })[0];
+    check('33-2 반복 완료: 원본 완료 유지 + 다음 날짜(D+1) 새 작업 생성',
+      orig33.status === 'done' && !!next33 && next33.status === 'todo' && next33.dueAt === addDaysStr(T32, 1) && next33.recurrence === 'daily' && next33.title === '약 먹기',
+      JSON.stringify({ o: orig33.status, n: next33 && [next33.dueAt, next33.status] }));
+    check('33-2 다음 회차도 캔버스 노드로 배치된다', !!Object.values(st33.canvas.nodes).filter(function (n) { return n.itemId === next33.id; })[0]);
+    // 원본을 완료 취소 후 다시 완료해도 같은 날짜 회차가 중복 생성되지 않는다
+    s33.toggleDone(R33);
+    s33.toggleDone(R33);
+    check('33-2 같은 회차 중복 생성 없음', Object.values(s33.getState().items).filter(function (i) { return i.id !== R33 && i.seriesId === R33; }).length === 1);
+
+    // 33-3 프로젝트 하위 반복 작업: 상위 연결을 유지하며 다음 회차 생성
+    var s33b = freshEmpty();
+    var P33b = s33b.addItem({ title: '프로젝트', category: 'project' }).id;
+    s33b.placeOnCanvas(P33b, 72, 72);
+    var C33b = s33b.addSubtask(P33b, '주간 회의록', { dueAt: T32 }).item.id;
+    s33b.updateItemProperties(C33b, { recurrence: 'weekly' });
+    s33b.toggleDone(C33b);
+    var st33b = s33b.getState();
+    var nx33b = Object.values(st33b.items).filter(function (i) { return i.id !== C33b && i.seriesId === C33b; })[0];
+    check('33-3 반복 설정·완료: 다음 주 회차가 같은 프로젝트 하위로 생성',
+      !!nx33b && nx33b.dueAt === addDaysStr(T32, 7) && getParentIds(st33b, nx33b.id).indexOf(P33b) !== -1 && getProjectProgress(st33b, P33b).total === 2);
+
+    // 33-4 캔버스 전체 초기화 — 작업/연결/메모/질문/노드 삭제, 사용자 설정은 유지, Undo 가능
+    var s33c = freshSeed();
+    s33c.setSetting('uiFontScale', 1.15);
+    s33c.setSetting('doneDisplay', 'hide');
+    s33c.setSetting('notifyMode', 'push');
+    s33c.addSticky({ x: 10, y: 10, title: '메모', color: 'steel' });
+    var before33c = s33c.getState();
+    var keepPcView = before33c.settings.pcView;
+    var itemCnt33c = Object.keys(before33c.items).length;
+    s33c.clearAllData();
+    var st33c = s33c.getState();
+    check('33-4 전체 초기화: 항목·연결·포스트잇·질문·노드 모두 비움',
+      Object.keys(st33c.items).length === 0 && st33c.edges.length === 0 && Object.keys(st33c.stickies).length === 0 && st33c.questions.length === 0 && Object.keys(st33c.canvas.nodes).length === 0);
+    check('33-4 사용자 설정 유지(글자 크기·완료 표시·알림 방식·화면)',
+      st33c.settings.uiFontScale === 1.15 && st33c.settings.doneDisplay === 'hide' && st33c.settings.notifyMode === 'push' && st33c.settings.pcView === keepPcView);
+    s33c.undo();
+    check('33-4 실행 취소로 이전 데이터 복원', Object.keys(s33c.getState().items).length === itemCnt33c);
+    s33c.clearAllData();
+    check('33-4 빈 캔버스에서 새 작업 생성 가능', (function () { var ni = s33c.addItem({ title: '새 작업', category: 'life', source: 'manual' }); var nn = s33c.placeOnCanvas(ni.id, 72, 72); return !!ni && !!nn && Object.keys(s33c.getState().items).length === 1; })());
+
+    // 33-5 진행률 중복 집계 금지: 프로젝트 → 중간 작업 → 하위 작업 구조에서 말단만 집계
+    var s33d = freshEmpty();
+    var P33d = s33d.addItem({ title: '프로젝트', category: 'project' }).id;
+    var A33d = s33d.addSubtask(P33d, '중간 A').item.id;
+    var B33d = s33d.addSubtask(P33d, '일반 B').item.id;
+    var A1 = s33d.addSubtask(A33d, 'A 하위 1').item.id;
+    var A2 = s33d.addSubtask(A33d, 'A 하위 2').item.id;
+    s33d.toggleDone(A1);
+    s33d.toggleDone(A33d); // 상위 완료 → 하위 전체 완료
+    s33d.toggleDone(B33d);
+    check('33-5 진행률: 말단만 집계(중간·상위 중복 없음) 3/3 = 100%', getProjectProgress(s33d.getState(), P33d).total === 3 && getProjectProgress(s33d.getState(), P33d).done === 3 && getProjectProgress(s33d.getState(), P33d).pct === 100, JSON.stringify(getProjectProgress(s33d.getState(), P33d)));
+  } catch (e) {
+    check('시나리오 33 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

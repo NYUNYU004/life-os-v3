@@ -106,7 +106,8 @@ def main():
     css = read(os.path.join(PROTO, "styles.css"))
 
     for ref in re.findall(r'(?:href|src)="(\./[^"]+)"', html):
-        target = os.path.normpath(os.path.join(PROTO, ref))
+        clean_ref = ref.split("?")[0].split("#")[0]
+        target = os.path.normpath(os.path.join(PROTO, clean_ref))
         check(f"index.html 참조 존재: {ref}", os.path.exists(target))
 
     for font in re.findall(r"url\('(\./assets/fonts/[^']+)'\)", css):
@@ -225,7 +226,7 @@ def main():
         "P1 store: updateItemProperties 제목·메모 검증(trim/공백 거부/문자열)",
         "'title' in p" in store_js and "'note' in p" in store_js and "clean.title = t" in store_js and "clean.memo = rawNote" in store_js and "제목은 비워 둘 수 없습니다" in store_js and "메모는 문자열이어야 합니다" in store_js,
     )
-    check("P1 캔버스 카테고리 배지(node-cat + CATEGORY_LABEL)", "node-cat" in canvas_js and "CATEGORY_LABEL" in canvas_js and ".node-cat" in css)
+    check("r9/r10 캔버스 작업 카테고리 배지 제거(공간 미할당 · 데이터 분류 CATEGORY_LABEL 은 보존)", "node-cat" not in canvas_js and ".node-cat-row, .node-cat { display: none !important; }" in css and "export const CATEGORY_LABEL" in store_js and "CATEGORY_LABEL" in app_js)
     check(
         "P1 연결 UX: 시작 노드 하이라이트 + 안내 상태바 + 취소 버튼",
         "connect-source" in canvas_js and 'id="connect-guide"' in html and 'id="connect-cancel"' in html and "cancelConnect" in canvas_js and ".node.connect-source" in css and ".connect-guide {" in css,
@@ -747,8 +748,8 @@ def main():
           and "areas: { collapsed: {}, positions: {} }" in store_js)
     check("5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 332) · 기한 초과 없으면 숨김 · 공통 소속 판별",
           all(t in store_js for t in ["areaGap: 120", "emptyProjGap: 24", "colGap: 40", "rowGap: 14", "headH: 28", "headGap: 20", "indepW: 332"])
-          and "const visibleCats = CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || counts.overdue > 0);" in store_js
-          and "const visOverdue = model.overdue.length > 0;" in store_js and "CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || visOverdue)" in store_js
+          and "export const CANVAS_AREA_ORDER = ['today', 'upcoming', 'undated'];" in store_js
+          and "if (key === 'today') return (model.today || []).concat(model.overdue || []);" in store_js
           and "flowBottom + L.areaGap" in store_js and "export function isProjectOwnedItem" in store_js and "export function projectRootOfItem" in store_js
           and "reflowIndependentAreas(opts) {" in store_js and "reorderInArea(itemId, beforeItemId) {" in store_js and "toggleStickyCollapsed(stickyId) {" in store_js)
     check("4차 프로젝트/일반 작업 노드 디자인(7·8절): #272C22/#87974E 1.5px · PROJECT 라벨/폴더 #414B2D · 진행률 26px · 바 6px #41463A · #B7B9B0 · 일반 #262626/#686868 1px · 3px 체크리스트 바 #9EAD54/#454545 · 기한 초과 날짜만 레드",

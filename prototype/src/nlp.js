@@ -19,7 +19,7 @@ import {
   uid,
   EDGE_TYPES,
   getProgress,
-} from './store.js?v=r6-20261228';
+} from './store.js?v=r10-20261228';
 
 export const NLP_ENGINE = 'rule-based-simulation';
 export const NLP_NOTICE = '규칙 기반 시뮬레이션(실제 LLM 아님) — 정규식·사전으로만 해석합니다.';
@@ -662,7 +662,7 @@ export function confirmPending(store, pending, choice) {
 
 /* ------------------------------ 빠른 추가 (카드별 + 추가) ------------------------------ */
 
-export const QUICK_ADD_CARDS = ['focus', 'projects', 'upcoming'];
+export const QUICK_ADD_CARDS = ['focus', 'projects', 'upcoming', 'undated'];
 
 /**
  * 카드별 빠른 추가 기본값 — 자연어로 해석된 add intent 에 카드 성격을 입힌다.
@@ -679,6 +679,9 @@ export function applyQuickAddDefaults(intent, cardKey, todayStr) {
     out.category = 'project';
   } else if (cardKey === 'upcoming') {
     if (!hasDate) out.category = 'shopping';
+  } else if (cardKey === 'undated') {
+    // 미정 카드: 날짜를 붙이지 않고 그대로 둔다(자연어에 날짜가 있으면 그 해석을 존중).
+    if (!hasDate) out.category = out.category === 'shopping' ? 'life' : out.category;
   }
   return out;
 }

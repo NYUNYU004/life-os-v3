@@ -7305,7 +7305,7 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .canvas-area-head.area-head-static .area-add { margin-left: auto; opacity: 1; pointer-events: auto; }
 .canvas-area-head.area-head-static .area-arrange { opacity: 1; pointer-events: auto; }
 .canvas-area-head.area-drop-target::after { content: none; }
-.node { background: #22252A; border-color: #41464F; color: #F5F6F8; }
+.node { background: #22252A; border-color: #5C6675; color: #F5F6F8; }
 .node.project-node, .node.is-project { background: #2B3324; border-color: #829653; }
 .node.is-project.selected, .node.is-project.selected:hover, .node.selected { border-color: #D2EC75; }
 .node .node-title, .node.is-project .node-title, .node.is-task .node-title { color: #F5F6F8; }
@@ -7327,8 +7327,8 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 :root {
   --canvas: #101114; --top: #16191E; --panel: #171A20; --panel-2: #22252A;
   --node: #22252A; --node-2: #2B2F36; --input: #16191E;
-  --line: #343942; --line-soft: #292E35; --line-strong: #41464F;
-  --node-border: #41464F; --node-border-hover: #78818F;
+  --line: #343942; --line-soft: #292E35; --line-strong: #4a525f;
+  --node-border: #5C6675; --node-border-hover: #8B95A4;
   --text: #F5F6F8; --text-2: #D6DCE4; --muted: #B3BAC5;
   --accent-text: #D2EC75; --accent-soft: #2B3324;
 }
@@ -7353,3 +7353,176 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .node.is-independent .node-port { opacity:0; }
 .node.is-independent:hover .node-port,.node.is-independent.selected .node-port { opacity:1; }
 .compact-due { flex:none; font-size:12px; color:#B3BAC5; white-space:nowrap; }
+
+/* ==========================================================================
+   r10 — 확정 B안 다크 대시보드 (오늘 보기) · 상단 날짜 · 3열 보드
+   ========================================================================== */
+.topbar-date {
+  flex: 0 0 auto;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #2c3038;
+  background: #1a1d23;
+  color: var(--text-2);
+  font-size: calc(12.5px * var(--ui-scale));
+  font-weight: 600;
+  white-space: nowrap;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+/* 1280~1440 폭에서도 상단바가 넘치지 않게: 저장 상태 문구·칩 패딩을 줄이고 날짜 표시는 유지 */
+@media (max-width: 1400px) {
+  .save-status { display: none; }
+  #summary-strip .sum-chip { padding: 0 6px; font-size: calc(12.5px * var(--ui-scale)); }
+  .topbar { gap: 8px; }
+}
+@media (max-width: 1099px) {
+  .topbar-date { display: none; }
+  .sum-progress-track { width: 44px; }
+}
+
+.tv-scroll { padding: 18px 22px 28px; }
+.tv-date { font-size: calc(14px * var(--ui-scale)); font-weight: 600; color: var(--text-2); letter-spacing: -0.005em; }
+
+/* ① 확인 필요 공지형 알림 배너 */
+.tv-alert {
+  border-radius: 12px;
+  border: 1px solid rgba(210, 236, 117, .32);
+  background: rgba(210, 236, 117, .07);
+}
+.tv-alert.is-empty, .tv-alert:has(.tv-alert-inner.is-empty) {
+  border-color: #262b33;
+  background: #171a1f;
+}
+.tv-alert-inner {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 12px 14px;
+}
+.tv-alert-inner.is-empty { align-items: center; padding: 8px 14px; }
+.tv-alert-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: rgba(210, 236, 117, .15);
+  color: var(--accent);
+  font-size: calc(12.5px * var(--ui-scale));
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.tv-alert-tag svg { width: 15px; height: 15px; }
+.tv-alert-main { flex: 1 1 auto; min-width: 0; }
+.tv-alert .tv-q { padding: 0; }
+.tv-alert .tv-q-top { margin-bottom: 2px; }
+.tv-alert .tv-q-text { margin: 2px 0 10px; font-size: calc(16px * var(--ui-scale)); font-weight: 600; line-height: 1.45; color: var(--text); }
+.tv-alert .tv-q-choices { margin-bottom: 8px; }
+.tv-alert .tv-q-form { margin-top: 8px; max-width: 520px; }
+.tv-alert-none { font-size: calc(13.5px * var(--ui-scale)); color: var(--muted); }
+.tv-alert-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; align-self: center; }
+.tv-alert-arrow {
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 8px;
+  border: 1px solid #343b45;
+  background: #1b1f25;
+  color: var(--text);
+  font-size: 18px; line-height: 1; padding: 0;
+  cursor: pointer;
+}
+.tv-alert-arrow:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.tv-alert-arrow:disabled { opacity: .3; cursor: default; }
+.tv-alert-pos { min-width: 36px; text-align: center; font-size: calc(12.5px * var(--ui-scale)); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ② 진행률 링 + 요약 지표 */
+.tv-summary { gap: 2px; padding: 10px 4px; align-items: center; border-radius: 12px; }
+.tv-sum-item { align-items: center; gap: 12px; padding: 6px calc(14px * var(--ui-scale)); }
+.tv-sum-progress-cell { flex: 1.3 1 0; cursor: default; }
+.tv-sum-col { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.tv-sum-ico {
+  width: 34px; height: 34px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 9px;
+  background: #22262d;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.tv-ring { position: relative; width: 54px; height: 54px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
+.tv-ring svg { width: 54px; height: 54px; transform: rotate(-90deg); }
+.tv-ring-bg { fill: none; stroke: #2b3038; stroke-width: 6; }
+.tv-ring-fg { fill: none; stroke: #D2EC75; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .65s cubic-bezier(.3, 1, .5, 1); }
+.tv-ring-num { position: absolute; font-size: calc(13px * var(--ui-scale)); font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+.tv-sum-label small { font-size: calc(11.5px * var(--ui-scale)); }
+
+/* ③④⑤ 3열 보드 + 진행 중 프로젝트 (절대 배치 해제 · CSS Grid) */
+.tv-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  align-items: start;
+  min-height: 0 !important;
+}
+.tv-board .tv-widget {
+  position: relative;
+  left: auto !important;
+  top: auto !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0;
+  background: #181b20;
+  border: 1px solid #262b33;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.tv-board .tv-w-projects { grid-column: 1 / -1; }
+.tv-board .tv-w-head { padding: 14px calc(14px * var(--ui-scale)) 8px calc(16px * var(--ui-scale)); cursor: default; touch-action: auto; }
+.tv-board .tv-w-title { font-size: calc(17px * var(--ui-scale)); font-weight: 700; }
+.tv-w-ico { display: inline-flex; align-items: center; color: var(--muted); flex-shrink: 0; }
+.tv-board .tv-w-count { font-size: calc(13px * var(--ui-scale)); }
+.tv-w-today .tv-w-ico, .tv-w-today .tv-w-title { color: #D2EC75; }
+.tv-w-today { border-color: #2f3a22 !important; }
+.tv-projects-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.tv-projects-grid .tv-proj {
+  background: #1f232a;
+  border: 1px solid #2b313a;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.tv-projects-grid .tv-proj:hover { background: #242933; border-color: #3a424e; }
+.tv-projects-grid .tv-empty { grid-column: 1 / -1; }
+
+@media (max-width: 1024px) {
+  .tv-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tv-w-undated { grid-column: 1 / -1; }
+  .tv-summary { flex-wrap: wrap; }
+  .tv-sum-item { flex: 1 1 44%; }
+}
+@media (max-width: 720px) {
+  .tv-scroll { padding: 14px 14px 24px; }
+  .tv-board { grid-template-columns: 1fr; }
+  .tv-w-projects, .tv-w-undated { grid-column: auto; }
+  .tv-alert-inner { flex-wrap: wrap; }
+  .tv-alert-nav { width: 100%; justify-content: flex-end; }
+}
+
+/* r10 — 모바일 날짜 · 질문 이동 */
+.m-date { font-size: calc(12.5px * var(--ui-scale)); font-weight: 600; color: var(--text-2); margin-left: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m-qnav { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; }
+.m-qnav-btn { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid #343b45; background: #1b1f25; color: var(--text); font-size: 18px; line-height: 1; padding: 0; }
+.m-qnav-btn:disabled { opacity: .3; }
+.m-qnav-pos { font-size: calc(12.5px * var(--ui-scale)); font-weight: 600; color: var(--muted); min-width: 34px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* r10 — P0-6 카테고리 배지 제거 유지: 마크업·공간 할당 없음 */
+.node-cat-row, .node-cat { display: none !important; }
+
+/* r10 — 하단 영역 헤더 카테고리 아이콘 표시 (제목·개수·얇은 구분선과 함께) */
+.canvas-area-head.area-head-static .area-title svg { display: inline-flex; width: 18px; height: 18px; opacity: .92; }
+.canvas-area-head[data-area="today"] .area-title svg { color: #D2EC75; }

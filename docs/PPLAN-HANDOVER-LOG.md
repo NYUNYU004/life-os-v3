@@ -1300,3 +1300,54 @@ python3 verification/run_dom_smoke.py
 - 구 `v2-selftest.html`의 P2 시절 기대값(A/B/D/F/H/I/J/L/M 일부)은 이번 회차 범위 밖의 오래된 기준이라 갱신하지 않았다(5차 이후 동작은 `r5-selftest.html`·`r5-viewports.html`로 검증).
 - 모바일 실제 기기(390×844) 대신 앱의 `모바일 390px 뷰` 프레임 및 반응형 하네스로 검증했다.
 
+
+## 29. r10 — 안정화 · B안 다크 대시보드 · P0~P2 통합 개선 (2026-12-28)
+
+### 29.1 실제 수정 원인
+- **드래그 중 비정상 줌(60%→3%)**: 터치로 노드를 끄는 도중 두 번째 손가락이 닿으면 `cancelSingleGestureForPinch()`가 드래그를 취소하고 핀치로 전환했고, `ZOOM_MIN`이 0.02(2%)까지 허용해 두 손가락 거리가 좁아질 때 배율이 3%까지 떨어졌다. 드래그 중 휠/트랙패드 확대도 막지 않았다.
+- **하단 영역 드롭 실패**: `areaAtWorldPoint`의 세로 밴드가 `a.h + 24`로 짧아, 카드가 1개뿐인 열의 아래쪽 여백에 놓으면 소속 해제(프로젝트→하단)·영역 이동 드롭이 인식되지 않았다.
+- **내부 체크리스트를 밖으로 꺼낼 때 소속 유지**: `finishSubtaskDrag`의 `to-canvas` 경로가 parent_child 연결을 남겨, 브리프의 “외부 노드(독립 노드 전환) → 프로젝트 재편입” 흐름과 어긋났다.
+- **오늘 보기**: 자유 배치 2열 위젯(확인 필요가 가장 아래)이라 B안의 정보 우선순위(알림→날짜/진행→오늘→프로젝트→예정·미정)와 다르고, 미정 작업이 예정 카드 안에 섞여 있었다.
+- **상단바 1280px 넘침**: 1440 기준으로 맞춘 폭 때문에 1280×800에서 우측 설정 버튼이 20px 잘렸다.
+- **기존 정적 검사 6건 실패**: r9 변경(카테고리 배지 제거·Graphite 색) 이후 갱신되지 않은 검사·대비 기준이 남아 있었다.
+
+### 29.2 반영 내용
+| 구분 | 내용 |
+|---|---|
+| P0-1 소속·진행률 | 공통 판별(`projectRootOfItem`/`isProjectOwnedItem`)·`getProjectProgress`(말단만 집계) 유지 + 로직 검증 추가(33-5 중첩 중복 금지). 프로젝트 소속 작업은 날짜와 무관하게 `projects` |
+| P0-2 드래그 5방향 | ① 내부 체크리스트→독립 노드(같은 itemId·데이터, 소속 해제) ② 소속 작업→하단 영역(확인 모달→소속 해제+날짜) ③ 하단→프로젝트 편입 ④ 프로젝트 A→B 연결 변경 ⑤ 외부→내부 체크리스트. 하단 영역 드롭 밴드 확장(`max(a.h,200)+180`)으로 미정 포함 어느 영역에서도 빠져나올 수 있음 |
+| P0-3 줌·터치 | `ZOOM_MIN 0.02→0.25`, 드래그 중 두 번째 손가락 무시(`hasActiveItemGesture`), 드래그 중 휠 줌 차단, `pointercancel`·`lostpointercapture`·`blur`·`pagehide`·`visibilitychange`에서 `cancelAllPointerGestures()`로 임시 요소·포인터 캡처 정리 |
+| P0-4 연결선 | 프로젝트 계층(parent_child)만 표시(하단 영역↔프로젝트 연결선 없음) 유지, 전환 시 잔여 연결선 정리 확인 |
+| P0-5 자동 정렬 | 5회 연속 동일 좌표, 수동 이동 노드도 다시 포함, 잠금 유지, 실제 카드/메모 크기 반영, 줌 유지 확인(로직·실브라우저) |
+| P0-6 배지 | r9 제거 유지(마크업·공간 없음, `.node-cat-row{display:none!important}` 방어, 분류 데이터 CATEGORY_LABEL 보존) |
+| P1-7·8 디자인 | 노드 메타 텍스트(상태·'중요 작업') 제거, 프로젝트/작업 노드 톤 유지, 테두리 대비 상향(`--node-border #5C6675` → canvas 3.25:1, node 2.64:1). 하단 영역 헤더 카테고리 아이콘 복원 |
+| P1-9·10 캔버스 구조 | 상단 프로젝트(자유 계층, 박스 없음) + 하단 오늘·예정·미정 3열(큰 테두리 박스 없음, 얇은 구분선, 오늘만 라임), 프로젝트 확장 시 하단 시작 자동 재계산 |
+| P1-12 오늘 보기(B안) | 상단 **확인 필요 공지 배너** → **진행률 링 + 지표 4종** → **오늘/예정/미정 3열 보드(CSS Grid)** → **진행 중 프로젝트** 카드 그리드. 1440·1280 3열, 1024 이하 2열, 720 이하 1열 반응형. 자유 위젯 배치(절대 좌표·리사이즈 핸들)는 CSS Grid로 대체 |
+| P2-13 알림 | 한 번에 1개 질문 · `1 / N` · 좌우 화살표(이전/다음, 첫/끝 비활성) · 바로 누르는 선택지 · 직접 입력 · 나중에 답하기 · 답변 즉시 작업 반영 · 모두 처리 시 “확인할 알림이 없어요” 한 줄 · 답변 이력(`dedupeKey`)으로 동일 질문 반복 방지. 모바일도 1개씩 + ‹ › 이동 |
+| P2-14 날짜 | PC 상단바(`#topbar-date`)·오늘 보기 헤더·모바일 헤더에 `12월 28일 월요일` 표시, 자정 타이머(`scheduleMidnightRefresh`)와 `visibilitychange`로 날짜 변경 시 자동 갱신 |
+| P2-15 완료·날짜 | 당일 완료 제자리 유지(PC·캔버스·모바일), 100% 링 표시, 날짜 경과 작업은 오늘 열에 날짜/D-day로 구분(과도한 빨간색 없이). **반복 일정**(`recurrence`: 매일/매주/매월, 인라인 편집 반복 선택) 완료 시 완료 기록 유지 + 다음 날짜 새 작업 생성(같은 프로젝트 상위 유지, 중복 회차 방지) |
+| P2-16 캔버스 초기화 | 설정에 **위치만 정렬**(데이터 유지, 잠금 유지) / **기본 예시 데이터로 되돌리기** / **캔버스 전체 비우기**(삭제 범위 안내 + 명시적 확인 모달, 사용자 설정·동기화 코드 유지, Undo 1단계, 빈 캔버스에서 새 노드 생성 확인) |
+| P2-17 기존 조작 | 14종 유지(더블클릭 생성·＋·우클릭 프로젝트·복사/붙여넣기·Undo/Redo·체크·잠금·메모 부착·접기·색·크기·체크리스트 변환·파일·상태/중요도) |
+
+### 29.3 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | `RECURRENCE_LABEL`·`nextRecurrenceDate`·`spawnNextRecurrence`(toggleDone/updateItemProperties/setStatus 연동)·`clearAllData` |
+| `prototype/src/canvas.js` | `ZOOM_MIN 0.25`·`hasActiveItemGesture`·`cancelAllPointerGestures`·드래그 중 핀치/휠 차단·드래그 이벤트 정리, 체크리스트 꺼내기 시 소속 해제, `areaAtWorldPoint` 밴드 확장, 노드 메타 텍스트 제거 |
+| `prototype/src/app.js` | B안 오늘 보기(`tvAlertBanner`·새 `renderToday`·CSS Grid 3열·진행률 링), 확인 필요 이전/다음, `updateDateLabels`·`scheduleMidnightRefresh`, 설정 초기화 버튼 핸들러, 인라인 편집 반복 선택 |
+| `prototype/src/mobile.js` | 날짜 표시, 확인 필요 1개+이동, 기본 카드 순서(확인 필요→오늘→프로젝트→예정) |
+| `prototype/src/nlp.js` | 빠른 추가 카드 `undated` 추가 |
+| `prototype/index.html` | `#topbar-date`, `#today-alert`, 설정 초기화 섹션, 인라인 편집 반복 행, 모듈 버전 태그 |
+| `prototype/styles.css` | B안 대시보드·알림 배너·진행률 링·3열 보드·반응형·모바일 날짜/질문 이동, 상단바 1280 대응, 영역 아이콘, 배지 방어 |
+| `prototype/tests/r10-drag-selftest.html` | 드래그 5방향·줌/터치/취소 정리·자동 정렬 5회·겹침 검증 63검사 |
+| `prototype/tests/r10-scenarios.html` | 실제 앱 iframe 시나리오 40검사(진행률·자동정렬·메모 확대·알림 이동/답변·모바일 완료 유지·새로고침 유지·프로젝트 삭제·설정 초기화) |
+| `verification/logic_tests.js` | 시나리오 33(반복·전체 초기화·진행률 중복 금지) 10검사 추가 → 652검사 |
+| `verification/run_static_checks.py` | 참조 존재 검사 쿼리 제거, 카테고리 배지 제거·3영역 자동 정렬 검사 갱신 |
+
+### 29.4 검증
+- `python3 verification/run_logic_tests.py`: **652 / 652 통과**
+- `python3 verification/run_static_checks.py`: **302 / 302 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**
+- 실브라우저 `r10-drag-selftest.html`: **63 / 63 통과**
+- 실브라우저 `r10-scenarios.html`: **40 / 40 통과**
+- PC 1440×900 · 1280×800, iPad 가로(1180×820·1024×768), 모바일 390×844 레이아웃·스크린샷 검수.
