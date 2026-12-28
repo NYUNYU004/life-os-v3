@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 21:20:13",
+  "generatedAt": "2026-12-28 21:23:47",
   "total": 302,
   "failed": 0,
   "checks": [
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r10-20261228",
+      "name": "index.html 참조 존재: ./styles.css?v=r10-20261228b",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r10-20261228",
+      "name": "index.html 참조 존재: ./src/app.js?v=r10-20261228b",
       "ok": true,
       "detail": ""
     },
