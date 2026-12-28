@@ -4615,7 +4615,14 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function fitView() {
-    const rects = visibleRects();
+    const rects = visibleRects().slice();
+    // 4차: 영역 헤더도 화면에 포함하고 상단 플로팅 툴바 높이만큼 여백을 확보한다
+    if (areaGeometry && areaGeometry.areas) {
+      for (const k of ['projects'].concat(CANVAS_AREA_ORDER)) {
+        const a = areaGeometry.areas[k];
+        if (a && a.show && a.x != null) rects.push({ x: a.x, y: a.y - 4, w: a.w || LAYOUT.indepW, h: LAYOUT.headH });
+      }
+    }
     if (!rects.length) {
       store.setView({ zoom: 1, panX: 24, panY: 16 });
       return;
@@ -4625,13 +4632,15 @@ export function createCanvasController({ store, root, ui }) {
     const maxX = Math.max(...rects.map((r) => r.x + r.w));
     const maxY = Math.max(...rects.map((r) => r.y + r.h));
     const r = viewport.getBoundingClientRect();
-    const pad = 48;
+    const pad = 40;
+    const topPad = 76; // 플로팅 툴바 + 여유
     const bw = Math.max(1, maxX - minX);
     const bh = Math.max(1, maxY - minY);
+    const availH = Math.max(120, r.height - pad * 2 - topPad);
     // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 (100%로 강제 확대하지 않음)
-    const zoom = clamp(Math.min((r.width - pad * 2) / bw, (r.height - pad * 2) / bh), 0.75, 0.85);
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), 0.75, 0.85);
     const panX = (r.width - bw * zoom) / 2 - minX * zoom;
-    const panY = (r.height - bh * zoom) / 2 - minY * zoom;
+    const panY = topPad + pad + Math.max(0, (availH - bh * zoom) / 2) - minY * zoom;
     store.setView({ zoom, panX, panY });
   }
 

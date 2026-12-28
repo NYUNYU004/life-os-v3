@@ -814,6 +814,7 @@ function rowHtml(item, opts) {
   const progress = isParent ? getProgress(st, item.id) : null;
   const di = leftDateBadge(item, today);
   const depthCls = o.depth === 1 ? ' row-sub' : o.depth === 2 ? ' row-sub2' : '';
+  const compact = !!o.compact;
   const cls = ['row', depthCls, done ? 'is-done' : '', item.status === 'optional' ? 'is-optional' : item.status === 'archived' ? 'is-archived' : '', listState.selectedItemId === item.id ? 'selected' : '']
     .filter(Boolean)
     .join(' ');
@@ -821,6 +822,8 @@ function rowHtml(item, opts) {
   let caret;
   if (isParent) {
     caret = `<button type="button" class="row-caret" data-row-caret="${item.id}" title="${collapsed ? '펼치기' : '접기'}" aria-label="하위 작업 ${collapsed ? '펼치기' : '접기'}">${collapsed ? '▸' : '▾'}</button>`;
+  } else if (compact) {
+    caret = '';
   } else {
     caret = `<span class="row-caret-spacer"></span>`;
   }
@@ -838,10 +841,10 @@ function rowHtml(item, opts) {
   }
 
   const progressPill = progress && !o.hideProgress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
-  const star = `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>`;
+  const star = item.important || !compact ? `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>` : '';
   const date = di ? `<span class="row-date ${di.cls}" title="${esc(di.title)}">${esc(di.text)}</span>` : '';
-  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="제목 수정" aria-label="제목 수정">✎</button>`;
-  const openBtn = `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
+  const editBtn = compact ? '' : `<button type="button" class="row-edit" data-row-edit="${item.id}" title="제목 수정" aria-label="제목 수정">✎</button>`;
+  const openBtn = compact ? '' : `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
 
   return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="false" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}${o.extraBtn || ''}</div>`;
 }
@@ -873,14 +876,14 @@ function projectHtml(proj, opts) {
   const pct = pr.pct == null ? 0 : pr.pct;
   const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
   let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;
-  html += rowHtml(p, { hideProgress: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
+  html += rowHtml(p, { hideProgress: true, compact: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
   html += o.noAdd ? '' : secQuickFormHtml('project:' + p.id);
   html += `<div class="proj-progress">
     <span class="proj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><span class="proj-bar-fill" style="width:${pct}%"></span></span>
     <span class="proj-pct" title="말단 작업 기준 진행률">${esc(label)}</span>
   </div>`;
   if (!collapsed && proj.children.length) {
-    html += `<div class="proj-kids" role="group" aria-label="${esc(p.title)} 하위 작업">` + proj.children.map((c) => rowHtml(c.item, { depth: c.depth, hideProgress: c.depth > 1 })).join('') + `</div>`;
+    html += `<div class="proj-kids" role="group" aria-label="${esc(p.title)} 하위 작업">` + proj.children.map((c) => rowHtml(c.item, { depth: c.depth, hideProgress: c.depth > 1, compact: true })).join('') + `</div>`;
   }
   html += '</div>';
   return html;
@@ -892,9 +895,9 @@ function areaRowHtml(item) {
   const nestedKids = getChildrenIds(st, item.id)
     .map((id) => st.items[id])
     .filter((c) => c && c.status !== 'archived' && c.status !== 'cancelled' && !nodeIds.has(c.id));
-  let html = rowHtml(item, { nestedKids });
+  let html = rowHtml(item, { nestedKids, compact: true });
   const collapsed = nestedKids.length > 0 && listState.collapsedParents.has(item.id);
-  if (nestedKids.length && !collapsed) html += nestedKids.map((c) => rowHtml(c, { depth: 1 })).join('');
+  if (nestedKids.length && !collapsed) html += nestedKids.map((c) => rowHtml(c, { depth: 1, compact: true })).join('');
   return html;
 }
 
