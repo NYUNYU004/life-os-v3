@@ -62,8 +62,8 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r12-20261228m';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r12-20261228m';
+} from './store.js?v=r13-20261229';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r13-20261229';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,10 +71,10 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r12-20261228m';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r12-20261228m';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r12-20261228m';
-import { createMobileView } from './mobile.js?v=r12-20261228m';
+} from './sync.js?v=r13-20261229';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r13-20261229';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r13-20261229';
+import { createMobileView } from './mobile.js?v=r13-20261229';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) =>
@@ -1512,7 +1512,7 @@ function renderCanvasFilterUi() {
     if (f.overdueOnly) chips.push(['overdueOnly', '기한 초과만']);
     activeFilterChips.innerHTML = chips.length
       ? chips.map(([k, label]) => `<button type="button" class="af-chip" data-af-clear="${k}" title="필터 해제">${esc(label)} <span aria-hidden="true">✕</span></button>`).join('') +
-        `<button type="button" class="af-chip af-clear-all" data-af-clear="all" title="필터 전체 초기화">전체 초기화</button>`
+        `<button type="button" class="af-chip af-clear-all" data-af-clear="all" title="보기 필터 초기화">필터 해제</button>`
       : '';
     activeFilterChips.hidden = !chips.length;
   }
@@ -4746,6 +4746,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function renderAll() {
+  $('#btn-undo').disabled = !store.canUndo();
+  $('#btn-redo').disabled = !store.canRedo();
   applyUiFontScale();
   applyLayout();
   renderSummary();

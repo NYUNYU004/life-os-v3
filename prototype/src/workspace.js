@@ -10,14 +10,14 @@ export const WS_WIDGET_AREA = { today: 'today', scheduled: 'upcoming', unschedul
 export const WS_AREA_WIDGET = { today: 'today', upcoming: 'scheduled', undated: 'unscheduled' };
 
 export const WS_WIDGET_DEFAULT = {
-  w: 300,
+  w: 340,
   minW: 240,
   minH: 96,
   gap: 16,
   snapPx: 10,
   dockZone: 72,
-  dockRightSize: 320,
-  dockBottomSize: 260,
+  dockRightSize: 300,
+  dockBottomSize: 220,
   dockPanelMin: 96,
   dockMin: 200,
 };
@@ -289,7 +289,7 @@ export function dockInsertIndex(order, rectsByKey, pos, axis) {
   for (let i = 0; i < list.length; i += 1) {
     const r = rectsByKey && rectsByKey[list[i]];
     if (!r) continue;
-    const mid = axis === 'y' ? r.y + r.h / 2 : r.x + r.w / 2;
+    const mid = axis === 'y' ? (r.y ?? r.top) + (r.h ?? r.height) / 2 : (r.x ?? r.left) + (r.w ?? r.width) / 2;
     if (pos < mid) { idx = i; break; }
   }
   return idx;

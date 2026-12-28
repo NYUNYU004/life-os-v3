@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates } from './question-generator.js?v=r12-20261228m';
-import { WS_WIDGET_KEYS, WS_WIDGET_DEFAULT, defaultWorkspaceState, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords } from './workspace.js?v=r12-20261228m';
+import { generateLocalQuestionCandidates } from './question-generator.js?v=r13-20261229';
+import { WS_WIDGET_KEYS, WS_WIDGET_DEFAULT, defaultWorkspaceState, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords } from './workspace.js?v=r13-20261229';
 
 export { generateLocalQuestionCandidates };
 export const VERSION = 3;
@@ -1513,9 +1513,9 @@ export function canAddEdge(state, from, to, type, ignoreEdgeId) {
 export const LAYOUT = {
   nodeW: 332,
   nodeH: 150,
-  gapX: 160,
-  gapY: 80,
-  projectGap: 240,
+  gapX: 110,
+  gapY: 48,
+  projectGap: 104,
   freeGap: 100,
   originX: 72,
   originY: 72,
@@ -2021,7 +2021,7 @@ export function computeAutoLayout(state, layout) {
     const colX = [0];
     for (let d = 1; d <= maxD; d += 1) {
       const prevW = (colRightExt[d - 1] || 0) + (colLeftExt[d - 1] || 0);
-      colX[d] = colX[d - 1] + prevW + Math.max(160, L.gapX);
+      colX[d] = colX[d - 1] + prevW + Math.max(96, L.gapX);
     }
     const local = new Map();
     const placeState = new Map();
@@ -2039,7 +2039,7 @@ export function computeAutoLayout(state, layout) {
         y = avgCenter - size(n).h / 2;
       } else {
         y = rowY + topExtOf(n);
-        rowY += topExtOf(n) + bottomExtOf(n) + Math.max(80, L.gapY);
+        rowY += topExtOf(n) + bottomExtOf(n) + Math.max(40, L.gapY);
       }
       const d = levels.get(n.id) || 0;
       const pos = { x: colX[d] + (colLeftExt[d] || 0), y: Math.round(y) };
@@ -2084,7 +2084,7 @@ export function computeAutoLayout(state, layout) {
           const pa = local.get(na.id), pb = local.get(nb.id);
           const fa = footprint(na, pa.x, pa.y), fb = footprint(nb, pb.x, pb.y);
           let need = 0;
-          for (const ra of fa) for (const rb of fb) if (hitGap(ra, rb, Math.max(80, L.gapY))) need = Math.max(need, ra.y + ra.h + Math.max(80, L.gapY) - rb.y);
+          for (const ra of fa) for (const rb of fb) if (hitGap(ra, rb, Math.max(40, L.gapY))) need = Math.max(need, ra.y + ra.h + Math.max(40, L.gapY) - rb.y);
           if (need > 0) { shiftSubtree(nb, Math.round(need)); changed = true; }
         }
       }
@@ -2151,14 +2151,14 @@ export function computeAutoLayout(state, layout) {
       }
     } else {
       dx = L.originX;
-      dy = flowBottom == null ? L.originY + L.headH + L.headGap : flowBottom + Math.max(L.projectGap, 240);
+      dy = flowBottom == null ? L.originY + L.headH + L.headGap : flowBottom + Math.max(L.projectGap, 96);
       for (let tries = 0; tries < nodes.length * 4 + 16; tries += 1) {
         const rects = movableRectsAt(dx, dy);
         let low = 0;
         // 이전 프로젝트 그룹과는 240px 이상
         for (const r of rects) for (const o of placedRects) if (hitGap(r, o, L.projectGap)) low = Math.max(low, o.y + o.h + L.projectGap - r.y);
         // 고정 장애물(잠금 노드·독립 포스트잇)과는 80px 여유
-        for (const r of rects) for (const o of obstacles) if (hitGap(r, o, Math.max(L.gapY, 80))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 80) - r.y);
+        for (const r of rects) for (const o of obstacles) if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y);
         if (low <= 0) break;
         dy += Math.round(low);
       }
