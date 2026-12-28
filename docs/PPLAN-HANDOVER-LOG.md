@@ -1017,8 +1017,11 @@ python3 verification/run_dom_smoke.py
 - 실제 Chrome 수동 확인: 노드 호버 `+` 버튼 클릭 → 즉시 제목 입력 노드 생성·진행률/사이드바 즉시 갱신 확인.
 
 ## 21.6 GitHub · 운영 배포
-- 브랜치 `feat/planp-v2-polish-all` → PR → `main` 병합 → GitHub Pages(`https://nyunyu004.github.io/life-os-v3/prototype/`) 배포 성공, 라이브 파일 SHA-256 로컬과 일치 확인.
-- 라이브에서 `downloads/planp-v2-today.png`(오늘 보기)·`downloads/planp-v2-canvas.png`(노드 캔버스) 저장 후 기본 시드 상태로 복원.
+- 브랜치 `feat/planp-v2-polish-all` (커밋 12개) → PR **#13** (`https://github.com/NYUNYU004/life-os-v3/pull/13`) → `main` 병합 커밋 `277caff` → `pages build and deployment` (run `52224506969`, head `277caff`) **completed success**.
+- 운영 URL: `https://nyunyu004.github.io/life-os-v3/prototype/` — 라이브 파일 SHA-256 로컬 `main` 과 10개 파일 모두 일치 확인:
+  `index.html 8f609411…`, `styles.css cfb684b8…`, `src/store.js 8f584362…`, `src/canvas.js 9962b864…`, `src/app.js 38b4bab0…`, `src/nlp.js e39db1a6…`, `src/sync.js 0c48afd9…`, `src/bento.js d8d75cab…`, `src/mobile.js 188762f5…`, `tests/v2-selftest.html 26d6a0cd…`.
+- 라이브(실브라우저 Chrome 1920×945)에서 오늘 보기·노드 캔버스 렌더 확인 후 `downloads/planp-v2-today.png`(오늘 보기)·`downloads/planp-v2-canvas.png`(노드 캔버스) 저장. 이후 설정 → `초기화 (기본 데이터로)` 로 기본 시드 복원 완료(“기본 데이터로 초기화했어요.”).
+- 1440×900 레이아웃은 동일 바이트 미리보기(`prototype/tests/preview-frame.html?w=1440&h=900&view=today`, 커밋 `2d03bb7`)에서 실브라우저 확인.
 
 ## 21.7 미구현 · 남은 문제
 - 모바일(`mobile.js`) 화면은 이번 2차 PC 명세의 대상이 아니어서 기존 구조를 유지했고, 2차 설정(글자 크기·완료 표시·필터)은 모바일 홈에는 아직 반영되지 않는다.
