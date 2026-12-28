@@ -700,6 +700,25 @@ function focusSidebarQuickInput() {
   const qi = leftScroll.querySelector(`[data-sec-quick-input="${sidebarQuickAdd.target}"]`);
   if (qi && qi.focus) qi.focus();
 }
+/** renderLeft 로 목록이 다시 그려진 직후에도 인라인 입력칸(제목 수정·섹션 ＋) 포커스를 유지 */
+function restoreLeftInputFocus() {
+  if (!leftScroll || typeof leftScroll.querySelector !== 'function') return;
+  const active = typeof document !== 'undefined' ? document.activeElement : null;
+  if (listState.renamingId) {
+    const inp = leftScroll.querySelector(`[data-rename-input="${listState.renamingId}"]`);
+    if (inp && typeof inp.focus === 'function' && active !== inp) {
+      inp.focus();
+      if (inp.setSelectionRange) {
+        try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch (err) { /* 무시 */ }
+      }
+    }
+    return;
+  }
+  if (sidebarQuickAdd) {
+    const qi = leftScroll.querySelector(`[data-sec-quick-input="${sidebarQuickAdd.target}"]`);
+    if (qi && typeof qi.focus === 'function' && active !== qi) qi.focus();
+  }
+}
 function submitSidebarQuickForm(form) {
   if (!form) return;
   const target = form.dataset.secQuickForm || (sidebarQuickAdd && sidebarQuickAdd.target);
@@ -841,6 +860,7 @@ function renderLeft() {
       (rowsHtml || `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`) +
       `<section class="sec"><div class="sec-empty">필터 해제 시 전체 작업을 볼 수 있어요.</div></section>`;
     $('#left-count').textContent = `${rows.length}개`;
+    restoreLeftInputFocus();
     return;
   }
 
@@ -857,6 +877,7 @@ function renderLeft() {
     const lo = st.settings.leftOrder;
     leftScroll.innerHTML=section('pc-overdue','밀린 할 일',sortByLeftOrder(m.overdue,lo))+section('pc-today','오늘 할 일',sortByLeftOrder(m.today.filter(i=>!m.overdue.some(o=>o.id===i.id)),lo))+section('pc-upcoming','다가오는 할 일',sortByLeftOrder(m.upcoming,lo))+section('pc-undated','미분류 · 날짜 미정',sortByLeftOrder(m.undated,lo));
     $('#left-count').textContent=`${all.filter(i=>i.status!=='archived').length}항목`;
+    restoreLeftInputFocus();
     return;
   }
   const model = buildLeftListModel(st, today);
@@ -873,13 +894,7 @@ function renderLeft() {
       : '');
 
   $('#left-count').textContent = `${all.length}항목`;
-  if (listState.renamingId) {
-    const inp = leftScroll.querySelector(`[data-rename-input="${listState.renamingId}"]`);
-    if (inp) {
-      inp.focus();
-      inp.select();
-    }
-  }
+  restoreLeftInputFocus();
 }
 
 /* left list events ---------------------------------------------------------- */
