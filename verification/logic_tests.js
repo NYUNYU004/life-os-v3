@@ -33,9 +33,11 @@
     var st = s1.getState();
     var itemCount0 = Object.keys(st.items).length;
     var target = Object.values(st.items).filter(function (i) {
-      return i.title === '운동 30분';
+      return i.title === '오전 팀 회의';
     })[0];
-    check('시드에 운동 30분 존재(캔버스에 아직 없는 항목)', !!target && !Object.values(st.canvas.nodes).some(function (n) { return n.itemId === (target && target.id); }));
+    var ex0 = Object.values(st.items).filter(function (i) { return i.title === '운동 30분'; })[0];
+    check('4차 시드: 모든 독립 작업이 캔버스 노드로 존재(운동 30분)', !!ex0 && Object.values(st.canvas.nodes).some(function (n) { return n.itemId === ex0.id; }));
+    check('시드에 오전 팀 회의는 캔버스에 아직 없는 항목', !!target && !Object.values(st.canvas.nodes).some(function (n) { return n.itemId === (target && target.id); }));
     var node = s1.placeOnCanvas(target.id, 500, 300);
     check('placeOnCanvas → 노드 생성', !!node && !!s1.getState().canvas.nodes[node.id]);
     check('노드가 같은 itemId 를 참조', s1.getState().canvas.nodes[node.id].itemId === target.id);
@@ -896,8 +898,8 @@
       return !!p && getChildrenIds(st19, p.id).length === 2;
     })());
     eq('오늘 일정 이벤트 2개(오전 팀 회의·치과 예약)', items19.filter(function (i) { return i.type === 'event'; }).length, 2);
-    check('생활/운동 항목(운동 30분)은 캔버스에 아직 없음', items19.some(function (i) { return i.title === '운동 30분'; }) && !Object.values(st19.canvas.nodes).some(function (n) { return st19.items[n.itemId] && st19.items[n.itemId].title === '운동 30분'; }));
-    eq('기본 캔버스 노드 3개', Object.keys(st19.canvas.nodes).length, 3);
+    check('4차: 운동 30분이 독립 작업 노드로 캔버스에 배치됨', items19.some(function (i) { return i.title === '운동 30분'; }) && Object.values(st19.canvas.nodes).some(function (n) { return st19.items[n.itemId] && st19.items[n.itemId].title === '운동 30분'; }));
+    eq('기본 캔버스 노드 4개(프로젝트 1 + 하위 2 + 운동 30분)', Object.keys(st19.canvas.nodes).length, 4);
     eq('기본 엣지 2개(parent_child만)', st19.edges.length + ':' + st19.edges.every(function (e) { return e.type === 'parent_child'; }), '2:true');
     check('노드 간격 넓게(gapX ≥ 140 · gapY ≥ 48)', LAYOUT.gapX >= 140 && LAYOUT.gapY >= 48, JSON.stringify(LAYOUT));
     var nodes19 = Object.values(st19.canvas.nodes);
@@ -1059,7 +1061,7 @@
     var mig21 = migrateLegacyDemoSeed(legacy21, nowFn);
     var migItems21 = Object.values(mig21.state.items);
     check('구버전 데모 시드 → 새 P2 시드(6항목)로 자동 갱신', mig21.migrated === true && migItems21.length === 6 && migItems21.some(function (i) { return i.title === 'PPLAN 출시 준비'; }) && !migItems21.some(function (i) { return i.title === '가전 구매 견적'; }));
-    check('갱신된 시드는 캔버스 노드 3개·기본 시드 meta.seed=default', Object.keys(mig21.state.canvas.nodes).length === 3 && mig21.state.meta.seed === 'default');
+    check('갱신된 시드는 캔버스 노드 4개·기본 시드 meta.seed=default', Object.keys(mig21.state.canvas.nodes).length === 4 && mig21.state.meta.seed === 'default');
     check('새 P2 미니멀 시드(6항목)는 마이그레이션 대상 아님', isLegacyDemoSeed(freshSeed().getState()) === false && migrateLegacyDemoSeed(freshSeed().getState(), nowFn).migrated === false);
     var legacyRC = makeLegacySeed21();
     legacyRC.rawCaptures.push({ id: 'raw1', text: '쌀 샀어', at: NOW.toISOString(), summary: '' });
@@ -1202,14 +1204,14 @@
   section('23', '[23] 자동 정렬 — 다중 프로젝트·잠금(고정) 노드·측정 카드 크기');
   try {
     var s23 = freshEmpty();
-    var A23 = s23.addItem({ title: 'A 프로젝트', category: 'work' }).id;
+    var A23 = s23.addItem({ title: 'A 프로젝트', category: 'project' }).id;
     var a1_23 = s23.addSubtask(A23, 'A-1').item.id;
     var a2_23 = s23.addSubtask(A23, 'A-2 (잠금)').item.id;
     var a3_23 = s23.addSubtask(A23, 'A-3').item.id;
-    var B23 = s23.addItem({ title: 'B 프로젝트', category: 'work' }).id;
+    var B23 = s23.addItem({ title: 'B 프로젝트', category: 'project' }).id;
     var b1_23 = s23.addSubtask(B23, 'B-1').item.id;
     var b2_23 = s23.addSubtask(B23, 'B-2').item.id;
-    var C23 = s23.addItem({ title: 'C 프로젝트', category: 'work' }).id;
+    var C23 = s23.addItem({ title: 'C 프로젝트', category: 'project' }).id;
     var c1_23 = s23.addSubtask(C23, 'C-1').item.id;
     var S23 = s23.addItem({ title: '독립 할 일' }).id;
     var nA23 = s23.placeOnCanvas(A23, 100, 100).id;
@@ -1252,8 +1254,8 @@
     var intruders23 = [nB23, nb1_23, nb2_23, nC23, nc1_23, nS23].map(rect23).filter(function (r) { return hit23(r, boxA23, 0); });
     check('23-6 잠금 앵커 프로젝트(A) 구역 안에 다른 프로젝트·독립 노드가 끼어들지 않음', intruders23.length === 0, intruders23.map(function (r) { return r.id + '@' + r.x + ',' + r.y; }).join(' '));
     var boxB23 = box23([nB23, nb1_23, nb2_23]), boxC23 = box23([nC23, nc1_23]), boxS23 = box23([nS23]);
-    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 200 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 200 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
-    check('23-8 독립 할 일은 프로젝트 구역과 겹치지 않고 아래로 분리', boxS23.y >= boxC23.y + boxC23.h + 200 - 0.01 && boxS23.y >= boxB23.y + boxB23.h + 200 - 0.01, 'S top=' + boxS23.y + ' C bottom=' + (boxC23.y + boxC23.h));
+    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 240 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 240 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
+    check('23-8 독립 할 일은 프로젝트 영역과 80px 이상 아래로 분리', boxS23.y >= boxC23.y + boxC23.h + 80 - 0.01 && boxS23.y >= boxB23.y + boxB23.h + 80 - 0.01, 'S top=' + boxS23.y + ' C bottom=' + (boxC23.y + boxC23.h));
     var interBC23 = [nB23, nb1_23, nb2_23].map(rect23).some(function (r1) { return [nC23, nc1_23, nS23].map(rect23).some(function (r2) { return hit23(r1, r2, 0); }); });
     check('23-9 프로젝트 B·C·독립 구역 상호 겹침 없음', interBC23 === false);
     check('23-10 프로젝트 좌→우 흐름: B·C 루트도 자식 왼쪽', after23[nb1_23].x > after23[nB23].x && after23[nc1_23].x > after23[nC23].x);
@@ -1377,7 +1379,7 @@
     var memo25 = s25d.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
     var m25d = buildBentoModel(s25d.getState(), t25, NOW);
     var od25 = m25d.focus.filter(function (r) { return r.id === overdueItem25.id; })[0];
-    check('25-34 밀린 일 → 긴급 행(오늘로·내일로·완료) + KPI', !!od25 && od25.kind === 'overdue' && od25.badge === '긴급' && od25.actions.indexOf('today') !== -1 && od25.actions.indexOf('postpone') !== -1 && m25d.kpi.overdue === 1 && od25.when === '4일 지남', JSON.stringify(od25 && { badge: od25.badge, when: od25.when, actions: od25.actions }));
+    check('25-34 기한 초과 → 기한 초과 행(오늘로·내일로·완료) + KPI', !!od25 && od25.kind === 'overdue' && od25.badge === '기한 초과' && od25.actions.indexOf('today') !== -1 && od25.actions.indexOf('postpone') !== -1 && m25d.kpi.overdue === 1 && od25.when === '4일 지남', JSON.stringify(od25 && { badge: od25.badge, when: od25.when, actions: od25.actions }));
     check('25-35 장보기·메모 → 다가오는 카드 행', m25d.shopping.length === 1 && m25d.shopping[0].id === shop25.id && m25d.notes.length === 1 && m25d.notes[0].id === memo25.id && m25d.counts.upcoming === 3);
     s25d.updateItem(overdueItem25.id, bentoTodayPatch(overdueItem25, t25), { label: '오늘로 당기기' });
     var m25e = buildBentoModel(s25d.getState(), t25, NOW);
@@ -1653,10 +1655,10 @@
 
     // ---- 28-49 자동 정렬: 최소 간격(160/80/240/100) · 실제 크기 · 잠금 · 결정적 · 포스트잇 충돌 ----
     var sL = freshEmpty();
-    var PA = sL.addItem({ title: 'LA', category: 'work' });
+    var PA = sL.addItem({ title: 'LA', category: 'project' });
     var la1 = sL.addSubtask(PA.id, 'LA-1').item;
     var la2 = sL.addSubtask(PA.id, 'LA-2').item;
-    var PB = sL.addItem({ title: 'LB', category: 'work' });
+    var PB = sL.addItem({ title: 'LB', category: 'project' });
     var lb1 = sL.addSubtask(PB.id, 'LB-1').item;
     var IND = sL.addItem({ title: '독립 1' });
     var IND2 = sL.addItem({ title: '독립 2' });
@@ -1690,7 +1692,7 @@
     // 2차 명세 6절: 독립 작업은 프로젝트 영역과 분리된 격자 배치(가로·세로 최소 100px, 같은 줄 배치 허용)
     var dxI = Math.max(rI2.x - (rI.x + rI.w), rI.x - (rI2.x + rI2.w));
     var dyI = Math.max(rI2.y - (rI.y + rI.h), rI.y - (rI2.y + rI2.h));
-    check('28-53 독립 작업(단일 노드) 격자 간격 ≥ 100px(가로 또는 세로) · 프로젝트와 겹침 없음', Math.max(dxI, dyI) >= 100 - 0.01 && !hitL(rI, boxA, 0) && !hitL(rI2, boxB, 0), JSON.stringify({ I: rI, I2: rI2 }));
+    check('28-53 4차: 독립 작업은 하단 같은 영역(미정) 세로 스택 — 노드 간 12~16px 간격 · 프로젝트와 80px+ 분리', rI.x === rI2.x && Math.abs(rI2.y - (rI.y + rI.h)) >= 12 - 0.01 && Math.abs(rI2.y - (rI.y + rI.h)) <= 16 + 0.01 && !hitL(rI, boxA, 0) && !hitL(rI2, boxB, 0) && Math.min(rI.y, rI2.y) >= Math.max(boxA.y + boxA.h, boxB.y + boxB.h) + 80 - 0.01, JSON.stringify({ I: rI, I2: rI2, A: boxA, B: boxB }));
     // 부착 포스트잇은 부모와 상대 위치 유지 + 함께 이동 / 독립 포스트잇은 제자리
     var stAfterAtt = sL.getState().stickies[stAtt.id], stAfterInd = sL.getState().stickies[stInd.id];
     check('28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동', stAfterAtt.x === nodesL[nA].x + 336 && stAfterAtt.y === nodesL[nA].y + 0, JSON.stringify({ sticky: [stAfterAtt.x, stAfterAtt.y], node: [nodesL[nA].x, nodesL[nA].y] }));
@@ -1705,7 +1707,7 @@
     check('28-58 자동 정렬 반복 실행 시 배치 결정적(동일 좌표)', snap1 === snap2);
     // 잠금 노드는 이동하지 않고 장애물로 회피
     var sL2 = freshEmpty();
-    var P = sL2.addItem({ title: 'LP', category: 'work' });
+    var P = sL2.addItem({ title: 'LP', category: 'project' });
     var a = sL2.addSubtask(P.id, 'LP-a').item;
     var b = sL2.addSubtask(P.id, 'LP-b').item;
     var nP2 = sL2.placeOnCanvas(P.id, 100, 100).id;
@@ -1934,23 +1936,24 @@
     var edgesBefore30 = JSON.stringify(s30.getState().edges);
     s30.autoArrange({ sizes: {} });
     var n30 = s30.getState().canvas.nodes;
-    check('30-1 related 연결된 두 프로젝트가 좌→우 다른 열에 배치(겹침 없음)', rA30.ok && n30[nP3].x >= n30[nP2].x + 332 + 160, 'x ' + n30[nP2].x + ' → ' + n30[nP3].x);
-    check('30-2 related 로 이어진 작업(미니멀 UI 시안 검토)이 프로젝트 오른쪽 열로 합류', rB30.ok && n30[nT1].x >= n30[nP1].x + 332 + 160, 'PPLAN right=' + (n30[nP1].x + 332) + ' T1.x=' + n30[nT1].x);
-    check('30-3 PPLAN 하위 작업과 관련 작업이 같은 1단계 오른쪽 열', n30[nP1c].x === n30[nT1].x && n30[nP1c].x >= n30[nP1].x + 332 + 160, JSON.stringify({ p1c: n30[nP1c].x, t1: n30[nT1].x }));
+    // 4차 명세: 독립 작업(related/sequence 포함)은 프로젝트 계층을 강제로 합치지 않고
+    // 프로젝트 영역 아래 날짜별 4영역(기한 초과→오늘→예정→미정)에 배치한다.
+    check('30-1 4차: related 로 이어진 두 프로젝트는 합치지 않고 세로로 쌓음(프로젝트 간 240px+)', rA30.ok && n30[nP3].x === n30[nP2].x && n30[nP3].y >= n30[nP2].y + 150 + 240 - 0.01, 'P2=' + n30[nP2].x + ',' + n30[nP2].y + ' P3=' + n30[nP3].x + ',' + n30[nP3].y);
+    check('30-2 4차: 프로젝트에 related 로만 이어진 일반 작업은독립 영역(미정)으로 배치', rB30.ok && n30[nT1].y > Math.max(n30[nP1].y + 150, n30[nP2].y + 150, n30[nP3].y + 150) + 80 - 0.01, 'T1=' + n30[nT1].x + ',' + n30[nT1].y);
     function rect30(id) { return { x: n30[id].x, y: n30[id].y, w: 332, h: 150 }; }
     function hit30(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
     var all30 = [nP1, nP1c, nP2, nP3, nT1, nIND].map(rect30);
     var ov30 = 0;
     for (var i30 = 0; i30 < all30.length; i30++) for (var j30 = i30 + 1; j30 < all30.length; j30++) if (hit30(all30[i30], all30[j30])) ov30++;
-    check('30-4 related 병합 후에도 노드 겹침 없음', ov30 === 0, 'overlaps=' + ov30);
+    check('30-4 자동 정렬 후에도 노드 겹침 없음', ov30 === 0, 'overlaps=' + ov30);
     check('30-5 자동 정렬이 state.edges 와 진행률을 변경하지 않음', JSON.stringify(s30.getState().edges) === edgesBefore30 && getProgress(s30.getState(), P1).total === 1);
-    var projBottom30 = Math.max(n30[nP1].y + 150, n30[nP1c].y + 150, n30[nP2].y + 150, n30[nP3].y + 150, n30[nT1].y + 150);
-    check('30-6 독립 작업(치과 예약)은 프로젝트 영역 아래로 분리', n30[nIND].y >= projBottom30 + 200 - 0.01, 'IND y=' + n30[nIND].y + ' bottom=' + projBottom30);
+    var projBottom30 = Math.max(n30[nP1].y + 150, n30[nP1c].y + 150, n30[nP2].y + 150, n30[nP3].y + 150);
+    check('30-6 독립 작업(치과 예약·미니멀)은 프로젝트 영역 아래로 분리(80px+)', n30[nIND].y >= projBottom30 + 80 - 0.01 && n30[nT1].y >= projBottom30 + 80 - 0.01, 'IND y=' + n30[nIND].y + ' bottom=' + projBottom30);
     var snap30 = JSON.stringify(Object.keys(n30).sort().map(function (id) { return [id, n30[id].x, n30[id].y]; }));
     s30.autoArrange({ sizes: {} });
     var n30b = s30.getState().canvas.nodes;
-    check('30-7 related 포함 자동 정렬 반복 실행 결정적', snap30 === JSON.stringify(Object.keys(n30b).sort().map(function (id) { return [id, n30b[id].x, n30b[id].y]; })));
-    // 30-8: sequence 는 방향대로 from 이 왼쪽
+    check('30-7 자동 정렬 반복 실행 결정적', snap30 === JSON.stringify(Object.keys(n30b).sort().map(function (id) { return [id, n30b[id].x, n30b[id].y]; })));
+    // 30-8: sequence 도 4차 명세에서는 독립 영역 배치에 영향을 주지 않고(자동 정렬이 연결을 임의로 합치지 않음) 겹치지 않게 쌓인다
     var sQ30 = freshEmpty();
     var Q1 = sQ30.addItem({ title: '선행 작업' }).id;
     var Q2 = sQ30.addItem({ title: '후속 작업' }).id;
@@ -1959,7 +1962,7 @@
     sQ30.tryAddEdge(Q1, Q2, 'sequence');
     sQ30.autoArrange({ sizes: {} });
     var q30 = sQ30.getState().canvas.nodes;
-    check('30-8 sequence 연결: 선행(from)이 왼쪽 · 후속(to)이 오른쪽 열', q30[nQ2].x >= q30[nQ1].x + 332 + 160, 'x ' + q30[nQ1].x + ' → ' + q30[nQ2].x);
+    check('30-8 sequence: 독립 작업 둘은 같은 미정 영역 세로 스택(중복·겹침 없음) · 프로젝트로 합치지 않음', q30[nQ1].x === q30[nQ2].x && Math.abs(q30[nQ2].y - q30[nQ1].y) >= 150 + 12, JSON.stringify({ q1: [q30[nQ1].x, q30[nQ1].y], q2: [q30[nQ2].x, q30[nQ2].y] }));
 
     // 30-9~: edgePath 포트 선택 — 상하 / 좌우 / 같은 열
     var topA30 = { x: 100, y: 100, w: 332, h: 140 };
@@ -2047,7 +2050,7 @@
     // 30-24~28: 필터 유지 상태에서 시간순/프로젝트별 탭 전환 모델(pcTimeGroups · buildFilteredProjectModel)
     var sF30 = freshEmpty();
     var TF = sF30.today();
-    var FProj = sF30.addItem({ title: '필터 프로젝트', category: 'work' }).id;
+    var FProj = sF30.addItem({ title: '필터 프로젝트', category: 'project' }).id;
     var cOver = sF30.addSubtask(FProj, '지난 하위', { dueAt: addDaysStr(TF, -1) }).item.id;
     var cToday = sF30.addSubtask(FProj, '오늘 하위', { dueAt: TF }).item.id;
     var cOther = sF30.addSubtask(FProj, '다른 하위', { dueAt: addDaysStr(TF, 5) }).item.id;

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 16:06:17",
+  "generatedAt": "2026-12-28 16:37:51",
   "total": 287,
   "failed": 0,
   "checks": [
@@ -149,7 +149,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: canvas.js ← ./store.js (22개)",
+      "name": "import 대조: canvas.js ← ./store.js (28개)",
       "ok": true,
       "detail": ""
     },
@@ -169,7 +169,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (44개)",
+      "name": "import 대조: app.js ← ./store.js (50개)",
       "ok": true,
       "detail": ""
     },
@@ -204,12 +204,12 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: app.js (109개 참조)",
+      "name": "DOM id 존재: app.js (110개 참조)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "DOM id 존재: canvas.js (24개 참조)",
+      "name": "DOM id 존재: canvas.js (26개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -224,7 +224,7 @@
       "detail": ""
     },
     {
-      "name": "캔버스 내부 id 존재 (23개)",
+      "name": "캔버스 내부 id 존재 (24개)",
       "ok": true,
       "detail": ""
     },
@@ -624,7 +624,7 @@
       "detail": ""
     },
     {
-      "name": "P2v2 좌측 3블록: app.js 에 blockHtml · data-list-block · 할 일/프로젝트/메모 · 장보기",
+      "name": "4차 좌측 목록: 캔버스와 동일 구조(프로젝트→기한 초과→오늘→예정→미정) · buildUnifiedLeftModel",
       "ok": true,
       "detail": ""
     },
@@ -694,7 +694,7 @@
       "detail": ""
     },
     {
-      "name": "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로",
+      "name": "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로 · 4차 프로젝트 타입 마이그레이션",
       "ok": true,
       "detail": ""
     },

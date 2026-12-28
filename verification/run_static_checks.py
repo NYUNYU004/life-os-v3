@@ -142,7 +142,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "area-move-date"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
@@ -234,7 +234,7 @@ def main():
     check("P1 요약 스트립: 지난 마감 칩(#sum-overdue + data-summary=overdue)", 'id="sum-overdue"' in html and 'data-summary="overdue"' in html and "sum-overdue" in app_js)
     check(
         "P1 요약 store: overdue 카운트·필터 단일 출처",
-        "overdue: '지난 마감'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
+        "overdue: '기한 초과'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
     )
     check("P1 모바일 요약 칩 활성 상태(aria-pressed + .active)", "aria-pressed" in mobile_js and "updateSummaryActive" in mobile_js and ".m-summary button.active" in css)
     check("P1 JSON 내보내기/가져오기 UI(#btn-export-json/#btn-import-json/#import-file)", all(x in html for x in ['id="btn-export-json"', 'id="btn-import-json"', 'id="import-file"']))
@@ -362,8 +362,8 @@ def main():
         all(x not in app_js for x in ["sectionHtml(", "'오늘 일정'", "'다가오는 마감'", "'프로젝트 · 하위 작업'", "`완료 (", "sectionHtml('done'"]),
     )
     check(
-        "P2v2 좌측 3블록: app.js 에 blockHtml · data-list-block · 할 일/프로젝트/메모 · 장보기",
-        "function blockHtml" in app_js and 'data-list-block="${key}"' in app_js and "LEFT_LIST_BLOCKS[key]" in app_js and "blockHtml('tasks'" in app_js and "blockHtml('projects'" in app_js and "blockHtml('notes'" in app_js,
+        "4차 좌측 목록: 캔버스와 동일 구조(프로젝트→기한 초과→오늘→예정→미정) · buildUnifiedLeftModel",
+        "function renderUnifiedLeft" in app_js and 'data-list-block="${areaKey}"' in app_js and 'data-list-block="projects"' in app_js and "LEFT_AREA_LABEL" in app_js and "buildUnifiedLeftModel" in app_js and "export function buildUnifiedLeftModel" in store_js,
     )
     check(
         "P2v2 0건 블록 숨김(blockHtml 이 count 0 이면 빈 문자열)",
@@ -446,11 +446,12 @@ def main():
         and "LEGACY_DEMO_SEED_MARKER" in store_js
         and "LEGACY_DEMO_SEED_ITEM_COUNT = 21" in store_js,
     )
-    mig_snippet_m = re.search(r"const refreshed = migrateLegacyDemoSeed\(saved(?:[^\n]*\n){0,6}?[^\n]*await adapter\.save", app_js)
+    mig_snippet_m = re.search(r"const refreshed = migrateLegacyDemoSeed\(saved(?:[^\n]*\n){0,16}?[^\n]*await adapter\.save", app_js)
     check(
-        "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로",
+        "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로 · 4차 프로젝트 타입 마이그레이션",
         "migrateLegacyDemoSeed(saved" in app_js
-        and "if (refreshed.migrated)" in app_js
+        and "const refreshed = migrateLegacyDemoSeed(saved" in app_js
+        and "migrateDefaultSeedProjectType(loadedState)" in app_js
         and mig_snippet_m is not None
         and "toast(" not in mig_snippet_m.group(0),
     )

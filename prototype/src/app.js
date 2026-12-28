@@ -33,6 +33,12 @@ import {
   exportStateToJson,
   parseImportedJson,
   migrateLegacyDemoSeed,
+  migrateDefaultSeedProjectType,
+  buildUnifiedLeftModel,
+  projectAncestorTitle,
+  isProjectItem,
+  canvasAreaOfItem,
+  CANVAS_AREA_LABEL,
   buildBentoModel,
   bentoPostponePatch,
   bentoTodayPatch,
@@ -217,9 +223,59 @@ const uiBridge = {
   toggleDone: requestToggle,
   selectItem: selectActiveProject,
   onSelectItem: (itemId) => {
-    if (listState && listState.selectedItemId !== itemId) {
-      listState.selectedItemId = itemId || null;
-      if (typeof renderLeft === 'function' && leftScroll) renderLeft();
+    if (!listState) return;
+    const changed = listState.selectedItemId !== (itemId || null);
+    listState.selectedItemId = itemId || null;
+    if (!itemId) {
+      if (changed && typeof renderLeft === 'function' && leftScroll) renderLeft();
+      return;
+    }
+    const st = store.getState();
+    if (!st.items[itemId]) return;
+    // 4차 13절: 캔버스 노드 클릭 → 좌측 동일 항목 강조 + 화면 밖이면 스크롤 + 접힌 계층/영역 펼침
+    const collapsedMap = Object.assign({}, st.settings.leftCollapsedProjects || {});
+    let cur = itemId;
+    const seen = new Set([cur]);
+    let expandedMap = false;
+    for (let g = 0; g < 32; g += 1) {
+      const ps = getParentIds(st, cur);
+      if (!ps.length) break;
+      const p = ps[0];
+      if (seen.has(p)) break;
+      seen.add(p);
+      if (collapsedMap[p]) { delete collapsedMap[p]; expandedMap = true; }
+      cur = p;
+    }
+    if (expandedMap) {
+      store.setSetting('leftCollapsedProjects', collapsedMap);
+      return;
+    }
+    const mode = st.settings.pcListMode || 'project';
+    if (mode === 'time' && isProjectItem(st.items[itemId])) {
+      store.setSetting('pcListMode', 'project');
+      return;
+    }
+    const areaKey = canvasAreaOfItem(st, itemId, store.today());
+    const areaSecMap = { overdue: 'pc-overdue', today: 'pc-today', upcoming: 'pc-upcoming', undated: 'pc-undated' };
+    const secKey = areaKey && areaSecMap[areaKey];
+    if (secKey && listState.collapsedSections.has(secKey)) listState.collapsedSections.delete(secKey);
+    if (changed || (secKey && areaSecMap[areaKey])) renderLeft();
+    const doScroll = () => {
+      const row = leftScroll && leftScroll.querySelector ? leftScroll.querySelector(`.row[data-item-id="${itemId}"]`) : null;
+      if (row && row.scrollIntoView) row.scrollIntoView({ block: 'nearest' });
+      return row;
+    };
+    let row = doScroll();
+    if (!row && (st.settings.pcListMode || 'project') === 'time') {
+      // 시간순 보기에 없는 항목(프로젝트 등)은 구조 탭으로 전환해 강조한다
+      store.setSetting('pcListMode', 'project');
+      return;
+    }
+    if (!row) {
+      // 같은 탭인데 접힌 섹션에 있을 수 있어 한 번 더 펼쳐 시도
+      if (secKey) listState.collapsedSections.delete(secKey);
+      renderLeft();
+      doScroll();
     }
   },
 };
@@ -583,11 +639,11 @@ const listState = {
 let rowTitleClickTimer = null;
 let sidebarQuickAdd = null; // { target: 'pc-today' | 'pc-upcoming' | 'pc-undated' | 'tasks' | 'projects' | 'notes' | 'project:<id>' }
 const SEC_QUICK_PLACEHOLDER = {
-  'pc-overdue': '밀린 할 일 추가 후 Enter',
-  'pc-today': '오늘 할 일 추가 후 Enter',
-  'pc-upcoming': '다가오는 할 일 추가 후 Enter (날짜 없으면 내일)',
-  'pc-undated': '미분류 할 일 추가 후 Enter',
-  tasks: '할 일 추가 후 Enter',
+  'pc-overdue': '기한 초과 작업 추가 후 Enter (지난 날짜)',
+  'pc-today': '오늘 작업 추가 후 Enter',
+  'pc-upcoming': '예정 작업 추가 후 Enter (날짜 없으면 내일)',
+  'pc-undated': '미정 작업 추가 후 Enter',
+  tasks: '미정 작업 추가 후 Enter',
   projects: '새 프로젝트 이름 입력 후 Enter',
   notes: '메모 · 장보기 추가 후 Enter',
 };
@@ -659,11 +715,13 @@ function sidebarQuickAddSubmit(target, rawValue) {
         if (pos) store.placeOnCanvas(r.item.id, pos.x, pos.y, { label: '하위 작업 추가' });
         created.push(r.item);
       }
+      if (created.length && typeof store.reflowArea === 'function') store.reflowArea('projects', { sizes: typeof canvas !== 'undefined' && canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
       return { ok: created.length > 0, created };
     }
     if (kind === 'projects') {
       const it = store.addItem({ title: raw, type: 'task', category: 'project', source: 'manual' }, { label: '프로젝트 추가' });
       sidebarPlaceNewNode(it.id);
+      if (typeof store.reflowArea === 'function') store.reflowArea('projects', { sizes: typeof canvas !== 'undefined' && canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
       created.push(it);
       return { ok: true, created };
     }
@@ -681,6 +739,7 @@ function sidebarQuickAddSubmit(target, rawValue) {
       let dueAt = null;
       if (kind === 'pc-today') dueAt = line.dueAt || today;
       else if (kind === 'pc-upcoming') dueAt = line.dueAt || tomorrow;
+      else if (kind === 'pc-overdue') dueAt = line.dueAt && line.dueAt < today ? line.dueAt : addDaysStr(today, -1);
       else dueAt = null;
       const cat = line.category && CATEGORY_LABEL[line.category] ? line.category : 'life';
       const it = store.addItem(
@@ -690,6 +749,10 @@ function sidebarQuickAddSubmit(target, rawValue) {
       if (it) {
         sidebarPlaceNewNode(it.id);
         created.push(it);
+        if (typeof store.reflowArea === 'function') {
+          const ak = canvasAreaOfItem(store.getState(), it.id, today);
+          if (ak) store.reflowArea(ak, { sizes: typeof canvas !== 'undefined' && canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
+        }
       }
     }
     return { ok: created.length > 0, created };
@@ -745,7 +808,7 @@ function rowHtml(item, opts) {
   const o = opts || {};
   const st = store.getState();
   const today = store.today();
-  const kids = getChildrenIds(st, item.id);
+  const kids = Array.isArray(o.nestedKids) ? o.nestedKids : getChildrenIds(st, item.id);
   const isParent = kids.length > 0;
   const isNote = item.type === 'note';
   const isEvent = item.type === 'event';
@@ -826,23 +889,83 @@ function projectHtml(proj, opts) {
   return html;
 }
 
+function areaRowHtml(item) {
+  const st = store.getState();
+  const nodeIds = new Set(Object.values(st.canvas.nodes).map((n) => n.itemId));
+  const nestedKids = getChildrenIds(st, item.id)
+    .map((id) => st.items[id])
+    .filter((c) => c && c.status !== 'archived' && c.status !== 'cancelled' && !nodeIds.has(c.id));
+  let html = rowHtml(item, { nestedKids });
+  const collapsed = nestedKids.length > 0 && listState.collapsedParents.has(item.id);
+  if (nestedKids.length && !collapsed) html += nestedKids.map((c) => rowHtml(c, { depth: 1 })).join('');
+  return html;
+}
+
+const LEFT_AREA_LABEL = { overdue: '기한 초과', today: '오늘', upcoming: '예정', undated: '미정' };
+const LEFT_AREA_KEY = { overdue: 'pc-overdue', today: 'pc-today', upcoming: 'pc-upcoming', undated: 'pc-undated' };
+
+function leftAreaSection(areaKey, label, count, bodyHtml, opts) {
+  const o = opts || {};
+  const secKey = LEFT_AREA_KEY[areaKey];
+  const collapsed = listState.collapsedSections.has(secKey);
+  return `<section class="lblock lblock-area lblock-area-${areaKey}" data-list-block="${areaKey}">
+    <div class="lblock-head area-head">
+      <button type="button" class="time-heading lblock-title" data-sec-toggle="${secKey}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed ? '▸' : '▾'}</span><span class="area-head-label">${esc(label)}</span><span class="time-count">${count}</span></button>
+      ${o.noAdd ? '' : secAddBtnHtml(secKey, label)}
+    </div>
+    ${o.noAdd ? '' : secQuickFormHtml(secKey)}
+    ${collapsed ? '' : `<div class="lblock-body" role="list">${bodyHtml}</div>`}
+  </section>`;
+}
+
+function projectSectionHtml(model, opts) {
+  const o = opts || {};
+  const collapsed = listState.collapsedSections.has('projects');
+  const projectsHtml = model.projects.map((proj) => projectHtml(proj, { noAdd: o.noAdd })).join('');
+  return `<section class="lblock lblock-area lblock-area-projects lblock-projects" data-list-block="projects">
+    <div class="lblock-head area-head">
+      <button type="button" class="time-heading lblock-title" data-sec-toggle="projects" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed ? '▸' : '▾'}</span><span class="area-head-label">프로젝트</span><span class="time-count">${model.projects.length}</span></button>
+      ${o.noAdd ? '' : secAddBtnHtml('projects', '프로젝트')}
+    </div>
+    ${o.noAdd ? '' : secQuickFormHtml('projects')}
+    ${collapsed ? '' : `<div class="lblock-body" role="list">${projectsHtml}</div>`}
+  </section>`;
+}
+
+function renderUnifiedLeft(st, today, rows, bannerHtml) {
+  const filtered = Array.isArray(rows);
+  const model = buildUnifiedLeftModel(st, today, filtered ? rows : null);
+  const noAdd = filtered;
+  const parts = [];
+  if (bannerHtml) parts.push(bannerHtml);
+  parts.push(projectSectionHtml(model, { noAdd }));
+  if (model.overdue.length || filtered) {
+    parts.push(leftAreaSection('overdue', LEFT_AREA_LABEL.overdue, model.overdue.length, model.overdue.map(areaRowHtml).join(''), { noAdd }));
+  }
+  parts.push(leftAreaSection('today', LEFT_AREA_LABEL.today, model.today.length, model.today.map(areaRowHtml).join(''), { noAdd }));
+  parts.push(leftAreaSection('upcoming', LEFT_AREA_LABEL.upcoming, model.upcoming.length, model.upcoming.map(areaRowHtml).join(''), { noAdd }));
+  parts.push(leftAreaSection('undated', LEFT_AREA_LABEL.undated, model.undated.length, model.undated.map(areaRowHtml).join(''), { noAdd }));
+  if (filtered && !model.projects.length && !model.overdue.length && !model.today.length && !model.upcoming.length && !model.undated.length) {
+    parts.push('<div class="sec-empty">조건에 맞는 항목이 없어요.</div>');
+  }
+  return parts.join('');
+}
+
 function renderLeft() {
   const st = store.getState();
   const today = store.today();
   const all = Object.values(st.items);
   const filter = st.settings.activeFilter;
-  // 탭 상태(시간순/프로젝트별)는 필터 화면에서도 항상 최신 상태로 맞춘다
-  const isTimeTab = (st.settings.pcListMode || 'time') === 'time';
+  const isTimeTab = (st.settings.pcListMode || 'project') === 'time';
   $('#list-time').setAttribute('aria-pressed', String(isTimeTab));
   $('#list-project').setAttribute('aria-pressed', String(!isTimeTab));
   const timeSection = (key, label, list, opts) => {
     const o = opts || {};
     const collapsed = listState.collapsedSections.has(key);
-    return `<section class="lblock lblock-time"><div class="sec-head-row"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed ? '▸' : '▾'}</span>${label}<span class="time-count">${list.length}</span></button>${o.noAdd ? '' : secAddBtnHtml(key, label)}</div>${o.noAdd ? '' : secQuickFormHtml(key)}${collapsed ? '' : `<div role="list">${list.map((it) => rowHtml(it, { hideProgress: true })).join('') || '<p class="time-empty">없음</p>'}</div>`}</section>`;
+    return `<section class="lblock lblock-time lblock-area-${key.replace('pc-', '')}"><div class="sec-head-row"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed ? '▸' : '▾'}</span>${label}<span class="time-count">${list.length}</span></button>${o.noAdd ? '' : secAddBtnHtml(key, label)}</div>${o.noAdd ? '' : secQuickFormHtml(key)}${collapsed ? '' : `<div role="list">${list.map((it) => rowHtml(it, { hideProgress: true, parentTitle: projectAncestorTitle(st, it.id) || undefined })).join('') || '<p class="time-empty">없음</p>'}</div>`}</section>`;
   };
 
-  // ---- 필터가 적용된 경우 ----
-  // '오늘' 같은 필터를 켠 채로도 현재 탭(시간순/프로젝트별) 구조에 맞춰 필터된 항목을 렌더한다.
+  // ---- 필터가 적용된 경우 (필터 유지 + 현재 탭 구조) ----
   if (filter) {
     let rows = [];
     let label = filter.label || '필터';
@@ -862,67 +985,42 @@ function renderLeft() {
     }
     rows = sortByLeftOrder(rows, st.settings.leftOrder);
     const banner = `<div class="filter-banner"><span title="${esc(label)}">${esc(label)} · ${rows.length}개</span><button type="button" data-filter-clear="1" title="필터 해제 (Esc)" aria-label="필터 해제">✕</button></div>`;
-
     if (isTimeTab) {
-      // 필터된 항목만 시간순 4구역으로 분류 — 0개인 구역은 숨긴다.
       const groups = pcTimeGroups(rows, today);
       const sections = [
-        ['pc-overdue', '밀린 할 일', groups.overdue],
-        ['pc-today', '오늘 할 일', groups.today],
-        ['pc-upcoming', '다가오는 할 일', groups.upcoming],
-        ['pc-undated', '미분류 · 날짜 미정', groups.undated],
+        ['pc-overdue', LEFT_AREA_LABEL.overdue, groups.overdue],
+        ['pc-today', LEFT_AREA_LABEL.today, groups.today],
+        ['pc-upcoming', LEFT_AREA_LABEL.upcoming, groups.upcoming],
+        ['pc-undated', LEFT_AREA_LABEL.undated, groups.undated],
       ]
         .filter(([, , list]) => list.length > 0)
         .map(([key, secLabel, list]) => timeSection(key, secLabel, list, { noAdd: true }))
         .join('');
       leftScroll.innerHTML = banner + (sections || `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`);
     } else {
-      // 필터된 항목 + 소속 프로젝트 맥락을 프로젝트별 3블록(할 일 / 프로젝트 / 메모 · 장보기)으로 렌더
-      const model = buildFilteredProjectModel(st, rows);
-      const tasksHtml = model.tasks.map((i) => rowHtml(i)).join('');
-      const projectsHtml = model.projects.map((proj) => projectHtml(proj, { noAdd: true })).join('');
-      const notesHtml = model.notes.map((i) => rowHtml(i)).join('');
-      leftScroll.innerHTML =
-        banner +
-        blockHtml('tasks', tasksHtml, model.tasks.length, { noAdd: true }) +
-        blockHtml('projects', projectsHtml, model.projects.length, { noAdd: true }) +
-        blockHtml('notes', notesHtml, model.notes.length, { noAdd: true }) +
-        (model.tasks.length + model.projects.length + model.notes.length === 0
-          ? `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`
-          : '');
+      leftScroll.innerHTML = renderUnifiedLeft(st, today, rows, banner);
     }
     $('#left-count').textContent = `${rows.length}개`;
     restoreLeftInputFocus();
     return;
   }
 
-  // ---- 일반 뷰 (P2 v2: 3블록 — ① 할 일 ② 프로젝트 ③ 메모 · 장보기) ----
+  // ---- 일반 뷰: 시간순(기존 유지) / 구조(기본 · 캔버스와 동일) ----
   if (isTimeTab) {
     const m = pcExecutionModel(st, today);
     const lo = st.settings.leftOrder;
     leftScroll.innerHTML =
-      timeSection('pc-overdue', '밀린 할 일', sortByLeftOrder(m.overdue, lo)) +
-      timeSection('pc-today', '오늘 할 일', sortByLeftOrder(m.today.filter((i) => !m.overdue.some((o) => o.id === i.id)), lo)) +
-      timeSection('pc-upcoming', '다가오는 할 일', sortByLeftOrder(m.upcoming, lo)) +
-      timeSection('pc-undated', '미분류 · 날짜 미정', sortByLeftOrder(m.undated, lo));
-    $('#left-count').textContent = `${all.filter((i) => i.status !== 'archived').length}항목`;
+      timeSection('pc-overdue', LEFT_AREA_LABEL.overdue, sortByLeftOrder(m.overdue, lo)) +
+      timeSection('pc-today', LEFT_AREA_LABEL.today, sortByLeftOrder(m.today.filter((i) => !m.overdue.some((o) => o.id === i.id)), lo)) +
+      timeSection('pc-upcoming', LEFT_AREA_LABEL.upcoming, sortByLeftOrder(m.upcoming, lo)) +
+      timeSection('pc-undated', LEFT_AREA_LABEL.undated, sortByLeftOrder(m.undated, lo));
+    $('#left-count').textContent = `${all.filter((i) => i.status !== 'archived' && i.status !== 'cancelled').length}항목`;
     restoreLeftInputFocus();
     return;
   }
-  const model = buildLeftListModel(st, today);
-  const tasksHtml = model.tasks.map((i) => rowHtml(i)).join('');
-  const projectsHtml = model.projects.map((proj) => projectHtml(proj)).join('');
-  const notesHtml = model.notes.map((i) => rowHtml(i)).join('');
-
-  leftScroll.innerHTML =
-    blockHtml('tasks', tasksHtml, model.tasks.length) +
-    blockHtml('projects', projectsHtml, model.projects.length) +
-    blockHtml('notes', notesHtml, model.notes.length) +
-    (model.tasks.length + model.projects.length + model.notes.length === 0
-      ? `<div class="sec-empty lblock-empty">표시할 항목이 없어요. 상단 입력창에 생각나는 대로 적어 보세요.</div>`
-      : '');
-
-  $('#left-count').textContent = `${all.length}항목`;
+  // 기본 목록 구조: 프로젝트 → 기한 초과 → 오늘 → 예정 → 미정 (캔버스 영역과 1:1)
+  leftScroll.innerHTML = renderUnifiedLeft(st, today, null, '');
+  $('#left-count').textContent = `${all.filter((i) => i.status !== 'archived' && i.status !== 'cancelled').length}항목`;
   restoreLeftInputFocus();
 }
 
@@ -1045,10 +1143,9 @@ leftScroll.addEventListener('click', (e) => {
     selectActiveProject(id);
     const node = Object.values(st.canvas.nodes).find((n) => n.itemId === id);
     if (document.body.classList.contains('today-mode')) store.setSetting('pcView', 'canvas');
-    if (node) {
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.focusItem(id));
-      else canvas.focusItem(id);
-    }
+    // 4차 13절: 좌측 클릭 → 캔버스 이동·일시 강조 (내부 체크리스트면 부모 노드로 이동 후 항목 강조)
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.focusItem(id));
+    else canvas.focusItem(id);
     renderLeft();
   }
 });
@@ -1397,7 +1494,7 @@ function renderCanvasFilterUi() {
     if (!f.stickies) chips.push(['stickies', '포스트잇 숨김']);
     if (done === 'hide') chips.push(['doneDisplay', '완료 숨기기']);
     else if (done === 'show') chips.push(['doneDisplay', '완료 모두 표시']);
-    if (f.todayOnly) chips.push(['todayOnly', '오늘 할 일만']);
+    if (f.todayOnly) chips.push(['todayOnly', '오늘만']);
     if (f.importantOnly) chips.push(['importantOnly', '중요 작업만']);
     if (f.overdueOnly) chips.push(['overdueOnly', '기한 초과만']);
     activeFilterChips.innerHTML = chips.length
@@ -1530,6 +1627,8 @@ function renderSummary() {
   $('#sum-today').textContent=String(m.today.length);
   $('#sum-overdue').textContent=String(m.overdue.length);
   $('#sum-projects').textContent=String(m.projects.length);
+  const sumAllEl = $('#sum-all');
+  if (sumAllEl) sumAllEl.textContent = String(Object.values(st.items).filter((i) => i && i.status !== 'archived' && i.status !== 'cancelled').length);
   $('#sum-completion').textContent=`${m.done}/${m.today.length} 완료`;
   $('#sum-progress-fill').style.width=(m.today.length?m.done/m.today.length*100:0)+'%';
   const scopeAll = $('#scope-all'); if (scopeAll) scopeAll.setAttribute('aria-pressed', String(!st.settings.activeFilter));
@@ -1571,7 +1670,7 @@ const todayScreenBtn = $('#today-screen-settings-btn');
 const todayScreenPop = $('#today-screen-settings');
 const todayBento = $('#today-bento');
 const T_WIDGET_KEYS = ['today', 'projects', 'upcoming', 'questions'];
-const T_WIDGET_LABEL = { today: '오늘 할 일', projects: '진행 중 프로젝트', upcoming: '다가오는 일정', questions: '확인 필요' };
+const T_WIDGET_LABEL = { today: '오늘', projects: '진행 중 프로젝트', upcoming: '예정', questions: '확인 필요' };
 const T_WIDGET_MIN_W = 280;
 // 오늘 위젯 2열 컬럼 판별 — xPct 0(왼쪽 열) / 약 50(오른쪽 열)
 function isTodayRightColumn(l) {
@@ -1583,7 +1682,7 @@ const T_WIDGET_GAP = 14;
 let todayQuickAdd = null; // { card: 'today' | 'projects' | 'upcoming', draft }
 let todayUndatedExpanded = false; // 다가오는 일정 · 날짜 미정 더보기 토글(기본: 상위 4개만)
 const TODAY_QUICK_PLACEHOLDER = {
-  today: '오늘 할 일 입력 후 Enter (예: 치과 예약 · 내일 병원)',
+  today: '오늘 작업 입력 후 Enter (예: 치과 예약 · 내일 병원)',
   projects: '새 프로젝트 이름 입력 후 Enter',
   upcoming: '일정 · 장보기 입력 후 Enter (예: 우유 떨어짐 · 12월 30일 보고서 마감)',
 };
@@ -1912,12 +2011,12 @@ function tvUpcomingSection(model, st, today, leaving) {
     const shown = todayUndatedExpanded ? undated : undated.slice(0, T_UNDATED_PREVIEW);
     const hiddenCount = undated.length - shown.length;
     html += `<div class="tv-up-group">
-      <div class="tv-up-head"><span class="tv-up-date">날짜 미정<span class="tv-up-count">${undated.length}</span></span></div>
+      <div class="tv-up-head"><span class="tv-up-date">미정<span class="tv-up-count">${undated.length}</span></span></div>
       ${shown.map((r) => tvUpcomingRow(r)).join('')}
-      ${undated.length > T_UNDATED_PREVIEW ? `<button type="button" class="tv-up-more" data-tv-act="toggle-undated" aria-expanded="${todayUndatedExpanded ? 'true' : 'false'}">${todayUndatedExpanded ? '접기 ▴' : `날짜 미정 ${hiddenCount}개 더보기 ▾`}</button>` : ''}
+      ${undated.length > T_UNDATED_PREVIEW ? `<button type="button" class="tv-up-more" data-tv-act="toggle-undated" aria-expanded="${todayUndatedExpanded ? 'true' : 'false'}">${todayUndatedExpanded ? '접기 ▴' : `미정 ${hiddenCount}개 더보기 ▾`}</button>` : ''}
     </div>`;
   }
-  return html || '<div class="tv-empty">다가오는 일정이 없어요.</div>';
+  return html || '<div class="tv-empty">예정 작업이 없어요.</div>';
 }
 
 function tvUpcomingRow(r) {
@@ -2174,13 +2273,13 @@ function renderToday() {
 
   // ---- 가로형 요약 스트립 (4종 통합 · 숫자 32px/700) ----
   todayKpisEl.innerHTML = `
-    <button type="button" class="tv-sum-item" data-kpi="today" title="오늘 할 일만 보기 필터">
+    <button type="button" class="tv-sum-item" data-kpi="today" title="오늘 작업만 보기 필터">
       <span class="tv-sum-num">${k.today}</span>
-      <span class="tv-sum-label">오늘 할 일</span>
+      <span class="tv-sum-label">오늘</span>
     </button>
     <button type="button" class="tv-sum-item" data-kpi="overdue" title="기한 초과 작업만 보기 필터">
       <span class="tv-sum-num${k.overdue ? ' is-overdue' : ''}">${k.overdue}</span>
-      <span class="tv-sum-label">기한 초과 작업</span>
+      <span class="tv-sum-label">기한 초과</span>
     </button>
     <button type="button" class="tv-sum-item" data-kpi="projects" title="진행 중 프로젝트 보기">
       <span class="tv-sum-num">${k.projects}</span>
@@ -2210,11 +2309,11 @@ function renderToday() {
     `<div class="tv-w-resize tv-w-resize-s" data-tv-resize="${key}" data-dir="s" role="separator" aria-orientation="horizontal" aria-label="위젯 세로 크기 조절" title="드래그해서 세로 크기 조절 · 더블클릭하면 내용에 맞춤"></div>` +
     `<div class="tv-w-resize tv-w-resize-se" data-tv-resize="${key}" data-dir="se" aria-label="위젯 가로·세로 크기 조절" title="드래그해서 가로·세로 함께 조절"></div>`;
 
-  // 1) 오늘 할 일
+  // 1) 오늘
   const todayRows = model.focus.map((r) => tvTodayRow(r));
-  const todayHtml = `<article class="tv-widget tv-w-today" data-widget="today" aria-label="오늘 할 일">
+  const todayHtml = `<article class="tv-widget tv-w-today" data-widget="today" aria-label="오늘">
     <header class="tv-w-head" data-tv-drag="today">
-      <h2 class="tv-w-title">오늘 할 일</h2>
+      <h2 class="tv-w-title">오늘</h2>
       <span class="tv-w-count">${model.counts.focus}</span>
       <span class="tv-w-tools">${headTools('today')}</span>
     </header>
@@ -2240,11 +2339,11 @@ function renderToday() {
     ${handles('projects')}
   </article>`;
 
-  // 3) 다가오는 일정 (날짜별 그룹)
+  // 3) 예정 (날짜별 그룹)
   const upcomingCount = model.upcoming.length + model.shopping.length + model.notes.length;
-  const upcomingHtml = `<article class="tv-widget tv-w-upcoming" data-widget="upcoming" aria-label="다가오는 일정">
+  const upcomingHtml = `<article class="tv-widget tv-w-upcoming" data-widget="upcoming" aria-label="예정">
     <header class="tv-w-head" data-tv-drag="upcoming">
-      <h2 class="tv-w-title">다가오는 일정</h2>
+      <h2 class="tv-w-title">예정</h2>
       <span class="tv-w-count">${upcomingCount}</span>
       <span class="tv-w-tools">${headTools('upcoming')}</span>
     </header>
@@ -2772,22 +2871,44 @@ function captureAnchorRect(ed) {
 }
 
 function positionInlineEditor() {
-  if(!inlineEditor)return;
-  const mobileMode=document.body.classList.contains('mobile-mode');
-  const todayMode=document.body.classList.contains('today-mode');
-  const floating=mobileMode||todayMode;
-  if(floating && inlineEditorEl.parentElement!==document.body) document.body.appendChild(inlineEditorEl);
-  else if(!floating && inlineEditorEl.parentElement!==workspaceEl) workspaceEl.appendChild(inlineEditorEl);
+  if (!inlineEditor) return;
+  const mobileMode = document.body.classList.contains('mobile-mode');
+  const todayMode = document.body.classList.contains('today-mode');
+  const floating = mobileMode || todayMode;
+  // 오늘 보기·모바일은 기존 시트 유지, PC 캔버스는 노드에 인접한 팝오버(4차 21절)
+  if (inlineEditorEl.parentElement !== document.body) document.body.appendChild(inlineEditorEl);
   inlineEditorEl.classList.toggle('mobile-sheet', mobileMode);
   inlineEditorEl.classList.toggle('today-sheet', todayMode);
-  inlineEditorEl.classList.toggle('is-docked', !floating);
-  // 18-2절: 상세 패널 너비 직접 조절 + 자동 저장(사용자별 · 계정 동기화)
-  const w = Math.max(300, Math.min(640, Math.round(Number(store.getState().settings.detailPanelWidth) || 380)));
+  inlineEditorEl.classList.toggle('is-popover', !floating);
+  inlineEditorEl.classList.toggle('is-docked', false);
+  // 팝오버를 열어도 캔버스 크기·위치가 강제로 바뀌지 않는다(우측 도킹/도킹 여백 제거)
+  document.documentElement.classList.remove('detail-open');
+  if (floating) {
+    inlineEditorEl.style.width = '';
+    inlineEditorEl.style.left = '';
+    inlineEditorEl.style.top = '';
+    return;
+  }
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 1440;
+  const vh = (typeof window !== 'undefined' && window.innerHeight) || 900;
+  const w = Math.max(360, Math.min(380, vw - 24));
   inlineEditorEl.style.width = w + 'px';
-  document.documentElement.style.setProperty('--detail-w', w + 'px');
-  document.documentElement.classList.toggle('detail-open', !inlineEditorEl.hidden && !floating);
-  inlineEditorEl.style.left='';
-  inlineEditorEl.style.top='';
+  const rect = captureAnchorRect(inlineEditor) || inlineEditor.rect;
+  if (!rect || !Number.isFinite(rect.left)) {
+    inlineEditorEl.style.left = Math.max(8, Math.round((vw - w) / 2)) + 'px';
+    inlineEditorEl.style.top = '84px';
+    return;
+  }
+  const gap = 12;
+  let left = rect.right + gap;
+  if (left + w > vw - 8) left = rect.left - gap - w;
+  if (left < 8) left = Math.max(8, Math.min(vw - w - 8, (rect.left + rect.right) / 2 - w / 2));
+  const h = inlineEditorEl.offsetHeight || 420;
+  let top = rect.top - 4;
+  if (top + h > vh - 8) top = vh - 8 - h;
+  if (top < 8) top = 8;
+  inlineEditorEl.style.left = Math.round(left) + 'px';
+  inlineEditorEl.style.top = Math.round(top) + 'px';
 }
 
 function refreshInlineEditor() {
@@ -2831,12 +2952,19 @@ function openInlineEditor(itemId, source, nodeId) {
   inlineEditor = ed;
   inlineEditorEl.hidden = false;
   refreshInlineEditor();
+  // 120~180ms Fade-up 모션 재시작
+  try {
+    inlineEditorEl.classList.remove('pop-in');
+    void inlineEditorEl.offsetWidth;
+    inlineEditorEl.classList.add('pop-in');
+  } catch (e) { /* 무시 */ }
   canvas.render();
 }
 
 function closeInlineEditor() {
   inlineEditor = null;
   inlineEditorEl.hidden = true;
+  inlineEditorEl.classList.remove('pop-in');
   document.documentElement.classList.remove('detail-open');
   canvas.render();
 }
@@ -2844,7 +2972,20 @@ function closeInlineEditor() {
 function applyInlinePatch(patch, label, toastMessage) {
   if (!inlineEditor) return;
   const id = inlineEditor.itemId;
-  const res = store.updateItemProperties(id, patch, { label });
+  const needsReflow = 'dueAt' in patch || 'scheduledAt' in patch || 'category' in patch;
+  let res;
+  store.beginBatch(label || '항목 속성 편집');
+  try {
+    res = store.updateItemProperties(id, patch, { label });
+    if (res && res.ok && res.changed && needsReflow && typeof store.reflowArea === 'function') {
+      const s2 = store.getState();
+      const node2 = Object.values(s2.canvas.nodes).find((n) => n.itemId === id);
+      const ak = canvasAreaOfItem(s2, id, store.today());
+      if (node2 && ak) store.reflowArea(ak, { sizes: canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
+    }
+  } finally {
+    store.endBatch();
+  }
   if (!res || !res.ok) {
     toast((res && res.reason) || '변경하지 못했어요.', 'warn');
     refreshInlineEditor();
@@ -2867,7 +3008,7 @@ $('#ie-add-child').addEventListener('submit',e=>{
   const parentId=inlineEditor.itemId;
   store.beginBatch('하위 할 일 추가');
   const r=store.addSubtask(parentId,title);
-  if(r.ok){const pn=Object.values(store.getState().canvas.nodes).find(n=>n.itemId===parentId);if(pn){const pos=computeBranchNodePosition(store.getState(),pn.id);store.placeOnCanvas(r.item.id,pos.x,pos.y);}}
+  if(r.ok){const pn=Object.values(store.getState().canvas.nodes).find(n=>n.itemId===parentId);if(pn){const pos=computeBranchNodePosition(store.getState(),pn.id);store.placeOnCanvas(r.item.id,pos.x,pos.y);} const ak=canvasAreaOfItem(store.getState(), r.item.id, store.today()); if(ak && typeof store.reflowArea==='function') store.reflowArea(ak,{sizes: canvas.getNodeSizes?canvas.getNodeSizes():{}});}
   store.endBatch();field.value='';field.focus();
 });
 inlineEditorEl.addEventListener('click', (e) => {
@@ -2933,10 +3074,16 @@ inlineEditorEl.addEventListener('keydown', (e) => {
 document.addEventListener('click', (e) => {
   if (!inlineEditor) return;
   const floating = document.body.classList.contains('mobile-mode') || document.body.classList.contains('today-mode');
-  if (!floating) return;
   const t = e.target;
   if (!t || !t.closest) return;
   if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]')) return;
+  if (floating) {
+    closeInlineEditor();
+    return;
+  }
+  // PC 팝오버: 외부 클릭(앵커 노드·행 자체 클릭 제외) 시 닫기
+  const anchor = findInlineAnchorEl(inlineEditor);
+  if (anchor && anchor.contains && anchor.contains(t)) return;
   closeInlineEditor();
 });
 
@@ -3833,12 +3980,17 @@ async function boot() {
       // 예전 기본 데모 시드(21개 항목)가 사용자 편집 없이 남아 있으면 배너 없이 새 P2 시드(6항목)로 갱신한다.
       // 사용자 편집·추가·원문·답변이 하나라도 있으면 isLegacyDemoSeed 가 false → 저장본을 그대로 연다.
       const refreshed = migrateLegacyDemoSeed(saved, () => new Date());
-      if (refreshed.migrated) {
-        store.loadState(refreshed.state);
-        await adapter.save(JSON.parse(JSON.stringify(store.getState())));
-      } else {
-        store.loadState(saved);
+      let loadedState = refreshed.state;
+      let needSave = refreshed.migrated;
+      if (!refreshed.migrated) {
+        const migProj = migrateDefaultSeedProjectType(loadedState);
+        if (migProj.migrated) {
+          loadedState = migProj.state;
+          needSave = true;
+        }
       }
+      store.loadState(loadedState);
+      if (needSave) await adapter.save(JSON.parse(JSON.stringify(store.getState())));
     } else {
       await adapter.save(JSON.parse(JSON.stringify(store.getState())));
     }
@@ -3850,9 +4002,13 @@ async function boot() {
   // 22-4절: 마지막 작업 화면(캔버스 위치·줌·화면·사이드바·패널 너비·위젯 배치·필터)을 그대로 복원한다
   const day = store.today(), freshDay = store.getState().settings.pcLastOpenDate !== day;
   if (freshDay) store.setSetting('pcLastOpenDate', day);
+  // 4차 12절: 좌측 목록의 모든 독립 작업이 캔버스의 실제 노드로 확인 가능하도록 누락 노드만 생성·배치(비파괴)
+  try {
+    if (typeof store.ensureIndependentNodes === 'function') store.ensureIndependentNodes();
+  } catch (err) {
+    console.warn('[PPLAN] ensureIndependentNodes skipped', err);
+  }
   renderAll();
-
-  // PC P0: 기존 코드 공유형 동기화는 자동 연결하지 않는다. 계정 기반 동기화는 후속 단계에서 검증한다.
   renderSync();
   // 초기 안내 (한 번만)
   try {
