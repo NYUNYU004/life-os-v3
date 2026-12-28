@@ -72,7 +72,7 @@ import {
   buildSyncLink,
 } from './sync.js?v=r6-20261228';
 import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r6-20261228';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r7-20261228';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r8-20261228';
 import { createMobileView } from './mobile.js?v=r6-20261228';
 
 const $ = (sel) => document.querySelector(sel);

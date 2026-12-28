@@ -3335,7 +3335,7 @@ export function createCanvasController({ store, root, ui }) {
   /* ------------------------ pinch zoom + two-finger pan ------------------- */
 
   function pointerPair() {
-    const arr = Array.from(pointers.entries());
+    const arr = Array.from(pointers.entries()).filter(([,p]) => p.type === 'touch');
     if (arr.length < 2) return null;
     const a = arr[0][1];
     const b = arr[1][1];
@@ -3412,9 +3412,27 @@ export function createCanvasController({ store, root, ui }) {
   function onPointerDown(e) {
     if (e.button === 2) return;
     const ptype = pointerTypeOf(e);
+    // A checklist drag owns its pointer until release; a second finger must not start a pinch.
+    if (subDrag) {
+      if (e.isTrusted && e.isPrimary && e.pointerId !== subDrag.pointerId) {
+        cancelSubtaskDrag(); // recovery if Safari lost the previous touch's release
+        pointers.clear();
+      } else {
+        if (e.cancelable) e.preventDefault();
+        return;
+      }
+    }
+    // A new physical primary touch means there is no previous active touch of that type.
+    if (ptype === 'touch' && e.isTrusted && e.isPrimary && !pointers.has(e.pointerId) &&
+        Array.from(pointers.values()).some(p => p.type === 'touch')) {
+      cancelSingleGestureForPinch();
+      if (pinch) endPinch(false);
+      pointers.clear();
+      ignoreUntilPointersClear = false;
+    }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: ptype });
     // 두 번째 손가락 → 핀치 줌 + 두 손가락 팬 (진행 중이던 단일 포인터 제스처는 정리)
-    if (pointers.size === 2) {
+    if (pointers.size === 2 && pointerPair()) {
       e.preventDefault();
       cancelSingleGestureForPinch();
       ignoreUntilPointersClear = false;
@@ -4157,9 +4175,9 @@ export function createCanvasController({ store, root, ui }) {
     viewport.classList.remove('checklist-drop-canvas');
   }
 
-  function removeDragGhost() {
-    if (subDrag && subDrag.ghost && subDrag.ghost.parentElement) subDrag.ghost.parentElement.removeChild(subDrag.ghost);
-    if (subDrag) subDrag.ghost = null;
+  function removeDragGhost(d) {
+    if (d && d.ghost && d.ghost.parentElement) d.ghost.parentElement.removeChild(d.ghost);
+    if (d) d.ghost = null;
   }
 
   function startSubtaskDrag(e, handle) {
@@ -4186,7 +4204,8 @@ export function createCanvasController({ store, root, ui }) {
       targetStickyId: null,
       dropMode: 'none',
     };
-    capturePointer(handle, e.pointerId);
+    // Capture on the persistent viewport, not the checklist row that is removed on render.
+    capturePointer(viewport, e.pointerId);
   }
 
   function updateSubtaskDrag(e) {
@@ -4270,26 +4289,34 @@ export function createCanvasController({ store, root, ui }) {
     }
   }
 
-  function cleanupSubtaskDrag() {
-    removeDragGhost();
+  function cleanupSubtaskDrag(d) {
+    removeDragGhost(d);
+    // Defensive cleanup of any orphaned ghost left by an interrupted earlier gesture.
+    document.querySelectorAll('.sub-drag-ghost').forEach(g => g.remove());
     clearSubtaskDropMarks();
     nodeLayer.querySelectorAll('.node-sub.sub-dragging').forEach((n) => n.classList.remove('sub-dragging'));
     viewport.classList.remove('subtask-dragging', 'checklist-drop-canvas');
+    if (d) {
+      pointers.delete(d.pointerId);
+      releasePointer(viewport, d.pointerId);
+      if (d.active) lastNodeDragMovedAt = Date.now();
+    }
   }
 
   function cancelSubtaskDrag() {
     if (!subDrag) return;
-    releasePointer(subDrag.handle, subDrag.pointerId);
+    const d = subDrag;
     subDrag = null;
-    cleanupSubtaskDrag();
+    cleanupSubtaskDrag(d);
   }
 
   function finishSubtaskDrag(e, cancelled) {
     if (!subDrag) return;
     const d = subDrag;
-    releasePointer(d.handle, e.pointerId);
+    // Use the final pointer coordinates in case Safari coalesced the last move.
+    if (!cancelled && d.active) updateSubtaskDrag(e);
     subDrag = null;
-    cleanupSubtaskDrag();
+    cleanupSubtaskDrag(d);
     if (cancelled || !d.active || d.dropMode === 'none') return;
     const movedTitle = (state().items[d.itemId] && state().items[d.itemId].title) || '';
     if (d.dropMode === 'to-sticky' && d.targetStickyId) {
@@ -5913,11 +5940,20 @@ export function createCanvasController({ store, root, ui }) {
   window.addEventListener('pointermove', onPointerMove);
   window.addEventListener('pointerup', onPointerUp);
   window.addEventListener('pointercancel', onPointerUp);
+  viewport.addEventListener('lostpointercapture', (e) => {
+    if (subDrag && subDrag.pointerId === e.pointerId) cancelSubtaskDrag();
+  });
+  window.addEventListener('blur', () => { if (subDrag) cancelSubtaskDrag(); });
+  window.addEventListener('pagehide', () => { if (subDrag) cancelSubtaskDrag(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && subDrag) cancelSubtaskDrag();
+  });
 
   viewport.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
+      if (subDrag) return; // wheel/pinch events cannot change zoom mid-checklist extraction
       if (e.deltaY) {
         const factor = Math.exp(-e.deltaY * 0.0025);
         zoomBy(factor, { x: e.clientX, y: e.clientY });
