@@ -246,10 +246,7 @@ const uiBridge = {
       if (collapsedMap[p]) { delete collapsedMap[p]; expandedMap = true; }
       cur = p;
     }
-    if (expandedMap) {
-      store.setSetting('leftCollapsedProjects', collapsedMap);
-      return;
-    }
+    if (expandedMap) store.setSetting('leftCollapsedProjects', collapsedMap);
     const mode = st.settings.pcListMode || 'project';
     if (mode === 'time' && isProjectItem(st.items[itemId])) {
       store.setSetting('pcListMode', 'project');
@@ -939,7 +936,7 @@ function renderUnifiedLeft(st, today, rows, bannerHtml) {
   const parts = [];
   if (bannerHtml) parts.push(bannerHtml);
   parts.push(projectSectionHtml(model, { noAdd }));
-  if (model.overdue.length || filtered) {
+  if (model.overdue.length) {
     parts.push(leftAreaSection('overdue', LEFT_AREA_LABEL.overdue, model.overdue.length, model.overdue.map(areaRowHtml).join(''), { noAdd }));
   }
   parts.push(leftAreaSection('today', LEFT_AREA_LABEL.today, model.today.length, model.today.map(areaRowHtml).join(''), { noAdd }));

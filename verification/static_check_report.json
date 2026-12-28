@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-28 16:37:51",
-  "total": 287,
-  "failed": 0,
+  "generatedAt": "2026-12-28 16:45:56",
+  "total": 314,
+  "failed": 1,
   "checks": [
     {
       "name": "파일 존재: prototype/index.html",
@@ -1159,6 +1159,61 @@
       "detail": ""
     },
     {
+      "name": "4차 명칭 통일: 기한 초과 / 오늘 / 예정 / 미정 (store·index·app·mobile)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 캔버스 영역 레이어: #area-layer · 영역별 헤더/접기/추가/정렬/드래그 · 추가 폼 · 영역 간 드래그 날짜 제안",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 store 모델: isProjectItem(category === 'project'만) · buildUnifiedLeftModel · canvasAreaOfItem · computeAreaGeometry · reflowArea · ensureIndependentNodes · migrateDefaultSeedProjectType",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 자동 정렬: 프로젝트 상단 계층 + 독립 작업 4영역(상단 240/가로 160/형제 80/영역 80/열 40/행 14/헤더 28+20) · 기한 초과 없으면 숨김",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 프로젝트/일반 작업 노드 디자인(7·8절): #272C22/#87974E 1.5px · PROJECT 라벨/폴더 #414B2D · 진행률 26px · 바 6px #41463A · #B7B9B0 · 일반 #262626/#686868 1px · 3px 체크리스트 바 #9EAD54/#454545 · 기한 초과 날짜만 레드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 영역 헤더 스타일(9절): 20px 600 · 개수 13px · 영역 색 · 접기/추가 · 드래그 · 위치/접기 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 양방향 포커스(13절): 좌측 클릭→부드러운 이동+일시 강조+접힘 펼침/체크리스트 부모+항목 강조 · 캔버스 클릭→좌측 강조+스크롤+펼침 · 프로젝트 클릭 순간 강조",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 노드 상세 팝오버(21절): .is-popover 360~400px(380) · 화면 경계 자동 조정 · 캔버스 줌 독립 크기 · Fade-up 150ms · 외부 클릭/Esc/닫기 · 자동 저장 · 도킹/여백 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 타이포/모션/좌측 목록(11·18·22절): 프로젝트 제목 19px 700 · 작업 제목 16px 600 · 체크리스트 15px · hover -2px · 선택 -5px · 생성 Fade-in · reduced-motion · 좌측 5영역 · 테두리 제거 · 들여쓰기 가이드 · 선택 행 올리브",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 상단 요약·필터: 전체/기한 초과/오늘/진행 중 프로젝트/오늘 완료율 · 클릭 필터링(좌측·캔버스 동일) · 프로젝트 상위 문맥 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "4차 문서/핸드오버 기록",
+      "ok": false,
+      "detail": ""
+    },
+    {
       "name": "WCAG 대비 본문 text / bg: 16.72:1 (≥4.5)",
       "ok": true,
       "detail": "#F1F1F1 on #111111"
@@ -1437,6 +1492,86 @@
       "name": "WCAG 대비 2차 연결선 강조 #C4D86B / canvas: 12.03:1 (≥3.0)",
       "ok": true,
       "detail": "#C4D86B on #111111"
+    },
+    {
+      "name": "WCAG 대비 4차 프로젝트 제목 #F1F1F1 / #272C22: 12.65:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F1F1F1 on #272C22"
+    },
+    {
+      "name": "WCAG 대비 4차 프로젝트 보조 #B7B9B0 / #272C22: 7.2:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B7B9B0 on #272C22"
+    },
+    {
+      "name": "WCAG 대비 4차 프로젝트 포인트 #C4D86B / #272C22: 9.11:1 (≥4.5)",
+      "ok": true,
+      "detail": "#C4D86B on #272C22"
+    },
+    {
+      "name": "WCAG 대비 4차 프로젝트 진행률 바 #C4D86B / #41463A: 6.19:1 (≥3.0)",
+      "ok": true,
+      "detail": "#C4D86B on #41463A"
+    },
+    {
+      "name": "WCAG 대비 4차 프로젝트 테두리 #87974E / #111111: 5.9:1 (≥3.0)",
+      "ok": true,
+      "detail": "#87974E on #111111"
+    },
+    {
+      "name": "WCAG 대비 4차 PROJECT 라벨 #C4D86B / #414B2D: 5.9:1 (≥4.5)",
+      "ok": true,
+      "detail": "#C4D86B on #414B2D"
+    },
+    {
+      "name": "WCAG 대비 4차 일반 작업 제목 #F1F1F1 / #262626: 13.4:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F1F1F1 on #262626"
+    },
+    {
+      "name": "WCAG 대비 4차 일반 작업 날짜 #A8A8A8 / #262626: 6.36:1 (≥4.5)",
+      "ok": true,
+      "detail": "#A8A8A8 on #262626"
+    },
+    {
+      "name": "WCAG 대비 4차 기한 초과 날짜 #E07A7A / #262626: 5.21:1 (≥4.5)",
+      "ok": true,
+      "detail": "#E07A7A on #262626"
+    },
+    {
+      "name": "WCAG 대비 4차 체크리스트 바 #9EAD54 / #454545: 3.91:1 (≥3.0)",
+      "ok": true,
+      "detail": "#9EAD54 on #454545"
+    },
+    {
+      "name": "WCAG 대비 4차 영역 제목 오늘 #C4D86B / canvas: 12.03:1 (≥4.5)",
+      "ok": true,
+      "detail": "#C4D86B on #111111"
+    },
+    {
+      "name": "WCAG 대비 4차 영역 제목 예정 #D0D0D0 / canvas: 12.24:1 (≥4.5)",
+      "ok": true,
+      "detail": "#D0D0D0 on #111111"
+    },
+    {
+      "name": "WCAG 대비 4차 영역 제목 미정 #AAAAAA / canvas: 8.13:1 (≥4.5)",
+      "ok": true,
+      "detail": "#AAAAAA on #111111"
+    },
+    {
+      "name": "WCAG 대비 4차 영역 제목 기한 초과 #E07A7A / canvas: 6.51:1 (≥4.5)",
+      "ok": true,
+      "detail": "#E07A7A on #111111"
+    },
+    {
+      "name": "WCAG 대비 4차 좌측 작업 제목 #E8E8E8 / panel: 14.63:1 (≥4.5)",
+      "ok": true,
+      "detail": "#E8E8E8 on #171717"
+    },
+    {
+      "name": "WCAG 대비 4차 좌측 프로젝트 제목 #C4D86B / panel: 11.42:1 (≥4.5)",
+      "ok": true,
+      "detail": "#C4D86B on #171717"
     }
   ],
   "contrast": [
@@ -1942,6 +2077,150 @@
       "ratio": 12.03,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 제목 #F1F1F1 / #272C22",
+      "fg": "#F1F1F1",
+      "bg": "#272C22",
+      "ratio": 12.65,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 보조 #B7B9B0 / #272C22",
+      "fg": "#B7B9B0",
+      "bg": "#272C22",
+      "ratio": 7.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 포인트 #C4D86B / #272C22",
+      "fg": "#C4D86B",
+      "bg": "#272C22",
+      "ratio": 9.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 진행률 바 #C4D86B / #41463A",
+      "fg": "#C4D86B",
+      "bg": "#41463A",
+      "ratio": 6.19,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 테두리 #87974E / #111111",
+      "fg": "#87974E",
+      "bg": "#111111",
+      "ratio": 5.9,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 PROJECT 라벨 #C4D86B / #414B2D",
+      "fg": "#C4D86B",
+      "bg": "#414B2D",
+      "ratio": 5.9,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 일반 작업 제목 #F1F1F1 / #262626",
+      "fg": "#F1F1F1",
+      "bg": "#262626",
+      "ratio": 13.4,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 일반 작업 날짜 #A8A8A8 / #262626",
+      "fg": "#A8A8A8",
+      "bg": "#262626",
+      "ratio": 6.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 기한 초과 날짜 #E07A7A / #262626",
+      "fg": "#E07A7A",
+      "bg": "#262626",
+      "ratio": 5.21,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 체크리스트 바 #9EAD54 / #454545",
+      "fg": "#9EAD54",
+      "bg": "#454545",
+      "ratio": 3.91,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 오늘 #C4D86B / canvas",
+      "fg": "#C4D86B",
+      "bg": "#111111",
+      "ratio": 12.03,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 예정 #D0D0D0 / canvas",
+      "fg": "#D0D0D0",
+      "bg": "#111111",
+      "ratio": 12.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 미정 #AAAAAA / canvas",
+      "fg": "#AAAAAA",
+      "bg": "#111111",
+      "ratio": 8.13,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 기한 초과 #E07A7A / canvas",
+      "fg": "#E07A7A",
+      "bg": "#111111",
+      "ratio": 6.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 좌측 작업 제목 #E8E8E8 / panel",
+      "fg": "#E8E8E8",
+      "bg": "#171717",
+      "ratio": 14.63,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 좌측 프로젝트 제목 #C4D86B / panel",
+      "fg": "#C4D86B",
+      "bg": "#171717",
+      "ratio": 11.42,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]

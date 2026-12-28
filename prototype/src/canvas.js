@@ -5154,13 +5154,8 @@ export function createCanvasController({ store, root, ui }) {
       const dateVal = dateInp ? dateInp.value : areaForm && areaForm.date;
       const node = createAreaItem(key, title, dateVal);
       if (node) {
-        if (areaForm) {
-          areaForm.draft = '';
-          if (!dateInp) areaForm.date = '';
-        }
+        areaForm = null; // 한 건 추가 후 폼 닫기(새 노드는 선택되어 바로 편집 가능)
         computeAndRenderAreas();
-        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focusAreaInput);
-        else focusAreaInput();
       }
     });
     areaLayer.addEventListener('input', (e) => {

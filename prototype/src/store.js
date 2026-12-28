@@ -2335,6 +2335,8 @@ export function seedInitialState(clock) {
   node(p1c1, LAYOUT.originX + LAYOUT.nodeW + LAYOUT.gapX, LAYOUT.originY + LAYOUT.headH + LAYOUT.headGap);
   node(p1c2, LAYOUT.originX + LAYOUT.nodeW + LAYOUT.gapX, LAYOUT.originY + LAYOUT.headH + LAYOUT.headGap + LAYOUT.nodeH + LAYOUT.gapY);
   node(ex0, LAYOUT.originX, LAYOUT.originY + 600);
+  node(ev1, LAYOUT.originX, LAYOUT.originY + 600);
+  node(ev2, LAYOUT.originX, LAYOUT.originY + 600);
 
   // --- 확인 필요 알림 시드 2개 (짧은 한 문장 · 선택지 최대 3개 · 결정이 필요한 것만) ---
   addQuestion(state, {
@@ -3676,7 +3678,8 @@ export function createStore(options) {
     autoArrange(layout) {
       return commit(
         (s) => {
-          const res = computeAutoLayout(s, layout);
+          // 사용자의 현지 시간대(store clock) 기준 오늘 날짜로 기한 초과/오늘/예정/미정 분류 — 자정 경과·테스트 시계 반영
+          const res = computeAutoLayout(s, Object.assign({ today: toDateStr(clock()) }, layout || {}));
           for (const [nid, pos] of Object.entries(res.moved)) {
             const node = s.canvas.nodes[nid];
             const dx = pos.x - node.x;

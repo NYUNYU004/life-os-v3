@@ -6985,7 +6985,7 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .left-panel .row-date.overdue { color: #E07A7A; background: transparent; border: 0; }
 .left-panel .row-date.today { color: #C4D86B; background: transparent; border: 0; }
 .left-panel .row-date.soon { color: #C4D86B; background: transparent; border: 0; }
-.left-panel .row-tag { font-size: calc(12px * var(--ui-scale)); color: #9a9a9a; background: #232323; border: 0; border-radius: 4px; padding: 1px 6px; }
+.left-panel .row-tag { display: inline-block; font-size: calc(12px * var(--ui-scale)); color: #9a9a9a; background: #232323; border: 0; border-radius: 4px; padding: 1px 6px; }
 .left-panel .row-progress { font-size: calc(12px * var(--ui-scale)); color: #C4D86B; background: transparent; border: 0; padding: 0; }
 .left-panel .proj-progress { padding: 0 8px 6px calc(30px * var(--ui-scale)); }
 .left-panel .proj-pct { font-size: calc(12px * var(--ui-scale)); color: #C4D86B; }

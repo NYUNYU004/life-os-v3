@@ -194,12 +194,12 @@ SMOKE_STEPS = r"""
   });
 
   // ---- P2 미니멀 UI 개편 ----
-  step('P2 미니멀 시드: 항목 6개·노드 4개(4차 독립 작업 노드 포함)·미니맵 기본 숨김', function () {
+  step('P2 미니멀 시드: 항목 6개·노드 6개(4차 독립 작업 노드 포함)·미니맵 기본 숨김', function () {
     store.resetTo(seedInitialState);
     renderAll();
     var st = store.getState();
     if (Object.keys(st.items).length !== 6) throw new Error('items=' + Object.keys(st.items).length);
-    if (Object.keys(st.canvas.nodes).length !== 4) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
+    if (Object.keys(st.canvas.nodes).length !== 6) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
     if (st.canvas.showMinimap !== false) throw new Error('minimap should be hidden by default');
   });
   step('P2 요약 스트립: 밀린 일 0건 → 1건 → Undo 0건 · 오늘 카운트 표시', function () {

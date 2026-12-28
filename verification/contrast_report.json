@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 16:37:51",
+  "generatedAt": "2026-12-28 16:45:56",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -503,6 +503,150 @@
       "ratio": 12.03,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 제목 #F1F1F1 / #272C22",
+      "fg": "#F1F1F1",
+      "bg": "#272C22",
+      "ratio": 12.65,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 보조 #B7B9B0 / #272C22",
+      "fg": "#B7B9B0",
+      "bg": "#272C22",
+      "ratio": 7.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 포인트 #C4D86B / #272C22",
+      "fg": "#C4D86B",
+      "bg": "#272C22",
+      "ratio": 9.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 진행률 바 #C4D86B / #41463A",
+      "fg": "#C4D86B",
+      "bg": "#41463A",
+      "ratio": 6.19,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 프로젝트 테두리 #87974E / #111111",
+      "fg": "#87974E",
+      "bg": "#111111",
+      "ratio": 5.9,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 PROJECT 라벨 #C4D86B / #414B2D",
+      "fg": "#C4D86B",
+      "bg": "#414B2D",
+      "ratio": 5.9,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 일반 작업 제목 #F1F1F1 / #262626",
+      "fg": "#F1F1F1",
+      "bg": "#262626",
+      "ratio": 13.4,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 일반 작업 날짜 #A8A8A8 / #262626",
+      "fg": "#A8A8A8",
+      "bg": "#262626",
+      "ratio": 6.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 기한 초과 날짜 #E07A7A / #262626",
+      "fg": "#E07A7A",
+      "bg": "#262626",
+      "ratio": 5.21,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 체크리스트 바 #9EAD54 / #454545",
+      "fg": "#9EAD54",
+      "bg": "#454545",
+      "ratio": 3.91,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 오늘 #C4D86B / canvas",
+      "fg": "#C4D86B",
+      "bg": "#111111",
+      "ratio": 12.03,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 예정 #D0D0D0 / canvas",
+      "fg": "#D0D0D0",
+      "bg": "#111111",
+      "ratio": 12.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 미정 #AAAAAA / canvas",
+      "fg": "#AAAAAA",
+      "bg": "#111111",
+      "ratio": 8.13,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 영역 제목 기한 초과 #E07A7A / canvas",
+      "fg": "#E07A7A",
+      "bg": "#111111",
+      "ratio": 6.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 좌측 작업 제목 #E8E8E8 / panel",
+      "fg": "#E8E8E8",
+      "bg": "#171717",
+      "ratio": 14.63,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "4차 좌측 프로젝트 제목 #C4D86B / panel",
+      "fg": "#C4D86B",
+      "bg": "#171717",
+      "ratio": 11.42,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]
