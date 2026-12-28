@@ -874,7 +874,8 @@ function projectHtml(proj, opts) {
   const collapsed = !!((store.getState().settings.leftCollapsedProjects || {})[p.id]);
   const pr = proj.progress || { done: 0, total: 0, pct: null };
   const pct = pr.pct == null ? 0 : pr.pct;
-  const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
+  const hasKids = proj.children && proj.children.length > 0;
+  const label = hasKids ? (pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외') : '0/0 · 0%';
   let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;
   html += rowHtml(p, { hideProgress: true, compact: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
   html += o.noAdd ? '' : secQuickFormHtml('project:' + p.id);
@@ -1635,7 +1636,7 @@ function renderSummary() {
   const scopeToday = $('#scope-today'); if (scopeToday) scopeToday.setAttribute('aria-pressed', String(st.settings.activeFilter && st.settings.activeFilter.summary === 'today'));
   const scopeDone = $('#scope-completed'); if (scopeDone) { scopeDone.setAttribute('aria-pressed', String(st.settings.doneDisplay !== 'hide')); scopeDone.textContent = st.settings.doneDisplay === 'hide' ? '완료 숨김' : '완료 표시'; }
   const af = st.settings.activeFilter;
-  const current = af && af.kind === 'summary' ? af.summary : null;
+  const current = af && af.kind === 'summary' ? af.summary : 'all';
   summaryStrip.querySelectorAll('[data-summary]').forEach((b) => {
     const on = b.dataset.summary === current;
     b.classList.toggle('active', on);
@@ -1648,8 +1649,10 @@ summaryStrip.addEventListener('click', (e) => {
   if (!btn) return;
   const kind = btn.dataset.summary;
   const cur = store.getState().settings.activeFilter;
-  if (cur && cur.kind === 'summary' && cur.summary === kind) {
+  if (kind === 'all' || (cur && cur.kind === 'summary' && cur.summary === kind)) {
+    // 4차: '전체'는 필터 해제 — 모든 작업 보기
     store.setSetting('activeFilter', null);
+    leftScroll.scrollTop = 0;
   } else {
     store.setSetting('activeFilter', { kind: 'summary', summary: kind, label: SUMMARY_LABEL[kind] || '요약' });
     leftScroll.scrollTop = 0;

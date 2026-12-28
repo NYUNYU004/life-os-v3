@@ -2884,6 +2884,7 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function cancelSingleGestureForPinch() {
+    if (areaDrag) { areaDrag = null; render(); }
     if (subDrag) cancelSubtaskDrag();
     if (stickyDrag) { stickyDrag = null; clearStickyAttachMarks(); renderStickies(); }
     if (stickyResize) { stickyResize = null; viewport.classList.remove('sticky-resizing'); renderStickies(); }
@@ -3146,6 +3147,10 @@ export function createCanvasController({ store, root, ui }) {
       if (e.pointerId === subDrag.pointerId) updateSubtaskDrag(e);
       return;
     }
+    if (areaDrag) {
+      if (e.pointerId === areaDrag.pointerId) updateAreaDrag(e);
+      return;
+    }
     if (!drag) return;
     if (drag.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
     if (drag.kind === 'marquee') {
@@ -3176,10 +3181,6 @@ export function createCanvasController({ store, root, ui }) {
       applyViewTransform();
       renderEdges();
       renderMinimap();
-      return;
-    }
-    if (areaDrag) {
-      if (e.pointerId === areaDrag.pointerId) updateAreaDrag(e);
       return;
     }
     if (drag.kind === 'nodes') {
