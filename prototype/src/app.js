@@ -4003,12 +4003,16 @@ async function boot() {
   const day = store.today(), freshDay = store.getState().settings.pcLastOpenDate !== day;
   if (freshDay) store.setSetting('pcLastOpenDate', day);
   // 4차 12절: 좌측 목록의 모든 독립 작업이 캔버스의 실제 노드로 확인 가능하도록 누락 노드만 생성·배치(비파괴)
+  // 먼저 한 번 렌더해 실제 카드 크기를 측정한 뒤 배치한다(세로 간격 12~16px 정확히 유지)
+  renderAll();
   try {
-    if (typeof store.ensureIndependentNodes === 'function') store.ensureIndependentNodes();
+    if (typeof store.ensureIndependentNodes === 'function') {
+      const created = store.ensureIndependentNodes({ sizes: canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
+      if (created) canvas.render();
+    }
   } catch (err) {
     console.warn('[PPLAN] ensureIndependentNodes skipped', err);
   }
-  renderAll();
   renderSync();
   // 초기 안내 (한 번만)
   try {

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-28 16:51:26",
+  "generatedAt": "2026-12-28 16:55:20",
   "total": 314,
-  "failed": 1,
+  "failed": 0,
   "checks": [
     {
       "name": "파일 존재: prototype/index.html",
@@ -1210,7 +1210,7 @@
     },
     {
       "name": "4차 문서/핸드오버 기록",
-      "ok": false,
+      "ok": true,
       "detail": ""
     },
     {

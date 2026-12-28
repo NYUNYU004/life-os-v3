@@ -1645,8 +1645,15 @@ export function computeAreaGeometry(state, opts) {
       continue;
     }
     let x = colX, y = indepTop;
-    const hasNodes = indepNodes.some((n) => canvasAreaOfItem(state, n.itemId, today) === cat);
-    if (!hasNodes && saved[cat] && Number.isFinite(Number(saved[cat].x)) && Number.isFinite(Number(saved[cat].y))) {
+    const catNodes = indepNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === cat);
+    const hasNodes = catNodes.length > 0;
+    if (hasNodes) {
+      // 실제 노드 위치에서 헤더를 역산 — 영역 헤더를 드래그해 노드를 옮긴 뒤에도 헤더가 함께 따라간다
+      let minX = Infinity, minY = Infinity;
+      for (const n of catNodes) { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); }
+      x = minX;
+      y = minY - (L.headH + L.headGap);
+    } else if (saved[cat] && Number.isFinite(Number(saved[cat].x)) && Number.isFinite(Number(saved[cat].y))) {
       x = Number(saved[cat].x);
       y = Number(saved[cat].y);
     }
@@ -2355,7 +2362,14 @@ export function seedInitialState(clock) {
   });
 
   // 초기 자동 배치 적용(manual=false 노드만 이동) + 영역 헤더 위치 저장
-  const layout = computeAutoLayout(state, { today });
+  // 4차: 실제 렌더 카드 높이에 가까운 추정 크기로 계산해 독립 영역 세로 간격 12~16px 유지
+  const seedSizes = {};
+  for (const n of Object.values(state.canvas.nodes)) {
+    if (n.itemId === p1.id) seedSizes[n.id] = { w: 420, h: 129 };
+    else if (n.itemId === p1c1.id) seedSizes[n.id] = { w: 332, h: 53 };
+    else seedSizes[n.id] = { w: 332, h: 80 };
+  }
+  const layout = computeAutoLayout(state, { today, sizes: seedSizes });
   for (const [nid, pos] of Object.entries(layout.moved)) {
     state.canvas.nodes[nid].x = pos.x;
     state.canvas.nodes[nid].y = pos.y;
@@ -3818,10 +3832,14 @@ export function createStore(options) {
             s.canvas.nodes[id] = { id, itemId: it.id, x: LAYOUT.originX, y: LAYOUT.originY, locked: false, manual: false, collapsed: false, groupId: null };
             created.push(id);
           }
-          const res = computeAutoLayout(s, { onlyNodeIds: created, today });
+          const res = computeAutoLayout(s, { onlyNodeIds: created, today, sizes: o.sizes || {} });
           for (const [nid, pos] of Object.entries(res.moved)) {
             s.canvas.nodes[nid].x = pos.x;
             s.canvas.nodes[nid].y = pos.y;
+          }
+          if (res.areas) {
+            if (!s.canvas.areas) s.canvas.areas = { collapsed: {}, positions: {} };
+            s.canvas.areas.positions = res.areas;
           }
           return created.length;
         },

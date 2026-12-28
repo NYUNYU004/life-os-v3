@@ -1166,3 +1166,40 @@ python3 verification/run_dom_smoke.py
 | `prototype/src/app.js` | `switchLeftTab` 필터 유지, `renderLeft` 필터 탭별 렌더, 필터 뷰 추가 버튼 숨김 |
 | `prototype/tests/v2-selftest.html` | M1~M3 갱신, iframe 캐시버스터 |
 | `verification/logic_tests.js` | 30-24~28 추가 |
+
+
+## 26. 4차 — 프로젝트 중심 캔버스 · 하단 독립 작업 4영역 · 노드 위계 · 노드 인접 팝오버 (2026-12-28)
+
+### 26.1 범위
+- 사용자 전달 통합 명세서(1~27절) 전체를 `NYUNYU004/life-os-v3` 한 작업으로 구현·검증·`main` 병합·GitHub Pages 배포.
+- 1~3차 및 PR #14~#18 내용 중 이번 명세와 충돌하는 부분은 명세를 우선.
+
+### 26.2 반영 내용
+- **명칭 통일(3절)**: `프로젝트` / `기한 초과`(기존 밀린 할 일) / `오늘` / `예정` / `미정`. 좌측 목록·캔버스 영역·요약 스트립·오늘 보기·모바일 KPI/카드에 모두 적용.
+- **프로젝트 판단 단일 규칙(7절)**: `isProjectItem(item)` = `item.type === 'task' && item.category === 'project'` 만. 하위 작업·체크리스트가 있어도 일반 작업은 프로젝트로 표시하지 않음(`addSubtask` 가 `'project'` 카테고리를 상속하던 버그 수정, 기본 시드 마이그레이션 `migrateDefaultSeedProjectType` 추가).
+- **캔버스 영역(2·4·5·9·10·14·15·16절)**: `#area-layer` 헤더 — 상단 `프로젝트`(여러 프로젝트 세로, 프로젝트 간 240px+, 부모·자식 가로 160px+, 형제 세로 80px+), 하단 80px+ 아래 독립 작업 `기한 초과 → 오늘 → 예정 → 미정` 가로 4영역(열 간격 40px, 행 간격 14px, 동일 너비 332px, 빈 기한 초과 영역 숨김). 영역 제목 20px/600 + 개수 13px + 색(F1F1F1 / E07A7A / C4D86B / D0D0D0 / AAAAAA), 접기/펼치기(영역명+개수), `+` 영역별 추가(즉시 제목 입력), `↕` 영역 정렬, **영역 제목 드래그로 소속 노드 일괄 이동**, 전체 자동 정렬, 영역 접기·위치 저장(`canvas.areas`).
+- **영역 간 드래그(14절)**: 독립 작업을 다른 일정 영역으로 드롭하면 날짜 변경 확인 모달(오늘=오늘 설정, 예정=미래 날짜 입력, 미정=날짜 제거, 기한 초과=과거 날짜 직접 선택 안내) 후 적용·해당 영역만 최소 재배치, 1단계 Undo.
+- **노드 디자인 위계(6·7·8절)**: 프로젝트 노드 `#272C22` / `#87974E` 1.5px / 16px+ 패딩 / 제목 19px Bold / PROJECT 라벨+폴더 아이콘 `#414B2D` / 포인트 `#C4D86B` / 진행률 26px / 바 6px `#41463A` / 보조 `#B7B9B0` / 완료·전체 수(0개여도 정상 표시). 일반 작업 노드 `#262626` / `#686868` 1px / 12px+ 패딩 / 제목 16px 600 / 체크박스+제목 / 날짜·D-day 하단 행(기한 초과는 날짜 텍스트만 레드) / 중요 라임 테두리 / 완료 톤 다운 / 내부 체크리스트 완료 수 + 3px 바(`#9EAD54`/`#454545`) + 접기 + 추가 버튼.
+- **좌측 전체 작업 목록(11·12절)**: 기본 `프로젝트`(계층 트리, 올리브 포인트 제목, 진행률) → `기한 초과` → `오늘` → `예정` → `미정` (캔버스와 1:1, `buildUnifiedLeftModel` 단일 출처). 행 높이 38px, 15px 본문, 20px 들여쓰기 + 가이드라인, 구역 간 22px, 테두리·카드 배경 제거, 선택 행만 은은한 올리브. 시간순 보기·포스트잇 탐색·사이드바 너비/숨기기 유지, 시간순 보기에는 프로젝트 소속 작업의 프로젝트명 태그 표시.
+- **양방향 포커스(13절)**: 좌측 클릭 → 캔버스 카메라 이동(420ms)+일시 강조(600ms 유지+500ms 페이드), 접힌 영역·계층 펼침, 내부 체크리스트는 부모 노드로 이동 후 해당 항목 강조. 캔버스 클릭 → 좌측 행 강조·스크롤·펼침, 프로젝트 클릭 시 하위·연결선·부착 포스트잇 순간 강조.
+- **노드 상세 팝오버(21절)**: 우측 도킹 패널 대신 `#inline-editor.is-popover`(360~400px, 380px), 앵커 오른쪽/왼쪽 자동 배치 + 화면 경계 보정, 캔버스 줌과 독립 크기, 150ms Fade-up, 외부 클릭/Esc/닫기, 자동 저장, 동시 1개, 캔버스 크기·위치·여백 변화 없음(`detail-open` 미사용). 오늘 보기·모바일은 기존 시트 유지.
+- **요약/필터/기타(17~24절)**: 요약 스트립 `전체 / 기한 초과 / 오늘 / 진행 중 프로젝트 / 오늘 완료율` 클릭 필터(좌측·캔버스 동일), 프로젝트 상위 문맥 유지, 연결선 Shared Trunk 2px `#9EAD54`·포트 중심 일치(호버 리프트 반영), `fitView` 툴바 여백, 생성 Fade-in, reduced-motion, 기존 기능·저장 데이터 보존.
+
+### 26.3 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | `isProjectItem`·`canvasAreaOfItem`·`buildUnifiedLeftModel`·`computeAreaGeometry`·`CANVAS_AREA_LABEL`·`reflowArea`·`moveAreaNodes`·`setAreaCollapsed`·`ensureIndependentNodes`·`migrateDefaultSeedProjectType`, `computeAutoLayout` 4차 재작성(영역·계층·간격), `autoArrange` store 시계 기준 오늘, 시드 6노드, `addSubtask` 카테고리 상속 제거, 요약/필터 명칭 |
+| `prototype/src/canvas.js` | `#area-layer` 헤더 렌더·접기·추가 폼·정렬·영역 드래그·영역 간 드롭 날짜 제안, 노드 렌더 4차 디자인, 접힌 영역/프로젝트 처리, `focusOnItems`(접힘 펼침·내부 체크리스트 부모+강조·`glowOnly`), `pulseProject`, 호버 리프트 연결선 반영, `fitView` 보정 |
+| `prototype/src/app.js` | `renderLeft` 통합 구조(프로젝트→기한 초과→오늘→예정→미정)·필터 뷰, 구조 행 compact, 요약 `전체`, `onSelectItem` 좌측 강조·스크롤·펼침, 인라인 편집 팝오버, 날짜/카테고리 변경 시 영역 재배치, 오늘 보기·모바일 명칭, 부팅 시 누락 독립 노드 배치 |
+| `prototype/src/mobile.js` | KPI/카드 명칭(기한 초과·예정·오늘) |
+| `prototype/index.html` | `#area-layer`, 요약 `전체`·`기한 초과`, 명칭 정리 |
+| `prototype/styles.css` | 4차 섹션: 영역 헤더, 프로젝트/일반 노드, 체크리스트 바, 좌측 구조 목록, 팝오버·Fade-up, 모션·reduced-motion |
+| `verification/logic_tests.js` | 기존 시드/명칭 갱신 + 시나리오 31(24검사) 추가 — 총 636검사 |
+| `verification/run_static_checks.py` | 4차 정적 검사 13개 + WCAG 대비 16쌍 추가 — 314검사 / 대비 72쌍 |
+| `verification/run_dom_smoke.py` | 4차 좌측 구조·미정 영역 스텝 갱신 — 53스텝 |
+
+### 26.4 검증
+- `python3 verification/run_logic_tests.py`: **636 / 636 통과, 실패 0**.
+- `python3 verification/run_static_checks.py`: **314 검사 실패 0**, WCAG 대비 **72 / 72**.
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
+- 실브라우저(원격 Chrome, GitHub Pages 미리보기) 1280×800 / 1440×900 / 1920×1080 및 25절 시나리오 검수 — 결과는 27절 보고 참조.
