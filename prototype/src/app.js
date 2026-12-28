@@ -1741,11 +1741,16 @@ function resolveWidgetOverlaps(list) {
     return (ay - by) || (a.x - b.x) || (T_WIDGET_KEYS.indexOf(a.key) - T_WIDGET_KEYS.indexOf(b.key));
   });
   const placed = [];
-  let autoBottom = 0;
-  for (const p of order) if (Number.isFinite(p.y)) autoBottom = Math.max(autoBottom, p.y + p.h);
   for (const it of order) {
     if (!Number.isFinite(it.y)) {
-      it.y = autoBottom > 0 ? autoBottom + T_WIDGET_GAP : 0;
+      // 자동 세로 위치: 같은 가로 영역(열)에서 이미 자리 잡은 위젯들 바로 아래
+      let colBottom = null;
+      for (const p of placed) {
+        if (it.x < p.x + p.w + T_WIDGET_GAP && it.x + it.w + T_WIDGET_GAP > p.x) {
+          colBottom = colBottom == null ? p.y + p.h : Math.max(colBottom, p.y + p.h);
+        }
+      }
+      it.y = colBottom == null ? 0 : Math.round(colBottom + T_WIDGET_GAP);
     }
     for (let pass = 0; pass < 24; pass++) {
       let moved = false;
@@ -1758,7 +1763,6 @@ function resolveWidgetOverlaps(list) {
       if (!moved) break;
     }
     placed.push(it);
-    autoBottom = Math.max(autoBottom, it.y + it.h);
   }
   return placed;
 }

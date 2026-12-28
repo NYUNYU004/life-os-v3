@@ -4285,6 +4285,7 @@ export function createCanvasController({ store, root, ui }) {
     copySelection,
     pasteInternal,
     duplicateSelection,
+    pasteExternalText,
 
     /** 좌측 목록 행을 캔버스 위에 놓았을 때: 그 자리에 노드로 올린다(이미 있으면 선택) */
     placeItemAtScreen(itemId, clientX, clientY) {
