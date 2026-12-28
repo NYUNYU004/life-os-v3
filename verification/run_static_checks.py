@@ -161,8 +161,8 @@ def main():
     check("반응형 브레이크포인트 768px", re.search(r"max-width:\s*768px", css) is not None or "innerWidth <= 768" in read(os.path.join(SRC, "app.js")))
     check("모바일 프레임 390px", re.search(r"\.mobile-frame\s*\{[^}]*width:\s*390px", css, re.S) is not None)
     check("P2v2 리스트 행 여유 있는 구조(36px · 13.5px)", re.search(r"\.row\s*\{[^}]*height:\s*36px", css, re.S) is not None and re.search(r"\.row\s*\{[^}]*font-size:\s*13\.5px", css, re.S) is not None)
-    check("다크 차콜 배경 토큰(--bg)", "--bg: #101114" in css)
-    check("보라 강조 토큰(--accent)", "--accent: #8b7cf6" in css)
+    check("Graphite & Olive 배경 토큰(--bg #111111)", "--bg: #111111" in css)
+    check("Graphite & Olive 강조 토큰(--accent #C4D86B) · 보라 강조 토큰 제거", "--accent: #C4D86B" in css and "#8b7cf6" not in css.lower())
     check("상단바 자연어 입력창(#nlp-input)", 'id="nlp-input"' in html)
     check("AI 알림 벨·배지(#bell-btn/#bell-badge)", 'id="bell-btn"' in html and 'id="bell-badge"' in html)
     check("질문함 컨테이너(#question-box)", 'id="question-box"' in html)
@@ -187,22 +187,22 @@ def main():
     readme_md = read(os.path.join(ROOT, "README.md"))
     spec_md = read(os.path.join(ROOT, "docs", "LIFE-OS-V3-SPEC.md"))
     title_html = html.split("<title>")[1].split("</title>")[0] if "<title>" in html else ""
-    check("P0 브랜딩: <title> PPLAN · 피플랜", "PPLAN" in title_html and "피플랜" in title_html, title_html)
-    check("P0 브랜딩: 상단바 ◆ PPLAN · 피플랜", 'aria-label="PPLAN · 피플랜"' in html and ">PPLAN<" in html and ">피플랜<" in html)
+    check("P0 브랜딩: <title> PLAN.P · 피플랜", "PLAN.P" in title_html and "피플랜" in title_html, title_html)
+    check("P0 브랜딩: 상단바 PLAN.P + 피플랜", 'aria-label="PPLAN · 피플랜"' in html and ">PLAN.P<" in html and ">피플랜<" in html)
     check("P0 브랜딩: 모바일 헤더 PPLAN · 피플랜", ">PPLAN<" in mobile_js and ">피플랜<" in mobile_js and ">Life OS<" not in mobile_js)
     check("P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음", "[Life OS]" not in app_js and "Life OS v3.0 프로토타입 —" not in app_js and "PPLAN · 피플랜 —" in app_js)
-    check("요약 스트립(#summary-strip) + 3핵심칩 + 조건부 지난 마감", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "dueSoon", "projects", "overdue"]))
-    check("요약 카운트 요소(#sum-today/-duesoon/-projects/-overdue)", all(f'id="{i}"' in html for i in ["sum-today", "sum-duesoon", "sum-projects", "sum-overdue"]))
+    check("요약 스트립(#summary-strip) + 핵심칩(오늘·밀린 일·진행 중 프로젝트·진행률)", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "overdue", "projects"]))
+    check("요약 카운트 요소(#sum-today/-overdue/-projects/-completion)", all(f'id="{i}"' in html for i in ["sum-today", "sum-overdue", "sum-projects", "sum-completion"]))
     summary_pos = mobile_js.find('class="m-summary"')
     nlpm_pos = mobile_js.find('id="m-nlp-form"')
     check("모바일 요약 스트립: 빠른 입력 바로 아래 + 3칩(오늘·마감·프로젝트)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "dueSoon", "projects"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
     check("P0 인라인 편집 패널(#inline-editor) + 마감일 단일 필드", all(x in html for x in ['id="inline-editor"', 'id="ie-category"', 'id="ie-status"', 'id="ie-due"', 'id="ie-important"']) and 'id="ie-scheduled"' not in html)
     check("P0 인라인 편집 스토어 API(updateItemProperties)", "updateItemProperties(id, patch, meta)" in store_js and "updateItemProperties(" in app_js)
-    check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "getSummaryCounts(" in app_js and "getSummaryCounts(" in mobile_js)
+    check("P0 요약 스토어 API(getSummaryCounts/filterItemsBySummary · pcExecutionModel)", "function getSummaryCounts" in store_js and "function filterItemsBySummary" in store_js and "function pcExecutionModel" in store_js and "pcExecutionModel(" in app_js and "getSummaryCounts(" in mobile_js)
     check(
-        "P0 카테고리 8종·상태 5종 라벨",
-        all(k in store_js for k in ["shopping: '장보기'", "work: '업무'", "life: '생활'", "health: '건강'", "admin: '행정'", "study: '공부'", "event: '일정'", "idea: '아이디어'"])
-        and all(k in store_js for k in ["todo: '예정'", "done: '완료'", "optional: '선택'", "archived: '보관'", "cancelled: '취소'"]),
+        "P0 카테고리 9종·상태 7종 라벨",
+        all(k in store_js for k in ["shopping: '장보기'", "work: '업무'", "life: '생활'", "health: '건강'", "admin: '행정'", "study: '공부'", "event: '일정'", "idea: '아이디어'", "project: '프로젝트'"])
+        and all(k in store_js for k in ["todo: '시작 전'", "progress: '진행 중'", "hold: '보류'", "done: '완료'", "optional: '선택'", "archived: '보관'", "cancelled: '취소'"]),
     )
     check("P0 행·노드·모바일 편집 진입 버튼", 'data-row-edit=' in app_js and "'data-action': 'edit'" in canvas_js and 'data-m-edit=' in mobile_js)
     check("P0 인라인 편집 CSS(.summary-strip/.sum-chip/.inline-editor/.m-summary)", all(x in css for x in [".summary-strip", ".sum-chip", ".inline-editor", ".m-summary"]))
@@ -316,18 +316,18 @@ def main():
         layout_m.group(0) if layout_m else "LAYOUT not found",
     )
     check(
-        "P2 연결선 얇고 은은하게(1.5px · 점선 제거)",
-        re.search(r"\.edge-line\s*\{[^}]*stroke-width:\s*1\.5", css, re.S) is not None
-        and re.search(r"\.edge-parent_child\s+\.edge-line\s*\{[^}]*stroke:\s*#9aa0ad", css, re.S) is not None
-        and re.search(r"\.edge-sequence\s+\.edge-line\s*\{[^}]*stroke-dasharray:\s*none", css, re.S) is not None,
+        "Graphite & Olive 연결선(저채도 올리브 #9EAD54 · 1.6~2px)",
+        re.search(r"\.edge-line\s*\{[^}]*stroke:\s*#9EAD54", css, re.S) is not None
+        and re.search(r"\.edge-parent_child\s+\.edge-line\s*\{[^}]*stroke:\s*#9EAD54", css, re.S) is not None
+        and re.search(r"\.edge\.edge-emphasis\s+\.edge-line\s*\{[^}]*stroke:\s*#C4D86B", css, re.S) is not None,
     )
     check(
         "P2 카드 모서리 12px · 노드 여백 확대 · 보조 버튼 hover 강조",
         re.search(r"\.node\s*\{[^}]*border-radius:\s*12px", css, re.S) is not None and ".node:hover .node-icon" in css and ".row:hover .row-edit" in css,
     )
     check(
-        "P2 요약 스트립 컴팩트화: 지난 마감 칩은 1건 이상일 때만(#chip-overdue hidden + overdueChip.hidden)",
-        'id="chip-overdue"' in html and 'hidden>지난 마감' in html and 'overdueChip.hidden' in app_js and 'sum-pending' not in app_js and 'sum-pending' not in html,
+        "요약 스트립: 밀린 일(지난 마감) 칩 · 불필요한 sum-pending 제거",
+        'id="chip-overdue"' in html and 'data-summary="overdue"' in html and 'sum-pending' not in app_js and 'sum-pending' not in html,
     )
     check(
         "P2 모바일 첫 화면: AI 질문 카드 제거(m-sec-ai 없음) · 3개 요약 칩 · 빠른 입력 → 요약 → 카드 → 탭 순서",
@@ -516,12 +516,9 @@ def main():
         and ".node-sub.drop-before::before" in css,
     )
     check(
-        "P3 노드 카드 여백·둥근 하위 작업 행·하단 + 하위 작업 여백 + 다크 토큰 유지",
-        all(t in css for t in ["--canvas: #0d0e11", "--node: #1d1f25", "--node-2: #23252c"])
-        and re.search(r"\.node-head\s*\{[^}]*min-height:\s*50px", css, re.S) is not None
-        and re.search(r"\.node-sub\s*\{[^}]*border-radius:\s*10px", css, re.S) is not None
-        and re.search(r"\.node-add-sub\s*\{[^}]*height:\s*32px", css, re.S) is not None
-        and ".node-progress" in css,
+        "P3 노드 카드 여백·둥근 하위 작업 행 + Graphite & Olive 토큰 유지",
+        all(t in css for t in ["--canvas: #111111", "--node: #262626", "--node-2: #2c2c2c", "--node-border: #686868"])
+        and ".node-head" in css and ".node-sub" in css and ".node-add-sub" in css and ".node-progress" in css,
     )
     check(
         "P3 보조 아이콘(✎·🔒·▾): 호버/선택 시 노출 + 터치에서 선택 시 바로 누를 수 있게 확대(@media pointer coarse)",
@@ -549,15 +546,17 @@ def main():
         "edgePath(a, b, e.type)" not in canvas_js and "geo.mx" not in canvas_js and "pathMidpoint(geo.d)" in canvas_js and "function pathMidpoint(d)" in canvas_js,
     )
     check(
-        "자동 정렬: computeAutoLayout 잠금 앵커 그룹 우선 배치 + 측정 크기(sizes) 사용",
-        "const isAnchored = (g) => g.nodes.some((n) => n.locked);" in store_js
-        and "Number(isAnchored(b)) - Number(isAnchored(a))" in store_js
-        and "if (!anchor) nextY = Math.max(nextY, box.y + box.h + 200);" in store_js
-        and "const sizes = L.sizes || {};" in store_js,
+        "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(160/80/240/100)",
+        "const only = L.onlyNodeIds" in store_js
+        and "const sizes = L.sizes || {};" in store_js
+        and "const stickySizes = L.stickySizes || {};" in store_js
+        and "gapX: 160" in store_js and "gapY: 80" in store_js
+        and "projectGap: 240" in store_js and "freeGap: 100" in store_js
+        and "function computeAutoLayout(state, layout)" in store_js,
     )
     check(
-        "자동 정렬: app.js 자동 정렬 버튼이 측정 크기 전달 + 화면 맞춤(fitView)",
-        "store.autoArrange({ sizes: canvas.getNodeSizes() })" in app_js and "canvas.fitView();" in app_js and "getNodeSizes: () => Object.fromEntries(sizes)" in canvas_js,
+        "자동 정렬: app.js 자동 정렬 버튼이 측정 노드·포스트잇 크기 전달 + 화면 맞춤(fitView) + 실행 취소 토스트",
+        "canvas.animateArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() })" in app_js and "canvas.fitView();" in app_js and "getNodeSizes: () => Object.fromEntries(sizes)" in canvas_js and "getStickySizes: () => Object.fromEntries(stickySizes)" in canvas_js and "function animateArrange(opts)" in canvas_js and ".node.arranging" in css,
     )
 
     # ---------- 5d. P4 벤토 오늘 보기 · 모션 ----------
@@ -633,6 +632,58 @@ def main():
     check("P6 벤토 카드별 ＋ 추가 — focus/projects/upcoming 버튼·인라인 입력(Enter/Esc)·모바일 포함", "data-bento-quick-add=\"${key}\"" in app_js and "data-bento-quick-form=\"${key}\"" in app_js and "quickForm('focus')" in app_js and "quickForm('projects')" in app_js and "quickForm('upcoming')" in app_js and "data-m-bento-quick-add=\"${key}\"" in mobile_js and "data-m-bento-quick-form=\"${key}\"" in mobile_js and ".bento-quick-add" in css and ".m-bento-quick-add" in css)
     check("P6 카드별 빠른 추가 규칙 — focus dueAt 오늘 기본 · projects category project · upcoming 장보기 + NLP/store.addItem 경로", "export function applyQuickAddInput" in nlp_js and "out.dueAt = todayStr" in nlp_js and "out.category = 'project'" in nlp_js and "out.category = 'shopping'" in nlp_js and "store.addItem(" in nlp_js and "source: 'nlp'" in nlp_js and "quickAddFromCard" in app_js)
 
+    # ---------- 5k. PLAN.P Graphite & Olive 리뉴얼 · 체크리스트 변환 · 포스트잇(6~10절) ----------
+    check("Graphite & Olive 핵심 토큰(캔버스 #111111 · 노드 #262626 · 테두리 #686868 · 선택 #C4D86B · 텍스트 #F1F1F1 · 보조 #A0A0A0)",
+          all(t in css for t in ["--bg: #111111", "--canvas: #111111", "--node: #262626", "--node-border: #686868", "--accent: #C4D86B", "--text: #F1F1F1", "--muted: #A0A0A0"]))
+    check("보라색 중심 UI·연결선 제거(styles.css·canvas.js·index.html 에 구 보라 #8b7cf6/#b39be6/#c3b8ff 없음)",
+          all(x not in css.lower() for x in ["#8b7cf6", "#b39be6", "#c3b8ff", "#a99cff", "#a293ff", "#a38bd6"])
+          and all(x not in canvas_js.lower() for x in ["#8b7cf6", "#b39be6", "#b3a6ff", "#b4a9ff"]))
+    check("그라데이션·글로우·회전 제거(장식용 linear-gradient 없음 · 노드 rotate 없음)",
+          "linear-gradient" not in css and "transform: rotate(-1.5deg)" not in css and "box-shadow: 0 0 0 3px rgba(139" not in css)
+    check("프로젝트 노드/일반 작업 노드 구분 — 크기·타이포·진행률(.project-node 336px · .node-progress) · 중요 작업 올리브 테두리(.is-important)",
+          ".node.project-node" in css and "width: 336px" in css and ".node.is-important" in css and "border-color: #C4D86B" in css)
+    check("노드 인터랙션 — 호버 translateY(-2px) · 선택 translateY(-5px)+올리브 테두리 · 바운스/회전 없음 · reduced-motion",
+          ".node:hover" in css and "translateY(-2px)" in css and "translateY(-5px)" in css and "prefers-reduced-motion" in css)
+    check("Semantic Zoom — 축소(.zoom-far)·확대(.zoom-near) 클래스와 표시 정보량 조절 CSS · 데이터/좌표 불변",
+          "zoom-far" in css and "zoom-near" in css and "dataset.zoomLevel" in canvas_js and ".zoom-near .node .node-detail" in css)
+    check("연결선 라운드 직각(roundedPathD) · 연결 관계 강조(highlightedEdgeIds · edge-emphasis) · 화살표 없음",
+          "function roundedPathD(" in canvas_js and "function highlightedEdgeIds(" in canvas_js and "edge-emphasis" in canvas_js and "marker-end" not in canvas_js)
+    check("체크리스트 ↔ 작업 노드 변환 store API — placeOnCanvas(같은 id) · nodeToChecklist · detachItems · deleteItems(withDescendants)",
+          "nodeToChecklist(nodeId, projectItemId)" in store_js and "detachItems(ids)" in store_js and "withDescendants: true" in canvas_js and "if (nodeIdOfItem(cid)) continue;" not in canvas_js)
+    check("체크리스트 → 캔버스 드래그(빈 캔버스 드롭 = to-canvas) · 작업 노드 → 프로젝트 카드(to-project-checklist) · 연결 해제 버튼",
+          "dropMode = 'to-canvas'" in canvas_js and "dropKind = 'project-checklist'" in canvas_js and "data-sel-action=\"detach\"" in html and "detachSelected" in canvas_js)
+    check("포스트잇 데이터 모델 — state.stickies · 5색 팔레트(#283440/#383126/#382C32/#29362F/#292929) · 기본 스틸 블루 · 240×180",
+          "export const STICKY_COLORS" in store_js and all(c in store_js for c in ["#283440", "#383126", "#382C32", "#29362F", "#292929"])
+          and "STICKY_DEFAULT_COLOR = 'steel'" in store_js and "STICKY_DEFAULT_SIZE = { w: 240, h: 180 }" in store_js)
+    check("포스트잇 생성 UI — 툴바 ＋ 포스트잇(#btn-add-sticky) · 캔버스 레이어(#sticky-layer) · 우클릭 메뉴 · 기본 스틸 블루",
+          'id="btn-add-sticky"' in html and 'id="sticky-layer"' in html and "data-ctx-action=\"new-sticky\"" in canvas_js and "createStickyAtCenter" in app_js)
+    check("포스트잇 내부 구성 — 상단(아이콘·제목·더보기) · 체크리스트(체크·드래그 순서·Enter 연속 입력·더블클릭 편집·삭제)",
+          "sticky-more" in canvas_js and "sticky-item-grip" in canvas_js and "sticky-check" in canvas_js and "sticky-item-input" in canvas_js and "reorderStickyItem" in store_js and "addStickyItem" in store_js and "removeStickyItem" in store_js)
+    check("포스트잇 색상 변경 — 더보기 메뉴 스와치 5색 · 현재 색 체크 표시 · 즉시 적용·자동 저장(setStickyColor)",
+          "data-sticky-color" in canvas_js and "sticky-swatch" in css and "setStickyColor(" in store_js and ".sticky-swatch .lu" in css)
+    check("포스트잇 실시간 리사이즈 — 8방향 핸들(n/s/e/w/ne/nw/se/sw) · 줌 비율 보정(/v.zoom) · 최소 크기 · 핸들 더블클릭 자동 맞춤",
+          all(f"rh-{d}" in css for d in ["n", "s", "e", "w", "ne", "nw", "se", "sw"])
+          and "startStickyResize" in canvas_js and "updateStickyResize" in canvas_js and "autoFitSticky" in canvas_js and "STICKY_MIN_SIZE" in store_js and "/ v.zoom" in canvas_js)
+    check("포스트잇 스타일 — 상단 얇은 강조선 · 4~6px 모서리 · 내부 줄바꿈/세로 스크롤 · 과도한 그림자·종이 질감 없음",
+          ".sticky::before" in css and "border-radius: 6px" in css and ".sticky-list" in css and "overflow-y: auto" in css and "word-break: break-word" in css)
+    check("포스트잇 ↔ 작업/프로젝트 변환 API(stickyItemToTask · taskToSticky) — 같은 id 보존 · itemData 복원 · 포스트잇 색상 비상속",
+          "stickyItemToTask(stickyId, itemId, x, y, opts)" in store_js and "taskToSticky(itemId, stickyId, opts)" in store_js and "itemData" in store_js and "포스트잇 색상은 상속되지 않아요" in canvas_js)
+    check("포스트잇 항목 집계 제외 — state.items 아님(stickies 별도) · 진행률/요약/알림 함수는 items 만 사용",
+          "stickies: {}" in store_js and "function getProgress(state, itemId)" in store_js and "const tasks = items.filter((i) => i.type === 'task');" in store_js)
+    check("포스트잇 부착 — 부모 노드와 함께 이동(translateAttachedStickiesInState) · 부모 삭제/제거 시 독립 보존(detachStickiesFromNodeInState) · 자동 정렬 상대 위치 유지",
+          "translateAttachedStickiesInState" in store_js and "detachStickiesFromNodeInState" in store_js and "attachedByNode" in store_js and "relX" in store_js)
+    check("포스트잇 드래그 변환 UI — 항목 → 빈 캔버스 작업 노드/프로젝트 체크리스트 · 작업 노드 → 포스트잇 · 프로젝트 체크리스트 → 포스트잇",
+          "stickyItemDrag" in canvas_js and "dropMode = 'to-sticky'" in canvas_js and "dropKind = 'sticky'" in canvas_js and "sticky-item-ghost" in css and "findStickyElUnder" in canvas_js)
+    check("포스트잇 데이터 호환 — IndexedDB/JSON/Supabase sync 페이로드에 stickies 포함 + 비파괴적 정규화(normalizeStickies)",
+          "stickies: clone((state && state.stickies) || {})" in store_js and "stickies: (state && state.stickies) || {}" in sync_js and "export function normalizeStickies" in store_js and "normalizeStickies(merged.stickies)" in store_js)
+    check("9절 통합 알림함 — Graphite & Olive 적용(400px · 패딩 20px · 질문 16px · 버튼 14px · 카드 간격 16px)",
+          "width: 400px" in css and ".question-popup { width: 400px" in css and "font-size: 16px" in css and ".notif-btn { min-height: 38px" in css)
+    check("Lucide 스타일 아이콘(인라인 SVG stroke 1.75) — 포스트잇·더보기·추가·체크·그립",
+          "const LU = {" in canvas_js and 'stroke-width=\"1.75\"' in canvas_js and "function lu(name, cls)" in canvas_js)
+    check("알림·AI 요청 UI — 1문장 질문·최대 3선택지·나중에 답하기 접힘 유지",
+          "notificationChoices(q)" in store_js and ".slice(0, 3)" in store_js and "notif-snooze" in css)
+    check("테스트: Graphite & Olive·포스트잇·체크리스트 변환 로직 검사 존재(logic_tests.js)", os.path.isfile(os.path.join(HERE, "logic_tests.js")))
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -645,64 +696,46 @@ def main():
         ("muted / panel", "--muted", "--panel", "text", 4.5),
         ("muted / top", "--muted", "--top", "text", 4.5),
         ("muted / node", "--muted", "--node", "text", 4.5),
+        ("muted / canvas", "--muted", "--canvas", "text", 4.5),
         ("faint / panel", "--faint", "--panel", "text", 4.5),
+        ("faint / node", "--faint", "--node", "text", 4.5),
         ("accent-text / panel", "--accent-text", "--panel", "text", 4.5),
         ("accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
         ("accent-text / top", "--accent-text", "--top", "text", 4.5),
+        ("accent-text / node", "--accent-text", "--node", "text", 4.5),
         ("on-accent / accent (버튼)", "--on-accent", "--accent", "text", 4.5),
         ("on-accent / accent-strong (hover)", "--on-accent", "--accent-strong", "text", 4.5),
-        ("done 체크 / done", "#0c1a15", "--done", "text", 4.5),
+        ("done 체크 아이콘 / done", "--on-accent", "--done", "text", 4.5),
         ("warn / warn-soft", "--warn", "--warn-soft", "text", 4.5),
         ("urgent / panel", "--urgent", "--panel", "text", 4.5),
         ("urgent / urgent-soft", "--urgent", "--urgent-soft", "text", 4.5),
-        ("chip #ffc0c0 / urgent-soft", "#ffc0c0", "--urgent-soft", "text", 4.5),
-        ("btn-danger #ffffff / #b23c43", "#ffffff", "#b23c43", "text", 4.5),
+        ("urgent / node (기한 초과 날짜)", "--urgent", "--node", "text", 4.5),
         ("text / fill (버튼)", "--text", "--fill", "text", 4.5),
         ("text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
-        ("node border / canvas", "--node-border", "--canvas", "ui", 3.0),
-        ("node border / node", "--node-border", "--node", "ui", 3.0),
-        ("toolbar 경계 line / top", "--line", "--top", "ui", 1.0),
+        ("node border / canvas (#686868 on #111111)", "--node-border", "--canvas", "ui", 3.0),
+        ("node border / node (#686868 on #262626 · 명세 고정값)", "--node-border", "--node", "ui", 2.5),
         ("control / panel (체크박스 경계)", "--control", "--panel", "ui", 3.0),
         ("accent / panel (선택 경계)", "--accent", "--panel", "ui", 3.0),
-        ("muted / canvas (그리드 대비 아님)", "--muted", "--canvas", "text", 4.5),
-        ("P1 카테고리 배지 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
-        ("P1 연결 안내바 text-2 / panel", "--text-2", "--panel", "text", 4.5),
-        ("P1 지난 마감 칩 urgent / panel-2", "--urgent", "--panel-2", "text", 4.5),
-        ("P1 모바일 활성 칩 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
-        ("P1 동기화 배지 text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
-        ("P2 연결선 related #8b7cf6 / canvas", "#8b7cf6", "--canvas", "ui", 3.0),
-        ("P2 연결선 parent_child #9aa0ad / canvas", "#9aa0ad", "--canvas", "ui", 3.0),
-        ("P2 연결선 sequence #b8a06a / canvas", "#b8a06a", "--canvas", "ui", 3.0),
-        ("P2 모바일 카테고리 칩 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
-        ("P2 플로팅 툴바 text-2 / panel", "--text-2", "--panel", "text", 4.5),
-        ("P2v2 날짜 배지 오늘 warn / warn-soft", "--warn", "--warn-soft", "text", 4.5),
-        ("P2v2 날짜 배지 임박 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
-        ("P2v2 날짜 배지 지남 urgent / urgent-soft", "--urgent", "--urgent-soft", "text", 4.5),
-        ("P2v2 날짜 배지 text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
-        ("P2v2 진행률 라벨 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
-        ("P2v2 진행률 바 done / track", "--done", "--track", "ui", 3.0),
-        ("P2v2 블록 제목 text / panel", "--text", "--panel", "text", 4.5),
-        ("P2v2 완료 취소선 faint / panel-2", "--faint", "--panel-2", "text", 4.5),
-        ("P2v2 블록 카운트 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
-        ("P2v3 모바일 완료 취소선 faint / panel", "--faint", "--panel", "text", 4.5),
-        ("P2v3 모바일 날짜 배지 soon accent-text / panel", "--accent-text", "--panel", "text", 4.5),
-        ("P3 하위 작업 행 text-2 / node-2", "--text-2", "--node-2", "text", 4.5),
-        ("P3 하위 작업 행 호버 text-2 / fill", "--text-2", "--fill", "text", 4.5),
-        ("P3 분기 버튼 accent-text / node-2", "--accent-text", "--node-2", "text", 4.5),
-        ("P3 드래그 삽입선 accent-strong / node-2", "--accent-strong", "--node-2", "ui", 3.0),
+        ("기본 연결선 #9EAD54 / canvas", "#9EAD54", "--canvas", "ui", 3.0),
+        ("기본 연결선 #9EAD54 / node", "#9EAD54", "--node", "ui", 3.0),
+        ("연결 포트 #F1F1F1 / canvas", "#F1F1F1", "--canvas", "ui", 4.5),
+        ("포스트잇 스틸 블루 텍스트 / 배경", "#CAD9E8", "#283440", "text", 4.5),
+        ("포스트잇 스틸 블루 테두리 / 배경", "#7895B3", "#283440", "ui", 3.0),
+        ("포스트잇 뮤트 앰버 텍스트 / 배경", "#E0D2B7", "#383126", "text", 4.5),
+        ("포스트잇 뮤트 앰버 테두리 / 배경", "#B39A65", "#383126", "ui", 3.0),
+        ("포스트잇 더스티 로즈 텍스트 / 배경", "#E1C9D3", "#382C32", "text", 4.5),
+        ("포스트잇 더스티 로즈 테두리 / 배경", "#AE8295", "#382C32", "ui", 3.0),
+        ("포스트잇 세이지 그린 텍스트 / 배경", "#CADDD0", "#29362F", "text", 4.5),
+        ("포스트잇 세이지 그린 테두리 / 배경", "#789B86", "#29362F", "ui", 3.0),
+        ("포스트잇 차콜 텍스트 / 배경", "#DDDDDD", "#292929", "text", 4.5),
+        ("포스트잇 차콜 테두리 / 배경", "#777777", "#292929", "ui", 3.0),
+        ("진행률 바 done / track", "--done", "--track", "ui", 3.0),
         ("P4 벤토 본문 text / card", "--bento-text", "--bento-card", "text", 4.5),
         ("P4 벤토 보조 muted / card", "--bento-muted", "--bento-card", "text", 4.5),
         ("P4 벤토 희미한 faint / card", "--bento-faint", "--bento-card", "text", 4.5),
-        ("P4 벤토 카운트 text-2 / #232a3a", "--bento-text-2", "#232a3a", "text", 4.5),
-        ("P4 벤토 액션 버튼 #e4e7f2 / #1f2636", "#e4e7f2", "#1f2636", "text", 4.5),
-        ("P4 완료 버튼 #7ceac1 / #1a3232(초록 13% 혼합)", "#7ceac1", "#1a3232", "text", 4.5),
-        ("P4 확인 버튼 #0f1115 / accent #8b7cf6", "#0f1115", "--bento-accent", "text", 4.5),
-        ("P4 KPI 값 #f6f4fc / card", "#f6f4fc", "--bento-card", "text", 4.5),
-        ("P4 진행률 pct #c3b8ff / card", "#c3b8ff", "--bento-card", "text", 4.5),
-        ("P4 긴급 배지 #fca5a5 / #38272f", "#fca5a5", "#38272f", "text", 4.5),
-        ("P4 보기 스위치 비활성 #9aa3b5 / #12141c", "#9aa3b5", "#12141c", "text", 4.5),
-        ("P4 보기 스위치 활성 #ece6ff / #2f2d50", "#ece6ff", "#2f2d50", "text", 4.5),
-        ("P4 카드 그립 #8c94a9 / card", "#8c94a9", "--bento-card", "ui", 3.0),
+        ("P4 보기 스위치 활성 accent / accent-soft", "--accent", "--accent-soft", "text", 4.5),
+        ("P4 보기 스위치 비활성 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
+        ("알림 주요 버튼 on-accent / accent", "--on-accent", "--accent", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

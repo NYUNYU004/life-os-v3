@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T01:39:13.528Z",
-  "total": 480,
+  "generatedAt": "2026-12-28T02:51:51.257Z",
+  "total": 550,
   "failed": 0,
   "results": [
     {
@@ -296,17 +296,17 @@
     {
       "name": "홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28",
       "ok": true,
-      "detail": "{\"id\":\"itm_my6lzwdm_aj7wd41j\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6olat8_8z9cja1j\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
     },
     {
       "name": "쌀 떨어짐 → 장보기 \"쌀 사기\"",
       "ok": true,
-      "detail": "{\"id\":\"itm_my6lzwdm_bekrv91l\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6olat8_6f0epy1l\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
     },
     {
       "name": "온누리맵 지도 오류 → 비급함(important=false) + 메모",
       "ok": true,
-      "detail": "{\"id\":\"itm_my6lzwdm_c93o3v1n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6olat8_1f47ep1n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
     },
     {
       "name": "원문 보존(rawText)",
@@ -336,12 +336,12 @@
     {
       "name": "“쌀 샀어” → 장보기 쌀 완료",
       "ok": true,
-      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my6lzwdm_bekrv91l\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
+      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my6olat8_6f0epy1l\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
     },
     {
       "name": "“지도 오류 내일로 미뤄줘” → 마감일 내일(2026-12-25)로 변경",
       "ok": true,
-      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my6lzwdm_c93o3v1n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"마감일\",\"value\":\"2026-12-25\"}"
+      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my6olat8_1f47ep1n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"마감일\",\"value\":\"2026-12-25\"}"
     },
     {
       "name": "일정 변경 시 remindAt·important 등 다른 필드는 유지",
@@ -716,7 +716,7 @@
     {
       "name": "프로젝트 진행률(1/2=50%) 즉시 계산",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6lzwe3_4jwka6g3\",\"itm_my6lzwe3_2fbuqrg4\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6olato_426afng3\",\"itm_my6olato_1jyiopg4\"]}"
     },
     {
       "name": "하위 작업 제목/완료 여부 직접 조회 가능",
@@ -1506,7 +1506,7 @@
     {
       "name": "지난 마감이 최우선",
       "ok": true,
-      "detail": "got=\"itm_my6lzweq_da1cwikb\" expected=\"itm_my6lzweq_da1cwikb\""
+      "detail": "got=\"itm_my6olaua_canpyvkb\" expected=\"itm_my6olaua_canpyvkb\""
     },
     {
       "name": "날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지",
@@ -1536,7 +1536,7 @@
     {
       "name": "도래 질문은 우선순위순",
       "ok": true,
-      "detail": "got=\"itm_my6lzweq_da1cwikb\" expected=\"itm_my6lzweq_da1cwikb\""
+      "detail": "got=\"itm_my6olaua_canpyvkb\" expected=\"itm_my6olaua_canpyvkb\""
     },
     {
       "name": "답변 선택이 마감일·예정일에 반영",
@@ -1601,7 +1601,7 @@
     {
       "name": "노드 간격 넓게(gapX ≥ 140 · gapY ≥ 48)",
       "ok": true,
-      "detail": "{\"nodeW\":300,\"nodeH\":140,\"gapX\":168,\"gapY\":56,\"originX\":72,\"originY\":72}"
+      "detail": "{\"nodeW\":300,\"nodeH\":140,\"gapX\":160,\"gapY\":80,\"projectGap\":240,\"freeGap\":100,\"originX\":72,\"originY\":72}"
     },
     {
       "name": "세로로 쌓인 하위 노드 간격 ≥ 48",
@@ -1611,7 +1611,7 @@
     {
       "name": "부모→하위 가로 간격 ≥ nodeW + 140",
       "ok": true,
-      "detail": "72,540,540"
+      "detail": "72,532,532"
     },
     {
       "name": "미니맵 기본 숨김(showMinimap === false)",
@@ -1731,7 +1731,7 @@
     {
       "name": "상태 무관 정렬 — 할 일 순서 불변",
       "ok": true,
-      "detail": "got=\"itm_my6lzwet_5nd1kdld,itm_my6lzwes_c4wztbl4,itm_my6lzwes_4saai7l5,itm_my6lzwes_780ndll6,itm_my6lzwet_3ag1xile,itm_my6lzwet_7suhmglc\" expected=\"itm_my6lzwet_5nd1kdld,itm_my6lzwes_c4wztbl4,itm_my6lzwes_4saai7l5,itm_my6lzwes_780ndll6,itm_my6lzwet_3ag1xile,itm_my6lzwet_7suhmglc\""
+      "detail": "got=\"itm_my6olaue_beag5ild,itm_my6olaud_3q6q9gl4,itm_my6olaud_1r09z5l5,itm_my6olaud_8o1uqil6,itm_my6olaue_602cr0le,itm_my6olaud_frvjjclc\" expected=\"itm_my6olaue_beag5ild,itm_my6olaud_3q6q9gl4,itm_my6olaud_1r09z5l5,itm_my6olaud_8o1uqil6,itm_my6olaue_602cr0le,itm_my6olaud_frvjjclc\""
     },
     {
       "name": "모델에 별도 완료 블록 없음",
@@ -1741,7 +1741,7 @@
     {
       "name": "프로젝트 하위 작업 완료 → 트리에서 사라지지 않고 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my6lzwes_c3t8iol0,itm_my6lzwes_d3vlg1l1\" expected=\"itm_my6lzwes_c3t8iol0,itm_my6lzwes_d3vlg1l1\""
+      "detail": "got=\"itm_my6olaud_cohum4l0,itm_my6olaud_9fphtrl1\" expected=\"itm_my6olaud_cohum4l0,itm_my6olaud_9fphtrl1\""
     },
     {
       "name": "하위 작업 완료 상태 + 진행률 2/2 · 100%",
@@ -1776,7 +1776,7 @@
     {
       "name": "장보기 완료 체크 → 메모·장보기 블록 제자리 유지(순서 불변)",
       "ok": true,
-      "detail": "got=\"itm_my6lzwev_dklvzglh,itm_my6lzwev_4be8juli\" expected=\"itm_my6lzwev_dklvzglh,itm_my6lzwev_4be8juli\""
+      "detail": "got=\"itm_my6olauf_epold3lh,itm_my6olaug_8etmevli\" expected=\"itm_my6olauf_epold3lh,itm_my6olaug_8etmevli\""
     },
     {
       "name": "완료된 장보기 항목 상태 done",
@@ -1821,7 +1821,7 @@
     {
       "name": "할 일 순서 불변(상태 무관 정렬)",
       "ok": true,
-      "detail": "got=\"itm_my6lzwew_51aya0lo,itm_my6lzwew_djlbtmlp,itm_my6lzwew_6ih3qclq\" expected=\"itm_my6lzwew_51aya0lo,itm_my6lzwew_djlbtmlp,itm_my6lzwew_6ih3qclq\""
+      "detail": "got=\"itm_my6olauh_3cqbwnlo,itm_my6olauh_ecmzfylp,itm_my6olauh_bxedlilq\" expected=\"itm_my6olauh_3cqbwnlo,itm_my6olauh_ecmzfylp,itm_my6olauh_bxedlilq\""
     },
     {
       "name": "완료된 항목 재클릭 → 복원(todo)",
@@ -1831,7 +1831,7 @@
     {
       "name": "복원 후에도 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my6lzwew_51aya0lo,itm_my6lzwew_djlbtmlp,itm_my6lzwew_6ih3qclq\" expected=\"itm_my6lzwew_51aya0lo,itm_my6lzwew_djlbtmlp,itm_my6lzwew_6ih3qclq\""
+      "detail": "got=\"itm_my6olauh_3cqbwnlo,itm_my6olauh_ecmzfylp,itm_my6olauh_bxedlilq\" expected=\"itm_my6olauh_3cqbwnlo,itm_my6olauh_ecmzfylp,itm_my6olauh_bxedlilq\""
     },
     {
       "name": "프로젝트 하위 선택 항목 직접 체크 → 완료",
@@ -1841,7 +1841,7 @@
     {
       "name": "하위 선택 항목 완료 → 진행률 분모·분자 함께 증가",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6lzwew_4bqmajlk\",\"itm_my6lzwew_do5osoll\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6lzwew_4bqmajlk\",\"itm_my6lzwew_do5osoll\",\"itm_my6lzwey_bw9ai3lw\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6olauh_f33n01lk\",\"itm_my6olauh_abltgtll\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6olauh_f33n01lk\",\"itm_my6olauh_abltgtll\",\"itm_my6olaui_7wdazalw\"]}"
     },
     {
       "name": "상위 체크 시 선택(optional) 하위는 그대로 유지",
@@ -1861,7 +1861,7 @@
     {
       "name": "장보기 완료 후에도 메모·장보기 목록 수·순서 그대로",
       "ok": true,
-      "detail": "got=\"itm_my6lzwf1_ckkt29m0,itm_my6lzwf1_70hckvm1\" expected=\"itm_my6lzwf1_ckkt29m0,itm_my6lzwf1_70hckvm1\""
+      "detail": "got=\"itm_my6olaul_bh6moem0,itm_my6olaum_bkzivlm1\" expected=\"itm_my6olaul_bh6moem0,itm_my6olaum_bkzivlm1\""
     },
     {
       "name": "완료된 장보기 항목이 같은 자리에서 done 상태",
@@ -2056,12 +2056,12 @@
     {
       "name": "분기 위치: 부모 오른쪽 열(x = 부모 x + 너비 + gapX)",
       "ok": true,
-      "detail": "{\"x\":540,\"y\":574}"
+      "detail": "{\"x\":532,\"y\":622}"
     },
     {
       "name": "분기 위치가 기존 노드와 겹치지 않는 빈 자리",
       "ok": true,
-      "detail": "{\"x\":540,\"y\":574}"
+      "detail": "{\"x\":532,\"y\":622}"
     },
     {
       "name": "분기 위치는 부모보다 아래(오른쪽 열의 첫 빈 슬롯)",
@@ -2081,7 +2081,7 @@
     {
       "name": "겹치는 위치 → 아래 행으로 이동",
       "ok": true,
-      "detail": "{\"x\":72,\"y\":378}"
+      "detail": "{\"x\":72,\"y\":402}"
     },
     {
       "name": "핀치: 거리 2배 → 줌 2배(중점 고정)",
@@ -2131,7 +2131,7 @@
     {
       "name": "23-4 A 프로젝트 좌→우: 자식들이 같은 열 · 루트 오른쪽 열",
       "ok": true,
-      "detail": "12 → 480"
+      "detail": "20 → 480"
     },
     {
       "name": "23-5 A 하위 카드 세로 간격 ≥ gapY(80)",
@@ -2146,12 +2146,12 @@
     {
       "name": "23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 200 이상 떨어져 배치",
       "ok": true,
-      "detail": "A bottom=492 B top=1142"
+      "detail": "A bottom=492 B top=1042"
     },
     {
       "name": "23-8 독립 할 일은 프로젝트 구역과 겹치지 않고 아래로 분리",
       "ok": true,
-      "detail": "S top=1572 C bottom=942"
+      "detail": "S top=1512 C bottom=802"
     },
     {
       "name": "23-9 프로젝트 B·C·독립 구역 상호 겹침 없음",
@@ -2537,16 +2537,371 @@
       "name": "27-8 짧은 제목 중복은 확인 대기(pendingConfirm)",
       "ok": true,
       "detail": "got=1 expected=1"
+    },
+    {
+      "section": true,
+      "id": "28",
+      "title": "[28] PLAN.P Graphite & Olive — 포스트잇 모델·색상·크기·부착 / 체크리스트↔작업 변환 / 자동 정렬 최소 간격·결정성"
+    },
+    {
+      "name": "28-1 새 포스트잇: 기본 스틸 블루·240×180·고유 id·빈 체크리스트",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-2 5색 팔레트 키(steel/amber/rose/sage/charcoal)",
+      "ok": true,
+      "detail": "got=\"steel,amber,rose,sage,charcoal\" expected=\"steel,amber,rose,sage,charcoal\""
+    },
+    {
+      "name": "28-3 팔레트 색상값(배경·테두리·텍스트)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-4 색상 변경 즉시 반영·자동 저장(state)",
+      "ok": true,
+      "detail": "got=\"amber\" expected=\"amber\""
+    },
+    {
+      "name": "28-5 알 수 없는 색상은 무시",
+      "ok": true,
+      "detail": "got=\"amber\" expected=\"amber\""
+    },
+    {
+      "name": "28-6 색상 변경 Undo 복원",
+      "ok": true,
+      "detail": "got=\"steel\" expected=\"steel\""
+    },
+    {
+      "name": "28-7 빈 항목은 저장하지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-8 항목 추가·순서 보존",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-9 항목 완료 체크",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-10 항목 드래그 순서 변경(C를 A 앞으로)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-11 항목 제목 편집",
+      "ok": true,
+      "detail": "got=\"아이디어 A (수정)\" expected=\"아이디어 A (수정)\""
+    },
+    {
+      "name": "28-12 항목 삭제",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-13 항목 삭제 Undo 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-14 포스트잇 항목은 프로젝트 진행률·오늘/마감 집계에 영향 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-15 getProgress 는 leaf 2개 기준(1/2 아님)",
+      "ok": true,
+      "detail": "got=\"2/0\" expected=\"2/0\""
+    },
+    {
+      "name": "28-16 포스트잇 항목 → 작업 노드: 같은 id·작업 생성·노드 배치·포스트잇에서 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-17 일반 작업 노드로 전환(색상 속성 없음·기본 차콜은 CSS)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-18 같은 항목 중복 변환 차단",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-19 변환 Undo → 포스트잇 항목 복원·작업/노드 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-20 변환 Redo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-21 포스트잇 → 프로젝트 체크리스트: 같은 id·parent_child 엣지·캔버스 노드 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-22 프로젝트 진행률 0/2",
+      "ok": true,
+      "detail": "got=\"2/0\" expected=\"2/0\""
+    },
+    {
+      "name": "28-23 작업 → 포스트잇: itemData 보관·작업/노드/연결 정리·포스트잇 항목 추가",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-24 작업 → 포스트잇 후 프로젝트 진행률에서 제외(2→1개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-25 포스트잇 → 다시 작업: 기존 정보 복원(메모·마감·중요·같은 id·상위 연결)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-26 완료된 작업 → 포스트잇 항목 done=true",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-27 포스트잇 → 작업 복원 시 완료 상태 유지",
+      "ok": true,
+      "detail": "got=\"done\" expected=\"done\""
+    },
+    {
+      "name": "28-28 하위 작업이 있는 프로젝트는 포스트잇으로 옮길 수 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-29 작업 노드 → 프로젝트 내부 체크리스트: 노드만 제거·같은 id 유지·연결 유지·진행률 불변",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-30 내부 체크리스트 → 다시 노드(placeOnCanvas): 같은 item·엣지 유지·새 노드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-31 연결 해제: 상위 엣지만 제거·작업/노드 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-32 연결 해제 후 프로젝트 진행률 1개만 집계",
+      "ok": true,
+      "detail": "got=1 expected=1"
+    },
+    {
+      "name": "28-33 연결 해제 Undo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-34 삭제한 작업은 데이터·엣지·노드 모두 제거 → 체크리스트로 되살아나지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-35 삭제 Undo 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-36 프로젝트 노드 삭제(withDescendants): 하위 작업·노드까지 정리",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-37 프로젝트 삭제 Undo → 전체 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-38 부착: attachedNodeId·상대 위치(relX/relY) 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-39 부모 노드 이동 → 부착 포스트잇 같은 델타로 함께 이동·상대 위치 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-40 moveNodes(다중 드래그)도 부착 포스트잇 이동",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-41 부모 노드 제거/삭제 시 포스트잇은 삭제하지 않고 독립 포스트잇으로 보존",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-42 독립 포스트잇은 자동 정렬 대상 아님(위치 그대로)",
+      "ok": true,
+      "detail": "got=\"40,40\" expected=\"40,40\""
+    },
+    {
+      "name": "28-43 리사이즈 최소 크기 보장(180×120)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-44 리사이즈 적용(위치·크기)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-45 리사이즈 Undo 지원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-46 포스트잇 삭제",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-47 포스트잇 삭제 Undo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-48 부모 작업 데이터 삭제 시에도 포스트잇은 독립 보존(메모 손실 방지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-49 부모→하위 가로 간격 ≥ 160px(실제 카드 너비 기준)",
+      "ok": true,
+      "detail": "A right=408 child x=808"
+    },
+    {
+      "name": "28-50 같은 프로젝트 형제 세로 간격 ≥ 80px",
+      "ok": true,
+      "detail": "[{\"id\":\"nod_my6olavl_2u7t2du4\",\"x\":808,\"y\":705,\"w\":300,\"h\":120},{\"id\":\"nod_my6olavl_5bhi5cu5\",\"x\":808,\"y\":905,\"w\":300,\"h\":80}]"
+    },
+    {
+      "name": "28-51 모든 노드 겹침 없음(실제 크기)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-52 서로 다른 프로젝트 간격 ≥ 240px",
+      "ok": true,
+      "detail": "{\"A\":{\"x\":72,\"y\":705,\"w\":1036,\"h\":280},\"B\":{\"x\":72,\"y\":1230,\"w\":796,\"h\":70}}"
+    },
+    {
+      "name": "28-53 독립 작업(단일 노드) 세로 간격 ≥ 100px · 프로젝트와 겹침 없음",
+      "ok": true,
+      "detail": "{\"I\":{\"id\":\"nod_my6olavm_5557jlu8\",\"x\":72,\"y\":1540,\"w\":300,\"h\":60},\"I2\":{\"id\":\"nod_my6olavm_a6069cu9\",\"x\":72,\"y\":1700,\"w\":300,\"h\":100}}"
+    },
+    {
+      "name": "28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동",
+      "ok": true,
+      "detail": "{\"sticky\":[408,810],\"node\":[72,810]}"
+    },
+    {
+      "name": "28-55 독립 포스트잇은 자동 정렬에서 제외(위치 유지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-56 자동 정렬 결과 일반 노드가 부착 포스트잇 외곽과 겹치지 않음",
+      "ok": true,
+      "detail": "{\"x\":408,\"y\":810,\"w\":240,\"h\":180}"
+    },
+    {
+      "name": "28-57 독립 포스트잇 외곽과도 일반 노드 겹침 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-58 자동 정렬 반복 실행 시 배치 결정적(동일 좌표)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-59 잠금 노드 위치 보존 + skipped",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-60 잠금 노드를 장애물로 피해 겹침 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-61 선택 노드만 자동 정렬: 선택 밖 노드는 이동하지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-62 선택 정렬 결과 서로 겹치지 않음+선택 밖 노드와도 겹침 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-63 자동 정렬 Undo 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-64 roundedPathD: 직각 2회 굴절 경로에 Q 라운딩 · 직선 경로는 그대로",
+      "ok": true,
+      "detail": "M 0 0 L 90 0 Q 100 0 100 10 L 100 100"
+    },
+    {
+      "name": "28-65 JSON 내보내기/가져오기에 포스트잇(위치·크기·색상·체크리스트·완료) 보존",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-66 가져오기 후 포스트잇 복원 + Undo 가능",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-67 sync 페이로드에 stickies 포함·왕복 복원(위치·크기·색상·부착)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-68 원격 동기화 적용 후 포스트잇 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-69 stickies 없는 기존 데이터도 비파괴 호환(빈 객체로 보정)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "28-70 부착 관계(attachedNodeId·relX/relY) 동기화 왕복 보존",
+      "ok": true,
+      "detail": "{\"relX\":261}"
     }
   ],
-  "elapsedMs": 97.2,
+  "elapsedMs": 113.6,
   "engine": "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음",
   "module": {
     "question-generator.js lines": 204,
-    "store.js lines": 2684,
+    "store.js lines": 3437,
     "bento.js lines": 449,
     "nlp.js lines": 765,
-    "sync.js lines": 630
+    "sync.js lines": 631
   },
-  "verifiedAt": "2026-12-28 10:39:13"
+  "verifiedAt": "2026-12-28 11:51:51"
 }

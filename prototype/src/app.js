@@ -2584,11 +2584,21 @@ $('#btn-minimap').addEventListener('click', () => {
   store.setSetting('showMinimap', store.getState().canvas.showMinimap === false);
 });
 $('#btn-add-node').addEventListener('click', () => canvas.createNodeAtCenter());
+$('#btn-add-sticky').addEventListener('click', () => {
+  const st = canvas.createStickyAtCenter();
+  if (st) toast('새 포스트잇을 만들었어요. 항목을 입력하고 Enter 로 연속 추가하세요.');
+});
 $('#btn-auto-arrange').addEventListener('click', () => {
-  const res = store.autoArrange({ sizes: canvas.getNodeSizes() });
+  const res = canvas.animateArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() });
   if (res) {
     canvas.fitView();
-    toast(`자동 정렬: ${Object.keys(res.moved).length}개 노드 정돈 · 잠금 ${res.skipped.length}개 유지`, 'success');
+    toast(`자동 정렬: ${Object.keys(res.moved).length}개 노드 정돈 · 잠금 ${res.skipped.length}개 유지`, 'success', {
+      actionLabel: '실행 취소',
+      onAction: () => {
+        store.undo();
+        toast('자동 정렬을 되돌렸어요.');
+      },
+    });
   }
 });
 $('#btn-undo').addEventListener('click', () => {
@@ -2606,6 +2616,8 @@ const SEL_ACTION_MAP = {
   lock: 'lockSelected',
   collapse: 'collapseSelected',
   group: 'groupSelected',
+  detach: 'detachSelected',
+  'arrange-selected': 'arrangeSelected',
   'remove-node': 'removeNodesFromCanvas',
   'delete-data': 'deleteNodesData',
   'delete-edge': 'deleteEdges',
