@@ -372,3 +372,23 @@ interface LLMAdapter {
 - `settings.doneDisplay`: `'show' | 'dim'(기본) | 'hide'`. 완료 작업은 기본적으로 제자리 유지(체크·취소선·강조도 감소)하고, 사용자가 `'hide'`(완료 작업 숨기기)를 명시적으로 고른 경우에만 목록·오늘 보기·모바일·캔버스에서 숨긴다. `isDoneHiddenByFilter(state)` / `keepVisibleByDoneFilter(state, item)`가 단일 판정.
 - 완료/해제는 PC·모바일 모두 같은 `store.toggleDone(id)`를 호출한다(같은 `status`, `completedAt`).
 - `doneDisplay`는 `SYNCED_SETTING_KEYS`에 포함되어 동기화·새로고침 후에도 유지된다.
+
+## 11. r12 — `canvas.workspace` (PC 캔버스 커스텀 워크스페이스)
+
+```js
+canvas.workspace = {
+  widgets: {
+    today:       { x, y, w(≥240, 기본 300), h, autoH, collapsed, locked, docked, dockSide: 'right'|'bottom'|null, dockOrder, dockSize },
+    scheduled:   { ...동일 },
+    unscheduled: { ...동일 }
+  },
+  dock: { right: { size(≥200, 기본 320), order: ['today', ...] }, bottom: { size(기본 260), order: [...] } },
+  placed: false            // 사용자가 한 번이라도 이동·크기조절·도킹하면 true (그 전에는 프로젝트 하단+56 기본 배치)
+}
+```
+
+- **단일 데이터 원본**: 위젯은 `items` + `canvasAreaOfItem` 분류(오늘/예정/미정)를 그대로 보여주는 뷰다. 별도 목록·복제 없음 → 홈(오늘 보기)·캔버스 위젯·모바일 완료 상태가 자동 일치. 프로젝트 소속 작업(`projects`)은 위젯에 나오지 않는다.
+- **독립 작업 노드(`canvasCard`)**: 캔버스에 직접 만든 작업 노드(새 노드·좌측에서 드래그)만 `node.canvasCard = true`로 표시해 노드로 렌더한다. 프로젝트 편입/분리 시 `canvasCard` 제거.
+- **저장·복원**: `store.setWidgetState(id, patch, {label})` · `setDockState(side, {size, order})` · `resetWorkspaceLayout()`. workspace 전체가 state 일부라 IndexedDB 자동 저장·JSON 백업·Undo/Redo·동기화 대상에 함께 포함된다.
+- **레거시 정규화**: `normalizeWorkspace()` — 누락/손상 필드는 기본값(최소 너비 240·최소 높이 96·도크 최소 200), `canvas.workspace` 없는 기존 저장본은 기본 레이아웃으로 열리며 `items`·`edges`·`canvas.nodes`·진행률은 그대로 보존.
+- **자동 정렬**: 도킹 위젯 제외, 잠긴 요소·자유 위젯의 현재 위치 존중(`arrangeFreeElements`, 16px 간격), 프로젝트 배치와의 상호 영향은 최대 4패스 수렴으로 결정적. `settings.canvasListOpen`(기본 false)은 캔버스 좌측 목록 패널 표시 상태.

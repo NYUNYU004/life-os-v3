@@ -116,7 +116,7 @@ def main():
     # ---------- 2. syntax parse ----------
     quickjs = ensure_quickjs()
     ctx = quickjs.Context()
-    for name in ["question-generator.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         stripped = strip_module(src)
         try:
@@ -129,11 +129,11 @@ def main():
 
     # ---------- 3. import/export 대조 ----------
     exports = {}
-    for name in ["question-generator.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         ex = set(re.findall(r"^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+([A-Za-z0-9_$]+)", src, re.M))
         exports[name] = ex
-    for name in ["store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
+    for name in ["workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "app.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         for m in re.finditer(r"import\s+\{([^}]*)\}\s+from\s+['\"]\./([a-z-]+\.js)['\"]", src, re.S):
             names = [n.strip() for n in m.group(1).split(",") if n.strip()]
@@ -872,6 +872,42 @@ def main():
         ok = ratio >= minimum
         contrast_rows.append({"label": label, "fg": fg, "bg": bg, "ratio": ratio, "min": minimum, "kind": kind, "ok": ok})
         check(f"WCAG 대비 {label}: {ratio}:1 (≥{minimum})", ok, f"{fg} on {bg}")
+
+    # ---------- r12: PC 캔버스 커스텀 워크스페이스 정적 검사 ----------
+    for rel in ["src/workspace.js", "tests/r12-selftest.html"]:
+        check(f"r12 파일 존재: prototype/{rel}", os.path.isfile(os.path.join(PROTO, rel)))
+    for need, label in [
+        ('id="canvas-nav"', "좌측 아이콘 레일 내비"),
+        ('data-tvnav="canvas"', "레일 캔버스 항목"),
+        ('id="btn-canvas-list"', "상단 전체 작업 목록 버튼"),
+        ('id="btn-workspace-reset"', "레이아웃 초기화 버튼"),
+        ('id="btn-multi-select"', "다중 선택 모드 토글"),
+        ('id="dock-right"', "오른쪽 도킹 패널"),
+        ('id="dock-bottom"', "하단 도킹 패널"),
+        ('id="dock-preview"', "도킹 미리보기"),
+        ('id="widget-layer"', "위젯 레이어"),
+        ('id="btn-clear-canvas"', "전체 데이터 초기화(설정 내부)"),
+    ]:
+        check(f"r12 index.html 요소: {label}", need in html)
+    for tok in ["#111419", "#1C2128", "#242A32", "#2D343E", "#F2F4F6", "#A0A8B4", "#D4F875"]:
+        check(f"r12 디자인 토큰 styles.css: {tok}", tok in css)
+    r12_idx = css.find("r12:")
+    r12_css = css[r12_idx:] if r12_idx >= 0 else ""
+    check("r12 스타일 블록 존재(.ws-widget)", ".ws-widget" in r12_css)
+    check("r12 3D 기울기 금지(perspective/rotateX/rotateY 없음)", not re.search(r"perspective\s*:|rotateX\(|rotateY\(|rotate3d\(", r12_css))
+    canvas_js = read(os.path.join(SRC, "canvas.js"))
+    for key in ["WS_WIDGET_KEYS", "computeRectSnap", "computeResizeSnap", "dockZoneAt", "startWsItemDrag", "toggleMultiSelect"]:
+        check(f"r12 canvas.js 기능: {key}", key in canvas_js)
+    store_js = read(os.path.join(SRC, "store.js"))
+    for key in ["setWidgetState", "setDockState", "resetWorkspaceLayout", "defaultWorkspaceState"]:
+        check(f"r12 store.js 메서드: {key}", key in store_js)
+    check("r12 위젯 내부 이벤트 분리(.ws-w-head 드래그 / .ws-item-grip 행 핸들 / .ws-resize-handle)", all(k in canvas_js for k in [".ws-w-head", "data-ws-grip", ".ws-resize-handle", "data-ws-form"]))
+    vers = set()
+    for f in ["index.html", "src/store.js", "src/canvas.js", "src/app.js"]:
+        m = re.search(r"r12-\d{8}[a-z]", read(os.path.join(PROTO, f)))
+        if m:
+            vers.add(m.group(0))
+    check("r12 버전 문자열 단일 일치", len(vers) == 1, str(vers))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

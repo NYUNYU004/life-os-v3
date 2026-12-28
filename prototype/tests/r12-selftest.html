@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r12 — PC 캔버스 커스텀 워크스페이스 실브라우저 통합 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 420px minmax(1100px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 3px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r12 — PC 캔버스 커스텀 워크스페이스 (PC 1440×900 · iPad 1024×768 터치 · 모바일 390×844)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+let passed = 0, failed = 0;
+const results = [];
+window.__r12results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 8000)) return resolve(false);
+      setTimeout(loop, 40);
+    })();
+  });
+}
+const win = () => iframe.contentWindow;
+const doc = () => iframe.contentDocument;
+const api = () => win() && win().__lifeOS;
+const $ = (sel) => doc().querySelector(sel);
+const $$ = (sel) => Array.from(doc().querySelectorAll(sel));
+const cs = (el) => win().getComputedStyle(el);
+const S = () => api().store.getState();
+const WSO = () => api().store.getState().canvas.workspace; // raw (normalized on store side)
+const wsState = () => api().canvas.getWorkspaceState();
+function click(sel) { const el = $(sel); if (!el) return false; el.click(); return true; }
+function submit(form) { form.dispatchEvent(new (win().Event)('submit', { bubbles: true, cancelable: true })); }
+function fire(el, type) { el.dispatchEvent(new (win().Event)(type, { bubbles: true, cancelable: true })); }
+function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+let pid = 20;
+function ptr(type, x, y, opts) {
+  pid += 1;
+  return new (win().PointerEvent)(type, Object.assign({ bubbles: true, cancelable: true, pointerId: pid, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1, clientX: x, clientY: y }, opts || {}));
+}
+function dragPath(el, fromX, fromY, toX, toY, opts, steps) {
+  const o = opts || {};
+  const id = pid + 1;
+  const mk = (type, x, y) => new (win().PointerEvent)(type, Object.assign({ bubbles: true, cancelable: true, pointerId: id, pointerType: o.pointerType || 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1, clientX: x, clientY: y, shiftKey: !!o.shiftKey, ctrlKey: !!o.ctrlKey, metaKey: !!o.metaKey }, o.extra || {}));
+  el.dispatchEvent(mk(o.downType || 'pointerdown', fromX, fromY));
+  const n = steps || 4;
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n;
+    win().dispatchEvent(mk('pointermove', fromX + (toX - fromX) * t, fromY + (toY - fromY) * t));
+  }
+  win().dispatchEvent(mk('pointerup', toX, toY));
+  pid = id;
+}
+function dragTo(el, dx, dy, opts) {
+  const r = el.getBoundingClientRect();
+  const sx = r.left + Math.min(r.width / 2, 40);
+  const sy = r.top + Math.min(r.height / 2, 14);
+  dragPath(el, sx, sy, sx + dx, sy + dy, opts);
+}
+
+const frame = () => ({ x: parseFloat($('.ws-w-today').style.left) || 0, y: parseFloat($('.ws-w-today').style.top) || 0 });
+
+function setupData() {
+  const store = api().store;
+  store.clearAllData();
+  const today = store.today();
+  const D = (n) => addDays(new Date(today + 'T00:00:00'), n);
+  const p = store.addItem({ title: '프로젝트A', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(p, 100, 100);
+  const c1 = store.addSubtask(p, '하위 작업 1', { dueAt: today }).item.id;
+  const c2 = store.addSubtask(p, '하위 작업 2', { memo: '메모 유지' }).item.id;
+  store.placeOnCanvas(c1, 520, 100);
+  store.placeOnCanvas(c2, 520, 230);
+  const t1 = store.addItem({ title: '오늘 할 일', dueAt: today, category: 'life' }).id;
+  const t2 = store.addItem({ title: '오늘 두번째', dueAt: today, category: 'life' }).id;
+  const o1 = store.addItem({ title: '밀린 일', dueAt: D(-1), category: 'work' }).id;
+  const s1 = store.addItem({ title: '예정 A', dueAt: D(2), category: 'life' }).id;
+  const s2 = store.addItem({ title: '예정 B', dueAt: D(2), category: 'life' }).id;
+  const s3 = store.addItem({ title: '예정 C', dueAt: D(4), category: 'life' }).id;
+  const u1 = store.addItem({ title: '미정 일', category: 'life' }).id;
+  const note1 = store.addItem({ title: '메모 한 줄', type: 'note', category: 'idea' }).id;
+  return { p, c1, c2, t1, t2, o1, s1, s2, s3, u1, note1, today };
+}
+
+async function run() {
+  logEl.innerHTML = '';
+  results.length = 0; passed = 0; failed = 0;
+  iframe.style.width = '1440px'; iframe.style.height = '900px';
+  await waitFor(() => api() && api().store && api().store.getState().items, 12000);
+  await sleep(400);
+  const W = win();
+  let store = api().store;
+  api().setPcView('canvas');
+  store.setSetting('canvasListOpen', false); // 이전 테스트의 목록 열림 상태가 남아 있지 않도록 기본(숨김)에서 시작
+  await sleep(260);
+  const d0 = setupData();
+  await sleep(220);
+  const today = d0.today;
+  const plus2 = addDays(new Date(today + 'T00:00:00'), 2);
+  const plus4 = addDays(new Date(today + 'T00:00:00'), 4);
+
+  /* ================= A. 레이아웃·내비게이션 ================= */
+  add('A0. PC 캔버스 모드 · 오늘 보기 숨김', doc().body.classList.contains('canvas-mode') && !doc().body.classList.contains('today-mode'));
+  const nav = $('#canvas-nav');
+  const navItems = $$('#canvas-nav [data-tvnav]').map((b) => b.dataset.tvnav);
+  const activeNav = $$('#canvas-nav [data-tvnav].is-active').map((b) => b.dataset.tvnav);
+  add('A1. 좌측 아이콘 레일(64px) · 홈/캔버스/프로젝트/할 일/메모/알림/설정 · 현재 캔버스만 라임 강조',
+    !!nav && Math.abs(nav.getBoundingClientRect().width - 64) <= 1 && navItems.length === 7 &&
+    ['home', 'canvas', 'projects', 'tasks', 'notes', 'alerts', 'settings'].every((k) => navItems.includes(k)) &&
+    activeNav.length === 1 && activeNav[0] === 'canvas' && cs($('#canvas-nav [data-tvnav="canvas"]')).color === 'rgb(212, 248, 117)',
+    navItems.join(',') + ' | active=' + activeNav.join(',') + ' | w=' + (nav ? nav.getBoundingClientRect().width : 0));
+  const lp0 = $('#left-panel').getBoundingClientRect().width;
+  $('#btn-canvas-list').click();
+  await sleep(160);
+  const lp1 = $('#left-panel').getBoundingClientRect().width;
+  const listHasModes = !!$('#list-time') && !!$('#list-project');
+  $('#btn-canvas-list').click();
+  await sleep(160);
+  const lp2 = $('#left-panel').getBoundingClientRect().width;
+  add('A2. 전체 작업 목록 기본 숨김 → 목록 버튼으로 패널 열기(320) → 닫으면 캔버스 공간 복원 · 시간순/프로젝트별 유지',
+    lp0 === 0 && Math.abs(lp1 - 320) <= 2 && lp2 === 0 && listHasModes, `${lp0} → ${lp1} → ${lp2}`);
+  const topbarIds = ['#topbar-date', '#nlp-input', '#btn-add-node', '#btn-add-sticky', '#btn-auto-arrange', '#btn-canvas-list', '#btn-canvas-filter', '#btn-undo', '#btn-redo'];
+  const topbarVisible = topbarIds.every((s) => { const e = $(s); return e && e.getClientRects().length > 0 && cs(e).display !== 'none'; });
+  const hiddenOld = ['#summary-strip', '.view-switch', '#save-status', '.sync-wrap'].every((s) => { const e = $(s); return e && e.getClientRects().length === 0; });
+  add('A3. 상단 도구 영역 간결 구성(날짜·자연어·새 노드·포스트잇·자동 정렬·목록·보기 설정·실행취소/다시실행) · 중복 통계/전환 스위치 제거',
+    topbarVisible && hiddenOld && /월 \d+일 [일월화수목금토]요일/.test($('#topbar-date').textContent), $('#topbar-date').textContent + ' | visible=' + topbarVisible + ' hiddenOld=' + hiddenOld);
+  add('A4. 디자인 토큰(#111419 배경 · #1C2128 위젯 · #2D343E 테두리 · #D4F875 포인트 · #F2F4F6 텍스트)',
+    cs($('#canvas-viewport')).backgroundColor === 'rgb(17, 20, 25)' && cs($('.ws-w-scheduled')).backgroundColor === 'rgb(28, 33, 40)' &&
+    cs($('.ws-w-scheduled')).borderTopColor === 'rgb(45, 52, 62)' && cs($('.ws-w-today .ws-w-title')).color === 'rgb(212, 248, 117)' &&
+    cs($('.ws-w-scheduled .ws-w-title')).color === 'rgb(242, 244, 246)',
+    cs($('#canvas-viewport')).backgroundColor + ' / ' + cs($('.ws-w-scheduled')).backgroundColor + ' / ' + cs($('.ws-w-scheduled')).borderTopColor + ' / ' + cs($('.ws-w-today .ws-w-title')).color);
+
+  /* ================= B. 오늘·예정·미정 위젯 ================= */
+  const widgets = $$('#widget-layer .ws-widget');
+  const order = widgets.map((w) => w.dataset.widgetId);
+  const rs = ['today', 'scheduled', 'unscheduled'].map((k) => $(`.ws-w-${k}`).getBoundingClientRect());
+  const projBottom = Math.max(...$$('#node-layer .node').map((n) => n.getBoundingClientRect().bottom));
+  add('B1. 독립 위젯 3개(오늘·예정·미정) 가로 배치 · 프로젝트 영역 아래 · 기본 너비 300px',
+    order.join(',') === 'today,scheduled,unscheduled' && Math.abs(rs[0].width - 300) <= 1 && rs[0].left < rs[1].left && rs[1].left < rs[2].left && rs[0].top >= projBottom,
+    order.join(',') + ' | w=' + rs[0].width + ' top=' + Math.round(rs[0].top) + ' projBottom=' + Math.round(projBottom));
+  const todayRows = $$('.ws-w-today > .ws-w-body > .ws-list > .ws-item');
+  const todayTitles = todayRows.map((r) => r.querySelector('.ws-item-title').textContent);
+  add('B2. 오늘 위젯: 라임 아이콘/제목 · 진행률 바 · 완료 0/2 · 오늘 작업 2개 · 프로젝트 작업(하위 작업 1, due today) 제외',
+    todayTitles.includes('오늘 할 일') && todayTitles.includes('오늘 두번째') && !todayTitles.includes('하위 작업 1') &&
+    todayRows.length === 2 && /완료 0\/2/.test($('.ws-w-today .ws-progress-txt').textContent) && cs($('.ws-w-today .ws-progress > i')).backgroundColor === 'rgb(212, 248, 117)',
+    todayTitles.join(',') + ' | ' + $('.ws-w-today .ws-progress-txt').textContent);
+  // 완료 처리 → 제자리 체크+취소선 (D-day 반복 표시 없음)
+  $('.ws-w-today .ws-item[data-ws-item="' + d0.t1 + '"] .ws-check').click();
+  await sleep(160);
+  const doneRow = $('.ws-w-today .ws-item[data-ws-item="' + d0.t1 + '"]');
+  add('B3. 오늘 작업 완료 → 제자리 체크(라임) + 취소선 유지 · 진행률 1/2',
+    !!doneRow && doneRow.classList.contains('is-done') && doneRow.querySelector('.ws-check').classList.contains('is-on') &&
+    cs(doneRow.querySelector('.ws-item-title')).textDecorationLine.includes('line-through') &&
+    /완료 1\/2/.test($('.ws-w-today .ws-progress-txt').textContent) && S().items[d0.t1].status === 'done',
+    (doneRow ? doneRow.querySelector('.ws-item-title').textContent : 'none') + ' | ' + $('.ws-w-today .ws-progress-txt').textContent);
+  const todayWidgetText = $('.ws-w-today').textContent;
+  add('B4. 오늘 작업 행에 D-day 반복 표시 없음 · 이전 미완료 별도 접이식 목록(밀린 일 1)',
+    !/D-|D\+/.test($('.ws-w-today .ws-w-body').textContent.replace(/이전 미완료/g, '')) && /이전 미완료 1/.test(todayWidgetText) && $$('.ws-prev-list').length === 0,
+    todayWidgetText.replace(/\s+/g, ' ').slice(0, 90));
+  $('.ws-w-today .ws-prev-toggle').click();
+  await sleep(120);
+  const prevRows = $$('.ws-w-today .ws-prev-list .ws-item');
+  add('B5. 이전 미완료 펼치기 → 밀린 일 표시 · 다시 클릭하면 접힘',
+    prevRows.length === 1 && prevRows[0].querySelector('.ws-item-title').textContent === '밀린 일', 'rows=' + prevRows.length);
+  $('.ws-w-today .ws-prev-toggle').click();
+  await sleep(100);
+  const grpBoxes = $$('.ws-w-scheduled .ws-date-group');
+  const grpDates = grpBoxes.map((g) => g.querySelector('.ws-date-box').textContent.replace(/\s+/g, ''));
+  const g2 = grpBoxes[0] ? grpBoxes[0].querySelectorAll('.ws-item').length : 0;
+  const g3 = grpBoxes[1] ? grpBoxes[1].querySelectorAll('.ws-item').length : 0;
+  add('B6. 예정 위젯: 날짜 블록(숫자+요일) · 같은 날짜 묶음(2건) · 가까운 날짜순(2일 뒤 → 4일 뒤)',
+    grpBoxes.length === 2 && g2 === 2 && g3 === 1 && grpDates[0] === plus2.slice(8, 10) + '일월화수목금토'[new Date(plus2 + 'T00:00:00').getDay()] && grpDates[1].startsWith(plus4.slice(8, 10)),
+    grpDates.join(' → ') + ' | rows ' + g2 + ',' + g3);
+  const undRows = $$('.ws-w-unscheduled .ws-item');
+  const undTitles = undRows.map((r) => r.querySelector('.ws-item-title').textContent);
+  add('B7. 미정 위젯: 날짜 없는 독립 작업만(미정 일 · 메모 한 줄) + 점선 ¸ 빠른 추가 버튼',
+    undTitles.includes('미정 일') && !undTitles.includes('오늘 할 일') && cs($('.ws-w-unscheduled .ws-quick-add')).borderTopStyle === 'dashed' && /빠른 추가/.test($('.ws-w-unscheduled .ws-quick-add').textContent),
+    undTitles.join(','));
+  $('.ws-w-unscheduled .ws-quick-add').click();
+  await sleep(140);
+  const uinp = $('[data-ws-input="unscheduled"]');
+  if (uinp) { uinp.value = '새 미정 작업'; fire(uinp, 'input'); }
+  const uform = $('[data-ws-form="unscheduled"]');
+  if (uform) submit(uform);
+  await sleep(200);
+  const newUnd = Object.values(S().items).find((i) => i.title === '새 미정 작업');
+  add('B8. 미정 빠른 추가 → 날짜 없는 독립 작업 생성 · 위젯 즉시 반영', !!newUnd && newUnd.dueAt === null && $$('.ws-w-unscheduled .ws-item-title').some((e) => e.textContent === '새 미정 작업'), newUnd && newUnd.id);
+  // 오늘 위젯 완료 상태 = 홈(오늘 보기) 완료 상태 일치
+  api().setPcView('today');
+  await sleep(300);
+  const todayViewDone = $$('#today-cards .tv-row.is-done .tv-row-title').some((e) => e.textContent === '오늘 할 일');
+  api().setPcView('canvas');
+  await sleep(300);
+  add('B9. 홈(오늘 보기)과 캔버스 위젯의 완료 상태 일치(같은 데이터)', todayViewDone && S().items[d0.t1].status === 'done');
+  // 날짜 변경 → 자동 분류 갱신
+  store.updateItemProperties(d0.t2, { dueAt: plus2, scheduledAt: null });
+  await sleep(200);
+  const movedToSched = $$('.ws-w-scheduled .ws-item').some((r) => r.dataset.wsItem === d0.t2) && !$$('.ws-w-today .ws-item').some((r) => r.dataset.wsItem === d0.t2);
+  store.updateItemProperties(d0.t2, { dueAt: today, scheduledAt: null });
+  await sleep(200);
+  add('B10. 작업 날짜 변경 시 위젯 분류 자동 갱신(오늘→예정→오늘)', movedToSched);
+
+  /* ================= A4. 목록에서 작업 선택 → 위젯 이동 + 순간 강조 ================= */
+  $('#btn-canvas-list').click();
+  await sleep(200);
+  const leftRow = $$('#left-scroll .row').find((r) => r.dataset.itemId === d0.u1);
+  if (leftRow) leftRow.click();
+  await sleep(420);
+  const glow = $('.ws-w-unscheduled').classList.contains('ws-focus-glow') || $('.ws-w-unscheduled .ws-row-glow');
+  add('A4. 전체 작업 목록에서 작업 선택 → 해당 위젯으로 이동 + 순간 강조', !!leftRow && !!glow);
+  $('#btn-canvas-list').click();
+  await sleep(200);
+
+  /* ================= C. 자유 이동 · 크기 조절 ================= */
+  const beforeC = { today: { ...wsState().widgets.today }, sched: { ...wsState().widgets.scheduled }, uns: { ...wsState().widgets.unscheduled } };
+  const headT = $('.ws-w-today .ws-w-head');
+  dragTo(headT, 140, 90);
+  await sleep(260);
+  const afterC = wsState().widgets;
+  add('C1. 위젯 제목 드래그 → 해당 위젯만 이동(다른 위젯 무이동) · 좌표 저장(placed)',
+    (afterC.today.x !== beforeC.today.x || afterC.today.y !== beforeC.today.y) && afterC.scheduled.x === beforeC.sched.x && afterC.scheduled.y === beforeC.sched.y &&
+    afterC.unscheduled.x === beforeC.uns.x && afterC.unscheduled.y === beforeC.uns.y && wsState().placed === true,
+    JSON.stringify({ today: [afterC.today.x, afterC.today.y], sched: [afterC.scheduled.x, afterC.scheduled.y], uns: [afterC.unscheduled.x, afterC.unscheduled.y] }));
+  add('C1-2. 위젯 이동은 내부 작업의 날짜·소속을 바꾸지 않는다', S().items[d0.t2].dueAt === today && !S().edges.some((e) => e.type === 'parent_child' && e.to === d0.t2));
+  // 체크박스 클릭은 이동 아님
+  const posBeforeChk = { ...wsState().widgets.today };
+  const chk2 = $('.ws-w-today .ws-item[data-ws-item="' + d0.t2 + '"] .ws-check');
+  chk2.click();
+  await sleep(160);
+  add('C2. 체크박스 클릭 = 완료 처리만(위젯 이동 없음)', S().items[d0.t2].status === 'done' && wsState().widgets.today.x === posBeforeChk.x && wsState().widgets.today.y === posBeforeChk.y);
+  store.toggleDone(d0.t2); // 되돌리기
+  await sleep(140);
+  // 너비 리사이즈(오른쪽 핸들)
+  const wBefore = wsState().widgets.today.w;
+  const rzE = $('.ws-w-today .ws-rz-right');
+  const rzeR = rzE.getBoundingClientRect();
+  dragPath(rzE, rzeR.left + 2, rzeR.top + 20, rzeR.left + 2 + 60, rzeR.top + 20);
+  await sleep(220);
+  const wAfter = wsState().widgets.today.w;
+  add('C3. 오른쪽 테두리 리사이즈 → 너비 증가(기본 300 · 내용 유실 없음 · 이웃 너비/모서리 스냅 허용)', wAfter >= wBefore + 55 && wAfter <= wBefore + 65 && $$('.ws-w-today .ws-item').length >= 2, wBefore + ' → ' + wAfter);
+  // 최소 너비 240
+  const rzE2 = $('.ws-w-today .ws-rz-right');
+  const rze2R = rzE2.getBoundingClientRect();
+  dragPath(rzE2, rze2R.left + 2, rze2R.top + 20, rze2R.left + 2 - 400, rze2R.top + 20);
+  await sleep(220);
+  add('C4. 너비를 크게 줄이면 최소 240px 에서 멈춤', wsState().widgets.today.w === 240, wsState().widgets.today.w);
+  // 높이 리사이즈(하단 핸들) → 수동 높이 + 내부 스크롤
+  const rzS = $('.ws-w-today .ws-rz-bottom');
+  const rzsR = rzS.getBoundingClientRect();
+  dragPath(rzS, rzsR.left + 30, rzsR.top + 2, rzsR.left + 30, rzsR.top + 2 + 120);
+  await sleep(220);
+  const wT = wsState().widgets.today;
+  const bodyEl = $('.ws-w-today .ws-w-body');
+  add('C5. 하단 테두리 리사이즈 → 수동 높이(autoH=false) + 내부 스크롤(overflow-y auto)',
+    wT.autoH === false && wT.h >= 150 && cs(bodyEl).overflowY === 'auto', 'autoH=' + wT.autoH + ' h=' + wT.h + ' overflow=' + cs(bodyEl).overflowY);
+  const rzS2 = $('.ws-w-today .ws-rz-bottom');
+  rzS2.dispatchEvent(new (win().MouseEvent)('dblclick', { bubbles: true, cancelable: true }));
+  await sleep(180);
+  add('C6. 하단 핸들 더블클릭 → 내용에 맞춘 자동 높이 복귀', wsState().widgets.today.autoH === true);
+
+  /* ================= D. 마그네틱 스냅 ================= */
+  // 오늘 위젯을 예정 위젯의 왼쪽 모서리에 맞춰 이동: 오른쪽 모서리가 예정 왼쪽 - 16 간격에 오도록
+  const sched = wsState().widgets.scheduled;
+  const todayW = wsState().widgets.today;
+  const targetLeft = sched.x + 120; // 오른쪽이 예정의 중심 어딘가 → 오늘 왼쪽이 예정 왼쪽과 겹치지 않게 아래에서 계산
+  // 1) 왼쪽 모서리 정렬: 오늘 왼쪽 = 예정 왼쪽
+  const zoom = S().canvas.view.zoom;
+  const cur = $('.ws-w-today');
+  const curL = parseFloat(cur.style.left);
+  const curT = parseFloat(cur.style.top);
+  // 화면 델타 = 월드 델타 * zoom; 목표 world left = sched.x + 4 (스냅 감지 범위 안)
+  const wantDx = (sched.x + 4 - curL) * zoom;
+  const headT2 = $('.ws-w-today .ws-w-head');
+  const h2r = headT2.getBoundingClientRect();
+  let guideOn = false;
+  // 수동으로 pointerdown → move → 가이드 확인 → up
+  (function () {
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    const sx = h2r.left + 24, sy = h2r.top + 12;
+    headT2.dispatchEvent(mk('pointerdown', sx, sy));
+    win().dispatchEvent(mk('pointermove', sx + wantDx, sy));
+    win().dispatchEvent(mk('pointermove', sx + wantDx + 1, sy));
+    guideOn = !!$('.snap-guides.is-on');
+    win().dispatchEvent(mk('pointerup', sx + wantDx + 1, sy));
+    pid = id;
+  })();
+  await sleep(240);
+  add('D1. 인접 요소 왼쪽 모서리 정렬 스냅(감지 범위 안) · 드래그 중 라임 가이드 표시',
+    wsState().widgets.today.x === sched.x && guideOn && !$('.snap-guides').classList.contains('is-on'),
+    'today.x=' + wsState().widgets.today.x + ' sched.x=' + sched.x + ' guideOn=' + guideOn);
+  // 2) 인접 간격 16px 스냅: 오늘 오른쪽 = 예정 왼쪽 - 16
+  const t2w = wsState().widgets.today;
+  const curL2 = parseFloat($('.ws-w-today').style.left);
+  const desiredLeft = sched.x - 16 - t2w.w;
+  const wantDx2 = (desiredLeft + 3 - curL2) * zoom;
+  const headT3 = $('.ws-w-today .ws-w-head');
+  dragTo(headT3, wantDx2, 0);
+  await sleep(240);
+  add('D2. 16px 인접 간격 스냅', wsState().widgets.today.x === desiredLeft, 'today.x=' + wsState().widgets.today.x + ' expected=' + desiredLeft);
+  add('D3. 스냅 후 다른 요소는 이동하지 않음(영구 그룹 아님)',
+    wsState().widgets.scheduled.x === sched.x && wsState().widgets.scheduled.y === sched.y);
+  // 3) 멀리 이동하면 스냅 해제
+  const curL3 = parseFloat($('.ws-w-today').style.left);
+  const farDx = (60 - curL3) * zoom; // 멀리 왼쪽
+  dragTo($('.ws-w-today .ws-w-head'), farDx, (720 - parseFloat($('.ws-w-today').style.top)) * zoom);
+  await sleep(240);
+  add('D4. 멀리 떨어뜨리면 스냅 없이 자유 배치 · 가이드 숨김',
+    wsState().widgets.today.x === 60 && !$('.snap-guides').classList.contains('is-on'), wsState().widgets.today.x);
+
+  /* ================= E. 도킹 ================= */
+  const vpW0 = $('#canvas-viewport').getBoundingClientRect().width;
+  const zoomBefore = S().canvas.view.zoom;
+  // 오른쪽 가장자리로 드래그
+  const areaR = $('#canvas-area').getBoundingClientRect();
+  const headD = $('.ws-w-today .ws-w-head');
+  const hdR = headD.getBoundingClientRect();
+  let previewShown = false;
+  (function () {
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    const sx = hdR.left + 24, sy = hdR.top + 12;
+    headD.dispatchEvent(mk('pointerdown', sx, sy));
+    win().dispatchEvent(mk('pointermove', sx + 20, sy));
+    win().dispatchEvent(mk('pointermove', areaR.right - 30, sy + 10));
+    previewShown = !!$('#dock-preview') && !$('#dock-preview').hidden;
+    win().dispatchEvent(mk('pointerup', areaR.right - 30, sy + 10));
+    pid = id;
+  })();
+  await sleep(320);
+  const dockR = $('#dock-right');
+  const vpW1 = $('#canvas-viewport').getBoundingClientRect().width;
+  const todayEl = $('.ws-w-today');
+  add('E1. 화면 오른쪽 가장자리로 드래그 → 반투명 도킹 미리보기 → 드롭 시 오른쪽 도킹 패널 전환',
+    previewShown && !dockR.hidden && dockR.contains(todayEl) && wsState().widgets.today.docked === true && wsState().widgets.today.dockSide === 'right',
+    'preview=' + previewShown + ' docked=' + wsState().widgets.today.docked + ' side=' + wsState().widgets.today.dockSide);
+  add('E2. 도킹 후 캔버스 가용 영역 재계산(뷰포트 너비 감소) · 자동 줌 변경 없음',
+    vpW1 < vpW0 - 250 && S().canvas.view.zoom === zoomBefore, `${Math.round(vpW0)} → ${Math.round(vpW1)} zoom=${S().canvas.view.zoom}`);
+  // 도킹 상태에서 캔버스 확대 → 패널 크기 유지(화면 좌표 고정)
+  const drR0 = todayEl.getBoundingClientRect();
+  api().canvas.zoomBy(1.3);
+  await sleep(180);
+  const drR1 = $('.ws-w-today').getBoundingClientRect();
+  add('E3. 도킹 상태에서 캔버스 확대해도 패널 크기·위치 유지(화면 고정 · 일정한 UI 크기)',
+    Math.abs(drR0.width - drR1.width) <= 0.5 && Math.abs(drR0.height - drR1.height) <= 0.5 && Math.abs(drR0.left - drR1.left) <= 0.5,
+    `${Math.round(drR0.width)}x${Math.round(drR0.height)} → ${Math.round(drR1.width)}x${Math.round(drR1.height)}`);
+  api().canvas.setZoom(zoomBefore);
+  await sleep(120);
+  // 예정 위젯을 하단 가장자리로 드래그 → 하단 도킹 (오른쪽+하단 동시)
+  const areaR2 = $('#canvas-area').getBoundingClientRect();
+  const headS = $('.ws-w-scheduled .ws-w-head');
+  const hsR = headS.getBoundingClientRect();
+  (function () {
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    const sx = hsR.left + 24, sy = hsR.top + 12;
+    headS.dispatchEvent(mk('pointerdown', sx, sy));
+    win().dispatchEvent(mk('pointermove', sx + 20, sy + 20));
+    win().dispatchEvent(mk('pointermove', 500, areaR2.bottom - 24));
+    win().dispatchEvent(mk('pointerup', 500, areaR2.bottom - 24));
+    pid = id;
+  })();
+  await sleep(320);
+  const dockB = $('#dock-bottom');
+  add('E4. 하단 가장자리로 드래그 → 하단 도킹 · 오른쪽+하단 동시 도킹 지원',
+    !dockB.hidden && dockB.contains($('.ws-w-scheduled')) && wsState().widgets.scheduled.docked && wsState().widgets.scheduled.dockSide === 'bottom' &&
+    !$('#dock-right').hidden && dockR.contains($('.ws-w-today')),
+    'right=' + !dockR.hidden + ' bottom=' + !dockB.hidden);
+  // 도킹 영역 크기 조절(오른쪽 리사이저)
+  const rszR = wsState().dock.right.size;
+  const drz = $('#dock-right-resizer');
+  const drzR = drz.getBoundingClientRect();
+  dragPath(drz, drzR.left + 2, drzR.top + 100, drzR.left + 2 - 60, drzR.top + 100);
+  await sleep(240);
+  add('E5. 도킹 영역 구분선 드래그 → 오른쪽 도킹 전체 너비 조절', wsState().dock.right.size === rszR + 60 && Math.abs($('#dock-right').getBoundingClientRect().width - (rszR + 60)) <= 1, rszR + ' → ' + wsState().dock.right.size);
+  // 오른쪽에 미정 위젯 추가 도킹 → 두 패널 + 패널 사이 구분선 → 개별 패널 크기 조절
+  const areaR3 = $('#canvas-area').getBoundingClientRect();
+  const headU = $('.ws-w-unscheduled .ws-w-head');
+  const huR = headU.getBoundingClientRect();
+  (function () {
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    const sx = huR.left + 24, sy = huR.top + 12;
+    headU.dispatchEvent(mk('pointerdown', sx, sy));
+    win().dispatchEvent(mk('pointermove', sx + 20, sy + 10));
+    const rightEdge = $('#dock-right').getBoundingClientRect().left;
+    win().dispatchEvent(mk('pointermove', areaR3.right - 30, areaR3.top + 300));
+    win().dispatchEvent(mk('pointerup', areaR3.right - 30, areaR3.top + 300));
+    void rightEdge;
+    pid = id;
+  })();
+  await sleep(320);
+  const sepCount = $$('#dock-right .ws-dock-sep').length;
+  const dockedRight = $$('#dock-right .ws-widget').map((e) => e.dataset.widgetId);
+  add('E6. 같은 도킹 영역에 다른 위젯 추가(앞·뒤 순서 삽입) · 패널 사이 드래그 구분선', dockedRight.length === 2 && sepCount === 1 && dockedRight.includes('today') && dockedRight.includes('unscheduled'), dockedRight.join(',') + ' sep=' + sepCount);
+  const sep = $('#dock-right .ws-dock-sep');
+  const sepR = sep.getBoundingClientRect();
+  const firstDocked = $('#dock-right .ws-widget');
+  const firstId = firstDocked.dataset.widgetId;
+  const hBefore = firstDocked.getBoundingClientRect().height;
+  dragPath(sep, sepR.left + 20, sepR.top + 4, sepR.left + 20, sepR.top + 4 + 50);
+  await sleep(260);
+  const hAfter = $('#dock-right .ws-widget[data-widget-id="' + firstId + '"]').getBoundingClientRect().height;
+  add('E7. 패널 구분선 드래그 → 개별 패널 크기 조절(dockSize)', hAfter !== hBefore && wsState().widgets[firstId].dockSize > 0, `${firstId} ${Math.round(hBefore)} → ${Math.round(hAfter)}`);
+  // 도킹 해제: 오늘 패널 제목을 캔버스 내부로 끌어내기
+  const freeW = wsState().widgets.today.w;
+  const vpR2 = $('#canvas-viewport').getBoundingClientRect();
+  const elT = $('.ws-w-today');
+  const elTR = elT.getBoundingClientRect();
+  (function () {
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    const sx = elTR.left + 30, sy = elTR.top + 14;
+    elT.querySelector('.ws-w-head').dispatchEvent(mk('pointerdown', sx, sy));
+    win().dispatchEvent(mk('pointermove', sx - 60, sy + 40));
+    win().dispatchEvent(mk('pointermove', vpR2.left + vpR2.width / 2, vpR2.top + vpR2.height / 2));
+    win().dispatchEvent(mk('pointerup', vpR2.left + vpR2.width / 2, vpR2.top + vpR2.height / 2));
+    pid = id;
+  })();
+  await sleep(320);
+  const allWidgetEls = $$('.ws-widget');
+  const idsAll = $$('.ws-widget').map((e) => e.dataset.widgetId);
+  const uniqIds = Array.from(new Set(idsAll));
+  add('E8. 도킹 패널 제목을 캔버스 내부로 끌어내면 자유 위젯 복귀(동일 ID·데이터 유지 · 자유 배치 크기 복원 · 중복 없음)',
+    wsState().widgets.today.docked === false && !!$('#widget-layer .ws-w-today') && wsState().widgets.today.w === freeW &&
+    allWidgetEls.length === 3 && uniqIds.length === 3 && allWidgetEls.filter((e) => e.dataset.widgetId === 'today').length === 1,
+    'count=' + allWidgetEls.length + ' ids=' + idsAll.join(',') + ' w=' + wsState().widgets.today.w);
+  add('E9. 도킹 해제 후 작업 데이터 유지(오늘 할 일 2건 그대로)', $$('.ws-w-today .ws-item-title').map((e) => e.textContent).filter((t) => t === '오늘 할 일' || t === '오늘 두번째').length === 2);
+  // 도킹·해제 반복 → 중복 없음
+  const rep1 = wsState().widgets.today;
+  (function () {
+    const elX = $('.ws-w-today');
+    if (!elX) return;
+    const areaR4 = $('#canvas-area').getBoundingClientRect();
+    const r = elX.getBoundingClientRect();
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    elX.querySelector('.ws-w-head').dispatchEvent(mk('pointerdown', r.left + 30, r.top + 14));
+    win().dispatchEvent(mk('pointermove', r.left + 40, r.top + 20));
+    win().dispatchEvent(mk('pointermove', areaR4.right - 24, areaR4.top + 200));
+    win().dispatchEvent(mk('pointerup', areaR4.right - 24, areaR4.top + 200));
+    pid = id;
+  })();
+  await sleep(300);
+  const reDocked = wsState().widgets.today.docked === true && $$('.ws-widget[data-widget-id="today"]').length === 1 && $$('.ws-widget').length === 3;
+  add('E10. 도킹 반복 후에도 동일 위젯 복제 없음(총 3개 유지)', reDocked && rep1.w === wsState().widgets.today.w, 'docked=' + wsState().widgets.today.docked);
+
+  /* ================= F. 다중 선택 및 이동 ================= */
+  // 현재: today(오른쪽 도킹), scheduled(하단 도킹), unscheduled(오른쪽 도킹); 노드: 프로젝트A, c1, c2
+  // 먼저 today 를 꺼내 자유 배치로 (다음 테스트 위해)
+  (function () {
+    const elX = $('.ws-w-today');
+    const vp = $('#canvas-viewport').getBoundingClientRect();
+    const r = elX.getBoundingClientRect();
+    const id = pid + 1;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    elX.querySelector('.ws-w-head').dispatchEvent(mk('pointerdown', r.left + 30, r.top + 14));
+    win().dispatchEvent(mk('pointermove', r.left + 20, r.top + 20));
+    win().dispatchEvent(mk('pointermove', vp.left + 700, vp.top + 480));
+    win().dispatchEvent(mk('pointerup', vp.left + 700, vp.top + 480));
+    pid = id;
+  })();
+  await sleep(300);
+  // 노드 클릭(단일 선택)
+  const nodeEls = $$('#node-layer .node');
+  const projNodeEl0 = nodeEls.find((n) => n.dataset.itemId === d0.p);
+  const projNodeId = projNodeEl0 ? projNodeEl0.dataset.nodeId : null;
+  const nodeC1 = nodeEls.find((n) => n.dataset.itemId === d0.c1);
+  const nodeC2 = nodeEls.find((n) => n.dataset.itemId === d0.c2);
+  nodeC1.dispatchEvent(new (win().PointerEvent)('pointerdown', { bubbles: true, cancelable: true, pointerId: 901, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, clientX: nodeC1.getBoundingClientRect().left + 30, clientY: nodeC1.getBoundingClientRect().top + 16 }));
+  win().dispatchEvent(new (win().PointerEvent)('pointerup', { bubbles: true, cancelable: true, pointerId: 901, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0, clientX: nodeC1.getBoundingClientRect().left + 30, clientY: nodeC1.getBoundingClientRect().top + 16 }));
+  await sleep(120);
+  add('F1. 클릭 = 단일 선택', api().canvas.getSelection().nodes.length === 1 && api().canvas.getSelection().nodes[0] === nodeC1.dataset.nodeId, JSON.stringify(api().canvas.getSelection()));
+  // Shift+클릭 다른 노드 추가
+  nodeC2.dispatchEvent(new (win().PointerEvent)('pointerdown', { bubbles: true, cancelable: true, pointerId: 902, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, shiftKey: true, clientX: nodeC2.getBoundingClientRect().left + 30, clientY: nodeC2.getBoundingClientRect().top + 16 }));
+  win().dispatchEvent(new (win().PointerEvent)('pointerup', { bubbles: true, cancelable: true, pointerId: 902, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0, shiftKey: true, clientX: nodeC2.getBoundingClientRect().left + 30, clientY: nodeC2.getBoundingClientRect().top + 16 }));
+  await sleep(120);
+  add('F2. Shift+클릭 → 선택 항목 추가(노드 2개)', api().canvas.getSelection().nodes.length === 2);
+  // Shift+클릭 위젯 추가 (via shift pointerdown on widget head)
+  const wTEl = $('.ws-w-today');
+  const wTh = wTEl.querySelector('.ws-w-head').getBoundingClientRect();
+  wTEl.querySelector('.ws-w-head').dispatchEvent(new (win().PointerEvent)('pointerdown', { bubbles: true, cancelable: true, pointerId: 903, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, shiftKey: true, clientX: wTh.left + 20, clientY: wTh.top + 10 }));
+  win().dispatchEvent(new (win().PointerEvent)('pointerup', { bubbles: true, cancelable: true, pointerId: 903, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0, shiftKey: true, clientX: wTh.left + 20, clientY: wTh.top + 10 }));
+  await sleep(120);
+  add('F3. Shift+클릭 위젯 → 다중 선택에 포함(노드 2 + 위젯 1)', api().canvas.getSelection().widgets.length === 1 && api().canvas.getSelection().widgets[0] === 'today' && api().canvas.getSelection().nodes.length === 2, JSON.stringify(api().canvas.getSelection()));
+  // Shift+선택된 노드 드래그 → 함께 이동 (노드 2 + 위젯)
+  const n1Before = { ...S().canvas.nodes[nodeC1.dataset.nodeId] };
+  const n2Before = { ...S().canvas.nodes[nodeC2.dataset.nodeId] };
+  const wBefore2 = { x: wsState().widgets.today.x, y: wsState().widgets.today.y };
+  const zoomF = S().canvas.view.zoom;
+  const nodeC1Now = $('#node-layer .node[data-item-id="' + d0.c1 + '"]');
+  const c1r = nodeC1Now.getBoundingClientRect();
+  dragPath(nodeC1Now, c1r.left + 30, c1r.top + 16, c1r.left + 30 + 40 * zoomF, c1r.top + 16 + 30 * zoomF, { shiftKey: true });
+  await sleep(300);
+  const n1After = S().canvas.nodes[nodeC1.dataset.nodeId];
+  const n2After = S().canvas.nodes[nodeC2.dataset.nodeId];
+  const wAfter2 = wsState().widgets.today;
+  const ddx = n1After.x - n1Before.x;
+  const ddy = n1After.y - n1Before.y;
+  add('F4. Shift+선택된 요소 드래그 → 선택된 요소만 함께 이동(상대 좌표 유지 · 미선택 요소 무이동)',
+    (ddx !== 0 || ddy !== 0) && (n2After.x - n2Before.x) === ddx && (n2After.y - n2Before.y) === ddy &&
+    (wAfter2.x - wBefore2.x) === ddx && (wAfter2.y - wBefore2.y) === ddy && !!projNodeId && S().canvas.nodes[projNodeId].x === 100 && S().canvas.nodes[projNodeId].y === 100,
+    `d=${ddx},${ddy} | c2=${n2After.x - n2Before.x},${n2After.y - n2Before.y} | w=${wAfter2.x - wBefore2.x},${wAfter2.y - wBefore2.y}`);
+  // Esc 해제 → 개별 이동 가능
+  win().document.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(140);
+  const selAfterEsc = api().canvas.getSelection();
+  add('F5. Esc → 선택 해제', selAfterEsc.nodes.length === 0 && selAfterEsc.widgets.length === 0, JSON.stringify(selAfterEsc));
+  // 잠긴 요소 제외: c1 잠금 후 c2+widget 선택해 c2 드래그
+  store.setNodeLocked(nodeC1.dataset.nodeId, true);
+  await sleep(140);
+  // shift 클릭 c1, c2, widget
+  function shiftTap(el) { const r = el.getBoundingClientRect(); const id = 910 + Math.floor(Math.random() * 50); el.dispatchEvent(new (win().PointerEvent)('pointerdown', { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1, shiftKey: true, clientX: r.left + 20, clientY: r.top + 14 })); win().dispatchEvent(new (win().PointerEvent)('pointerup', { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0, shiftKey: true, clientX: r.left + 20, clientY: r.top + 14 })); }
+  shiftTap($('#node-layer .node[data-item-id="' + d0.c2 + '"]'));
+  await sleep(100);
+  shiftTap($(".ws-w-today .ws-w-head"));
+  await sleep(100);
+  const lockBefore = { ...S().canvas.nodes[nodeC1.dataset.nodeId] };
+  const c2BeforeL = { ...S().canvas.nodes[nodeC2.dataset.nodeId] };
+  const c2r = $('#node-layer .node[data-item-id="' + d0.c2 + '"]').getBoundingClientRect();
+  dragPath($('#node-layer .node[data-item-id="' + d0.c2 + '"]'), c2r.left + 30, c2r.top + 16, c2r.left + 30 + 35 * zoomF, c2r.top + 16 + 20 * zoomF, { shiftKey: true });
+  await sleep(280);
+  const lockAfter = S().canvas.nodes[nodeC1.dataset.nodeId];
+  add('F6. 잠긴 요소는 함께 이동 대상에서 제외(위치 유지) · 잠금은 완료/편집을 제한하지 않음',
+    lockAfter.x === lockBefore.x && lockAfter.y === lockBefore.y && S().canvas.nodes[nodeC2.dataset.nodeId].x !== c2BeforeL.x && S().items[d0.c1].status !== 'archived',
+    'locked ' + lockBefore.x + ',' + lockBefore.y + ' → ' + lockAfter.x + ',' + lockAfter.y);
+  // Shift+빈 캔버스 드래그 영역 선택
+  win().document.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(100);
+  const vpR3 = $('#canvas-viewport').getBoundingClientRect();
+  const mEl = $('#canvas-viewport');
+  (function () {
+    const id = 950;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, shiftKey: true, clientX: x, clientY: y });
+    mEl.dispatchEvent(mk('pointerdown', vpR3.left + 6, vpR3.top + 6));
+    win().dispatchEvent(mk('pointermove', vpR3.left + 6 + 10, vpR3.top + 6 + 10));
+    win().dispatchEvent(mk('pointermove', vpR3.right - 6, vpR3.bottom - 6));
+    win().dispatchEvent(mk('pointerup', vpR3.right - 6, vpR3.bottom - 6));
+  })();
+  await sleep(180);
+  const selMarq = api().canvas.getSelection();
+  add('F7. Shift+빈 캔버스 드래그 → 영역 다중 선택(노드·위젯 포함)', selMarq.nodes.length >= 2 && selMarq.widgets.length >= 1, JSON.stringify({ nodes: selMarq.nodes.length, widgets: selMarq.widgets }));
+  win().document.dispatchEvent(new (win().KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(100);
+  // 선택 해제 후 개별 이동 가능
+  const wSoloBefore = { x: wsState().widgets.today.x, y: wsState().widgets.today.y };
+  const nSoloBefore = { ...S().canvas.nodes[nodeC2.dataset.nodeId] };
+  dragTo($('.ws-w-today .ws-w-head'), -30 * zoomF, 0);
+  await sleep(220);
+  add('F8. 선택 해제 후에는 개별 이동(위젯만 이동, 노드 무이동)',
+    wsState().widgets.today.x !== wSoloBefore.x && S().canvas.nodes[nodeC2.dataset.nodeId].x === nSoloBefore.x, 'w.x ' + wSoloBefore.x + ' → ' + wsState().widgets.today.x);
+
+  /* ================= G. 위젯 내부 작업 드래그 ================= */
+  // 이전 도킹·다중 이동의 누적 상태를 정리하고 기본 레이아웃(자유 위젯 3개 · 줌 1 · 도크 없음)에서 검증
+  store.resetWorkspaceLayout();
+  store.setView({ zoom: 1, panX: 24, panY: 16 });
+  await sleep(360);
+  // G1: 위젯 작업 → 프로젝트 노드 드롭 = 하위 작업 편입
+  const projNodeEl = $('#node-layer .node[data-item-id="' + d0.p + '"]');
+  const pr = projNodeEl.getBoundingClientRect();
+  const itemRow = $('.ws-w-today .ws-item[data-ws-item="' + d0.t2 + '"]');
+  const grip = itemRow.querySelector('.ws-item-grip');
+  const gr = grip.getBoundingClientRect();
+  const itemBefore = { ...S().items[d0.t2] };
+  const dragGrip = (fromX, fromY, toX, toY) => {
+    const id = 960;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    grip.dispatchEvent(mk('pointerdown', fromX, fromY));
+    win().dispatchEvent(mk('pointermove', fromX + 10, fromY + 10));
+    win().dispatchEvent(mk('pointermove', toX, toY));
+    win().dispatchEvent(mk('pointerup', toX, toY));
+  };
+  dragGrip(gr.left + 8, gr.top + 12, pr.left + pr.width / 2, pr.top + pr.height / 2);
+  await sleep(360);
+  const itemAfter = S().items[d0.t2];
+  const edgeAdded = S().edges.some((e) => e.type === 'parent_child' && e.from === d0.p && e.to === d0.t2);
+  const inWidgetStill = $$('.ws-w-today .ws-item').some((r) => r.dataset.wsItem === d0.t2);
+  const nodeRendered = !!$('#node-layer .node[data-item-id="' + d0.t2 + '"]');
+  const projPct = $('#node-layer .node[data-item-id="' + d0.p + '"] .proj-pct');
+  const g1ghost = !!$('.ws-item-ghost');
+  const g1drag = !!api().canvas._internal.getWsItemDrag();
+  add('G1. 위젯 작업 → 프로젝트 노드 드롭 = 하위 작업 편입(기존 ID·완료·날짜·메모 유지 · 위젯에서 제거 · 노드·연결선 생성 · 진행률 갱신)',
+    !!itemAfter && itemAfter.id === itemBefore.id && edgeAdded && !inWidgetStill && nodeRendered && itemAfter.memo === itemBefore.memo &&
+    itemAfter.dueAt === itemBefore.dueAt && itemAfter.status === itemBefore.status && !!projPct && /%/.test(projPct.textContent) && !g1ghost && !g1drag,
+    JSON.stringify({ edge: edgeAdded, node: nodeRendered, inWidget: inWidgetStill, pct: projPct ? projPct.textContent : '?', ghost: g1ghost, drag: g1drag,
+      memo: [itemBefore.memo, itemAfter && itemAfter.memo], due: [itemBefore.dueAt, itemAfter && itemAfter.dueAt], st: [itemBefore.status, itemAfter && itemAfter.status], id: [itemBefore.id, itemAfter && itemAfter.id] }));
+  // G2: 위젯 간 드롭으로 날짜 변경 (미정 → 오늘)
+  const rowU = $('.ws-w-unscheduled .ws-item[data-ws-item="' + d0.u1 + '"]');
+  const gripU = rowU.querySelector('.ws-item-grip');
+  const guR = gripU.getBoundingClientRect();
+  const todayBox = $('.ws-w-today').getBoundingClientRect();
+  (function () {
+    const id = 961;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    gripU.dispatchEvent(mk('pointerdown', guR.left + 8, guR.top + 12));
+    win().dispatchEvent(mk('pointermove', guR.left + 18, guR.top + 22));
+    win().dispatchEvent(mk('pointermove', todayBox.left + todayBox.width / 2, todayBox.top + 60));
+    win().dispatchEvent(mk('pointerup', todayBox.left + todayBox.width / 2, todayBox.top + 60));
+  })();
+  await sleep(360);
+  if (!$('#confirm-modal').hidden) { $('#confirm-cancel').click(); await sleep(120); }
+  add('G2. 다른 날짜 위젯에 직접 드롭 → 날짜 변경(미정 → 오늘) · 위젯 즉시 재분류',
+    S().items[d0.u1].dueAt === today && $$('.ws-w-today .ws-item').some((r) => r.dataset.wsItem === d0.u1) && !$$('.ws-w-unscheduled .ws-item').some((r) => r.dataset.wsItem === d0.u1),
+    'dueAt=' + S().items[d0.u1].dueAt + ' widget=' + (S().items[d0.u1] && api().canvas.getWorkspaceState && Object.keys(S().canvas.workspace.widgets).join(',')));
+  // G3: 프로젝트 작업 → 위젯 드롭 = 소속 해제 + 연결선 제거 + 위젯 분류 (확인 모달)
+  const c1NodeEl = $('#node-layer .node[data-item-id="' + d0.c1 + '"]');
+  const c1NodeId = c1NodeEl.dataset.nodeId;
+  store.setNodeLocked(c1NodeId, false);
+  await sleep(140);
+  const c1NodeEl2 = $('#node-layer .node[data-item-id="' + d0.c1 + '"]');
+  const c1r2 = c1NodeEl2.getBoundingClientRect();
+  const wBox = $('.ws-w-today').getBoundingClientRect();
+  (function () {
+    const id = 962;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    c1NodeEl2.dispatchEvent(mk('pointerdown', c1r2.left + 30, c1r2.top + 16));
+    win().dispatchEvent(mk('pointermove', c1r2.left + 40, c1r2.top + 26));
+    win().dispatchEvent(mk('pointermove', c1r2.left + 70, c1r2.top + 50));
+    win().dispatchEvent(mk('pointermove', wBox.left + wBox.width / 2, wBox.top + 60));
+    win().dispatchEvent(mk('pointerup', wBox.left + wBox.width / 2, wBox.top + 60));
+  })();
+  await sleep(320);
+  const confirmOpen = !$('#confirm-modal').hidden;
+  if (confirmOpen) $('#confirm-ok').click();
+  await sleep(340);
+  add('G3. 프로젝트 작업 → 오늘 위젯 드롭 → 확인 후 소속 해제·계층 연결선 제거·오늘 위젯 표시',
+    confirmOpen && !S().edges.some((e) => e.type === 'parent_child' && e.to === d0.c1) && S().items[d0.c1].dueAt === today &&
+    $$('.ws-w-today .ws-item').some((r) => r.dataset.wsItem === d0.c1) && !$('#node-layer .node[data-item-id="' + d0.c1 + '"]'),
+    'confirm=' + confirmOpen + ' edges=' + S().edges.filter((e) => e.type === 'parent_child' && e.to === d0.c1).length);
+  add('G4. 드래그 종료 후 고스트·드래그 상태 정리(고스트 0 · .dragging 0 · 활성 제스처 없음)',
+    $$('.ws-item-ghost').length === 0 && $$('.ws-dock-ghost').length === 0 && $$('.dragging').length === 0 && !api().canvas._internal.getWsDrag() && !api().canvas._internal.getWsItemDrag() && !api().canvas._internal.getWsResize());
+  // G5: 같은 위젯 안 순서 변경
+  const todayRowsNow = $$('.ws-w-today > .ws-w-body > .ws-list > .ws-item');
+  const firstIdG = todayRowsNow[0].dataset.wsItem;
+  const secondId = todayRowsNow[1].dataset.wsItem;
+  const grip2 = todayRowsNow[1].querySelector('.ws-item-grip');
+  const g2r = grip2.getBoundingClientRect();
+  const firstR = todayRowsNow[0].getBoundingClientRect();
+  (function () {
+    const id = 963;
+    const mk = (type, x, y) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+    grip2.dispatchEvent(mk('pointerdown', g2r.left + 8, g2r.top + 12));
+    win().dispatchEvent(mk('pointermove', g2r.left + 18, g2r.top + 20));
+    win().dispatchEvent(mk('pointermove', firstR.left + 60, firstR.top + 2));
+    win().dispatchEvent(mk('pointerup', firstR.left + 60, firstR.top + 2));
+  })();
+  await sleep(300);
+  const rowsAfterOrder = $$('.ws-w-today > .ws-w-body > .ws-list > .ws-item').map((r) => r.dataset.wsItem);
+  add('G5. 같은 위젯 안에서 드래그 핸들로 순서 변경', rowsAfterOrder[0] === secondId && rowsAfterOrder.indexOf(firstIdG) > 0, rowsAfterOrder.join(','));
+
+  /* ================= H. 자동 정렬·잠금 ================= */
+  // 오늘 위젯을 프로젝트 노드 위로 겹치게 이동 + 예정 위젯 잠금 + 하단 도킹 유지
+  store.setWidgetState('today', { x: 120, y: 120 }, { label: 'test' });
+  store.setWidgetState('unscheduled', { x: 150, y: 140 }, { label: 'test' });
+  store.setWidgetState('scheduled', { x: 1200, y: 40, locked: true }, { label: 'test' });
+  await sleep(200);
+  const zoomH = S().canvas.view.zoom;
+  const lockedPos = { x: 1200, y: 40 };
+  const dockedBefore = S().canvas.workspace.dock.bottom.order.slice();
+  const c2BeforeH = { ...S().canvas.nodes[nodeC2.dataset.nodeId] };
+  api().canvas.runAutoArrange();
+  await sleep(420);
+  const rectsH = ['today', 'unscheduled'].map((k) => { const e = $(`.ws-w-${k}`); const r = e.getBoundingClientRect(); return { k, x: parseFloat(e.style.left), y: parseFloat(e.style.top), w: e.offsetWidth, h: e.offsetHeight }; });
+  const nodeRectsH = $$('#node-layer .node').map((n) => ({ x: parseFloat(n.style.left), y: parseFloat(n.style.top), w: n.offsetWidth, h: n.offsetHeight }));
+  function overlapGap(a, b, gap) { return a.x < b.x + b.w + gap - 1 && a.x + a.w + gap - 1 > b.x && a.y < b.y + b.h + gap - 1 && a.y + a.h + gap - 1 > b.y; }
+  let collide = false;
+  for (let i = 0; i < rectsH.length; i += 1) {
+    for (const nr of nodeRectsH) if (overlapGap(rectsH[i], nr, 15)) collide = true;
+    for (let j = i + 1; j < rectsH.length; j += 1) if (overlapGap(rectsH[i], rectsH[j], 15)) collide = true;
+  }
+  add('H1. 자동 정렬: 잠금 해제된 자유 위젯이 실제 크기 기준으로 노드·서로 충돌 없이(16px 간격) 정리',
+    !collide, JSON.stringify(rectsH.map((r) => [r.k, r.x, r.y, r.w, r.h])) + ' nodes=' + JSON.stringify(nodeRectsH.map((r) => [r.x, r.y])));
+  add('H2. 자동 정렬: 잠긴 요소 위치 유지 · 도킹 패널 제외 · 줌 배율 유지 · 계층 관계 유지',
+    wsState().widgets.scheduled.x === lockedPos.x && wsState().widgets.scheduled.y === lockedPos.y &&
+    JSON.stringify(S().canvas.workspace.dock.bottom.order) === JSON.stringify(dockedBefore) &&
+    S().canvas.view.zoom === zoomH && S().edges.some((e) => e.type === 'parent_child' && e.from === d0.p && e.to === d0.t2),
+    'locked=' + wsState().widgets.scheduled.x + ',' + wsState().widgets.scheduled.y + ' zoom=' + S().canvas.view.zoom);
+  add('H3. 잠긴 위젯은 직접 이동 불가', (function () {
+    const elS = $('.ws-w-scheduled');
+    if (!elS || !elS.closest('#widget-layer')) return true; // 도킹 상태면 자유 위젯 아님
+    const before = wsState().widgets.scheduled.x;
+    dragTo(elS.querySelector('.ws-w-head'), -80, 0);
+    return wsState().widgets.scheduled.x === before;
+  })());
+  // 자동 정렬 후 위젯이 강제로 하단으로 돌아가지 않음(충돌 없는 위젯은 위치 유지)
+  store.setWidgetState('scheduled', { locked: false }, { label: 'test' });
+  store.setWidgetState('scheduled', { x: 1300, y: 40 }, { label: 'test' });
+  await sleep(200);
+  api().canvas.runAutoArrange();
+  await sleep(380);
+  add('H4. 오늘·예정·미정 위젯을 강제로 하단으로 되돌리지 않음(충돌 없는 배치 영역 존중)',
+    wsState().widgets.scheduled.x === 1300 && wsState().widgets.scheduled.y === 40, wsState().widgets.scheduled.x + ',' + wsState().widgets.scheduled.y);
+  const snapH = JSON.stringify([wsState().widgets.today, wsState().widgets.scheduled, wsState().widgets.unscheduled]);
+  const snapNodesH = JSON.stringify(Object.values(S().canvas.nodes).map((n) => [n.id, n.x, n.y]).sort());
+  api().canvas.runAutoArrange();
+  await sleep(320);
+  add('H5. 자동 정렬 반복 실행에도 동일 결과(결정적)', snapH === JSON.stringify([wsState().widgets.today, wsState().widgets.scheduled, wsState().widgets.unscheduled]) && snapNodesH === JSON.stringify(Object.values(S().canvas.nodes).map((n) => [n.id, n.x, n.y]).sort()));
+
+  /* ================= I. 저장·복원·초기화·Undo ================= */
+  // 새로고침 후 위치·크기·도킹·접기·잠금·줌/팬 복원
+  store.setWidgetState('today', { x: 222, y: 333, w: 340, collapsed: false }, { label: 'test' });
+  store.setWidgetState('unscheduled', { collapsed: true }, { label: 'test' });
+  api().canvas.setZoom(0.75);
+  store.setView({ panX: -40, panY: 22 });
+  await sleep(220);
+  // 오른쪽 도킹 다시 하나
+  store.setWidgetState('today', { docked: true, dockSide: 'right', dockOrder: 0 }, { label: 'test' });
+  await sleep(160);
+  const expectSave = {
+    ws: JSON.parse(JSON.stringify(wsState())),
+    view: JSON.parse(JSON.stringify(S().canvas.view)),
+    itemsCount: Object.keys(S().items).length,
+    t2done: S().items[d0.t2].status,
+    edgeToT2: S().edges.some((e) => e.type === 'parent_child' && e.to === d0.t2),
+  };
+  await sleep(400); // IndexedDB 저장 디바운스
+  try { W.__r12reloadMark = 1; } catch (e) {}
+  iframe.src = '../index.html?r12s=reload&t=' + Date.now();
+  await sleep(500);
+  await waitFor(() => api() && api().store && api().store.getState().items && win().__r12reloadMark === undefined && win().document.readyState === 'complete', 12000);
+  await sleep(700);
+  store = api().store; // 새로고침 후 새 창의 store 를 사용한다
+  api().setPcView('canvas');
+  await sleep(320);
+  const loaded = { ws: wsState(), view: S().canvas.view, itemsCount: Object.keys(S().items).length, t2done: S().items[d0.t2] && S().items[d0.t2].status, edgeToT2: S().edges.some((e) => e.type === 'parent_child' && e.to === d0.t2) };
+  add('I1. 새로고침 후 위젯 위치·크기·접기·도킹·도크 순서·캔버스 줌/팬 복원',
+    JSON.stringify(loaded.ws) === JSON.stringify(expectSave.ws) && JSON.stringify(loaded.view) === JSON.stringify(expectSave.view) &&
+    loaded.ws.widgets.today.docked === true && loaded.ws.widgets.today.dockSide === 'right' && loaded.ws.widgets.unscheduled.collapsed === true &&
+    loaded.itemsCount === expectSave.itemsCount && loaded.edgeToT2 === expectSave.edgeToT2,
+    'docked=' + loaded.ws.widgets.today.docked + ' view=' + JSON.stringify(loaded.view));
+  // I2 레거시 데이터(workspace 없음) → 기본 레이아웃 + 작업 데이터 보존
+  const legacy = JSON.parse(JSON.stringify(S()));
+  delete legacy.canvas.workspace;
+  const beforeLegacy = { items: Object.keys(legacy.items).length, edges: legacy.edges.length };
+  store.loadState(legacy);
+  await sleep(260);
+  const wsLegacy = wsState();
+  add('I2. 레거시 데이터(워크스페이스 상태 없음) → 기본 레이아웃 적용 · 작업/연결/완료 데이터 보존',
+    wsLegacy.placed === false && wsLegacy.widgets.today.docked === false && Object.keys(S().items).length === beforeLegacy.items && S().edges.length === beforeLegacy.edges,
+    JSON.stringify({ placed: wsLegacy.placed, items: Object.keys(S().items).length }));
+  // I3 레이아웃 초기화 (설정 버튼 → 확인 모달) — 데이터 보존
+  const beforeReset = { items: Object.keys(S().items).length, edges: S().edges.length, t2: S().items[d0.t2].status, doneCount: Object.values(S().items).filter((i) => i.status === 'done').length };
+  store.setWidgetState('today', { x: 400, y: 500, w: 380, docked: false, dockSide: null, collapsed: true }, { label: 'test' });
+  api().canvas.setZoom(1.4);
+  await sleep(160);
+  $('#settings-btn').click();
+  await sleep(120);
+  const resetBtnExists = !!$('#btn-workspace-reset');
+  $('#btn-workspace-reset').click();
+  await sleep(140);
+  const resetConfirm = !$('#confirm-modal').hidden;
+  $('#confirm-ok').click();
+  await sleep(380);
+  const afterReset = { ws: wsState(), view: S().canvas.view, items: Object.keys(S().items).length, edges: S().edges.length, t2: S().items[d0.t2].status, doneCount: Object.values(S().items).filter((i) => i.status === 'done').length };
+  add('I3. 레이아웃 초기화(설정 → 확인) → 위젯·도크·줌만 기본값으로 · 작업 데이터·완료 상태·계층(연결) 보존',
+    resetBtnExists && resetConfirm && afterReset.ws.placed === false && afterReset.ws.widgets.today.docked === false && afterReset.ws.widgets.today.collapsed === false &&
+    afterReset.view.zoom === 1 && afterReset.items === beforeReset.items && afterReset.edges === beforeReset.edges && afterReset.t2 === beforeReset.t2 && afterReset.doneCount === beforeReset.doneCount,
+    JSON.stringify({ placed: afterReset.ws.placed, zoom: afterReset.view.zoom, items: afterReset.items }));
+  // I4 전체 데이터 초기화는 설정 내부 + 삭제 범위 확인 모달
+  $('#settings-btn').click();
+  await sleep(100);
+  const clearBtn = $('#btn-clear-canvas');
+  const clearInsideSettings = clearBtn && clearBtn.closest('#settings-popup') !== null;
+  clearBtn.click();
+  await sleep(140);
+  const clearConfirm = !$('#confirm-modal').hidden;
+  const clearMsg = $('#confirm-message').textContent;
+  $('#confirm-cancel').click();
+  await sleep(120);
+  add('I4. 전체 데이터 초기화는 설정 내부에 배치 · 삭제 범위 안내 확인 모달 후에만 실행(취소 시 데이터 유지)',
+    clearInsideSettings && clearConfirm && /프로젝트/.test(clearMsg) && Object.keys(S().items).length === beforeReset.items, clearMsg.slice(0, 40));
+  // I5 위젯 이동 Undo/Redo
+  const xBeforeUndo = wsState().widgets.today.x;
+  dragTo($('.ws-w-today .ws-w-head'), -40, 0);
+  await sleep(240);
+  const xAfterDrag = wsState().widgets.today.x;
+  store.undo();
+  await sleep(200);
+  const xAfterUndo = wsState().widgets.today.x;
+  store.redo();
+  await sleep(200);
+  add('I5. 위젯 이동 실행 취소·다시 실행', xAfterDrag !== xBeforeUndo && xAfterUndo === xBeforeUndo && wsState().widgets.today.x === xAfterDrag, `${xBeforeUndo} → ${xAfterDrag} → undo ${xAfterUndo}`);
+
+  /* ================= J. iPad 가로 1024×768 터치 ================= */
+  store.clearAllData();
+  api().canvas.clearSelection();
+  await sleep(160);
+  const dJ = setupData();
+  api().canvas.clearSelection();
+  await sleep(160);
+  iframe.style.width = '1024px'; iframe.style.height = '768px';
+  W.dispatchEvent(new (win().Event)('resize'));
+  await sleep(420);
+  const appW = win().innerWidth;
+  const overflowX = doc().documentElement.scrollWidth > appW + 1;
+  const navJ = $('#canvas-nav');
+  add('J1. iPad 가로 1024×768: 가로 넘침 없음 · 레일 64px · 위젯 3개 표시',
+    appW === 1024 && !overflowX && !!navJ && Math.abs(navJ.getBoundingClientRect().width - 64) <= 1 && $$('.ws-widget').length === 3,
+    'w=' + appW + ' scroll=' + doc().documentElement.scrollWidth + ' widgets=' + $$('.ws-widget').length);
+  // 터치 포인터로 위젯 이동 (줌 변화 없음 · 드래그 중 핀치 전환 없음)
+  const zoomJ = S().canvas.view.zoom;
+  const elTJ = $('.ws-w-today');
+  const rJ = elTJ.getBoundingClientRect();
+  const pTouch = (type, x, y, id, extra) => new (win().PointerEvent)(type, Object.assign({ bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }, extra || {}));
+  const hj = elTJ.querySelector('.ws-w-head').getBoundingClientRect();
+  elTJ.querySelector('.ws-w-head').dispatchEvent(pTouch('pointerdown', hj.left + 24, hj.top + 14, 31));
+  win().dispatchEvent(pTouch('pointermove', hj.left + 64, hj.top + 54, 31));
+  win().dispatchEvent(pTouch('pointermove', hj.left + 94, hj.top + 74, 31));
+  win().dispatchEvent(pTouch('pointerup', hj.left + 94, hj.top + 74, 31));
+  await sleep(260);
+  add('J2. 터치 드래그로 위젯 이동 · 비정상 줌 변화 없음', wsState().widgets.today.x !== rJ.left && S().canvas.view.zoom === zoomJ && !api().canvas._internal.getWsDrag(), 'zoom=' + S().canvas.view.zoom);
+  api().canvas.clearSelection();
+  await sleep(120);
+  // 다중 선택 모드 토글(Shift 없이)
+  const multiBtn = $('#btn-multi-select');
+  add('J3. iPad·터치용 다중 선택 모드 토글 버튼 제공', !!multiBtn && multiBtn.getClientRects().length > 0);
+  multiBtn.click();
+  await sleep(120);
+  // 터치 탭: 노드 c1 선택 → c2 추가 → today 위젯 추가
+  function touchTap(el, sel) {
+    const r = el.getBoundingClientRect();
+    const id = 700 + Math.floor(Math.random() * 99);
+    const mk = (type) => new (win().PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: id, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: r.left + 20, clientY: r.top + 14 });
+    el.dispatchEvent(mk('pointerdown'));
+    win().dispatchEvent(mk('pointerup'));
+    void sel;
+  }
+  touchTap($('#node-layer .node[data-item-id="' + dJ.c1 + '"]'));
+  await sleep(140);
+  const selJ1 = api().canvas.getSelection();
+  touchTap($('#node-layer .node[data-item-id="' + dJ.c2 + '"]'));
+  await sleep(140);
+  const selJ2 = api().canvas.getSelection();
+  const wHeadJ = $('.ws-w-today .ws-w-head');
+  touchTap(wHeadJ);
+  const selJ3im = api().canvas.getSelection();
+  await sleep(160);
+  const selMulti = api().canvas.getSelection();
+  add('J4. 다중 선택 모드: 터치 탭으로 요소 선택/해제(Shift 없음)', selMulti.nodes.length === 2 && selMulti.widgets.length === 1 && doc().body.classList.contains('ws-multi-mode'),
+    JSON.stringify({ s1: [selJ1.nodes.length, selJ1.widgets], s2: [selJ2.nodes.length, selJ2.widgets], s3: [selJ3im.nodes.length, selJ3im.widgets], s4: [selMulti.nodes.length, selMulti.widgets], multi: doc().body.classList.contains('ws-multi-mode'), headRect: wHeadJ ? [Math.round(wHeadJ.getBoundingClientRect().left), Math.round(wHeadJ.getBoundingClientRect().top)] : null }));
+  // 선택된 요소 함께 터치 드래그 이동
+  const nJbefore = { ...S().canvas.nodes[$('#node-layer .node[data-item-id="' + dJ.c1 + '"]').dataset.nodeId] };
+  const wJbefore = { x: wsState().widgets.today.x, y: wsState().widgets.today.y };
+  const elJ1 = $('#node-layer .node[data-item-id="' + dJ.c1 + '"]');
+  const rj1 = elJ1.getBoundingClientRect();
+  const zoomJ2 = S().canvas.view.zoom;
+  elJ1.dispatchEvent(pTouch('pointerdown', rj1.left + 30, rj1.top + 16, 41));
+  win().dispatchEvent(pTouch('pointermove', rj1.left + 30 + 25 * zoomJ2, rj1.top + 16 + 15 * zoomJ2, 41));
+  win().dispatchEvent(pTouch('pointerup', rj1.left + 30 + 25 * zoomJ2, rj1.top + 16 + 15 * zoomJ2, 41));
+  await sleep(280);
+  const nJafter = S().canvas.nodes[$('#node-layer .node[data-item-id="' + dJ.c1 + '"]').dataset.nodeId];
+  add('J5. 다중 선택 모드에서 선택된 요소 함께 터치 이동(노드+위젯 동일 델타)',
+    nJafter.x - nJbefore.x !== 0 && (wsState().widgets.today.x - wJbefore.x) === (nJafter.x - nJbefore.x) && (wsState().widgets.today.y - wJbefore.y) === (nJafter.y - nJbefore.y),
+    `d=${nJafter.x - nJbefore.x},${nJafter.y - nJbefore.y} w=${wsState().widgets.today.x - wJbefore.x},${wsState().widgets.today.y - wJbefore.y}`);
+  multiBtn.click();
+  await sleep(120);
+  // 종료 후 일반 조작 복귀: 탭 노드 선택만 바뀌고 위젯 선택 해제
+  touchTap($('#node-layer .node[data-item-id="' + dJ.c2 + '"]'));
+  await sleep(140);
+  const selAfterOff = api().canvas.getSelection();
+  add('J6. 다중 선택 모드 종료 → 일반 조작 복귀(단일 선택)', !doc().body.classList.contains('ws-multi-mode') && selAfterOff.widgets.length === 0 && selAfterOff.nodes.length === 1, JSON.stringify(selAfterOff));
+
+  /* ================= K. 모바일 390×844 기존 기능 유지 ================= */
+  iframe.style.width = '390px'; iframe.style.height = '844px';
+  W.dispatchEvent(new (win().Event)('resize'));
+  await sleep(500);
+  const mobileModeK = doc().body.classList.contains('mobile-mode');
+  const mv = $('#mobile-view');
+  const frameW = $('#mobile-frame') ? $('#mobile-frame').getBoundingClientRect().width : 0;
+  const mRows = $$('#mobile-frame .m-row').length;
+  add('K1. 모바일 390×844: 모바일 뷰 전환 · 390px 프레임 · 기존 홈(오늘/목록) 렌더',
+    mobileModeK && mv && !mv.hidden && Math.abs(frameW - 390) <= 1 && mRows >= 1, 'frameW=' + frameW + ' rows=' + mRows);
+  // 모바일에서 완료 처리 → 제자리 유지
+  const mCheck = $('#mobile-frame [data-m-check="' + dJ.t1 + '"]') || $('#mobile-frame [data-m-bento-act="complete"][data-id="' + dJ.t1 + '"]');
+  if (mCheck) mCheck.click();
+  await sleep(220);
+  const mRowDone = $('#mobile-frame .m-row[data-m-item="' + dJ.t1 + '"]');
+  add('K2. 모바일 완료 처리 동작 유지(공통 toggleDone · 제자리 유지)', !mCheck || (!!mRowDone && S().items[dJ.t1].status === 'done'), mCheck ? (mRowDone ? mRowDone.className : 'no mobile row') : 'no mobile check');
+  // 모바일 뷰에서 캔버스 전환 시 앱 예외 없음
+  api().setMobileTab('canvas');
+  await sleep(360);
+  const canvasTabShown = doc().body.classList.contains('m-canvas') && $('#canvas-viewport') && $('#canvas-viewport').getBoundingClientRect().width > 100;
+  api().setMobileTab('today');
+  await sleep(200);
+  add('K3. 모바일 캔버스 탭 전환 정상(레이아웃 붕괴 없음)', canvasTabShown, 'w=' + ($('#canvas-viewport') ? $('#canvas-viewport').getBoundingClientRect().width : 0));
+
+  // 원래 크기 복귀
+  iframe.style.width = '1440px'; iframe.style.height = '900px';
+  W.dispatchEvent(new (win().Event)('resize'));
+  await sleep(300);
+}
+
+let started = false;
+iframe.addEventListener('load', () => {
+  if (started) return;
+  started = true;
+  run().catch((e) => { add('실행 예외', false, String(e && e.stack || e)); });
+});
+iframe.src = '../index.html?r12s=1&t=' + Date.now();
+</script>
+</body>
+</html>

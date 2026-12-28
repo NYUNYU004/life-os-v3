@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28 23:22:35",
-  "total": 303,
+  "generatedAt": "2026-12-29 00:44:22",
+  "total": 338,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r11-20261228e",
+      "name": "index.html 참조 존재: ./styles.css?v=r12-20261228k",
       "ok": true,
       "detail": ""
     },
@@ -84,7 +84,12 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r11-20261228e",
+      "name": "index.html 참조 존재: ./assets/pplan-icon.svg",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 참조 존재: ./src/app.js?v=r12-20261228k",
       "ok": true,
       "detail": ""
     },
@@ -110,6 +115,11 @@
     },
     {
       "name": "JS 문법 파싱: src/question-generator.js",
+      "ok": true,
+      "detail": "OK"
+    },
+    {
+      "name": "JS 문법 파싱: src/workspace.js",
       "ok": true,
       "detail": "OK"
     },
@@ -149,12 +159,12 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (119개 참조)",
+      "name": "DOM id 존재: app.js (122개 참조)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "DOM id 존재: canvas.js (27개 참조)",
+      "name": "DOM id 존재: canvas.js (33개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -169,7 +179,7 @@
       "detail": ""
     },
     {
-      "name": "캔버스 내부 id 존재 (25개)",
+      "name": "캔버스 내부 id 존재 (31개)",
       "ok": true,
       "detail": ""
     },
@@ -1204,9 +1214,9 @@
       "detail": "#B3BAC5 on #22252A"
     },
     {
-      "name": "WCAG 대비 muted / canvas: 9.66:1 (≥4.5)",
+      "name": "WCAG 대비 muted / canvas: 9.44:1 (≥4.5)",
       "ok": true,
-      "detail": "#B3BAC5 on #101114"
+      "detail": "#B3BAC5 on #111419"
     },
     {
       "name": "WCAG 대비 faint / panel: 5.18:1 (≥4.5)",
@@ -1284,9 +1294,9 @@
       "detail": "#D6DCE4 on #22252A"
     },
     {
-      "name": "WCAG 대비 node border / canvas (#686868 on #111111): 3.25:1 (≥3.0)",
+      "name": "WCAG 대비 node border / canvas (#686868 on #111111): 3.17:1 (≥3.0)",
       "ok": true,
-      "detail": "#5C6675 on #101114"
+      "detail": "#5C6675 on #111419"
     },
     {
       "name": "WCAG 대비 node border / node (#686868 on #262626 · 명세 고정값): 2.64:1 (≥2.5)",
@@ -1304,9 +1314,9 @@
       "detail": "#D2EC75 on #171A20"
     },
     {
-      "name": "WCAG 대비 기본 연결선 #9EAD54 / canvas: 7.7:1 (≥3.0)",
+      "name": "WCAG 대비 기본 연결선 #9EAD54 / canvas: 7.52:1 (≥3.0)",
       "ok": true,
-      "detail": "#9EAD54 on #101114"
+      "detail": "#9EAD54 on #111419"
     },
     {
       "name": "WCAG 대비 기본 연결선 #9EAD54 / node: 6.27:1 (≥3.0)",
@@ -1314,9 +1324,9 @@
       "detail": "#9EAD54 on #22252A"
     },
     {
-      "name": "WCAG 대비 연결 포트 #F1F1F1 / canvas: 16.72:1 (≥4.5)",
+      "name": "WCAG 대비 연결 포트 #F1F1F1 / canvas: 16.34:1 (≥4.5)",
       "ok": true,
-      "detail": "#F1F1F1 on #101114"
+      "detail": "#F1F1F1 on #111419"
     },
     {
       "name": "WCAG 대비 포스트잇 스틸 블루 텍스트 / 배경: 8.82:1 (≥4.5)",
@@ -1434,9 +1444,9 @@
       "detail": "#B3BAC5 on #16191E"
     },
     {
-      "name": "WCAG 대비 2차 연결선 강조 #C4D86B / canvas: 12.03:1 (≥3.0)",
+      "name": "WCAG 대비 2차 연결선 강조 #C4D86B / canvas: 11.76:1 (≥3.0)",
       "ok": true,
-      "detail": "#C4D86B on #101114"
+      "detail": "#C4D86B on #111419"
     },
     {
       "name": "WCAG 대비 4차 프로젝트 제목 #F1F1F1 / #272C22: 12.65:1 (≥4.5)",
@@ -1517,6 +1527,171 @@
       "name": "WCAG 대비 4차 좌측 프로젝트 제목 #C4D86B / panel: 11.42:1 (≥4.5)",
       "ok": true,
       "detail": "#C4D86B on #171717"
+    },
+    {
+      "name": "r12 파일 존재: prototype/src/workspace.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 파일 존재: prototype/tests/r12-selftest.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 좌측 아이콘 레일 내비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 레일 캔버스 항목",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 상단 전체 작업 목록 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 레이아웃 초기화 버튼",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 다중 선택 모드 토글",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 오른쪽 도킹 패널",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 하단 도킹 패널",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 도킹 미리보기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 위젯 레이어",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 전체 데이터 초기화(설정 내부)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #111419",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #1C2128",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #242A32",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #2D343E",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #F2F4F6",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #A0A8B4",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 디자인 토큰 styles.css: #D4F875",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 스타일 블록 존재(.ws-widget)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 3D 기울기 금지(perspective/rotateX/rotateY 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 canvas.js 기능: WS_WIDGET_KEYS",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 canvas.js 기능: computeRectSnap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 canvas.js 기능: computeResizeSnap",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 canvas.js 기능: dockZoneAt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 canvas.js 기능: startWsItemDrag",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 canvas.js 기능: toggleMultiSelect",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 store.js 메서드: setWidgetState",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 store.js 메서드: setDockState",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 store.js 메서드: resetWorkspaceLayout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 store.js 메서드: defaultWorkspaceState",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 위젯 내부 이벤트 분리(.ws-w-head 드래그 / .ws-item-grip 행 핸들 / .ws-resize-handle)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 버전 문자열 단일 일치",
+      "ok": true,
+      "detail": "{'r12-20261228k'}"
     }
   ],
   "contrast": [
@@ -1604,8 +1779,8 @@
     {
       "label": "muted / canvas",
       "fg": "#B3BAC5",
-      "bg": "#101114",
-      "ratio": 9.66,
+      "bg": "#111419",
+      "ratio": 9.44,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -1748,8 +1923,8 @@
     {
       "label": "node border / canvas (#686868 on #111111)",
       "fg": "#5C6675",
-      "bg": "#101114",
-      "ratio": 3.25,
+      "bg": "#111419",
+      "ratio": 3.17,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -1784,8 +1959,8 @@
     {
       "label": "기본 연결선 #9EAD54 / canvas",
       "fg": "#9EAD54",
-      "bg": "#101114",
-      "ratio": 7.7,
+      "bg": "#111419",
+      "ratio": 7.52,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -1802,8 +1977,8 @@
     {
       "label": "연결 포트 #F1F1F1 / canvas",
       "fg": "#F1F1F1",
-      "bg": "#101114",
-      "ratio": 16.72,
+      "bg": "#111419",
+      "ratio": 16.34,
       "min": 4.5,
       "kind": "ui",
       "ok": true
@@ -2018,8 +2193,8 @@
     {
       "label": "2차 연결선 강조 #C4D86B / canvas",
       "fg": "#C4D86B",
-      "bg": "#101114",
-      "ratio": 12.03,
+      "bg": "#111419",
+      "ratio": 11.76,
       "min": 3.0,
       "kind": "ui",
       "ok": true

@@ -1393,3 +1393,43 @@ python3 verification/run_dom_smoke.py
 - 실브라우저 `r11-selftest.html`: **50 / 50 통과** — 3단 200/920/240, 색·여백·모서리 토큰, 1줄 알림 펼침/접힘·즉시 반영, 카드 동등 높이(240/240/240), 진행률 바, 이전 미완료, 날짜 블록, 미정 빠른 추가, 100% 프로젝트 제외·바 채움, 캘린더 월 이동·날짜 추가, 타이머 시작/일시정지/리셋/50분/12분/새로고침 유지/완료 00:00·토스트, 메모 추가, 내비 5종, 줌 100/70/50/35% 연결선 끝점-포트 오차 **0.35 / 0.26 / 0.25 / 0.25px**, 선 두께 2px 유지, 선택 리프트 상태 0.11px.
 - 실브라우저 `r10-drag-selftest.html`: **63 / 63 통과** (기존 유지)
 - 실브라우저 `r10-scenarios.html`: **41 / 41 통과** (기존 유지)
+
+---
+
+## 31. r12 — PC 캔버스 커스텀 워크스페이스 (오늘·예정·미정 위젯 · 마그네틱 스냅 · 도킹 · 다중 선택 · 레이아웃 저장/초기화) (2026-12-29)
+
+### 31.1 반영 내용 (사용자 원문 1~15절)
+| 절 | 반영 |
+|---|---|
+| 1~2 레이아웃 | 캔버스 좌측에 홈과 동일한 7항목(홈·캔버스·프로젝트·할 일·메모·알림·설정) 64px **아이콘 레일**(`#canvas-nav`, 현재 메뉴만 `#D4F875`). 전체 작업 목록(`#left-panel`) 기본 숨김, 상단 `목록`(`#btn-canvas-list`)으로만 320px 패널 열기·닫기(시간순/프로젝트별 유지, 항목 선택 시 해당 위젯 이동+순간 강조 `ws-focus-glow`/`ws-row-glow`). 상단 도구 영역은 날짜·자연어 입력·새 노드·포스트잇·자동 정렬·목록·보기 설정·다중 선택·실행 취소/다시 실행으로 정리(중복 통계·보기 전환 스위치 숨김). |
+| 3~4 독립 위젯 | 하단 고정 영역(`오늘·예정·미정` area 헤더·열) 폐지. `#widget-layer`의 **오늘/예정/미정 3개 독립 위젯**으로 전환(최초 프로젝트 영역 아래 가로 배치, `x·y·w·h·autoH·collapsed·locked·docked·dockSide·dockOrder·dockSize`). 오늘: 라임 아이콘/제목·진행률 바·완료 N/M·`이전 미완료` 접이식·당일 완료 체크+취소선(행에 D-day 반복 없음). 예정: 날짜 블록(`12/30 수`)·같은 날짜 묶음·가까운 날짜순. 미정: 날짜 없는 독립 작업·하단 점선 `+ 빠른 추가`. **프로젝트 미소속 독립 작업만** 표시(홈·캔버스 동일 `items` 데이터, 날짜/소속 변경 시 자동 재분류). |
+| 5 자유 이동·크기 | 제목 영역 드래그로 이동(체크박스·제목 클릭=완료, ✎=편집, 행 핸들 `.ws-item-grip`=작업 이동으로 분리). 좌우(`w/e`)·하단(`s`)·모서리(`se`) 리사이즈(호버/선택 시 노출), 기본 300px·최소 240px, 내용 기반 `autoH` + 수동 높이 시 내부 스크롤(하단 핸들 더블클릭=autoH 복귀). |
+| 6 마그네틱 스냅 | `workspace.js`의 `computeRectSnap`/`computeResizeSnap` — 좌/우·상/하 모서리, 가로/세로 중심선, 16px 인접 간격, 리사이즈 시 이웃 너비/높이 맞춤. 화면 10px/줌 감지, 드래그·리사이즈 중 라임 가이드(`#snap-guides` 4선)만 표시, 놓으면 해제(영구 그룹 없음). |
+| 7 도킹 | 오른쪽(`#dock-right`)·하단(`#dock-bottom`)만 지원. 가장자리 72px 접근 시 반투명 미리보기(`#dock-preview`) → 드롭 시 화면 고정 패널로 전환되고 `#canvas-main` flex 축소로 실 가용 영역 재계산(자동 줌 변경 없음). 세로/가로 배치·순서 삽입(`dockInsertIndex`)·패널 간 구분선(`.ws-dock-sep`)·도크 전체 크기(`#dock-right-resizer`/`#dock-bottom-resizer`)·개별 패널 크기(`dockSize`)·오른쪽+하단 동시 도킹. 제목을 캔버스 안으로 끌면 자유 위젯 복귀(동일 ID·자유 크기 복원·중복 없음). |
+| 8 다중 선택 | PC: 클릭 단일 선택·Shift+클릭 토글·Shift+빈 캔버스 영역 선택·Shift+선택 요소 드래그 함께 이동(상대 좌표 유지·잠긴 요소 제외·전체 바운딩 박스 스냅·부착 메모 동반)·Esc/빈 곳 해제. iPad·터치: 상단 **`다중 선택`**(`#btn-multi-select`) 모드 토글(Shift 없이 탭 선택/해제·함께 이동·종료/ Esc 로 일반 복귀). |
+| 9 위젯 내부 드래그 | 위젯 작업 → 프로젝트 노드 드롭 = `moveSubtask`+노드 배치(기존 ID·완료·날짜·메모 유지, 위젯에서 제거, 진행률·목록 즉시 갱신, 계층 연결선 생성). 위젯 → 다른 위젯 드롭 = 날짜 변경(오늘/미정 즉시, 예정은 날짜 선택 모달). 프로젝트 작업 → 위젯 드롭 = 확인 모달 후 `detachItems`·계층 연결선 제거·날짜 분류(오늘/미정 즉시, 예정 날짜 선택). 같은 위젯 내 드래그 = `reorderInArea`. 고스트·`.dragging`·드래그 상태 정리. |
+| 10 자동 정렬 | `runAutoArrange` → `store.autoArrange({widgets, extraObstacles, skipIndependent})`. 도킹 제외·잠긴 요소 유지·자유 위젯 위치 존중(`arrangeFreeElements`, 16px 간격 충돌 회피, 하단 강제 복귀 없음)·줌 유지. 프로젝트/자유 요소가 서로의 자리를 바꾸므로 **변화가 없을 때까지 최대 4패스 수렴**(기본 배치 `placed=false`일 때는 위젯 기본 y를 프로젝트 하단+56으로 재계산) → 첫 실행에도 결정적. |
+| 11~13 디자인·저장·초기화 | 토큰 통일, 카테고리 배지 미재생성, 포트/편집/잠금 아이콘 호버·선택 시 노출, 3D 기울기·글로우 없음. `canvas.workspace` 전체 자동 저장(새로고침 복원), 레거시 데이터는 `normalizeWorkspace`로 기본 레이아웃+데이터 보존. 설정에 `레이아웃 초기화 (위젯·캔버스 배치만)`(`#btn-workspace-reset`, 데이터·완료·계층 보존)과 `전체 데이터 초기화 (모든 작업 삭제)`(`#btn-clear-canvas`, 범위 확인 모달) 분리. |
+
+### 31.2 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/workspace.js` | **신규** — 위젯 키/기본값, `defaultWorkspaceState`·`normalizeWorkspace`·`workspaceOf`, `computeRectSnap`·`computeResizeSnap`, `arrangeFreeElements`, `dockInsertIndex`, `defaultWidgetCoords` |
+| `prototype/index.html` | `#canvas-nav` 레일, 상단 도구 영역 재배치(`#btn-canvas-list`·`#btn-multi-select` 추가, 레거시 요소 `.tb-legacy`), `#canvas-main`+`#dock-right`·`#dock-bottom`·`#dock-preview`·`#widget-layer`, 설정에 `#btn-workspace-reset`·초기화 라벨 구분 |
+| `prototype/src/canvas.js` | 위젯 렌더(`renderWidgets`·`buildWidgetEl`), 위젯 이동/리사이즈/스냅/도킹/도킹 해제, 항목 드래그(`startWsItemDrag`·`proposeDetachToWidget`), 다중 선택(노드·포스트잇·위젯, `toggleMultiSelect`), `isRenderedNode`(독립 작업은 `canvasCard` 노드만 렌더), `runAutoArrange` 자유 요소 반영, API(`getWorkspaceState`·`getWidgetScreenRect`·`selectWidget`·`focusWidgetItem` 등) |
+| `prototype/src/store.js` | `createEmptyState`/`loadState` workspace 정규화, `setWidgetState`·`setDockState`·`resetWorkspaceLayout`, `autoArrange` 수렴 패스·자유 요소 정리, `computeAutoLayout` `extraObstacles`/`skipIndependent`, `settings.canvasListOpen`, `placeOnCanvas({canvasCard})` |
+| `prototype/src/app.js` | `canvas-mode` 레이아웃·목록 패널 토글, `#canvas-nav` 내비 매핑, 위젯 인라인 편집 앵커(`source==='widget'`), 레이아웃 초기화 핸들러 |
+| `prototype/styles.css` | r12 블록: 레일·상단 도구·목록 패널·캔버스 스테이지/도킹 레이아웃·위젯 전 스타일·가이드·다중 선택 모드 (총 ~700줄) |
+| `prototype/tests/r12-selftest.html` | **신규** 실브라우저 통합 69검사(PC 1440×900 · iPad 1024×768 터치 · 모바일 390×844) |
+| `prototype/tests/r10-scenarios.html` | r12에 맞춘 기대값 2건(독립 작업 위젯 표시·초기화 버튼 라벨) 갱신 |
+| `verification/logic_tests.js` | 시나리오 34(워크스페이스 정규화·스냅·충돌 정리·도킹·초기화·레거시) 21검사 추가 |
+| `verification/run_static_checks.py` | r12 정적 검사 33개(파일·요소·토큰·3D 금지·기능 심볼·버전 일치) 추가 |
+| `verification/run_logic_tests.py`·`run_dom_smoke.py` | workspace.js 로더 반영 |
+| `docs/DATA-MODEL-SYNC.md` | §11 `canvas.workspace` 스키마·저장·레거시 정규화 기록 |
+
+### 31.3 검증 (r12-20261228m)
+- `python3 verification/run_logic_tests.py`: **673 / 673 통과** (기존 652 + r12 21)
+- `python3 verification/run_static_checks.py`: **338 / 338 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**
+- 실브라우저 `r12-selftest.html` (원격 Chrome): **69 / 69 통과** — 레이아웃·레일·목록 토글·토큰, 위젯 3종 표시/완료/이전 미완료/날짜 묶음/빠른 추가/홈 완료 일치/날짜 변경 재분류, 자유 이동·최소 240·수동 높이+스크롤·autoH 복귀, 모서리·16px 간격 스냅·가이드, 오른쪽+하단 도킹·미리보기·가용 영역 재계산(1376→1050, 줌 불변)·도킹 확대 크기 고정·도크/패널 크기·도킹 해제 복귀·중복 없음, Shift 다중 선택·잠금 제외·영역 선택·다중 이동·해제 후 개별 이동, 위젯→프로젝트 편입·위젯 간 날짜 변경·프로젝트→위젯 분리(확인 모달)·고스트 정리·순서 변경, 자동 정렬(충돌 없음·잠금 유지·도킹 제외·하단 강제 복귀 없음·반복 결정적), 새로고침 복원·레거시·레이아웃 초기화(데이터 보존)·전체 초기화 범위 모달·Undo/Redo, iPad 터치 드래그·다중 선택 모드 탭/함께 이동/종료, 모바일 390×844 홈·완료·캔버스 탭
+- 실브라우저 `r11-selftest.html`: **50 / 50 통과**, `r10-scenarios.html`: **41 / 41 통과** (기존 유지)

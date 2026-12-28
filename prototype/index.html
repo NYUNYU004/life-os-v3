@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r11-20261228e" />
+    <link rel="stylesheet" href="./styles.css?v=r12-20261228m" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
@@ -40,6 +40,38 @@
         </div>
         <!-- 14절 오늘 날짜 표시 — PC 어디서나 항상 확인(자정 지나면 자동 갱신) -->
         <div id="topbar-date" class="topbar-date" aria-live="polite" title="오늘 날짜"></div>
+
+        <!-- r12: 캔버스 상단 도구 영역 — 새 노드·포스트잇·자동 정렬·목록·보기 설정·실행 취소/다시 실행 -->
+        <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
+          <div class="tb-group" role="group" aria-label="만들기">
+            <button type="button" class="tb-btn tb-primary" id="btn-add-node" title="새 노드 (N / 빈 곳 더블클릭)">＋ 새 노드</button>
+            <button type="button" class="tb-btn tb-sticky" id="btn-add-sticky" title="새 포스트잇 메모">＋ 포스트잇</button>
+          </div>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <div class="tb-group" role="group" aria-label="정리">
+            <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 계층 관계 유지 · 잠금 요소 보존 · 줌 유지">자동 정렬</button>
+            <button type="button" class="tb-btn" id="btn-canvas-list" title="전체 작업 목록 — 필요할 때만 패널로 열기" aria-expanded="false" aria-controls="left-panel">목록</button>
+            <button type="button" class="tb-btn" id="btn-canvas-filter" title="보기 설정 — 완료 표시 · 캔버스 필터" aria-haspopup="dialog" aria-expanded="false">보기 설정</button>
+            <button type="button" class="tb-btn" id="btn-multi-select" title="다중 선택 모드 — 터치·iPad에서 Shift 없이 여러 요소를 선택·이동" aria-pressed="false">다중 선택</button>
+          </div>
+          <div class="tb-group tb-group-legacy" aria-hidden="true">
+            <label class="tb-field tb-legacy" title="새로 만드는 연결선의 유형">
+              <span class="tb-label">연결</span>
+              <select id="connect-type" aria-label="연결 유형">
+                <option value="auto">자동</option>
+                <option value="related">관련 (참조)</option>
+                <option value="parent_child">상위·하위</option>
+                <option value="sequence">선행·후속</option>
+              </select>
+            </label>
+          </div>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <div class="tb-group" role="group" aria-label="편집">
+            <button type="button" class="tb-btn tb-icon" id="btn-undo" title="실행 취소 (Ctrl+Z)" aria-label="실행 취소">↶</button>
+            <button type="button" class="tb-btn tb-icon" id="btn-redo" title="다시 실행 (Ctrl+Y / Ctrl+Shift+Z)" aria-label="다시 실행">↷</button>
+            <button type="button" class="tb-btn tb-icon tb-legacy" id="btn-minimap" title="미니맵 표시/숨김 (M)" aria-label="미니맵">◫</button>
+          </div>
+        </div>
 
         <div id="summary-strip" class="summary-strip" role="group" aria-label="작업 요약">
           <button type="button" class="sum-chip" data-summary="all" title="전체 작업 보기">전체 <b id="sum-all">0</b></button>
@@ -139,14 +171,15 @@
               <div class="setting-divider"></div>
               <div class="setting-label">캔버스 초기화</div>
               <div class="setting-buttons">
+                <button type="button" class="btn" id="btn-workspace-reset">레이아웃 초기화 (위젯·캔버스 배치만)</button>
                 <button type="button" class="btn" id="btn-layout-reset">위치만 정렬 (데이터 유지)</button>
               </div>
-              <div class="setting-note">위치만 정렬은 카드 배치만 가지런히 정리하고 작업 데이터는 그대로 유지합니다. 잠금한 노드는 움직이지 않습니다.</div>
+              <div class="setting-note">레이아웃 초기화는 오늘·예정·미정 위젯과 도킹·캔버스 위치·줌만 기본 배치로 되돌립니다. 작업 데이터·완료 상태·프로젝트 계층·메모 내용은 그대로 유지됩니다.</div>
               <div class="setting-buttons">
                 <button type="button" class="btn" id="reset-default">기본 예시 데이터로 되돌리기</button>
               </div>
               <div class="setting-buttons">
-                <button type="button" class="btn btn-danger-ghost" id="btn-clear-canvas">캔버스 전체 비우기 (모든 작업 삭제)</button>
+                <button type="button" class="btn btn-danger-ghost" id="btn-clear-canvas">전체 데이터 초기화 (모든 작업 삭제)</button>
               </div>
               <div class="setting-note">전체 비우기는 작업·프로젝트·연결·포스트잇·알림을 모두 삭제하고 빈 캔버스로 만듭니다. 글자 크기·보기 설정·동기화 코드 같은 사용자 설정은 유지되며, 실행 취소로 되돌릴 수 있습니다.</div>
               <div class="setting-divider"></div>
@@ -262,8 +295,48 @@
         </div>
       </main>
 
-      <!-- 본문: 좌측 리스트 + 우측 무한 캔버스 -->
+      <!-- 본문: 좌측 내비게이션(캔버스 레일) + 필요할 때만 여는 전체 작업 목록 + 캔버스 -->
       <div class="workspace">
+        <!-- r12: 캔버스 공통 내비게이션 — 홈과 같은 항목, 아이콘 중심 축소형(레일) 기본 -->
+        <aside id="canvas-nav" class="cv-nav tv-nav" aria-label="캔버스 내비게이션">
+          <div class="cv-nav-brand" aria-label="P.Plan · 피플랜">
+            <img class="tv-nav-logo" src="./assets/pplan-icon.svg" alt="" aria-hidden="true" width="23" height="30" />
+          </div>
+          <nav class="tv-nav-list">
+            <button type="button" class="tv-nav-item" data-tvnav="home" title="홈 · 오늘 보기" aria-label="홈">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+              <span class="cv-nav-label">홈</span>
+            </button>
+            <button type="button" class="tv-nav-item is-active" data-tvnav="canvas" title="노드 캔버스" aria-label="캔버스" aria-current="page">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="8" cy="19" r="2.2"/><path d="M8 7.4 15.9 11M15.6 13.5 9.8 17.6"/></svg>
+              <span class="cv-nav-label">캔버스</span>
+            </button>
+            <button type="button" class="tv-nav-item" data-tvnav="projects" title="프로젝트 목록" aria-label="프로젝트">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+              <span class="cv-nav-label">프로젝트</span>
+            </button>
+            <button type="button" class="tv-nav-item" data-tvnav="tasks" title="할 일 목록" aria-label="할 일">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.7 2.7L16 9.5"/></svg>
+              <span class="cv-nav-label">할 일</span>
+            </button>
+            <button type="button" class="tv-nav-item" data-tvnav="notes" title="메모 · 장보기 목록" aria-label="메모">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/><path d="M7.5 9h9M7.5 13h6"/></svg>
+              <span class="cv-nav-label">메모</span>
+            </button>
+          </nav>
+          <div class="tv-nav-foot">
+            <button type="button" class="tv-nav-item" data-tvnav="alerts" title="알림함" aria-label="알림">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+              <span class="cv-nav-label">알림</span>
+              <span id="cv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
+            </button>
+            <button type="button" class="tv-nav-item" data-tvnav="settings" title="설정 · 데이터" aria-label="설정">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+              <span class="cv-nav-label">설정</span>
+            </button>
+          </div>
+        </aside>
+
         <aside id="left-panel" class="left-panel" aria-label="고정 리스트">
           <div class="panel-head">
             <span class="panel-title">전체 작업 목록</span>
@@ -284,36 +357,6 @@
         <section id="canvas-area" class="canvas-area" aria-label="무한 캔버스">
           <!-- 캔버스 보기 범위 -->
           <div class="canvas-scope" role="group" aria-label="보기 범위"><button id="scope-all" type="button" aria-pressed="true" title="모든 항목 보기">전체</button><button id="scope-today" type="button" aria-pressed="false" title="오늘 작업만 보기">오늘</button><button id="scope-completed" type="button" hidden aria-hidden="true" tabindex="-1">완료 표시</button></div>
-          <!-- 19절 툴바: 기능별 그룹 · 14px · 툴툴팁 -->
-          <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
-            <div class="tb-group" role="group" aria-label="만들기">
-              <button type="button" class="tb-btn tb-primary" id="btn-add-node" title="새 노드 (N / 빈 곳 더블클릭)">＋ 새 노드</button>
-              <button type="button" class="tb-btn tb-sticky" id="btn-add-sticky" title="새 포스트잇 메모">＋ 포스트잇</button>
-            </div>
-            <span class="tb-sep" aria-hidden="true"></span>
-            <div class="tb-group" role="group" aria-label="정리">
-              <button type="button" class="tb-btn" id="btn-auto-arrange" title="자동 정렬 — 계층 관계 유지 · 잠금/수동 위치 보존 · 줌 유지">자동 정렬</button>
-              <label class="tb-field" title="새로 만드는 연결선의 유형">
-                <span class="tb-label">연결</span>
-                <select id="connect-type" aria-label="연결 유형">
-                  <option value="auto">자동</option>
-                  <option value="related">관련 (참조)</option>
-                  <option value="parent_child">상위·하위</option>
-                  <option value="sequence">선행·후속</option>
-                </select>
-              </label>
-            </div>
-            <span class="tb-sep" aria-hidden="true"></span>
-            <div class="tb-group" role="group" aria-label="보기">
-              <button type="button" class="tb-btn" id="btn-canvas-filter" title="보기 설정 — 완료 표시 · 캔버스 필터" aria-haspopup="dialog" aria-expanded="false">▽ 보기 설정</button>
-            </div>
-            <span class="tb-sep" aria-hidden="true"></span>
-            <div class="tb-group">
-              <button type="button" class="tb-btn tb-icon" id="btn-undo" title="실행 취소 (Ctrl+Z)" aria-label="실행 취소">↶</button>
-              <button type="button" class="tb-btn tb-icon" id="btn-redo" title="다시 실행 (Ctrl+Y / Ctrl+Shift+Z)" aria-label="다시 실행">↷</button>
-              <button type="button" class="tb-btn tb-icon" id="btn-minimap" title="미니맵 표시/숨김 (M)" aria-label="미니맵">◫</button>
-            </div>
-          </div>
           <!-- 13절 캔버스 보기 필터 팝오버 + 적용 필터 표시 -->
           <div id="canvas-filter-popover" class="popup canvas-filter-popover" hidden role="dialog" aria-label="캔버스 보기 설정">
             <div class="cfp-title">캔버스 보기 설정</div>
@@ -351,7 +394,8 @@
             <button type="button" class="tb-btn" data-sel-action="delete-edge" title="선택한 연결 삭제">연결 삭제</button>
           </div>
 
-          <!-- 뷰포트 -->
+          <!-- 뷰포트 + 하단 도킹 영역 -->
+          <div id="canvas-main" class="canvas-main">
           <div id="canvas-viewport" class="canvas-viewport" tabindex="-1">
             <div id="canvas-world" class="canvas-world">
               <svg id="edge-layer" class="edge-layer" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -361,6 +405,8 @@
               <div id="area-layer" class="area-layer"></div>
               <div id="sticky-layer" class="sticky-layer"></div>
               <div id="node-layer" class="node-layer"></div>
+              <!-- r12: 오늘·예정·미정 독립 작업 위젯(자유 배치 · 캔버스 팬/줌 동반) -->
+              <div id="widget-layer" class="widget-layer"></div>
             </div>
 
             <div id="canvas-empty" class="canvas-empty" hidden>
@@ -403,6 +449,15 @@
               <span class="legend-item"><i class="lg lg-seq"></i>선행·후속</span>
             </div>
           </div>
+            <!-- r12: 하단 도킹 영역 + 크기 조절 구분선 -->
+            <div id="dock-bottom-resizer" class="cv-dock-resizer cv-dock-resizer-bottom" role="separator" aria-orientation="horizontal" title="드래그해서 하단 도킹 영역 높이 조절" hidden></div>
+            <div id="dock-bottom" class="cv-dock cv-dock-bottom" aria-label="하단 도킹 패널" hidden></div>
+            <!-- 도킹 미리보기(화면 가장자리 접근 시에만 표시) -->
+            <div id="dock-preview" class="cv-dock-preview" aria-hidden="true" hidden></div>
+          </div>
+          <!-- r12: 오른쪽 도킹 영역 + 크기 조절 구분선 -->
+          <div id="dock-right-resizer" class="cv-dock-resizer cv-dock-resizer-right" role="separator" aria-orientation="vertical" title="드래그해서 오른쪽 도킹 영역 너비 조절" hidden></div>
+          <aside id="dock-right" class="cv-dock cv-dock-right" aria-label="오른쪽 도킹 패널" hidden></aside>
         </section>
     <div id="inline-editor" class="inline-editor detail-panel" hidden role="dialog" aria-label="상세 패널">
       <div id="detail-resizer" class="detail-resizer" role="separator" aria-orientation="vertical" title="드래그해서 상세 패널 너비 조절 · 더블클릭하면 기본값" aria-label="상세 패널 너비 조절"></div>
@@ -520,6 +575,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r11-20261228e"></script>
+    <script type="module" src="./src/app.js?v=r12-20261228m"></script>
   </body>
 </html>

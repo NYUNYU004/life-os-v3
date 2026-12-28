@@ -2408,5 +2408,107 @@
     check('시나리오 33 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('34', '[34] r12 PC 캔버스 커스텀 워크스페이스 — 위젯 3종·스냅·자유요소 정리·도킹 상태·레이아웃 초기화');
+  try {
+    // 34-1 기본 워크스페이스 상태
+    var ws0 = defaultWorkspaceState();
+    check('34-1 기본 상태: 위젯 3개(today·scheduled·unscheduled) · placed=false · 기본 너비 300 · 최소 240',
+      WS_WIDGET_KEYS.length === 3 && ['today', 'scheduled', 'unscheduled'].every(function (k) { return ws0.widgets[k] && ws0.widgets[k].w === 300 && WS_WIDGET_DEFAULT.minW === 240 && ws0.widgets[k].docked === false && ws0.widgets[k].locked === false; }) && ws0.placed === false,
+      JSON.stringify(ws0));
+    check('34-1 도킹 기본값: 오른쪽 320 · 하단 260 · 순서 빈 배열',
+      ws0.dock.right.size === 320 && ws0.dock.bottom.size === 260 && Array.isArray(ws0.dock.right.order) && ws0.dock.right.order.length === 0 && ws0.dock.bottom.order.length === 0);
+    // 34-2 레거시/손상 데이터 정규화
+    var wsn = normalizeWorkspace({ widgets: { today: { x: 'abc', y: 40, w: 50, h: -10, collapsed: 'yes' }, bogus: { x: 1 } }, dock: { right: { size: 1 }, bottom: null }, placed: 1 });
+    check('34-2 정규화: 잘못된 값은 안전한 기본값으로(최소 너비 240 유지 · 알 수 없는 위젯 제거 · 도크 최소 크기 보장)',
+      wsn.widgets.today.x === 72 && wsn.widgets.today.w === 240 && wsn.widgets.today.h >= 96 && wsn.widgets.today.collapsed === false && !wsn.widgets.bogus && wsn.dock.right.size >= 200 && wsn.placed === true,
+      JSON.stringify(wsn.widgets.today));
+    check('34-2 정규화: null/undefined → 기본 상태', normalizeWorkspace(null).placed === false && normalizeWorkspace(undefined).widgets.scheduled.w === 300);
+
+    // 34-3 마그네틱 스냅 — 왼쪽 모서리·중심선·16px 간격
+    var others = [{ x: 400, y: 100, w: 300, h: 200 }];
+    var sn1 = computeRectSnap({ x: 405, y: 500, w: 300, h: 120 }, others, { threshold: 10, gap: 16 });
+    check('34-3 왼쪽 모서리 정렬 스냅(5px 이내 → dx=-5 · 세로 가이드)', sn1.dx === -5 && sn1.vx.length === 2, JSON.stringify(sn1));
+    var sn2 = computeRectSnap({ x: 80, y: 500, w: 300, h: 120 }, others, { threshold: 10, gap: 16 });
+    check('34-3 인접 16px 간격 스냅(오른쪽이 400-16=384 → x=84)', sn2.dx === 4 && 80 + 300 + sn2.dx + 16 === 400, JSON.stringify(sn2));
+    var sn3 = computeRectSnap({ x: 1000, y: 500, w: 300, h: 120 }, others, { threshold: 10, gap: 16 });
+    check('34-3 감지 범위 밖이면 스냅 없음(dx=0, guides 없음)', sn3.dx === 0 && sn3.dy === 0 && sn3.vx.length === 0 && sn3.hy.length === 0, JSON.stringify(sn3));
+    var sn4 = computeRectSnap({ x: 2000, y: 105, w: 300, h: 120 }, others, { threshold: 10, gap: 16 });
+    check('34-3 상단 모서리 스냅(5px → dy=-5 · 가로 가이드)', sn4.dy === -5 && sn4.hy.length === 2, JSON.stringify(sn4));
+    var sn5 = computeRectSnap({ x: 400 + 150 - 150 + 3, y: 800, w: 300, h: 100 }, others, { threshold: 10, gap: 16 });
+    check('34-3 중심선 정렬 스냅(중심 550, 3px 차이 → dx=-3)', sn5.dx === -3, JSON.stringify(sn5));
+    // 34-4 리사이즈 스냅 — 이웃과 같은 너비/모서리
+    var rs1 = computeResizeSnap({ x: 100, y: 100, w: 297, h: 200 }, 'e', [{ x: 600, y: 100, w: 300, h: 200 }], { threshold: 10, gap: 16 });
+    check('34-4 오른쪽 변 리사이즈: 이웃과 같은 너비(300)로 스냅', rs1.dw === 3, JSON.stringify(rs1));
+    var rs2 = computeResizeSnap({ x: 100, y: 100, w: 300, h: 197 }, 's', [{ x: 600, y: 100, w: 300, h: 200 }], { threshold: 10, gap: 16 });
+    check('34-4 하단 변 리사이즈: 이웃과 같은 높이(200)로 스냅', rs2.dh === 3, JSON.stringify(rs2));
+
+    // 34-5 자유 요소 충돌 정리 — 잠긴 요소 유지 · 잠금 해제 요소 최소 이동 · 최종 충돌 없음(16px)
+    var freeItems = [
+      { kind: 'widget', id: 'today', x: 72, y: 72, w: 300, h: 150, locked: false },
+      { kind: 'widget', id: 'scheduled', x: 100, y: 90, w: 300, h: 150, locked: false },
+      { kind: 'widget', id: 'unscheduled', x: 1200, y: 40, w: 300, h: 150, locked: true },
+      { kind: 'sticky', id: 'st1', x: 72, y: 72, w: 200, h: 120, locked: false }
+    ];
+    var proj = [{ x: 72, y: 200, w: 420, h: 200 }];
+    var res5 = arrangeFreeElements(proj, freeItems, { gap: 16 });
+    var placed5 = proj.concat([freeItems[2]]).concat(Object.keys(res5.widgets).map(function (k) { var it = freeItems.filter(function (f) { return f.id === k; })[0]; return { x: res5.widgets[k].x, y: res5.widgets[k].y, w: it.w, h: it.h }; })).concat(Object.keys(res5.stickies).map(function (k) { var it = freeItems.filter(function (f) { return f.id === k; })[0]; return { x: res5.stickies[k].x, y: res5.stickies[k].y, w: it.w, h: it.h }; }));
+    var anyCollide5 = false;
+    for (var i5 = 0; i5 < placed5.length; i5 += 1) for (var j5 = i5 + 1; j5 < placed5.length; j5 += 1) {
+      var a5 = placed5[i5], b5 = placed5[j5];
+      if (a5.x < b5.x + b5.w + 16 && a5.x + a5.w + 16 > b5.x && a5.y < b5.y + b5.h + 16 && a5.y + a5.h + 16 > b5.y) anyCollide5 = true;
+    }
+    check('34-5 충돌 정리: 겹친 자유 위젯·메모가 16px 간격으로 비켜남 · 잠긴 위젯(1200,40) 위치 유지 · 최종 충돌 없음',
+      !anyCollide5 && !res5.widgets.unscheduled && res5.widgets.today && res5.widgets.scheduled && res5.stickies.st1 && freeItems[2].x === 1200 && freeItems[2].y === 40,
+      JSON.stringify(res5));
+    // 34-6 도킹 순서 삽입 인덱스
+    var rects6 = { today: { x: 0, y: 0, w: 300, h: 200 }, scheduled: { x: 0, y: 220, w: 300, h: 200 } };
+    check('34-6 도킹 순서 삽입: 위=0 · 사이=1 · 아래=2',
+      dockInsertIndex(['today', 'scheduled'], rects6, 50, 'y') === 0 && dockInsertIndex(['today', 'scheduled'], rects6, 210, 'y') === 1 && dockInsertIndex(['today', 'scheduled'], rects6, 500, 'y') === 2);
+    var dc = defaultWidgetCoords(300);
+    check('34-7 기본 위젯 좌표: 프로젝트 하단+56 · 가로 3개 일정 간격(16px)',
+      dc.today.y === 356 && dc.scheduled.y === 356 && dc.unscheduled.y === 356 && dc.today.x === 72 && dc.scheduled.x === 72 + 316 && dc.unscheduled.x === 72 + 632, JSON.stringify(dc));
+
+    // 34-8 store: 위젯 상태·도킹·초기화 — 데이터 보존 · Undo 동작
+    var s34 = freshEmpty();
+    var P34 = s34.addItem({ title: '출시', category: 'project' }).id;
+    s34.placeOnCanvas(P34, 72, 72);
+    var C34 = s34.addSubtask(P34, '하위', { dueAt: '2026-12-24' }).item.id;
+    s34.toggleDone(C34);
+    var w1 = s34.setWidgetState('today', { x: 222, y: 333, w: 340, collapsed: true }, { label: 'test' });
+    var st34 = s34.getState();
+    check('34-8 setWidgetState: 위젯별 독립 상태 저장 · placed=true · 다른 위젯 무변경',
+      w1.x === 222 && w1.y === 333 && w1.w === 340 && w1.collapsed === true && st34.canvas.workspace.placed === true && st34.canvas.workspace.widgets.scheduled.x === 388 && st34.canvas.workspace.widgets.unscheduled.x === 704);
+    s34.setWidgetState('today', { docked: true, dockSide: 'right', dockOrder: 0 });
+    s34.setWidgetState('scheduled', { docked: true, dockSide: 'bottom', dockOrder: 0 });
+    var st34b = s34.getState();
+    check('34-8 오른쪽+하단 동시 도킹: dock.order 갱신 · dockSide 기록',
+      st34b.canvas.workspace.widgets.today.docked && st34b.canvas.workspace.widgets.today.dockSide === 'right' && st34b.canvas.workspace.widgets.scheduled.dockSide === 'bottom' &&
+      JSON.stringify(st34b.canvas.workspace.dock.right.order) === JSON.stringify(['today']) && JSON.stringify(st34b.canvas.workspace.dock.bottom.order) === JSON.stringify(['scheduled']));
+    s34.setDockState('right', { size: 380 });
+    check('34-8 setDockState: 도킹 영역 크기 저장', s34.getState().canvas.workspace.dock.right.size === 380);
+    s34.setWidgetState('today', { docked: false, dockSide: null, x: 500, y: 600 });
+    var st34c = s34.getState();
+    check('34-8 도킹 해제: dock.order 에서 제거 · 자유 좌표 복귀 · 위젯 ID 유지',
+      st34c.canvas.workspace.widgets.today.docked === false && st34c.canvas.view && st34c.canvas.workspace.dock.right.order.length === 0 && st34c.canvas.workspace.widgets.today.x === 500 && WS_WIDGET_KEYS.indexOf('today') !== -1);
+    s34.resetWorkspaceLayout();
+    var st34d = s34.getState();
+    check('34-8 레이아웃 초기화: 위젯·도크·뷰만 기본값 · 작업·완료·계층 데이터 보존',
+      st34d.canvas.workspace.placed === false && st34d.canvas.workspace.widgets.today.x === 72 && st34d.canvas.workspace.dock.right.size === 320 && st34d.canvas.view.zoom === 1 &&
+      Object.keys(st34d.items).length === 2 && st34d.items[C34].status === 'done' && getParentIds(st34d, C34).indexOf(P34) !== -1);
+    s34.undo();
+    check('34-8 실행 취소: 레이아웃 초기화 되돌림(직전 배치 복원)', s34.getState().canvas.workspace.widgets.today.x === 500);
+    // 34-9 레거시 상태 정규화(워크스페이스 필드 없음) → 기본 레이아웃 + 데이터 보존
+    var legacy34 = JSON.parse(JSON.stringify(s34.getState()));
+    delete legacy34.canvas.workspace;
+    s34.loadState(legacy34);
+    var st34e = s34.getState();
+    check('34-9 레거시 로드: 워크스페이스 상태 없어도 기본 레이아웃 적용 · 작업 데이터 보존',
+      st34e.canvas.workspace.placed === false && st34e.canvas.workspace.widgets.today.docked === false && Object.keys(st34e.items).length === 2 && st34e.edges.length === s34.getState().edges.length);
+  } catch (e) {
+    check('시나리오 34 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();
