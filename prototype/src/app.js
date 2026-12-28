@@ -40,6 +40,12 @@ import {
   buildNotificationModel,
   NOTIF_STATUS_LABEL,
   notificationChoices,
+  diffDays,
+  normalizeUiFontScale,
+  normalizeCanvasFilter,
+  normalizeTodayLayout,
+  DEFAULT_CANVAS_FILTER,
+  UI_FONT_SCALES,
 } from './store.js';
 import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js';
 import {
@@ -206,6 +212,12 @@ const uiBridge = {
   openInlineEditor: (itemId, source, nodeId) => openInlineEditor(itemId, source, nodeId),
   toggleDone: requestToggle,
   selectItem: selectActiveProject,
+  onSelectItem: (itemId) => {
+    if (listState && listState.selectedItemId !== itemId) {
+      listState.selectedItemId = itemId || null;
+      if (typeof renderLeft === 'function' && leftScroll) renderLeft();
+    }
+  },
 };
 
 const canvas = createCanvasController({ store, root: $('#canvas-area'), ui: uiBridge });
@@ -528,14 +540,21 @@ function focusItemOnItem(itemId) {
   }
   listState.selectedItemId = itemId;
   listState.renamingId = null;
-  const node = Object.values(st.canvas.nodes).find((n) => n.itemId === itemId);
-  if (node) {
-    canvas.selectAndFocusNode(node.id);
-  }
   renderLeft();
   const row = $(`#left-scroll .row[data-item-id="${itemId}"]`);
   if (row) row.scrollIntoView({ block: 'nearest' });
-  toast(`‘${st.items[itemId].title}’ ${node ? '노드를 캔버스에서 선택했습니다' : '을 목록에서 선택했습니다'}`);
+  // 15절 공통 Focus Navigation — 오늘 보기·검색·사이드바·알림 모두 같은 동작
+  if (document.body.classList.contains('today-mode')) store.setSetting('pcView', 'canvas');
+  const go = () => {
+    const node = Object.values(store.getState().canvas.nodes).find((n) => n.itemId === itemId);
+    if (node) canvas.focusItem(itemId);
+    else {
+      placeItemOnCanvas(itemId);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.focusItem(itemId));
+    }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+  else go();
 }
 
 $('#search-open').addEventListener('click', () => openSearch(''));
@@ -567,7 +586,7 @@ function rowHtml(item, opts) {
   const isNote = item.type === 'note';
   const isEvent = item.type === 'event';
   const done = item.status === 'done';
-  const collapsed = isParent && listState.collapsedParents.has(item.id);
+  const collapsed = isParent && (listState.collapsedParents.has(item.id) || !!(st.settings.leftCollapsedProjects || {})[item.id]);
   const progress = isParent ? getProgress(st, item.id) : null;
   const di = leftDateBadge(item, today);
   const depthCls = o.depth === 1 ? ' row-sub' : o.depth === 2 ? ' row-sub2' : '';
@@ -622,7 +641,7 @@ function blockHtml(key, rowsHtml, count, opts) {
 
 function projectHtml(proj) {
   const p = proj.item;
-  const collapsed = listState.collapsedParents.has(p.id);
+  const collapsed = !!((store.getState().settings.leftCollapsedProjects || {})[p.id]);
   const pr = proj.progress || { done: 0, total: 0, pct: null };
   const pct = pr.pct == null ? 0 : pr.pct;
   const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
@@ -720,9 +739,10 @@ function renderLeft() {
 /* left list events ---------------------------------------------------------- */
 $('#list-time').addEventListener('click',()=>store.setSetting('pcListMode','time'));
 $('#list-project').addEventListener('click',()=>store.setSetting('pcListMode','project'));
-$('#scope-all').addEventListener('click',()=>{store.setSetting('activeFilter',null);canvas.fitView();});
-$('#scope-today').addEventListener('click',()=>{store.setSetting('activeFilter',{kind:'summary',summary:'today',label:'오늘'});canvas.fitView();});
-$('#scope-completed').addEventListener('click',()=>store.setSetting('pcShowDone',store.getState().settings.pcShowDone===false));
+$('#scope-all').addEventListener('click',()=>{store.setSetting('activeFilter',null);});
+$('#scope-today').addEventListener('click',()=>{store.setSetting('activeFilter',{kind:'summary',summary:'today',label:'오늘'});});
+const scopeCompletedBtn = $('#scope-completed');
+if (scopeCompletedBtn) scopeCompletedBtn.addEventListener('click',()=>store.setSetting('pcShowDone',store.getState().settings.pcShowDone===false));
 
 
 let suppressLeftClick = false;
@@ -750,6 +770,15 @@ leftScroll.addEventListener('click', (e) => {
   const caret = e.target.closest('[data-row-caret]');
   if (caret) {
     const id = caret.dataset.rowCaret;
+    const projEl = caret.closest('.proj-item');
+    if (projEl && projEl.dataset.projId) {
+      // 18-1절: 프로젝트 접기 상태 자동 저장
+      const cur = Object.assign({}, st.settings.leftCollapsedProjects || {});
+      if (cur[id]) delete cur[id];
+      else cur[id] = true;
+      store.setSetting('leftCollapsedProjects', cur);
+      return;
+    }
     if (listState.collapsedParents.has(id)) listState.collapsedParents.delete(id);
     else listState.collapsedParents.add(id);
     renderLeft();
@@ -787,7 +816,11 @@ leftScroll.addEventListener('click', (e) => {
     listState.selectedItemId = id;
     selectActiveProject(id);
     const node = Object.values(st.canvas.nodes).find((n) => n.itemId === id);
-    if (node) canvas.selectAndFocusNode(node.id);
+    if (document.body.classList.contains('today-mode')) store.setSetting('pcView', 'canvas');
+    if (node) {
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.focusItem(id));
+      else canvas.focusItem(id);
+    }
     renderLeft();
   }
 });
@@ -1047,6 +1080,195 @@ function placeItemOnCanvas(itemId) {
    P0/P1/P2 요약 스트립 (PC 좌측 상단 — 컴팩트 칩: 오늘/마감 임박/진행 프로젝트, 지난 마감은 1건 이상일 때만)
    -------------------------------------------------------------------------- */
 
+
+/* ----------------------------------------------------------------------------
+   2-2 사용자별 글자 크기 · 13절 캔버스 보기 필터 UI · 24절 저장/동기화 상태
+   -------------------------------------------------------------------------- */
+
+let lastAppliedFontScale = null;
+function applyUiFontScale() {
+  const scale = normalizeUiFontScale(store.getState().settings.uiFontScale);
+  document.documentElement.style.setProperty('--ui-scale', String(scale));
+  document.documentElement.dataset.uiScale = String(scale);
+  lastAppliedFontScale = scale;
+  applyUiFontScaleButtons();
+}
+function applyUiFontScaleButtons() {
+  const scale = normalizeUiFontScale(store.getState().settings.uiFontScale);
+  document.querySelectorAll('[data-ui-scale]').forEach((b) => {
+    const on = Number(b.dataset.uiScale) === scale;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function setUiFontScaleFromUi(scale) {
+  const next = store.setUiFontScale(scale);
+  applyUiFontScale();
+  toast(`글자 크기 → ${next === 0.9 ? '작게(90%)' : next === 1.15 ? '크게(115%)' : next === 1.3 ? '매우 크게(130%)' : '기본(100%)'}`);
+  // 글자 크기 변경으로 노드·위젯 크기가 달라지므로 다시 측정·렌더
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { canvas.render(); if (pcView() === 'today') renderToday(); });
+  else { canvas.render(); if (pcView() === 'today') renderToday(); }
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-ui-scale]') : null;
+  if (!btn) return;
+  e.preventDefault();
+  setUiFontScaleFromUi(Number(btn.dataset.uiScale));
+});
+
+const canvasFilterPop = $('#canvas-filter-popover');
+const canvasFilterBtn = $('#btn-canvas-filter');
+const activeFilterChips = $('#active-filter-chips');
+
+function renderCanvasFilterUi() {
+  const st = store.getState();
+  const f = normalizeCanvasFilter(st.settings.canvasFilter);
+  const done = st.settings.doneDisplay || 'dim';
+  if (canvasFilterPop) {
+    canvasFilterPop.querySelectorAll('[data-cf-key]').forEach((inp) => {
+      inp.checked = !!f[inp.dataset.cfKey];
+    });
+    canvasFilterPop.querySelectorAll('input[name="cfp-done"]').forEach((inp) => {
+      inp.checked = inp.value === done;
+    });
+  }
+  if (canvasFilterBtn) {
+    const activeCount = ['projects', 'tasks', 'stickies'].filter((k) => !f[k]).length + ['todayOnly', 'importantOnly', 'overdueOnly'].filter((k) => f[k]).length + (done !== 'dim' ? 1 : 0);
+    canvasFilterBtn.classList.toggle('is-active', activeCount > 0);
+    canvasFilterBtn.textContent = activeCount > 0 ? `▽ 보기 설정 (${activeCount})` : '▽ 보기 설정';
+  }
+  if (activeFilterChips) {
+    const chips = [];
+    if (!f.projects) chips.push(['projects', '프로젝트 숨김']);
+    if (!f.tasks) chips.push(['tasks', '일반 작업 숨김']);
+    if (!f.stickies) chips.push(['stickies', '포스트잇 숨김']);
+    if (done === 'hide') chips.push(['doneDisplay', '완료 숨기기']);
+    else if (done === 'show') chips.push(['doneDisplay', '완료 모두 표시']);
+    if (f.todayOnly) chips.push(['todayOnly', '오늘 할 일만']);
+    if (f.importantOnly) chips.push(['importantOnly', '중요 작업만']);
+    if (f.overdueOnly) chips.push(['overdueOnly', '기한 초과만']);
+    activeFilterChips.innerHTML = chips.length
+      ? chips.map(([k, label]) => `<button type="button" class="af-chip" data-af-clear="${k}" title="필터 해제">${esc(label)} <span aria-hidden="true">✕</span></button>`).join('') +
+        `<button type="button" class="af-chip af-clear-all" data-af-clear="all" title="필터 전체 초기화">전체 초기화</button>`
+      : '';
+    activeFilterChips.hidden = !chips.length;
+  }
+}
+function toggleCanvasFilterKey(key) {
+  const st = store.getState();
+  const f = normalizeCanvasFilter(st.settings.canvasFilter);
+  f[key] = !f[key];
+  store.updateCanvasFilter(f);
+}
+if (canvasFilterBtn && canvasFilterPop) {
+  canvasFilterBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    canvasFilterPop.hidden = !canvasFilterPop.hidden;
+    canvasFilterBtn.setAttribute('aria-expanded', canvasFilterPop.hidden ? 'false' : 'true');
+    renderCanvasFilterUi();
+  });
+  canvasFilterPop.addEventListener('click', (e) => e.stopPropagation());
+  canvasFilterPop.addEventListener('change', (e) => {
+    const t = e.target;
+    if (!t) return;
+    if (t.dataset && t.dataset.cfKey) {
+      toggleCanvasFilterKey(t.dataset.cfKey);
+    } else if (t.name === 'cfp-done') {
+      const mode = store.setDoneDisplay(t.value);
+      toast(`완료 작업 표시 → ${mode === 'show' ? '모두 표시' : mode === 'hide' ? '숨기기' : '흐리게 표시'}`);
+    }
+    renderCanvasFilterUi();
+  });
+  const resetBtn = $('#canvas-filter-reset');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      const st = store.getState();
+      // 조건 필터 + 완료 표시를 기본값으로
+      store.resetCanvasFilter();
+      if (canvasFilterPop) canvasFilterPop.hidden = true;
+      if (canvasFilterBtn) canvasFilterBtn.setAttribute('aria-expanded', 'false');
+      toast('캔버스 보기 필터를 모두 초기화했어요.');
+    });
+  }
+}
+if (activeFilterChips) {
+  activeFilterChips.addEventListener('click', (e) => {
+    const chip = e.target.closest('[data-af-clear]');
+    if (!chip) return;
+    const key = chip.dataset.afClear;
+    if (key === 'all') store.resetCanvasFilter();
+    else if (key === 'doneDisplay') store.setDoneDisplay('dim');
+    else {
+      const f = normalizeCanvasFilter(store.getState().settings.canvasFilter);
+      f[key] = true;
+      store.updateCanvasFilter(f);
+    }
+    renderCanvasFilterUi();
+  });
+}
+document.addEventListener('click', (e) => {
+  if (!canvasFilterPop || canvasFilterPop.hidden) return;
+  if (e.target && e.target.closest && (e.target.closest('#canvas-filter-popover') || e.target.closest('#btn-canvas-filter'))) return;
+  canvasFilterPop.hidden = true;
+  if (canvasFilterBtn) canvasFilterBtn.setAttribute('aria-expanded', 'false');
+});
+
+/* ---- 24절 저장 및 동기화 상태 표시 ---- */
+const saveStatusEl = $('#save-status');
+function renderSaveStatus() {
+  if (!saveStatusEl) return;
+  const local = typeof store.getSaveStatus === 'function' ? store.getSaveStatus() : 'saved';
+  const syncSt = sync.getStatus();
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  let text = '모든 변경사항 저장됨';
+  let cls = 'is-saved';
+  if (local === 'saving') {
+    text = '저장 중...';
+    cls = 'is-saving';
+  } else if (local === 'failed') {
+    text = '저장 실패 · 다시 시도';
+    cls = 'is-failed';
+  } else if (syncSt && syncSt.code) {
+    if (!online) {
+      text = '오프라인 · 연결되면 동기화';
+      cls = 'is-offline';
+    } else if (syncSt.status === 'syncing' || syncSt.status === 'connecting') {
+      text = '동기화 중...';
+      cls = 'is-syncing';
+    } else if (syncSt.status === 'offline') {
+      text = '동기화 대기 · 다시 시도';
+      cls = 'is-failed';
+    }
+  }
+  saveStatusEl.textContent = text;
+  saveStatusEl.className = 'save-status ' + cls;
+  saveStatusEl.title = cls === 'is-failed' ? '클릭해서 다시 저장/동기화' : '저장 상태 — 클릭하면 동기화 설정';
+}
+if (saveStatusEl) {
+  saveStatusEl.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (typeof store.getSaveStatus === 'function' && store.getSaveStatus() === 'failed') {
+      const ok = await store.retrySave();
+      toast(ok ? '다시 저장했어요.' : '저장에 다시 실패했어요.', ok ? 'success' : 'warn');
+      renderSaveStatus();
+      return;
+    }
+    const st = sync.getStatus();
+    if (st && st.code && st.status === 'offline' && typeof sync.pullNow === 'function') {
+      try { await sync.pullNow(); } catch (err) { /* 무시 */ }
+    }
+    openSyncPopup();
+  });
+}
+if (typeof store.subscribeSaveStatus === 'function') {
+  store.subscribeSaveStatus(() => renderSaveStatus());
+}
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => renderSaveStatus());
+  window.addEventListener('offline', () => renderSaveStatus());
+}
+
+
 const summaryStrip = $('#summary-strip');
 
 function renderSummary() {
@@ -1057,10 +1279,9 @@ function renderSummary() {
   $('#sum-projects').textContent=String(m.projects.length);
   $('#sum-completion').textContent=`${m.done}/${m.today.length} 완료`;
   $('#sum-progress-fill').style.width=(m.today.length?m.done/m.today.length*100:0)+'%';
-  $('#scope-all').setAttribute('aria-pressed',String(!st.settings.activeFilter));
-  $('#scope-today').setAttribute('aria-pressed',String(st.settings.activeFilter?.summary==='today'));
-  $('#scope-completed').setAttribute('aria-pressed',String(st.settings.pcShowDone!==false));
-  $('#scope-completed').textContent=st.settings.pcShowDone===false?'완료 숨김':'완료 표시';
+  const scopeAll = $('#scope-all'); if (scopeAll) scopeAll.setAttribute('aria-pressed', String(!st.settings.activeFilter));
+  const scopeToday = $('#scope-today'); if (scopeToday) scopeToday.setAttribute('aria-pressed', String(st.settings.activeFilter && st.settings.activeFilter.summary === 'today'));
+  const scopeDone = $('#scope-completed'); if (scopeDone) { scopeDone.setAttribute('aria-pressed', String(st.settings.doneDisplay !== 'hide')); scopeDone.textContent = st.settings.doneDisplay === 'hide' ? '완료 숨김' : '완료 표시'; }
   const af = st.settings.activeFilter;
   const current = af && af.kind === 'summary' ? af.summary : null;
   summaryStrip.querySelectorAll('[data-summary]').forEach((b) => {
@@ -1084,35 +1305,40 @@ summaryStrip.addEventListener('click', (e) => {
 });
 
 /* ----------------------------------------------------------------------------
-   P4 벤토 '오늘 보기' 대시보드 (PC) — 상단 스위치로 노드 캔버스와 전환
+   PLAN.P 2차 '오늘 보기' — 날짜 헤더 · 가로형 요약 스트립 · 자유 배치 위젯
+   (3절 리뉴얼 · 4절 위젯 가로/세로/모서리 리사이즈 + 헤더 이동 + 겹침 재배치 + 자동 저장/동기화)
    -------------------------------------------------------------------------- */
 
 const appShellEl = $('#app-shell');
 const todayViewEl = $('#today-view');
 const todayKpisEl = $('#today-kpis');
 const todayCardsEl = $('#today-cards');
-const bentoStorage = (() => {
-  try {
-    return window.localStorage;
-  } catch (e) {
-    return null;
-  }
-})();
-let bentoOrder = readBentoOrder(bentoStorage);
-let bentoLayout = readBentoLayout(bentoStorage);
-let bentoDrag = null;
-let bentoQuickAdd = null; // { card: 'focus'|'projects'|'upcoming', draft } — 카드별 + 추가 인라인 입력
-const BENTO_QUICK_PLACEHOLDER = {
-  focus: '오늘 할 일 입력 후 Enter (예: 치과 예약 · 내일 병원)',
+const todayDateEl = $('#today-date');
+const todayScreenBtn = $('#today-screen-settings-btn');
+const todayScreenPop = $('#today-screen-settings');
+const todayBento = $('#today-bento');
+const T_WIDGET_KEYS = ['today', 'projects', 'upcoming', 'questions'];
+const T_WIDGET_LABEL = { today: '오늘 할 일', projects: '진행 중 프로젝트', upcoming: '다가오는 일정', questions: '확인 필요' };
+const T_WIDGET_MIN_W = 280;
+const T_WIDGET_MIN_H = 120;
+const T_WIDGET_GAP = 20;
+
+let todayQuickAdd = null; // { card: 'today' | 'projects' | 'upcoming', draft }
+const TODAY_QUICK_PLACEHOLDER = {
+  today: '오늘 할 일 입력 후 Enter (예: 치과 예약 · 내일 병원)',
   projects: '새 프로젝트 이름 입력 후 Enter',
   upcoming: '일정 · 장보기 입력 후 Enter (예: 우유 떨어짐 · 12월 30일 보고서 마감)',
 };
-const BENTO_QUICK_LABEL = { focus: '긴급 · 오늘 할 일', projects: '진행 중 프로젝트', upcoming: '다가오는 일정 · 장보기' };
+const TODAY_QUICK_KEYMAP = { today: 'focus', projects: 'projects', upcoming: 'upcoming' };
+let todayQuestionIndex = 0; // 확인 필요 위젯: 한 번에 1개 질문
+let todayQuestionCustomOpen = false;
+let todayQuestionSnoozeOpen = false;
+let todayEffectiveLayout = null;
 
 function quickAddFromCard(card, text) {
   const t = String(text || '').trim();
   if (!t) return { ok: false };
-  const res = applyQuickAddInput(store, card, t, new Date());
+  const res = applyQuickAddInput(store, TODAY_QUICK_KEYMAP[card] || card, t, new Date());
   if (res.pendingConfirm.length) {
     toast(`확인 필요: ${res.summary || '입력을 확인해 주세요'}`, 'warn');
     pendingQueue = res.pendingConfirm.slice();
@@ -1131,10 +1357,6 @@ function quickAddFromCard(card, text) {
   }
   return res;
 }
-const bentoLeaving = new Map(); // id → { timer, card, kind, badge, when } — 완료/미루기 행이 사라지기 전 모션용
-const bentoLeavingQ = new Map(); // 질문 id → timer — 답변/보류 직후 빠지는 모션용
-const bentoPrevPct = new Map(); // 'p:<id>' → 마지막으로 그린 진행률(%)
-let bentoPrevCompletion = null;
 
 function pcView() {
   return store.getState().settings.pcView === 'today' ? 'today' : 'canvas';
@@ -1150,15 +1372,6 @@ function setPcView(view) {
   }
 }
 
-function bentoMarkLeaving(id, info) {
-  if (bentoLeaving.has(id)) clearTimeout(bentoLeaving.get(id).timer);
-  const timer = setTimeout(() => {
-    bentoLeaving.delete(id);
-    if (pcView() === 'today' && !document.body.classList.contains('mobile-mode')) renderToday();
-  }, 460);
-  bentoLeaving.set(id, Object.assign({ timer }, info));
-}
-
 function bentoUndoToast(message) {
   toast(message, 'success', {
     actionLabel: '되돌리기',
@@ -1169,18 +1382,20 @@ function bentoUndoToast(message) {
   });
 }
 
+/** 오늘 보기에서 프로젝트/작업 클릭 → 캔버스로 전환 후 15절 Focus Navigation */
 function openItemOnCanvas(itemId) {
   const st = store.getState();
   const item = st.items[itemId];
   if (!item) return;
-  const node = Object.values(st.canvas.nodes).find((n) => n.itemId === itemId);
   store.setSetting('pcView', 'canvas');
   const go = () => {
+    const node = Object.values(store.getState().canvas.nodes).find((n) => n.itemId === itemId);
     if (node) {
-      canvas.selectAndFocusNode(node.id);
+      canvas.focusItem(itemId);
       canvas.render();
     } else {
       placeItemOnCanvas(itemId);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.focusItem(itemId));
     }
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
@@ -1191,18 +1406,10 @@ function bentoComplete(id) {
   const st = store.getState();
   const it = st.items[id];
   if (!it) return;
-  // P5: 긴급·오늘 할 일 카드는 완료해도 행이 사라지지 않고 제자리에서 체크/줄줄긋기(is-done)로 남는다.
   if (it.status === 'done') {
     store.toggleDone(id);
     bentoUndoToast(`‘${it.title}’ 완료를 해제했어요.`);
     return;
-  }
-  const due = effectiveDueAt(it);
-  const inFocus = !!due && due <= store.today();
-  if (!inFocus) {
-    // 다가오는 일정·장보기 카드에서 완료한 경우에만 기존 슬라이드아웃 모션을 유지한다.
-    if (it.type === 'task' && it.category === 'shopping') bentoMarkLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
-    else bentoMarkLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
   }
   store.toggleDone(id);
   bentoUndoToast(`‘${it.title}’ 완료했어요.`);
@@ -1212,7 +1419,6 @@ function bentoPostpone(id) {
   const it = store.getState().items[id];
   if (!it) return;
   const patch = bentoPostponePatch(it, store.today());
-  bentoMarkLeaving(id, { card: 'focus', kind: 'today', badge: CATEGORY_LABEL[it.category] || '일정', when: '내일로 →' });
   store.updateItem(id, patch, { label: '내일로 미루기' });
   bentoUndoToast(`‘${it.title}’ 내일로 미뤘어요.`);
 }
@@ -1225,7 +1431,7 @@ function bentoBringToday(id) {
   bentoUndoToast(`‘${it.title}’ 오늘로 당겼어요.`);
 }
 
-/* ---- 통합 알림함 — 상단 알림 팝오버 + '오늘 보기' 확인 필요 카드가 함께 쓰는 카드 렌더러 ---- */
+/* ---- 통합 알림함 — 상단 알림 팝오버 + '오늘 보기' 확인 필요 위젯이 함께 쓰는 카드 렌더러 ---- */
 let notifSnoozeOpen = new Set();
 let notifCustomOpen = null;
 
@@ -1260,8 +1466,11 @@ function notifCardHtml(entry, opts) {
       return `<button type="button" class="notif-btn${i === 0 ? ' notif-primary' : ''}" data-nq-act="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(c)}</button>`;
     })
     .join('');
+  const taskHtml = entry.itemId
+    ? `<button type="button" class="notif-task notif-task-link" data-notif-item="${esc(entry.itemId)}" title="노드 캔버스에서 ‘${esc(itemTitle || '')}’ 찾아가기">${esc(itemTitle || '알림')}</button>`
+    : `<span class="notif-task">${esc(itemTitle || '알림')}</span>`;
   return `<div class="notif-card${entry.due === false ? ' is-notdue' : ''}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || 'open')}">
-    <div class="notif-task-row"><span class="notif-task">${esc(itemTitle || '알림')}</span></div>
+    <div class="notif-task-row">${taskHtml}</div>
     <p class="notif-question">${esc(text)}</p>
     ${choices.length ? `<div class="notif-choices">${btns}</div>` : ''}
     ${choices.length === 0 ? `<form class="notif-free" data-nq-free="${esc(qid)}"><input type="text" class="notif-free-input" data-nq-free-input placeholder="답변을 입력하세요" aria-label="직접 답변" /><button type="submit" class="notif-btn">답변</button></form>` : ''}
@@ -1358,309 +1567,604 @@ function handleNotificationAction(actEl) {
   }
 }
 
-function bentoFocusRow(r, leaving) {
+/* ---- 날짜 · D-day 포맷 ---- */
+function tvDateHeading(todayStr) {
+  const p = String(todayStr || '').split('-').map(Number);
+  if (p.length < 3) return '';
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  return `${p[1]}월 ${p[2]}일 · ${'일월화수목금토'[d.getDay()]}요일`;
+}
+function tvDayMonth(dateStr) {
+  const p = String(dateStr || '').split('-').map(Number);
+  if (p.length < 3) return String(dateStr || '');
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  return `${p[1]}월 ${p[2]}일 · ${'일월화수목금토'[d.getDay()]}요일`;
+}
+function tvDday(dateStr, todayStr) {
+  const dd = diffDays(todayStr, dateStr);
+  if (dd == null) return '';
+  if (dd === 0) return 'D-day';
+  return dd < 0 ? `D+${-dd}` : `D-${dd}`;
+}
+
+function tvTodayRow(r) {
   const it = r.item;
-  const urgent = r.kind === 'overdue';
   const isDone = it.status === 'done';
-  const acts = leaving
-    ? ''
-    : isDone
-    ? `<button type="button" class="bento-act act-done is-done-btn" data-bento-act="complete" data-id="${it.id}" title="완료 해제">완료 취소</button>`
-    : [
-        `<button type="button" class="bento-act act-done" data-bento-act="complete" data-id="${it.id}" title="완료 처리">완료</button>`,
-        urgent
-          ? `<button type="button" class="bento-act" data-bento-act="today" data-id="${it.id}" title="오늘로 당기기">오늘로</button>`
-          : `<button type="button" class="bento-act" data-bento-act="postpone" data-id="${it.id}" title="내일로 미루기">미루기</button>`,
-      ].join('');
-  return `<div class="bento-row${urgent ? ' is-urgent' : ''}${isDone ? ' is-done' : ''}${leaving ? ' is-leaving' : ''}" data-bento-row="${it.id}">
-    <span class="bento-badge ${urgent ? 'is-urgent' : 'is-cat'}">${esc(r.badge)}</span>
-    <button type="button" class="bento-row-title" data-bento-act="edit" data-id="${it.id}" title="${esc(it.title)} — 속성 편집">${isDone ? '<span class="bento-done-check" aria-hidden="true">✓</span> ' : ''}${esc(it.title)}${it.important ? ' <span class="bento-star" aria-label="중요">★</span>' : ''}</button>
-    <span class="bento-when">${esc(r.when || '')}</span>
-    <span class="bento-acts">${leaving ? '<span class="bento-leaving-mark" aria-hidden="true">✓</span>' : acts}</span>
+  const due = effectiveDueAt(it);
+  const dd = due ? diffDays(store.today(), due) : null;
+  const overdue = r.kind === 'overdue' || (dd != null && dd < 0 && !isDone);
+  const dateTxt = due ? `${overdue ? tvDday(due, store.today()) : tvDday(due, store.today()) || ''}` : '';
+  return `<div class="tv-row${isDone ? ' is-done' : ''}" data-tv-row="${it.id}">
+    <button type="button" class="tv-check${isDone ? ' is-on' : ''}" data-tv-act="complete" data-id="${it.id}" aria-label="${isDone ? '완료 취소' : '완료 처리'}" title="${isDone ? '완료 취소' : '완료 처리'}">${isDone ? '✓' : ''}</button>
+    <button type="button" class="tv-row-title" data-tv-act="edit" data-id="${it.id}" title="${esc(it.title)} — 상세 보기">${esc(it.title)}</button>
+    ${it.important ? '<span class="tv-star" title="중요 작업" aria-label="중요">★</span>' : ''}
+    ${dateTxt ? `<span class="tv-row-date${overdue ? ' is-overdue' : dd === 0 ? ' is-today' : ''}" title="마감일 ${esc(due || '')}">${esc(dateTxt)}</span>` : ''}
   </div>`;
 }
 
-function bentoUpcomingRow(r, leaving) {
+function tvProjectRow(p, prevPct) {
+  const dueTxt = p.dueDays == null ? '' : p.dueDays < 0 ? `D+${-p.dueDays}` : p.dueDays === 0 ? 'D-day' : `D-${p.dueDays}`;
+  return `<button type="button" class="tv-proj" data-tv-act="project" data-id="${p.item.id}" title="노드 캔버스에서 ‘${esc(p.item.title)}’ 프로젝트로 이동">
+    <span class="tv-proj-top">
+      <span class="tv-proj-name">${esc(p.item.title)}</span>
+      <span class="tv-proj-meta">${dueTxt ? `<span class="tv-proj-due${p.dueDays < 0 ? ' is-overdue' : ''}">${dueTxt}</span>` : ''}<span class="tv-proj-pct">${p.pct}%</span></span>
+    </span>
+    <span class="tv-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}" aria-label="${esc(p.item.title)} 진행률 ${p.pct}%"><i data-tv-bar="p:${p.item.id}" style="width:${prevPct || 0}%"></i></span>
+    <span class="tv-proj-count">${p.total ? `${p.done}/${p.total} 작업 완료` : '하위 작업 없음'}</span>
+  </button>`;
+}
+
+function tvUpcomingSection(model, st, today, leaving) {
+  const groups = new Map(); // dateStr | 'undated' → rows
+  for (const r of model.upcoming) {
+    const d = effectiveDueAt(r.item);
+    if (!d) continue;
+    if (!groups.has(d)) groups.set(d, []);
+    groups.get(d).push(r);
+  }
+  const undated = [];
+  const undatedIds = new Set();
+  const undatedLeaves = pcExecutionModel(st, today).undated || [];
+  for (const it of undatedLeaves) {
+    if (it.category === 'shopping') continue;
+    if (undatedIds.has(it.id)) continue;
+    undatedIds.add(it.id);
+    undated.push({ id: it.id, item: it, kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '' });
+  }
+  for (const r of [].concat(model.shopping || [], model.notes || [])) {
+    if (undatedIds.has(r.id)) continue;
+    undatedIds.add(r.id);
+    undated.push(r);
+  }
+  const dates = Array.from(groups.keys()).sort();
+  let html = '';
+  for (const d of dates) {
+    const rows = groups.get(d).slice().sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || String(a.item.title).localeCompare(String(b.item.title)));
+    html += `<div class="tv-up-group">
+      <div class="tv-up-head"><span class="tv-up-date">${esc(tvDayMonth(d))}</span><span class="tv-up-dday">${esc(tvDday(d, today))}</span></div>
+      ${rows.map((r) => tvUpcomingRow(r)).join('')}
+    </div>`;
+  }
+  if (undated.length) {
+    html += `<div class="tv-up-group">
+      <div class="tv-up-head"><span class="tv-up-date">날짜 미정</span></div>
+      ${undated.map((r) => tvUpcomingRow(r)).join('')}
+    </div>`;
+  }
+  return html || '<div class="tv-empty">다가오는 일정이 없어요.</div>';
+}
+
+function tvUpcomingRow(r) {
   const it = r.item;
-  const isNote = r.kind === 'note';
-  const act = leaving
-    ? ''
-    : isNote
-    ? `<button type="button" class="bento-act" data-bento-act="note" data-id="${it.id}" title="메모 확인">확인</button>`
-    : `<button type="button" class="bento-act act-done" data-bento-act="complete" data-id="${it.id}" title="완료 처리">완료</button>`;
-  return `<div class="bento-row bento-row-compact${leaving ? ' is-leaving' : ''}" data-bento-row="${it.id}">
-    <span class="bento-badge is-cat">${esc(r.badge)}</span>
-    <button type="button" class="bento-row-title" data-bento-act="edit" data-id="${it.id}" title="${esc(it.title)} — 속성 편집">${esc(it.title)}</button>
-    <span class="bento-when">${esc(r.when || '')}</span>
-    <span class="bento-acts">${act}</span>
+  const isNote = it.type === 'note';
+  const isDone = it.status === 'done';
+  return `<div class="tv-row tv-up-row${isDone ? ' is-done' : ''}" data-tv-row="${it.id}">
+    ${isNote
+      ? `<span class="tv-note-dot" aria-hidden="true">✎</span>`
+      : `<button type="button" class="tv-check${isDone ? ' is-on' : ''}" data-tv-act="complete" data-id="${it.id}" aria-label="${isDone ? '완료 취소' : '완료 처리'}" title="${isDone ? '완료 취소' : '완료 처리'}">${isDone ? '✓' : ''}</button>`}
+    <button type="button" class="tv-row-title" data-tv-act="edit" data-id="${it.id}" title="${esc(it.title)} — 상세 보기">${esc(it.title)}</button>
+    ${it.important ? '<span class="tv-star" title="중요 작업" aria-label="중요">★</span>' : ''}
   </div>`;
+}
+
+function tvQuestionWidget(notifModel) {
+  const due = notifModel.due;
+  if (!due.length) return '<div class="tv-empty">확인할 알림이 없어요</div>';
+  if (todayQuestionIndex >= due.length) todayQuestionIndex = 0;
+  if (todayQuestionIndex < 0) todayQuestionIndex = 0;
+  const entry = due[todayQuestionIndex];
+  const qid = entry.id;
+  const choices = (entry.choices || []).slice(0, 3);
+  const primary = entry.primary || bentoQuestionPrimary({ choices });
+  const btns = choices
+    .map((c, i) => {
+      if (i === 0 && primary.isToday) return `<button type="button" class="tv-q-choice tv-q-primary" data-tq-act="confirm" data-qid="${esc(qid)}" title="${esc(c)}">오늘로 확정</button>`;
+      return `<button type="button" class="tv-q-choice${i === 0 ? ' tv-q-primary' : ''}" data-tq-act="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(c)}</button>`;
+    })
+    .join('');
+  const taskHtml = entry.itemId
+    ? `<button type="button" class="tv-q-task tv-q-task-link" data-notif-item="${esc(entry.itemId)}" title="노드 캔버스에서 찾아가기">${esc(entry.itemTitle || '알림')}</button>`
+    : `<span class="tv-q-task">${esc(entry.itemTitle || '알림')}</span>`;
+  return `<div class="tv-q" data-tq-id="${esc(qid)}">
+    <div class="tv-q-top">${taskHtml}<span class="tv-q-count" aria-label="질문 ${todayQuestionIndex + 1} / ${due.length}">${todayQuestionIndex + 1} / ${due.length}</span></div>
+    <p class="tv-q-text">${esc(entry.text || '')}</p>
+    ${choices.length ? `<div class="tv-q-choices">${btns}</div>` : ''}
+    <div class="tv-q-custom-row">
+      <button type="button" class="tv-q-link" data-tq-act="custom-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionCustomOpen ? 'true' : 'false'}">직접 입력</button>
+      <span class="tv-q-dot" aria-hidden="true">·</span>
+      <button type="button" class="tv-q-link" data-tq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionSnoozeOpen ? 'true' : 'false'}">나중에 답하기</button>
+    </div>
+    ${todayQuestionCustomOpen || !choices.length
+      ? `<form class="tv-q-form" data-tq-free="${esc(qid)}"><input type="text" class="tv-q-input" data-tq-input placeholder="답변을 입력하세요" aria-label="직접 답변" autocomplete="off" /><button type="submit" class="tv-q-choice tv-q-primary">답변</button></form>`
+      : ''}
+    ${todayQuestionSnoozeOpen
+      ? `<div class="tv-q-snooze" role="group" aria-label="나중에 답하기">
+          <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+          <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+          <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+        </div>`
+      : ''}
+  </div>`;
+}
+
+/* ---- 4절 위젯 자유 배치 레이아웃 ---- */
+function defaultTodayLayout() {
+  return {
+    today: { xPct: 0, y: 0, wPct: 49, autoH: true },
+    projects: { xPct: 51, y: 0, wPct: 49, autoH: true },
+    upcoming: { xPct: 0, y: 340, wPct: 49, autoH: true },
+    questions: { xPct: 51, y: 340, wPct: 49, autoH: true },
+  };
+}
+function getEffectiveTodayLayout() {
+  const stored = normalizeTodayLayout(store.getState().settings.todayLayout || {});
+  const def = defaultTodayLayout();
+  const out = {};
+  for (const k of T_WIDGET_KEYS) {
+    const b = def[k];
+    const s = stored[k] || {};
+    out[k] = {
+      xPct: Number.isFinite(s.xPct) ? s.xPct : b.xPct,
+      y: Number.isFinite(s.y) ? s.y : b.y,
+      wPct: Number.isFinite(s.wPct) ? s.wPct : b.wPct,
+      h: Number.isFinite(s.h) ? s.h : null,
+      autoH: Number.isFinite(s.h) ? (s.autoH === true ? true : false) : true,
+    };
+  }
+  return out;
+}
+function resolveWidgetOverlaps(list) {
+  const order = list.slice().sort((a, b) => (a.y - b.y) || (a.x - b.x) || T_WIDGET_KEYS.indexOf(a.key) - T_WIDGET_KEYS.indexOf(b.key));
+  const placed = [];
+  for (const it of order) {
+    for (let pass = 0; pass < 24; pass++) {
+      let moved = false;
+      for (const p of placed) {
+        if (it.x < p.x + p.w + T_WIDGET_GAP && it.x + it.w + T_WIDGET_GAP > p.x && it.y < p.y + p.h + T_WIDGET_GAP && it.y + it.h + T_WIDGET_GAP > p.y) {
+          it.y = Math.round(p.y + p.h + T_WIDGET_GAP);
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    placed.push(it);
+  }
+  return placed;
+}
+/**
+ * 현재 DOM 의 위젯 크기를 측정해 겹치지 않게 재배치한다.
+ *  - autoH 위젯은 콘텐츠 높이로 자동 조절, 사용자가 지정한 높이는 유지
+ *  - save=true 이면 사용자 조작 결과를 settings.todayLayout 에 저장(1커밋 = Undo 1단계)
+ */
+function layoutTodayWidgets(opts) {
+  const o = opts || {};
+  if (!todayCardsEl || !todayCardsEl.querySelectorAll) return;
+  const els = Array.from(todayCardsEl.querySelectorAll('.tv-widget'));
+  if (!els.length) return;
+  const containerW = Math.max(560, todayCardsEl.clientWidth || 1200);
+  const layout = Object.assign({}, getEffectiveTodayLayout(), o.override || {});
+  const minW = Math.max(240, Math.round(T_WIDGET_MIN_W * (Number(store.getState().settings.uiFontScale) || 1)));
+  const items = [];
+  for (const el of els) {
+    const key = el.dataset.widget;
+    const l = layout[key] || {};
+    const xPct = Number.isFinite(l.xPct) ? l.xPct : 0;
+    const wPct = Number.isFinite(l.wPct) ? l.wPct : 49;
+    const w = Math.max(minW, Math.min(containerW, Math.round((wPct / 100) * containerW)));
+    const x = Math.max(0, Math.min(containerW - w, Math.round((xPct / 100) * containerW)));
+    let h;
+    let autoH = l.autoH !== false && !(Number.isFinite(l.h) && l.autoH === false);
+    if (o.dragState && o.dragState.key === key) {
+      h = o.dragState.h;
+      autoH = false;
+    } else if (autoH) {
+      // 자연 높이 측정: 높이 제한 해제 후 측정
+      el.style.height = 'auto';
+      el.classList.add('is-autoh');
+      const body = el.querySelector('.tv-w-body');
+      const head = el.querySelector('.tv-w-head');
+      const extra = el.querySelector('.tv-quick-form');
+      h = Math.max(T_WIDGET_MIN_H, Math.round((body ? body.scrollHeight : 0) + (head ? head.offsetHeight : 44) + (extra ? extra.offsetHeight : 0) + 2));
+    } else {
+      h = Math.max(T_WIDGET_MIN_H, Math.round(Number(l.h) || 260));
+    }
+    items.push({ key, x, y: Math.round(Number.isFinite(l.y) ? l.y : 0), w, h, autoH, el });
+  }
+  const resolved = resolveWidgetOverlaps(items);
+  let maxBottom = 0;
+  for (const it of resolved) {
+    it.el.style.left = it.x + 'px';
+    it.el.style.top = it.y + 'px';
+    it.el.style.width = it.w + 'px';
+    if (it.autoH) {
+      it.el.classList.add('is-autoh');
+      it.el.style.height = 'auto';
+      // 높이는 CSS min-height/콘텐츠에 맡기고 겹침 계산은 측정값(it.h) 사용
+    } else {
+      it.el.classList.remove('is-autoh');
+      it.el.style.height = it.h + 'px';
+    }
+    maxBottom = Math.max(maxBottom, it.y + it.h);
+  }
+  todayCardsEl.style.minHeight = Math.max(200, maxBottom + 8) + 'px';
+  const effective = {};
+  const override = o.override || {};
+  for (const it of resolved) {
+    effective[it.key] = { xPct: Math.round((it.x / containerW) * 10000) / 100, y: it.y, wPct: Math.round((it.w / containerW) * 10000) / 100, h: it.autoH ? null : it.h, autoH: it.autoH };
+  }
+  // 저장 시 autoH 위젯은 h=null 로 둔다(다음 렌더에서 콘텐츠에 맞춰 자동)
+  todayEffectiveLayout = effective;
+  if (o.save) {
+    const toSave = {};
+    for (const it of resolved) {
+      const base = Object.assign({}, override[it.key] || {}, { xPct: effective[it.key].xPct, y: effective[it.key].y, wPct: effective[it.key].wPct, autoH: effective[it.key].autoH });
+      if (effective[it.key].h != null) base.h = effective[it.key].h;
+      else delete base.h;
+      toSave[it.key] = base;
+    }
+    store.setTodayLayout(toSave, { label: o.label || '위젯 배치 변경' });
+  }
 }
 
 function renderToday() {
   if (!todayKpisEl || !todayCardsEl) return;
-  if (bentoDrag && bentoDrag.isDragging()) return; // 드래그 중에는 재렌더 보류
+  if (widgetDrag && widgetDrag.active) return; // 위젯 드래그/리사이즈 중 재렌더 보류
   const st = store.getState();
   const model = buildBentoModel(st, store.today(), store.now());
   const notifModel = buildNotificationModel(st, store.today(), store.now());
   const k = model.kpi;
-  // 카드별 레이아웃(너비 1칸/2칸 · 높이) — localStorage 'pplan:bento-layout'
-  const cardAttrs = (key) => {
-    const l = bentoLayout[key] || {};
-    return l.height ? ` data-custom-height="${l.height}" style="height:${l.height}px"` : '';
+  const today = store.today();
+
+  // ---- 상단 날짜 ----
+  if (todayDateEl) todayDateEl.textContent = tvDateHeading(today);
+
+  // ---- 가로형 요약 스트립 (4종 통합 · 숫자 32px/700) ----
+  todayKpisEl.innerHTML = `
+    <button type="button" class="tv-sum-item" data-kpi="today" title="오늘 할 일만 보기 필터">
+      <span class="tv-sum-num">${k.today}</span>
+      <span class="tv-sum-label">오늘 할 일</span>
+    </button>
+    <button type="button" class="tv-sum-item" data-kpi="overdue" title="기한 초과 작업만 보기 필터">
+      <span class="tv-sum-num${k.overdue ? ' is-overdue' : ''}">${k.overdue}</span>
+      <span class="tv-sum-label">기한 초과 작업</span>
+    </button>
+    <button type="button" class="tv-sum-item" data-kpi="projects" title="진행 중 프로젝트 보기">
+      <span class="tv-sum-num">${k.projects}</span>
+      <span class="tv-sum-label">진행 중 프로젝트</span>
+    </button>
+    <div class="tv-sum-item tv-sum-static" data-kpi="completion" title="오늘 완료율">
+      <span class="tv-sum-num">${k.completionPct}%</span>
+      <span class="tv-sum-label">오늘 완료율 <small>${k.todayDone}/${k.todayTotal} 완료</small></span>
+    </div>`;
+
+  // ---- 위젯 4종 ----
+  const quickPlaceholder = (key) => TODAY_QUICK_PLACEHOLDER[key] || '';
+  const headTools = (key) => {
+    const quickable = key === 'today' || key === 'projects' || key === 'upcoming';
+    return `${quickable ? `<button type="button" class="tv-w-add" data-tv-quick-add="${key}" aria-label="${esc(T_WIDGET_LABEL[key])}에 추가" title="추가" aria-expanded="${todayQuickAdd && todayQuickAdd.card === key ? 'true' : 'false'}">＋</button>` : ''}`;
   };
-  const cardClass = (base, key) => {
-    const l = bentoLayout[key] || {};
-    return `bento-card ${base}${l.span === 2 ? ' is-wide' : ''}${l.height ? ' has-custom-height' : ''}`;
-  };
-  const headBtns = (key) => {
-    const wide = (bentoLayout[key] || {}).span === 2;
-    return `<button type="button" class="bento-span-btn${wide ? ' is-wide' : ''}" data-bento-span="${key}" aria-pressed="${wide ? 'true' : 'false'}" title="${wide ? '한 칸으로 줄이기' : '두 칸으로 넓히기'}" aria-label="카드 너비 전환">${wide ? '⇤' : '⇔'}</button>` +
-      `<button type="button" class="bento-grip" data-bento-grip aria-label="드래그해서 카드 순서 변경 (←/→ 키로도 이동)" title="드래그해서 순서 변경">⠿</button>`;
-  };
-  const quickBtn = (key) => `<button type="button" class="bento-quick-add" data-bento-quick-add="${key}" aria-expanded="${bentoQuickAdd && bentoQuickAdd.card === key ? 'true' : 'false'}" aria-label="${esc(BENTO_QUICK_LABEL[key])}에 추가" title="빠르게 추가">＋ 추가</button>`;
   const quickForm = (key) =>
-    bentoQuickAdd && bentoQuickAdd.card === key
-      ? `<form class="bento-quick-form" data-bento-quick-form="${key}" autocomplete="off">
-          <input type="text" class="bento-quick-input" data-bento-quick-input="${key}" value="${esc(bentoQuickAdd.draft || '')}" placeholder="${esc(BENTO_QUICK_PLACEHOLDER[key])}" aria-label="${esc(BENTO_QUICK_LABEL[key])} 빠른 추가 입력" />
-          <button type="submit" class="bento-quick-submit" title="추가 (Enter)">추가</button>
-          <button type="button" class="bento-quick-cancel" data-bento-quick-cancel="${key}" title="취소 (Esc)" aria-label="취소">✕</button>
+    todayQuickAdd && todayQuickAdd.card === key
+      ? `<form class="tv-quick-form" data-tv-quick-form="${key}" autocomplete="off">
+          <input type="text" class="tv-quick-input" data-tv-quick-input="${key}" value="${esc(todayQuickAdd.draft || '')}" placeholder="${esc(quickPlaceholder(key))}" aria-label="${esc(T_WIDGET_LABEL[key])} 빠른 추가 입력" />
+          <button type="submit" class="tv-quick-submit" title="추가 (Enter)">추가</button>
+          <button type="button" class="tv-quick-cancel" data-tv-quick-cancel="${key}" title="취소 (Esc)" aria-label="취소">✕</button>
         </form>`
       : '';
-  const resizeHandle = (key) => `<div class="bento-resize" data-bento-resize="${key}" role="separator" aria-orientation="horizontal" aria-label="카드 높이 조절" title="드래그해서 카드 높이 조절 · 더블클릭하면 초기화"></div>`;
+  const handles = (key) =>
+    `<div class="tv-w-resize tv-w-resize-e" data-tv-resize="${key}" data-dir="e" role="separator" aria-orientation="vertical" aria-label="위젯 가로 크기 조절" title="드래그해서 가로 크기 조절"></div>` +
+    `<div class="tv-w-resize tv-w-resize-s" data-tv-resize="${key}" data-dir="s" role="separator" aria-orientation="horizontal" aria-label="위젯 세로 크기 조절" title="드래그해서 세로 크기 조절 · 더블클릭하면 내용에 맞춤"></div>` +
+    `<div class="tv-w-resize tv-w-resize-se" data-tv-resize="${key}" data-dir="se" aria-label="위젯 가로·세로 크기 조절" title="드래그해서 가로·세로 함께 조절"></div>`;
 
-  // ---- 1) KPI 4카드 ----
-  const prevCompletion = bentoPrevCompletion == null ? 0 : bentoPrevCompletion;
-  todayKpisEl.innerHTML = `
-    <button type="button" class="kpi-card kpi-today" data-kpi="today" title="오늘 할 일 필터로 이동">
-      <span class="kpi-ico" aria-hidden="true">☑</span>
-      <span class="kpi-body"><span class="kpi-label">오늘 할 일</span><span class="kpi-value">${k.today}</span><span class="kpi-sub">+${k.todayDone} 완료 · 전체 ${k.todayTotal}</span></span>
-    </button>
-    <button type="button" class="kpi-card kpi-overdue" data-kpi="overdue" title="밀린 일 필터로 이동">
-      <span class="kpi-ico" aria-hidden="true">!</span>
-      <span class="kpi-body"><span class="kpi-label">밀린 일</span><span class="kpi-value">${k.overdue}</span><span class="kpi-sub">${k.overdue ? '오늘 안에 정리' : '지연 없음'}</span></span>
-    </button>
-    <button type="button" class="kpi-card kpi-projects" data-kpi="projects" title="프로젝트 필터로 이동">
-      <span class="kpi-ico" aria-hidden="true">▣</span>
-      <span class="kpi-body"><span class="kpi-label">진행 중 프로젝트</span><span class="kpi-value">${k.projects}</span><span class="kpi-sub">active</span></span>
-    </button>
-    <button type="button" class="kpi-card kpi-completion" data-kpi="completion" title="오늘 완료율 — 오늘 할 일 필터로 이동">
-      <span class="kpi-ico kpi-ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="ring-bg" cx="20" cy="20" r="15"></circle><circle class="ring-fg" data-ring data-pct="${k.completionPct}" cx="20" cy="20" r="15" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:${100 - prevCompletion}"></circle></svg></span>
-      <span class="kpi-body"><span class="kpi-label">완료율</span><span class="kpi-value">${k.completionPct}%</span><span class="kpi-sub">${k.todayDone}/${k.todayTotal} 완료</span></span>
-    </button>`;
+  // 1) 오늘 할 일
+  const todayRows = model.focus.map((r) => tvTodayRow(r));
+  const todayHtml = `<article class="tv-widget tv-w-today" data-widget="today" aria-label="오늘 할 일">
+    <header class="tv-w-head" data-tv-drag="today">
+      <h2 class="tv-w-title">오늘 할 일</h2>
+      <span class="tv-w-count">${model.counts.focus}</span>
+      <span class="tv-w-tools">${headTools('today')}</span>
+    </header>
+    ${quickForm('today')}
+    <div class="tv-w-body">${todayRows.length ? todayRows.join('') : '<div class="tv-empty">오늘 처리할 일이 없어요. 여유로운 하루네요.</div>'}</div>
+    ${handles('today')}
+  </article>`;
 
-  // ---- 2) 벤토 카드 4종 (드래그 순서 = bentoOrder, localStorage 저장) ----
-  const focusIds = new Set(model.focus.map((r) => r.id));
-  const focusRowsHtml = model.focus.map((r) => bentoFocusRow(r, false));
-  const upBase = [].concat(model.upcoming, model.shopping, model.notes);
-  const upIds = new Set(upBase.map((r) => r.id));
-  const upRowsHtml = upBase.map((r) => bentoUpcomingRow(r, false));
-  bentoLeaving.forEach((info, id) => {
-    const it = st.items[id];
-    if (!it) return;
-    if (info.card === 'focus' && !focusIds.has(id)) focusRowsHtml.push(bentoFocusRow({ item: it, kind: info.kind, badge: info.badge, when: info.when }, true));
-    if (info.card === 'upcoming' && !upIds.has(id)) upRowsHtml.push(bentoUpcomingRow({ item: it, kind: info.kind, badge: info.badge, when: info.when }, true));
+  // 2) 진행 중 프로젝트
+  const projectRows = model.projects.map((p) => {
+    const key = 'p:' + p.item.id;
+    const prev = bentoPrevPct.has(key) ? bentoPrevPct.get(key) : 0;
+    return tvProjectRow(p, prev);
   });
+  const projectsHtml = `<article class="tv-widget tv-w-projects" data-widget="projects" aria-label="진행 중 프로젝트">
+    <header class="tv-w-head" data-tv-drag="projects">
+      <h2 class="tv-w-title">진행 중 프로젝트</h2>
+      <span class="tv-w-count">${model.counts.projects}</span>
+      <span class="tv-w-tools">${headTools('projects')}</span>
+    </header>
+    ${quickForm('projects')}
+    <div class="tv-w-body">${projectRows.length ? projectRows.join('') : '<div class="tv-empty">진행 중인 프로젝트가 없어요.</div>'}</div>
+    ${handles('projects')}
+  </article>`;
 
-  const focusHtml = `<article class="${cardClass('bento-focus', 'focus')}" data-bento="focus"${cardAttrs('focus')} aria-label="긴급 · 오늘 할 일">
-      <header class="bento-head">
-        <span class="bento-title"><i class="bento-dot is-urgent" aria-hidden="true"></i>긴급 · 오늘 할 일</span>
-        <span class="bento-count">${model.counts.focus}</span>
-        ${quickBtn('focus')}
-        ${headBtns('focus')}
-      </header>
-      ${quickForm('focus')}
-      <div class="bento-body">${focusRowsHtml.length ? focusRowsHtml.join('') : '<div class="bento-empty">오늘 처리할 일이 없어요. 여유로운 하루네요.</div>'}</div>
-      ${resizeHandle('focus')}
-    </article>`;
+  // 3) 다가오는 일정 (날짜별 그룹)
+  const upcomingCount = model.upcoming.length + model.shopping.length + model.notes.length;
+  const upcomingHtml = `<article class="tv-widget tv-w-upcoming" data-widget="upcoming" aria-label="다가오는 일정">
+    <header class="tv-w-head" data-tv-drag="upcoming">
+      <h2 class="tv-w-title">다가오는 일정</h2>
+      <span class="tv-w-count">${upcomingCount}</span>
+      <span class="tv-w-tools">${headTools('upcoming')}</span>
+    </header>
+    ${quickForm('upcoming')}
+    <div class="tv-w-body tv-up-body">${tvUpcomingSection(model, st, today)}</div>
+    ${handles('upcoming')}
+  </article>`;
 
-  const questionsHtml = `<article class="${cardClass('bento-questions', 'questions')}" data-bento="questions"${cardAttrs('questions')} aria-label="확인 필요">
-      <header class="bento-head">
-        <span class="bento-title"><i class="bento-spark" aria-hidden="true">✦</i>확인 필요</span>
-        <span class="bento-count">${notifModel.counts.due}</span>
-        ${headBtns('questions')}
-      </header>
-      <div class="bento-body bento-notif-body">${notifModel.due.length ? notifModel.due.map((entry) => notifCardHtml(entry, {})).join('') : '<div class="bento-empty">확인할 알림이 없어요</div>'}</div>
-      ${resizeHandle('questions')}
-    </article>`;
+  // 4) 확인 필요 (한 번에 1개 질문 · 순서/전체 수 · 최대 3선택지 · 직접 입력 · 나중에 답하기)
+  const questionsHtml = `<article class="tv-widget tv-w-questions" data-widget="questions" aria-label="확인 필요">
+    <header class="tv-w-head" data-tv-drag="questions">
+      <h2 class="tv-w-title">확인 필요</h2>
+      <span class="tv-w-count">${notifModel.counts.due}</span>
+      <span class="tv-w-tools"></span>
+    </header>
+    <div class="tv-w-body tv-q-body">${tvQuestionWidget(notifModel)}</div>
+    ${handles('questions')}
+  </article>`;
 
-  const projectsHtml = `<article class="${cardClass('bento-projects', 'projects')}" data-bento="projects"${cardAttrs('projects')} aria-label="진행 중 프로젝트">
-      <header class="bento-head">
-        <span class="bento-title"><i class="bento-ico-folder" aria-hidden="true">▣</i>진행 중 프로젝트</span>
-        <span class="bento-count">${model.counts.projects}</span>
-        ${quickBtn('projects')}
-        ${headBtns('projects')}
-      </header>
-      ${quickForm('projects')}
-      <div class="bento-body">${model.projects
-        .map((p) => {
-          const key = 'p:' + p.item.id;
-          const prev = bentoPrevPct.has(key) ? bentoPrevPct.get(key) : 0;
-          const dueTxt = p.dueDays == null ? '' : p.dueDays < 0 ? `D+${-p.dueDays}` : p.dueDays === 0 ? 'D-DAY' : `D-${p.dueDays}`;
-          return `<button type="button" class="bento-proj" data-bento-act="project" data-id="${p.item.id}" title="노드 캔버스에서 ‘${esc(p.item.title)}’ 프로젝트 보기">
-            <span class="bento-proj-top"><span class="bento-proj-name">${esc(p.item.title)}</span><span class="bento-proj-meta">${dueTxt ? `<span class="bento-proj-due">${dueTxt}</span> · ` : ''}<span class="bento-proj-pct">${p.pct}%</span></span></span>
-            <span class="bento-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${p.pct}" aria-label="${esc(p.item.title)} 진행률 ${p.pct}%"><i data-bento-bar="${key}" data-pct="${p.pct}" style="width:${prev}%"></i></span>
-            <span class="bento-proj-count">${p.total ? `${p.done}/${p.total} 하위 작업 완료` : '하위 작업 없음'}</span>
-          </button>`;
-        })
-        .join('') || '<div class="bento-empty">진행 중인 프로젝트가 없어요.</div>'}</div>
-      ${resizeHandle('projects')}
-    </article>`;
-
-  const upcomingHtml = `<article class="${cardClass('bento-upcoming', 'upcoming')}" data-bento="upcoming"${cardAttrs('upcoming')} aria-label="다가오는 일정 · 장보기">
-      <header class="bento-head">
-        <span class="bento-title"><i class="bento-ico-cal" aria-hidden="true">▦</i>다가오는 일정 · 장보기</span>
-        <span class="bento-count">${model.counts.upcoming}</span>
-        ${quickBtn('upcoming')}
-        ${headBtns('upcoming')}
-      </header>
-      ${quickForm('upcoming')}
-      <div class="bento-body">${upRowsHtml.length ? upRowsHtml.join('') : '<div class="bento-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>
-      ${resizeHandle('upcoming')}
-    </article>`;
-
-  const htmlByKey = { focus: focusHtml, questions: questionsHtml, projects: projectsHtml, upcoming: upcomingHtml };
-  todayCardsEl.innerHTML = bentoOrder.map((key) => htmlByKey[key] || '').join('');
-  attachTodayBentoDrag();
-  if (bentoQuickAdd && todayCardsEl.querySelector) {
-    const qinp = todayCardsEl.querySelector('[data-bento-quick-input]');
-    if (qinp && qinp.focus) {
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { qinp.focus(); if (qinp.select) qinp.select(); });
-      else qinp.focus();
+  todayCardsEl.innerHTML = (todayHtml + projectsHtml + upcomingHtml + questionsHtml);
+  const applyLayoutNow = () => {
+    if (todayQuickAdd && todayCardsEl.querySelector) {
+      const qinp = todayCardsEl.querySelector('[data-tv-quick-input]');
+      if (qinp && qinp.focus) qinp.focus();
     }
-  }
-
-  // 진행률 바 · 완료율 링: 렌더 직후 이전 값 → 새 값으로 부드럽게 전환
-  const animate = () => {
-    const bars = todayCardsEl.querySelectorAll ? todayCardsEl.querySelectorAll('[data-bento-bar]') : [];
+    layoutTodayWidgets();
+    const bars = todayCardsEl.querySelectorAll ? todayCardsEl.querySelectorAll('[data-tv-bar]') : [];
     for (let i = 0; i < bars.length; i += 1) {
       const b = bars[i];
-      const pct = Number(b.dataset.pct || 0);
+      const pct = Number(b.dataset.pct != null ? b.dataset.pct : b.style.width.replace('%', '') || 0);
       b.style.width = pct + '%';
-      bentoPrevPct.set(b.dataset.bentoBar, pct);
-    }
-    const ring = todayKpisEl.querySelector ? todayKpisEl.querySelector('[data-ring]') : null;
-    if (ring) {
-      const pct = Number(ring.dataset.pct || 0);
-      ring.style.strokeDashoffset = String(100 - pct);
-      bentoPrevCompletion = pct;
     }
   };
-  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(animate);
-  else animate();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(applyLayoutNow);
+  else applyLayoutNow();
 }
 
-function attachTodayBentoDrag() {
-  if (bentoDrag && bentoDrag.destroy) bentoDrag.destroy();
-  bentoDrag = attachBentoDrag(todayCardsEl, {
-    onReorder: (order) => {
-      bentoOrder = order;
-      writeBentoOrder(bentoStorage, order);
-      toast('카드 순서를 저장했어요.', 'default', { duration: 1800 });
-    },
-  });
-}
+/* ---- 4절 위젯 헤더 드래그 이동 · 측면/하단/모서리 리사이즈 · 하단 핸들 더블클릭 자동 맞춤 ---- */
+let widgetDrag = null;
+const bentoPrevPct = new Map();
 
-/* P5: 카드 너비(1칸↔2칸) 토글 · 카드 높이 드래그 리사이즈 — localStorage 'pplan:bento-layout' 에 저장 */
-const bentoResize = { state: null };
+function tvWidgetFromEvent(e, sel) {
+  const t = e.target;
+  if (!t || !t.closest) return null;
+  const el = t.closest(sel);
+  if (!el) return null;
+  return el.closest('.tv-widget');
+}
 todayCardsEl.addEventListener('pointerdown', (e) => {
-  const handleEl = e.target && e.target.closest ? e.target.closest('[data-bento-resize]') : null;
-  if (!handleEl) return;
+  if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+  const handleEl = e.target && e.target.closest ? e.target.closest('[data-tv-resize]') : null;
+  const headEl = !handleEl && e.target && e.target.closest ? e.target.closest('[data-tv-drag]') : null;
+  if (!handleEl && !headEl) return;
+  if (headEl && e.target.closest('button, input, select, textarea, a, form')) return;
+  const card = (handleEl || headEl).closest('.tv-widget');
+  if (!card) return;
+  const key = card.dataset.widget;
+  const dir = handleEl ? handleEl.dataset.dir : 'move';
+  const containerW = Math.max(560, todayCardsEl.clientWidth || 1200);
+  const rect = card.getBoundingClientRect();
+  const parentRect = todayCardsEl.getBoundingClientRect();
+  const left = rect.left - parentRect.left;
+  const top = rect.top - parentRect.top;
   e.preventDefault();
   e.stopPropagation();
-  const card = handleEl.closest('.bento-card');
-  if (!card) return;
-  const key = handleEl.dataset.bentoResize;
-  const rect = card.getBoundingClientRect();
-  bentoResize.state = { key, card, pointerId: e.pointerId, startY: e.clientY, startH: rect.height, h: null };
-  document.body.classList.add('bento-resizing');
+  widgetDrag = {
+    key,
+    dir,
+    card,
+    pointerId: e.pointerId,
+    active: false,
+    startX: e.clientX,
+    startY: e.clientY,
+    startLeft: left,
+    startTop: top,
+    startW: rect.width,
+    startH: rect.height,
+    containerW,
+    cur: { x: left, y: top, w: rect.width, h: rect.height, autoH: false },
+  };
+  document.body.classList.add('tv-widget-dragging');
   try {
-    if (handleEl.setPointerCapture && e.pointerId !== undefined) handleEl.setPointerCapture(e.pointerId);
+    if (handleEl && handleEl.setPointerCapture && e.pointerId !== undefined) handleEl.setPointerCapture(e.pointerId);
+    else if (headEl && headEl.setPointerCapture && e.pointerId !== undefined) headEl.setPointerCapture(e.pointerId);
   } catch (err) {
     /* 무시 */
   }
 });
 window.addEventListener('pointermove', (e) => {
-  const rs = bentoResize.state;
-  if (!rs) return;
-  if (e.pointerId !== undefined && rs.pointerId !== undefined && e.pointerId !== rs.pointerId) return;
-  const dy = e.clientY - rs.startY;
-  const h = Math.max(160, Math.min(1200, Math.round(rs.startH + dy)));
-  rs.h = h;
-  rs.card.style.height = h + 'px';
-  rs.card.classList.add('has-custom-height');
-  rs.card.dataset.customHeight = String(h);
+  const d = widgetDrag;
+  if (!d) return;
+  if (e.pointerId !== undefined && d.pointerId !== undefined && e.pointerId !== d.pointerId) return;
+  const dx = e.clientX - d.startX;
+  const dy = e.clientY - d.startY;
+  if (!d.active) {
+    if (Math.hypot(dx, dy) < 3) return;
+    d.active = true;
+    d.card.classList.add('is-dragging-widget');
+  }
+  const minW = Math.max(240, Math.round(T_WIDGET_MIN_W * (Number(store.getState().settings.uiFontScale) || 1)));
+  let { x, y, w, h } = d.cur;
+  if (d.dir === 'move') {
+    x = Math.max(0, Math.min(d.containerW - d.startW, Math.round(d.startLeft + dx)));
+    y = Math.max(0, Math.round(d.startTop + dy));
+    w = d.startW;
+    h = d.startH;
+    d.card.style.left = x + 'px';
+    d.card.style.top = y + 'px';
+  } else {
+    if (d.dir === 'e' || d.dir === 'se') w = Math.max(minW, Math.min(d.containerW - d.startLeft, Math.round(d.startW + dx)));
+    if (d.dir === 's' || d.dir === 'se') h = Math.max(T_WIDGET_MIN_H, Math.round(d.startH + dy));
+    x = d.startLeft;
+    y = d.startTop;
+    d.card.style.width = w + 'px';
+    if (d.dir === 's' || d.dir === 'se') {
+      d.card.classList.remove('is-autoh');
+      d.card.style.height = h + 'px';
+    }
+  }
+  d.cur = { x, y, w, h, autoH: d.dir === 'move' ? false : false };
 });
-window.addEventListener('pointerup', () => {
-  const rs = bentoResize.state;
-  if (!rs) return;
-  bentoResize.state = null;
-  document.body.classList.remove('bento-resizing');
-  if (rs.h == null) return;
-  bentoLayout = normalizeBentoLayout(Object.assign({}, bentoLayout, { [rs.key]: Object.assign({}, bentoLayout[rs.key], { height: rs.h }) }));
-  writeBentoLayout(bentoStorage, bentoLayout);
-  toast('카드 높이를 저장했어요.');
+function finishWidgetDrag(cancelled) {
+  const d = widgetDrag;
+  if (!d) return;
+  widgetDrag = null;
+  document.body.classList.remove('tv-widget-dragging');
+  if (d.card) d.card.classList.remove('is-dragging-widget');
+  if (!d.active || cancelled) {
+    renderToday();
+    return;
+  }
+  const containerW = d.containerW;
+  const override = {};
+  override[d.key] = {
+    xPct: Math.round((d.cur.x / containerW) * 10000) / 100,
+    y: Math.round(d.cur.y),
+    wPct: Math.round((d.cur.w / containerW) * 10000) / 100,
+    h: d.dir === 'move' ? d.startH : Math.round(d.cur.h),
+    autoH: false,
+  };
+  if (d.dir === 'move') {
+    // 이동은 크기 유지(autoH 상태였는지 보존)
+    const eff = getEffectiveTodayLayout()[d.key] || {};
+    override[d.key].autoH = eff.autoH !== false;
+    if (override[d.key].autoH) delete override[d.key].h;
+  }
+  const card = d.card;
+  card.style.left = d.cur.x + 'px';
+  card.style.top = d.cur.y + 'px';
+  card.style.width = d.cur.w + 'px';
+  if (override[d.key].h != null) {
+    card.classList.remove('is-autoh');
+    card.style.height = override[d.key].h + 'px';
+  } else {
+    card.classList.add('is-autoh');
+    card.style.height = 'auto';
+  }
+  layoutTodayWidgets({ save: true, override, label: d.dir === 'move' ? '위젯 위치 이동' : '위젯 크기 변경' });
+  toast(d.dir === 'move' ? '위젯 위치를 저장했어요.' : '위젯 크기를 저장했어요.');
+}
+window.addEventListener('pointerup', (e) => {
+  if (!widgetDrag) return;
+  if (e.pointerId !== undefined && widgetDrag.pointerId !== undefined && e.pointerId !== widgetDrag.pointerId) return;
+  finishWidgetDrag(false);
 });
 window.addEventListener('pointercancel', () => {
-  if (bentoResize.state) {
-    bentoResize.state = null;
-    document.body.classList.remove('bento-resizing');
-  }
+  if (widgetDrag) finishWidgetDrag(true);
 });
 todayCardsEl.addEventListener('dblclick', (e) => {
-  const handleEl = e.target && e.target.closest ? e.target.closest('[data-bento-resize]') : null;
-  if (!handleEl) return;
-  const key = handleEl.dataset.bentoResize;
-  const cur = Object.assign({}, bentoLayout[key] || {});
-  delete cur.height;
-  bentoLayout = normalizeBentoLayout(Object.assign({}, bentoLayout, { [key]: cur }));
-  writeBentoLayout(bentoStorage, bentoLayout);
-  renderToday();
+  const sHandle = e.target && e.target.closest ? e.target.closest('.tv-w-resize-s') : null;
+  if (!sHandle) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const card = sHandle.closest('.tv-widget');
+  const key = card.dataset.widget;
+  const override = {};
+  override[key] = Object.assign({}, getEffectiveTodayLayout()[key], { autoH: true, h: null });
+  delete override[key].h;
+  card.classList.add('is-autoh');
+  card.style.height = 'auto';
+  layoutTodayWidgets({ save: true, override, label: '위젯 높이 자동 맞춤' });
+  toast('위젯 높이를 내용에 맞췄어요.');
 });
 
 todayViewEl.addEventListener('click', (e) => {
-  const quickAddBtn = e.target.closest('[data-bento-quick-add]');
+  const quickAddBtn = e.target.closest('[data-tv-quick-add]');
   if (quickAddBtn) {
-    const key = quickAddBtn.dataset.bentoQuickAdd;
-    bentoQuickAdd = bentoQuickAdd && bentoQuickAdd.card === key ? null : { card: key, draft: '' };
+    const key = quickAddBtn.dataset.tvQuickAdd;
+    todayQuickAdd = todayQuickAdd && todayQuickAdd.card === key ? null : { card: key, draft: '' };
     renderToday();
-    if (!bentoQuickAdd) {
-      const btn = todayCardsEl.querySelector(`[data-bento-quick-add="${key}"]`);
-      if (btn && btn.focus) btn.focus();
-    }
     return;
   }
-  const quickCancel = e.target.closest('[data-bento-quick-cancel]');
+  const quickCancel = e.target.closest('[data-tv-quick-cancel]');
   if (quickCancel) {
-    const key = quickCancel.dataset.bentoQuickCancel;
-    bentoQuickAdd = null;
+    todayQuickAdd = null;
     renderToday();
-    const btn = todayCardsEl.querySelector(`[data-bento-quick-add="${key}"]`);
-    if (btn && btn.focus) btn.focus();
     return;
   }
-  const spanBtn = e.target.closest('[data-bento-span]');
-  if (spanBtn) {
-    const key = spanBtn.dataset.bentoSpan;
-    const cur = Object.assign({}, bentoLayout[key] || {});
-    cur.span = cur.span === 2 ? 1 : 2;
-    bentoLayout = normalizeBentoLayout(Object.assign({}, bentoLayout, { [key]: cur }));
-    writeBentoLayout(bentoStorage, bentoLayout);
-    renderToday();
-    toast(cur.span === 2 ? '카드를 두 칸으로 넓혔어요.' : '카드를 한 칸으로 줄였어요.');
+  // 알림 관련 작업 클릭 → Focus Navigation
+  const notifItem = e.target.closest('[data-notif-item]');
+  if (notifItem) {
+    openItemOnCanvas(notifItem.dataset.notifItem);
     return;
   }
-  const nq = e.target.closest('[data-nq-act]');
-  if (nq) {
-    if (nq.classList) {
-      nq.classList.add('is-pop');
-      setTimeout(() => nq.classList.remove('is-pop'), 420);
+  // 확인 필요 위젯 동작
+  const tq = e.target.closest('[data-tq-act]');
+  if (tq) {
+    const act = tq.dataset.tqAct;
+    const qid = tq.dataset.qid;
+    if (act === 'custom-toggle') {
+      todayQuestionCustomOpen = !todayQuestionCustomOpen;
+      renderToday();
+      const inp = todayCardsEl.querySelector('[data-tq-input]');
+      if (inp && inp.focus) inp.focus();
+      return;
     }
-    handleNotificationAction(nq);
-    return;
+    if (act === 'snooze-toggle') {
+      todayQuestionSnoozeOpen = !todayQuestionSnoozeOpen;
+      renderToday();
+      return;
+    }
+    if (act === 'snooze') {
+      const mode = tq.dataset.mode;
+      todayQuestionSnoozeOpen = false;
+      store.snoozeQuestion(qid, mode);
+      const label = { '1h': '1시간 뒤', '3h': '3시간 뒤', tomorrow: '내일 오전 9시' }[mode] || mode;
+      toast(`나중에 다시 알려드릴게요 — ${label}`);
+      renderToday();
+      return;
+    }
+    if (act === 'answer' || act === 'confirm') {
+      const q0 = store.getState().questions.find((x) => x.id === qid);
+      const choice = act === 'confirm' ? null : tq.dataset.choice;
+      const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
+      todayQuestionCustomOpen = false;
+      todayQuestionSnoozeOpen = false;
+      if (res && res.ok === false) toast(res.reason || '반영하지 못했어요.', 'warn');
+      else {
+        const linked = q0 && q0.linkedItemId && store.getState().items[q0.linkedItemId];
+        toast(linked ? `‘${linked.title}’에 반영했어요.` : '답변을 저장했어요.', 'success', {
+          actionLabel: '되돌리기',
+          onAction: () => {
+            store.undo();
+            renderToday();
+          },
+        });
+      }
+      return;
+    }
   }
   const kpi = e.target.closest('[data-kpi]');
   if (kpi) {
     const kind = kpi.dataset.kpi;
+    if (kind === 'completion') return;
     const summary = kind === 'overdue' ? 'overdue' : kind === 'projects' ? 'projects' : 'today';
     const cur = store.getState().settings.activeFilter;
     if (!(cur && cur.kind === 'summary' && cur.summary === summary)) {
@@ -1671,18 +2175,11 @@ todayViewEl.addEventListener('click', (e) => {
     toast(`‘${SUMMARY_LABEL[summary] || '요약'}’ 필터를 노드 캔버스 목록에 적용했어요.`);
     return;
   }
-  const act = e.target.closest('[data-bento-act]');
+  const act = e.target.closest('[data-tv-act]');
   if (!act) return;
-  if (typeof act.classList !== 'undefined' && act.classList) {
-    act.classList.add('is-pop');
-    setTimeout(() => act.classList.remove('is-pop'), 420);
-  }
-  const kind = act.dataset.bentoAct;
+  const kind = act.dataset.tvAct;
   const id = act.dataset.id;
   if (kind === 'complete') bentoComplete(id);
-  else if (kind === 'postpone') bentoPostpone(id);
-  else if (kind === 'today') bentoBringToday(id);
-  else if (kind === 'open') openItemOnCanvas(id);
   else if (kind === 'project') openItemOnCanvas(id);
   else if (kind === 'edit' || kind === 'note') openInlineEditor(id, 'today');
 });
@@ -1690,37 +2187,85 @@ todayViewEl.addEventListener('click', (e) => {
 $('#view-today').addEventListener('click', () => setPcView('today'));
 $('#view-canvas').addEventListener('click', () => setPcView('canvas'));
 
-todayCardsEl.addEventListener('submit', (e) => {
-  const form = e.target && e.target.closest ? e.target.closest('[data-bento-quick-form]') : null;
-  if (!form) return;
+todayViewEl.addEventListener('submit', (e) => {
+  const form = e.target && e.target.closest ? e.target.closest('[data-tq-free]') : null;
+  if (form) {
+    e.preventDefault();
+    const qid = form.dataset.tqFree;
+    const inp = form.querySelector('[data-tq-input]');
+    const val = inp ? inp.value.trim() : '';
+    if (!val) return;
+    store.answerQuestion(qid, val);
+    todayQuestionCustomOpen = false;
+    toast('답변을 저장했어요.', 'success', {
+      actionLabel: '되돌리기',
+      onAction: () => {
+        store.undo();
+        renderToday();
+      },
+    });
+    renderToday();
+    return;
+  }
+  const qform = e.target && e.target.closest ? e.target.closest('[data-tv-quick-form]') : null;
+  if (!qform) return;
   e.preventDefault();
-  const key = form.dataset.bentoQuickForm;
-  const inp = form.querySelector('[data-bento-quick-input]');
+  const key = qform.dataset.tvQuickForm;
+  const inp = qform.querySelector('[data-tv-quick-input]');
   const val = inp ? inp.value.trim() : '';
   if (!val) {
     if (inp) inp.focus();
     return;
   }
-  bentoQuickAdd = null;
+  todayQuickAdd = null;
   quickAddFromCard(key, val);
   renderToday();
 });
-todayCardsEl.addEventListener('input', (e) => {
-  const inp = e.target && e.target.closest ? e.target.closest('[data-bento-quick-input]') : null;
-  if (inp && bentoQuickAdd) bentoQuickAdd.draft = inp.value;
+todayViewEl.addEventListener('input', (e) => {
+  const inp = e.target && e.target.closest ? e.target.closest('[data-tv-quick-input]') : null;
+  if (inp && todayQuickAdd) todayQuickAdd.draft = inp.value;
 });
-todayCardsEl.addEventListener('keydown', (e) => {
+todayViewEl.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  const form = e.target && e.target.closest ? e.target.closest('[data-bento-quick-form]') : null;
-  if (!form) return;
-  e.preventDefault();
-  e.stopPropagation();
-  const key = form.dataset.bentoQuickForm;
-  bentoQuickAdd = null;
-  renderToday();
-  const btn = todayCardsEl.querySelector(`[data-bento-quick-add="${key}"]`);
-  if (btn && btn.focus) btn.focus();
+  const form = e.target && e.target.closest ? e.target.closest('[data-tv-quick-form]') : null;
+  if (form) {
+    e.preventDefault();
+    e.stopPropagation();
+    todayQuickAdd = null;
+    renderToday();
+    return;
+  }
+  if (todayScreenPop && !todayScreenPop.hidden) {
+    todayScreenPop.hidden = true;
+    if (todayScreenBtn) todayScreenBtn.setAttribute('aria-expanded', 'false');
+  }
 });
+
+// 화면 설정 팝오버 (글자 크기 · 위젯 배치 초기화)
+if (todayScreenBtn && todayScreenPop) {
+  todayScreenBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    todayScreenPop.hidden = !todayScreenPop.hidden;
+    todayScreenBtn.setAttribute('aria-expanded', todayScreenPop.hidden ? 'false' : 'true');
+    applyUiFontScaleButtons();
+  });
+  todayScreenPop.addEventListener('click', (e) => e.stopPropagation());
+}
+document.addEventListener('click', (e) => {
+  if (!todayScreenPop || todayScreenPop.hidden) return;
+  if (e.target && e.target.closest && (e.target.closest('#today-screen-settings') || e.target.closest('#today-screen-settings-btn'))) return;
+  todayScreenPop.hidden = true;
+  if (todayScreenBtn) todayScreenBtn.setAttribute('aria-expanded', 'false');
+});
+const todayLayoutResetBtn = $('#today-layout-reset');
+if (todayLayoutResetBtn) {
+  todayLayoutResetBtn.addEventListener('click', () => {
+    store.setTodayLayout({}, { label: '위젯 배치 초기화' });
+    if (todayScreenPop) todayScreenPop.hidden = true;
+    toast('위젯 배치를 기본값으로 되돌렸어요.');
+    renderToday();
+  });
+}
 
 /* ----------------------------------------------------------------------------
    P0 항목 속성 인라인 편집 (리스트 행 · 캔버스 노드 · 모바일 공용)
@@ -1764,6 +2309,12 @@ function positionInlineEditor() {
   else if(!floating && inlineEditorEl.parentElement!==workspaceEl) workspaceEl.appendChild(inlineEditorEl);
   inlineEditorEl.classList.toggle('mobile-sheet', mobileMode);
   inlineEditorEl.classList.toggle('today-sheet', todayMode);
+  inlineEditorEl.classList.toggle('is-docked', !floating);
+  // 18-2절: 상세 패널 너비 직접 조절 + 자동 저장(사용자별 · 계정 동기화)
+  const w = Math.max(300, Math.min(640, Math.round(Number(store.getState().settings.detailPanelWidth) || 380)));
+  inlineEditorEl.style.width = w + 'px';
+  document.documentElement.style.setProperty('--detail-w', w + 'px');
+  document.documentElement.classList.toggle('detail-open', !inlineEditorEl.hidden && !floating);
   inlineEditorEl.style.left='';
   inlineEditorEl.style.top='';
 }
@@ -1815,6 +2366,7 @@ function openInlineEditor(itemId, source, nodeId) {
 function closeInlineEditor() {
   inlineEditor = null;
   inlineEditorEl.hidden = true;
+  document.documentElement.classList.remove('detail-open');
   canvas.render();
 }
 
@@ -1915,6 +2467,54 @@ document.addEventListener('click', (e) => {
   if (!t || !t.closest) return;
   if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]')) return;
   closeInlineEditor();
+});
+
+/* 18-2절 상세 패널 너비 드래그 조절 */
+const detailResizer = $('#detail-resizer');
+let detailResizeState = null;
+if (detailResizer) {
+  detailResizer.addEventListener('pointerdown', (e) => {
+    if (inlineEditorEl.hidden) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const startW = inlineEditorEl.getBoundingClientRect().width || 380;
+    detailResizeState = { pointerId: e.pointerId, startX: e.clientX, startW, w: startW };
+    detailResizer.classList.add('active');
+    document.body.classList.add('detail-resizing');
+    try {
+      detailResizer.setPointerCapture && detailResizer.setPointerCapture(e.pointerId);
+    } catch (err) {
+      /* 무시 */
+    }
+  });
+  detailResizer.addEventListener('dblclick', () => {
+    store.setDetailPanelWidth(380);
+    positionInlineEditor();
+    toast('상세 패널 너비를 기본값으로 되돌렸어요.');
+  });
+}
+window.addEventListener('pointermove', (e) => {
+  if (!detailResizeState) return;
+  if (e.pointerId !== undefined && detailResizeState.pointerId !== undefined && e.pointerId !== detailResizeState.pointerId) return;
+  const dx = detailResizeState.startX - e.clientX;
+  const w = Math.max(300, Math.min(640, Math.round(detailResizeState.startW + dx)));
+  detailResizeState.w = w;
+  inlineEditorEl.style.width = w + 'px';
+  document.documentElement.style.setProperty('--detail-w', w + 'px');
+});
+window.addEventListener('pointerup', () => {
+  if (!detailResizeState) return;
+  const w = detailResizeState.w;
+  detailResizeState = null;
+  if (detailResizer) detailResizer.classList.remove('active');
+  document.body.classList.remove('detail-resizing');
+  if (w != null) store.setDetailPanelWidth(w);
+});
+window.addEventListener('pointercancel', () => {
+  if (!detailResizeState) return;
+  detailResizeState = null;
+  if (detailResizer) detailResizer.classList.remove('active');
+  document.body.classList.remove('detail-resizing');
 });
 
 fillInlineEditorOptions();
@@ -2124,6 +2724,13 @@ bellBtn.addEventListener('click', (e) => {
 });
 questionPopup.addEventListener('click', (e) => {
   e.stopPropagation();
+  const notifItem = e.target.closest('[data-notif-item]');
+  if (notifItem) {
+    const id = notifItem.dataset.notifItem;
+    closeQuestionPopup();
+    openItemOnCanvas(id);
+    return;
+  }
   const tab = e.target.closest('[data-qtab]');
   if (tab) {
     questionTab = tab.dataset.qtab === 'box' ? 'box' : 'now';
@@ -2200,6 +2807,7 @@ function syncSettingsControls() {
   toggleMobile.checked = !!store.getState().settings.mobilePreview;
   if (toggleDeleteConfirm) toggleDeleteConfirm.checked = deleteConfirmEnabled();
   if (settingNotifyMode) settingNotifyMode.value = store.getState().settings.notifyMode === 'push' ? 'push' : 'inapp';
+  applyUiFontScaleButtons();
 }
 
 settingsBtn.addEventListener('click', (e) => {
@@ -2396,6 +3004,7 @@ function renderSync() {
     syncBadge.classList.toggle('error', st.status === 'offline');
     syncBadge.setAttribute('aria-expanded', syncPopupOpen ? 'true' : 'false');
   }
+  if (typeof renderSaveStatus === 'function') renderSaveStatus();
 }
 
 function saveSyncCode(code) {
@@ -2589,17 +3198,8 @@ $('#btn-add-sticky').addEventListener('click', () => {
   if (st) toast('새 포스트잇을 만들었어요. 항목을 입력하고 Enter 로 연속 추가하세요.');
 });
 $('#btn-auto-arrange').addEventListener('click', () => {
-  const res = canvas.animateArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() });
-  if (res) {
-    canvas.fitView();
-    toast(`자동 정렬: ${Object.keys(res.moved).length}개 노드 정돈 · 잠금 ${res.skipped.length}개 유지`, 'success', {
-      actionLabel: '실행 취소',
-      onAction: () => {
-        store.undo();
-        toast('자동 정렬을 되돌렸어요.');
-      },
-    });
-  }
+  // 6-6절: 자동 정렬은 현재 줌 배율을 변경하지 않는다(전체 보기와 분리)
+  canvas.runAutoArrange();
 });
 $('#btn-undo').addEventListener('click', () => {
   if (store.undo()) toast('실행 취소했어요.');
@@ -2646,6 +3246,16 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') {
+    if (todayScreenPop && !todayScreenPop.hidden) {
+      todayScreenPop.hidden = true;
+      if (todayScreenBtn) todayScreenBtn.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (canvasFilterPop && !canvasFilterPop.hidden) {
+      canvasFilterPop.hidden = true;
+      if (canvasFilterBtn) canvasFilterBtn.setAttribute('aria-expanded', 'false');
+      return;
+    }
     if (!searchOverlay.hidden) {
       closeSearch();
       return;
@@ -2726,8 +3336,10 @@ window.addEventListener('resize', () => {
    -------------------------------------------------------------------------- */
 
 function renderAll() {
+  applyUiFontScale();
   applyLayout();
   renderSummary();
+  renderCanvasFilterUi();
   canvas.render();
   renderLeft();
   updateBell();
@@ -2735,6 +3347,7 @@ function renderAll() {
   if (settingsPopup && !settingsPopup.hidden) syncSettingsControls();
   if (qPopupOpen) renderQuestionPopup();
   renderSync();
+  renderSaveStatus();
   if (!$('#search-overlay').hidden) renderSearchResults(searchInput.value);
 }
 
@@ -2763,10 +3376,10 @@ async function boot() {
   }
   // Keep saved canvas membership intact. Items deliberately removed from the
   // canvas must not be recreated on every upgrade or first launch.
-  const day=store.today(), freshDay=store.getState().settings.pcLastOpenDate!==day;
-  if(freshDay){store.setSetting('activeFilter',null);store.setSetting('pcLastOpenDate',day);}
+  // 22-4절: 마지막 작업 화면(캔버스 위치·줌·화면·사이드바·패널 너비·위젯 배치·필터)을 그대로 복원한다
+  const day = store.today(), freshDay = store.getState().settings.pcLastOpenDate !== day;
+  if (freshDay) store.setSetting('pcLastOpenDate', day);
   renderAll();
-  if(freshDay) canvas.fitView();
 
   // PC P0: 기존 코드 공유형 동기화는 자동 연결하지 않는다. 계정 기반 동기화는 후속 단계에서 검증한다.
   renderSync();
@@ -2801,10 +3414,13 @@ async function boot() {
     openQuestionPopup,
     closeQuestionPopup,
     handleNotificationAction,
-    getBentoLayout: () => JSON.parse(JSON.stringify(bentoLayout)),
-    getBentoOrder: () => bentoOrder.slice(),
     quickAddFromCard,
-    getBentoQuickAdd: () => (bentoQuickAdd ? Object.assign({}, bentoQuickAdd) : null),
+    layoutTodayWidgets,
+    getTodayLayout: () => getEffectiveTodayLayout(),
+    getTodayEffectiveLayout: () => JSON.parse(JSON.stringify(todayEffectiveLayout || {})),
+    setUiFontScaleFromUi,
+    renderToday,
+    openItemOnCanvas,
     getLeftWidthPct: () => readStoredLeftWidth(store.getState().settings.leftWidthPct),
     exportBackup,
     importBackupText,

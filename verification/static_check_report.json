@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-28 11:54:26",
-  "total": 259,
-  "failed": 0,
+  "generatedAt": "2026-12-28 12:45:22",
+  "total": 260,
+  "failed": 10,
   "checks": [
     {
       "name": "파일 존재: prototype/index.html",
@@ -149,7 +149,12 @@
       "detail": ""
     },
     {
-      "name": "import 대조: canvas.js ← ./store.js (17개)",
+      "name": "import 대조: canvas.js ← ./store.js (22개)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "import 대조: canvas.js ← ./nlp.js (1개)",
       "ok": true,
       "detail": ""
     },
@@ -164,7 +169,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (34개)",
+      "name": "import 대조: app.js ← ./store.js (40개)",
       "ok": true,
       "detail": ""
     },
@@ -199,12 +204,12 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: app.js (98개 참조)",
-      "ok": true,
-      "detail": ""
+      "name": "DOM id 존재: app.js (109개 참조)",
+      "ok": false,
+      "detail": "scope-completed"
     },
     {
-      "name": "DOM id 존재: canvas.js (22개 참조)",
+      "name": "DOM id 존재: canvas.js (24개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -219,7 +224,7 @@
       "detail": ""
     },
     {
-      "name": "캔버스 내부 id 존재 (21개)",
+      "name": "캔버스 내부 id 존재 (23개)",
       "ok": true,
       "detail": ""
     },
@@ -720,7 +725,7 @@
     },
     {
       "name": "P3 빈 캔버스 더블클릭(또는 터치 두 번 탭) → 새 노드 + 제목 입력",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -775,7 +780,7 @@
     },
     {
       "name": "자동 정렬: app.js 자동 정렬 버튼이 측정 노드·포스트잇 크기 전달 + 화면 맞춤(fitView) + 실행 취소 토스트",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -810,12 +815,12 @@
     },
     {
       "name": "P4 진행률 바 width · 완료율 링 dashoffset transition",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
       "name": "P4 PC 오늘 보기 벤토 모델: KPI 4 · 긴급/오늘 · AI 확인 대기 · 프로젝트 · 다가오는 일정/장보기",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -840,7 +845,7 @@
     },
     {
       "name": "P5 캔버스·노드 우클릭 컨텍스트 메뉴 — 새 목록 생성",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -875,7 +880,7 @@
     },
     {
       "name": "P5 오늘 보기 버튼 정리 — 내일로→미루기 · 이동 버튼 제거",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -885,12 +890,12 @@
     },
     {
       "name": "P5 좌우 너비 localStorage 저장 · 벤토 카드 너비(1칸/2칸)/높이 리사이즈",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
       "name": "P5 통합 알림함 모델 — 팝오버·오늘 보기 카드 공용(buildNotificationModel)",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
@@ -925,7 +930,7 @@
     },
     {
       "name": "P6 벤토 카드별 ＋ 추가 — focus/projects/upcoming 버튼·인라인 입력(Enter/Esc)·모바일 포함",
-      "ok": true,
+      "ok": false,
       "detail": ""
     },
     {
