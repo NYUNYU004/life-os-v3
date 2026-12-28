@@ -62,8 +62,8 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r11-20261228e';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r11-20261228e';
+} from './store.js?v=r12-20261228m';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r12-20261228m';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,10 +71,10 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r11-20261228e';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r11-20261228e';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r11-20261228e';
-import { createMobileView } from './mobile.js?v=r11-20261228e';
+} from './sync.js?v=r12-20261228m';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r12-20261228m';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r12-20261228m';
+import { createMobileView } from './mobile.js?v=r12-20261228m';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) =>
@@ -607,7 +607,9 @@ function focusItemOnItem(itemId) {
   // 15절 공통 Focus Navigation — 오늘 보기·검색·사이드바·알림 모두 같은 동작
   if (document.body.classList.contains('today-mode')) store.setSetting('pcView', 'canvas');
   const go = () => {
-    const node = Object.values(store.getState().canvas.nodes).find((n) => n.itemId === itemId);
+    const stNow = store.getState();
+    if (canvasAreaOfItem(stNow, itemId, store.today()) !== 'projects') { canvas.focusItem(itemId); return; }
+    const node = Object.values(stNow.canvas.nodes).find((n) => n.itemId === itemId);
     if (node) canvas.focusItem(itemId);
     else {
       placeItemOnCanvas(itemId);
@@ -1414,6 +1416,12 @@ function placeItemOnCanvas(itemId) {
   const st = store.getState();
   const item = st.items[itemId];
   if (!item) return;
+  // r12: 프로젝트 미소속 독립 작업은 캔버스 노드가 아니라 오늘·예정·미정 위젯에서 확인한다
+  if (canvasAreaOfItem(st, itemId, store.today()) !== 'projects') {
+    canvas.focusItem(itemId);
+    toast(`‘${item.title}’은(는) 오늘·예정·미정 위젯에서 확인할 수 있어요.`);
+    return;
+  }
   const existing = Object.values(st.canvas.nodes).find((n) => n.itemId === itemId);
   if (existing) {
     canvas.selectAndFocusNode(existing.id);
@@ -1764,7 +1772,12 @@ function openItemOnCanvas(itemId) {
   if (!item) return;
   store.setSetting('pcView', 'canvas');
   const go = () => {
-    const node = Object.values(store.getState().canvas.nodes).find((n) => n.itemId === itemId);
+    const stNow = store.getState();
+    if (canvasAreaOfItem(stNow, itemId, store.today()) !== 'projects') {
+      canvas.focusItem(itemId);
+      return;
+    }
+    const node = Object.values(stNow.canvas.nodes).find((n) => n.itemId === itemId);
     if (node) {
       canvas.focusItem(itemId);
       canvas.render();
@@ -2815,6 +2828,7 @@ function handleTvNav(kind) {
     store.setSetting('activeFilter', null);
     if (store.getState().settings.leftCollapsed) store.setSetting('leftCollapsed', false);
     switchLeftTab('project');
+    if (!store.getState().settings.canvasListOpen) store.setSetting('canvasListOpen', true);
     return;
   }
   if (kind === 'tasks') {
@@ -2822,9 +2836,17 @@ function handleTvNav(kind) {
     store.setSetting('activeFilter', null);
     if (store.getState().settings.leftCollapsed) store.setSetting('leftCollapsed', false);
     switchLeftTab('time');
+    if (!store.getState().settings.canvasListOpen) store.setSetting('canvasListOpen', true);
     return;
   }
   if (kind === 'notes') {
+    if (document.body.classList.contains('canvas-mode')) {
+      store.setSetting('canvasListOpen', true);
+      const list = store.getState().settings.pcListMode || 'project';
+      if (list !== 'project') switchLeftTab('project');
+      toast('전체 작업 목록의 메모 · 장보기 블록에서 확인할 수 있어요.');
+      return;
+    }
     const card = document.getElementById('tv-notes');
     if (card) {
       if (card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3470,6 +3492,11 @@ function fillInlineEditorOptions() {
 
 function findInlineAnchorEl(ed) {
   if (!ed) return null;
+  if (ed.source === 'widget') {
+    const wrow = document.querySelector(`.ws-item[data-ws-item="${ed.itemId}"]`);
+    const lrow = document.querySelector(`#left-scroll .row[data-item-id="${ed.itemId}"]`);
+    return wrow || lrow;
+  }
   if (ed.source === 'node' && ed.nodeId) return document.querySelector(`#node-layer .node[data-node-id="${ed.nodeId}"]`);
   if (ed.source === 'mobile') return document.querySelector(`#mobile-frame .m-row[data-m-item="${ed.itemId}"]`);
   return document.querySelector(`#left-scroll .row[data-item-id="${ed.itemId}"]`);
@@ -3597,7 +3624,8 @@ function applyInlinePatch(patch, label, toastMessage) {
       const s2 = store.getState();
       const node2 = Object.values(s2.canvas.nodes).find((n) => n.itemId === id);
       const ak = canvasAreaOfItem(s2, id, store.today());
-      if (node2 && ak) store.reflowArea(ak, { sizes: canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
+      // r12: 독립 작업은 위젯이 직접 분류하므로 숨은 노드 좌표 재배치(reflowArea)를 하지 않는다
+      if (node2 && ak === 'projects') store.reflowArea(ak, { sizes: canvas.getNodeSizes ? canvas.getNodeSizes() : {} });
     }
   } finally {
     store.endBatch();
@@ -3624,7 +3652,7 @@ $('#ie-add-child').addEventListener('submit',e=>{
   const parentId=inlineEditor.itemId;
   store.beginBatch('하위 할 일 추가');
   const r=store.addSubtask(parentId,title);
-  if(r.ok){const pn=Object.values(store.getState().canvas.nodes).find(n=>n.itemId===parentId);if(pn){const pos=computeBranchNodePosition(store.getState(),pn.id);store.placeOnCanvas(r.item.id,pos.x,pos.y);} const ak=canvasAreaOfItem(store.getState(), r.item.id, store.today()); if(ak && typeof store.reflowArea==='function') store.reflowArea(ak,{sizes: canvas.getNodeSizes?canvas.getNodeSizes():{}});}
+  if(r.ok){const pn=Object.values(store.getState().canvas.nodes).find(n=>n.itemId===parentId);if(pn){const pos=computeBranchNodePosition(store.getState(),pn.id);store.placeOnCanvas(r.item.id,pos.x,pos.y);} const ak=canvasAreaOfItem(store.getState(), r.item.id, store.today()); if(ak==='projects' && typeof store.reflowArea==='function') store.reflowArea(ak,{sizes: canvas.getNodeSizes?canvas.getNodeSizes():{}});}
   store.endBatch();field.value='';field.focus();
 });
 inlineEditorEl.addEventListener('click', (e) => {
@@ -3704,7 +3732,7 @@ document.addEventListener('click', (e) => {
   const floating = document.body.classList.contains('mobile-mode') || document.body.classList.contains('today-mode');
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]')) return;
+  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]') || (t.closest('.ws-item') && t.closest('[data-ws-act]'))) return;
   if (floating) {
     closeInlineEditor();
     return;
@@ -3791,23 +3819,35 @@ function writeStoredLeftWidth(pct) {
 
 function applyLayout() {
   const st = store.getState();
-  const collapsed = !!st.settings.leftCollapsed;
-  leftPanel.classList.toggle('collapsed', collapsed);
-  leftPanel.style.width = collapsed ? '0px' : `${readStoredLeftWidth(st.settings.leftWidthPct)}%`;
-  leftResizer.hidden = collapsed;
-  leftExpandBtn.hidden = !collapsed;
-
   const isNarrow = window.innerWidth <= 768;
   const mobileMode = !!st.settings.mobilePreview || isNarrow;
+  const view0 = st.settings.pcView === 'today' ? 'today' : 'canvas';
+  const canvasActive = view0 === 'canvas' && !mobileMode;
+  // r12: 캔버스에서는 전체 작업 목록이 기본 숨김 — 상단 목록 버튼으로 열고 닫으면 캔버스 공간을 되찾는다
+  const listOpen = canvasActive ? !!st.settings.canvasListOpen : !st.settings.leftCollapsed;
+  const collapsed = !listOpen;
+  leftPanel.classList.toggle('collapsed', collapsed);
+  if (canvasActive) leftPanel.style.width = collapsed ? '0px' : '320px';
+  else leftPanel.style.width = collapsed ? '0px' : `${readStoredLeftWidth(st.settings.leftWidthPct)}%`;
+  leftResizer.hidden = canvasActive ? true : collapsed;
+  leftExpandBtn.hidden = canvasActive ? true : !collapsed;
+
   document.body.classList.toggle('mobile-mode', mobileMode);
   document.body.classList.toggle('mobile-real', isNarrow);
   $('#mobile-view').hidden = !mobileMode;
   $('#app-shell').setAttribute('aria-hidden', mobileMode ? 'true' : 'false');
 
   // P4: PC '오늘 보기' ↔ '노드 캔버스' 전환 (기본은 기존 노드 캔버스)
-  const view = st.settings.pcView === 'today' ? 'today' : 'canvas';
+  const view = view0;
   const todayActive = view === 'today' && !mobileMode;
   document.body.classList.toggle('today-mode', todayActive);
+  document.body.classList.toggle('canvas-mode', canvasActive);
+  if (workspaceEl) workspaceEl.classList.toggle('has-list-open', canvasActive && !!st.settings.canvasListOpen);
+  const listBtn = $('#btn-canvas-list');
+  if (listBtn) {
+    listBtn.classList.toggle('active', !!(canvasActive && st.settings.canvasListOpen));
+    listBtn.setAttribute('aria-expanded', String(!!(canvasActive && st.settings.canvasListOpen)));
+  }
   if (appShellEl) appShellEl.dataset.pcView = view;
   if (todayViewEl) {
     todayViewEl.classList.toggle('is-active', todayActive);
@@ -3831,8 +3871,27 @@ function applyLayout() {
   if (inlineEditor) positionInlineEditor();
 }
 
-leftCollapseBtn.addEventListener('click', () => store.setSetting('leftCollapsed', true));
+leftCollapseBtn.addEventListener('click', () => {
+  if (document.body.classList.contains('canvas-mode')) store.setSetting('canvasListOpen', false);
+  else store.setSetting('leftCollapsed', true);
+});
 leftExpandBtn.addEventListener('click', () => store.setSetting('leftCollapsed', false));
+const canvasListBtn = $('#btn-canvas-list');
+if (canvasListBtn) {
+  canvasListBtn.addEventListener('click', () => {
+    const cur = !!store.getState().settings.canvasListOpen;
+    store.setSetting('canvasListOpen', !cur);
+  });
+}
+const canvasNavEl = $('#canvas-nav');
+if (canvasNavEl) {
+  canvasNavEl.addEventListener('click', (e) => {
+    const nav = e.target && e.target.closest ? e.target.closest('[data-tvnav]') : null;
+    if (!nav) return;
+    e.stopPropagation();
+    handleTvNav(nav.dataset.tvnav);
+  });
+}
 
 let resizing = null;
 leftResizer.addEventListener('pointerdown', (e) => {
@@ -4127,6 +4186,38 @@ if (layoutResetBtn) {
     canvas.render();
     const res = canvas.runAutoArrange({});
     if (res && !Object.keys(res.moved || {}).length) toast('이미 정리되어 있어요. 잠금된 노드는 움직이지 않습니다.');
+  });
+}
+// r12: 레이아웃 초기화 — 위젯·도킹·캔버스 배치만 기본값으로(작업 데이터·완료·계층 보존)
+const workspaceResetBtn = $('#btn-workspace-reset');
+if (workspaceResetBtn) {
+  workspaceResetBtn.addEventListener('click', () => {
+    const st = store.getState();
+    const itemCount = Object.values(st.items).filter((i) => i.status !== 'archived' && i.status !== 'cancelled').length;
+    openConfirm({
+      title: '레이아웃을 초기화할까요?',
+      message: `오늘·예정·미정 위젯의 위치·크기·접기·도킹과 캔버스의 배치·줌만 처음 상태로 되돌립니다.\n작업 ${itemCount}개의 데이터·완료 상태·프로젝트 계층·메모 내용은 그대로 유지됩니다.\n\n실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.`,
+      confirmLabel: '레이아웃 초기화',
+      onConfirm: () => {
+        settingsPopup.hidden = true;
+        if (store.getState().settings.pcView !== 'canvas') store.setSetting('pcView', 'canvas');
+        store.beginBatch('레이아웃 초기화');
+        try {
+          store.resetWorkspaceLayout();
+          canvas.render();
+          store.autoArrange({
+            sizes: canvas.getNodeSizes ? canvas.getNodeSizes() : {},
+            stickySizes: canvas.getStickySizes ? canvas.getStickySizes() : {},
+            widgets: [],
+            skipIndependent: true,
+          });
+        } finally {
+          store.endBatch();
+        }
+        canvas.render();
+        toast('레이아웃을 초기화했어요. 작업 데이터는 그대로예요.', 'success');
+      },
+    });
   });
 }
 const clearCanvasBtn = $('#btn-clear-canvas');

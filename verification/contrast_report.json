@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 23:22:35",
+  "generatedAt": "2026-12-29 00:44:22",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -85,8 +85,8 @@
     {
       "label": "muted / canvas",
       "fg": "#B3BAC5",
-      "bg": "#101114",
-      "ratio": 9.66,
+      "bg": "#111419",
+      "ratio": 9.44,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -229,8 +229,8 @@
     {
       "label": "node border / canvas (#686868 on #111111)",
       "fg": "#5C6675",
-      "bg": "#101114",
-      "ratio": 3.25,
+      "bg": "#111419",
+      "ratio": 3.17,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -265,8 +265,8 @@
     {
       "label": "기본 연결선 #9EAD54 / canvas",
       "fg": "#9EAD54",
-      "bg": "#101114",
-      "ratio": 7.7,
+      "bg": "#111419",
+      "ratio": 7.52,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -283,8 +283,8 @@
     {
       "label": "연결 포트 #F1F1F1 / canvas",
       "fg": "#F1F1F1",
-      "bg": "#101114",
-      "ratio": 16.72,
+      "bg": "#111419",
+      "ratio": 16.34,
       "min": 4.5,
       "kind": "ui",
       "ok": true
@@ -499,8 +499,8 @@
     {
       "label": "2차 연결선 강조 #C4D86B / canvas",
       "fg": "#C4D86B",
-      "bg": "#101114",
-      "ratio": 12.03,
+      "bg": "#111419",
+      "ratio": 11.76,
       "min": 3.0,
       "kind": "ui",
       "ok": true
