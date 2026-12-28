@@ -30,7 +30,7 @@
     </header>
     <main>
       <div id="log"></div>
-      <iframe id="app" src="../index.html?cachebust=20261228s" title="PLAN.P 프로토타입"></iframe>
+      <iframe id="app" src="../index.html?cachebust=20261228t" title="PLAN.P 프로토타입"></iframe>
     </main>
     <script>
       const logEl = document.getElementById('log');
@@ -1338,6 +1338,111 @@
           add('M12 접기 클릭 → 다시 상위 4개만 표시', $4('.tv-widget[data-widget="upcoming"]').querySelectorAll('.tv-up-row').length === 5, 'rows=' + $4('.tv-widget[data-widget="upcoming"]').querySelectorAll('.tv-up-row').length);
           add('M13 전체 실행 중 치명적 오류 없음(M)', errors.length === 0, errors.join(' | '));
         } catch (e) { add('M 그룹 예외 없음', false, e && e.stack ? e.stack.slice(0, 300) : e); }
+
+        // ================= N. P.Plan 최종 로고·파비콘 · 빈 영역 헤더 비겹침 · 오늘 위젯 2열 이동/14px 간격 =================
+        grp('N. P.Plan 로고·파비콘 · 빈 영역 헤더 비겹침 · 오늘 위젯 오른쪽 열 이동 · 세로 간격 14px');
+        try {
+          // J 그룹에서 iframe 이 새로고침됐으므로 현재 프레임 참조를 다시 잡는다 (M 그룹과 동일)
+          const winN = iframe.contentWindow;
+          const docN = iframe.contentDocument;
+          const apiN = winN.__lifeOS;
+          const storeN = apiN.store;
+          const $N = (s) => docN.querySelector(s);
+          const $$N = (s) => Array.from(docN.querySelectorAll(s));
+          const csN = (el, p) => (el ? winN.getComputedStyle(el)[p] : null);
+          const sleepN = (ms) => new Promise((r) => setTimeout(r, ms));
+          const peN = (type, target, x, y, o) => {
+            const opts = o || {};
+            target.dispatchEvent(new winN.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: opts.pointerId || 93, pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }));
+          };
+          const dragN = async (target, x0, y0, x1, y1) => {
+            peN('pointerdown', target, x0, y0);
+            for (let i = 1; i <= 8; i++) peN('pointermove', winN, x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8);
+            peN('pointerup', winN, x1, y1);
+            await sleepN(60);
+          };
+          const freshN = async (view) => {
+            storeN.resetTo(apiN.seedInitialState);
+            storeN.setUiFontScale(1);
+            storeN.setDoneDisplay('dim');
+            storeN.resetCanvasFilter();
+            storeN.setTodayLayout({});
+            storeN.setSetting('pcView', view || 'canvas');
+            storeN.setSetting('leftCollapsed', false);
+            storeN.setSetting('activeFilter', null);
+            storeN.setSetting('pcListMode', 'time');
+            storeN.setView({ zoom: 1, panX: 24, panY: 16 });
+            apiN.closeInlineEditor();
+            apiN.setPcView(view || 'canvas');
+            await sleepN(260);
+          };
+
+          await freshN('today');
+          const logoEl = $N('.brand .brand-logo');
+          const dotEl = $N('.brand .brand-dot');
+          const nameN = $N('.brand .brand-name') ? $N('.brand .brand-name').textContent.replace(/\s+/g, '') : '';
+          add('N1 상단 로고: P. 심볼 SVG 로드 + P.Plan 워드마크(점 라임 #D4F354)',
+            !!logoEl && logoEl.complete && logoEl.naturalWidth > 0 && nameN === 'P.Plan' && csN(dotEl, 'color') === 'rgb(212, 243, 84)',
+            (logoEl ? 'w=' + logoEl.naturalWidth : 'no logo') + ' dot=' + csN(dotEl, 'color') + ' name=' + nameN);
+          const favEl = $N('link[rel="icon"]');
+          add('N2 파비콘 link(rel=icon · image/svg+xml · favicon.svg)', !!favEl && favEl.getAttribute('type') === 'image/svg+xml' && /favicon\.svg/.test(favEl.getAttribute('href')), favEl && favEl.getAttribute('href'));
+
+          // N3: 프로젝트 0 + 독립 작업이 (originX, originY) 근처 — 빈 projects/today 헤더 비겹침
+          await freshN('canvas');
+          storeN.deleteItems(Object.keys(storeN.getState().items), { withDescendants: true });
+          const dayN = storeN.today().split('-').map(Number);
+          const tomN = new winN.Date(dayN[0], dayN[1] - 1, dayN[2] + 1);
+          const fmtN = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          const u1N = storeN.addItem({ title: '오전 팀 회의', category: 'work', dueAt: fmtN(tomN) });
+          const u2N = storeN.addItem({ title: '운동 30분', category: 'health', dueAt: fmtN(tomN) });
+          const unN = storeN.addItem({ title: '새 작업', category: 'life' });
+          storeN.placeOnCanvas(u1N.id, 72, 120);
+          storeN.placeOnCanvas(u2N.id, 816, 120);
+          storeN.placeOnCanvas(unN.id, 444, 252);
+          await sleepN(300);
+          const headsN = $$N('.canvas-area-head').map((el) => ({ key: el.dataset.area, r: el.getBoundingClientRect() }));
+          const nodesN = $$N('#node-layer .node').map((el) => el.getBoundingClientRect());
+          const hitN = (a, b, m) => a.left < b.right + m && a.right + m > b.left && a.top < b.bottom + m && a.bottom + m > b.top;
+          let ovN = 0;
+          for (let i = 0; i < headsN.length; i++) {
+            for (let j = i + 1; j < headsN.length; j++) if (hitN(headsN[i].r, headsN[j].r, -1)) ovN++;
+            for (let k = 0; k < nodesN.length; k++) if (hitN(headsN[i].r, nodesN[k], -1)) ovN++;
+          }
+          add('N3 프로젝트 0 + 독립 노드 (originX, originY) 근처: projects·빈 today 헤더가 노드·다른 헤더와 겹치지 않음',
+            ovN === 0 && headsN.some((h) => h.key === 'projects') && headsN.some((h) => h.key === 'today') && nodesN.length === 3 && headsN.every((h) => h.r.width > 0),
+            'ov=' + ovN + ' heads=' + JSON.stringify(headsN.map((h) => [h.key, Math.round(h.r.left), Math.round(h.r.top)])) + ' nodes=' + nodesN.length);
+
+          // N4: 오늘 보기 위젯이 모두 왼쪽 열(xPct 0)일 때도 오른쪽 열로 드래그 이동 가능
+          await freshN('today');
+          storeN.setTodayLayout({
+            today: { xPct: 0, wPct: 49.5, autoH: true }, projects: { xPct: 0, wPct: 49.5, autoH: true },
+            upcoming: { xPct: 0, wPct: 49.5, autoH: true }, questions: { xPct: 0, wPct: 49.5, autoH: true },
+          });
+          await sleepN(240);
+          const contN = $N('#today-cards').getBoundingClientRect();
+          const pHeadN = $N('.tv-widget[data-widget="projects"] .tv-w-head').getBoundingClientRect();
+          await dragN($N('.tv-widget[data-widget="projects"] .tv-w-head'), pHeadN.left + 50, pHeadN.top + 14, contN.left + contN.width * 0.78, contN.top + 220);
+          await sleepN(240);
+          const layN = storeN.getState().settings.todayLayout.projects || {};
+          const prR = $N('.tv-widget[data-widget="projects"]').getBoundingClientRect();
+          add('N4 전부 왼쪽 열이어도 오른쪽 열로 드래그 → 오른쪽 열(xPct≥25)로 이동',
+            Number(layN.xPct) >= 25 && prR.left > contN.left + contN.width / 2,
+            'xPct=' + layN.xPct + ' left=' + Math.round(prR.left) + ' contMid=' + Math.round(contN.left + contN.width / 2));
+
+          // N5: 위젯 세로 간격 정확히 14px — 빈(짧은) 위젯 아래도 간격이 벌어지지 않음
+          await freshN('today');
+          const projN5 = Object.values(storeN.getState().items).find((i) => i.category === 'project');
+          if (projN5) storeN.deleteItems([projN5.id], { withDescendants: true });
+          await sleepN(260);
+          const wRectN = (k) => $N('.tv-widget[data-widget="' + k + '"]').getBoundingClientRect();
+          const gapL = wRectN('upcoming').top - wRectN('today').bottom;
+          const gapR = wRectN('questions').top - wRectN('projects').bottom;
+          const projH = wRectN('projects').height;
+          add('N5 오늘 위젯 세로 간격 정확히 14px(짧은 빈 프로젝트 카드 아래 포함)',
+            Math.abs(gapL - 14) <= 1.01 && Math.abs(gapR - 14) <= 1.01 && projH > 0 && projH < 120,
+            'gapL=' + gapL.toFixed(1) + ' gapR=' + gapR.toFixed(1) + ' projH=' + projH.toFixed(1));
+          add('N6 전체 실행 중 치명적 오류 없음(N)', errors.length === 0, errors.join(' | '));
+        } catch (e) { add('N 그룹 예외 없음', false, e && e.stack ? e.stack.slice(0, 300) : e); }
 
         summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
         window.__v2done = { passed, failed, total: passed + failed };

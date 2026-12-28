@@ -1216,3 +1216,35 @@ python3 verification/run_dom_smoke.py
 - 요약 필터: `오늘` → 좌측·캔버스 모두 프로젝트 0·오늘 3·나머지 0 + 필터 배너 `오늘 · 3개`, `진행 중 프로젝트` → 프로젝트 1 + 하위 2 문맥, `전체` → 필터 해제.
 - 모바일(390×844 오늘 보기): KPI `오늘 / 기한 초과 / 프로젝트 / 완료%`, 카드 `기한 초과 · 오늘 / 확인 필요 / 프로젝트 진행률 / 예정 · 장보기` 정상 렌더.
 - 미리보기 파일: `https://nyunyu004.github.io/daily-memo/p14/` (feat 브랜치 빌드).
+
+## 27. P.Plan 최종 로고·파비콘 적용 · 빈 영역 헤더 비겹침 · 오늘 위젯 이동/간격 수정 (2026-12-28)
+
+### 27.1 범위
+- 사용자가 최종 컨펌한 **P.Plan 로고**(`downloads/pplan-logo-final-icon.png` · `downloads/pplan-logo-final-lockup.png`)를 SVG로 제작해 웹 상단 로고·브라우저 파비콘으로 적용.
+- 사용자 제보 버그 3건 동시 수정: ① 프로젝트 삭제·날짜 변경 뒤 빈 `프로젝트 0`/`오늘 0` 영역 헤더가 노드와 겹침, ② 오늘 보기 위젯이 전부 왼쪽 열일 때 오른쪽 열로 드래그 이동 불가, ③ 오늘 보기 위젯 세로 간격이 위젯 높이에 따라 14px보다 크게 벌어짐.
+
+### 27.2 반영 내용
+- **로고·파비콘**: `prototype/assets/pplan-icon.svg`(투명 배경 P. 심볼 — 오픈 D-구멍 P + 단색 다크 눈 2개 + 아래 라임 ●, `#D4F354`, 모서리 곡률 70/70 통일) + `prototype/favicon.svg`(다크 라운드 스퀘어 `#111111`, rx 13/64). `index.html`에 `<link rel="icon" type="image/svg+xml" href="./favicon.svg">`, 상단 `.brand`를 `P.` SVG 심볼 + `P.Plan` 워드마크(점 `.` `#D4F354`)로 교체, `<title>`도 `P.Plan · 피플랜`.
+- **빈 영역 헤더 비겹침(`store.js` → `computeAreaGeometry`)**: 헤더 rect(높이 `headH`)와 모든 가시 노드 외곽(첨부 포스트잇 포함)·이미 배치된 헤더를 최소 16px 여유로 비교. `projectNodes.length === 0`이면 `projHead.y = Math.min(originY, minVisibleNodeY - (headH + headGap + areaGap))`, `x = Math.min(originX, minVisibleNodeX)`로 상단 분리. 빈 독립 영역(`catNodes.length === 0`)은 `saved[cat]`/기본 `(colX, indepTop)`이 겹치면 `indepTop` 기준 빈 열(`x += colW + colGap`) → 저장 y 기준 빈 열 → 모든 노드·헤더 아래 순으로 이동.
+- **낡은 positions 정리(`store.js` → `computeAutoLayout`)**: 노드가 없는 영역은 `areas[cat].x = null`로 저장해 예전 좌표 잔재가 헤더를 노드 위로 끌어오지 않게 함.
+- **오늘 위젯 오른쪽 열 이동(`app.js` → `finishWidgetDrag`)**: 열 기준 `xPct`를 `< 25`(왼쪽)/`>= 25`(오른쪽)로 나눠 최소/최대를 쓰고, 한쪽에 위젯이 없으면 `0` / `50.5` 폴백.
+- **오늘 위젯 세로 간격 14px(`app.js` → `layoutTodayWidgets`)**: 위젯 너비를 먼저 적용한 뒤 `autoH` 위젯의 실제 렌더 높이(`Math.ceil(getBoundingClientRect().height)`)를 측정해 `it.h`로 사용. `T_WIDGET_MIN_H(120)`로 부풀리지 않아 모든 위젯 간 세로 간격이 `T_WIDGET_GAP(14px)`로 일치.
+
+### 27.3 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/assets/pplan-icon.svg` · `prototype/favicon.svg` | 신규 — P. 심볼 / 파비콘 SVG |
+| `prototype/index.html` | 파비콘 link, `<title>`, 상단 `.brand` 마크업 |
+| `prototype/styles.css` | P.Plan 브랜드 최종 오버라이드(`.brand-logo`/`.brand-dot`) |
+| `prototype/src/store.js` | `computeAreaGeometry` 헤더 비겹침 보장, `computeAutoLayout` 빈 영역 `x:null` |
+| `prototype/src/app.js` | 오늘 위젯 열 판정 폴백, autoH 실측 높이 반영 |
+| `prototype/tests/v2-selftest.html` | 실브라우저 N그룹(로고·파비콘·헤더 비겹침·오른쪽 열 이동·14px 간격) 6검사 추가 |
+| `verification/logic_tests.js` | 시나리오 32(빈 영역 헤더 비겹침·positions 정리) 5검사 추가 |
+| `verification/run_static_checks.py` | `<title>`/상단 로고·파비콘 정적 검사 갱신 |
+
+### 27.4 검증
+- `python3 verification/run_logic_tests.py`: **641 / 641 통과, 실패 0**.
+- `python3 verification/run_static_checks.py`: **316 검사 실패 0**, WCAG 대비 **72 / 72**.
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
+- 실브라우저(원격 Chrome, `daily-memo` Pages p15): `v2-selftest.html` **N 그룹 6/6 통과**(N1 로고 SVG 로드·점 `rgb(212,243,84)`, N2 파비콘 link, N3 projects/today 헤더 비겹침 `ov=0`, N4 전부 왼쪽 열에서 오른쪽 열 이동 `xPct=50.53`, N5 세로 간격 `gapL=14.0 / gapR=14.8`, 빈 프로젝트 카드 높이 93.3px). 기존 C그룹(위젯 리사이즈·자동 맞춤) 11/11 유지.
+- 라이브 `https://nyunyu004.github.io/life-os-v3/prototype/` 배포 후 SHA-256 일치 확인 및 상단 로고 스크린샷 저장(`downloads/planp-v4-with-logo.png`).

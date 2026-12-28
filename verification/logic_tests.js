@@ -2234,5 +2234,92 @@
     check('시나리오 31 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('32', '[32] 4차 보완 — 빈 영역 헤더 비겹침(프로젝트 삭제·날짜 변경 뒤) · 빈 영역 positions 잔재 정리');
+  try {
+    var T32 = toDateStr(NOW);
+    function hit32(a, b, m) { m = m || 0; return a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y; }
+    function headRectOf(a) { return { key: a.key, x: a.x, y: a.y, w: a.w, h: LAYOUT.headH }; }
+    // 프로젝트 0개 + 독립 작업이 (originX, originY) 근처 + 빈 today — 사용자 제보 화면 재현
+    var s32 = freshEmpty();
+    var UP32a = s32.addItem({ title: '오전 팀 회의', category: 'work', dueAt: addDaysStr(T32, 1) }).id;
+    var UP32b = s32.addItem({ title: '운동 30분', category: 'health', dueAt: addDaysStr(T32, 1) }).id;
+    var UN32 = s32.addItem({ title: '새 작업', category: 'life' }).id;
+    var nUP32a = s32.placeOnCanvas(UP32a, 72, 120).id;
+    var nUP32b = s32.placeOnCanvas(UP32b, 816, 120).id;
+    var nUN32 = s32.placeOnCanvas(UN32, 444, 252).id;
+    var sizes32 = {};
+    sizes32[nUP32a] = { w: 332, h: 150 }; sizes32[nUP32b] = { w: 332, h: 150 }; sizes32[nUN32] = { w: 332, h: 150 };
+    // 낡은 positions: 예전엔 빈 today 에도 좌표를 저장했고, projects 헤더도 (72,72) 그대로였다.
+    var st32 = s32.getState();
+    var stale32 = JSON.parse(JSON.stringify({ items: st32.items, edges: st32.edges, canvas: st32.canvas, questions: st32.questions, stickies: st32.stickies, settings: st32.settings, meta: st32.meta }));
+    stale32.canvas.areas = {
+      collapsed: {},
+      positions: {
+        projects: { x: 72, y: 72, w: 332, count: 0, show: true },
+        today: { x: 72, y: 180, w: 332, count: 0, show: true },
+        upcoming: { x: 72, y: 72, w: 332, count: 2, show: true },
+        undated: { x: 444, y: 204, w: 332, count: 1, show: true },
+      },
+    };
+    s32.replaceState(stale32, { label: 'test stale areas' });
+    var geo32 = computeAreaGeometry(s32.getState(), { sizes: sizes32, today: T32 });
+    var nodes32 = [
+      { x: 72, y: 120, w: 332, h: 150 },
+      { x: 816, y: 120, w: 332, h: 150 },
+      { x: 444, y: 252, w: 332, h: 150 },
+    ];
+    var headRects32 = Object.keys(geo32.areas).map(function (k) { return geo32.areas[k]; }).filter(function (a) { return a.show && Number.isFinite(a.x) && Number.isFinite(a.y); }).map(headRectOf);
+    var projHead32 = headRectOf(geo32.areas.projects);
+    var todayHead32 = headRectOf(geo32.areas.today);
+    check('32-1 프로젝트 0개: projects 헤더가 모든 노드·다른 헤더와 겹치지 않고 상단에 분리(y ≤ originY)',
+      geo32.areas.projects.show && projHead32.y <= LAYOUT.originY
+      && nodes32.every(function (n) { return !hit32(projHead32, n, 16); })
+      && headRects32.filter(function (h) { return h.key !== 'projects'; }).every(function (h) { return !hit32(projHead32, h, 16); }),
+      JSON.stringify({ proj: projHead32, heads: headRects32 }));
+    check('32-2 빈 today(오늘 0) 헤더가 어떤 노드·헤더와도 겹치지 않는 빈 열로 이동',
+      geo32.areas.today.show && geo32.areas.today.count === 0
+      && nodes32.every(function (n) { return !hit32(todayHead32, n, 16); })
+      && headRects32.filter(function (h) { return h.key !== 'today'; }).every(function (h) { return !hit32(todayHead32, h, 16); }),
+      JSON.stringify({ today: todayHead32, heads: headRects32 }));
+    var ov32 = 0;
+    for (var i32 = 0; i32 < headRects32.length; i32++) {
+      for (var j32 = i32 + 1; j32 < headRects32.length; j32++) if (hit32(headRects32[i32], headRects32[j32], 15.99)) ov32++;
+      for (var k32 = 0; k32 < nodes32.length; k32++) if (hit32(headRects32[i32], nodes32[k32], 15.99)) ov32++;
+    }
+    check('32-3 모든 영역 헤더가 노드·다른 헤더와 최소 16px 여유로 비겹침', ov32 === 0, 'overlaps=' + ov32 + ' heads=' + JSON.stringify(headRects32));
+    // 32-4 computeAutoLayout: 빈 영역은 낡은 좌표를 저장하지 않는다(x:null)
+    var s32b = freshEmpty();
+    var P32b = s32b.addItem({ title: '프로젝트', category: 'project' }).id;
+    var T32b = s32b.addItem({ title: '오늘 작업', dueAt: T32 }).id;
+    s32b.placeOnCanvas(P32b, 72, 72);
+    s32b.placeOnCanvas(T32b, 500, 500);
+    s32b.autoArrange({ sizes: {} });
+    var pos32b = s32b.getState().canvas.areas.positions;
+    check('32-4 computeAutoLayout: 빈 영역(예정·미정) positions 좌표를 저장하지 않음(x:null) · 노드 있는 오늘은 유지',
+      pos32b.today && pos32b.today.x === LAYOUT.originX && pos32b.upcoming && pos32b.upcoming.x === null && pos32b.undated && pos32b.undated.x === null && pos32b.overdue.x === null,
+      JSON.stringify(pos32b));
+    // 32-5 프로젝트를 지우고 독립 노드를 (originX, originY) 근처로 옮긴 뒤에도 헤더 비겹침
+    var s32c = freshEmpty();
+    var P32c = s32c.addItem({ title: '프로젝트', category: 'project' }).id;
+    var U32c = s32c.addItem({ title: '예정 작업', dueAt: addDaysStr(T32, 1) }).id;
+    s32c.placeOnCanvas(P32c, 72, 72);
+    var nU32c = s32c.placeOnCanvas(U32c, 72, 72).id;
+    s32c.autoArrange({ sizes: {} });
+    s32c.deleteItems([P32c], { withDescendants: true });
+    s32c.moveNodes([{ nodeId: nU32c, x: 72, y: 120 }]);
+    var geo32c = computeAreaGeometry(s32c.getState(), { sizes: { [nU32c]: { w: 332, h: 150 } }, today: T32 });
+    var heads32c = Object.keys(geo32c.areas).map(function (k) { return geo32c.areas[k]; }).filter(function (a) { return a.show && Number.isFinite(a.x) && Number.isFinite(a.y); }).map(headRectOf);
+    var node32c = { x: 72, y: 120, w: 332, h: 150 };
+    var ov32c = 0;
+    for (var i32c = 0; i32c < heads32c.length; i32c++) {
+      for (var j32c = i32c + 1; j32c < heads32c.length; j32c++) if (hit32(heads32c[i32c], heads32c[j32c], 15.99)) ov32c++;
+      if (hit32(heads32c[i32c], node32c, 15.99)) ov32c++;
+    }
+    check('32-5 프로젝트 삭제 + 노드 (originX, originY) 근처 이동 뒤에도 projects·빈 today 헤더 비겹침', ov32c === 0 && geo32c.areas.projects.y <= LAYOUT.originY, 'overlaps=' + ov32c + ' heads=' + JSON.stringify(heads32c));
+  } catch (e) {
+    check('시나리오 32 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

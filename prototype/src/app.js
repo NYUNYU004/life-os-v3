@@ -2193,24 +2193,47 @@ function layoutTodayWidgets(opts) {
       const body = el.querySelector('.tv-w-body');
       const head = el.querySelector('.tv-w-head');
       const extra = el.querySelector('.tv-quick-form');
-      const naturalH = Math.max(T_WIDGET_MIN_H, Math.round((body ? body.scrollHeight : 0) + (head ? head.offsetHeight : 44) + (extra ? extra.offsetHeight : 0) + 2));
+      const rawNaturalH = Math.round((body ? body.scrollHeight : 0) + (head ? head.offsetHeight : 44) + (extra ? extra.offsetHeight : 0) + 2);
+      const naturalH = Math.max(T_WIDGET_MIN_H, rawNaturalH);
       contentH = naturalH;
       if (manual) {
         // 직접 리사이즈한 높이 유지. 단 콘텐츠가 그때보다 줄었으면 빈 여백이 남지 않게 콘텐츠에 맞춘다.
         const ch = Number.isFinite(l.contentH) ? l.contentH : null;
         if (ch != null && naturalH < ch - 2) {
-          h = naturalH;
+          h = rawNaturalH;
           autoH = true;
         } else {
           h = Math.max(T_WIDGET_MIN_H, Math.round(Number(l.h)));
           autoH = false;
         }
       } else {
-        h = naturalH;
+        h = rawNaturalH;
         autoH = true;
       }
     }
     items.push({ key, x, rawY: Number.isFinite(l.y) ? Math.round(l.y) : null, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, contentH, el, manualWidth: l.manualWidth === true });
+  }
+  // 1차: 열 위치·너비를 먼저 적용한다(줄바꿈 폭이 정해져야 실제 렌더 높이를 잴 수 있다)
+  for (const it of items) {
+    it.el.style.left = it.x + 'px';
+    it.el.style.width = it.w + 'px';
+    if (o.dragState && o.dragState.key === it.key) continue;
+    if (it.autoH) {
+      it.el.classList.add('is-autoh');
+      it.el.style.height = 'auto';
+    } else {
+      it.el.classList.remove('is-autoh');
+      it.el.style.height = it.h + 'px';
+    }
+  }
+  // 2차: autoH 위젯은 T_WIDGET_MIN_H(120px)로 부풀리지 않고 실제 렌더 높이를 측정한다.
+  //      그래야 짧은 위젯 아래 세로 간격이 정확히 T_WIDGET_GAP(14px) 이 된다(기존에는 120px 와 실제 높이 차이만큼 간격이 벌어졌다).
+  for (const it of items) {
+    if (!it.autoH) continue;
+    if (o.dragState && o.dragState.key === it.key) continue;
+    const rect = typeof it.el.getBoundingClientRect === 'function' ? it.el.getBoundingClientRect() : null;
+    const measured = Math.ceil((rect && rect.height) || it.el.offsetHeight || 0);
+    if (measured > 0) it.h = measured;
   }
   const resolved = resolveWidgetOverlaps(items, o.order);
   let maxBottom = 0;
@@ -2574,9 +2597,14 @@ function finishWidgetDrag(cancelled) {
     const cr = d.containerRect || todayCardsEl.getBoundingClientRect();
     const relX = d.lastX - cr.left;
     const relY = d.lastY - cr.top;
+    // 왼쪽/오른쪽 열 xPct 기준: 모든 위젯이 한 열에 모여 있어도 반대 열로 옮길 수 있어야 한다
+    // (기존에는 xVals 최소·최대를 써서 전부 왼쪽 열(xPct 0)이면 rightX 도 0 → 오른쪽 열 이동 불가).
+    const defNow = defaultTodayLayout();
     const xVals = T_WIDGET_KEYS.map((k) => (Number.isFinite(eff[k] && eff[k].xPct) ? eff[k].xPct : 0));
-    const leftX = Math.min.apply(null, xVals);
-    const rightX = Math.max.apply(null, xVals);
+    const leftVals = xVals.filter((x) => x < 25);
+    const rightVals = xVals.filter((x) => x >= 25);
+    const leftX = leftVals.length ? Math.min.apply(null, leftVals) : 0;
+    const rightX = rightVals.length ? Math.max.apply(null, rightVals) : ((defNow.projects && Number.isFinite(defNow.projects.xPct)) ? defNow.projects.xPct : 50.5);
     const colX = relX < containerW / 2 ? leftX : rightX;
     const insertY = Math.max(0, relY - d.startH / 2);
     const others = order.filter((k) => k !== key);

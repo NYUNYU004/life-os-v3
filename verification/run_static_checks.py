@@ -187,8 +187,11 @@ def main():
     readme_md = read(os.path.join(ROOT, "README.md"))
     spec_md = read(os.path.join(ROOT, "docs", "LIFE-OS-V3-SPEC.md"))
     title_html = html.split("<title>")[1].split("</title>")[0] if "<title>" in html else ""
-    check("P0 브랜딩: <title> PLAN.P · 피플랜", "PLAN.P" in title_html and "피플랜" in title_html, title_html)
-    check("P0 브랜딩: 상단바 PLAN.P + 피플랜", 'aria-label="PPLAN · 피플랜"' in html and ">PLAN.P<" in html and ">피플랜<" in html)
+    check("P0 브랜딩: <title> P.Plan · 피플랜", "P.Plan" in title_html and "피플랜" in title_html, title_html)
+    check(
+        "P.Plan 브랜딩: 상단바 P. 로고 SVG + P.Plan 워드마크(점 라임) + 파비콘",
+        'aria-label="P.Plan · 피플랜"' in html and 'class="brand-logo"' in html and 'assets/pplan-icon.svg' in html and 'brand-dot' in html and '>Plan<' in html and 'rel="icon"' in html and 'favicon.svg' in html,
+    )
     check("P0 브랜딩: 모바일 헤더 PPLAN · 피플랜", ">PPLAN<" in mobile_js and ">피플랜<" in mobile_js and ">Life OS<" not in mobile_js)
     check("P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음", "[Life OS]" not in app_js and "Life OS v3.0 프로토타입 —" not in app_js and "PPLAN · 피플랜 —" in app_js)
     check("요약 스트립(#summary-strip) + 핵심칩(오늘·밀린 일·진행 중 프로젝트·진행률)", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "overdue", "projects"]))

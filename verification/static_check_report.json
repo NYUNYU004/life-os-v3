@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28 17:06:48",
-  "total": 314,
+  "generatedAt": "2026-12-28 17:30:10",
+  "total": 316,
   "failed": 0,
   "checks": [
     {
@@ -59,12 +59,22 @@
       "detail": ""
     },
     {
+      "name": "index.html 참조 존재: ./favicon.svg",
+      "ok": true,
+      "detail": ""
+    },
+    {
       "name": "index.html 참조 존재: ./styles.css",
       "ok": true,
       "detail": ""
     },
     {
       "name": "index.html 참조 존재: ./assets/fonts/Pretendard-Regular.otf",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "index.html 참조 존재: ./assets/pplan-icon.svg",
       "ok": true,
       "detail": ""
     },
@@ -344,12 +354,12 @@
       "detail": ""
     },
     {
-      "name": "P0 브랜딩: <title> PLAN.P · 피플랜",
+      "name": "P0 브랜딩: <title> P.Plan · 피플랜",
       "ok": true,
-      "detail": "PLAN.P · 피플랜"
+      "detail": "P.Plan · 피플랜"
     },
     {
-      "name": "P0 브랜딩: 상단바 PLAN.P + 피플랜",
+      "name": "P.Plan 브랜딩: 상단바 P. 로고 SVG + P.Plan 워드마크(점 라임) + 파비콘",
       "ok": true,
       "detail": ""
     },
