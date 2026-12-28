@@ -154,7 +154,7 @@ export function createCanvasController({ store, root, ui }) {
     world.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
     world.style.setProperty('--zoom', String(v.zoom));
     // 축소 배율에서도 노드·포스트잇 제목이 화면에서 100% 크기처럼 선명히 읽히도록 역보정
-    const zoomComp = Math.min(2.2, Math.max(1, 1 / Math.max(0.05, v.zoom)));
+    const zoomComp = Math.min(2.0, Math.max(1, 0.9 / Math.max(0.05, v.zoom)));
     world.style.setProperty('--zoom-comp', String(Math.round(zoomComp * 1000) / 1000));
     // Semantic Zoom (3-5): 축소/보통/확대 단계를 캔버스 루트에 표시 — 데이터·좌표는 변하지 않는다
     const level = v.zoom < 0.6 ? 'far' : v.zoom > 1.15 ? 'near' : 'mid';

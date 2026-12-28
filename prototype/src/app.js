@@ -899,6 +899,8 @@ leftScroll.addEventListener('click', (e) => {
     e.stopPropagation();
     return;
   }
+  // 인라인 입력칸(제목 수정·섹션 빠른 추가) 안 클릭은 행 선택/재렌더를 유발하지 않게 통과시킨다
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
   const st = store.getState();
   const filterClear = e.target.closest('[data-filter-clear]');
   if (filterClear) {
