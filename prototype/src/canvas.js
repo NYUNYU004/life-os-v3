@@ -153,9 +153,12 @@ export function createCanvasController({ store, root, ui }) {
     const v = currentView();
     world.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
     world.style.setProperty('--zoom', String(v.zoom));
-    // 축소 배율에서도 노드·포스트잇 제목이 화면에서 100% 크기처럼 선명히 읽히도록 역보정
-    const zoomComp = Math.min(2.0, Math.max(1, 0.9 / Math.max(0.05, v.zoom)));
+    // 축소 배율에서도 제목이 읽히도록 역보정하되, 과도하게 키워 카드 안에서 제목이 2줄로 접히지 않도록 상한을 낮춘다(최대 1.3)
+    const zoomComp = Math.min(1.3, Math.max(1, 0.9 / Math.max(0.05, v.zoom)));
     world.style.setProperty('--zoom-comp', String(Math.round(zoomComp * 1000) / 1000));
+    // 리사이즈 핸들 등 '화면 기준' 히트 영역 역보정 (축소해도 최소 10~16px 로 잡히게)
+    const zoomHit = Math.min(2.2, Math.max(1, 1 / Math.max(0.05, v.zoom)));
+    world.style.setProperty('--zoom-hit', String(Math.round(zoomHit * 1000) / 1000));
     // Semantic Zoom (3-5): 축소/보통/확대 단계를 캔버스 루트에 표시 — 데이터·좌표는 변하지 않는다
     const level = v.zoom < 0.6 ? 'far' : v.zoom > 1.15 ? 'near' : 'mid';
     root.dataset.zoomLevel = level;
@@ -1264,6 +1267,12 @@ export function createCanvasController({ store, root, ui }) {
       const end = anchors.end;
       const s = { x: start.x + anchors.out.x, y: start.y + anchors.out.y };
       const t = { x: end.x + anchors.into.x, y: end.y + anchors.into.y };
+      // 미세 단차(≤14px): 짧은 Z자 꺾임을 그리지 않고 두 포트를 그대로 잇는 깔끔한 직선으로
+      const horizontal = anchors.out.y === 0 && anchors.into.y === 0;
+      const vDiff = Math.abs(start.y - end.y);
+      if (horizontal && vDiff > 0.5 && vDiff <= 14 && Math.abs(end.x - start.x) > vDiff * 2) {
+        return { anchors, path: [end], cost: Math.abs(end.x - start.x), blocked: 0 };
+      }
       const candidates = [];
       if (s.x === t.x || s.y === t.y) candidates.push([s, t]);
       candidates.push([s, { x: t.x, y: s.y }, t], [s, { x: s.x, y: t.y }, t]);
@@ -1293,7 +1302,13 @@ export function createCanvasController({ store, root, ui }) {
       const r = routeFor(anchors);
       if (!best || r.cost < best.cost) best = r;
     }
-    const points = [best.anchors.start].concat(best.path, [best.anchors.end]);
+    const rawPoints = [best.anchors.start].concat(best.path, [best.anchors.end]);
+    const points = [];
+    for (const p of rawPoints) {
+      const prev = points[points.length - 1];
+      if (prev && Math.round(prev.x) === Math.round(p.x) && Math.round(prev.y) === Math.round(p.y)) continue;
+      points.push(p);
+    }
     return {
       d: points.map((p, i) => `${i ? 'L' : 'M'} ${Math.round(p.x)} ${Math.round(p.y)}`).join(' '),
       dir: best.anchors.dir,
@@ -1578,7 +1593,7 @@ export function createCanvasController({ store, root, ui }) {
         for (let k = 0; k < rightIdx.length; k++) {
           const b = targets[rightIdx[k]];
           const cy = b.y + b.h / 2;
-          if (Math.abs(cy - exit.y) < 0.5) continue;
+          if (Math.abs(cy - exit.y) <= 14) continue;
           for (const r of obstacles) {
             if (r.id === b.id) continue;
             if (segHitsRect({ x: busX, y: cy }, { x: b.x, y: cy }, r, CLEAR)) hits += 1;
@@ -1595,7 +1610,7 @@ export function createCanvasController({ store, root, ui }) {
         const b = targets[i];
         const cy = b.y + b.h / 2;
         let pts;
-        if (Math.abs(cy - exit.y) < 0.5) pts = [exit, { x: b.x, y: cy }];
+        if (Math.abs(cy - exit.y) <= 14) pts = [exit, { x: b.x, y: cy }];
         else pts = [exit, { x: busX, y: exit.y }, { x: busX, y: cy }, { x: b.x, y: cy }];
         // 이 가지가 다른 카드를 관통하면 공유 트렁크 대신 개별 우회 경로로 보낸다.
         let branchClear = true;
@@ -3744,14 +3759,11 @@ export function createCanvasController({ store, root, ui }) {
           if (createdNew && typeof store.endBatch === 'function') store.endBatch();
           editing = saved && chain ? { nodeId, kind: 'subtask', chain: true } : null;
           renderNodes();
-        } else if (createdNew) {
-          // 23절: 입력 없이 취소하면 임시 노드·연결을 남기지 않는다
-          store.cancelBatch();
-          selection.nodes.delete(nodeId);
-          editing = null;
-          render();
-          return { ok: false, cancelled: true };
         } else {
+          // 빈 값으로 Enter/blur: 새 노드를 지우지 않고 기본 제목 그대로 확정한다.
+          // (명시 취소는 Esc → cancelCreatedEdit 로만 처리 — 클릭·포커스 이동으로 방금 만든 노드가 사리지지 않게)
+          if (createdNew && typeof store.endBatch === 'function') store.endBatch();
+          saved = !!createdNew;
           editing = null;
           renderNodes();
         }

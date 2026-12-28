@@ -1079,3 +1079,32 @@ python3 verification/run_dom_smoke.py
   `index.html 8f6094110a…`, `styles.css 724b7a0577…`, `src/store.js 3bae9e3a84…`, `src/canvas.js bcd01f5c17…`, `src/app.js f314381304…`, `src/nlp.js e39db1a6d4…`, `src/sync.js 0c48afd9d4…`, `src/bento.js d8d75cab10…`, `src/mobile.js 188762f51c…`, `src/question-generator.js 11cbecb26c…`, `tests/v2-selftest.html a5162eedf2…`.
 - 라이브 `prototype/tests/v2-selftest.html`: **163 / 163 통과, 실패 0** (원격 Chrome). 라이브 앱에서 포트 4종·정렬 결과 렌더 확인 후 설정 → `초기화 (기본 데이터로)` 로 기본 시드(6항목·노드 3개) 복원 완료(“기본 데이터로 초기화했어요.”).
 - 미리보기: `https://nyunyu004.github.io/daily-memo/p8/tests/v2-selftest.html` (동일 바이트 검증용, daily-memo `main` 커밋 `ad1ed28`).
+
+## 23. 부모-자식 포트 높이 정렬 · 미세 꺾임 직선화 · 오늘 보기 카드 높이 · 축소 UX 보정 (2026-12-28)
+
+### 23.1 원인
+- `computeAutoLayout` 의 `layoutGroupLocal` 이 부모 y 를 자식의 '첨부 포스트잇 포함 외곽 중심'으로 계산해, 체크리스트로 키가 큰 자식(`프로젝트 → 프로제그`)과 카드 포트(y + h/2) 중심이 어긋나 짧은 Z자 꺾임이 생겼다.
+- `edgePath` / `sharedTrunkPaths` 는 포트 y 차이가 작아도(≤14px) 24px 스텁 + 짧은 세로 꺾임을 그렸다.
+- 오늘 보기 위젯은 저장된 `h` 를 `autoH` 플래그 없이도 고정 높이로 해석해, 이전 버전/스왑에서 넘어온 큰 `h`(예: `projects`)가 카드를 오른쪽 열 전체 높이까지 늘리고 빈 여백을 남겼다.
+- 축소(`--zoom-comp` 최대 2.0)에서 글자만 커져 카드 제목이 2줄로 접히고, 포스트잇 리사이즈 핸들은 8~12px 가 줌 배율만큼 작아졌으며 `.zoom-far` 에선 숨겨졌다.
+- 신규 노드 제목 입력에서 빈 값으로 `blur`/`Enter` 가 오면 `store.cancelBatch()` 로 **방금 만든 노드가 통째로 사라졌다**(우클릭 새 작업·포트 드래그 빈 공간 생성·`+ 하위 작업` 직후 클릭 시 증상). 이제 Esc 로만 취소하고, 빈 값 Enter/blur 는 기본 제목 그대로 확정한다.
+
+### 23.2 수정
+- `store.js` `layoutGroupLocal`: 부모 y = 자식 카드(포트) 세로 중심 평균 − 부모 높이/2 (정수 반올림), 음수 y 가 나오면 그룹 전체를 아래로 시프트.
+- `canvas.js` `edgePath`: 좌우 포트이고 y 차이가 0.5~14px 이면 포트를 그대로 잇는 2점 직선(중복점 제거). `sharedTrunkPaths`: 같은 조건의 가지를 직선으로.
+- `app.js` 오늘 보기: `manualHeight: true` 인 사용자 세로 리사이즈만 고정 `h` 를 유지. 나머지(구버전 `autoH:false+h`, 스왑으로 넘어온 `h`)는 항상 콘텐츠 자연 높이로 렌더. 직접 리사이즈는 `contentH` 를 함께 저장해 콘텐츠가 줄면 빈 여백 없이 자동 축소, 스왑 시 `h`/`contentH` 초기화. `store.js normalizeTodayLayout` 이 `manualHeight`·`contentH` 보존. 위젯 헤더/본문/행 하단 패딩 컴팩트화.
+- `canvas.js`/`styles.css` 축소: `--zoom-comp` 상한 2.0 → 1.3, `.zoom-far` 에서 제목 한 줄 유지(nowrap/ellipsis)+진행률 `flex-shrink:0`. `--zoom-hit = clamp(1/zoom, 1, 2.2)` 로 포스트잇 리사이즈 변 핸들 `calc(10px * var(--zoom-hit))`, 모서리 `calc(16px * var(--zoom-hit))` 로 확대하고 `.zoom-far` 에서도 표시.
+
+### 23.3 검증
+- `python3 verification/run_logic_tests.py`: **604 / 604 통과** (30-17 부모·자식 포트 중심 정렬, 30-18 미세 단차 직선, 30-19 큰 단차 직각 유지, 30-20 normalizeTodayLayout manualHeight 보존 추가).
+- `python3 verification/run_static_checks.py`: 실패 0. `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
+- 실브라우저 `v2-selftest.html` (미리보기 p8, 원격 Chrome): **163 / 163 통과** — C4/C6/C6b(세로·모서리 리사이즈 → 사용자 높이 유지 → 자동 맞춤 복귀), F3~F11(우클릭 새 작업/새 프로젝트, + 버튼), L9(하단 포트 드래그 → 빈 캔버스 새 노드) 포함.
+
+### 23.4 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | 부모 y 를 자식 포트 중심 평균에 정렬, 음수 y 시프트, `normalizeTodayLayout` manualHeight/contentH |
+| `prototype/src/canvas.js` | `edgePath`/`sharedTrunkPaths` 미세 단차 직선, `--zoom-comp` 1.3 상한·`--zoom-hit`, 신규 노드 빈 값 blur/Enter 확정(Esc 만 취소) |
+| `prototype/src/app.js` | 오늘 보기 위젯 manualHeight/contentH 높이 로직·스왑 초기화·리사이즈 자연 높이 측정 |
+| `prototype/styles.css` | 축소 제목 한 줄, 포스트잇 리사이즈 핸들 줌 역보정 히트 영역(.zoom-far 포함), 오늘 위젯 컴팩트 패딩 |
+| `verification/logic_tests.js` | 시나리오 30-17~30-20 추가 |
