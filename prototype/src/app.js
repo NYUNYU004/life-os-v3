@@ -62,8 +62,8 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r13-20261229';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r13-20261229';
+} from './store.js?v=r14-20261229';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r14-20261229';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,10 +71,10 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r13-20261229';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r13-20261229';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r13-20261229';
-import { createMobileView } from './mobile.js?v=r13-20261229';
+} from './sync.js?v=r14-20261229';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r14-20261229';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r14-20261229';
+import { createMobileView } from './mobile.js?v=r14-20261229';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) =>
@@ -4705,7 +4705,16 @@ document.addEventListener('keyup', (e) => {
   canvas.handleKeyUp(e);
 });
 
+function updateVisibleAppHeight() {
+  const vv=window.visualViewport;
+  if(vv && Math.abs(vv.scale-1)>.01)return;
+  const h=Math.floor(vv?.height || window.innerHeight);
+  document.documentElement.style.setProperty('--app-visible-height',h+'px');
+}
+updateVisibleAppHeight();
+window.visualViewport?.addEventListener('resize',updateVisibleAppHeight);
 window.addEventListener('resize', () => {
+  updateVisibleAppHeight();
   const saved = { ...store.getState().canvas.view };
   applyLayout();
   canvas.render();

@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates } from './question-generator.js?v=r13-20261229';
-import { WS_WIDGET_KEYS, WS_WIDGET_DEFAULT, defaultWorkspaceState, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords } from './workspace.js?v=r13-20261229';
+import { generateLocalQuestionCandidates } from './question-generator.js?v=r14-20261229';
+import { WS_WIDGET_KEYS, WS_WIDGET_DEFAULT, defaultWorkspaceState, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r14-20261229';
 
 export { generateLocalQuestionCandidates };
 export const VERSION = 3;
@@ -4224,7 +4224,8 @@ export function createStore(options) {
       return commit(
         (s) => {
           const ws = normalizeWorkspace(s.canvas.workspace);
-          const cur = Object.assign({}, ws.widgets[widgetId], patch || {});
+          const prev = ws.widgets[widgetId];
+          const cur = Object.assign({}, prev, patch || {});
           // 도킹 상태 정리: 도크에 들어가면 해당 방향 순서 배열에만 한 번만 존재하게 한다
           if (cur.docked && !cur.dockSide) cur.docked = false;
           if (!cur.docked) cur.dockSide = null;
@@ -4235,8 +4236,19 @@ export function createStore(options) {
               const idx = Math.max(0, Math.min(ord.length, Math.round(Number.isFinite(Number(cur.dockOrder)) ? Number(cur.dockOrder) : ord.length)));
               ord.splice(idx, 0, widgetId);
             }
-            ws.dock[side].order = ord;
-            ord.forEach((k, i) => { if (ws.widgets[k]) ws.widgets[k].dockOrder = i; });
+            let tree = ws.dock[side].tree;
+            const moved = o.dockTarget || prev.docked !== cur.docked || prev.dockSide !== cur.dockSide || prev.dockOrder !== cur.dockOrder;
+            if (moved) {
+              const remaining = ord.filter(k=>k!==widgetId);
+              tree = pruneDockTree(tree, remaining);
+              if (cur.docked && cur.dockSide===side) {
+                if (o.dockTarget) tree = insertDockTree(tree,widgetId,o.dockTarget.anchor,o.dockTarget.edge || (side==='right'?'bottom':'right'));
+                else { tree = null; for (const k of ord) tree = insertDockTree(tree,k,null,side==='right'?'bottom':'right'); }
+              }
+            }
+            ws.dock[side].tree = tree;
+            ws.dock[side].order = dockLeaves(tree);
+            ws.dock[side].order.forEach((k, i) => { if (ws.widgets[k]) ws.widgets[k].dockOrder = i; });
           }
           if (o.placed !== false && Object.keys(patch || {}).some((k) => ['x', 'y', 'w', 'h', 'docked', 'dockSide', 'dockOrder', 'dockSize'].includes(k))) {
             ws.placed = true;
@@ -4261,8 +4273,10 @@ export function createStore(options) {
             const want = patch.order.filter((k, i, a) => WS_WIDGET_KEYS.includes(k) && a.indexOf(k) === i && ws.widgets[k] && ws.widgets[k].docked && ws.widgets[k].dockSide === side);
             for (const k of ws.dock[side].order) if (want.indexOf(k) === -1) want.push(k);
             ws.dock[side].order = want;
+            ws.dock[side].tree = null;
             want.forEach((k, i) => { ws.widgets[k].dockOrder = i; });
           }
+          if (patch && patch.tree) ws.dock[side].tree = patch.tree;
           s.canvas.workspace = normalizeWorkspace(ws);
           return s.canvas.workspace.dock[side];
         },

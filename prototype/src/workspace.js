@@ -58,8 +58,8 @@ export function defaultWorkspaceState() {
   return {
     widgets,
     dock: {
-      right: { size: WS_WIDGET_DEFAULT.dockRightSize, order: [] },
-      bottom: { size: WS_WIDGET_DEFAULT.dockBottomSize, order: [] },
+      right: { size: WS_WIDGET_DEFAULT.dockRightSize, order: [], tree: null },
+      bottom: { size: WS_WIDGET_DEFAULT.dockBottomSize, order: [], tree: null },
     },
     placed: false,
   };
@@ -99,8 +99,11 @@ export function normalizeWorkspace(raw) {
     for (const k of dockedHere) if (order.indexOf(k) === -1) order.push(k);
     // dockOrder 힌트가 있으면 그 순서를 우선 적용
     order.sort((a, b) => base.widgets[a].dockOrder - base.widgets[b].dockOrder);
-    base.dock[side].order = order;
-    order.forEach((k, i) => { base.widgets[k].dockOrder = i; });
+    let tree = pruneDockTree(sd.tree, order);
+    for (const k of order) if (!dockLeaves(tree).includes(k)) tree = insertDockTree(tree,k,null,side === 'right' ? 'bottom' : 'right');
+    base.dock[side].tree = tree;
+    base.dock[side].order = dockLeaves(tree);
+    base.dock[side].order.forEach((k, i) => { base.widgets[k].dockOrder = i; });
   }
   base.placed = !!raw.placed;
   return base;
@@ -303,4 +306,46 @@ export function defaultWidgetCoords(projectBottomY) {
     coords[k] = { x: 72 + i * (WS_WIDGET_DEFAULT.w + WS_WIDGET_DEFAULT.gap), y };
   });
   return coords;
+}
+
+/** Adjacent split docking without tabs/groups. Leaves are the original widget IDs. */
+export function dockLeaves(tree) {
+  return typeof tree === 'string' ? [tree] : tree ? [...dockLeaves(tree.a), ...dockLeaves(tree.b)] : [];
+}
+export function pruneDockTree(tree, allowed) {
+  const seen = new Set();
+  function visit(t, depth = 0) {
+    if (typeof t === 'string') {
+      if (!allowed.includes(t) || seen.has(t)) return null;
+      seen.add(t); return t;
+    }
+    if (!t || depth > 6) return null;
+    const a = visit(t.a, depth+1), b = visit(t.b, depth+1);
+    if (!a || !b) return a || b;
+    return {axis:t.axis==='x'?'x':'y', ratio:clampNum(finiteOr(t.ratio,.5),.15,.85), a,b};
+  }
+  return visit(tree);
+}
+export function insertDockTree(tree, key, anchor, edge) {
+  if (!tree) return key;
+  const axis = edge === 'left' || edge === 'right' ? 'x' : 'y';
+  const before = edge === 'left' || edge === 'top';
+  const split = old => ({axis,ratio:.5,a:before?key:old,b:before?old:key});
+  if (!anchor || !dockLeaves(tree).includes(anchor)) return split(tree);
+  function visit(t) {
+    if (typeof t === 'string') return t===anchor ? split(t) : t;
+    return {...t,a:visit(t.a),b:visit(t.b)};
+  }
+  return visit(tree);
+}
+export function resizeDockTree(tree,path,ratio) {
+  if (!tree || typeof tree==='string') return tree;
+  if (!path) return {...tree,ratio:clampNum(ratio,.15,.85)};
+  const k=path[0];
+  return {...tree,[k]:resizeDockTree(tree[k],path.slice(1),ratio)};
+}
+export function dockPanelEdge(r,x,y) {
+  const dx=(x-r.left)/Math.max(1,r.width),dy=(y-r.top)/Math.max(1,r.height);
+  const edges=[['left',dx],['right',1-dx],['top',dy],['bottom',1-dy]];
+  return edges.sort((a,b)=>a[1]-b[1])[0][0];
 }

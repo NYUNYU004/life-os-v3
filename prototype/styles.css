@@ -8724,3 +8724,77 @@ body.mobile-mode .canvas-toolstrip .canvas-toolbar { position:static; max-width:
 @media(max-width:1100px) {
   body:is(.canvas-mode,.today-mode) .topbar { padding-left:16px;gap:8px; }
 }
+
+/* r14: shared command header, viewport-safe workspace and nested split docking. */
+body:is(.canvas-mode,.today-mode):not(.mobile-mode) { overflow:hidden; overscroll-behavior:none; }
+body:is(.canvas-mode,.today-mode):not(.mobile-mode) .app-shell {
+  position:fixed; inset:0 0 auto; width:100%; height:100vh; height:100dvh;
+  height:var(--app-visible-height,100dvh); min-height:0; overflow:hidden;
+}
+body:is(.canvas-mode,.today-mode) .topbar { padding:0 16px;gap:12px; }
+body:is(.canvas-mode,.today-mode) .topbar > .brand { display:flex!important; align-items:center; min-width:0; flex:0 0 auto; }
+body:is(.canvas-mode,.today-mode) .topbar .brand-name { display:inline!important; font-size:21px; white-space:nowrap; }
+body:is(.canvas-mode,.today-mode) .topbar .brand-logo { height:28px; width:auto; }
+body:is(.canvas-mode,.today-mode) :is(.tv-nav-brand,.cv-nav-brand) { display:none!important; }
+body:is(.canvas-mode,.today-mode) .topbar > #nlp-form { flex:1 1 500px; max-width:640px; margin:0 auto; border-color:#52634a; height:40px; padding:0 5px 0 10px; gap:8px; }
+.nlp-label {display:none;}
+body:is(.canvas-mode,.today-mode) .nlp-label {display:inline; white-space:nowrap; color:#d4f875; font-size:12px;font-weight:700; }
+body:is(.canvas-mode,.today-mode) .topbar .nlp-submit { width:auto; height:30px; padding:0 12px; border-radius:7px;background:#D4F875;color:#151A0C;font-weight:750; white-space:nowrap; }
+body:is(.canvas-mode,.today-mode) .topbar > #topbar-date { margin-left:0; padding:0; flex-shrink:0; }
+body:is(.canvas-mode,.today-mode) .topbar .topbar-right { gap:0; }
+body.today-mode .tv-head-sub {display:none;}
+body.today-mode .tv-inner.tv-shell {min-height:0;}
+body.canvas-mode .workspace,body.canvas-mode .canvas-area,body.canvas-mode .canvas-main { min-width:0;min-height:0;overflow:hidden; }
+body.canvas-mode .canvas-main {flex:1 1 0;}
+body.canvas-mode #canvas-viewport {flex:1 1 0;min-height:0; min-width:0;overflow:hidden;touch-action:none;}
+body.canvas-mode .cv-nav {min-height:0;}
+body.canvas-mode .cv-dock { padding:5px;gap:0;overflow:hidden; }
+body.canvas-mode .cv-dock-right {max-width:46%; min-height:0;}
+body.canvas-mode .cv-dock-bottom {max-height:42%; min-width:0;}
+.cv-dock-resizer {touch-action:none;}
+.ws-dock-split {display:flex;flex:1 1 0;min-height:0;min-width:0; width:100%;height:100%;overflow:hidden;}
+.ws-dock-split.axis-x {flex-direction:row;}
+.ws-dock-split.axis-y {flex-direction:column;}
+.ws-dock-cell {display:flex;min-height:0;min-width:0;overflow:hidden;}
+.ws-dock-split > .ws-dock-sep {flex:0 0 9px; background:#151a20; display:block;align-self:stretch;position:relative;touch-action:none;}
+.ws-dock-split > .ws-dock-sep.axis-x {width:9px;height:auto;cursor:col-resize;}
+.ws-dock-split > .ws-dock-sep.axis-y {height:9px;width:auto;cursor:row-resize;}
+.ws-dock-split > .ws-dock-sep::after {content:'';position:absolute;background:#4b596a;border-radius:3px;}
+.ws-dock-split > .ws-dock-sep.axis-x::after {width:3px;height:36px;left:3px;top:calc(50% - 18px);}
+.ws-dock-split > .ws-dock-sep.axis-y::after {height:3px;width:36px;top:3px;left:calc(50% - 18px);}
+.ws-dock-split > .ws-dock-sep:is(:hover,.active)::after {background:#d4f875;}
+body.canvas-mode .cv-dock .ws-widget.is-docked {flex:1 1 0!important;width:100%;height:100%;min-height:0;min-width:0;max-height:100%;box-shadow:none;}
+body.canvas-mode .cv-dock .ws-widget.is-docked .ws-w-body {flex:1 1 0;overflow:auto;touch-action:pan-y;}
+body.canvas-mode .cv-dock .ws-widget.is-docked .ws-item {touch-action:pan-y;}
+body.canvas-mode .cv-dock .ws-widget.is-docked .ws-item-grip {touch-action:none;}
+body.canvas-mode .ws-widget,body.canvas-mode .ws-dock-ghost {
+  --panel-accent:#b3c1ce; --panel-head:#303b48; background:#242d38; border:1.5px solid #607184; border-radius:12px; container-type:inline-size;
+}
+body.canvas-mode :is(.ws-widget,.ws-dock-ghost).ws-w-today {--panel-accent:#d4f875;--panel-head:#36442c;border-color:#839d50;}
+body.canvas-mode :is(.ws-widget,.ws-dock-ghost).ws-w-scheduled {--panel-accent:#a8c9e9;--panel-head:#2e4053;border-color:#6585a5;}
+body.canvas-mode :is(.ws-widget,.ws-dock-ghost).ws-w-unscheduled {--panel-accent:#d1d9e3;--panel-head:#394451;border-color:#728093;}
+body.canvas-mode .ws-w-head {background:var(--panel-head,#303b48);border-bottom:1px solid #ffffff16; border-radius:10px 10px 0 0; padding:11px 10px;gap:6px;min-height:52px;}
+body.canvas-mode .ws-w-head::before {content:'⠿'; color:#a5b3c3; font-size:15px; cursor:grab;}
+body.canvas-mode .ws-w-head .ws-w-title,body.canvas-mode .ws-w-head .ws-w-ico {color:var(--panel-accent);font-size:22px;}
+body.canvas-mode .ws-w-head .ws-w-tools {gap:0;}
+body.canvas-mode .ws-w-body {padding:9px 12px 12px;}
+body.canvas-mode .ws-today-progress {padding:10px 12px 0;}
+body.canvas-mode .ws-item {min-height:40px;border-bottom:1px solid #ffffff0b;}
+body.canvas-mode .ws-item-title {font-size:17px;}
+body.canvas-mode .ws-empty {color:#c0cad7;}
+body.canvas-mode .ws-widget.selected {border-color:#d4f875;}
+body.canvas-mode .ws-dock-menu {width:54px; min-width:0; padding:4px 1px; border-radius:5px;background:#222b35;border:1px solid #617184;color:#e1e8ef;font-size:11px;}
+body.canvas-mode .ws-dock-ghost {position:fixed!important; margin:0!important;transition:none!important; pointer-events:none!important;z-index:1300!important;}
+body.canvas-mode .cv-dock-preview {z-index:1290;display:flex;align-items:center;justify-content:center;color:#d4f875;font-weight:700;font-size:13px; background:#d4f87526;border:2px solid #d4f875;}
+body.canvas-mode .cv-dock-preview[hidden] {display:none;}
+@container (max-width:295px) {
+  body.canvas-mode .ws-w-head {flex-wrap:wrap; gap:4px;}
+  body.canvas-mode .ws-w-head .ws-w-tools {margin-left:auto;}
+  body.canvas-mode .ws-w-head .ws-w-title {font-size:20px;}
+}
+@media(max-width:900px) {
+  body:is(.canvas-mode,.today-mode) .topbar {padding:0 8px;gap:6px;}
+  body:is(.canvas-mode,.today-mode) .nlp-label {display:none;}
+  body:is(.canvas-mode,.today-mode) .topbar .brand-name {font-size:18px;}
+  body:is(.canvas-mode,.today-mode) .topbar > #nlp-form {min-width:110px;}
+}

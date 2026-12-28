@@ -38,7 +38,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r13-20261229';
+} from './store.js?v=r14-20261229';
 import {
   WS_WIDGET_KEYS,
   WS_WIDGET_TITLE,
@@ -47,10 +47,11 @@ import {
   workspaceOf,
   computeRectSnap,
   computeResizeSnap,
-  dockInsertIndex,
+  dockPanelEdge,
+  resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r13-20261229';
-import { parseExternalTextLines } from './nlp.js?v=r13-20261229';
+} from './workspace.js?v=r14-20261229';
+import { parseExternalTextLines } from './nlp.js?v=r14-20261229';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -152,6 +153,7 @@ export function createCanvasController({ store, root, ui }) {
   const dockRightResizer = root.querySelector('#dock-right-resizer');
   const dockBottomResizer = root.querySelector('#dock-bottom-resizer');
   const dockPreviewEl = root.querySelector('#dock-preview');
+  if (dockPreviewEl) document.body.appendChild(dockPreviewEl);
   const edgeMenu = root.querySelector('#edge-menu');
   const minimapWrap = root.querySelector('#minimap');
   const minimapCanvas = root.querySelector('#minimap-canvas');
@@ -3313,6 +3315,12 @@ export function createCanvasController({ store, root, ui }) {
       `<button type="button" class="ws-w-btn ws-w-lock${w.locked ? ' is-on' : ''}" data-ws-act="lock" data-widget="${key}" aria-label="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" title="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" aria-pressed="${w.locked ? 'true' : 'false'}">${wsLu(w.locked ? 'lock' : 'unlock')}</button>` +
       `<button type="button" class="ws-w-btn" data-ws-act="collapse" data-widget="${key}" aria-label="${collapsed ? '펼치기' : '접기'}" title="${collapsed ? '펼치기' : '접기'}" aria-expanded="${collapsed ? 'false' : 'true'}">${wsLu(collapsed ? 'chevRight' : 'chevDown')}</button>` +
       `</span>`;
+    const dockMenu = el('select','ws-dock-menu',{'aria-label':WS_WIDGET_TITLE[key]+' 패널 위치','title':'패널 위치 변경','data-ws-dock':key});
+    for (const [value,title] of [['free','자유'],['right','우측'],['bottom','하단']]) {
+      const opt=el('option'); opt.value=value; opt.textContent=title; dockMenu.appendChild(opt);
+    }
+    dockMenu.value=docked?w.dockSide:'free'; dockMenu.disabled=!!w.locked;
+    head.querySelector('.ws-w-tools').prepend(dockMenu);
     elW.appendChild(head);
 
     if (!collapsed) {
@@ -3416,6 +3424,11 @@ export function createCanvasController({ store, root, ui }) {
     const defaults = wsDefaults(s);
     const dockEls = { right: dockRightEl, bottom: dockBottomEl };
     const dockResizers = { right: dockRightResizer, bottom: dockBottomResizer };
+    function dockSpan(tree,axis) {
+      if(!tree||typeof tree==='string')return 1;
+      const a=dockSpan(tree.a,axis),b=dockSpan(tree.b,axis);
+      return tree.axis===axis?a+b:Math.max(a,b);
+    }
     for (const side of ['right', 'bottom']) {
       const elD = dockEls[side];
       if (!elD) continue;
@@ -3423,26 +3436,20 @@ export function createCanvasController({ store, root, ui }) {
       elD.hidden = order.length === 0;
       if (dockResizers[side]) dockResizers[side].hidden = order.length === 0;
       if (order.length) {
-        if (side === 'right') elD.style.width = ws.dock[side].size + 'px';
-        else elD.style.height = ws.dock[side].size + 'px';
+        if (side === 'right') elD.style.width = Math.max(ws.dock[side].size,dockSpan(ws.dock[side].tree,'x')*220) + 'px';
+        else elD.style.height = Math.max(ws.dock[side].size,dockSpan(ws.dock[side].tree,'y')*120) + 'px';
       }
       elD.innerHTML = '';
     }
     widgetLayer.innerHTML = '';
+    const dockPanels = {};
     for (const key of WS_WIDGET_KEYS) {
       const w = ws.widgets[key];
       const eff = wsEffectiveWidget(key, ws, defaults);
       const elW = buildWidgetEl(key, eff, ws, model, today);
       if (w.docked && dockEls[w.dockSide]) {
         elW.classList.add('is-docked');
-        if (w.dockSide === 'right') {
-          if (w.dockSize > 0) { elW.style.height = w.dockSize + 'px'; elW.style.flex = '0 0 auto'; }
-          else { elW.style.flex = '0 1 auto'; elW.style.minHeight = '0'; }
-        } else {
-          if (w.dockSize > 0) { elW.style.width = w.dockSize + 'px'; elW.style.flex = '0 0 auto'; elW.style.height = '100%'; }
-          else { elW.style.flex = '0 1 340px'; elW.style.minWidth = '0'; elW.style.height = '100%'; }
-        }
-        dockEls[w.dockSide].appendChild(elW);
+        dockPanels[key] = elW;
       } else {
         elW.style.left = eff.x + 'px';
         elW.style.top = eff.y + 'px';
@@ -3451,26 +3458,27 @@ export function createCanvasController({ store, root, ui }) {
         widgetLayer.appendChild(elW);
       }
     }
-    // 도킹 패널 사이 드래그 구분선
-    for (const side of ['right', 'bottom']) {
-      const elD = dockEls[side];
-      if (!elD) continue;
-      const order = ws.dock[side].order;
-      for (const key of order) {
-        const panel = elD.querySelector(`.ws-widget[data-widget-id="${key}"]`);
-        if (panel) elD.appendChild(panel);
-      }
-      for (let i = 0; i < order.length - 1; i += 1) {
-        const sep = el('div', 'ws-dock-sep ws-dock-sep-' + side, {
-          'data-ws-sep': side,
-          'data-before': order[i],
-          role: 'separator',
-          title: side === 'right' ? '드래그해서 패널 높이 조절' : '드래그해서 패널 너비 조절',
-        });
-        const wEl = elD.querySelector(`.ws-widget[data-widget-id="${order[i]}"]`);
-        if (wEl && wEl.nextSibling) elD.insertBefore(sep, wEl.nextSibling);
-        else elD.appendChild(sep);
-      }
+    function mountDockTree(tree,side,path='') {
+      if (typeof tree === 'string') return dockPanels[tree];
+      if (!tree) return null;
+      const split = el('div','ws-dock-split axis-'+tree.axis);
+      const a = el('div','ws-dock-cell'), b = el('div','ws-dock-cell');
+      a.style.flex = tree.ratio+' 1 0px'; b.style.flex = (1-tree.ratio)+' 1 0px';
+      const na=mountDockTree(tree.a,side,path+'a'), nb=mountDockTree(tree.b,side,path+'b');
+      if (na) a.appendChild(na); if (nb) b.appendChild(nb);
+      const sep = el('div','ws-dock-sep axis-'+tree.axis,{
+        'data-ws-sep':side,'data-ws-path':path,'data-ws-axis':tree.axis,
+        role:'separator','aria-orientation':tree.axis==='x'?'vertical':'horizontal',
+        title:'드래그해서 양쪽 패널 크기 조절'
+      });
+      split.append(a,sep,b); return split;
+    }
+    for (const side of ['right','bottom']) {
+      const elD=dockEls[side]; if (!elD) continue;
+      const tree=ws.dock[side].tree;
+      elD.classList.toggle('has-split',!!tree && typeof tree!=='string');
+      const panel=mountDockTree(tree,side);
+      if(panel) elD.appendChild(panel);
     }
     if (wsForm && typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => {
@@ -3611,70 +3619,53 @@ export function createCanvasController({ store, root, ui }) {
 
   /* ---- 위젯 자유 이동 + 도킹 ---- */
 
-  function dockZoneAt(clientX, clientY) {
-    const areaRect = root.getBoundingClientRect();
-    // Existing docks accept drops throughout the panel region, not only the outermost pixels.
-    for (const [side, panel] of [['right', dockRightEl], ['bottom', dockBottomEl]]) {
-      if (!panel || panel.hidden) continue;
-      const r = panel.getBoundingClientRect();
-      if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) return side;
+  function visibleDockRect() {
+    const r=root.getBoundingClientRect(), vv=window.visualViewport;
+    return {left:Math.max(r.left,0),top:Math.max(r.top,0),
+      right:Math.min(r.right,vv?vv.offsetLeft+vv.width:window.innerWidth),
+      bottom:Math.min(r.bottom,vv?vv.offsetTop+vv.height:window.innerHeight)};
+  }
+  function dockZoneAt(x,y,draggedKey) {
+    const area=visibleDockRect(), vp=viewport.getBoundingClientRect();
+    const inside=(r)=>x>=r.left && x<=r.right && y>=r.top && y<=r.bottom;
+    if(x<area.left-8||x>area.right+12||y<area.top||y>area.bottom+12) return null;
+    for(const [side,panel] of [['right',dockRightEl],['bottom',dockBottomEl]]) {
+      if(!panel||panel.hidden) continue;
+      for(const w of panel.querySelectorAll('.ws-widget')) {
+        if(w.dataset.widgetId===draggedKey) continue;
+        const r=w.getBoundingClientRect();
+        if(inside(r)) return {side,anchor:w.dataset.widgetId,edge:dockPanelEdge(r,x,y),rect:r};
+      }
+      const r=panel.getBoundingClientRect();
+      if(inside(r)) return {side,anchor:null,edge:side==='right'?'bottom':'right',rect:r};
     }
-    // 화면 가장자리 기준(이미 도킹 영역이 있어도 같은 가장자리로 드래그하면 그 영역에 삽입/재정렬)
-    const rightEdge = areaRect.right;
-    const bottomEdge = areaRect.bottom;
-    const inRow = clientY >= areaRect.top && clientY <= areaRect.bottom;
-    const inCol = clientX >= areaRect.left && clientX <= areaRect.right;
-    const dRight = rightEdge - clientX;
-    const dBottom = bottomEdge - clientY;
-    const zone = WS_WIDGET_DEFAULT.dockZone;
-    const rightOk = inRow && dRight >= -20 && dRight <= zone;
-    const bottomOk = inCol && dBottom >= -20 && dBottom <= zone;
-    if (rightOk && bottomOk) return dRight <= dBottom ? 'right' : 'bottom';
-    if (rightOk) return 'right';
-    if (bottomOk) return 'bottom';
+    const dr=area.right-x, db=area.bottom-y, z=WS_WIDGET_DEFAULT.dockZone;
+    if(db>=-12&&db<=z&&x<=vp.right+8&&(dr>z||db<dr)) return {side:'bottom',edge:'right'};
+    if(dr>=-12&&dr<=z) return {side:'right',edge:'bottom'};
+    if(db>=-12&&db<=z&&x<=vp.right+8) return {side:'bottom',edge:'right'};
     return null;
   }
-
-  function showDockPreview(side, clientX, clientY, draggedKey) {
-    if (!dockPreviewEl) return;
-    const areaRect = root.getBoundingClientRect();
-    const ws = workspaceOf(state());
-    dockPreviewEl.hidden = false;
-    dockPreviewEl.className = 'cv-dock-preview is-' + side;
-    const dock = side === 'right' ? dockRightEl : dockBottomEl;
-    const order = ws.dock[side].order.filter(k => k !== draggedKey);
-    if (dock && !dock.hidden && order.length) {
-      const rects = {};
-      for (const k of order) {
-        const panel = dock.querySelector(`.ws-widget[data-widget-id="${k}"]`);
-        if (panel) rects[k] = panel.getBoundingClientRect();
-      }
-      const idx = dockInsertIndex(order, rects, side === 'right' ? clientY : clientX, side === 'right' ? 'y' : 'x');
-      const anchor = rects[order[Math.min(idx, order.length - 1)]];
-      if (anchor) {
-        const atEnd = idx === order.length;
-        Object.assign(dockPreviewEl.style, side === 'right' ? {
-          left: anchor.left + 'px', top: (atEnd ? anchor.bottom : anchor.top) - 3 + 'px', width: anchor.width + 'px', height: '6px'
-        } : {
-          left: (atEnd ? anchor.right : anchor.left) - 3 + 'px', top: anchor.top + 'px', width: '6px', height: anchor.height + 'px'
-        });
-        return;
-      }
-    }
-    if (side === 'right') {
-      const w = ws.dock.right.order.length ? ws.dock.right.size : WS_WIDGET_DEFAULT.dockRightSize;
-      dockPreviewEl.style.left = Math.round(areaRect.right - w) + 'px';
-      dockPreviewEl.style.top = Math.round(areaRect.top) + 'px';
-      dockPreviewEl.style.width = Math.round(w) + 'px';
-      dockPreviewEl.style.height = Math.round(Math.min(areaRect.height, 240)) + 'px';
+  function showDockPreview(target) {
+    if (!dockPreviewEl || !target) return;
+    const {side,edge,rect}=target, area=visibleDockRect();
+    const vp=viewport.getBoundingClientRect(), ws=workspaceOf(state());
+    dockPreviewEl.hidden=false;
+    dockPreviewEl.className='cv-dock-preview is-'+side;
+    let r;
+    if(rect) {
+      const horizontal=edge==='left'||edge==='right';
+      r={left:rect.left,top:rect.top,width:rect.width,height:rect.height};
+      if(horizontal) {r.width*=.5;if(edge==='right')r.left+=r.width;}
+      else {r.height*=.5;if(edge==='bottom')r.top+=r.height;}
+    } else if(side==='right') {
+      const w=Math.min(ws.dock.right.size,(area.right-area.left)*.46);
+      r={left:area.right-w,top:area.top,width:w,height:area.bottom-area.top};
     } else {
-      const h = ws.dock.bottom.order.length ? ws.dock.bottom.size : WS_WIDGET_DEFAULT.dockBottomSize;
-      const vr = viewport.getBoundingClientRect();
-      dockPreviewEl.style.left = Math.round(vr.left) + 'px';
-      dockPreviewEl.style.top = Math.round(areaRect.bottom - h) + 'px';
-      dockPreviewEl.style.width = Math.round(vr.width) + 'px';
-      dockPreviewEl.style.height = Math.round(h) + 'px';
+      const h=Math.min(ws.dock.bottom.size,(area.bottom-area.top)*.42);
+      r={left:vp.left,top:area.bottom-h,width:Math.max(0,vp.right-vp.left),height:h};
     }
+    Object.assign(dockPreviewEl.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+    dockPreviewEl.textContent=(side==='right'?'오른쪽':'하단')+' · '+({left:'왼쪽에 삽입',right:'오른쪽에 삽입',top:'위에 삽입',bottom:'아래에 삽입'}[edge]);
   }
   function hideDockPreview() {
     if (dockPreviewEl) dockPreviewEl.hidden = true;
@@ -3768,6 +3759,8 @@ export function createCanvasController({ store, root, ui }) {
       lastDy: 0,
       originDock: null,
     };
+    const gr=wsEl.getBoundingClientRect();
+    Object.assign(wsDrag,{grabDX:e.clientX-gr.left,grabDY:e.clientY-gr.top,ghostW:gr.width,ghostH:gr.height});
     capturePointer(viewport, e.pointerId);
   }
 
@@ -3777,17 +3770,23 @@ export function createCanvasController({ store, root, ui }) {
     const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
     if (!d.moved && dist < 5) return;
     d.moved = true;
-    if (d.docked) {
+    const single=d.widgetStarts.size===1&&!d.nodeStarts.size&&!d.stickyStarts.size;
+    if (d.docked || single) {
       if (!d.ghostEl) {
         const elD = d.el;
         const gh = elD.cloneNode(true);
+        gh.classList.remove('is-docked','selected','dragging','ws-undock-source');
         gh.classList.add('ws-dock-ghost');
         gh.style.position = 'fixed';
         gh.style.pointerEvents = 'none';
         gh.style.zIndex = '1200';
-        gh.style.width = d.ghostW + 'px';
-        gh.style.height = Math.min(d.ghostH, 420) + 'px';
-        gh.style.opacity = '0.92';
+        const scale=d.docked?1:currentView().zoom;
+        gh.style.width = d.ghostW/scale + 'px';
+        gh.style.height = d.ghostH/scale + 'px';
+        gh.style.transformOrigin='top left'; gh.style.transform='scale('+scale+')';
+        gh.style.opacity = '0.96';
+        gh.setAttribute('aria-hidden','true'); gh.inert=true;
+        gh.removeAttribute('data-widget-id');
         document.body.appendChild(gh);
         d.ghostEl = gh;
         elD.classList.add('ws-undock-source');
@@ -3796,12 +3795,12 @@ export function createCanvasController({ store, root, ui }) {
       d.ghostEl.style.top = Math.round(e.clientY - d.grabDY) + 'px';
       const vpRect = viewport.getBoundingClientRect();
       const inside = e.clientX >= vpRect.left + 12 && e.clientX <= vpRect.right - 12 && e.clientY >= vpRect.top + 12 && e.clientY <= vpRect.bottom - 12;
-      const zone = dockZoneAt(e.clientX, e.clientY);
+      const zone = dockZoneAt(e.clientX, e.clientY,d.widgetId);
       d.dockPreview = zone;
-      if (zone) showDockPreview(zone, e.clientX, e.clientY, d.widgetId);
+      if (zone) showDockPreview(zone);
       else hideDockPreview();
       d.ghostEl.classList.toggle('is-undock-ready', inside && !zone);
-      return;
+      if(d.docked) return;
     }
     const v = currentView();
     const rawDx = (e.clientX - d.startX) / v.zoom;
@@ -3816,7 +3815,7 @@ export function createCanvasController({ store, root, ui }) {
     showGuides(snapped.vx, snapped.hy);
     for (const [id, st] of d.widgetStarts) {
       const elW = st.el || (widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${id}"]`));
-      if (elW) {
+      if (elW && !single) {
         elW.style.left = st.x + dx + 'px';
         elW.style.top = st.y + dy + 'px';
         elW.classList.add('dragging');
@@ -3835,10 +3834,11 @@ export function createCanvasController({ store, root, ui }) {
       const stEl = st.el || (stickyLayer && stickyLayer.querySelector(`.sticky[data-sticky-id="${sid}"]`));
       if (stEl) { stEl.style.left = st.x + dx + 'px'; stEl.style.top = st.y + dy + 'px'; stEl.classList.add('dragging'); }
     }
-    const zone = d.widgetStarts.size + d.nodeStarts.size + d.stickyStarts.size > 1 ? null : dockZoneAt(e.clientX, e.clientY);
-    d.dockPreview = zone;
-    if (zone) showDockPreview(zone, e.clientX, e.clientY, d.widgetId);
-    else hideDockPreview();
+    if(single&&d.ghostEl&&!d.dockPreview) {
+      d.ghostEl.style.left=(e.clientX-d.grabDX+snapped.dx*v.zoom)+'px';
+      d.ghostEl.style.top=(e.clientY-d.grabDY+snapped.dy*v.zoom)+'px';
+    }
+    if(!single) hideDockPreview();
   }
 
   function cleanupWidgetDragVisual() {
@@ -3858,9 +3858,9 @@ export function createCanvasController({ store, root, ui }) {
     const cancelledEvt = cancelled || (e && e.type === 'pointercancel');
     const key = d.widgetId;
     const label = WS_WIDGET_TITLE[key];
+    if (d.ghostEl) d.ghostEl.remove();
+    if (d.el) d.el.classList.remove('ws-undock-source');
     if (d.docked) {
-      if (d.ghostEl && d.ghostEl.parentElement) d.ghostEl.parentElement.removeChild(d.ghostEl);
-      if (d.el) d.el.classList.remove('ws-undock-source');
       hideDockPreview();
       if (cancelledEvt) {
         render();
@@ -3873,7 +3873,7 @@ export function createCanvasController({ store, root, ui }) {
       }
       const vpRect = viewport.getBoundingClientRect();
       const inside = e.clientX >= vpRect.left && e.clientX <= vpRect.right && e.clientY >= vpRect.top && e.clientY <= vpRect.bottom;
-      const zone = d.dockPreview;
+      const zone = dockZoneAt(e.clientX,e.clientY,key);
       if (inside && !zone) {
         const v = currentView();
         const wx = Math.round((e.clientX - d.grabDX - vpRect.left - v.panX) / v.zoom);
@@ -3886,13 +3886,7 @@ export function createCanvasController({ store, root, ui }) {
         return;
       }
       if (zone) {
-        const ws = workspaceOf(state());
-        const order = ws.dock[zone].order.filter((k) => k !== key);
-        const dockEl = zone === 'right' ? dockRightEl : dockBottomEl;
-        const rects = {};
-        if (dockEl) for (const k of order) { const e2 = dockEl.querySelector(`.ws-widget[data-widget-id="${k}"]`); if (e2) rects[k] = e2.getBoundingClientRect(); }
-        const idx = dockInsertIndex(order, rects, zone === 'right' ? e.clientY : e.clientX, zone === 'right' ? 'y' : 'x');
-        store.setWidgetState(key, { docked: true, dockSide: zone, dockOrder: idx }, { label: `${label} 패널 도킹 위치 변경` });
+        store.setWidgetState(key,{docked:true,dockSide:zone.side,dockSize:0},{dockTarget:zone,label:label+' 패널 도킹 위치 변경'});
         return;
       }
       render();
@@ -3911,21 +3905,10 @@ export function createCanvasController({ store, root, ui }) {
     }
     const dx = d.lastDx;
     const dy = d.lastDy;
-    if (d.dockPreview) {
-      const zone = d.dockPreview;
-      const ws = workspaceOf(state());
-      const order = ws.dock[zone].order.slice();
-      const dockEl = zone === 'right' ? dockRightEl : dockBottomEl;
-      const rects = {};
-      if (dockEl) for (const k of order) { const e2 = dockEl.querySelector(`.ws-widget[data-widget-id="${k}"]`); if (e2) rects[k] = e2.getBoundingClientRect(); }
-      const idx = dockInsertIndex(order, rects, zone === 'right' ? e.clientY : e.clientX, zone === 'right' ? 'y' : 'x');
-      const st0 = d.widgetStarts.get(key);
-      const dockPatch = { docked: true, dockSide: zone, dockOrder: idx, dockSize: 0 };
-      if (st0) { dockPatch.x = Math.round(st0.x); dockPatch.y = Math.round(st0.y); }
-      store.setWidgetState(key, dockPatch, {
-        label: `${label} 패널을 ${zone === 'right' ? '오른쪽' : '하단'}에 도킹`,
-      });
-      if (ui && ui.toast) ui.toast(`‘${label}’ 패널을 ${zone === 'right' ? '오른쪽' : '하단'}에 도킹했어요. 제목을 캔버스로 끌어내면 자유 위젯으로 돌아옵니다.`, 'success');
+    const zone=d.widgetStarts.size===1&&!d.nodeStarts.size&&!d.stickyStarts.size?dockZoneAt(e.clientX,e.clientY,key):null;
+    if (zone) {
+      const st0=d.widgetStarts.get(key);
+      store.setWidgetState(key,{docked:true,dockSide:zone.side,dockSize:0,x:Math.round(st0.x),y:Math.round(st0.y)}, {dockTarget:zone,label:label+' 패널 도킹'});
       return;
     }
     const moves = [];
@@ -4024,14 +4007,14 @@ export function createCanvasController({ store, root, ui }) {
 
   function startDockResize(e, side) {
     const ws = workspaceOf(state());
-    wsDockResize = { side, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startSize: ws.dock[side].size };
+    wsDockResize = { side, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, startSize: side==='right'?dockRightEl.getBoundingClientRect().width:dockBottomEl.getBoundingClientRect().height };
     capturePointer(side === 'right' ? dockRightResizer : dockBottomResizer, e.pointerId);
   }
   function updateDockResize(e) {
     const d = wsDockResize;
     if (!d || e.pointerId !== d.pointerId) return;
     const areaRect = root.getBoundingClientRect();
-    const maxSize = d.side === 'right' ? Math.max(240, areaRect.width * 0.6) : Math.max(200, areaRect.height * 0.6);
+    const maxSize = d.side === 'right' ? Math.max(240, areaRect.width * 0.46) : Math.max(200, areaRect.height * 0.42);
     let size;
     if (d.side === 'right') size = d.startSize - (e.clientX - d.startX);
     else size = d.startSize - (e.clientY - d.startY);
@@ -4040,54 +4023,36 @@ export function createCanvasController({ store, root, ui }) {
     const elD = d.side === 'right' ? dockRightEl : dockBottomEl;
     if (elD) { if (d.side === 'right') elD.style.width = size + 'px'; else elD.style.height = size + 'px'; }
   }
-  function finishDockResize() {
+  function finishDockResize(cancelled=false) {
     const d = wsDockResize;
     if (!d) return;
     wsDockResize = null;
+    if(cancelled) { renderWidgets(); return; }
     if (d.cur != null) store.setDockState(d.side, { size: d.cur }, { label: d.side === 'right' ? '오른쪽 도킹 영역 너비 변경' : '하단 도킹 영역 높이 변경' });
   }
 
-  function startDockSepDrag(e, sepEl) {
-    const side = sepEl.dataset.wsSep;
-    const beforeKey = sepEl.dataset.before;
-    const ws = workspaceOf(state());
-    const w = ws.widgets[beforeKey];
-    const dockEl = side === 'right' ? dockRightEl : dockBottomEl;
-    const wEl = dockEl ? dockEl.querySelector(`.ws-widget[data-widget-id="${beforeKey}"]`) : null;
-    if (!w || !wEl) return;
-    wsSepDrag = {
-      side,
-      beforeKey,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      startSize: side === 'right' ? wEl.getBoundingClientRect().height : wEl.getBoundingClientRect().width,
-      el: wEl,
-      cur: null,
-    };
-    el_setCapture(sepEl, e.pointerId);
-    sepEl.classList.add('active');
-  }
-  function el_setCapture(elX, pointerId) {
-    try { if (elX && elX.setPointerCapture && pointerId != null) elX.setPointerCapture(pointerId); } catch (err) { /* ignore */ }
+  function startDockSepDrag(e,sep) {
+    const a=sep.previousElementSibling,b=sep.nextElementSibling;
+    if(!a||!b)return;
+    const axis=sep.dataset.wsAxis, ar=a.getBoundingClientRect(),br=b.getBoundingClientRect();
+    const aSize=axis==='x'?ar.width:ar.height, total=aSize+(axis==='x'?br.width:br.height);
+    wsSepDrag={side:sep.dataset.wsSep,path:sep.dataset.wsPath,axis,a,b,total,aSize,pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,sep};
+    capturePointer(sep,e.pointerId);sep.classList.add('active');
   }
   function updateDockSepDrag(e) {
-    const d = wsSepDrag;
-    if (!d || e.pointerId !== d.pointerId) return;
-    const dockEl = d.side === 'right' ? dockRightEl : dockBottomEl;
-    const total = dockEl ? (d.side === 'right' ? dockEl.clientHeight : dockEl.clientWidth) : 800;
-    const delta = d.side === 'right' ? e.clientY - d.startY : e.clientX - d.startX;
-    const size = Math.round(Math.max(WS_WIDGET_DEFAULT.dockPanelMin, Math.min(total - WS_WIDGET_DEFAULT.dockPanelMin * 2, d.startSize + delta)));
-    d.cur = size;
-    if (d.side === 'right') d.el.style.height = size + 'px';
-    else d.el.style.width = size + 'px';
-    d.el.style.flex = '0 0 auto';
+    const d=wsSepDrag;if(!d||e.pointerId!==d.pointerId)return;
+    const delta=d.axis==='x'?e.clientX-d.startX:e.clientY-d.startY;
+    const min=Math.min(.42,(d.axis==='x'?130:64)/Math.max(1,d.total));
+    d.cur=Math.max(min,Math.min(1-min,(d.aSize+delta)/Math.max(1,d.total)));
+    d.a.style.flex=d.cur+' 1 0px';d.b.style.flex=(1-d.cur)+' 1 0px';
   }
-  function finishDockSepDrag() {
-    const d = wsSepDrag;
-    if (!d) return;
-    wsSepDrag = null;
-    if (d.cur != null) store.setWidgetState(d.beforeKey, { dockSize: d.cur }, { label: '도킹 패널 크기 조절' });
+  function finishDockSepDrag(cancelled=false) {
+    const d=wsSepDrag;if(!d)return;wsSepDrag=null;
+    releasePointer(d.sep,d.pointerId);d.sep.classList.remove('active');
+    if(!cancelled&&d.cur!=null) {
+      const tree=workspaceOf(state()).dock[d.side].tree;
+      store.setDockState(d.side,{tree:resizeDockTree(tree,d.path,d.cur)},{label:'인접 패널 크기 조절'});
+    } else renderWidgets();
   }
 
   /* ---- 위젯 내부 작업 행 드래그(프로젝트 편입 · 위젯 간 날짜 이동 · 순서 변경) ---- */
@@ -5597,11 +5562,11 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (wsDockResize && e.pointerId === wsDockResize.pointerId) {
-      finishDockResize();
+      finishDockResize(e.type==='pointercancel');
       return;
     }
     if (wsSepDrag && e.pointerId === wsSepDrag.pointerId) {
-      finishDockSepDrag();
+      finishDockSepDrag(e.type==='pointercancel');
       return;
     }
     if (areaDrag && e.pointerId === areaDrag.pointerId) {
@@ -7574,6 +7539,22 @@ export function createCanvasController({ store, root, ui }) {
   if (dockRightResizer) dockRightResizer.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); startDockResize(e, 'right'); });
   if (dockBottomResizer) dockBottomResizer.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); startDockResize(e, 'bottom'); });
   // r12: 위젯 내부 클릭 동작(체크·완료·편집·추가·접기·잠금·빠른 추가)
+  root.addEventListener('change', (e) => {
+    const select=e.target.closest?.('[data-ws-dock]');
+    if(!select)return;
+    const key=select.dataset.wsDock, w=workspaceOf(state()).widgets[key];
+    if(!w||w.locked)return;
+    const side=select.value;
+    if(side==='free') {
+      const r=viewport.getBoundingClientRect();
+      const pos=screenToWorld(r.left+r.width*.45,r.top+r.height*.3);
+      store.setWidgetState(key,{docked:false,dockSide:null,x:Math.round(pos.x),y:Math.round(pos.y)},{label:'패널 도킹 해제'});
+    } else {
+      const order=workspaceOf(state()).dock[side].order.filter(id=>id!==key);
+      const target=order.at(-1);
+      store.setWidgetState(key,{docked:true,dockSide:side,dockSize:0},{dockTarget:{side,anchor:target||null,edge:side==='right'?'bottom':'right'},label:'패널 도킹 위치 변경'});
+    }
+  });
   root.addEventListener('click', (e) => {
     if (!e.target || !e.target.closest) return;
     if (!e.target.closest('.ws-widget')) return;
