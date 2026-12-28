@@ -202,18 +202,17 @@ SMOKE_STEPS = r"""
     if (Object.keys(st.canvas.nodes).length !== 3) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
     if (st.canvas.showMinimap !== false) throw new Error('minimap should be hidden by default');
   });
-  step('P2 요약 스트립: 지난 마감 0건이면 chip-overdue 숨김 · 1건 이상이면 표시', function () {
+  step('P2 요약 스트립: 밀린 일 0건 → 1건 → Undo 0건 · 오늘 카운트 표시', function () {
     renderSummary();
-    if ($('#chip-overdue').hidden !== true) throw new Error('overdue chip should be hidden when 0');
-    if ($('#sum-today').textContent !== '4') throw new Error('today count=' + $('#sum-today').textContent);
-    var id = Object.keys(store.getState().items)[0];
+    if ($('#sum-overdue').textContent !== '0') throw new Error('overdue count(0)=' + $('#sum-overdue').textContent);
+    if ($('#sum-today').textContent !== '3') throw new Error('today count=' + $('#sum-today').textContent);
+    var id = Object.values(store.getState().items).filter(function (i) { return i.title === '운동 30분'; })[0].id;
     store.updateItemProperties(id, { status: 'todo', dueAt: '2026-12-01' }, { label: 'smoke overdue' });
     renderSummary();
-    if ($('#chip-overdue').hidden !== false) throw new Error('overdue chip should be shown when >=1');
-    if ($('#sum-overdue').textContent !== '1') throw new Error('overdue count=' + $('#sum-overdue').textContent);
+    if ($('#sum-overdue').textContent !== '1') throw new Error('overdue count(1)=' + $('#sum-overdue').textContent);
     store.undo();
     renderAll();
-    if ($('#chip-overdue').hidden !== true) throw new Error('overdue chip should hide again after undo');
+    if ($('#sum-overdue').textContent !== '0') throw new Error('overdue count after undo=' + $('#sum-overdue').textContent);
   });
   step('P2 플로팅 툴바·선택 도구 필: 선택 전에는 숨김, 선택 시 표시', function () {
     renderAll();
@@ -244,8 +243,9 @@ SMOKE_STEPS = r"""
   });
 
   // ---- P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 화살표 제거 ----
-  step('P2v2 좌측 3블록: 기본 시드는 할 일·프로젝트 2블록만(빈 메모·장보기 숨김) · 구 섹션 없음', function () {
+  step('P2v2 좌측 3블록(프로젝트별 보기): 기본 시드는 할 일·프로젝트 2블록만(빈 메모·장보기 숨김) · 구 섹션 없음', function () {
     store.resetTo(seedInitialState);
+    store.setSetting('pcListMode', 'project');
     renderAll();
     var h = $('#left-scroll').innerHTML;
     if (h.indexOf('data-list-block="tasks"') === -1) throw new Error('tasks block missing');
@@ -274,6 +274,7 @@ SMOKE_STEPS = r"""
     renderAll();
   });
   step('P2v2 메모·장보기 블록: 항목 추가 시 3번째 블록 표시 · 완료 항목 제자리', function () {
+    store.setSetting('pcListMode', 'project');
     var shop = store.addItem({ title: '우유 사기', category: 'shopping' });
     var memo = store.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
     renderAll();
@@ -289,6 +290,7 @@ SMOKE_STEPS = r"""
     if (!new RegExp('class="[^"]*is-done[^"]*" data-item-id="' + shop.id + '"').test(h2)) throw new Error('done shopping row missing in place');
     if (h2.indexOf('data-item-id="' + memo.id + '"') === -1) throw new Error('memo row missing');
     store.resetTo(seedInitialState);
+    store.setSetting('pcListMode', 'time');
     renderAll();
   });
   step('P2v2 연결선 화살표 제거: edge-layer 에 marker/marker-end 없음 · edge-line 2개', function () {
@@ -500,6 +502,54 @@ SMOKE_STEPS = r"""
     if (canvas._internal.getPinch() !== null) throw new Error('pinch not null');
     if (canvas._internal.pointerPair() !== null) throw new Error('pair not null');
     if (canvas._internal.isEmptyCanvasTarget($('#canvas-viewport')) !== true) throw new Error('viewport should count as empty canvas target');
+  });
+
+  // ---- PLAN.P Graphite & Olive · 포스트잇 · 체크리스트 변환 ----
+  step('포스트잇 생성·항목·색상·크기·부착·자동 정렬·변환 스모크(예외 없음)', function () {
+    store.resetTo(seedInitialState);
+    store.setSetting('pcListMode', 'time');
+    canvas.render();
+    var st = canvas.createStickyAtCenter();
+    if (!st || !store.getState().stickies[st.id]) throw new Error('sticky not created');
+    var si = store.addStickyItem(st.id, '메모 항목').item;
+    store.toggleStickyItem(st.id, si.id);
+    store.setStickyColor(st.id, 'sage');
+    store.resizeSticky(st.id, { w: 320, h: 240 });
+    var nid = Object.keys(store.getState().canvas.nodes)[0];
+    store.attachSticky(st.id, nid);
+    store.autoArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() });
+    canvas.render();
+    var t = store.stickyItemToTask(st.id, si.id, 500, 300);
+    if (!t.ok || !store.getState().items[si.id]) throw new Error('stickyItemToTask failed');
+    var back = store.taskToSticky(si.id, st.id);
+    if (!back.ok || store.getState().items[si.id]) throw new Error('taskToSticky failed');
+    var ch = getChildrenIds(store.getState(), nid ? store.getState().canvas.nodes[nid].itemId : '').length;
+    void ch;
+    canvas.render();
+    mobile.render();
+    renderLeft();
+    store.undo();
+    store.undo();
+    canvas.render();
+  });
+  step('체크리스트↔노드 변환·연결 해제·삭제 스모크(예외 없음)', function () {
+    store.resetTo(seedInitialState);
+    canvas.render();
+    var s = store.getState();
+    var proj = Object.values(s.items).filter(function (i) { return i.title === 'PPLAN 출시 준비'; })[0];
+    var kidNode = Object.values(s.canvas.nodes).filter(function (n) { return store.getState().items[n.itemId] && store.getState().items[n.itemId].title === '프로토타입 버그 수정'; })[0];
+    var cl = store.nodeToChecklist(kidNode.id, proj.id);
+    if (!cl.ok) throw new Error('nodeToChecklist failed');
+    canvas.render();
+    var node2 = store.placeOnCanvas(kidNode.itemId, 700, 400);
+    if (!node2) throw new Error('placeOnCanvas failed');
+    store.detachItems([kidNode.itemId]);
+    canvas.render();
+    var st2 = canvas.createStickyAtCenter();
+    store.stickyItemToTask(st2.id, store.addStickyItem(st2.id, '프로젝트로').item.id, 0, 0, { parentItemId: proj.id });
+    canvas.render();
+    store.undo(); store.undo(); store.undo();
+    canvas.render();
   });
 
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });

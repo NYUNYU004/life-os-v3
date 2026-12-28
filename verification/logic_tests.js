@@ -1489,5 +1489,282 @@
     check('시나리오 27 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('28', '[28] PLAN.P Graphite & Olive — 포스트잇 모델·색상·크기·부착 / 체크리스트↔작업 변환 / 자동 정렬 최소 간격·결정성');
+  try {
+    // ---- 28-1 포스트잇 기본값·팔레트 ----
+    var s28 = freshEmpty();
+    var st28 = s28.addSticky({ x: 100, y: 120 });
+    check('28-1 새 포스트잇: 기본 스틸 블루·240×180·고유 id·빈 체크리스트', st28.color === 'steel' && st28.w === 240 && st28.h === 180 && !!st28.id && Array.isArray(st28.items) && st28.items.length === 0);
+    eq('28-2 5색 팔레트 키(steel/amber/rose/sage/charcoal)', Object.keys(STICKY_COLORS).join(','), 'steel,amber,rose,sage,charcoal');
+    check('28-3 팔레트 색상값(배경·테두리·텍스트)', STICKY_COLORS.steel.bg === '#283440' && STICKY_COLORS.steel.border === '#7895B3' && STICKY_COLORS.steel.text === '#CAD9E8' && STICKY_COLORS.amber.bg === '#383126' && STICKY_COLORS.rose.bg === '#382C32' && STICKY_COLORS.sage.bg === '#29362F' && STICKY_COLORS.charcoal.bg === '#292929');
+    s28.setStickyColor(st28.id, 'amber');
+    eq('28-4 색상 변경 즉시 반영·자동 저장(state)', s28.getState().stickies[st28.id].color, 'amber');
+    s28.setStickyColor(st28.id, 'not-a-color');
+    eq('28-5 알 수 없는 색상은 무시', s28.getState().stickies[st28.id].color, 'amber');
+    s28.undo();
+    eq('28-6 색상 변경 Undo 복원', s28.getState().stickies[st28.id].color, 'steel');
+
+    // ---- 28-7 체크리스트 항목: 빈 값 금지·연속 추가·완료·순서·삭제 ----
+    var addEmpty = s28.addStickyItem(st28.id, '   ');
+    check('28-7 빈 항목은 저장하지 않음', addEmpty.ok === false && s28.getState().stickies[st28.id].items.length === 0);
+    var si1 = s28.addStickyItem(st28.id, '아이디어 A').item;
+    var si2 = s28.addStickyItem(st28.id, '아이디어 B').item;
+    var si3 = s28.addStickyItem(st28.id, '아이디어 C').item;
+    check('28-8 항목 추가·순서 보존', s28.getState().stickies[st28.id].items.map(function (x) { return x.title; }).join(',') === '아이디어 A,아이디어 B,아이디어 C');
+    s28.toggleStickyItem(st28.id, si2.id);
+    check('28-9 항목 완료 체크', s28.getState().stickies[st28.id].items.filter(function (x) { return x.id === si2.id; })[0].done === true);
+    var reo = s28.reorderStickyItem(st28.id, si3.id, si1.id);
+    check('28-10 항목 드래그 순서 변경(C를 A 앞으로)', reo.ok && reo.changed && s28.getState().stickies[st28.id].items.map(function (x) { return x.title; }).join(',') === '아이디어 C,아이디어 A,아이디어 B');
+    s28.updateStickyItem(st28.id, si1.id, { title: '아이디어 A (수정)' });
+    eq('28-11 항목 제목 편집', s28.getState().stickies[st28.id].items.filter(function (x) { return x.id === si1.id; })[0].title, '아이디어 A (수정)');
+    s28.removeStickyItem(st28.id, si2.id);
+    check('28-12 항목 삭제', s28.getState().stickies[st28.id].items.length === 2 && !s28.getState().stickies[st28.id].items.some(function (x) { return x.id === si2.id; }));
+    s28.undo();
+    check('28-13 항목 삭제 Undo 복원', s28.getState().stickies[st28.id].items.length === 3);
+
+    // ---- 28-14 포스트잇 항목은 진행률·오늘 할 일·기한 초과·알림 집계에서 제외 ----
+    var p28 = s28.addItem({ title: '프로젝트 P', category: 'work' });
+    var c28a = s28.addSubtask(p28.id, '하위 1').item;
+    var c28b = s28.addSubtask(p28.id, '하위 2').item;
+    var progBefore = getProgress(s28.getState(), p28.id);
+    var countsBefore = getSummaryCounts(s28.getState(), '2026-12-24');
+    var stInput = s28.addStickyItem(st28.id, '오늘 할 일 같지만 메모');
+    s28.updateStickyItem(st28.id, stInput.item.id, { done: true });
+    var progAfterMemo = getProgress(s28.getState(), p28.id);
+    var countsAfterMemo = getSummaryCounts(s28.getState(), '2026-12-24');
+    check('28-14 포스트잇 항목은 프로젝트 진행률·오늘/마감 집계에 영향 없음', progAfterMemo.total === progBefore.total && progAfterMemo.done === progBefore.done && JSON.stringify(countsAfterMemo) === JSON.stringify(countsBefore));
+    eq('28-15 getProgress 는 leaf 2개 기준(1/2 아님)', progBefore.total + '/' + progBefore.done, '2/0');
+
+    // ---- 28-16 포스트잇 항목 → 작업 노드 (같은 id 보존, 색상 비상속) ----
+    var sconv = freshEmpty();
+    var stc = sconv.addSticky({ x: 0, y: 0 });
+    var memoItem = sconv.addStickyItem(stc.id, '디자인 검토').item;
+    var conv = sconv.stickyItemToTask(stc.id, memoItem.id, 640, 320);
+    check('28-16 포스트잇 항목 → 작업 노드: 같은 id·작업 생성·노드 배치·포스트잇에서 제거', conv.ok && conv.item.id === memoItem.id && !!sconv.getState().items[memoItem.id] && Object.values(sconv.getState().canvas.nodes).some(function (n) { return n.itemId === memoItem.id && n.x === 640 && n.y === 320; }) && sconv.getState().stickies[stc.id].items.length === 0);
+    check('28-17 일반 작업 노드로 전환(색상 속성 없음·기본 차콜은 CSS)', sconv.getState().items[memoItem.id].type === 'task' && sconv.getState().items[memoItem.id].color === undefined && sconv.getState().items[memoItem.id].category === 'life');
+    var dupConv = sconv.stickyItemToTask(stc.id, memoItem.id, 0, 0);
+    check('28-18 같은 항목 중복 변환 차단', dupConv.ok === false);
+    sconv.undo();
+    check('28-19 변환 Undo → 포스트잇 항목 복원·작업/노드 제거', !sconv.getState().items[memoItem.id] && sconv.getState().stickies[stc.id].items.some(function (x) { return x.id === memoItem.id; }) && Object.values(sconv.getState().canvas.nodes).length === 0);
+    sconv.redo();
+    check('28-20 변환 Redo', !!sconv.getState().items[memoItem.id]);
+
+    // ---- 28-21 포스트잇 항목 → 프로젝트 내부 체크리스트 (노드 없음·진행률 반영) ----
+    var sconv2 = freshEmpty();
+    var pc = sconv2.addItem({ title: '출시 프로젝트', category: 'work' });
+    var pc1 = sconv2.addSubtask(pc.id, '기존 하위').item;
+    var st2 = sconv2.addSticky({ x: 0, y: 0 });
+    var sItem = sconv2.addStickyItem(st2.id, '공지 작성').item;
+    var toProj = sconv2.stickyItemToTask(st2.id, sItem.id, 0, 0, { parentItemId: pc.id });
+    check('28-21 포스트잇 → 프로젝트 체크리스트: 같은 id·parent_child 엣지·캔버스 노드 없음', toProj.ok && sconv2.getState().items[sItem.id] && getChildrenIds(sconv2.getState(), pc.id).indexOf(sItem.id) !== -1 && !Object.values(sconv2.getState().canvas.nodes).some(function (n) { return n.itemId === sItem.id; }));
+    eq('28-22 프로젝트 진행률 0/2', getProgress(sconv2.getState(), pc.id).total + '/' + getProgress(sconv2.getState(), pc.id).done, '2/0');
+
+    // ---- 28-23 작업 노드 → 포스트잇 항목 (데이터 보존·집계 제외·복원) ----
+    var sconv3 = freshEmpty();
+    var p3 = sconv3.addItem({ title: '프로젝트 Q', category: 'work' });
+    var kid = sconv3.addSubtask(p3.id, '상세 작업', { memo: '중요 메모', dueAt: '2026-12-30', important: true, category: 'work' }).item;
+    var kidOther = sconv3.addSubtask(p3.id, '남는 작업').item;
+    sconv3.placeOnCanvas(kid.id, 500, 200);
+    var st3 = sconv3.addSticky({ x: 900, y: 100 });
+    var before3 = getProgress(sconv3.getState(), p3.id);
+    var putRes = sconv3.taskToSticky(kid.id, st3.id);
+    var after3 = getProgress(sconv3.getState(), p3.id);
+    check('28-23 작업 → 포스트잇: itemData 보관·작업/노드/연결 정리·포스트잇 항목 추가', putRes.ok && !sconv3.getState().items[kid.id] && !Object.values(sconv3.getState().canvas.nodes).some(function (n) { return n.itemId === kid.id; }) && sconv3.getState().stickies[st3.id].items[0].id === kid.id && sconv3.getState().stickies[st3.id].items[0].itemData.memo === '중요 메모' && sconv3.getState().stickies[st3.id].items[0].itemData.important === true && sconv3.getState().stickies[st3.id].items[0].itemData.dueAt === '2026-12-30');
+    check('28-24 작업 → 포스트잇 후 프로젝트 진행률에서 제외(2→1개)', before3.total === 2 && after3.total === 1 && !!sconv3.getState().items[kidOther.id]);
+    var back3 = sconv3.stickyItemToTask(st3.id, kid.id, 500, 200, { parentItemId: p3.id });
+    var it3 = sconv3.getState().items[kid.id];
+    check('28-25 포스트잇 → 다시 작업: 기존 정보 복원(메모·마감·중요·같은 id·상위 연결)', back3.ok && it3.memo === '중요 메모' && it3.dueAt === '2026-12-30' && it3.important === true && it3.id === kid.id && getChildrenIds(sconv3.getState(), p3.id).indexOf(kid.id) !== -1);
+    // 완료 상태 보존
+    var kid2 = sconv3.addSubtask(p3.id, '완료된 작업').item;
+    sconv3.toggleDone(kid2.id);
+    sconv3.taskToSticky(kid2.id, st3.id);
+    check('28-26 완료된 작업 → 포스트잇 항목 done=true', sconv3.getState().stickies[st3.id].items.filter(function (x) { return x.id === kid2.id; })[0].done === true);
+    sconv3.stickyItemToTask(st3.id, kid2.id, 100, 100, { parentItemId: p3.id });
+    eq('28-27 포스트잇 → 작업 복원 시 완료 상태 유지', sconv3.getState().items[kid2.id].status, 'done');
+    // 하위 작업 있는 프로젝트는 이동 금지
+    var st3b = sconv3.addSticky({ x: 10, y: 10 });
+    var forbid = sconv3.taskToSticky(p3.id, st3b.id);
+    check('28-28 하위 작업이 있는 프로젝트는 포스트잇으로 옮길 수 없음', forbid.ok === false && !!sconv3.getState().items[p3.id] && sconv3.getState().stickies[st3b.id].items.length === 0);
+
+    // ---- 28-29 노드 → 프로젝트 체크리스트 / 연결 해제 / 삭제 구분 ----
+    var s5 = freshEmpty();
+    var P5 = s5.addItem({ title: '프로젝트 R', category: 'work' });
+    var ch1 = s5.addSubtask(P5.id, '하위 A').item;
+    var ch2 = s5.addSubtask(P5.id, '하위 B').item;
+    var nP5 = s5.placeOnCanvas(P5.id, 72, 72);
+    var n1 = s5.placeOnCanvas(ch1.id, 560, 72);
+    var n2 = s5.placeOnCanvas(ch2.id, 560, 300);
+    var prog5 = getProgress(s5.getState(), P5.id);
+    var toCl = s5.nodeToChecklist(n1.id, P5.id);
+    check('28-29 작업 노드 → 프로젝트 내부 체크리스트: 노드만 제거·같은 id 유지·연결 유지·진행률 불변', toCl.ok && !s5.getState().canvas.nodes[n1.id] && !!s5.getState().items[ch1.id] && getChildrenIds(s5.getState(), P5.id).indexOf(ch1.id) !== -1 && getProgress(s5.getState(), P5.id).total === prog5.total && getProgress(s5.getState(), P5.id).done === prog5.done);
+    var n1again = s5.placeOnCanvas(ch1.id, 800, 500);
+    check('28-30 내부 체크리스트 → 다시 노드(placeOnCanvas): 같은 item·엣지 유지·새 노드', !!n1again && n1again.itemId === ch1.id && getParentIds(s5.getState(), ch1.id).indexOf(P5.id) !== -1);
+    var det = s5.detachItems([ch2.id]);
+    check('28-31 연결 해제: 상위 엣지만 제거·작업/노드 유지', det.ok && det.changed && !!s5.getState().items[ch2.id] && !!s5.getState().canvas.nodes[n2.id] && getParentIds(s5.getState(), ch2.id).length === 0);
+    eq('28-32 연결 해제 후 프로젝트 진행률 1개만 집계', getProgress(s5.getState(), P5.id).total, 1);
+    s5.undo();
+    check('28-33 연결 해제 Undo', getParentIds(s5.getState(), ch2.id).indexOf(P5.id) !== -1);
+    // 삭제한 하위 작업 노드가 체크리스트로 되살아나지 않는다
+    s5.deleteItems([ch2.id], { label: '삭제' });
+    var stillChecklist = getChildrenIds(s5.getState(), P5.id).some(function (cid) { return cid === ch2.id; }) || !!s5.getState().items[ch2.id];
+    check('28-34 삭제한 작업은 데이터·엣지·노드 모두 제거 → 체크리스트로 되살아나지 않음', !stillChecklist && !s5.getState().canvas.nodes[n2.id] && !s5.getState().edges.some(function (e) { return e.from === ch2.id || e.to === ch2.id; }));
+    s5.undo();
+    check('28-35 삭제 Undo 복원', !!s5.getState().items[ch2.id] && !!s5.getState().canvas.nodes[n2.id]);
+    // 프로젝트 삭제(withDescendants) → 하위까지 함께 삭제, Undo 복원
+    s5.deleteItems([P5.id], { withDescendants: true });
+    check('28-36 프로젝트 노드 삭제(withDescendants): 하위 작업·노드까지 정리', !s5.getState().items[P5.id] && !s5.getState().items[ch1.id] && Object.keys(s5.getState().canvas.nodes).length === 0);
+    s5.undo();
+    check('28-37 프로젝트 삭제 Undo → 전체 복원', !!s5.getState().items[P5.id] && !!s5.getState().items[ch1.id] && Object.keys(s5.getState().canvas.nodes).length === 3);
+
+    // ---- 28-38 포스트잇 부착·이동·보존·크기 ----
+    var s6 = freshEmpty();
+    var P6 = s6.addItem({ title: '프로젝트 S', category: 'work' });
+    var nP6 = s6.placeOnCanvas(P6.id, 200, 150);
+    var sA = s6.addSticky({ x: 600, y: 150 });
+    var sB = s6.addSticky({ x: 40, y: 40 });
+    s6.attachSticky(sA.id, nP6.id);
+    check('28-38 부착: attachedNodeId·상대 위치(relX/relY) 저장', s6.getState().stickies[sA.id].attachedNodeId === nP6.id && s6.getState().stickies[sA.id].relX === 400 && s6.getState().stickies[sA.id].relY === 0);
+    s6.moveNode(nP6.id, 260, 190);
+    check('28-39 부모 노드 이동 → 부착 포스트잇 같은 델타로 함께 이동·상대 위치 유지', s6.getState().stickies[sA.id].x === 660 && s6.getState().stickies[sA.id].y === 190 && s6.getState().stickies[sA.id].relX === 400 && s6.getState().stickies[sA.id].relY === 0);
+    s6.moveNodes([{ nodeId: nP6.id, x: 210, y: 160 }]);
+    check('28-40 moveNodes(다중 드래그)도 부착 포스트잇 이동', s6.getState().stickies[sA.id].x === 610 && s6.getState().stickies[sA.id].y === 160);
+    s6.removeNodesFromCanvas([nP6.id]);
+    check('28-41 부모 노드 제거/삭제 시 포스트잇은 삭제하지 않고 독립 포스트잇으로 보존', !!s6.getState().stickies[sA.id] && s6.getState().stickies[sA.id].attachedNodeId === null);
+    eq('28-42 독립 포스트잇은 자동 정렬 대상 아님(위치 그대로)', (function () { s6.autoArrange(); return s6.getState().stickies[sB.id].x + ',' + s6.getState().stickies[sB.id].y; })(), '40,40');
+    s6.resizeSticky(sA.id, { w: 50, h: 20 });
+    check('28-43 리사이즈 최소 크기 보장(180×120)', s6.getState().stickies[sA.id].w === 180 && s6.getState().stickies[sA.id].h === 120);
+    s6.resizeSticky(sA.id, { w: 360, h: 280, x: 100, y: 80 });
+    check('28-44 리사이즈 적용(위치·크기)', s6.getState().stickies[sA.id].w === 360 && s6.getState().stickies[sA.id].h === 280 && s6.getState().stickies[sA.id].x === 100);
+    s6.undo();
+    check('28-45 리사이즈 Undo 지원', s6.getState().stickies[sA.id].w === 180 && s6.getState().stickies[sA.id].h === 120);
+    s6.deleteSticky(sB.id);
+    check('28-46 포스트잇 삭제', !s6.getState().stickies[sB.id]);
+    s6.undo();
+    check('28-47 포스트잇 삭제 Undo', !!s6.getState().stickies[sB.id]);
+    // 부착된 노드 삭제(deleteItems) → 포스트잇 보존
+    var s6b = freshEmpty();
+    var T6 = s6b.addItem({ title: '작업 T' });
+    var nT6 = s6b.placeOnCanvas(T6.id, 100, 100);
+    var sC = s6b.addSticky({ x: 420, y: 100 });
+    s6b.attachSticky(sC.id, nT6.id);
+    s6b.deleteItems([T6.id]);
+    check('28-48 부모 작업 데이터 삭제 시에도 포스트잇은 독립 보존(메모 손실 방지)', !!s6b.getState().stickies[sC.id] && s6b.getState().stickies[sC.id].attachedNodeId === null);
+
+    // ---- 28-49 자동 정렬: 최소 간격(160/80/240/100) · 실제 크기 · 잠금 · 결정적 · 포스트잇 충돌 ----
+    var sL = freshEmpty();
+    var PA = sL.addItem({ title: 'LA', category: 'work' });
+    var la1 = sL.addSubtask(PA.id, 'LA-1').item;
+    var la2 = sL.addSubtask(PA.id, 'LA-2').item;
+    var PB = sL.addItem({ title: 'LB', category: 'work' });
+    var lb1 = sL.addSubtask(PB.id, 'LB-1').item;
+    var IND = sL.addItem({ title: '독립 1' });
+    var IND2 = sL.addItem({ title: '독립 2' });
+    var nA = sL.placeOnCanvas(PA.id, 10, 10).id;
+    var na1 = sL.placeOnCanvas(la1.id, 900, 900).id;
+    var na2 = sL.placeOnCanvas(la2.id, 1300, 100).id;
+    var nB = sL.placeOnCanvas(PB.id, 700, 700).id;
+    var nb1 = sL.placeOnCanvas(lb1.id, 200, 500).id;
+    var nI = sL.placeOnCanvas(IND.id, 300, 300).id;
+    var nI2 = sL.placeOnCanvas(IND2.id, 500, 500).id;
+    var sizesL = {}; sizesL[nA] = { w: 336, h: 90 }; sizesL[na1] = { w: 300, h: 120 }; sizesL[na2] = { w: 300, h: 80 };
+    sizesL[nB] = { w: 336, h: 70 }; sizesL[nb1] = { w: 300, h: 60 }; sizesL[nI] = { w: 300, h: 60 }; sizesL[nI2] = { w: 300, h: 100 };
+    // 부착 포스트잇(노드 A에 오른쪽 360/0), 독립 포스트잇
+    var stAtt = sL.addSticky({ x: 346, y: 10, w: 240, h: 180 });
+    sL.attachSticky(stAtt.id, nA);
+    var stInd = sL.addSticky({ x: 60, y: 500, w: 240, h: 150 });
+    var stickySizesL = {}; stickySizesL[stAtt.id] = { w: 240, h: 180 }; stickySizesL[stInd.id] = { w: 240, h: 150 };
+    var resL = sL.autoArrange({ sizes: sizesL, stickySizes: stickySizesL });
+    var nodesL = sL.getState().canvas.nodes;
+    function rectL(id) { return { id: id, x: nodesL[id].x, y: nodesL[id].y, w: sizesL[id].w, h: sizesL[id].h }; }
+    function hitL(a, b, gap) { var g = gap || 0; return a.x < b.x + b.w + g && a.x + a.w + g > b.x && a.y < b.y + b.h + g && a.y + a.h + g > b.y; }
+    var rA = rectL(nA), rA1 = rectL(na1), rA2 = rectL(na2), rB = rectL(nB), rB1 = rectL(nb1), rI = rectL(nI), rI2 = rectL(nI2);
+    check('28-49 부모→하위 가로 간격 ≥ 160px(실제 카드 너비 기준)', rA1.x >= rA.x + rA.w + 160 && rA2.x >= rA.x + rA.w + 160, 'A right=' + (rA.x + rA.w) + ' child x=' + rA1.x);
+    var kids = [rA1, rA2].sort(function (a, b) { return a.y - b.y; });
+    check('28-50 같은 프로젝트 형제 세로 간격 ≥ 80px', kids[1].y >= kids[0].y + kids[0].h + 80 - 0.01, JSON.stringify(kids));
+    check('28-51 모든 노드 겹침 없음(실제 크기)', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (a, i, arr) { return arr.every(function (b, j) { return i === j || !hitL(a, b, 0); }); }));
+    var boxGroup = function (rs) { var x = Math.min.apply(null, rs.map(function (r) { return r.x; })); var y = Math.min.apply(null, rs.map(function (r) { return r.y; })); return { x: x, y: y, w: Math.max.apply(null, rs.map(function (r) { return r.x + r.w; })) - x, h: Math.max.apply(null, rs.map(function (r) { return r.y + r.h; })) - y }; };
+    var boxA = boxGroup([rA, rA1, rA2]);
+    var boxB = boxGroup([rB, rB1]);
+    check('28-52 서로 다른 프로젝트 간격 ≥ 240px', !hitL(boxA, boxB, 239.99), JSON.stringify({ A: boxA, B: boxB }));
+    check('28-53 독립 작업(단일 노드) 세로 간격 ≥ 100px · 프로젝트와 겹침 없음', rI2.y >= rI.y + rI.h + 100 - 0.01 && !hitL(rI, boxA, 0) && !hitL(rI2, boxB, 0), JSON.stringify({ I: rI, I2: rI2 }));
+    // 부착 포스트잇은 부모와 상대 위치 유지 + 함께 이동 / 독립 포스트잇은 제자리
+    var stAfterAtt = sL.getState().stickies[stAtt.id], stAfterInd = sL.getState().stickies[stInd.id];
+    check('28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동', stAfterAtt.x === nodesL[nA].x + 336 && stAfterAtt.y === nodesL[nA].y + 0, JSON.stringify({ sticky: [stAfterAtt.x, stAfterAtt.y], node: [nodesL[nA].x, nodesL[nA].y] }));
+    check('28-55 독립 포스트잇은 자동 정렬에서 제외(위치 유지)', stAfterInd.x === 60 && stAfterInd.y === 500);
+    var attRect = { x: stAfterAtt.x, y: stAfterAtt.y, w: 240, h: 180 };
+    check('28-56 자동 정렬 결과 일반 노드가 부착 포스트잇 외곽과 겹치지 않음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, attRect, 0); }), JSON.stringify(attRect));
+    check('28-57 독립 포스트잇 외곽과도 일반 노드 겹침 없음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, { x: 60, y: 500, w: 240, h: 150 }, 0); }));
+    // 결정적: 반복 클릭해도 배치 동일
+    var snap1 = JSON.stringify(Object.keys(nodesL).sort().map(function (id) { return [id, nodesL[id].x, nodesL[id].y]; }));
+    sL.autoArrange({ sizes: sizesL, stickySizes: stickySizesL });
+    var snap2 = JSON.stringify(Object.keys(sL.getState().canvas.nodes).sort().map(function (id) { var n = sL.getState().canvas.nodes[id]; return [id, n.x, n.y]; }));
+    check('28-58 자동 정렬 반복 실행 시 배치 결정적(동일 좌표)', snap1 === snap2);
+    // 잠금 노드는 이동하지 않고 장애물로 회피
+    var sL2 = freshEmpty();
+    var P = sL2.addItem({ title: 'LP', category: 'work' });
+    var a = sL2.addSubtask(P.id, 'LP-a').item;
+    var b = sL2.addSubtask(P.id, 'LP-b').item;
+    var nP2 = sL2.placeOnCanvas(P.id, 100, 100).id;
+    var na2b = sL2.placeOnCanvas(a.id, 600, 100).id;
+    var nb2 = sL2.placeOnCanvas(b.id, 600, 400).id;
+    sL2.setNodeLocked(na2b, true);
+    var indP = sL2.addItem({ title: '독립 L' });
+    var nInd = sL2.placeOnCanvas(indP.id, 160, 700).id;
+    var rLock = sL2.autoArrange({ sizes: {} });
+    var afterL2 = sL2.getState().canvas.nodes;
+    check('28-59 잠금 노드 위치 보존 + skipped', afterL2[na2b].x === 600 && afterL2[na2b].y === 100 && rLock.skipped.indexOf(na2b) !== -1);
+    check('28-60 잠금 노드를 장애물로 피해 겹침 없음', !hitL({ x: afterL2[nP2].x, y: afterL2[nP2].y, w: 300, h: 140 }, { x: 600, y: 100, w: 300, h: 140 }, 0) && !hitL({ x: afterL2[nInd].x, y: afterL2[nInd].y, w: 300, h: 140 }, { x: 600, y: 100, w: 300, h: 140 }, 0));
+    // 선택 노드만 자동 정렬
+    var sL3 = freshEmpty();
+    var X = sL3.addItem({ title: 'LX', category: 'work' });
+    var Y = sL3.addItem({ title: 'LY' });
+    var Z = sL3.addItem({ title: 'LZ' });
+    var nX = sL3.placeOnCanvas(X.id, 10, 10).id;
+    var nY = sL3.placeOnCanvas(Y.id, 800, 800).id;
+    var nZ = sL3.placeOnCanvas(Z.id, 20, 400).id;
+    var only = sL3.autoArrange({ sizes: {}, onlyNodeIds: [nX, nZ] });
+    var ns3 = sL3.getState().canvas.nodes;
+    check('28-61 선택 노드만 자동 정렬: 선택 밖 노드는 이동하지 않음', ns3[nY].x === 800 && ns3[nY].y === 800 && !!only.moved[nX] && !!only.moved[nZ] && only.moved[nY] === undefined);
+    check('28-62 선택 정렬 결과 서로 겹치지 않음+선택 밖 노드와도 겹침 없음', !hitL({ x: ns3[nX].x, y: ns3[nX].y, w: 300, h: 140 }, { x: ns3[nZ].x, y: ns3[nZ].y, w: 300, h: 140 }, 0) && [nX, nZ].every(function (id) { return !hitL({ x: ns3[id].x, y: ns3[id].y, w: 300, h: 140 }, { x: 800, y: 800, w: 300, h: 140 }, 0); }));
+    sL3.undo();
+    check('28-63 자동 정렬 Undo 복원', sL3.getState().canvas.nodes[nX].x === 10 && sL3.getState().canvas.nodes[nZ].y === 400);
+
+    // ---- 28-64 직각 라운드 연결선(표시용) · 저장/백업/동기화 호환 ----
+    check('28-64 roundedPathD: 직각 2회 굴절 경로에 Q 라운딩 · 직선 경로는 그대로', (function () { var d1 = roundedPathD('M 0 0 L 100 0 L 100 100'); var d2 = roundedPathD('M 0 0 L 100 0'); return d1.indexOf('Q 100 0') !== -1 && d2 === 'M 0 0 L 100 0'; })(), roundedPathD('M 0 0 L 100 0 L 100 100'));
+    var sExp = freshEmpty();
+    var eP = sExp.addItem({ title: '백업 프로젝트', category: 'work' });
+    var eC = sExp.addSubtask(eP.id, '백업 하위').item;
+    var eNode = sExp.placeOnCanvas(eP.id, 72, 72);
+    var eSt = sExp.addSticky({ x: 333, y: 222, w: 300, h: 260, color: 'sage', title: '메모 제목' });
+    var eItem = sExp.addStickyItem(eSt.id, '체크 항목').item;
+    sExp.toggleStickyItem(eSt.id, eItem.id);
+    var expJson = exportStateToJson(sExp.getState(), { now: NOW });
+    var parsedExp = parseImportedJson(expJson);
+    check('28-65 JSON 내보내기/가져오기에 포스트잇(위치·크기·색상·체크리스트·완료) 보존', parsedExp.ok && parsedExp.state.stickies[eSt.id] && parsedExp.state.stickies[eSt.id].color === 'sage' && parsedExp.state.stickies[eSt.id].w === 300 && parsedExp.state.stickies[eSt.id].h === 260 && parsedExp.state.stickies[eSt.id].title === '메모 제목' && parsedExp.state.stickies[eSt.id].items[0].done === true && parsedExp.state.stickies[eSt.id].items[0].title === '체크 항목');
+    var sImp = freshEmpty();
+    sImp.importState(parsedExp.state);
+    check('28-66 가져오기 후 포스트잇 복원 + Undo 가능', !!sImp.getState().stickies[eSt.id] && sImp.getState().stickies[eSt.id].x === 333);
+    var payload = buildSyncPayload(sExp.getState(), { clientId: 'c1', rev: 12345 });
+    var roundSync = parseSyncPayload(JSON.stringify(payload));
+    check('28-67 sync 페이로드에 stickies 포함·왕복 복원(위치·크기·색상·부착)', roundSync.ok && roundSync.payload.state.stickies[eSt.id].color === 'sage' && roundSync.payload.state.stickies[eSt.id].items.length === 1);
+    var sRemote = freshEmpty();
+    sRemote.applyRemoteState(roundSync.payload.state, { rev: 12345 });
+    check('28-68 원격 동기화 적용 후 포스트잇 복원', !!sRemote.getState().stickies[eSt.id] && sRemote.getState().stickies[eSt.id].h === 260);
+    // 구버전 저장본(stickies 없음) 비파괴 호환
+    var legacy = createEmptyState();
+    delete legacy.stickies;
+    var sLegacy = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: legacy });
+    sLegacy.loadState(legacy);
+    check('28-69 stickies 없는 기존 데이터도 비파괴 호환(빈 객체로 보정)', sLegacy.getState().stickies && Object.keys(sLegacy.getState().stickies).length === 0);
+    // 부착 상태 동기화 왕복
+    sExp.attachSticky(eSt.id, eNode.id);
+    var payload2 = buildSyncPayload(sExp.getState(), { clientId: 'c1', rev: 12346 });
+    var round2 = parseSyncPayload(JSON.stringify(payload2));
+    check('28-70 부착 관계(attachedNodeId·relX/relY) 동기화 왕복 보존', round2.ok && !!round2.payload.state.stickies[eSt.id].attachedNodeId && round2.payload.state.stickies[eSt.id].relX === 333 - 72, JSON.stringify({ relX: round2.ok ? round2.payload.state.stickies[eSt.id].relX : null }));
+  } catch (e) {
+    check('시나리오 28 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

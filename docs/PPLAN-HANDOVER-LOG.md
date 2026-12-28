@@ -909,3 +909,37 @@ python3 verification/run_dom_smoke.py
 - 가짜 DOM 스텁 스모크: **51스텝 · 실패 5** (기준선과 동일).
 - 실브라우저 자가검증 `prototype/tests/p5-selftest.html` (원격 Chromium): **64 / 64 통과, 실패 0** (기존 53 + P6 11).
 - `bento-selftest.html`의 드래그 기울기 검사는 `a=1.015 b=0`으로 통과. (같은 파일의 P5 이전 기대값 9건은 P5에서 시드·버튼이 바뀌어 기존부터 실패하던 항목으로 이번 변경과 무관.)
+
+
+## 20. P7 — PLAN.P Graphite & Olive 리뉴얼 · 포스트잇 메모 노드 · 체크리스트↔작업 변환 · 자동 정렬 개선 (2026-12-28)
+
+사용자 통합 명세서(`PLAN.P 통합 UI/UX 및 기능 개선 요청`, 0~15절)를 반영했다.
+
+### 20.1 구현
+- **디자인 시스템 Graphite & Olive**: 캔버스 `#111111` · 노드 `#262626` · 기본 테두리 `#686868` · 기본 연결선 `#9EAD54` · 강조/선택 `#C4D86B` · 본문 `#F1F1F1` · 보조 `#A0A0A0` · 화이트 계열 포트 · 기한 초과 저채도 레드(`--urgent #E08A8A`, 날짜/배지 텍스트만) · 포스트잇 기본 `#283440`. 기존 보라색 중심 UI·글로우·그라데이션·회전 장식 제거. 프로젝트/일반 작업 노드는 색이 아니라 크기(.project-node 336px)·타이포·진행률 필(`33% · 1/3`)로 구분, 중요 작업은 올리브 라임 테두리+★. Pretendard + Lucide 스타일 인라인 SVG(`LU`/`lu`) 아이콘. WCAG AA 대비 49쌍 통과.
+- **무한 캔버스 · Semantic Zoom**: `.zoom-far`(<0.6) 축소 시 제목·완료·진행률만, `.zoom-near`(>1.15) 확대 시 일정·상세 메모 표시. 호버 -2px·선택 -5px+올리브 테두리·연결 포트 가시성, 회전·바운스·주변 밀림 없음. 직각 라운드 연결선(`roundedPathD`, 표시 전용) · 선택 노드의 상위 경로/프로젝트 하위 연결선 강조(`highlightedEdgeIds`, `.edge-emphasis`). 상세 패널 기본 닫힘(더블클릭/✎).
+- **자동 정렬 재작성**: `computeAutoLayout(state, {sizes, stickySizes, onlyNodeIds})` — 좌→우 트리 · 실제 렌더 크기 기준 충돌 계산 · 최소 간격 상위·하위 가로 160px / 같은 프로젝트 세로 80px / 서로 다른 프로젝트 240px / 독립 작업 100px · 잠금 노드 고정+장애물 회피 · 반복 실행 결정적. `canvas.animateArrange` FLIP 220ms 애니메이션 + 전체/선택 정렬 + 실행 취소. 독립 포스트잇은 제자리, 부착 포스트잇은 부모와 상대 위치 유지하며 함께 이동, 실제 크기로 충돌 계산.
+- **체크리스트 ↔ 작업 노드 변환 오류 수정**: 삭제가 데이터를 실제로 지워 체크리스트로 되살아나지 않음(`deleteItems`, 프로젝트 노드 삭제 시 하위까지 `withDescendants`, Undo 1단계). 체크리스트→캔버스 드래그(빈 캔버스 드롭 `to-canvas`, 같은 item ID), 작업 노드→프로젝트 카드 드롭(`project-checklist`, `nodeToChecklist`), 연결 해제(`detachItems`, 상위 엣지만 제거)를 명확히 분리. 보라색 플로팅 라벨·드래그 잔상 제거, 드래그 중 `pointer-events:none`으로 아래 대상 감지 정확화, 제목에서도 노드 드래그 허용(이동 없으면 클릭=완료).
+- **포스트잇형 메모 노드**: `state.stickies` 별도 저장(진행률·오늘 할 일·기한 초과·완료율·알림 집계에서 자동 제외) — IndexedDB/JSON 백업/`sync.js` Supabase 페이로드 비파괴 호환. 5색 팔레트(스틸 블루 `#283440/#7895B3/#CAD9E8` 기본, 뮤트 앰버, 더스티 로즈, 세이지 그린, 차콜) · 더보기 메뉴에서 즉시 변경·자동 저장 · 8방향 리사이즈(4모서리+4변, 줌 보정, 최소 180×120·최대 960×1200, 핸들 더블클릭 자동 맞춤, 드래그 중 매 프레임 저장 금지·놓을 때 1커밋 Undo) · 내부 체크리스트(Enter 연속 입력, 더블클릭 편집, 드래그 순서 변경, 체크, 삭제, 빈 값 미저장) · 노드에 부착(겹치지 않는 첫 자리 우선 오른쪽→아래→왼쪽→위) · 부모 삭제 시 독립 포스트잇으로 보존 · 포스트잇 항목↔작업 노드/프로젝트 체크리스트 양방향 변환(`stickyItemToTask`/`taskToSticky`, 같은 ID·`itemData` 복원·색상 비상속).
+- **통합 알림함**: 기존 400px 팝오버·2탭·1문장 질문·최대 3선택지·나중에 답하기 접힘 구조 유지 + Graphite & Olive 스타일(패딩 20px·간격 16px·질문 16px·버튼 14px).
+
+### 20.2 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | 포스트잇 상수/정규화/부착 이동/부착 해제 · `addSticky`·`updateSticky`·`setStickyColor`·`attachSticky`·`detachSticky`·`resizeSticky`·`deleteSticky`·항목 CRUD/재정렬 · `stickyItemToTask`·`taskToSticky`·`nodeToChecklist`·`detachItems` · `deleteItems(withDescendants)` · `computeAutoLayout` 재작성 · 스냅샷/백업/동기화 반영 |
+| `prototype/src/canvas.js` | 포스트잇 렌더/드래그/부착/리사이즈/자동 맞춤/색상 메뉴/항목 드래그 변환 · 노드 드롭 변환 · Semantic Zoom 클래스 · `roundedPathD`·`highlightedEdgeIds` · Lucide 아이콘 · `animateArrange` · 삭제/연결 해제/선택 정렬 |
+| `prototype/src/app.js` | `＋ 포스트잇` 버튼 · 자동 정렬 → `canvas.animateArrange`+측정 크기+Undo 토스트 · 선택 액션 `detach`/`arrange-selected` |
+| `prototype/src/sync.js` | `buildSyncPayload` 에 `stickies` 포함 |
+| `prototype/index.html` | `＋ 포스트잇` 툴바 버튼 · `#sticky-layer` · 선택 도구 `선택 정렬`·`연결 해제`·`⊖ 숨기기` |
+| `prototype/styles.css` | Graphite & Olive 토큰 전면 교체(구 보라·그라데이션·회전 제거) · 노드/에지/포트/벤토/알림 팝오버/포스트잇/드래그 표시/`prefers-reduced-motion` |
+| `verification/logic_tests.js` | [28] 포스트잇·변환·자동 정렬·동기화 호환 70검사 추가 |
+| `verification/run_static_checks.py` | Graphite & Olive 정적 검사 19개 추가·구 기준 갱신 · 대비 쌍 49개 갱신 |
+| `verification/run_dom_smoke.py` | 기준선 실패 4건 현행화 + 포스트잇/변환 스모크 2스텝 추가 |
+| `verification/run_logic_tests.py` 등 | (실행 스크립트 변경 없음) |
+| `README.md` · `docs/PPLAN-HANDOVER-LOG.md` | P7 기록 |
+
+### 20.3 검증
+- 로직 `run_logic_tests.py`: **550 / 550 통과, 실패 0**.
+- 정적 `run_static_checks.py`: **259검사 · 실패 0**, 대비 **49 / 49 통과**.
+- 가짜 DOM 스텁 스모크: **53스텝 · 실패 0**.
+- 실브라우저(Chrome, Pages 미리보기 동일 바이트): 포스트잇 생성·연속 입력·체크·편집·순서 변경·색상(스틸→앰버)·리사이즈(핸들 드래그, 최대/최소 클램프, Undo, 자동 맞춤)·노드 부착·함께 이동·부모 삭제 시 독립 보존 · 포스트잇 항목→프로젝트 체크리스트/작업 노드 · 작업 노드→포스트잇/프로젝트 체크리스트 · 프로젝트 체크리스트→캔버스 노드 · 삭제(체크리스트로 되살아나지 않음) · 자동 정렬/선택 정렬 · Semantic Zoom · 오늘 보기·알림함 확인.

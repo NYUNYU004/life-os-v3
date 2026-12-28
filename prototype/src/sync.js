@@ -115,6 +115,7 @@ export function buildSyncPayload(state, meta) {
       version: VERSION,
       items: (state && state.items) || {},
       edges: (state && state.edges) || [],
+      stickies: (state && state.stickies) || {},
       canvas: (state && state.canvas) || {},
       questions: (state && state.questions) || [],
       rawCaptures: (state && state.rawCaptures) || [],
