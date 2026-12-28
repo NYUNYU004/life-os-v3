@@ -223,7 +223,8 @@ export function createEmptyState() {
       nodes: {},
       groups: [],
       view: { zoom: 1, panX: 24, panY: 16 },
-      connectType: 'related',
+      connectType: 'auto',
+      connectModeVersion: 1,
       showMinimap: false, // P2 미니멀: 미니맵은 기본 숨김(툴바 토글/M 키)
       showDone: true,
       // 4차: 캔버스 영역 접기 상태 · 헤더 위치 저장(프로젝트 / 기한 초과 / 오늘 / 예정 / 미정)
@@ -518,9 +519,9 @@ export function collectLeafIds(state, itemId, visited) {
   if (seen.has(itemId)) return [];
   seen.add(itemId);
   const item = state.items[itemId];
-  if (!item) return [];
+  if (!item || item.type === 'note') return [];
   const rawChildren = getChildrenIds(state, itemId).filter((cid) => !!state.items[cid]);
-  if (rawChildren.length === 0) return [itemId];
+  if (rawChildren.length === 0) return item.type === 'note' || isProjectItem(item) || isExcludedStatus(item.status) ? [] : [itemId];
   // 자식이 모두 제외 상태(선택/보관/취소)면 이 항목은 집계에서 빠진다(빈 배열)
   const children = rawChildren.filter((cid) => !isExcludedStatus(state.items[cid].status));
   if (children.length === 0) return [];
@@ -1457,7 +1458,7 @@ export const LAYOUT = {
 /* 4차 — 캔버스 영역(프로젝트 / 기한 초과 / 오늘 / 예정 / 미정) 모델     */
 /* ------------------------------------------------------------------ */
 
-export const CANVAS_AREA_ORDER = ['overdue', 'today', 'upcoming', 'undated'];
+export const CANVAS_AREA_ORDER = ['today', 'upcoming', 'undated'];
 export const CANVAS_AREA_LABEL = {
   projects: '프로젝트',
   overdue: '기한 초과',
@@ -1492,11 +1493,20 @@ export function projectRootOfItem(state, itemId) {
     if (seen.has(pid)) continue;
     seen.add(pid);
     const pi = state.items[pid];
-    if (!pi) continue;
+    if (!activeListItem(pi)) continue;
     if (isProjectItem(pi)) return pi;
     for (const pp of getParentIds(state, pid)) if (!seen.has(pp)) queue.push(pp);
   }
   return null;
+}
+
+export function resolveCanvasConnectionType(state, from, to, mode = 'auto') {
+  if (mode !== 'auto' && EDGE_TYPES[mode]) return mode;
+  const source = state.items[from];
+  const target = state.items[to];
+  if (source && source.type === 'task' && (!target || target.type === 'task') &&
+      (isProjectOwnedItem(state, from) || isProjectItem(source))) return 'parent_child';
+  return 'related';
 }
 
 export function isProjectOwnedItem(state, itemId) {
@@ -1535,8 +1545,7 @@ export function canvasAreaOfItem(state, itemId, todayStr) {
   const today = todayStr || toDateStr(new Date());
   const d = effectiveDueAt(it);
   if (!d) return 'undated';
-  if (d < today) return 'overdue';
-  if (d === today) return 'today';
+  if (d <= today) return 'today';
   return 'upcoming';
 }
 
@@ -1563,7 +1572,20 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
   const nodeItemIds = new Set(Object.values((state && state.canvas && state.canvas.nodes) || {}).map((n) => n.itemId));
 
   // ---- 프로젝트: 최상위 프로젝트부터 parent_child 계층 트리 ----
-  const projectRoots = active.filter((it) => isProjectItem(it) && !getParentIds(state, it.id).some((pid) => isProjectItem(state.items[pid])) && (!hideDone || keepVisibleByDoneFilter(state, it)));
+  const hasActiveProjectAncestor = (id) => {
+    const seen = new Set([id]), queue = getParentIds(state, id).slice();
+    while (queue.length) {
+      const pid = queue.shift();
+      if (seen.has(pid)) continue;
+      seen.add(pid);
+      const parent = state.items[pid];
+      if (!activeListItem(parent)) continue;
+      if (isProjectItem(parent)) return true;
+      queue.push(...getParentIds(state, pid));
+    }
+    return false;
+  };
+  const projectRoots = sortByLeftOrder(active.filter((it) => isProjectItem(it) && !hasActiveProjectAncestor(it.id) && (!hideDone || keepVisibleByDoneFilter(state, it))), order);
   const projectOwned = new Set();
   const subtreeMatches = (id, seenM) => {
     if (!filtered) return true;
@@ -1581,12 +1603,12 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
     const seenP = new Set([p.id]);
     const walk = (pid, depth) => {
       for (const cid of getChildrenIds(state, pid)) {
-        if (seenP.has(cid)) continue;
+        if (seenP.has(cid) || projectOwned.has(cid)) continue;
         const c = state.items[cid];
         if (!visible(c)) continue;
         seenP.add(cid);
-        projectOwned.add(cid);
         if (!filtered || subtreeMatches(cid, new Set())) {
+          projectOwned.add(cid);
           children.push({ item: c, depth: Math.min(depth, 4), context: !!filtered && !filtered.has(cid) });
           walk(cid, depth + 1);
         }
@@ -1631,13 +1653,19 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
   return { projects, overdue, today: todayList, upcoming, undated };
 }
 
+// 지난 미완료는 오늘의 하위 그룹으로 유지한다. 원래 날짜는 변경하지 않는다.
+export function canvasAreaItems(model, key) {
+  if (key === 'today') return (model.today || []).concat(model.overdue || []);
+  return model[key] || [];
+}
+
 /** 캔버스 영역별 작업 개수·표시 여부(좌측 모델과 동일 집계 — 중복 집계 없음). */
 export function canvasAreaCounts(state, todayStr, filterRows) {
   const m = buildUnifiedLeftModel(state, todayStr, filterRows);
   return {
     projects: m.projects.length,
     overdue: m.overdue.length,
-    today: m.today.length,
+    today: canvasAreaItems(m, 'today').length,
     upcoming: m.upcoming.length,
     undated: m.undated.length,
   };
@@ -1677,64 +1705,21 @@ export function computeAreaGeometry(state, opts) {
     }
     return { minX, minY, maxX, maxY };
   };
-  // 공통 소속 판별: 프로젝트 영역 / 독립 작업 영역
   const projectNodes = visibleNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === 'projects');
-  const indepNodes = visibleNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) !== 'projects');
-
-  const counts = {
-    overdue: model.overdue.length,
-    today: model.today.length,
-    upcoming: model.upcoming.length,
-    undated: model.undated.length,
-  };
-  const visibleCats = CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || counts.overdue > 0);
-  let maxW = L.indepW;
-  for (const n of indepNodes) maxW = Math.max(maxW, sizeOf(n).w);
-  const colW = maxW;
-  const projW = Math.max(L.nodeW, ...projectNodes.map((n) => sizeOf(n).w), 0);
-
-  // ---- 상단: 프로젝트 영역 헤더 (프로젝트 노드에서 파생) ----
-  let projHead = { x: L.originX, y: L.originY };
-  let projBottom;
-  if (projectNodes.length) {
-    const minY = Math.min.apply(null, projectNodes.map((n) => n.y));
-    const minX = Math.min.apply(null, projectNodes.map((n) => n.x));
-    projHead = { x: minX, y: minY - (L.headH + L.headGap) };
-    projBottom = Math.max.apply(null, projectNodes.map((n) => boundsOf(n).maxY));
-  } else {
-    // 프로젝트가 없으면 위쪽 빈 공간을 만들지 않는다: 헤더는 맨 위, 하단 독립 영역은 바로 24px 아래에서 시작
-    projHead = { x: L.originX, y: L.originY };
-    projBottom = null;
-  }
-  // 프로젝트 영역 최하단 + 120px (프로젝트가 없으면 헤더 바로 아래 24px)
-  const indepTop = projBottom == null ? projHead.y + L.headH + (L.emptyProjGap || 24) : Math.round(projBottom + L.areaGap);
-
-  // ---- 하단: 독립 작업 4영역 — 고정 그리드(카테고리 제목 동일 높이·동일 너비) ----
+  const independentIds = nodes.filter((n) => activeListItem(state.items[n.itemId]) && canvasAreaOfItem(state, n.itemId, today) !== 'projects').map((n) => n.id);
+  const plan = computeAutoLayout(state, Object.assign({}, L, { sizes, stickySizes, today, onlyNodeIds: independentIds }));
+  const counts = Object.fromEntries(CANVAS_AREA_ORDER.map((k) => [k, canvasAreaItems(model, k).length]));
+  const collapsed = (state.canvas.areas && state.canvas.areas.collapsed) || {};
+  const minY = projectNodes.length ? Math.min(...projectNodes.map((n) => boundsOf(n).minY)) : L.originY + L.headH + L.headGap;
+  const minX = projectNodes.length ? Math.min(...projectNodes.map((n) => boundsOf(n).minX)) : L.originX;
   const areas = {
-    projects: { key: 'projects', label: CANVAS_AREA_LABEL.projects, x: Math.round(projHead.x), y: Math.round(projHead.y), w: Math.round(projW), count: model.projects.length, show: true, collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed.projects) },
+    projects: { key: 'projects', label: CANVAS_AREA_LABEL.projects, x: minX, y: minY - L.headH - L.headGap, w: L.nodeW, count: model.projects.length, show: true, collapsed: !!collapsed.projects }
   };
-  let colIdx = 0;
   for (const cat of CANVAS_AREA_ORDER) {
-    const show = visibleCats.indexOf(cat) !== -1;
-    if (!show) {
-      areas[cat] = { key: cat, label: CANVAS_AREA_LABEL[cat], x: null, y: indepTop, w: Math.round(colW), count: counts[cat], show: false, collapsed: false };
-      continue;
-    }
-    const ax = Math.round(L.originX + colIdx * (colW + L.colGap));
-    areas[cat] = {
-      key: cat,
-      label: CANVAS_AREA_LABEL[cat],
-      x: ax,
-      y: indepTop,
-      w: Math.round(colW),
-      count: counts[cat],
-      show: true,
-      collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed[cat]),
-    };
-    colIdx += 1;
+    const a = plan.areas[cat];
+    areas[cat] = Object.assign({}, a, {key: cat, label: CANVAS_AREA_LABEL[cat], count: counts[cat], collapsed: !!collapsed[cat]});
   }
-  void saved;
-  return { areas, indepTop, colW, colGap: L.colGap, counts, model };
+  return { areas, indepTop: plan.indepTop, colW: L.indepW, colGap: L.colGap, counts, model };
 }
 
 /**
@@ -1862,11 +1847,12 @@ export function computeAutoLayout(state, layout) {
     const list = [];
     const seenG = new Set();
     (function collect(n) {
-      if (seenG.has(n.id)) return;
+      if (seenG.has(n.id) || groupNodeIds.has(n.id)) return;
       seenG.add(n.id);
       list.push(n);
       for (const c of children.get(n.id) || []) collect(c);
     })(root);
+    if (!list.length) continue;
     groups.push({ root, nodes: list });
     for (const n of list) groupNodeIds.add(n.id);
   }
@@ -2106,8 +2092,7 @@ export function computeAutoLayout(state, layout) {
   const indepTop = flowBottom != null ? Math.round(flowBottom + L.areaGap) : Math.round(L.originY + L.headH + (L.emptyProjGap || 24));
   const firstNodeY = indepTop + L.headH + L.headGap;
   const model = buildUnifiedLeftModel(state, today);
-  const visOverdue = model.overdue.length > 0;
-  const cats = CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || visOverdue);
+  const cats = CANVAS_AREA_ORDER;
   // 하단 영역에는 '프로젝트 소속이 아닌' 노드만 들어간다 (공통 소속 판별).
   const indepNodes = activeNodes.filter((n) => !groupNodeIds.has(n.id) && canvasAreaOfItem(state, n.itemId, today) !== 'projects');
   const catOfNode = (n) => {
@@ -2119,10 +2104,11 @@ export function computeAutoLayout(state, layout) {
   // 카테고리별 순서(좌측 모델 = 캔버스 공통 순서)
   const orderByCat = {};
   for (const cat of CANVAS_AREA_ORDER) {
-    const list = model[cat] || [];
+    const list = canvasAreaItems(model, cat);
     const idx = new Map(list.map((it, i) => [it.id, i]));
     orderByCat[cat] = idx;
   }
+  const blockPad = 16;
   let cursorX = L.originX;
   const areaColumns = {};
   for (const cat of cats) {
@@ -2139,13 +2125,15 @@ export function computeAutoLayout(state, layout) {
       leftExt = Math.max(leftExt, leftExtOf(n));
       rightExt = Math.max(rightExt, rightExtOf(n));
     }
-    const colX = cursorX + leftExt;
+    const colX = cursorX + blockPad + leftExt;
     const inCol = [];
     let yCur = firstNodeY;
+    let previousY = null;
     for (const n of catNodes) {
       if (!isMovable(n)) continue;
       const topExt = topExtOf(n);
       const bottomExt = bottomExtOf(n);
+      if (cat === 'today' && effectiveDueAt(state.items[n.itemId]) < today && previousY == null) { previousY = yCur; yCur += 30; }
       const x = colX;
       let y = yCur + topExt;
       const others = obstacles.concat(placedRects);
@@ -2162,8 +2150,10 @@ export function computeAutoLayout(state, layout) {
       inCol.push(n.id);
       yCur = y + bottomExt + L.rowGap;
     }
-    areaColumns[cat] = { x: Math.round(cursorX), y: Math.round(indepTop), w: Math.round(colW), nodeIds: inCol };
-    cursorX = cursorX + Math.max(colW, rightExt) + L.colGap;
+    const blockW = blockPad * 2 + leftExt + Math.max(colW, rightExt);
+    const blockH = Math.max(L.headH + L.headGap + 56, yCur - indepTop - L.rowGap + blockPad);
+    areaColumns[cat] = { x: Math.round(cursorX), y: Math.round(indepTop), w: Math.round(blockW), h: Math.round(blockH), previousY, nodeIds: inCol };
+    cursorX += blockW + L.colGap;
   }
 
   // ---- 5) 영역 헤더 위치(저장용) ----
@@ -2171,13 +2161,7 @@ export function computeAutoLayout(state, layout) {
     projects: { x: L.originX, y: L.originY, w: Math.max(L.nodeW, maxProjectRight - L.originX, 0), count: model.projects.length, show: true },
   };
   for (const cat of CANVAS_AREA_ORDER) {
-    if (cat === 'overdue' && !visOverdue) {
-      areas[cat] = { x: null, y: Math.round(indepTop), w: Math.round(colW), count: model.overdue.length, show: false };
-    } else if (areaColumns[cat] && areaColumns[cat].nodeIds && areaColumns[cat].nodeIds.length > 0) {
-      areas[cat] = { x: areaColumns[cat].x, y: areaColumns[cat].y, w: areaColumns[cat].w, count: model[cat].length, show: true };
-    } else {
-      areas[cat] = { x: null, y: Math.round(indepTop), w: Math.round(colW), count: model[cat].length, show: true };
-    }
+    areas[cat] = Object.assign({}, areaColumns[cat], { count: canvasAreaItems(model, cat).length, show: true });
   }
 
   return { moved, skipped, columns: maxDepth + 1, areas, areaColumns, indepTop };
@@ -2709,6 +2693,7 @@ export function createStore(options) {
     if (!Number.isFinite(Number(state.settings.detailPanelWidth))) state.settings.detailPanelWidth = def.detailPanelWidth;
     if (!state.settings.leftCollapsedProjects || typeof state.settings.leftCollapsedProjects !== 'object') state.settings.leftCollapsedProjects = {};
     if (!state.canvas) state.canvas = createEmptyState().canvas;
+    if (!state.canvas.connectModeVersion) { state.canvas.connectType = 'auto'; state.canvas.connectModeVersion = 1; }
     if (!state.canvas.areas || typeof state.canvas.areas !== 'object') state.canvas.areas = { collapsed: {}, positions: {} };
     if (!state.canvas.areas.collapsed || typeof state.canvas.areas.collapsed !== 'object') state.canvas.areas.collapsed = {};
     if (!state.canvas.areas.positions || typeof state.canvas.areas.positions !== 'object') state.canvas.areas.positions = {};
@@ -2863,7 +2848,7 @@ export function createStore(options) {
   }
 
   function recomputeAncestorsFrom(itemId) {
-    let queue = getParentIds(state, itemId);
+    let queue = [itemId];
     const seen = new Set();
     while (queue.length) {
       const pid = queue.shift();
@@ -2884,6 +2869,8 @@ export function createStore(options) {
           p.completedAt = null;
           p.updatedAt = clock().toISOString();
         }
+      } else if (isProjectItem(p) && p.autoDone && (!prog || !prog.hasChildren || !prog.total)) {
+        p.status = 'todo'; p.autoDone = false; p.completedAt = null; p.updatedAt = clock().toISOString();
       }
       queue = queue.concat(getParentIds(state, pid));
     }
@@ -3019,7 +3006,11 @@ export function createStore(options) {
       if (!merged.canvas.nodes) merged.canvas.nodes = {};
       if (!Array.isArray(merged.canvas.groups)) merged.canvas.groups = [];
       if (!merged.canvas.view) merged.canvas.view = { zoom: 1, panX: 24, panY: 16 };
-      if (!merged.canvas.connectType) merged.canvas.connectType = 'related';
+      if (!merged.canvas.connectModeVersion) {
+        merged.canvas.connectType = 'auto';
+        merged.canvas.connectModeVersion = 1;
+      }
+      if (merged.canvas.connectType !== 'auto' && !EDGE_TYPES[merged.canvas.connectType]) merged.canvas.connectType = 'auto';
       if (!merged.canvas.areas || typeof merged.canvas.areas !== 'object') merged.canvas.areas = { collapsed: {}, positions: {} };
       if (!merged.canvas.areas.collapsed || typeof merged.canvas.areas.collapsed !== 'object') merged.canvas.areas.collapsed = {};
       if (!merged.canvas.areas.positions || typeof merged.canvas.areas.positions !== 'object') merged.canvas.areas.positions = {};
@@ -3346,31 +3337,27 @@ export function createStore(options) {
       const edge = commit(
         (s) => {
           const e = rawEdge(s, from, to, type);
+          if (type === 'parent_child') {
+            recomputeAncestorsFrom(to);
+            recomputeAncestorsFrom(from);
+          }
           return e;
         },
         { label: (meta && meta.label) || '연결 추가' }
       );
-      if (type === 'parent_child') {
-        commit(
-          (s) => {
-            recomputeAncestorsFrom(to);
-            recomputeAncestorsFrom(from);
-          },
-          { history: false, silent: false }
-        );
-      }
       return { ok: true, edge, reason: null };
     },
     trySetEdgeType(edgeId, type) {
       const e = state.edges.find((x) => x.id === edgeId);
       if (!e) return { ok: false, reason: '연결을 찾을 수 없습니다.' };
+      const wasParent = e.type === 'parent_child';
       const check = canAddEdge(state, e.from, e.to, type, edgeId);
       if (!check.ok) return { ok: false, reason: check.reason };
       commit(
         (s) => {
           const t = s.edges.find((x) => x.id === edgeId);
           if (t) t.type = type;
-          if (type === 'parent_child') {
+          if (type === 'parent_child' || wasParent) {
             recomputeAncestorsFrom(e.to);
             recomputeAncestorsFrom(e.from);
           }
@@ -3860,11 +3847,11 @@ export function createStore(options) {
     reflowArea(areaKey, opts) {
       const o = opts || {};
       const today = o.today || toDateStr(clock());
-      const targets = Object.values(state.canvas.nodes).filter((n) => state.items[n.itemId] && canvasAreaOfItem(state, n.itemId, today) === areaKey && !n.locked);
+      const targets = Object.values(state.canvas.nodes).filter((n) => state.items[n.itemId] && (areaKey === 'projects' ? canvasAreaOfItem(state, n.itemId, today) === 'projects' : canvasAreaOfItem(state, n.itemId, today) !== 'projects') && !n.locked);
       if (!targets.length) return { ok: false, moved: {}, skipped: [], areas: null };
       return commit(
         (s) => {
-          const res = computeAutoLayout(s, Object.assign({}, o, { onlyNodeIds: targets.map((n) => n.id), today }));
+          const res = computeAutoLayout(s, Object.assign({}, o, { onlyNodeIds: areaKey === 'projects' ? Object.values(s.canvas.nodes).filter((n) => !n.locked).map((n) => n.id) : targets.map((n) => n.id), today }));
           for (const [nid, pos] of Object.entries(res.moved)) {
             const node = s.canvas.nodes[nid];
             if (!node) continue;
@@ -3873,41 +3860,6 @@ export function createStore(options) {
             node.x = pos.x;
             node.y = pos.y;
             translateAttachedStickiesInState(s, nid, dx, dy);
-          }
-          if (areaKey === 'projects') {
-            // 16절: 프로젝트 영역이 확장되면 하단 독립 작업 영역과 겹치지 않도록 최소한 아래로 밀어 낸다
-            let projBottom = -Infinity;
-            for (const n of Object.values(s.canvas.nodes)) {
-              const it = s.items[n.itemId];
-              if (!it || canvasAreaOfItem(s, n.itemId, today) !== 'projects') continue;
-              const sz = (o.sizes && o.sizes[n.id]) || { w: LAYOUT.nodeW, h: LAYOUT.nodeH };
-              let bottom = n.y + (Number(sz.h) || LAYOUT.nodeH);
-              for (const st of Object.values(s.stickies || {})) {
-                if (st.attachedNodeId !== n.id) continue;
-                const ss = (o.stickySizes && o.stickySizes[st.id]) || { w: st.w, h: st.h };
-                bottom = Math.max(bottom, st.y + (Number(ss.h) || st.h || STICKY_DEFAULT_SIZE.h));
-              }
-              projBottom = Math.max(projBottom, bottom);
-            }
-            if (Number.isFinite(projBottom)) {
-              let indepTop = Infinity;
-              for (const n of Object.values(s.canvas.nodes)) {
-                const it = s.items[n.itemId];
-                if (!it || canvasAreaOfItem(s, n.itemId, today) === 'projects') continue;
-                indepTop = Math.min(indepTop, n.y);
-              }
-              if (Number.isFinite(indepTop)) {
-                const need = Math.round(projBottom + LAYOUT.areaGap - indepTop);
-                if (need > 0) {
-                  for (const n of Object.values(s.canvas.nodes)) {
-                    const it = s.items[n.itemId];
-                    if (!it || n.locked || canvasAreaOfItem(s, n.itemId, today) === 'projects') continue;
-                    n.y = Math.round(n.y + need);
-                    translateAttachedStickiesInState(s, n.id, 0, need);
-                  }
-                }
-              }
-            }
           }
           if (res.areas) {
             if (!s.canvas.areas) s.canvas.areas = { collapsed: {}, positions: {} };
@@ -3964,12 +3916,12 @@ export function createStore(options) {
       if (!cat || cat === 'projects') return { ok: false, changed: false };
       if (beforeItemId === itemId) return { ok: true, changed: false };
       const model = buildUnifiedLeftModel(state, today);
-      const catItems = (model[cat] || []).filter((x) => x.id !== itemId);
+      const catItems = canvasAreaItems(model, cat).filter((x) => x.id !== itemId);
       const ids = catItems.map((x) => x.id);
       const idx = beforeItemId ? ids.indexOf(beforeItemId) : -1;
       if (idx < 0) ids.push(itemId);
       else ids.splice(idx, 0, itemId);
-      const catSet = new Set((model[cat] || []).map((x) => x.id));
+      const catSet = new Set(canvasAreaItems(model, cat).map((x) => x.id));
       const prev = state.settings && Array.isArray(state.settings.leftOrder) ? state.settings.leftOrder.slice() : [];
       const out = [];
       let placed = false;
@@ -4024,7 +3976,8 @@ export function createStore(options) {
       persist();
     },
     setConnectType(type) {
-      if (!EDGE_TYPES[type]) return;
+      if (type !== 'auto' && !EDGE_TYPES[type]) return;
+      state.canvas.connectModeVersion = 1;
       state.canvas.connectType = type;
       emit();
       persist();

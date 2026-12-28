@@ -220,7 +220,7 @@
         const geoA2 = { heads: $$('.canvas-area-head').map((h) => ({ key: h.dataset.area, left: parseFloat(h.style.left), top: parseFloat(h.style.top) })) };
         const t2 = geoA2.heads.find((h) => h.key === 'today');
         const pr2 = geoA2.heads.find((h) => h.key === 'upcoming');
-        add('A4c 자동 정렬: 열 간격 40px (오늘→예정)', t2 && pr2 && Math.abs(pr2.left - (t2.left + 332 + 40)) < 1, JSON.stringify({ t: t2 && t2.left, p: pr2 && pr2.left }));
+        add('A4c 자동 정렬: 열 간격 40px (오늘→예정)', t2 && pr2 && Math.abs(pr2.left - (t2.left + parseFloat($$('.canvas-area-block').find(b=>b.dataset.areaBlock==='today').style.width) + 40)) < 1, JSON.stringify({ t: t2 && t2.left, p: pr2 && pr2.left }));
         // 체크리스트 확장 시 충돌 방지: 프로젝트 카드에 내부 체크리스트 추가(높이 증가)
         const beforeGap = (function () {
           const bottoms = ['PPLAN 출시 준비', '프로토타입 버그 수정', '모바일 입력 간소화'].map((t) => rectOf(nodeEl(nodeOf(itemByTitle(t).id).id)).bottom);
@@ -735,7 +735,7 @@
         const mRowList = frameEl.querySelector(`.m-row[data-m-item="${exM.id}"]`);
         add('M8 모바일 목록: 불필요한 카테고리 태그(.m-cat) 제거 · 체크박스 왼쪽 배치', !!mRowList && !mRowList.querySelector('.m-cat') && mRowList.querySelector('.m-check') && rectOf(mRowList.querySelector('.m-check')).right <= rectOf(mRowList.querySelector('.m-title')).left + 2, mRowList ? mRowList.querySelector('.m-row-meta').textContent.trim() : 'no row');
         const listHeads = Array.from(frameEl.querySelectorAll('.m-card-head .m-area-name, .m-card-head')).map((h) => h.textContent);
-        add('M9 모바일 목록: 영역 명칭 통일(기한 초과/오늘/예정/미정)', /기한 초과/.test(frameEl.textContent) && /오늘/.test(frameEl.textContent) && /예정/.test(frameEl.textContent) && /미정/.test(frameEl.textContent));
+        add('M9 모바일 목록: 영역 명칭 통일(오늘/예정/미정)', /오늘/.test(frameEl.textContent) && /예정/.test(frameEl.textContent) && /미정/.test(frameEl.textContent));
         // 모바일 목록에서 완료해도 제자리 유지
         mRowList.querySelector('.m-check').click();
         await sleep(300);

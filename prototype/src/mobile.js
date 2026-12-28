@@ -19,6 +19,7 @@ import {
   getSummaryCounts,
   buildLeftListModel,
   buildUnifiedLeftModel,
+  canvasAreaItems,
   leftDateBadge,
   CATEGORY_LABEL,
   LEFT_LIST_BLOCKS,
@@ -334,21 +335,21 @@ export function createMobileView({ store, root, ui }) {
     const syncInfo = syncLabel();
     const sumCls = (key) => (activeSummary === key ? 'active' : '');
     const sumPressed = (key) => (activeSummary === key ? 'true' : 'false');
-    const areaCounts = { overdue: model.overdue.length, today: model.today.length, upcoming: model.upcoming.length, undated: model.undated.length };
+    const areaCounts = { overdue: model.overdue.length, today: canvasAreaItems(model, 'today').length, upcoming: model.upcoming.length, undated: model.undated.length };
 
     const projectsHtml = model.projects.length
       ? model.projects.map(projectCard).join('')
       : '<div class="m-card"><div class="m-card-head">프로젝트</div><div class="m-empty">프로젝트가 없어요.</div></div>';
 
     const areaCardHtml = (key) => {
-      const list = model[key] || [];
+      const list = canvasAreaItems(model, key);
       if (key === 'overdue' && !list.length) return '';
       return `<section class="m-card m-area-card" id="m-sec-${key}" data-m-area="${key}">
         <div class="m-card-head"><span class="m-area-name">${esc(M_AREA_LABEL[key])}</span> <span class="m-card-count">${list.length}개</span></div>
-        ${list.length ? list.map((i) => row(i)).join('') : `<div class="m-empty">${esc(M_AREA_LABEL[key])} 작업이 없어요.</div>`}
+        ${list.length ? (key === 'today' ? model.today.map((i) => row(i)).join('') + (model.overdue.length ? '<div class="area-prior-label">이전 미완료 ' + model.overdue.length + '</div>' + model.overdue.map((i) => row(i)).join('') : '') : list.map((i) => row(i)).join('')) : `<div class="m-empty">${esc(M_AREA_LABEL[key])} 작업이 없어요.</div>`}
       </section>`;
     };
-    const areasHtml = areaCardHtml('overdue') + areaCardHtml('today') + areaCardHtml('upcoming') + areaCardHtml('undated');
+    const areasHtml = areaCardHtml('today') + areaCardHtml('upcoming') + areaCardHtml('undated');
 
     const tp = todayPanel(bento, s);
     const panelCls = (k) => 'm-panel m-panel-' + k + (activeTab === k ? ' active' : '') + (activeTab === k && tabJustSwitched ? ' is-entering' : '');
@@ -384,7 +385,6 @@ export function createMobileView({ store, root, ui }) {
 
         <section class="${panelCls('list')}" data-m-panel="list" aria-label="목록">
           <div class="m-summary" role="group" aria-label="영역 요약">
-            ${areaCounts.overdue ? `<button type="button" data-m-summary="overdue" class="${sumCls('overdue')}" aria-pressed="${sumPressed('overdue')}" title="기한 초과로 이동">기한 초과 <b>${areaCounts.overdue}</b></button>` : ''}
             <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘로 이동">오늘 <b>${areaCounts.today}</b></button>
             <button type="button" data-m-summary="upcoming" class="${sumCls('upcoming')}" aria-pressed="${sumPressed('upcoming')}" title="예정으로 이동">예정 <b>${areaCounts.upcoming}</b></button>
             <button type="button" data-m-summary="undated" class="${sumCls('undated')}" aria-pressed="${sumPressed('undated')}" title="미정으로 이동">미정 <b>${areaCounts.undated}</b></button>

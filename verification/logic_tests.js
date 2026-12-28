@@ -911,7 +911,7 @@
     var xs19 = nodes19.map(function (n) { return n.x; }).sort(function (a, b) { return a - b; });
     check('부모→하위 가로 간격 ≥ nodeW + 140', xs19[xs19.length - 1] - xs19[0] >= LAYOUT.nodeW + 140, xs19.join(','));
     check('미니맵 기본 숨김(showMinimap === false)', st19.canvas.showMinimap === false && createEmptyState().canvas.showMinimap === false);
-    eq('연결 유형 기본값 related', st19.canvas.connectType, 'related');
+    eq('연결 유형 기본값 auto', st19.canvas.connectType, 'auto');
     var c19 = getSummaryCounts(st19, toDateStr(NOW));
     eq('요약 카운트(오늘 3 · 지난 마감 0 · 마감 임박 2 · 프로젝트 1 · 미완료/보류 2 · 질문 2)', JSON.stringify(c19), JSON.stringify({ today: 3, overdue: 0, dueSoon: 2, projects: 1, pending: 2, questions: 2, holdQuestions: 2 }));
     check('지난 마감 0건 → PC 칩 숨김 조건(overdue === 0)', c19.overdue === 0);
@@ -2130,9 +2130,9 @@
     var UP2 = s31.addItem({ title: '예정 멂', category: 'life', dueAt: addDaysStr(T31, 9) }).id;
     var UN = s31.addItem({ title: '미정 하나', category: 'life' }).id;
     check('31-1 isProjectItem: category === project 만 프로젝트(하위·체크리스트 있는 일반 작업은 아님)', isProjectItem(s31.getState().items[P31]) && !isProjectItem(s31.getState().items[GENERIC]) && !isProjectItem(s31.getState().items[P31a]));
-    check('31-2 canvasAreaOfItem: 프로젝트·하위 → projects · 날짜별 → overdue/today/upcoming/undated',
+    check('31-2 canvasAreaOfItem: 프로젝트·하위 → projects · 날짜별 → today(이전 미완료 포함)/upcoming/undated',
       canvasAreaOfItem(s31.getState(), P31, T31) === 'projects' && canvasAreaOfItem(s31.getState(), P31c, T31) === 'projects' &&
-      canvasAreaOfItem(s31.getState(), OV, T31) === 'overdue' && canvasAreaOfItem(s31.getState(), TD1, T31) === 'today' &&
+      canvasAreaOfItem(s31.getState(), OV, T31) === 'today' && canvasAreaOfItem(s31.getState(), TD1, T31) === 'today' &&
       canvasAreaOfItem(s31.getState(), UP2, T31) === 'upcoming' && canvasAreaOfItem(s31.getState(), UN, T31) === 'undated',
       JSON.stringify({ p: canvasAreaOfItem(s31.getState(), P31c, T31), ov: canvasAreaOfItem(s31.getState(), OV, T31) }));
     var nodes31 = {};
@@ -2168,7 +2168,7 @@
     check('31-5 프로젝트 간 세로 간격 240px 이상', p2Top31 >= p1Bottom31 + 240 - 0.01, 'p1 bottom=' + p1Bottom31 + ' p2 top=' + p2Top31);
     // 독립 4영역 가로 열 순서
     var ovX = r31(nodes31[OV]).x, tdX = r31(nodes31[TD1]).x, upX = r31(nodes31[UP1]).x, unX = r31(nodes31[UN]).x;
-    check('31-6 독립 작업 4영역 가로 열 순서(기한 초과 → 오늘 → 예정 → 미정) · 열 간격 32~48px+', ovX < tdX && tdX < upX && upX < unX && tdX - (ovX + 332) >= 32 && tdX - (ovX + 332) <= 48 + 0.01 && upX - (tdX + 332) >= 32 && unX - (upX + 332) >= 32, [ovX, tdX, upX, unX].join(','));
+    check('31-6 독립 작업 3블록 순서 · 이전 미완료는 오늘 아래 · 블록 간격 40px', ovX === tdX && tdX < upX && upX < unX && res31.areas.upcoming.x - (res31.areas.today.x + res31.areas.today.w) === 40 && res31.areas.undated.x - (res31.areas.upcoming.x + res31.areas.upcoming.w) === 40, [ovX, tdX, upX, unX].join(','));
     check('31-7 같은 영역 노드는 같은 x · 세로 간격 12~16px · 동일 너비', r31(nodes31[TD1]).x === r31(nodes31[TD2]).x && r31(nodes31[UP1]).x === r31(nodes31[UP2]).x && r31(nodes31[OV]).x === r31(nodes31[OV2]).x
       && r31(nodes31[OV2]).y - (r31(nodes31[OV]).y + r31(nodes31[OV]).h) >= 12 - 0.01 && r31(nodes31[OV2]).y - (r31(nodes31[OV]).y + r31(nodes31[OV]).h) <= 16 + 0.01
       && r31(nodes31[TD2]).y - (r31(nodes31[TD1]).y + r31(nodes31[TD1]).h) >= 12 - 0.01
@@ -2192,23 +2192,23 @@
     check('31-14 프로젝트 소속 작업은 날짜가 있어도 하단 독립 영역으로 이동·복제하지 않음(예정/오늘에 없음)', !um31.upcoming.some(function (i) { return i.id === P31c; }) && !um31.today.some(function (i) { return i.id === P31; }));
     // computeAreaGeometry
     var geo31 = computeAreaGeometry(s31.getState(), { sizes: sizes31, today: T31 });
-    check('31-15 computeAreaGeometry: 영역 라벨·개수(좌측 모델과 동일) · 미정 헤더 포함 · 기한 초과 표시',
-      geo31.areas.projects.label === '프로젝트' && geo31.areas.today.label === '오늘' && geo31.areas.upcoming.label === '예정' && geo31.areas.undated.label === '미정' && geo31.areas.overdue.label === '기한 초과'
-      && geo31.areas.projects.count === 2 && geo31.areas.overdue.count === 2 && geo31.areas.today.count === 3 && geo31.areas.upcoming.count === 2 && geo31.areas.undated.count === 1 && geo31.areas.overdue.show === true,
+    check('31-15 computeAreaGeometry: 영역 라벨·개수(좌측 모델과 동일) · 미정 헤더 포함 · 이전 미완료 포함',
+      geo31.areas.projects.label === '프로젝트' && geo31.areas.today.label === '오늘' && geo31.areas.upcoming.label === '예정' && geo31.areas.undated.label === '미정' && !geo31.areas.overdue
+      && geo31.areas.projects.count === 2 && geo31.areas.today.count === 5 && geo31.areas.upcoming.count === 2 && geo31.areas.undated.count === 1,
       JSON.stringify(geo31.areas));
     // 기한 초과 없으면 영역 숨김
     var s31b = freshEmpty();
     var B1 = s31b.addItem({ title: '오늘만', dueAt: T31 }).id;
     s31b.placeOnCanvas(B1, 72, 72);
     var res31b = s31b.autoArrange({ sizes: {} });
-    check('31-16 기한 초과 작업이 없으면 해당 영역은 숨김(show:false) · 오늘 열이 맨 왼쪽(originX)에서 시작', res31b.areas.overdue.show === false && res31b.areas.overdue.x === null && res31b.areas.today.x === LAYOUT.originX, JSON.stringify(res31b.areas));
+    check('31-16 기한 초과 작업이 없으면 해당 영역은 숨김(show:false) · 오늘 열이 맨 왼쪽(originX)에서 시작', !res31b.areas.overdue && res31b.areas.today.x === LAYOUT.originX, JSON.stringify(res31b.areas));
     // reflowArea: 날짜 변경 후 해당 영역만 최소 재배치
     function xy31(id) { return { x: ns31[id].x, y: ns31[id].y }; }
     var beforeOther31 = JSON.stringify([xy31(nodes31[P31]), xy31(nodes31[TD1]), xy31(nodes31[OV])]);
     s31.updateItem(UP2, { dueAt: addDaysStr(T31, 1) });
     var resRF31 = s31.reflowArea('upcoming', { sizes: sizes31, today: T31 });
     var ns31b = s31.getState().canvas.nodes;
-    check('31-17 reflowArea: 예정 영역만 재배치(다른 영역·프로젝트 위치 불변)', resRF31 && resRF31.moved && resRF31.moved[nodes31[UP1]] && resRF31.moved[nodes31[UP2]] && !resRF31.moved[nodes31[TD1]] && JSON.stringify([ns31b[nodes31[P31]], ns31b[nodes31[TD1]], ns31b[nodes31[OV]]].map(function (n) { return { x: n.x, y: n.y }; })) === beforeOther31, beforeOther31 + ' vs ' + JSON.stringify([ns31b[nodes31[P31]], ns31b[nodes31[TD1]], ns31b[nodes31[OV]]].map(function (n) { return { x: n.x, y: n.y }; })));
+    check('31-17 reflowArea: 예정 영역만 재배치(다른 영역·프로젝트 위치 불변)', resRF31 && resRF31.moved && resRF31.moved[nodes31[UP1]] && resRF31.moved[nodes31[UP2]] && JSON.stringify([ns31b[nodes31[P31]], ns31b[nodes31[TD1]], ns31b[nodes31[OV]]].map(function (n) { return { x: n.x, y: n.y }; })) === beforeOther31, beforeOther31 + ' vs ' + JSON.stringify([ns31b[nodes31[P31]], ns31b[nodes31[TD1]], ns31b[nodes31[OV]]].map(function (n) { return { x: n.x, y: n.y }; })));
     // 영역 접기 상태 저장 + Undo
     s31.setAreaCollapsed('upcoming', true);
     check('31-18 setAreaCollapsed: 영역 접기 상태 저장', s31.getState().canvas.areas.collapsed.upcoming === true);
@@ -2218,7 +2218,7 @@
     var preMoveTD = ns31b[nodes31[TD1]].y, preMoveOV = ns31b[nodes31[OV]].y, preMoveP = ns31b[nodes31[P31]].y;
     var moved31 = s31.moveAreaNodes('today', 0, 60, { today: T31 });
     var ns31c = s31.getState().canvas.nodes;
-    check('31-20 moveAreaNodes: 영역 소속 노드만 일괄 이동(다른 영역·프로젝트 불변)', moved31 === 3 && ns31c[nodes31[TD1]].y === preMoveTD + 60 && ns31c[nodes31[TD2]].y !== preMoveTD && ns31c[nodes31[GENERIC]].y !== preMoveTD && ns31c[nodes31[OV]].y === preMoveOV && ns31c[nodes31[P31]].y === preMoveP, JSON.stringify({ m: moved31, td: [preMoveTD, ns31c[nodes31[TD1]].y], ov: [preMoveOV, ns31c[nodes31[OV]].y] }));
+    check('31-20 moveAreaNodes: 영역 소속 노드만 일괄 이동(다른 영역·프로젝트 불변)', moved31 === 5 && ns31c[nodes31[TD1]].y === preMoveTD + 60 && ns31c[nodes31[TD2]].y !== preMoveTD && ns31c[nodes31[GENERIC]].y !== preMoveTD && ns31c[nodes31[OV]].y === preMoveOV + 60 && ns31c[nodes31[P31]].y === preMoveP, JSON.stringify({ m: moved31, td: [preMoveTD, ns31c[nodes31[TD1]].y], ov: [preMoveOV, ns31c[nodes31[OV]].y] }));
     s31.undo();
     check('31-21 영역 이동 Undo 복원', s31.getState().canvas.nodes[nodes31[TD1]].y === preMoveTD);
     // ensureIndependentNodes: 좌측 목록의 모든 독립 작업이 실제 노드로 표시
@@ -2265,10 +2265,10 @@
       geo32.areas.projects.y === LAYOUT.originY && geo32.areas.today.y === topIndep32 && geo32.areas.upcoming.y === topIndep32 && geo32.areas.undated.y === topIndep32 && LAYOUT.emptyProjGap <= 24,
       JSON.stringify({ proj: headRectOf(geo32.areas.projects), today: headRectOf(geo32.areas.today) }));
     check('32-2 기한 초과 0건 숨김 · 오늘/예정/미정 3열 고정 그리드(상단 240 · 열 간격 40 · 헤더 높이 동일)',
-      (!geo32.areas.overdue.show || geo32.areas.overdue.x == null || geo32.areas.overdue.x === undefined)
-      && geo32.areas.today.x === LAYOUT.originX && geo32.areas.today.w === LAYOUT.indepW
-      && geo32.areas.upcoming.x === LAYOUT.originX + LAYOUT.indepW + LAYOUT.colGap
-      && geo32.areas.undated.x === LAYOUT.originX + (LAYOUT.indepW + LAYOUT.colGap) * 2
+      (!geo32.areas.overdue)
+      && geo32.areas.today.x === LAYOUT.originX && geo32.areas.today.w === LAYOUT.indepW + 32
+      && geo32.areas.upcoming.x === LAYOUT.originX + geo32.areas.today.w + LAYOUT.colGap
+      && geo32.areas.undated.x === geo32.areas.upcoming.x + geo32.areas.upcoming.w + LAYOUT.colGap
       && [geo32.areas.today, geo32.areas.upcoming, geo32.areas.undated].every(function (a) { return a.y === topIndep32 && headRectOf(a).h === LAYOUT.headH; }),
       JSON.stringify({ t: headRectOf(geo32.areas.today), u: headRectOf(geo32.areas.upcoming), d: headRectOf(geo32.areas.undated) }));
     var nodes32 = nodeRects32(st32, sizes32);
@@ -2287,8 +2287,8 @@
     s32b.placeOnCanvas(T32b, 500, 500);
     s32b.autoArrange({ sizes: {} });
     var pos32b = s32b.getState().canvas.areas.positions;
-    check('32-4 computeAutoLayout: 빈 영역(예정·미정) positions 좌표를 저장하지 않음(x:null) · 노드 있는 오늘은 유지',
-      pos32b.today && pos32b.today.x === LAYOUT.originX && pos32b.upcoming && pos32b.upcoming.x === null && pos32b.undated && pos32b.undated.x === null && pos32b.overdue.x === null,
+    check('32-4 computeAutoLayout: 빈 블록(예정·미정)도 고정 좌표 및 제목 유지',
+      pos32b.today && pos32b.today.x === LAYOUT.originX && pos32b.upcoming && Number.isFinite(pos32b.upcoming.x) && pos32b.undated && Number.isFinite(pos32b.undated.x) && !pos32b.overdue,
       JSON.stringify(pos32b));
     // 32-5 프로젝트를 지우고 자동 정렬하면 독립 영역이 상단으로 올라온다
     var s32c = freshEmpty();

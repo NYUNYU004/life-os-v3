@@ -28,6 +28,7 @@ import {
   effectiveDueAt,
   LAYOUT,
   canAddEdge,
+  resolveCanvasConnectionType,
   isProjectItem,
   isProjectOwnedItem,
   projectRootOfItem,
@@ -77,6 +78,10 @@ function svgEl(tag, attrs) {
 
 /** Lucide 스타일 아이콘(인라인 SVG, stroke 1.75, 24 viewBox) — 포스트잇·메뉴·새 도구 공용 */
 const LU = {
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
+  inbox: '<path d="M4 4h16l2 9v6a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-6Z"/><path d="M2 13h6l2 3h4l2-3h6"/>',
   sticky: '<path d="M15.5 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z"/><path d="M15 3v6h6"/>',
   more: '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>',
   plus: '<path d="M12 5v14"/><path d="M5 12h14"/>',
@@ -179,8 +184,7 @@ export function createCanvasController({ store, root, ui }) {
     world.style.transform = `translate(${v.panX}px, ${v.panY}px) scale(${v.zoom})`;
     world.style.setProperty('--zoom', String(v.zoom));
     // 축소 배율에서도 제목이 읽히도록 역보정하되, 과도하게 키워 카드 안에서 제목이 2줄로 접히지 않도록 상한을 낮춘다(최대 1.3)
-    const zoomComp = Math.min(1.3, Math.max(1, 0.9 / Math.max(0.05, v.zoom)));
-    world.style.setProperty('--zoom-comp', String(Math.round(zoomComp * 1000) / 1000));
+    world.style.setProperty('--zoom-comp', '1');
     // 리사이즈 핸들 등 '화면 기준' 히트 영역 역보정 (축소해도 최소 10~16px 로 잡히게)
     const zoomHit = Math.min(2.2, Math.max(1, 1 / Math.max(0.05, v.zoom)));
     world.style.setProperty('--zoom-hit', String(Math.round(zoomHit * 1000) / 1000));
@@ -705,7 +709,11 @@ export function createCanvasController({ store, root, ui }) {
       }
 
       nodeLayer.appendChild(nodeEl);
-      sizes.set(node.id, { w: nodeEl.offsetWidth || 300, h: nodeEl.offsetHeight || 130 });
+      if (hidden) { nodeEl.style.display = ''; nodeEl.style.visibility = 'hidden'; }
+      const oldSize = sizes.get(node.id);
+      if (nodeEl.offsetWidth && nodeEl.offsetHeight) sizes.set(node.id, { w: nodeEl.offsetWidth, h: nodeEl.offsetHeight });
+      else if (!oldSize) sizes.set(node.id, { w: isProject ? 420 : LAYOUT.nodeW, h: LAYOUT.nodeH });
+      if (hidden) { nodeEl.style.display = 'none'; nodeEl.style.visibility = ''; }
     }
 
     if (connecting) {
@@ -2056,7 +2064,7 @@ export function createCanvasController({ store, root, ui }) {
     const trunkGroups = new Map();
     const goesRightFromSource = (item) => item.fromNode !== item.toNode && item.b.x >= item.a.x + item.a.w + 16;
     for (const item of visible) {
-      if (!goesRightFromSource(item)) continue;
+      if (item.e.type !== 'parent_child' || !goesRightFromSource(item)) continue;
       if (!trunkGroups.has(item.fromNode)) trunkGroups.set(item.fromNode, []);
       trunkGroups.get(item.fromNode).push(item);
     }
@@ -2141,7 +2149,7 @@ export function createCanvasController({ store, root, ui }) {
     tempLayer.innerHTML = '';
     if (connecting) {
       const d = `M ${connecting.x1} ${connecting.y1} C ${connecting.x1 + 90} ${connecting.y1}, ${connecting.x2 - 90} ${connecting.y2}, ${connecting.x2} ${connecting.y2}`;
-      const p = svgEl('path', { d, class: `temp-edge type-${connecting.type}` });
+      const p = svgEl('path', { d, class: `temp-edge type-${resolveCanvasConnectionType(state(), connecting.fromItemId, null, connecting.type)}` });
       tempLayer.appendChild(p);
     }
   }
@@ -2336,7 +2344,7 @@ export function createCanvasController({ store, root, ui }) {
           .join('')}
       </div>
       <button type="button" class="edge-del-btn" data-edge-delete="1">연결 삭제</button>
-      <div class="edge-menu-hint">상위·하위만 진행률에 반영됩니다.</div>`;
+      <div class="edge-menu-hint">상위·하위만 프로젝트 소속 및 진행률에 반영됩니다. 관련 연결은 소속을 변경하지 않습니다.</div>`;
     const r = viewport.getBoundingClientRect();
     const v = currentView();
     const fromNode = nodeIdOfItem(e.from);
@@ -2424,6 +2432,14 @@ export function createCanvasController({ store, root, ui }) {
       const a = geo.areas[key];
       if (!a || !a.show) continue;
       const collapsed = !!collapsedMap[key];
+      if (key !== 'projects') {
+        const block = el('div', 'canvas-area-block' + (areaDropTarget === key ? ' is-target' : ''), { 'data-area-block': key, 'aria-hidden': 'true' });
+        block.style.left = Math.round(a.x) + 'px';
+        block.style.top = Math.round(a.y) + 'px';
+        block.style.width = Math.round(a.w) + 'px';
+        block.style.height = Math.round(collapsed ? LAYOUT.headH + 16 : a.h || LAYOUT.headH + 56) + 'px';
+        areaLayer.appendChild(block);
+      }
       const head = el('div', 'canvas-area-head' + (collapsed ? ' is-collapsed' : '') + (key === 'projects' ? ' area-head-draggable' : ' area-head-static'), {
         'data-area': key,
         role: 'group',
@@ -2443,7 +2459,8 @@ export function createCanvasController({ store, root, ui }) {
       caret.textContent = collapsed ? '▸' : '▾';
       head.appendChild(caret);
       const title = el('h3', 'area-title');
-      title.textContent = CANVAS_AREA_LABEL[key];
+      const headerIcons = {projects: 'folder', today: 'sun', upcoming: 'calendar', undated: 'inbox'};
+      title.innerHTML = lu(headerIcons[key] || 'folder') + '<span>' + escapeHtml(CANVAS_AREA_LABEL[key]) + '</span>';
       head.appendChild(title);
       const count = el('span', 'area-count');
       count.textContent = String(a.count);
@@ -2467,6 +2484,13 @@ export function createCanvasController({ store, root, ui }) {
         head.appendChild(arr);
       }
       areaLayer.appendChild(head);
+      if (key === 'today' && !collapsed && a.previousY != null && geo.model.overdue.length) {
+        const prior = el('div', 'canvas-area-prior');
+        prior.textContent = '이전 미완료 ' + geo.model.overdue.length;
+        prior.style.left = Math.round(a.x + 16) + 'px';
+        prior.style.top = Math.round(a.previousY) + 'px';
+        areaLayer.appendChild(prior);
+      }
       if (areaForm && areaForm.area === key) {
         const form = el('form', 'area-add-form', { 'data-area-form': key, autocomplete: 'off' });
         form.style.left = Math.max(8, Math.round(a.x)) + 'px';
@@ -2591,15 +2615,12 @@ export function createCanvasController({ store, root, ui }) {
   function areaAtWorldPoint(wx, wy) {
     if (!areaGeometry) return null;
     const g = areaGeometry;
-    const gap = g.colGap || LAYOUT.colGap;
-    const colW = g.colW || LAYOUT.indepW;
     for (const key of CANVAS_AREA_ORDER) {
       if (key === 'projects') continue; // 하단 독립 작업 영역만 — 프로젝트 영역은 자유 배치
       const a = g.areas[key];
       if (!a || !a.show || a.x == null) continue;
       // 헤더 행 또는 해당 열의 세로 밴드
-      if (wx >= a.x - gap / 2 && wx < a.x + colW + gap / 2 && wy >= a.y - 8) return key;
-      void colW;
+      if (wx >= a.x && wx <= a.x + a.w && wy >= a.y - 8 && wy <= a.y + Math.max(a.h || 0, 100) + 24) return key;
     }
     return null;
   }
@@ -2691,7 +2712,7 @@ export function createCanvasController({ store, root, ui }) {
     if (reflowScheduled) return;
     const run = () => {
       reflowScheduled = false;
-      if (drag || stickyDrag || stickyResize || areaDrag || subDrag || stickyItemDrag || editing) return;
+      if (drag || stickyDrag || stickyResize || areaDrag || subDrag || stickyItemDrag || editing || !viewport.offsetWidth || !viewport.offsetHeight) return;
       if (typeof store.reflowIndependentAreas !== 'function') return;
       store.reflowIndependentAreas({
         sizes: Object.fromEntries(sizes),
@@ -2833,12 +2854,12 @@ export function createCanvasController({ store, root, ui }) {
     applyViewTransform();
     renderGroups();
     renderNodes();
-    computeAndRenderAreas();
     renderStickies();
+    computeAndRenderAreas();
     renderEdges();
     renderMinimap();
     const ct = root.querySelector('#connect-type');
-    if (ct && ct.value !== s.canvas.connectType) ct.value = s.canvas.connectType;
+    if (ct) { const mode = s.canvas.connectModeVersion ? s.canvas.connectType : 'auto'; if (ct.value !== mode) ct.value = mode; }
     const toggleMap = root.querySelector('#btn-minimap');
     if (toggleMap) toggleMap.classList.toggle('active', s.canvas.showMinimap !== false);
     if (editing) focusEditor();
@@ -3524,7 +3545,7 @@ export function createCanvasController({ store, root, ui }) {
     if (fromPort === 'left') { x1 = r.x; y1 = r.y + r.h / 2; }
     else if (fromPort === 'top') { x1 = r.x + r.w / 2; y1 = r.y; }
     else if (fromPort === 'bottom') { x1 = r.x + r.w / 2; y1 = r.y + r.h; }
-    const type = state().canvas.connectType || 'related';
+    const type = state().canvas.connectModeVersion ? (state().canvas.connectType || 'auto') : 'auto';
     connecting = {
       fromNodeId: nodeId,
       fromItemId: node.itemId,
@@ -3547,7 +3568,7 @@ export function createCanvasController({ store, root, ui }) {
     if (connectGuide) {
       connectGuide.hidden = false;
       if (connectGuideText) {
-        connectGuideText.textContent = `연결 중 · ${EDGE_TYPES[type] || type} — 대상 노드 위에 놓아 연결하세요. Esc · 취소 버튼 · 시작 노드 재클릭으로 취소`;
+        connectGuideText.textContent = `연결 중 · ${EDGE_TYPES[type] || '자동(프로젝트는 하위 작업)'} — 대상 노드 위에 놓아 연결하세요. Esc · 취소 버튼 · 시작 노드 재클릭으로 취소`;
       }
     }
   }
@@ -4009,11 +4030,23 @@ export function createCanvasController({ store, root, ui }) {
       if (targetNode.itemId === conn.fromItemId) return;
       const fromItem = incoming ? targetNode.itemId : conn.fromItemId;
       const toItem = incoming ? conn.fromItemId : targetNode.itemId;
-      const res = store.tryAddEdge(fromItem, toItem, conn.type);
+      const edgeType = resolveCanvasConnectionType(state(), fromItem, toItem, conn.type);
+      if (conn.type === 'auto' && edgeType === 'parent_child' && getParentIds(state(), toItem).some((id) => id !== fromItem)) {
+        if (ui && ui.toast) ui.toast('이미 소속이 있는 작업이에요. 노드를 프로젝트 위로 옮겨 소속을 변경하거나 관련 연결을 선택하세요.', 'warn');
+        return;
+      }
+      let res;
+      store.beginBatch('연결 추가');
+      try {
+        res = store.tryAddEdge(fromItem, toItem, edgeType);
+        if (res.ok && edgeType === 'parent_child' && isProjectOwnedItem(state(), fromItem)) {
+          store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
+        }
+      } finally { store.endBatch(); }
       if (!res.ok) {
         if (ui && ui.toast) ui.toast(res.reason, 'warn');
       } else if (ui && ui.toast) {
-        ui.toast(`${EDGE_TYPES[conn.type]} 연결: ‘${state().items[fromItem].title}’ → ‘${state().items[toItem].title}’`);
+        ui.toast(`${EDGE_TYPES[edgeType]} 연결: ‘${state().items[fromItem].title}’ → ‘${state().items[toItem].title}’`);
       }
       return;
     }
@@ -4035,8 +4068,9 @@ export function createCanvasController({ store, root, ui }) {
     );
     const node = store.placeOnCanvas(created.id, nx, ny, { label: '빈 공간에 새 노드' });
     if (node) {
-      if (incoming) store.tryAddEdge(created.id, conn.fromItemId, conn.type);
-      else store.tryAddEdge(conn.fromItemId, created.id, conn.type);
+      const from = incoming ? created.id : conn.fromItemId;
+      const to = incoming ? conn.fromItemId : created.id;
+      store.tryAddEdge(from, to, resolveCanvasConnectionType(state(), from, to, conn.type));
       selection.nodes.clear();
       selection.edges.clear();
       selection.stickies.clear();
@@ -5176,7 +5210,7 @@ export function createCanvasController({ store, root, ui }) {
     if (areaGeometry && areaGeometry.areas) {
       for (const k of ['projects'].concat(CANVAS_AREA_ORDER)) {
         const a = areaGeometry.areas[k];
-        if (a && a.show && a.x != null) rects.push({ x: a.x, y: a.y - 4, w: a.w || LAYOUT.indepW, h: LAYOUT.headH });
+        if (a && a.show && a.x != null) rects.push({ x: a.x, y: a.y - 4, w: a.w || LAYOUT.indepW, h: k === 'projects' || a.collapsed ? LAYOUT.headH : a.h || LAYOUT.headH });
       }
     }
     if (!rects.length) {
@@ -5194,7 +5228,7 @@ export function createCanvasController({ store, root, ui }) {
     const bh = Math.max(1, maxY - minY);
     const availH = Math.max(120, r.height - pad * 2 - topPad);
     // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 (100%로 강제 확대하지 않음)
-    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), 0.75, 0.85);
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1);
     const panX = (r.width - bw * zoom) / 2 - minX * zoom;
     const panY = topPad + pad + Math.max(0, (availH - bh * zoom) / 2) - minY * zoom;
     store.setView({ zoom, panX, panY });
@@ -5678,7 +5712,17 @@ export function createCanvasController({ store, root, ui }) {
     // 엣지 메뉴
     const etype = e.target.closest('[data-edge-type]');
     if (etype && edgeMenuEdgeId) {
-      const res = store.trySetEdgeType(edgeMenuEdgeId, etype.dataset.edgeType);
+      const oldEdge = state().edges.find((ed) => ed.id === edgeMenuEdgeId);
+      const wasHierarchy = oldEdge && oldEdge.type === 'parent_child';
+      let res;
+      store.beginBatch('연결 유형 변경');
+      try {
+        res = store.trySetEdgeType(edgeMenuEdgeId, etype.dataset.edgeType);
+        if (res.ok && (wasHierarchy || etype.dataset.edgeType === 'parent_child')) {
+          store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
+          store.reflowIndependentAreas({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), silent: true });
+        }
+      } finally { store.endBatch(); }
       if (!res.ok) ui && ui.toast && ui.toast(res.reason, 'warn');
       else {
         updateToolbarState();

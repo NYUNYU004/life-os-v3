@@ -35,6 +35,8 @@ import {
   migrateLegacyDemoSeed,
   migrateDefaultSeedProjectType,
   buildUnifiedLeftModel,
+  canvasAreaItems,
+  projectRootOfItem,
   projectAncestorTitle,
   isProjectItem,
   canvasAreaOfItem,
@@ -207,10 +209,8 @@ confirmModal.addEventListener('click', (e) => {
    -------------------------------------------------------------------------- */
 
 function selectActiveProject(id) {
-  const st=store.getState(); let cur=id; const seen=new Set();
-  while(cur && !seen.has(cur)){ seen.add(cur); const p=getParentIds(st,cur)[0]; if(!p)break; cur=p; }
-  const root=st.items[cur];
-  const result=root&&getChildrenIds(st,root.id).length ? root.id : null;
+  const st=store.getState();
+  const result=projectRootOfItem(st,id)?.id || null;
   if(st.settings.pcActiveProject!==result) store.setSetting('pcActiveProject',result);
 }
 function requestToggle(id) {
@@ -878,7 +878,7 @@ function projectHtml(proj, opts) {
   const pr = proj.progress || { done: 0, total: 0, pct: null };
   const pct = pr.pct == null ? 0 : pr.pct;
   const hasKids = proj.children && proj.children.length > 0;
-  const label = hasKids ? (pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외') : '0/0 · 0%';
+  const label = pr.total > 0 ? `${pr.done}/${pr.total} · ${pr.pct || 0}%` : '0/0 · 0%';
   let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;  html += rowHtml(p, { hideProgress: true, compact: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
   html += o.noAdd ? '' : secQuickFormHtml('project:' + p.id);
   html += `<div class="proj-progress">
@@ -942,10 +942,8 @@ function renderUnifiedLeft(st, today, rows, bannerHtml) {
   const parts = [];
   if (bannerHtml) parts.push(bannerHtml);
   parts.push(projectSectionHtml(model, { noAdd }));
-  if (model.overdue.length) {
-    parts.push(leftAreaSection('overdue', LEFT_AREA_LABEL.overdue, model.overdue.length, model.overdue.map(areaRowHtml).join(''), { noAdd }));
-  }
-  parts.push(leftAreaSection('today', LEFT_AREA_LABEL.today, model.today.length, model.today.map(areaRowHtml).join(''), { noAdd }));
+  const prior = model.overdue.length ? '<div class="area-prior-label">이전 미완료 ' + model.overdue.length + '</div>' + model.overdue.map(areaRowHtml).join('') : '';
+  parts.push(leftAreaSection('today', LEFT_AREA_LABEL.today, canvasAreaItems(model, 'today').length, model.today.map(areaRowHtml).join('') + prior, { noAdd }));
   parts.push(leftAreaSection('upcoming', LEFT_AREA_LABEL.upcoming, model.upcoming.length, model.upcoming.map(areaRowHtml).join(''), { noAdd }));
   parts.push(leftAreaSection('undated', LEFT_AREA_LABEL.undated, model.undated.length, model.undated.map(areaRowHtml).join(''), { noAdd }));
   if (filtered && !model.projects.length && !model.overdue.length && !model.today.length && !model.upcoming.length && !model.undated.length) {
@@ -3850,7 +3848,7 @@ $('#settings-open-sync').addEventListener('click', () => {
 
 $('#connect-type').addEventListener('change', (e) => {
   store.setConnectType(e.target.value);
-  toast(`새 연결선 유형: ${EDGE_TYPES[e.target.value]} — 노드 오른쪽 점을 드래그해 연결하세요.`);
+  toast(`새 연결선 유형: ${EDGE_TYPES[e.target.value] || '자동 · 프로젝트는 하위 작업'} — 노드 오른쪽 점을 드래그해 연결하세요.`);
 });
 $('#btn-minimap').addEventListener('click', () => {
   store.setSetting('showMinimap', store.getState().canvas.showMinimap === false);
