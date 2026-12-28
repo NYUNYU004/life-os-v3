@@ -2043,6 +2043,61 @@
     check('30-22 오른쪽 대상 2개는 같은 busX · 아래 방향 대상도 별도 경로 반환', /Q/.test(mixedDs30[0] || '') && busX30(mixedDs30[0]) === busX30(mixedDs30[1]) && !!mixedDs30[2], JSON.stringify(mixedDs30));
     var mw30 = normalizeTodayLayout({ projects: { xPct: 0, wPct: 40, manualWidth: true }, upcoming: { xPct: 50.5, wPct: 49.5 } });
     check('30-23 normalizeTodayLayout — manualWidth 보존', mw30.projects.manualWidth === true && mw30.upcoming.manualWidth === undefined, JSON.stringify(mw30));
+
+    // 30-24~28: 필터 유지 상태에서 시간순/프로젝트별 탭 전환 모델(pcTimeGroups · buildFilteredProjectModel)
+    var sF30 = freshEmpty();
+    var TF = sF30.today();
+    var FProj = sF30.addItem({ title: '필터 프로젝트', category: 'work' }).id;
+    var cOver = sF30.addSubtask(FProj, '지난 하위', { dueAt: addDaysStr(TF, -1) }).item.id;
+    var cToday = sF30.addSubtask(FProj, '오늘 하위', { dueAt: TF }).item.id;
+    var cOther = sF30.addSubtask(FProj, '다른 하위', { dueAt: addDaysStr(TF, 5) }).item.id;
+    var soloOver = sF30.addItem({ title: '혼자 지난 일', dueAt: addDaysStr(TF, -2) }).id;
+    var soloToday = sF30.addItem({ title: '혼자 오늘 일', dueAt: TF }).id;
+    var soloUp = sF30.addItem({ title: '혼자 다음 일', dueAt: addDaysStr(TF, 3) }).id;
+    var soloUndated = sF30.addItem({ title: '혼자 미정 일' }).id;
+    var noteF30 = sF30.addItem({ title: '필터 메모', type: 'note' }).id;
+
+    var split30 = pcTimeGroups([
+      sF30.getState().items[soloOver], sF30.getState().items[soloToday],
+      sF30.getState().items[soloUp], sF30.getState().items[soloUndated],
+    ], TF);
+    check('30-24 pcTimeGroups — 필터된 항목을 밀린/오늘/다가오는/날짜 미정 4구역으로 분류',
+      split30.overdue.length === 1 && split30.overdue[0].id === soloOver &&
+      split30.today.length === 1 && split30.today[0].id === soloToday &&
+      split30.upcoming.length === 1 && split30.upcoming[0].id === soloUp &&
+      split30.undated.length === 1 && split30.undated[0].id === soloUndated,
+      JSON.stringify({ o: split30.overdue.length, t: split30.today.length, u: split30.upcoming.length, n: split30.undated.length }));
+
+    sF30.setSetting('activeFilter', { kind: 'summary', summary: 'today', label: '오늘' });
+    var todayRows30 = pcFilterItems(sF30.getState(), TF);
+    var todayIds30 = todayRows30.map(function (i) { return i.id; });
+    check('30-25 오늘 필터 항목 = 오늘 마감 2개(프로젝트 하위 포함) · 다른 날짜 제외',
+      todayIds30.length === 2 && todayIds30.indexOf(cToday) !== -1 && todayIds30.indexOf(soloToday) !== -1 && todayIds30.indexOf(cOther) === -1,
+      JSON.stringify(todayIds30));
+
+    var fm30 = buildFilteredProjectModel(sF30.getState(), todayRows30);
+    check('30-26 buildFilteredProjectModel — 오늘 필터 항목 + 소속 프로젝트 맥락(필터된 하위만)으로 트리 구성',
+      fm30.tasks.length === 1 && fm30.tasks[0].id === soloToday &&
+      fm30.projects.length === 1 && fm30.projects[0].item.id === FProj &&
+      fm30.projects[0].children.length === 1 && fm30.projects[0].children[0].item.id === cToday && fm30.projects[0].children[0].depth === 1 &&
+      fm30.notes.length === 0,
+      JSON.stringify({ tasks: fm30.tasks.map(function (i) { return i.title; }), projects: fm30.projects.map(function (p) { return { t: p.item.title, kids: p.children.map(function (c) { return c.item.title; }) }; }) }));
+
+    var fm30b = buildFilteredProjectModel(sF30.getState(), [sF30.getState().items[noteF30], sF30.getState().items[cToday], sF30.getState().items[soloUndated]]);
+    check('30-27 buildFilteredProjectModel — 메모는 메모·장보기 블록, 프로젝트 하위는 중복 없이 프로젝트 트리로',
+      fm30b.notes.length === 1 && fm30b.notes[0].id === noteF30 &&
+      fm30b.tasks.length === 1 && fm30b.tasks[0].id === soloUndated &&
+      fm30b.projects.length === 1 && fm30b.projects[0].children.length === 1 && fm30b.projects[0].children[0].item.id === cToday,
+      JSON.stringify({ tasks: fm30b.tasks.length, projects: fm30b.projects.length, notes: fm30b.notes.length }));
+
+    sF30.setSetting('activeFilter', { kind: 'summary', summary: 'projects', label: '진행 프로젝트' });
+    var projRows30 = pcFilterItems(sF30.getState(), TF);
+    var fm30c = buildFilteredProjectModel(sF30.getState(), projRows30);
+    check('30-28 진행 프로젝트 필터(프로젝트 자체가 일치) → 프로젝트 블록에 표시 · 일반 할 일과 중복 없음',
+      projRows30.length === 1 && projRows30[0].id === FProj &&
+      fm30c.projects.length === 1 && fm30c.projects[0].item.id === FProj && fm30c.tasks.length === 0 && fm30c.notes.length === 0,
+      JSON.stringify({ rows: projRows30.length, tasks: fm30c.tasks.length, projects: fm30c.projects.length }));
+    sF30.setSetting('activeFilter', null);
   } catch (e) {
     check('시나리오 30 예외 없음', false, e && e.stack ? e.stack : e);
   }

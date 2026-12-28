@@ -1118,7 +1118,7 @@ python3 verification/run_dom_smoke.py
 - 오늘 위젯은 위젯별 `xPct/wPct` 백분율을 그대로 써서 한쪽 가로 너비를 줄이면 반대 열과의 간격이 70~100px 로 벌어졌고, `날짜 미정` 그룹은 제한 없이 모든 미정 작업을 나열해 다가오는 일정 카드가 화면 밖까지 길어졌다.
 
 ### 24.2 수정
-- `app.js` 좌측 탭: `switchLeftTab()` 이 필터(`activeFilter`)를 함께 해제하고 `pcListMode` 를 전환. `renderLeft()` 진입 시 필터 분기와 무관하게 `#list-time/#list-project` `aria-pressed` 를 갱신.
+- `app.js` 좌측 탭: `switchLeftTab()` 이 필터(`activeFilter`)를 함께 해제하고 `pcListMode` 를 전환(25절에서 필터를 유지하도록 변경). `renderLeft()` 진입 시 필터 분기와 무관하게 `#list-time/#list-project` `aria-pressed` 를 갱신.
 - `canvas.js` `renderEdges()`: 같은 `fromNode` 에서 오른쪽(`b.x >= a.x + a.w + 16`, 자기 자신 제외)으로 나가는 **모든 유형**(`parent_child`·`related`·`sequence`)을 한 그룹으로 묶어 단일 공통 `busX` T자 트렁크(`sharedTrunkPaths`)로 라우팅. 엣지별 `<path>`·`edge-${type}`·선택은 그대로 유지.
 - `canvas.js` 마키 선택: 빈 캔버스에서 `Ctrl/Meta`(또는 `Shift`)를 누르고 드래그하면 `#marquee-box` 사각형이 그려지며 안에 걸치는 노드·포스트잇을 실시간 다중 선택. 종료 시 박스 숨김, `contextmenu` 는 드래그 중/직후 차단. `styles.css` 에 `.marquee-box`·`.marquee-selecting` 추가.
 - 오늘 보기 위젯(`app.js` `layoutTodayWidgets`): 좌/우 2열 컬럼 기준으로 X·너비 계산 — 기본은 `col1W = (W - 14) / 2`, `col2X = col1W + 14`, `col2W = W - col2X`. 가로 리사이즈(`dir e/se`)만 `manualWidth: true` 로 저장(`store.js normalizeTodayLayout` 보존)하고, 한쪽 열 너비를 바꿔도 반대 열이 14px 간격으로 따라 붙는다. 세로 리사이즈·스왑·열 이동 시 `manualWidth` 를 열 단위로 승계. 카드 내부 헤더/본문/행 패딩을 소폭 축소.
@@ -1141,3 +1141,28 @@ python3 verification/run_dom_smoke.py
 | `prototype/styles.css` | `.marquee-box`, `.tv-up-more`/`.tv-up-count`, 위젯 내부 패딩 축소 |
 | `prototype/tests/v2-selftest.html` | 그룹 M(13검사), iframe 캐시버스터, C7 거리 보정 |
 | `verification/logic_tests.js` | 30-21~23 추가 |
+
+
+## 25. 오늘 필터 유지 상태에서 시간순 ↔ 프로젝트별 탭 전환 (2026-12-28)
+
+### 25.1 원인
+- 24.2 의 `switchLeftTab()` 이 탭 클릭 시 `activeFilter` 를 함께 해제해, `오늘` 필터 상태에서 `프로젝트별`/`시간순` 을 누르면 필터가 풀린 전체 목록으로 갔다가 다시 `오늘` 을 눌러야 했다.
+
+### 25.2 수정
+- `store.js`: `pcTimeGroups(items, todayStr)`(필터 항목을 밀린/오늘/다가오는/날짜 미정 4구역으로 분류), `buildFilteredProjectModel(state, rows)`(필터 항목 + 소속 프로젝트 맥락을 프로젝트별 3블록으로 구성, 걸러진 하위만 트리로 표시).
+- `app.js`: `switchLeftTab()` 은 `pcListMode` 만 전환하고 `activeFilter` 유지. `renderLeft()` 필터 분기에서 현재 탭에 맞춰 렌더 — 시간순이면 필터된 항목만 4구역(0개 구역 숨김), 프로젝트별이면 `filter-banner` + 할 일/프로젝트/메모 · 장보기 블록(필터 뷰에서는 추가 버튼 숨김).
+- 테스트: `logic_tests.js` 30-24~28 추가, `v2-selftest.html` M1~M3 를 필터 유지 + 구조 전환 검증으로 갱신.
+
+### 25.3 검증
+- `python3 verification/run_logic_tests.py`: **612 / 612 통과, 실패 0**.
+- `python3 verification/run_static_checks.py`: **287검사 실패 0**, WCAG 대비 **56 / 56**.
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
+- 실브라우저 `prototype/tests/v2-selftest.html` (미리보기 p8, 원격 Chrome): **176 / 176 통과, 실패 0** — M1 오늘 필터(시간순) 오늘 할 일 4개, M2 프로젝트별 전환 시 PPLAN 출시 준비 맥락 아래 프로토타입 버그 수정만 표시 + 필터 배너 오늘 · 4개 유지, M3 시간순 복귀.
+
+### 25.4 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | `pcTimeGroups` · `buildFilteredProjectModel` 추가 |
+| `prototype/src/app.js` | `switchLeftTab` 필터 유지, `renderLeft` 필터 탭별 렌더, 필터 뷰 추가 버튼 숨김 |
+| `prototype/tests/v2-selftest.html` | M1~M3 갱신, iframe 캐시버스터 |
+| `verification/logic_tests.js` | 30-24~28 추가 |
