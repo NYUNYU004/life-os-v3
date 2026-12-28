@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PLAN.P — P5 피드백 12건 · 통합 알림함 브라우저 자가 검증</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+      header { padding: 14px 18px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      h1 { font-size: 15px; margin: 0; }
+      button { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #544891; background: #272246; color: #b7acff; font-weight: 600; cursor: pointer; }
+      #summary { font-weight: 700; }
+      main { display: grid; grid-template-columns: 380px minmax(1050px, 1fr); gap: 14px; padding: 14px 18px; align-items: start; }
+      #log { display: flex; flex-direction: column; gap: 4px; max-height: 86vh; overflow: auto; }
+      .item { padding: 6px 8px; border-radius: 8px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.45; }
+      .ok { border-color: #256551; background: #17332a; }
+      .fail { border-color: #7b3c40; background: #3a2326; }
+      iframe { width: 100%; height: 940px; border: 1px solid #3e414c; border-radius: 12px; background: #0d0e11; }
+      .note { font-size: 11.5px; color: #9aa0ad; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>PLAN.P — P5 피드백 12건 · 통합 알림함 자가 검증</h1>
+      <button type="button" id="run">검증 실행</button>
+      <span id="summary">대기 중</span>
+      <span class="note">우클릭 새 목록 · 행/카드 꾹 눌러 이동 · 삭제 모달/건너뛰기 · 단일 마감일 · 제자리 완료 · 너비/높이 · 통합 알림함</span>
+    </header>
+    <main>
+      <div id="log"></div>
+      <iframe id="app" src="../index.html" title="PLAN.P 프로토타입"></iframe>
+    </main>
+    <script>
+      const logEl = document.getElementById('log');
+      const summaryEl = document.getElementById('summary');
+      const iframe = document.getElementById('app');
+      let passed = 0;
+      let failed = 0;
+
+      function add(name, ok, detail) {
+        const div = document.createElement('div');
+        div.className = 'item ' + (ok ? 'ok' : 'fail');
+        div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+        logEl.appendChild(div);
+        if (ok) passed++;
+        else failed++;
+        summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+      }
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function waitFor(fn, timeout) {
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+          (function loop() {
+            let v = false;
+            try { v = fn(); } catch (e) { v = false; }
+            if (v) return resolve(true);
+            if (Date.now() - t0 > (timeout || 5000)) return resolve(false);
+            setTimeout(loop, 60);
+          })();
+        });
+      }
+
+      async function run() {
+        logEl.innerHTML = '';
+        passed = 0;
+        failed = 0;
+        summaryEl.textContent = '실행 중…';
+        const booted = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS, 12000);
+        add('앱 부팅(__lifeOS · 통합 알림함/레이아웃 훅 노출)', booted && typeof iframe.contentWindow.__lifeOS.getNotificationModel === 'function' && typeof iframe.contentWindow.__lifeOS.getBentoLayout === 'function');
+        if (!booted) return;
+        const win = iframe.contentWindow;
+        const doc = win.document;
+        const api = win.__lifeOS;
+        const store = api.store;
+        const canvas = api.canvas;
+        win.__p5errs = [];
+        win.addEventListener('error', (ev) => { win.__p5errs.push(String((ev && ev.message) || (ev && ev.error) || 'err')); });
+
+        const pe = (type, target, x, y, opts) => {
+          const o = opts || {};
+          const ev = new win.PointerEvent(type, {
+            bubbles: true, cancelable: true,
+            clientX: x, clientY: y,
+            pointerId: o.pointerId || 51,
+            pointerType: o.pointerType || 'mouse',
+            button: o.button === undefined ? 0 : o.button,
+            buttons: o.buttons === undefined ? 1 : o.buttons,
+            isPrimary: true,
+          });
+          target.dispatchEvent(ev);
+          return ev;
+        };
+        const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
+        const fresh = async (view) => {
+          ['pplan:bento-order', 'pplan:bento-layout', 'pplan:left-width-pct', 'pplan:skip-delete-confirm'].forEach((k) => win.localStorage.removeItem(k));
+          store.resetTo(api.seedInitialState);
+          store.setSetting('leftOrder', []);
+          store.setSetting('leftWidthPct', 19);
+          store.setSetting('pcView', view || 'canvas');
+          api.setPcView(view || 'canvas');
+          await sleep(160);
+        };
+
+        // ============================ A) 통합 알림함 팝오버 ============================
+        try {
+          await fresh('today');
+          api.setPcView('today');
+          await sleep(120);
+          doc.querySelector('#bell-btn').click();
+          await sleep(120);
+          const popup = doc.querySelector('#question-popup');
+          const pr = popup.getBoundingClientRect();
+          const tabs = [...popup.querySelectorAll('.popup-tab')].map((t) => t.innerText.replace(/\s+/g, ' ').trim());
+          add('A1 알림 팝오버 너비 약 400px', Math.round(pr.width) === 400, String(Math.round(pr.width)));
+          add('A2 두 탭만 제공(확인 필요 / 전체 알림)', tabs.length === 2 && tabs[0].indexOf('확인 필요') === 0 && tabs[1].indexOf('전체 알림') === 0, tabs.join(' / '));
+          add('A3 기술 문구·생성 버튼·알림 방식 UI 제거', !popup.querySelector('#q-generate, .q-generator-bar, .q-remind, .q-note, .q-reason') && !/AI|로컬 AI|규칙 기반|시뮬레이션/.test(popup.innerText), '');
+          const card0 = popup.querySelector('#question-now .notif-card');
+          const cr = card0.getBoundingClientRect();
+          const cs = win.getComputedStyle(card0);
+          const taskEl = card0.querySelector('.notif-task');
+          const qEl = card0.querySelector('.notif-question');
+          const btnEl = card0.querySelector('.notif-btn');
+          const cardsNow = [...popup.querySelectorAll('#question-now .notif-card')];
+          const gap = cardsNow.length > 1 ? Math.round(cardsNow[1].getBoundingClientRect().top - cardsNow[0].getBoundingClientRect().bottom) : 0;
+          add('A4 타이포 위계: 작업명 13px · 핵심 질문 16px · 버튼 14px 이상(높이 40)', win.getComputedStyle(taskEl).fontSize === '13px' && win.getComputedStyle(qEl).fontSize === '16px' && parseFloat(win.getComputedStyle(btnEl).fontSize) >= 14 && btnEl.getBoundingClientRect().height >= 38, `${win.getComputedStyle(taskEl).fontSize}/${win.getComputedStyle(qEl).fontSize}/${win.getComputedStyle(btnEl).fontSize}`);
+          add('A5 카드 내부 여백 20px · 카드 간격 16px', cs.padding === '20px' && gap === 16, `padding ${cs.padding} / gap ${gap}`);
+          const allChoiceCounts = cardsNow.map((c) => c.querySelectorAll('.notif-choices .notif-btn').length);
+          add('A6 주요 답변 선택지 최대 3개', allChoiceCounts.length > 0 && allChoiceCounts.every((n) => n <= 3), allChoiceCounts.join(','));
+
+          // 나중에 답하기 → 세부 시간 선택지
+          const firstToggle = cardsNow[0].querySelector('[data-nq-act="snooze-toggle"]');
+          firstToggle.click();
+          await sleep(60);
+          const expanded = popup.querySelector('#question-now .notif-card .notif-snooze');
+          const snoozeLabels = expanded ? [...expanded.querySelectorAll('[data-nq-act="snooze"], [data-nq-act="snooze-custom"]')].map((b) => b.textContent.trim()) : [];
+          add('A7 나중에 답하기 버튼 하나 → 클릭 시 세부 시간 선택지(1시간/3시간/내일 오전 9시/직접 지정)', !!expanded && snoozeLabels.length === 4 && snoozeLabels.indexOf('1시간 뒤') !== -1 && snoozeLabels.indexOf('3시간 뒤') !== -1 && snoozeLabels.indexOf('내일 오전 9시') !== -1 && snoozeLabels.indexOf('직접 지정') !== -1, snoozeLabels.join(','));
+
+          // 3시간 뒤 보류 → 카드 사라짐
+          const qidSnooze = cardsNow[0].dataset.nqId;
+          const snoozeBtn = [...expanded.querySelectorAll('[data-nq-act="snooze"]')].filter((b) => b.dataset.mode === '3h')[0];
+          snoozeBtn.click();
+          await sleep(100);
+          const afterSnooze = store.getState().questions.filter((q) => q.id === qidSnooze)[0];
+          add('A8 3시간 뒤 보류 → 카드 즉시 사라지고 snoozed 저장', !popup.querySelector(`#question-now .notif-card[data-nq-id="${qidSnooze}"]`) && afterSnooze.status === 'snoozed', afterSnooze.status);
+
+          // 전체 알림 탭
+          popup.querySelector('[data-qtab="box"]').click();
+          await sleep(60);
+          const histCards = [...popup.querySelectorAll('#question-box .notif-card-history')];
+          add('A9 전체 알림 탭 — 보류 카드가 상태 라벨과 함께 남음', histCards.length >= 1 && histCards.some((c) => c.dataset.nqId === qidSnooze && /나중에/.test(c.innerText)), String(histCards.length));
+          popup.querySelector('[data-qtab="now"]').click();
+          await sleep(60);
+
+          // 답변 → 카드 사라지고 관련 노드 즉시 반영
+          const targetCard = [...popup.querySelectorAll('#question-now .notif-card')].filter((c) => /프로토타입 버그 수정/.test(c.innerText))[0];
+          const targetQid = targetCard.dataset.nqId;
+          const beforeQ = store.getState().questions.filter((q) => q.id === targetQid)[0];
+          const linkedId = beforeQ.linkedItemId;
+          targetCard.querySelector('[data-nq-act="confirm"], [data-nq-act="answer"]').click();
+          await sleep(100);
+          const afterQ = store.getState().questions.filter((q) => q.id === targetQid)[0];
+          const linkedNow = store.getState().items[linkedId];
+          add('A10 답변 → 카드 즉시 사라지고 관련 노드에 반영(마감일 오늘)', afterQ.status === 'answered' && !popup.querySelector(`#question-now .notif-card[data-nq-id="${targetQid}"]`) && linkedNow.dueAt === store.today(), `${afterQ.status} / dueAt=${linkedNow.dueAt}`);
+
+          // 빈 상태까지 남은 카드 모두 답변
+          for (let i = 0; i < 6; i++) {
+            const c = popup.querySelector('#question-now .notif-card');
+            if (!c) break;
+            const b = c.querySelector('[data-nq-act="confirm"], [data-nq-act="answer"]');
+            if (!b) break;
+            b.click();
+            await sleep(80);
+          }
+          add('A11 질문이 없으면 확인할 알림이 없어요 표시', (popup.querySelector('#question-now').innerText || '').trim() === '확인할 알림이 없어요', (popup.querySelector('#question-now').innerText || '').trim());
+          add('A12 오늘 보기 확인 필요 카드 빈 상태도 같은 문구', (doc.querySelector('.bento-questions .bento-empty')?.textContent || '').trim() === '확인할 알림이 없어요', (doc.querySelector('.bento-questions .bento-empty')?.textContent || '').trim());
+          doc.querySelector('#bell-btn').click();
+          await sleep(60);
+        } catch (e) {
+          add('A 예외 없음', false, e && e.message);
+        }
+
+        // ============================ B) 오늘 보기 버튼 · 제자리 완료 ============================
+        try {
+          await fresh('today');
+          api.setPcView('today');
+          await sleep(150);
+          const focusRows = () => [...doc.querySelectorAll('.bento-focus .bento-row')];
+          const rows0 = focusRows();
+          const ids0 = rows0.map((r) => r.dataset.bentoRow).join(',');
+          const acts = [...rows0[0].querySelectorAll('[data-bento-act]')].map((b) => b.textContent.trim());
+          add('B1 긴급·오늘 할 일 행 버튼 [완료] [미루기] 만 (이동 제거)', acts.indexOf('완료') !== -1 && acts.indexOf('미루기') !== -1 && acts.indexOf('이동') === -1 && !rows0[0].querySelector('[data-bento-act="open"]'), acts.join(','));
+          rows0[0].querySelector('[data-bento-act="complete"]').click();
+          await sleep(120);
+          const rows1 = focusRows();
+          const doneRow = rows1.filter((r) => r.dataset.bentoRow === rows0[0].dataset.bentoRow)[0];
+          add('B2 완료해도 행이 사라지지 않고 같은 자리 · is-done · 완료 취소', rows1.length === rows0.length && rows1.map((r) => r.dataset.bentoRow).join(',') === ids0 && doneRow && doneRow.classList.contains('is-done') && /완료 취소/.test(doneRow.textContent), rows1.length + ' / ' + (doneRow ? doneRow.className : 'none'));
+          add('B3 KPI 오늘 2 · 완료율 33%', doc.querySelector('.kpi-today .kpi-value').textContent.trim() === '2' && doc.querySelector('.kpi-completion .kpi-value').textContent.trim() === '33%', doc.querySelector('.kpi-completion .kpi-value').textContent.trim());
+          doneRow.querySelector('[data-bento-act="complete"]').click();
+          await sleep(120);
+          add('B4 완료 취소 → 다시 todo · KPI 3', store.getState().items[doneRow.dataset.bentoRow].status === 'todo' && doc.querySelector('.kpi-today .kpi-value').textContent.trim() === '3');
+        } catch (e) {
+          add('B 예외 없음', false, e && e.message);
+        }
+
+        // ============================ C) 벤토 카드 본체 꾹 눌러 이동 (마우스) ============================
+        try {
+          await fresh('today');
+          api.setPcView('today');
+          await sleep(160);
+          const order0 = [...doc.querySelectorAll('#today-cards .bento-card')].map((c) => c.dataset.bento).join(',');
+          const c0 = doc.querySelector('#today-cards .bento-card');
+          const title = c0.querySelector('.bento-title');
+          const t0 = center(title);
+          pe('pointerdown', title, t0.x, t0.y, { pointerId: 61, pointerType: 'mouse' });
+          await sleep(20);
+          const cards = [...doc.querySelectorAll('#today-cards .bento-card')];
+          const c1 = cards[1];
+          const c1c = center(c1);
+          const cardEl = doc.querySelector('#today-cards .bento-card');
+          const dropX61 = c1c.r.right - 24;
+          pe('pointermove', cardEl, dropX61, c1c.y, { pointerId: 61, pointerType: 'mouse' });
+          await sleep(30);
+          const dragging = doc.querySelector('.bento-card.is-dragging');
+          const slot = doc.querySelector('.bento-slot');
+          const tr = dragging ? win.getComputedStyle(dragging).transform : 'none';
+          const m = tr.match(/matrix\(([^)]+)\)/);
+          const bVal = m ? parseFloat(m[1].split(',')[1]) : null;
+          add('C1 카드 본체(그립 아님) 누르고 드래그 → 기울기(-1.5deg)·점선 슬롯', !!dragging && !!slot && bVal !== null && Math.abs(bVal + 0.0262) < 0.01 && win.getComputedStyle(slot).borderTopStyle === 'dashed', `${tr} / b=${bVal}`);
+          pe('pointerup', cardEl, dropX61, c1c.y, { pointerId: 61, pointerType: 'mouse', buttons: 0 });
+          await sleep(320);
+          const order1 = [...doc.querySelectorAll('#today-cards .bento-card')].map((c) => c.dataset.bento).join(',');
+          add('C2 놓으면 위치 스왑 + pplan:bento-order 저장', order1 !== order0 && !!win.localStorage.getItem('pplan:bento-order'), `${order0} → ${order1}`);
+          // 빠른 클릭(이동 없음)은 드래그를 시작하지 않는다
+          const title2 = doc.querySelector('#today-cards .bento-card .bento-title');
+          const t2 = center(title2);
+          pe('pointerdown', title2, t2.x, t2.y, { pointerId: 62, pointerType: 'mouse' });
+          pe('pointerup', title2, t2.x, t2.y, { pointerId: 62, pointerType: 'mouse', buttons: 0 });
+          await sleep(40);
+          add('C3 카드 본체 일반 클릭은 드래그로 오인하지 않음', !doc.querySelector('.bento-card.is-dragging') && !doc.querySelector('.bento-slot'));
+        } catch (e) {
+          add('C 예외 없음', false, e && e.message);
+        }
+
+        // ============================ D) 벤토 카드 본체 길게 눌러 이동 (터치 롱프레스) ============================
+        try {
+          await fresh('today');
+          api.setPcView('today');
+          await sleep(160);
+          const order0 = [...doc.querySelectorAll('#today-cards .bento-card')].map((c) => c.dataset.bento).join(',');
+          const c0 = doc.querySelector('#today-cards .bento-card');
+          const title = c0.querySelector('.bento-title');
+          const t0 = center(title);
+          pe('pointerdown', title, t0.x, t0.y, { pointerId: 71, pointerType: 'touch' });
+          await sleep(330);
+          const dragging = doc.querySelector('.bento-card.is-dragging');
+          add('D1 터치로 카드 본체 260ms 길게 누르기 → 드래그 시작', !!dragging && !!doc.querySelector('.bento-slot'));
+          const cards = [...doc.querySelectorAll('#today-cards .bento-card')];
+          const c1c = center(cards[1]);
+          pe('pointermove', c0, c1c.x, c1c.y, { pointerId: 71, pointerType: 'touch', buttons: 1 });
+          await sleep(30);
+          pe('pointerup', c0, c1c.x, c1c.y, { pointerId: 71, pointerType: 'touch', buttons: 0 });
+          await sleep(320);
+          const order1 = [...doc.querySelectorAll('#today-cards .bento-card')].map((c) => c.dataset.bento).join(',');
+          add('D2 터치 드롭 → 순서 스왑 저장', order1 !== order0 && !!win.localStorage.getItem('pplan:bento-order'), `${order0} → ${order1}`);
+          // 터치 이동(스크롤 의도)은 롱프레스 전에 취소되어 드래그가 되지 않는다
+          const title2 = doc.querySelector('#today-cards .bento-card .bento-title');
+          const t2 = center(title2);
+          pe('pointerdown', title2, t2.x, t2.y, { pointerId: 72, pointerType: 'touch' });
+          pe('pointermove', title2, t2.x, t2.y + 20, { pointerId: 72, pointerType: 'touch', buttons: 1 });
+          await sleep(320);
+          const noDrag = !doc.querySelector('.bento-card.is-dragging');
+          pe('pointerup', title2, t2.x, t2.y + 20, { pointerId: 72, pointerType: 'touch', buttons: 0 });
+          add('D3 터치가 먼저 움직이면 스크롤로 보고 드래그 취소', noDrag);
+        } catch (e) {
+          add('D 예외 없음', false, e && e.message);
+        }
+
+        // ============================ E) 카드 너비(1칸/2칸) · 높이 리사이즈 ============================
+        try {
+          await fresh('today');
+          api.setPcView('today');
+          await sleep(160);
+          const qCard = () => doc.querySelector('#today-cards .bento-card[data-bento="questions"]');
+          const spanBtn = qCard().querySelector('[data-bento-span="questions"]');
+          spanBtn.click();
+          await sleep(100);
+          const l1 = api.getBentoLayout();
+          add('E1 카드 너비 2칸 확장 토글 → is-wide · grid-column span 2 · localStorage 저장', qCard().classList.contains('is-wide') && win.getComputedStyle(qCard()).gridColumn.indexOf('span 2') !== -1 && l1.questions && l1.questions.span === 2 && !!win.localStorage.getItem('pplan:bento-layout'), JSON.stringify(l1));
+          qCard().querySelector('[data-bento-span="questions"]').click();
+          await sleep(100);
+          const l2 = api.getBentoLayout();
+          add('E2 다시 누르면 1칸으로 복귀', !qCard().classList.contains('is-wide') && !(l2.questions && l2.questions.span === 2));
+
+          const fCard = doc.querySelector('#today-cards .bento-card[data-bento="focus"]');
+          const h0 = Math.round(fCard.getBoundingClientRect().height);
+          const handle = fCard.querySelector('[data-bento-resize="focus"]');
+          const hc = center(handle);
+          pe('pointerdown', handle, hc.x, hc.y, { pointerId: 81, pointerType: 'mouse' });
+          pe('pointermove', win, hc.x, hc.y + 90, { pointerId: 81, pointerType: 'mouse', buttons: 1 });
+          await sleep(20);
+          pe('pointerup', win, hc.x, hc.y + 90, { pointerId: 81, pointerType: 'mouse', buttons: 0 });
+          await sleep(80);
+          const h1 = Math.round(fCard.getBoundingClientRect().height);
+          const l3 = api.getBentoLayout();
+          add('E3 카드 아래 핸들 드래그로 높이 조절 → localStorage 저장', Math.abs(h1 - (h0 + 90)) <= 4 && fCard.classList.contains('has-custom-height') && l3.focus && Math.abs(l3.focus.height - (h0 + 90)) <= 4 && !!win.localStorage.getItem('pplan:bento-layout'), `${h0} → ${h1} / ${JSON.stringify(l3.focus)}`);
+          handle.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true }));
+          await sleep(100);
+          const l4 = api.getBentoLayout();
+          add('E4 높이 핸들 더블클릭 → 기본 높이로 초기화', !(l4.focus && l4.focus.height) && !doc.querySelector('#today-cards .bento-card[data-bento="focus"]').classList.contains('has-custom-height'));
+        } catch (e) {
+          add('E 예외 없음', false, e && e.message);
+        }
+
+        // ============================ F) 좌우 너비 경계선 드래그 + localStorage ============================
+        try {
+          await fresh('canvas');
+          api.setPcView('canvas');
+          await sleep(150);
+          const panel = doc.querySelector('#left-panel');
+          const w0 = panel.getBoundingClientRect().width;
+          const rz = doc.querySelector('#left-resizer');
+          const rc = center(rz);
+          pe('pointerdown', rz, rc.x, rc.y, { pointerId: 91, pointerType: 'mouse' });
+          pe('pointermove', win, rc.x + 140, rc.y, { pointerId: 91, pointerType: 'mouse', buttons: 1 });
+          await sleep(20);
+          pe('pointerup', win, rc.x + 140, rc.y, { pointerId: 91, pointerType: 'mouse', buttons: 0 });
+          await sleep(80);
+          const w1 = panel.getBoundingClientRect().width;
+          const storedW = parseFloat(win.localStorage.getItem('pplan:left-width-pct'));
+          add('F1 경계선 드래그로 좌우 너비 조절 → localStorage pplan:left-width-pct 저장', w1 > w0 + 60 && storedW > 19 && Math.abs(api.getLeftWidthPct() - storedW) < 0.01, `${Math.round(w0)} → ${Math.round(w1)} / ${storedW}%`);
+          rz.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true }));
+          await sleep(80);
+          add('F2 경계선 더블클릭 → 기본 너비(19%) 복원 · 저장', parseFloat(win.localStorage.getItem('pplan:left-width-pct')) === 19 && Math.abs(doc.querySelector('#left-panel').getBoundingClientRect().width - w0) <= 2);
+        } catch (e) {
+          add('F 예외 없음', false, e && e.message);
+        }
+
+        // ============================ G) 좌측 목록 행 어디든 꾹 눌러 이동 ============================
+        try {
+          await fresh('canvas');
+          api.setPcView('canvas');
+          await sleep(160);
+          const rows = () => [...doc.querySelectorAll('#left-scroll .row')];
+          const todayList = () => [...doc.querySelectorAll('#left-scroll .lblock-time')].filter((s) => /오늘 할 일/.test(s.innerText))[0].querySelectorAll('.row');
+          const r0 = [...todayList()];
+          const ids0 = r0.map((r) => r.dataset.itemId).join(',');
+          const title0 = r0[0].querySelector('.row-title');
+          const tc = center(title0);
+          const last = r0[r0.length - 1];
+          const lc = center(last);
+          pe('pointerdown', title0, tc.x, tc.y, { pointerId: 101, pointerType: 'mouse' });
+          pe('pointermove', win, tc.x, lc.y + 4, { pointerId: 101, pointerType: 'mouse', buttons: 1 });
+          await sleep(30);
+          const ghost = doc.querySelector('.row-drag-ghost');
+          const dropMark = doc.querySelector('.row.drop-after, .row.drop-before');
+          add('G1 행 박스(버튼 아님) 누르고 드래그 → 고스트·드롭 표시', !!ghost && !!dropMark);
+          pe('pointerup', win, tc.x, lc.y + 4, { pointerId: 101, pointerType: 'mouse', buttons: 0 });
+          await sleep(120);
+          const r1 = [...todayList()];
+          const ids1 = r1.map((r) => r.dataset.itemId).join(',');
+          const lo = store.getState().settings.leftOrder || [];
+          add('G2 드롭 → 순서 변경 · leftOrder 저장 · 재렌더 유지', ids1 !== ids0 && ids1.split(',')[ids1.split(',').length - 1] === ids0.split(',')[0] && lo.length >= 3, `${ids0} → ${ids1}`);
+
+          // 상호작용 요소(버튼)는 드래그 시작 제외
+          const editBtn = r1[0].querySelector('.row-edit');
+          const ec = center(editBtn);
+          pe('pointerdown', editBtn, ec.x, ec.y, { pointerId: 102, pointerType: 'mouse' });
+          pe('pointermove', win, ec.x + 10, ec.y + 80, { pointerId: 102, pointerType: 'mouse', buttons: 1 });
+          await sleep(30);
+          const ghost2 = doc.querySelector('.row-drag-ghost');
+          pe('pointerup', win, ec.x + 10, ec.y + 80, { pointerId: 102, pointerType: 'mouse', buttons: 0 });
+          add('G3 버튼(속성 편집) 등 상호작용 요소는 드래그 제외', !ghost2);
+        } catch (e) {
+          add('G 예외 없음', false, e && e.message);
+        }
+
+        // ============================ H) 캔버스·노드 우클릭 → 새 목록 생성 ============================
+        try {
+          await fresh('canvas');
+          api.setPcView('canvas');
+          await sleep(160);
+          const vp = doc.querySelector('#canvas-viewport');
+          const vr = vp.getBoundingClientRect();
+          const n0 = Object.keys(store.getState().items).length;
+          vp.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: vr.left + 60, clientY: vr.top + vr.height - 90, button: 2 }));
+          await sleep(40);
+          const menu = doc.querySelector('#canvas-context-menu');
+          add('H1 캔버스 빈 공간 우클릭 → 컨텍스트 메뉴(새 목록 생성)', !!menu && /새 목록 생성/.test(menu.innerText), menu ? menu.innerText.trim() : 'none');
+          menu.querySelector('[data-ctx-action="new-list"]').click();
+          await sleep(120);
+          add('H2 클릭 즉시 새 작업/목록 생성 + 제목 편집 시작', Object.keys(store.getState().items).length === n0 + 1 && !!doc.querySelector('.node-title-input') && !doc.querySelector('#canvas-context-menu'), String(Object.keys(store.getState().items).length));
+          vp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+          const node = doc.querySelector('#node-layer .node');
+          const nodeHead = node.querySelector('.node-title-wrap');
+          const nh = center(nodeHead);
+          nodeHead.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: nh.x, clientY: nh.y, button: 2 }));
+          await sleep(40);
+          const menu2 = doc.querySelector('#canvas-context-menu');
+          add('H3 노드 우클릭에서도 같은 메뉴', !!menu2 && /새 목록 생성/.test(menu2.innerText));
+          menu2.querySelector('[data-ctx-action="new-list"]').click();
+          await sleep(120);
+          add('H4 노드 우클릭 메뉴로도 즉시 생성', Object.keys(store.getState().items).length === n0 + 2 && !!doc.querySelector('.node-title-input'));
+          vp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        } catch (e) {
+          add('H 예외 없음', false, e && e.message);
+        }
+
+        // ============================ I) 삭제 모달 문구 · 다음부터 묻지 않기 ============================
+        try {
+          await fresh('canvas');
+          api.setPcView('canvas');
+          await sleep(160);
+          let node = doc.querySelector('#node-layer .node');
+          canvas.selectAndFocusNode(node.dataset.nodeId);
+          await sleep(60);
+          const delBtn = doc.querySelector('#selection-bar [data-sel-action="delete-data"]');
+          add('I1 노드 선택 → 선택 도구 필 표시', !!delBtn && !doc.querySelector('#selection-bar').hidden);
+          delBtn.click();
+          await sleep(60);
+          const modal = doc.querySelector('#confirm-modal');
+          const title = doc.querySelector('#confirm-title').textContent.trim();
+          const ok = doc.querySelector('#confirm-ok').textContent.trim();
+          const msg = doc.querySelector('#confirm-message').textContent;
+          const skip = doc.querySelector('#confirm-skip-next');
+          add('I2 삭제 모달 문구: 삭제하시겠습니까? / 삭제 · 영구 삭제 문구 없음', !modal.hidden && title === '삭제하시겠습니까?' && ok === '삭제' && !/영구/.test(title + ok + msg), `${title} / ${ok}`);
+          add('I3 모달에 다음부터 묻지 않기 체크박스', !!skip && /다음부터 묻지 않기/.test(doc.querySelector('#confirm-extra').innerText));
+          skip.checked = true;
+          const delCalls = [];
+          const origDelete = store.deleteItems;
+          store.deleteItems = function (ids, meta) { delCalls.push((ids || []).slice()); return origDelete.call(store, ids, meta); };
+          doc.querySelector('#confirm-ok').click();
+          await sleep(80);
+          store.deleteItems = origDelete;
+          add('I4 체크 후 삭제 → 즉시 삭제 + localStorage 플래그 저장', win.localStorage.getItem('pplan:skip-delete-confirm') === '1' && modal.hidden && Object.keys(store.getState().items).length === 5, `flag=${win.localStorage.getItem('pplan:skip-delete-confirm')} hidden=${modal.hidden} items=${Object.keys(store.getState().items).length} checked=${skip.checked} delCalls=${JSON.stringify(delCalls)} errs=${JSON.stringify(win.__p5errs)}`);
+
+          // 다음 삭제는 확인 모달 없이 바로
+          node = doc.querySelector('#node-layer .node');
+          canvas.selectAndFocusNode(node.dataset.nodeId);
+          await sleep(60);
+          doc.querySelector('#selection-bar [data-sel-action="delete-data"]').click();
+          await sleep(80);
+          add('I5 이후 삭제는 확인 모달 없이 바로 삭제(Undo 可)', modal.hidden && Object.keys(store.getState().items).length === 4);
+          store.undo();
+          await sleep(80);
+          add('I6 Ctrl+Z(Undo)로 삭제 복구 가능', Object.keys(store.getState().items).length === 5);
+
+          // 설정에서 다시 켜기
+          doc.querySelector('#settings-btn').click();
+          await sleep(50);
+          const tgl = doc.querySelector('#toggle-delete-confirm');
+          add('I7 설정 화면에 삭제 전 확인 모달 토글(현재 꺼짐)', !!tgl && tgl.checked === false);
+          tgl.click();
+          await sleep(40);
+          add('I8 설정 토글로 다시 켜면 localStorage 플래그 제거', tgl.checked === true && win.localStorage.getItem('pplan:skip-delete-confirm') === null);
+          doc.querySelector('#settings-btn').click();
+          await sleep(40);
+        } catch (e) {
+          add('I 예외 없음', false, e && e.message);
+        }
+
+        // ============================ J) 완료 확인 모달 제거 · 단일 마감일 · 일정 클릭 ============================
+        try {
+          await fresh('canvas');
+          api.setPcView('canvas');
+          await sleep(160);
+          const pNode = [...doc.querySelectorAll('#node-layer .node')].filter((n) => /PPLAN 출시 준비/.test(n.getAttribute('aria-label')))[0];
+          const checkBtn = pNode.querySelector('.node-check');
+          checkBtn.click();
+          await sleep(100);
+          const confirmModal = doc.querySelector('#confirm-modal');
+          const pItem = Object.values(store.getState().items).filter((i) => i.title === 'PPLAN 출시 준비')[0];
+          add('J1 상위 프로젝트 완료 확인 모달 없이 즉시 완료(하위 포함)', confirmModal.hidden && pItem.status === 'done' && Object.values(store.getState().items).filter((i) => i.title === '프로토타입 버그 수정')[0].status === 'done');
+          store.undo();
+          await sleep(80);
+
+          // 실행 예정일 제거 · 단일 마감일
+          const bugNode = [...doc.querySelectorAll('#node-layer .node')].filter((n) => /프로토타입 버그 수정/.test(n.getAttribute('aria-label')))[0];
+          const chips = [...bugNode.querySelectorAll('.node-chips .chip')].map((c) => c.textContent.trim());
+          add('J2 노드 카드: 예정 배지 없이 마감일 칩 1개만', chips.length === 1 && /D-2/.test(chips[0]) && !/예정/.test(chips.join('')) && !bugNode.querySelector('.chip-schedule'), chips.join(' | '));
+          bugNode.querySelector('[data-action="edit"]').click();
+          await sleep(80);
+          const ie = doc.querySelector('#inline-editor');
+          add('J3 인라인 편집기: 실행 예정일 입력란 없음 · 마감일만', !ie.hidden && !doc.querySelector('#ie-scheduled') && !doc.querySelector('#ie-scheduled-clear') && !!doc.querySelector('#ie-due') && !/실행 예정일/.test(ie.innerText) && doc.querySelector('#ie-due').value === '2026-12-30', doc.querySelector('#ie-due') ? doc.querySelector('#ie-due').value : 'none');
+          doc.querySelector('#ie-close').click();
+          await sleep(50);
+
+          // 기존 scheduledAt 만 있는 항목 폴백
+          const legacy = store.addItem({ title: '기존 예정일만', scheduledAt: store.today() });
+          await sleep(80);
+          const todaySection = [...doc.querySelectorAll('#left-scroll .lblock-time')].filter((s) => /오늘 할 일/.test(s.innerText))[0];
+          add('J4 dueAt 없이 scheduledAt 만 있는 기존 항목도 오늘 목록·배지에 안전하게 폴백', !!todaySection && /기존 예정일만/.test(todaySection.innerText) && !!(todaySection.querySelector(`.row[data-item-id="${legacy.id}"] .row-date.today`)));
+
+          // 일정(event)도 클릭 가능한 동그라미 체크
+          const evRow = [...doc.querySelectorAll('#left-scroll .row')].filter((r) => /오전 팀 회의/.test(r.innerText))[0];
+          const evCheck = evRow.querySelector('[data-row-check]');
+          add('J5 일정(event) 행도 클릭 가능한 완료 체크 버튼(네모 span 아님)', !!evCheck && evCheck.tagName === 'BUTTON' && !evRow.querySelector('.row-check.event'));
+          const evId = evRow.dataset.itemId;
+          evCheck.click();
+          await sleep(100);
+          const evRow2 = doc.querySelector(`#left-scroll .row[data-item-id="${evId}"]`);
+          add('J6 일정 체크 → 완료되지만 목록 제자리 유지(체크+취소선)', store.getState().items[evId].status === 'done' && !!evRow2 && evRow2.classList.contains('is-done'));
+        } catch (e) {
+          add('J 예외 없음', false, e && e.message);
+        }
+
+        // ============================ K) 토스트 1개 교체 · 약 1.8초 소멸 ============================
+        try {
+          await fresh('canvas');
+          await sleep(140);
+          const ex = Object.values(store.getState().items).filter((i) => i.title === '운동 30분')[0];
+          api.openInlineEditor(ex.id, 'row');
+          await sleep(80);
+          const sel = doc.querySelector('#ie-category');
+          sel.value = 'study';
+          sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+          await sleep(40);
+          sel.value = 'life';
+          sel.dispatchEvent(new win.Event('change', { bubbles: true }));
+          await sleep(40);
+          const tCount = doc.querySelector('#toast-container').children.length;
+          add('K1 토스트는 최신 1개만 교체 표시', tCount === 1, String(tCount));
+          await sleep(2150);
+          add('K2 토스트 약 1.8초 뒤 자동 소멸', doc.querySelector('#toast-container').children.length === 0, String(doc.querySelector('#toast-container').children.length));
+          api.closeInlineEditor();
+        } catch (e) {
+          add('K 예외 없음', false, e && e.message);
+        }
+
+        // 정리: 기본 시드 · 캔버스 · 원래 레이아웃으로 복원
+        try {
+          await fresh('canvas');
+          api.setPcView('canvas');
+          add('정리 완료 — 기본 시드 · 노드 캔버스 복원', Object.keys(store.getState().items).length === 6 && Object.keys(store.getState().canvas.nodes).length === 3);
+        } catch (e) {
+          add('정리 예외 없음', false, e && e.message);
+        }
+        summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+      }
+
+      document.getElementById('run').addEventListener('click', () => { run(); });
+      window.addEventListener('load', () => { setTimeout(() => { run(); }, 600); });
+    </script>
+  </body>
+</html>

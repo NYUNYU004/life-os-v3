@@ -36,7 +36,7 @@
 
         <!-- P4 보기 전환: 오늘 보기(벤토 대시보드) ↔ 노드 캔버스(기본) -->
         <div class="view-switch" role="group" aria-label="보기 전환">
-          <button type="button" class="view-switch-btn" id="view-today" data-pc-view="today" aria-pressed="false" title="오늘 보기 — KPI · 오늘 할 일 · AI 확인 대기 벤토 대시보드">오늘 보기</button>
+          <button type="button" class="view-switch-btn" id="view-today" data-pc-view="today" aria-pressed="false" title="오늘 보기 — KPI · 오늘 할 일 · 확인 필요 벤토 대시보드">오늘 보기</button>
           <button type="button" class="view-switch-btn" id="view-canvas" data-pc-view="canvas" aria-pressed="true" title="노드 캔버스 — 자유 배치 작업 화면">노드 캔버스</button>
         </div>
 
@@ -87,17 +87,16 @@
             </button>
 
             <div id="question-popup" class="popup question-popup" hidden role="dialog" aria-label="알림함">
-              <div class="popup-tabs">
-                <button type="button" class="popup-tab active" data-qtab="now">지금 질문</button>
-                <button type="button" class="popup-tab" data-qtab="box">질문함 <span id="qbox-count">0</span></button>
+              <div class="notif-head">
+                <span class="notif-head-title">알림함</span>
                 <button type="button" class="popup-close" id="question-popup-close" aria-label="닫기">✕</button>
               </div>
-              <div class="q-generator-bar">
-                <span><strong>질문</strong> · 규칙 기반</span>
-                <button type="button" id="q-generate">새 질문 찾기</button>
+              <div class="popup-tabs notif-tabs">
+                <button type="button" class="popup-tab active" data-qtab="now">확인 필요 <span id="qdue-count" class="notif-tab-count">0</span></button>
+                <button type="button" class="popup-tab" data-qtab="box">전체 알림 <span id="qbox-count" class="notif-tab-count">0</span></button>
               </div>
-              <div id="question-now" class="question-now"></div>
-              <div id="question-box" class="question-box" hidden></div>
+              <div id="question-now" class="question-now notif-list"></div>
+              <div id="question-box" class="question-box notif-list" hidden></div>
             </div>
           </div>
 
@@ -109,6 +108,16 @@
                 <input type="checkbox" id="toggle-mobile" />
                 <span>모바일 390px 보기</span>
               </label>
+              <label class="setting-row">
+                <input type="checkbox" id="toggle-delete-confirm" />
+                <span>삭제 전 확인 모달</span>
+              </label>
+              <div class="setting-divider"></div>
+              <div class="setting-label">알림 수신 방식</div>
+              <select id="setting-notify-mode" class="setting-select" aria-label="알림 수신 방식">
+                <option value="inapp">앱 내 알림</option>
+                <option value="push">푸시 알림</option>
+              </select>
               <div class="setting-divider"></div>
               <div class="setting-label">부하 테스트 프리셋</div>
               <div class="setting-buttons">
@@ -266,13 +275,6 @@
         <select id="ie-status" class="ie-control" aria-label="상태" hidden></select><div id="ie-status-options" class="ie-options" role="group" aria-label="상태 선택"></div>
       </div>
       <div class="ie-row">
-        <label class="ie-key" for="ie-scheduled">실행 예정일</label>
-        <span class="ie-date">
-          <input type="date" id="ie-scheduled" class="ie-control" aria-label="실행 예정일" />
-          <button type="button" id="ie-scheduled-clear" class="ie-clear" title="실행 예정일 지우기" aria-label="실행 예정일 지우기">✕</button>
-        </span>
-      </div>
-      <div class="ie-row">
         <label class="ie-key" for="ie-due">마감일</label>
         <span class="ie-date">
           <input type="date" id="ie-due" class="ie-control" aria-label="마감일" />
@@ -322,8 +324,8 @@
           <ul class="nlp-rules">
             <li><b>날짜</b>: 오늘 · 내일/낼 · 모레 · 다음 주/담주 · 월말 · 주말 · N일 뒤 · N월 N일 · 요일</li>
             <li><b>분리</b>: 문장(. ! ?)과 “하고 / 그리고 / ,” 로 여러 건을 나눠 저장하고 원문은 그대로 보존합니다.</li>
-            <li><b>분리 저장되는 날짜 필드</b>: 실행 예정일(scheduledAt) / 마감일(dueAt, “~까지”) / 알림 시점(remindAt, “알려줘”)</li>
-            <li><b>완료</b>: “쌀 샀어” → 장보기 <code>쌀</code> 완료 · <b>일정 변경</b>: “지도 오류 내일로 미뤄줘” → 실행 예정일만 내일로</li>
+            <li><b>날짜</b>: “~까지”는 마감일로 저장되고, 날짜만 적으면 같은 마감일로 표시됩니다(“알려줘”는 알림 시점으로 분리)</li>
+            <li><b>완료</b>: “쌀 샀어” → 장보기 <code>쌀</code> 완료 · <b>일정 변경</b>: “지도 오류 내일로 미뤄줘” → 마감일을 내일로</li>
             <li><b>조회</b>: “이번 주에 뭐 해야 하지?” → 이번 주 작업 필터 · <b>메모 검색</b>: “아까 적은 디자인 아이디어 보여줘”</li>
             <li><b>확인 모달</b>: 중복 추가 · 삭제 · 모호한 변경은 자동 적용하지 않고 확인을 먼저 받습니다.</li>
           </ul>

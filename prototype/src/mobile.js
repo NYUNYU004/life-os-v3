@@ -3,7 +3,7 @@
  *  - P4 모바일 홈 벤토 대시보드: 첫 화면(오늘 탭)은
  *      ① 2×2 요약 KPI(오늘 · 밀린 · 프로젝트 · 완료율)
  *      ② '지금 처리할 일' 카드 — 원클릭 [완료] / [내일로 · 오늘로]
- *      ③ 'AI 확인 대기' 카드 — 원클릭 [오늘로 확정 · 첫 선택지] / [보류]
+ *      ③ '확인 필요' 알림 카드 — 원클릭 [오늘로 확정 · 첫 선택지] / [보류]
  *      ④ '프로젝트 진행률' 카드 — 말단 작업 기준 진행률 바
  *      ⑤ '다가오는 일정 · 장보기' 카드
  *    벤토 카드 4개는 그립(⠿)을 드래그해 순서를 바꿀 수 있고(점선 슬롯 · 기울어진 카드 · localStorage 저장)
@@ -23,6 +23,7 @@ import {
   buildBentoModel,
   bentoPostponePatch,
   bentoTodayPatch,
+  effectiveDueAt,
 } from './store.js';
 import { attachBentoDrag, readBentoOrder, writeBentoOrder } from './bento.js';
 
@@ -45,6 +46,8 @@ export function createMobileView({ store, root, ui }) {
   let tabJustSwitched = true;
   let mBentoOrder = readBentoOrder(mStorage);
   let mBentoDrag = null;
+  const mSnoozeOpen = new Set();
+  let mCustomOpen = null;
   const mLeaving = new Map(); // id → { timer, card, kind, badge, when }
   const mPrevPct = new Map();
   let mPrevCompletion = null;
@@ -101,9 +104,8 @@ export function createMobileView({ store, root, ui }) {
     let check;
     if (isNote) {
       check = `<span class="m-check note" aria-hidden="true" style="visibility:hidden"></span>`;
-    } else if (isEvent) {
-      check = `<span class="m-check event" aria-hidden="true" style="border-radius:5px;border:1.5px solid var(--accent)"></span>`;
     } else {
+      // P5: 일정(event)도 할 일과 같은 동그라미 완료 체크 버튼으로 통일
       check = `<button type="button" class="m-check${done ? ' on' : ''}" data-m-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`;
     }
     return `<div class="${cls}" data-m-item="${item.id}" data-status="${item.status}">
@@ -136,16 +138,19 @@ export function createMobileView({ store, root, ui }) {
   function mFocusRow(r, leaving) {
     const it = r.item;
     const urgent = r.kind === 'overdue';
+    const isDone = it.status === 'done';
     const acts = leaving
       ? ''
+      : isDone
+      ? `<button type="button" class="m-act m-act-done is-done-btn" data-m-bento-act="complete" data-id="${it.id}" aria-label="${esc(it.title)} 완료 해제">완료 취소</button>`
       : `<button type="button" class="m-act m-act-done" data-m-bento-act="complete" data-id="${it.id}" aria-label="${esc(it.title)} 완료">완료</button>` +
         (urgent
           ? `<button type="button" class="m-act" data-m-bento-act="today" data-id="${it.id}">오늘로</button>`
-          : `<button type="button" class="m-act" data-m-bento-act="postpone" data-id="${it.id}">내일로</button>`);
+          : `<button type="button" class="m-act" data-m-bento-act="postpone" data-id="${it.id}">미루기</button>`);
     const cat = CATEGORY_LABEL[it.category] || '';
-    return `<div class="m-focus-row${urgent ? ' is-urgent' : ''}${leaving ? ' is-leaving' : ''}" data-m-focus-row="${it.id}">
+    return `<div class="m-focus-row${urgent ? ' is-urgent' : ''}${isDone ? ' is-done' : ''}${leaving ? ' is-leaving' : ''}" data-m-focus-row="${it.id}">
       <button type="button" class="m-focus-main" data-m-bento-act="edit" data-id="${it.id}" title="속성 편집">
-        <span class="m-focus-title"><i class="m-focus-dot" aria-hidden="true"></i>${esc(it.title)}${it.important ? ' <span class="m-tag">★</span>' : ''}</span>
+        <span class="m-focus-title"><i class="m-focus-dot" aria-hidden="true"></i>${isDone ? '✓ ' : ''}${esc(it.title)}${it.important ? ' <span class="m-tag">★</span>' : ''}</span>
         <span class="m-focus-meta">${urgent ? '<span class="m-cat is-urgent">긴급</span>' : cat ? `<span class="m-cat">${esc(cat)}</span>` : ''}${r.when ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
       </button>
       <span class="m-focus-acts">${leaving ? '<span class="m-leaving-mark" aria-hidden="true">✓</span>' : acts}</span>
@@ -166,6 +171,37 @@ export function createMobileView({ store, root, ui }) {
         <span class="m-focus-meta"><span class="m-cat">${esc(r.badge)}</span>${r.when ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
       </button>
       <span class="m-focus-acts">${leaving ? '<span class="m-leaving-mark" aria-hidden="true">✓</span>' : act}</span>
+    </div>`;
+  }
+
+  /* ---- 모바일 통합 알림 카드 — 상단 알림함과 같은 모델·규칙(선택지 최대 3개 · 나중에 답하기 하나로 통합) ---- */
+  function mNotifCard(entry) {
+    const qid = entry.id;
+    const choices = (entry.choices || []).slice(0, 3);
+    const primary = entry.primary || { isToday: false, choices: choices };
+    const open = mSnoozeOpen.has(qid);
+    const customOpen = mCustomOpen === qid;
+    const btns = choices
+      .map((c, i) => {
+        if (i === 0 && primary.isToday) {
+          return `<button type="button" class="m-act m-act-primary" data-m-nq-act="confirm" data-qid="${esc(qid)}" data-m-choice="${esc(c)}">오늘로 확정</button>`;
+        }
+        return `<button type="button" class="m-act${i === 0 ? ' m-act-primary' : ''}" data-m-nq-act="answer" data-qid="${esc(qid)}" data-m-choice="${esc(c)}">${esc(c)}</button>`;
+      })
+      .join('');
+    return `<div class="m-notif-card" data-m-nq-id="${esc(qid)}">
+      <div class="m-notif-task">${esc(entry.itemTitle || '알림')}</div>
+      <p class="m-notif-q">${esc(entry.text || '')}</p>
+      ${choices.length ? `<div class="m-notif-choices">${btns}</div>` : ''}
+      ${choices.length === 0 ? `<form class="m-notif-free" data-m-nq-free="${esc(qid)}"><input type="text" data-m-nq-free-input placeholder="답변을 입력하세요" aria-label="직접 답변" /><button type="submit" class="m-act m-act-primary">답변</button></form>` : ''}
+      <button type="button" class="m-act m-act-ghost m-notif-snooze-btn" data-m-nq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${open ? 'true' : 'false'}">나중에 답하기</button>
+      ${open ? `<div class="m-notif-snooze" role="group" aria-label="나중에 답하기">
+        <button type="button" class="m-act m-act-ghost" data-m-nq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+        <button type="button" class="m-act m-act-ghost" data-m-nq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+        <button type="button" class="m-act m-act-ghost" data-m-nq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+        <button type="button" class="m-act m-act-ghost" data-m-nq-act="snooze-custom" data-qid="${esc(qid)}">직접 지정</button>
+        ${customOpen ? `<div class="m-notif-custom"><input type="datetime-local" data-m-nq-custom-input="${esc(qid)}" aria-label="다시 알림 시각" /><button type="button" class="m-act m-act-primary" data-m-nq-act="snooze-custom-apply" data-qid="${esc(qid)}">이 시각에</button></div>` : ''}
+      </div>` : ''}
     </div>`;
   }
 
@@ -214,31 +250,18 @@ export function createMobileView({ store, root, ui }) {
       `<div class="m-focus-list">${focusRows.length ? focusRows.join('') : '<div class="m-empty">오늘 처리할 일이 없어요.</div>'}</div>`
     );
 
-    // AI 확인 대기 (가장 먼저 볼 질문 1개 + 나머지 개수)
-    const top = bento.questions[0];
-    let aiInner;
-    if (top) {
-      const q = top.question;
-      const pr = top.primary;
-      const primaryBtn = pr.isToday
-        ? `<button type="button" class="m-act m-act-primary" data-m-bento-act="q-confirm" data-qid="${q.id}" data-choice="${esc(pr.answer)}">오늘로 확정</button>`
-        : pr.choices.length
-        ? pr.choices
-            .slice(0, 2)
-            .map((c, i) => `<button type="button" class="m-act${i === 0 ? ' m-act-primary' : ''}" data-m-bento-act="q-answer" data-qid="${q.id}" data-choice="${esc(c)}">${esc(c)}</button>`)
-            .join('')
-        : `<button type="button" class="m-act m-act-primary" data-m-bento-act="q-confirm" data-qid="${q.id}">확인</button>`;
-      aiInner = `<p class="m-ai-q">${esc(q.text)}</p>
-        ${q.hint ? `<p class="m-ai-hint">${esc(q.hint)}</p>` : ''}
-        <div class="m-ai-actions">
-          ${primaryBtn}
-          <button type="button" class="m-act m-act-ghost" data-m-bento-act="q-snooze" data-qid="${q.id}" title="내일 오전 9시에 다시 확인">보류</button>
-          ${bento.questions.length > 1 ? `<button type="button" class="m-act m-act-ghost m-ai-more" data-m-open="questions" title="대기 중인 질문 모두 보기">+${bento.questions.length - 1}개</button>` : ''}
-        </div>`;
-    } else {
-      aiInner = '<div class="m-empty">확인을 기다리는 AI 질문이 없어요.</div>';
-    }
-    const aiCard = bentoCardHtml('questions', '<i class="m-bento-spark" aria-hidden="true">✦</i>AI 확인 대기', bento.counts.questions, aiInner, 'm-ai-card');
+    // 확인 필요 — 상단 알림함과 같은 통합 모델(bento.questions) · 같은 규칙(선택지 최대 3개 · 나중에 답하기)
+    const dueEntries = bento.questions.map((x) => ({
+      id: x.id,
+      question: x.question,
+      text: x.text,
+      itemTitle: x.itemTitle || x.linkedTitle,
+      choices: x.choices,
+      primary: x.primary,
+      due: true,
+    }));
+    const aiInner = dueEntries.length ? dueEntries.map((e) => mNotifCard(e)).join('') : '<div class="m-empty">확인할 알림이 없어요</div>';
+    const aiCard = bentoCardHtml('questions', '<i class="m-bento-spark" aria-hidden="true">✦</i>확인 필요', bento.counts.questions, aiInner, 'm-ai-card');
 
     // 프로젝트 진행률
     const projRows = bento.projects
@@ -324,7 +347,7 @@ export function createMobileView({ store, root, ui }) {
         <span class="m-head-ver">피플랜</span>
         <div class="m-head-right">
           <button type="button" class="m-bell" data-m-open="sync" aria-label="동기화" title="동기화: ${esc(syncInfo.label)}">⇅<span class="sync-dot ${syncInfo.status}" aria-hidden="true"></span></button>
-          <button type="button" class="m-bell" data-m-open="questions" aria-label="AI 알림" title="AI 알림 ${openCount}개">🔔${openCount ? `<span class="m-bell-badge">${openCount}</span>` : ''}</button>
+          <button type="button" class="m-bell" data-m-open="questions" aria-label="알림" title="알림 ${openCount}개">🔔${openCount ? `<span class="m-bell-badge">${openCount}</span>` : ''}</button>
           <button type="button" class="m-bell" data-m-open="search" aria-label="통합 검색" title="통합 검색">⌕</button>
           ${
             store.getState().settings.mobilePreview
@@ -447,12 +470,20 @@ export function createMobileView({ store, root, ui }) {
 
   function completeFromBento(id) {
     const it = store.getState().items[id];
-    if (!it || it.status === 'done') return;
+    if (!it) return;
+    if (it.status === 'done') {
+      store.toggleDone(id);
+      undoToast(`‘${it.title}’ 완료를 해제했어요.`);
+      return;
+    }
     const pr = getProgress(store.getState(), id);
     if (pr && pr.hasChildren && pr.total > pr.done) return; // 프로젝트는 목록/캔버스에서 확인 후 완료
-    if (it.type === 'task' && it.category === 'shopping') markLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
-    else if (pr && pr.hasChildren) markLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
-    else markLeaving(id, { card: 'focus', kind: 'today', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
+    const due = effectiveDueAt(it);
+    const inFocus = !!due && due <= store.today();
+    if (!inFocus) {
+      if (it.type === 'task' && it.category === 'shopping') markLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
+      else markLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
+    }
     store.toggleDone(id);
     undoToast(`‘${it.title}’ 완료했어요.`);
   }
@@ -508,6 +539,59 @@ export function createMobileView({ store, root, ui }) {
     if (edit) {
       if (ui && ui.openInlineEditor) ui.openInlineEditor(edit.dataset.mEdit, 'mobile');
       return;
+    }
+    // 통합 알림함 액션(오늘 보기 확인 필요 카드)
+    const nq = e.target.closest('[data-m-nq-act]');
+    if (nq) {
+      const kind = nq.dataset.mNqAct;
+      const qid = nq.dataset.qid;
+      if (kind === 'snooze-toggle') {
+        if (mSnoozeOpen.has(qid)) mSnoozeOpen.delete(qid);
+        else mSnoozeOpen.add(qid);
+        if (mCustomOpen === qid) mCustomOpen = null;
+        render();
+        return;
+      }
+      if (kind === 'snooze-custom') {
+        mCustomOpen = qid;
+        render();
+        return;
+      }
+      if (kind === 'snooze-custom-apply') {
+        const inp = frame.querySelector(`[data-m-nq-custom-input="${qid}"]`);
+        const until = inp && inp.value ? new Date(inp.value) : null;
+        if (!until || isNaN(until.getTime())) {
+          if (ui && ui.toast) ui.toast('다시 알릴 날짜와 시각을 선택해 주세요.', 'warn');
+          return;
+        }
+        mSnoozeOpen.delete(qid);
+        mCustomOpen = null;
+        store.snoozeQuestion(qid, 'custom', until.toISOString());
+        undoToast('나중에 다시 알려드릴게요.');
+        render();
+        return;
+      }
+      if (kind === 'snooze') {
+        const mode = nq.dataset.mode;
+        mSnoozeOpen.delete(qid);
+        mCustomOpen = null;
+        store.snoozeQuestion(qid, mode);
+        const label = { '1h': '1시간 뒤', '3h': '3시간 뒤', tomorrow: '내일 오전 9시' }[mode] || '';
+        undoToast(`나중에 다시 알려드릴게요 — ${label}`);
+        render();
+        return;
+      }
+      if (kind === 'answer' || kind === 'confirm') {
+        const choice = kind === 'confirm' ? null : nq.dataset.mChoice;
+        const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
+        mSnoozeOpen.delete(qid);
+        if (mCustomOpen === qid) mCustomOpen = null;
+        if (res && res.ok === false) {
+          if (ui && ui.toast) ui.toast(res.reason || '반영하지 못했어요.', 'warn');
+        } else undoToast('답변을 반영했어요.');
+        render();
+        return;
+      }
     }
     // 벤토 원클릭 액션
     const bAct = e.target.closest('[data-m-bento-act]');
@@ -590,6 +674,16 @@ export function createMobileView({ store, root, ui }) {
   });
 
   frame.addEventListener('submit', (e) => {
+    if (e.target && e.target.dataset && e.target.dataset.mNqFree) {
+      e.preventDefault();
+      const inp = e.target.querySelector('[data-m-nq-free-input]');
+      const val = inp ? inp.value.trim() : '';
+      if (!val) return;
+      store.answerQuestion(e.target.dataset.mNqFree, val);
+      undoToast('답변을 저장했어요.');
+      render();
+      return;
+    }
     if (e.target && e.target.id === 'm-nlp-form') {
       e.preventDefault();
       const inp = frame.querySelector('#m-nlp-input');

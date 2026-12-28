@@ -810,3 +810,65 @@ python3 verification/run_dom_smoke.py
 
 - 브랜치: `feat/pplan-bento-today-view` → base `main` (병합 안 함 — OPEN PR)
 - 요약: PC '오늘 보기' 벤토 대시보드(KPI 4 · 긴급/오늘 할 일 · AI 확인 대기 · 진행 중 프로젝트 · 다가오는 일정/장보기, 원클릭 완료/내일로/오늘로/확정/보류 → 실제 store·Undo·sync 반영) + 상단 `오늘 보기 ↔ 노드 캔버스` 전환 + 벤토 카드 드래그 재배치 모션(기울기·점선 슬롯·스왑·키보드·localStorage `pplan:bento-order`) + 원클릭 탄성 피드백/완료 행 전환/진행률 바·링·뷰 전환 transition + 모바일 390px 홈 벤토(2×2 KPI·지금 처리할 일·AI 확인 대기·프로젝트 진행률·다가오는 일정)와 하단 탭 `오늘/목록/캔버스`. 로직 454/454 · P4 정적 12/12 · P4 대비 13/13 · 실브라우저 자가검증 54/54 통과, 미리보기 `https://nyunyu004.github.io/daily-memo/` 배포.
+
+---
+
+## 18. P5 — 사용자 피드백 12건 일괄 반영 · 통합 알림함 UX 간소화 (2026-12-28)
+
+### 18.1 요약
+
+사용자가 테스트 중 모아 둔 **PPLAN 피드백 12건**과 **알림·질문함 UI/UX 전면 간소화** 요구를 한 브랜치(`feat/pplan-p5-ux-polish`)에 반영하고 `main` 병합·운영 배포까지 진행한 변경이다. 기존 데이터(IndexedDB `life-os-v3-db`/`life-os-v3`, `VERSION=3`, `items`/`edges`/`questions`/`canvas`)·`sync.js`·Undo 히스토리는 그대로 보존한다.
+
+### 18.2 피드백 12건
+
+| # | 항목 | 반영 내용 |
+|---|---|---|
+| 1 | 삭제 확인 모달 문구·반복 확인 끄기 | 제목 `삭제하시겠습니까?` / 버튼 `삭제` 로 변경(영구 삭제 문구 제거) · 모달에 `다음부터 묻지 않기` 체크박스(`localStorage pplan:skip-delete-confirm`) · 설정 ⚙ `삭제 전 확인 모달` 토글로 다시 켜기 |
+| 2 | 캔버스·노드 우클릭 → 새 목록 생성 | `#canvas-viewport` `contextmenu` → `#canvas-context-menu`(`＋ 새 목록 생성`). 빈 공간·노드 모두 즉시 새 작업/노드 생성 + 제목 편집(`createNodeAt`) |
+| 3 | 좌측 목록 행 어디든 꾹 눌러 이동 | 행의 버튼·체크박스·입력창 등 상호작용 요소를 제외한 박스 어디든 포인터 드래그(마우스 5px 이동 / 터치 260ms 롱프레스)로 순서 변경 · `settings.leftOrder` 저장 · 프로젝트 하위 작업은 `store.moveSubtask`(엣지 순서=캔버스 동기) · 캔버스 위 드롭은 `canvas.placeItemAtScreen` |
+| 4 | 완료 확인 모달 제거 | `requestToggle` 즉시 `store.toggleDone(id)`(하위 포함) · Undo 토스트/Ctrl+Z 유지 |
+| 5 | 실행 예정일 제거 → 단일 마감일 | 노드 `예정` 배지·인라인 편집기 `실행 예정일` 입력/버튼 삭제 · `effectiveDueAt(item) = dueAt || scheduledAt` 폴백을 표시·오늘 보기·요약·시간순 목록·벤토·노드 칩 전반에 적용(기존 scheduledAt 데이터 보존) · NLP 일정 변경 시 dueAt 도 함께 갱신 |
+| 6 | 토스트 단축·1개 교체 | 기본 1.8초(Undo)/2초, 새 토스트가 기존 토스트를 즉시 교체(최신 1개만) |
+| 7 | 노드 완료 시 좌측 목록 제자리 유지 | 시간순 모델(`pcExecutionModel`)이 완료(done) 항목을 제외하지 않고 날짜 기준 섹션 제자리에 유지(체크+취소선) |
+| 8 | 네모(일정) vs 동그라미(할 일) 통일 | 일정(event) 행도 `button.row-check[data-row-check]` 동그라미 완료 체크로 통일(모바일 `m-check` 포함) — 클릭해 완료/해제 |
+| 9 | 오늘 보기 버튼 정리 | `긴급 · 오늘 할 일` 행: `내일로`→`미루기`, `이동` 버튼 제거(오늘 행 `[완료][미루기]`, 밀린 행 `[완료][오늘로]`) · 행 제목 클릭으로 편집 |
+| 10 | 벤토 카드 본체 꾹 눌러 이동 | 그립(⠿) 외에 버튼·링크·입력창·스크롤바를 제외한 카드 본체 어디든 마우스 드래그/터치 롱프레스(260ms, 이동 시 스크롤로 취소)로 재배치 · 기존 -1.5° 기울기·점선 슬롯·키보드 유지 |
+| 11 | 좌우 너비·높이 영역 조절 | 좌측 경계선 리사이저 드래그(16~42%) → `localStorage pplan:left-width-pct` + `settings.leftWidthPct` · 더블클릭 기본값(19%) · 벤토 카드별 너비 1칸↔2칸 토글(`is-wide`)·아래 핸들 드래그 높이 조절 → `localStorage pplan:bento-layout`(`normalizeBentoLayout`) |
+| 12 | 긴급·오늘 할 일 카드 완료 제자리 유지 | 완료해도 행이 슬라이드아웃하지 않고 같은 자리 `is-done`(✓ + 취소선 + `완료 취소`) 유지 · 다시 누르면 완료 해제 · KPI 남은 수/완료율만 갱신 (모바일 `지금 처리할 일` 동일) |
+
+### 18.3 통합 알림함 UI/UX 간소화
+
+- **하나의 알림함으로 통합**: 상단 🔔 팝오버(`#question-popup`, 400px)와 `오늘 보기`의 `확인 필요` 벤토 카드가 `buildNotificationModel(state, today, now)` · `notifCardHtml` 렌더러 · `handleNotificationAction` 액션을 공유한다. 모바일도 같은 모델·문구를 쓴다.
+- **두 탭만**: `확인 필요`(지금 답할 알림) / `전체 알림`(보관·답변·나중에 포함 전체, 상태 라벨).
+- **위계·가독성**: 작업명 13px(`.notif-task`) · 핵심 질문 16px(`.notif-question`) · 버튼 14px 이상·높이 40px(`.notif-btn`) · 카드 내부 여백 20px(`.notif-card`) · 카드 간격 16px(`.notif-list`/`.bento-notif-body`).
+- **규칙**: 한 문장 짧은 질문 · 주요 답변 선택지 최대 3개(`notificationChoices`/`bentoQuestionPrimary`) · 답변 시 해당 카드 즉시 제거 + 연결 항목 반영(`answerQuestion`/`confirmQuestionToday`) + Undo 토스트 · `나중에 답하기` 버튼 하나로 통합하고 클릭 시 `1시간 뒤 / 3시간 뒤 / 내일 오전 9시 / 직접 지정` 표시 · 직접 답변 입력은 선택지가 없을 때만 노출 · 빈 상태 `확인할 알림이 없어요`.
+- **설정 이동**: 알림 수신 방식(`#setting-notify-mode`: 앱 내 알림 / 푸시 알림, 이메일은 초기 버전 제외)을 설정 ⚙ 로 이동. 질문별 알림 방식 라디오 제거.
+- **문구 정리**: `AI 확인 대기` → `확인 필요`, `지금 질문/질문함` → `확인 필요/전체 알림`, `로컬 AI · 규칙 기반 · 시뮬레이션` 등 기술 문구·`새 질문 찾기` 버튼 제거.
+- **질문 생성 규칙**(`question-generator.js`): 날짜가 있는 '가까운 마감' 항목 질문 제거 · 지난 마감·날짜 없는 중요 항목·멈춘 프로젝트·오래된 날짜 없는 항목만 생성 · 준비물 추천/일반 조언 질문 제거 · 시드 질문도 짧은 한 문장 2개(치과 예약 준비물 질문 삭제)로 교체.
+
+### 18.4 변경 파일
+
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/store.js` | `effectiveDueAt` · `sortByLeftOrder` · `buildNotificationModel` · `NOTIF_STATUS_LABEL` · `notificationChoices` · `settings.leftOrder/notifyMode` · 시간순 모델 제자리 완료 유지 · 단일 마감일 패치(`bentoPostponePatch`/`bentoTodayPatch`) · `bentoQuestionPrimary` 3개 제한 · 시드 질문 2개 · 질문 답변 마감일 반영 |
+| `prototype/src/question-generator.js` | 생성 규칙 4종으로 축소(가까운 마감 제거) · 짧은 한 문장 질문 · 준비물·조언 제거 · `dueOf` 폴백 |
+| `prototype/src/canvas.js` | 우클릭 컨텍스트 메뉴(`새 목록 생성`) · 삭제 모달 문구/건너뛰기 · `SKIP_DELETE_CONFIRM_KEY` · `placeItemAtScreen` · 날짜 칩 단일 마감일 |
+| `prototype/src/bento.js` | 카드 본체 꾹 눌러 드래그(마우스/터치 롱프레스·스크롤바/버튼 제외) · 카드 레이아웃 저장(`pplan:bento-layout` · `normalizeBentoLayout`/`readBentoLayout`/`writeBentoLayout`) · 드래그 후 사용자 높이 유지 |
+| `prototype/src/app.js` | 토스트 1개/1.8초 · 완료 모달 제거 · 행 어디든 드래그 재정렬/캔버스 드롭 · 마감일 단일 편집 · 벤토 좌/우 너비 localStorage · 벤토 너비/높이 리사이즈 · 카드 완료 제자리 · 통합 알림함 팝오버/카드 렌더러/액션 · 설정 토글/알림 수신 방식 |
+| `prototype/src/mobile.js` | 일정 체크 버튼 통일 · 확인 필요 카드(통합 모델·같은 규칙) · 지금 처리할 일 제자리 완료 · `미루기` 라벨 |
+| `prototype/index.html` | `#ie-scheduled` 제거 · 설정 `삭제 전 확인 모달`/`알림 수신 방식` · 알림함 마크업(알림함 헤더, 확인 필요/전체 알림 탭, 카운트) |
+| `prototype/styles.css` | P5 섹션: 컨텍스트 메뉴 · 행 드래그 고스트/삽입선 · 벤토 is-wide/resize/span/done · 설정 select · 통합 알림함(400px 팝오버·카드 20px/16px·13/16/14px 위계) · 모바일 알림 카드 |
+| `prototype/tests/p5-selftest.html` (신규) | 실브라우저 자가 검증(12건 + 통합 알림함 + 제자리 완료 + 드래그/리사이즈/삭제 모달/토스트) |
+| `verification/logic_tests.js` · `run_logic_tests.py` | 기존 기대값을 단일 마감일·시드 2질문에 맞게 갱신 + [26] P5 17검사 추가 |
+| `verification/run_static_checks.py` | P5 정적 검사 추가 · 제거된 UI(실행 예정일·로컬 AI 생성 버튼) 검사 갱신 |
+| `verification/*_report.json` | 자동 검증 재실행 결과 |
+
+### 18.5 검증
+
+- 로직 `run_logic_tests.py`: **472 / 472 통과, 실패 0** (기존 454 + P5 17, 기대값 갱신 포함).
+- 정적 `run_static_checks.py`: **250검사 · 실패 10** — P5 정적 검사 전부 통과, 실패 10건은 `main` 기준선부터 있던 기존 실패(PLAN.P 브랜딩·요약 스트립·화살표·노드 경계 대비).
+- 대비 `contrast_report.json`: **65 / 67** (기존과 동일, 미통과 2건은 노드 경계 기존 쌍).
+- 가짜 DOM 스텁 스모크: **51스텝 · 실패 5** (기준선과 동일).
+- 실브라우저 자가검증 `prototype/tests/p5-selftest.html` (원격 Chromium, `daily-memo` Pages 미리보기): **53 / 53 통과, 실패 0** — 알림함 팝오버 400px·두 탭·타이포 위계(13/16/14px)·여백(20/16px)·선택지 3개 제한·나중에 답하기 확장·보류/답변 즉시 제거·관련 노드 반영·빈 상태 문구 · 긴급·오늘 할 일 제자리 완료/KPI/완료 취소 · 카드 본체 마우스 드래그·터치 롱프레스 스왑·저장 · 카드 너비 2칸/높이 리사이즈/초기화 · 좌우 너비 드래그·저장·초기화 · 좌측 목록 행 어디든 드래그 순서 변경·버튼 제외 · 우클릭 새 목록(빈 공간·노드) · 삭제 모달 문구/건너뛰기/설정 토글/Undo · 상위 완료 모달 제거 · 단일 마감일/기존 scheduledAt 폴백 · 일정 체크 · 토스트 1개·1.8초 소멸.
+- 라이브 페이지(`https://nyunyu004.github.io/life-os-v3/prototype/`) PC 1440×900 수동 검증 및 스크린샷: `downloads/pplan-p5-today.png`, `downloads/pplan-p5-canvas.png` (검증 후 기본 시드로 초기화).
+- 검증 후 라이브/미리보기 상태는 기본 시드로 초기화(공유 데이터 아님 — 브라우저 로컬 IndexedDB/localStorage).

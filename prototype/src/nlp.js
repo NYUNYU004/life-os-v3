@@ -552,11 +552,13 @@ export function applyParsedInput(store, text, nowDate) {
       } else {
         const it = cands[0];
         const patch = {};
-        const fieldLabel = intent.field === 'dueAt' ? '마감일' : intent.field === 'remindAt' ? '알림 시점' : '실행 예정일';
+        const fieldLabel = intent.field === 'remindAt' ? '알림 시점' : '마감일';
         if (intent.field === 'remindAt') {
           patch.remindAt = isoWithTime(intent.scheduledAt, intent.time ? intent.time.hh : 9, intent.time ? intent.time.mm : 0);
         } else {
           patch[intent.field] = intent.scheduledAt;
+          // 단일 마감일 기준: 기존 scheduledAt 변경 의도도 마감일(dueAt)에 함께 반영해 둔다.
+          if (intent.field === 'scheduledAt') patch.dueAt = intent.scheduledAt;
         }
         store.updateItem(it.id, patch, { label: '자연어 일정 변경' });
         result.actions.push({ type: 'reschedule', ok: true, itemId: it.id, title: it.title, field: intent.field, fieldLabel, value: patch[intent.field] });
@@ -642,7 +644,10 @@ export function confirmPending(store, pending, choice) {
     const it = pending.intent;
     const patch = {};
     if (it.field === 'remindAt') patch.remindAt = isoWithTime(it.scheduledAt, it.time ? it.time.hh : 9, it.time ? it.time.mm : 0);
-    else patch[it.field] = it.scheduledAt;
+    else {
+      patch[it.field] = it.scheduledAt;
+      if (it.field === 'scheduledAt') patch.dueAt = it.scheduledAt;
+    }
     store.updateItem(id, patch, { label: '자연어 일정 변경(확인 후)' });
     return { ok: true, itemId: id };
   }
