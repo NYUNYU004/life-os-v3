@@ -35,7 +35,12 @@
     var target = Object.values(st.items).filter(function (i) {
       return i.title === '운동 30분';
     })[0];
-    check('시드에 운동 30분 존재(캔버스에 아직 없는 항목)', !!target && !Object.values(st.canvas.nodes).some(function (n) { return n.itemId === (target && target.id); }));
+    var ex0 = Object.values(st.items).filter(function (i) { return i.title === '오전 팀 회의'; })[0];
+    check('4차 시드: 모든 독립 작업이 캔버스 노드로 존재(운동 30분·오전 팀 회의)', !!ex0 && Object.values(st.canvas.nodes).some(function (n) { return n.itemId === ex0.id; }) && Object.values(st.canvas.nodes).some(function (n) { return n.itemId === target.id; }));
+    var freshItem = s1.addItem({ title: '캔버스에 아직 없는 새 항목', category: 'life' });
+    target = freshItem;
+    check('시드 밖 새 항목은 캔버스에 아직 없는 항목', !!target && !Object.values(st.canvas.nodes).some(function (n) { return n.itemId === (target && target.id); }));
+    itemCount0 = Object.keys(s1.getState().items).length;
     var node = s1.placeOnCanvas(target.id, 500, 300);
     check('placeOnCanvas → 노드 생성', !!node && !!s1.getState().canvas.nodes[node.id]);
     check('노드가 같은 itemId 를 참조', s1.getState().canvas.nodes[node.id].itemId === target.id);
@@ -896,15 +901,15 @@
       return !!p && getChildrenIds(st19, p.id).length === 2;
     })());
     eq('오늘 일정 이벤트 2개(오전 팀 회의·치과 예약)', items19.filter(function (i) { return i.type === 'event'; }).length, 2);
-    check('생활/운동 항목(운동 30분)은 캔버스에 아직 없음', items19.some(function (i) { return i.title === '운동 30분'; }) && !Object.values(st19.canvas.nodes).some(function (n) { return st19.items[n.itemId] && st19.items[n.itemId].title === '운동 30분'; }));
-    eq('기본 캔버스 노드 3개', Object.keys(st19.canvas.nodes).length, 3);
+    check('4차: 운동 30분이 독립 작업 노드로 캔버스에 배치됨', items19.some(function (i) { return i.title === '운동 30분'; }) && Object.values(st19.canvas.nodes).some(function (n) { return st19.items[n.itemId] && st19.items[n.itemId].title === '운동 30분'; }));
+    eq('기본 캔버스 노드 6개(프로젝트 1 + 하위 2 + 오늘 독립 3)', Object.keys(st19.canvas.nodes).length, 6);
     eq('기본 엣지 2개(parent_child만)', st19.edges.length + ':' + st19.edges.every(function (e) { return e.type === 'parent_child'; }), '2:true');
     check('노드 간격 넓게(gapX ≥ 140 · gapY ≥ 48)', LAYOUT.gapX >= 140 && LAYOUT.gapY >= 48, JSON.stringify(LAYOUT));
     var nodes19 = Object.values(st19.canvas.nodes);
     var ys19 = nodes19.map(function (n) { return n.y; }).sort(function (a, b) { return a - b; });
     check('세로로 쌓인 하위 노드 간격 ≥ 48', ys19[2] - ys19[1] >= 48, ys19.join(','));
     var xs19 = nodes19.map(function (n) { return n.x; }).sort(function (a, b) { return a - b; });
-    check('부모→하위 가로 간격 ≥ nodeW + 140', xs19[2] - xs19[0] >= LAYOUT.nodeW + 140, xs19.join(','));
+    check('부모→하위 가로 간격 ≥ nodeW + 140', xs19[xs19.length - 1] - xs19[0] >= LAYOUT.nodeW + 140, xs19.join(','));
     check('미니맵 기본 숨김(showMinimap === false)', st19.canvas.showMinimap === false && createEmptyState().canvas.showMinimap === false);
     eq('연결 유형 기본값 related', st19.canvas.connectType, 'related');
     var c19 = getSummaryCounts(st19, toDateStr(NOW));
@@ -1059,7 +1064,7 @@
     var mig21 = migrateLegacyDemoSeed(legacy21, nowFn);
     var migItems21 = Object.values(mig21.state.items);
     check('구버전 데모 시드 → 새 P2 시드(6항목)로 자동 갱신', mig21.migrated === true && migItems21.length === 6 && migItems21.some(function (i) { return i.title === 'PPLAN 출시 준비'; }) && !migItems21.some(function (i) { return i.title === '가전 구매 견적'; }));
-    check('갱신된 시드는 캔버스 노드 3개·기본 시드 meta.seed=default', Object.keys(mig21.state.canvas.nodes).length === 3 && mig21.state.meta.seed === 'default');
+    check('갱신된 시드는 캔버스 노드 6개·기본 시드 meta.seed=default', Object.keys(mig21.state.canvas.nodes).length === 6 && mig21.state.meta.seed === 'default');
     check('새 P2 미니멀 시드(6항목)는 마이그레이션 대상 아님', isLegacyDemoSeed(freshSeed().getState()) === false && migrateLegacyDemoSeed(freshSeed().getState(), nowFn).migrated === false);
     var legacyRC = makeLegacySeed21();
     legacyRC.rawCaptures.push({ id: 'raw1', text: '쌀 샀어', at: NOW.toISOString(), summary: '' });
@@ -1202,14 +1207,14 @@
   section('23', '[23] 자동 정렬 — 다중 프로젝트·잠금(고정) 노드·측정 카드 크기');
   try {
     var s23 = freshEmpty();
-    var A23 = s23.addItem({ title: 'A 프로젝트', category: 'work' }).id;
+    var A23 = s23.addItem({ title: 'A 프로젝트', category: 'project' }).id;
     var a1_23 = s23.addSubtask(A23, 'A-1').item.id;
     var a2_23 = s23.addSubtask(A23, 'A-2 (잠금)').item.id;
     var a3_23 = s23.addSubtask(A23, 'A-3').item.id;
-    var B23 = s23.addItem({ title: 'B 프로젝트', category: 'work' }).id;
+    var B23 = s23.addItem({ title: 'B 프로젝트', category: 'project' }).id;
     var b1_23 = s23.addSubtask(B23, 'B-1').item.id;
     var b2_23 = s23.addSubtask(B23, 'B-2').item.id;
-    var C23 = s23.addItem({ title: 'C 프로젝트', category: 'work' }).id;
+    var C23 = s23.addItem({ title: 'C 프로젝트', category: 'project' }).id;
     var c1_23 = s23.addSubtask(C23, 'C-1').item.id;
     var S23 = s23.addItem({ title: '독립 할 일' }).id;
     var nA23 = s23.placeOnCanvas(A23, 100, 100).id;
@@ -1252,8 +1257,8 @@
     var intruders23 = [nB23, nb1_23, nb2_23, nC23, nc1_23, nS23].map(rect23).filter(function (r) { return hit23(r, boxA23, 0); });
     check('23-6 잠금 앵커 프로젝트(A) 구역 안에 다른 프로젝트·독립 노드가 끼어들지 않음', intruders23.length === 0, intruders23.map(function (r) { return r.id + '@' + r.x + ',' + r.y; }).join(' '));
     var boxB23 = box23([nB23, nb1_23, nb2_23]), boxC23 = box23([nC23, nc1_23]), boxS23 = box23([nS23]);
-    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 200 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 200 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
-    check('23-8 독립 할 일은 프로젝트 구역과 겹치지 않고 아래로 분리', boxS23.y >= boxC23.y + boxC23.h + 200 - 0.01 && boxS23.y >= boxB23.y + boxB23.h + 200 - 0.01, 'S top=' + boxS23.y + ' C bottom=' + (boxC23.y + boxC23.h));
+    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 240 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 240 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
+    check('23-8 독립 할 일은 프로젝트 영역과 80px 이상 아래로 분리', boxS23.y >= boxC23.y + boxC23.h + 80 - 0.01 && boxS23.y >= boxB23.y + boxB23.h + 80 - 0.01, 'S top=' + boxS23.y + ' C bottom=' + (boxC23.y + boxC23.h));
     var interBC23 = [nB23, nb1_23, nb2_23].map(rect23).some(function (r1) { return [nC23, nc1_23, nS23].map(rect23).some(function (r2) { return hit23(r1, r2, 0); }); });
     check('23-9 프로젝트 B·C·독립 구역 상호 겹침 없음', interBC23 === false);
     check('23-10 프로젝트 좌→우 흐름: B·C 루트도 자식 왼쪽', after23[nb1_23].x > after23[nB23].x && after23[nc1_23].x > after23[nC23].x);
@@ -1377,7 +1382,7 @@
     var memo25 = s25d.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
     var m25d = buildBentoModel(s25d.getState(), t25, NOW);
     var od25 = m25d.focus.filter(function (r) { return r.id === overdueItem25.id; })[0];
-    check('25-34 밀린 일 → 긴급 행(오늘로·내일로·완료) + KPI', !!od25 && od25.kind === 'overdue' && od25.badge === '긴급' && od25.actions.indexOf('today') !== -1 && od25.actions.indexOf('postpone') !== -1 && m25d.kpi.overdue === 1 && od25.when === '4일 지남', JSON.stringify(od25 && { badge: od25.badge, when: od25.when, actions: od25.actions }));
+    check('25-34 기한 초과 → 기한 초과 행(오늘로·내일로·완료) + KPI', !!od25 && od25.kind === 'overdue' && od25.badge === '기한 초과' && od25.actions.indexOf('today') !== -1 && od25.actions.indexOf('postpone') !== -1 && m25d.kpi.overdue === 1 && od25.when === '4일 지남', JSON.stringify(od25 && { badge: od25.badge, when: od25.when, actions: od25.actions }));
     check('25-35 장보기·메모 → 다가오는 카드 행', m25d.shopping.length === 1 && m25d.shopping[0].id === shop25.id && m25d.notes.length === 1 && m25d.notes[0].id === memo25.id && m25d.counts.upcoming === 3);
     s25d.updateItem(overdueItem25.id, bentoTodayPatch(overdueItem25, t25), { label: '오늘로 당기기' });
     var m25e = buildBentoModel(s25d.getState(), t25, NOW);
@@ -1653,10 +1658,10 @@
 
     // ---- 28-49 자동 정렬: 최소 간격(160/80/240/100) · 실제 크기 · 잠금 · 결정적 · 포스트잇 충돌 ----
     var sL = freshEmpty();
-    var PA = sL.addItem({ title: 'LA', category: 'work' });
+    var PA = sL.addItem({ title: 'LA', category: 'project' });
     var la1 = sL.addSubtask(PA.id, 'LA-1').item;
     var la2 = sL.addSubtask(PA.id, 'LA-2').item;
-    var PB = sL.addItem({ title: 'LB', category: 'work' });
+    var PB = sL.addItem({ title: 'LB', category: 'project' });
     var lb1 = sL.addSubtask(PB.id, 'LB-1').item;
     var IND = sL.addItem({ title: '독립 1' });
     var IND2 = sL.addItem({ title: '독립 2' });
@@ -1690,7 +1695,7 @@
     // 2차 명세 6절: 독립 작업은 프로젝트 영역과 분리된 격자 배치(가로·세로 최소 100px, 같은 줄 배치 허용)
     var dxI = Math.max(rI2.x - (rI.x + rI.w), rI.x - (rI2.x + rI2.w));
     var dyI = Math.max(rI2.y - (rI.y + rI.h), rI.y - (rI2.y + rI2.h));
-    check('28-53 독립 작업(단일 노드) 격자 간격 ≥ 100px(가로 또는 세로) · 프로젝트와 겹침 없음', Math.max(dxI, dyI) >= 100 - 0.01 && !hitL(rI, boxA, 0) && !hitL(rI2, boxB, 0), JSON.stringify({ I: rI, I2: rI2 }));
+    check('28-53 4차: 독립 작업은 하단 같은 영역(미정) 세로 스택 — 노드 간 12~16px 간격 · 프로젝트와 80px+ 분리', rI.x === rI2.x && Math.abs(rI2.y - (rI.y + rI.h)) >= 12 - 0.01 && Math.abs(rI2.y - (rI.y + rI.h)) <= 16 + 0.01 && !hitL(rI, boxA, 0) && !hitL(rI2, boxB, 0) && Math.min(rI.y, rI2.y) >= Math.max(boxA.y + boxA.h, boxB.y + boxB.h) + 80 - 0.01, JSON.stringify({ I: rI, I2: rI2, A: boxA, B: boxB }));
     // 부착 포스트잇은 부모와 상대 위치 유지 + 함께 이동 / 독립 포스트잇은 제자리
     var stAfterAtt = sL.getState().stickies[stAtt.id], stAfterInd = sL.getState().stickies[stInd.id];
     check('28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동', stAfterAtt.x === nodesL[nA].x + 336 && stAfterAtt.y === nodesL[nA].y + 0, JSON.stringify({ sticky: [stAfterAtt.x, stAfterAtt.y], node: [nodesL[nA].x, nodesL[nA].y] }));
@@ -1705,7 +1710,7 @@
     check('28-58 자동 정렬 반복 실행 시 배치 결정적(동일 좌표)', snap1 === snap2);
     // 잠금 노드는 이동하지 않고 장애물로 회피
     var sL2 = freshEmpty();
-    var P = sL2.addItem({ title: 'LP', category: 'work' });
+    var P = sL2.addItem({ title: 'LP', category: 'project' });
     var a = sL2.addSubtask(P.id, 'LP-a').item;
     var b = sL2.addSubtask(P.id, 'LP-b').item;
     var nP2 = sL2.placeOnCanvas(P.id, 100, 100).id;
@@ -1934,23 +1939,24 @@
     var edgesBefore30 = JSON.stringify(s30.getState().edges);
     s30.autoArrange({ sizes: {} });
     var n30 = s30.getState().canvas.nodes;
-    check('30-1 related 연결된 두 프로젝트가 좌→우 다른 열에 배치(겹침 없음)', rA30.ok && n30[nP3].x >= n30[nP2].x + 332 + 160, 'x ' + n30[nP2].x + ' → ' + n30[nP3].x);
-    check('30-2 related 로 이어진 작업(미니멀 UI 시안 검토)이 프로젝트 오른쪽 열로 합류', rB30.ok && n30[nT1].x >= n30[nP1].x + 332 + 160, 'PPLAN right=' + (n30[nP1].x + 332) + ' T1.x=' + n30[nT1].x);
-    check('30-3 PPLAN 하위 작업과 관련 작업이 같은 1단계 오른쪽 열', n30[nP1c].x === n30[nT1].x && n30[nP1c].x >= n30[nP1].x + 332 + 160, JSON.stringify({ p1c: n30[nP1c].x, t1: n30[nT1].x }));
+    // 4차 명세: 독립 작업(related/sequence 포함)은 프로젝트 계층을 강제로 합치지 않고
+    // 프로젝트 영역 아래 날짜별 4영역(기한 초과→오늘→예정→미정)에 배치한다.
+    check('30-1 4차: related 로 이어진 두 프로젝트는 합치지 않고 세로로 쌓음(프로젝트 간 240px+)', rA30.ok && n30[nP3].x === n30[nP2].x && n30[nP3].y >= n30[nP2].y + 150 + 240 - 0.01, 'P2=' + n30[nP2].x + ',' + n30[nP2].y + ' P3=' + n30[nP3].x + ',' + n30[nP3].y);
+    check('30-2 4차: 프로젝트에 related 로만 이어진 일반 작업은독립 영역(미정)으로 배치', rB30.ok && n30[nT1].y > Math.max(n30[nP1].y + 150, n30[nP2].y + 150, n30[nP3].y + 150) + 80 - 0.01, 'T1=' + n30[nT1].x + ',' + n30[nT1].y);
     function rect30(id) { return { x: n30[id].x, y: n30[id].y, w: 332, h: 150 }; }
     function hit30(a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; }
     var all30 = [nP1, nP1c, nP2, nP3, nT1, nIND].map(rect30);
     var ov30 = 0;
     for (var i30 = 0; i30 < all30.length; i30++) for (var j30 = i30 + 1; j30 < all30.length; j30++) if (hit30(all30[i30], all30[j30])) ov30++;
-    check('30-4 related 병합 후에도 노드 겹침 없음', ov30 === 0, 'overlaps=' + ov30);
+    check('30-4 자동 정렬 후에도 노드 겹침 없음', ov30 === 0, 'overlaps=' + ov30);
     check('30-5 자동 정렬이 state.edges 와 진행률을 변경하지 않음', JSON.stringify(s30.getState().edges) === edgesBefore30 && getProgress(s30.getState(), P1).total === 1);
-    var projBottom30 = Math.max(n30[nP1].y + 150, n30[nP1c].y + 150, n30[nP2].y + 150, n30[nP3].y + 150, n30[nT1].y + 150);
-    check('30-6 독립 작업(치과 예약)은 프로젝트 영역 아래로 분리', n30[nIND].y >= projBottom30 + 200 - 0.01, 'IND y=' + n30[nIND].y + ' bottom=' + projBottom30);
+    var projBottom30 = Math.max(n30[nP1].y + 150, n30[nP1c].y + 150, n30[nP2].y + 150, n30[nP3].y + 150);
+    check('30-6 독립 작업(치과 예약·미니멀)은 프로젝트 영역 아래로 분리(80px+)', n30[nIND].y >= projBottom30 + 80 - 0.01 && n30[nT1].y >= projBottom30 + 80 - 0.01, 'IND y=' + n30[nIND].y + ' bottom=' + projBottom30);
     var snap30 = JSON.stringify(Object.keys(n30).sort().map(function (id) { return [id, n30[id].x, n30[id].y]; }));
     s30.autoArrange({ sizes: {} });
     var n30b = s30.getState().canvas.nodes;
-    check('30-7 related 포함 자동 정렬 반복 실행 결정적', snap30 === JSON.stringify(Object.keys(n30b).sort().map(function (id) { return [id, n30b[id].x, n30b[id].y]; })));
-    // 30-8: sequence 는 방향대로 from 이 왼쪽
+    check('30-7 자동 정렬 반복 실행 결정적', snap30 === JSON.stringify(Object.keys(n30b).sort().map(function (id) { return [id, n30b[id].x, n30b[id].y]; })));
+    // 30-8: sequence 도 4차 명세에서는 독립 영역 배치에 영향을 주지 않고(자동 정렬이 연결을 임의로 합치지 않음) 겹치지 않게 쌓인다
     var sQ30 = freshEmpty();
     var Q1 = sQ30.addItem({ title: '선행 작업' }).id;
     var Q2 = sQ30.addItem({ title: '후속 작업' }).id;
@@ -1959,7 +1965,7 @@
     sQ30.tryAddEdge(Q1, Q2, 'sequence');
     sQ30.autoArrange({ sizes: {} });
     var q30 = sQ30.getState().canvas.nodes;
-    check('30-8 sequence 연결: 선행(from)이 왼쪽 · 후속(to)이 오른쪽 열', q30[nQ2].x >= q30[nQ1].x + 332 + 160, 'x ' + q30[nQ1].x + ' → ' + q30[nQ2].x);
+    check('30-8 sequence: 독립 작업 둘은 같은 미정 영역 세로 스택(중복·겹침 없음) · 프로젝트로 합치지 않음', q30[nQ1].x === q30[nQ2].x && Math.abs(q30[nQ2].y - q30[nQ1].y) >= 150 + 12, JSON.stringify({ q1: [q30[nQ1].x, q30[nQ1].y], q2: [q30[nQ2].x, q30[nQ2].y] }));
 
     // 30-9~: edgePath 포트 선택 — 상하 / 좌우 / 같은 열
     var topA30 = { x: 100, y: 100, w: 332, h: 140 };
@@ -2047,7 +2053,7 @@
     // 30-24~28: 필터 유지 상태에서 시간순/프로젝트별 탭 전환 모델(pcTimeGroups · buildFilteredProjectModel)
     var sF30 = freshEmpty();
     var TF = sF30.today();
-    var FProj = sF30.addItem({ title: '필터 프로젝트', category: 'work' }).id;
+    var FProj = sF30.addItem({ title: '필터 프로젝트', category: 'project' }).id;
     var cOver = sF30.addSubtask(FProj, '지난 하위', { dueAt: addDaysStr(TF, -1) }).item.id;
     var cToday = sF30.addSubtask(FProj, '오늘 하위', { dueAt: TF }).item.id;
     var cOther = sF30.addSubtask(FProj, '다른 하위', { dueAt: addDaysStr(TF, 5) }).item.id;
@@ -2100,6 +2106,132 @@
     sF30.setSetting('activeFilter', null);
   } catch (e) {
     check('시나리오 30 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+
+  /* ====================================================================== */
+  section('31', '[31] 4차 — 프로젝트 상단 + 독립 작업 4영역(기한 초과/오늘/예정/미정) · 영역 모델·정렬·접기·이동');
+  try {
+    var s31 = freshEmpty();
+    var T31 = toDateStr(NOW);
+    var P31 = s31.addItem({ title: '프로젝트 1', category: 'project' }).id;
+    var P31a = s31.addSubtask(P31, '하위 1').item.id;
+    var P31b = s31.addSubtask(P31, '하위 2').item.id;
+    var P31c = s31.addSubtask(P31a, '깊은 하위').item.id;
+    var P32 = s31.addItem({ title: '프로젝트 2', category: 'project' }).id;
+    var P32a = s31.addSubtask(P32, '둘째 하위').item.id;
+    var GENERIC = s31.addItem({ title: '체크리스트 있는 일반 작업', category: 'life', dueAt: T31 }).id;
+    var GENERIC_KID = s31.addSubtask(GENERIC, '일반 작업 체크리스트 항목').item.id;
+    var OV = s31.addItem({ title: '기한 초과 오래된', category: 'life', dueAt: addDaysStr(T31, -5) }).id;
+    var OV2 = s31.addItem({ title: '기한 초과 최근', category: 'life', dueAt: addDaysStr(T31, -1) }).id;
+    var TD1 = s31.addItem({ title: '오늘 하나', category: 'life', dueAt: T31 }).id;
+    var TD2 = s31.addItem({ title: '오늘 둘', category: 'life', dueAt: T31 }).id;
+    var UP1 = s31.addItem({ title: '예정 가까움', category: 'life', dueAt: addDaysStr(T31, 2) }).id;
+    var UP2 = s31.addItem({ title: '예정 멂', category: 'life', dueAt: addDaysStr(T31, 9) }).id;
+    var UN = s31.addItem({ title: '미정 하나', category: 'life' }).id;
+    check('31-1 isProjectItem: category === project 만 프로젝트(하위·체크리스트 있는 일반 작업은 아님)', isProjectItem(s31.getState().items[P31]) && !isProjectItem(s31.getState().items[GENERIC]) && !isProjectItem(s31.getState().items[P31a]));
+    check('31-2 canvasAreaOfItem: 프로젝트·하위 → projects · 날짜별 → overdue/today/upcoming/undated',
+      canvasAreaOfItem(s31.getState(), P31, T31) === 'projects' && canvasAreaOfItem(s31.getState(), P31c, T31) === 'projects' &&
+      canvasAreaOfItem(s31.getState(), OV, T31) === 'overdue' && canvasAreaOfItem(s31.getState(), TD1, T31) === 'today' &&
+      canvasAreaOfItem(s31.getState(), UP2, T31) === 'upcoming' && canvasAreaOfItem(s31.getState(), UN, T31) === 'undated',
+      JSON.stringify({ p: canvasAreaOfItem(s31.getState(), P31c, T31), ov: canvasAreaOfItem(s31.getState(), OV, T31) }));
+    var nodes31 = {};
+    nodes31[P31] = s31.placeOnCanvas(P31, 72, 72).id;
+    nodes31[P31a] = s31.placeOnCanvas(P31a, 600, 72).id;
+    nodes31[P31b] = s31.placeOnCanvas(P31b, 600, 300).id;
+    nodes31[P31c] = s31.placeOnCanvas(P31c, 1100, 72).id;
+    nodes31[P32] = s31.placeOnCanvas(P32, 72, 600).id;
+    nodes31[P32a] = s31.placeOnCanvas(P32a, 600, 600).id;
+    nodes31[GENERIC] = s31.placeOnCanvas(GENERIC, 100, 900).id;
+    nodes31[OV] = s31.placeOnCanvas(OV, 100, 900).id;
+    nodes31[OV2] = s31.placeOnCanvas(OV2, 100, 900).id;
+    nodes31[TD1] = s31.placeOnCanvas(TD1, 100, 900).id;
+    nodes31[TD2] = s31.placeOnCanvas(TD2, 100, 900).id;
+    nodes31[UP1] = s31.placeOnCanvas(UP1, 100, 900).id;
+    nodes31[UP2] = s31.placeOnCanvas(UP2, 100, 900).id;
+    nodes31[UN] = s31.placeOnCanvas(UN, 100, 900).id;
+    // 일반 작업의 내부 체크리스트 항목은 캔버스 노드 없음
+    var sizes31 = {};
+    sizes31[nodes31[P31]] = { w: 420, h: 150 }; sizes31[nodes31[P31a]] = { w: 360, h: 90 }; sizes31[nodes31[P31b]] = { w: 360, h: 200 }; sizes31[nodes31[P31c]] = { w: 360, h: 80 };
+    sizes31[nodes31[P32]] = { w: 420, h: 120 }; sizes31[nodes31[P32a]] = { w: 360, h: 70 };
+    sizes31[nodes31[GENERIC]] = { w: 332, h: 160 }; sizes31[nodes31[OV]] = { w: 332, h: 90 }; sizes31[nodes31[OV2]] = { w: 332, h: 95 };
+    sizes31[nodes31[TD1]] = { w: 332, h: 100 }; sizes31[nodes31[TD2]] = { w: 332, h: 110 }; sizes31[nodes31[UP1]] = { w: 332, h: 80 }; sizes31[nodes31[UP2]] = { w: 332, h: 85 }; sizes31[nodes31[UN]] = { w: 332, h: 70 };
+    var res31 = s31.autoArrange({ sizes: sizes31 });
+    var ns31 = s31.getState().canvas.nodes;
+    function r31(id) { var n = ns31[id]; return { x: n.x, y: n.y, w: sizes31[id].w, h: sizes31[id].h }; }
+    // 프로젝트 계층
+    check('31-3 프로젝트 루트 좌측 + 부모→자식 가로 160px 이상', r31(nodes31[P31a]).x >= r31(nodes31[P31]).x + r31(nodes31[P31]).w + 160 && r31(nodes31[P31c]).x >= r31(nodes31[P31a]).x + r31(nodes31[P31a]).w + 160, [r31(nodes31[P31]).x, r31(nodes31[P31a]).x, r31(nodes31[P31c]).x].join(','));
+    var sib31 = [r31(nodes31[P31a]), r31(nodes31[P31b])].sort(function (a, b) { return a.y - b.y; });
+    check('31-4 같은 부모 형제 세로 간격 80px 이상', sib31[1].y >= sib31[0].y + sib31[0].h + 80 - 0.01, JSON.stringify(sib31));
+    var p1Bottom31 = Math.max(r31(nodes31[P31]).y + r31(nodes31[P31]).h, r31(nodes31[P31a]).y + r31(nodes31[P31a]).h, r31(nodes31[P31b]).y + r31(nodes31[P31b]).h, r31(nodes31[P31c]).y + r31(nodes31[P31c]).h);
+    var p2Top31 = Math.min(r31(nodes31[P32]).y, r31(nodes31[P32a]).y);
+    check('31-5 프로젝트 간 세로 간격 240px 이상', p2Top31 >= p1Bottom31 + 240 - 0.01, 'p1 bottom=' + p1Bottom31 + ' p2 top=' + p2Top31);
+    // 독립 4영역 가로 열 순서
+    var ovX = r31(nodes31[OV]).x, tdX = r31(nodes31[TD1]).x, upX = r31(nodes31[UP1]).x, unX = r31(nodes31[UN]).x;
+    check('31-6 독립 작업 4영역 가로 열 순서(기한 초과 → 오늘 → 예정 → 미정) · 열 간격 32~48px+', ovX < tdX && tdX < upX && upX < unX && tdX - (ovX + 332) >= 32 && tdX - (ovX + 332) <= 48 + 0.01 && upX - (tdX + 332) >= 32 && unX - (upX + 332) >= 32, [ovX, tdX, upX, unX].join(','));
+    check('31-7 같은 영역 노드는 같은 x · 세로 간격 12~16px · 동일 너비', r31(nodes31[TD1]).x === r31(nodes31[TD2]).x && r31(nodes31[UP1]).x === r31(nodes31[UP2]).x && r31(nodes31[OV]).x === r31(nodes31[OV2]).x
+      && r31(nodes31[OV2]).y - (r31(nodes31[OV]).y + r31(nodes31[OV]).h) >= 12 - 0.01 && r31(nodes31[OV2]).y - (r31(nodes31[OV]).y + r31(nodes31[OV]).h) <= 16 + 0.01
+      && r31(nodes31[TD2]).y - (r31(nodes31[TD1]).y + r31(nodes31[TD1]).h) >= 12 - 0.01
+      && sizes31[nodes31[OV]].w === sizes31[nodes31[OV2]].w && sizes31[nodes31[TD1]].w === sizes31[nodes31[TD2]].w, '');
+    // 기한 초과 오래 밀린 순(오래된 → 최근)
+    check('31-8 기한 초과는 오래 밀린 순(오래된 항목이 위)', r31(nodes31[OV]).y < r31(nodes31[OV2]).y, [r31(nodes31[OV]).y, r31(nodes31[OV2]).y].join(','));
+    // 예정 날짜순
+    check('31-9 예정은 날짜순', r31(nodes31[UP1]).y < r31(nodes31[UP2]).y, [r31(nodes31[UP1]).y, r31(nodes31[UP2]).y].join(','));
+    // 프로젝트 영역과 독립 영역 사이 80px+
+    var projBottomAll31 = Math.max(p1Bottom31, r31(nodes31[P32]).y + r31(nodes31[P32]).h, r31(nodes31[P32a]).y + r31(nodes31[P32a]).h);
+    var indepMinY31 = Math.min(r31(nodes31[OV]).y, r31(nodes31[TD1]).y, r31(nodes31[UP1]).y, r31(nodes31[UN]).y, r31(nodes31[GENERIC]).y);
+    check('31-10 프로젝트 영역 아래 80px+ 후 독립 작업 영역 배치(영역 헤더 y ≥ 프로젝트 하단 + 80)', res31.areas && res31.areas.today.y >= projBottomAll31 + 80 - 0.01 && indepMinY31 >= res31.areas.today.y + 28 + 16 + 0.01 - 1, JSON.stringify({ pb: projBottomAll31, indep: indepMinY31, a: res31.areas && res31.areas.today }));
+    // 독립 작업이 프로젝트와 겹치지 않음
+    check('31-11 독립 작업 노드가 프로젝트 영역과 겹치지 않음', indepMinY31 >= projBottomAll31, indepMinY31 + ' vs ' + projBottomAll31);
+    // buildUnifiedLeftModel 카운트·구분
+    var um31 = buildUnifiedLeftModel(s31.getState(), T31);
+    check('31-12 buildUnifiedLeftModel: 프로젝트 2(하위 트리 4) · 기한 초과 2 · 오늘 3(일반 체크리스트 부모 포함) · 예정 2 · 미정 1',
+      um31.projects.length === 2 && um31.projects[0].children.length === 3 && um31.overdue.length === 2 && um31.today.length === 3 && um31.upcoming.length === 2 && um31.undated.length === 1,
+      JSON.stringify({ p: um31.projects.length, c: um31.projects[0].children.length, o: um31.overdue.length, t: um31.today.length, u: um31.upcoming.length, n: um31.undated.length }));
+    check('31-13 일반 작업의 내부 체크리스트 항목은 독립 영역 목록에서 제외(부모 아래 표시) · 프로젝트 하위는 프로젝트 트리에만', !um31.today.some(function (i) { return i.id === GENERIC_KID; }) && !um31.overdue.concat(um31.today, um31.upcoming, um31.undated).some(function (i) { return i.id === P31a; }));
+    check('31-14 프로젝트 소속 작업은 날짜가 있어도 하단 독립 영역으로 이동·복제하지 않음(예정/오늘에 없음)', !um31.upcoming.some(function (i) { return i.id === P31c; }) && !um31.today.some(function (i) { return i.id === P31; }));
+    // computeAreaGeometry
+    var geo31 = computeAreaGeometry(s31.getState(), { sizes: sizes31, today: T31 });
+    check('31-15 computeAreaGeometry: 영역 라벨·개수(좌측 모델과 동일) · 미정 헤더 포함 · 기한 초과 표시',
+      geo31.areas.projects.label === '프로젝트' && geo31.areas.today.label === '오늘' && geo31.areas.upcoming.label === '예정' && geo31.areas.undated.label === '미정' && geo31.areas.overdue.label === '기한 초과'
+      && geo31.areas.projects.count === 2 && geo31.areas.overdue.count === 2 && geo31.areas.today.count === 3 && geo31.areas.upcoming.count === 2 && geo31.areas.undated.count === 1 && geo31.areas.overdue.show === true,
+      JSON.stringify(geo31.areas));
+    // 기한 초과 없으면 영역 숨김
+    var s31b = freshEmpty();
+    var B1 = s31b.addItem({ title: '오늘만', dueAt: T31 }).id;
+    s31b.placeOnCanvas(B1, 72, 72);
+    var res31b = s31b.autoArrange({ sizes: {} });
+    check('31-16 기한 초과 작업이 없으면 해당 영역은 숨김(show:false) · 오늘 열이 맨 왼쪽(originX)에서 시작', res31b.areas.overdue.show === false && res31b.areas.overdue.x === null && res31b.areas.today.x === LAYOUT.originX, JSON.stringify(res31b.areas));
+    // reflowArea: 날짜 변경 후 해당 영역만 최소 재배치
+    function xy31(id) { return { x: ns31[id].x, y: ns31[id].y }; }
+    var beforeOther31 = JSON.stringify([xy31(nodes31[P31]), xy31(nodes31[TD1]), xy31(nodes31[OV])]);
+    s31.updateItem(UP2, { dueAt: addDaysStr(T31, 1) });
+    var resRF31 = s31.reflowArea('upcoming', { sizes: sizes31, today: T31 });
+    var ns31b = s31.getState().canvas.nodes;
+    check('31-17 reflowArea: 예정 영역만 재배치(다른 영역·프로젝트 위치 불변)', resRF31 && resRF31.moved && resRF31.moved[nodes31[UP1]] && resRF31.moved[nodes31[UP2]] && !resRF31.moved[nodes31[TD1]] && JSON.stringify([ns31b[nodes31[P31]], ns31b[nodes31[TD1]], ns31b[nodes31[OV]]].map(function (n) { return { x: n.x, y: n.y }; })) === beforeOther31, beforeOther31 + ' vs ' + JSON.stringify([ns31b[nodes31[P31]], ns31b[nodes31[TD1]], ns31b[nodes31[OV]]].map(function (n) { return { x: n.x, y: n.y }; })));
+    // 영역 접기 상태 저장 + Undo
+    s31.setAreaCollapsed('upcoming', true);
+    check('31-18 setAreaCollapsed: 영역 접기 상태 저장', s31.getState().canvas.areas.collapsed.upcoming === true);
+    s31.undo();
+    check('31-19 영역 접기 Undo 복원', !s31.getState().canvas.areas.collapsed.upcoming);
+    // 영역 이동(소속 노드 일괄 이동)
+    var preMoveTD = ns31b[nodes31[TD1]].y, preMoveOV = ns31b[nodes31[OV]].y, preMoveP = ns31b[nodes31[P31]].y;
+    var moved31 = s31.moveAreaNodes('today', 0, 60, { today: T31 });
+    var ns31c = s31.getState().canvas.nodes;
+    check('31-20 moveAreaNodes: 영역 소속 노드만 일괄 이동(다른 영역·프로젝트 불변)', moved31 === 3 && ns31c[nodes31[TD1]].y === preMoveTD + 60 && ns31c[nodes31[TD2]].y !== preMoveTD && ns31c[nodes31[GENERIC]].y !== preMoveTD && ns31c[nodes31[OV]].y === preMoveOV && ns31c[nodes31[P31]].y === preMoveP, JSON.stringify({ m: moved31, td: [preMoveTD, ns31c[nodes31[TD1]].y], ov: [preMoveOV, ns31c[nodes31[OV]].y] }));
+    s31.undo();
+    check('31-21 영역 이동 Undo 복원', s31.getState().canvas.nodes[nodes31[TD1]].y === preMoveTD);
+    // ensureIndependentNodes: 좌측 목록의 모든 독립 작업이 실제 노드로 표시
+    var missingItem31 = s31.addItem({ title: '노드 없는 미정 작업', category: 'life' });
+    var created31 = s31.ensureIndependentNodes({ today: T31, sizes: sizes31 });
+    var st31e = s31.getState();
+    var n31e = Object.values(st31e.canvas.nodes).find(function (n) { return n.itemId === missingItem31.id; });
+    check('31-22 ensureIndependentNodes: 누락된 독립 작업에만 노드 생성 + 해당 영역 열 배치', created31 === 1 && !!n31e && n31e.x === s31.getState().canvas.nodes[nodes31[UN]].x, JSON.stringify({ c: created31, n: n31e && [n31e.x, n31e.y] }));
+    // 요약 전체 필터 · 진행 프로젝트 필터
+    check('31-23 요약 전체 필터 = 활성 항목 전부 · 프로젝트 필터 = category project 만', filterItemsBySummary(s31.getState(), 'all', T31).length === Object.values(s31.getState().items).filter(function (i) { return i.status !== 'archived' && i.status !== 'cancelled'; }).length && filterItemsBySummary(s31.getState(), 'projects', T31).every(function (i) { return isProjectItem(i); }) && filterItemsBySummary(s31.getState(), 'projects', T31).length === 2);
+    check('31-24 기본 시드: 프로젝트 1(하위 2는 날짜와 무관하게 프로젝트 안) · 오늘 3 · 예정/미정/기한 초과 0 · 모든 항목 노드 6개', (function () { var s31s = freshSeed(); var m = buildUnifiedLeftModel(s31s.getState(), T31); return m.projects.length === 1 && m.projects[0].children.length === 2 && m.today.length === 3 && m.upcoming.length === 0 && m.undated.length === 0 && m.overdue.length === 0 && Object.keys(s31s.getState().canvas.nodes).length === 6; })());
+  } catch (e) {
+    check('시나리오 31 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });

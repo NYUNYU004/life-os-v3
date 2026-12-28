@@ -27,6 +27,12 @@ import {
   effectiveDueAt,
   LAYOUT,
   canAddEdge,
+  isProjectItem,
+  canvasAreaOfItem,
+  computeAreaGeometry,
+  CANVAS_AREA_LABEL,
+  CANVAS_AREA_ORDER,
+  addDaysStr,
 } from './store.js';
 import { parseExternalTextLines } from './nlp.js';
 
@@ -92,6 +98,7 @@ export function createCanvasController({ store, root, ui }) {
   const nodeLayer = root.querySelector('#node-layer');
   const stickyLayer = root.querySelector('#sticky-layer');
   const tempLayer = root.querySelector('#temp-layer');
+  const areaLayer = root.querySelector('#area-layer');
   const edgeMenu = root.querySelector('#edge-menu');
   const minimapWrap = root.querySelector('#minimap');
   const minimapCanvas = root.querySelector('#minimap-canvas');
@@ -136,6 +143,13 @@ export function createCanvasController({ store, root, ui }) {
   let quickbarEl = null; // 노드 주변 빠른 편집 메뉴
   let cameraAnim = null;
   let lastPointer = { x: null, y: null };
+  // ---- 4차 상태 ----
+  let areaGeometry = null; // 마지막 렌더의 영역 헤더 기하 { areas, indepTop, colW }
+  let areaDrag = null; // 영역 제목 드래그(소속 노드 일괄 이동)
+  let areaForm = null; // 영역별 + 빠른 추가 폼 { area, draft, date }
+  let areaDropTarget = null; // 노드 드래그 중 놓을 독립 영역
+  let hoverNodeId = null; // 호버 중인 노드(호버 리프트 -2px 를 연결선 좌표에 반영)
+  const knownNodeIds = new Set(); // 생성 Fade-in 판별용
   quickbarEl = root.querySelector('#node-quickbar');
   guidesEl = root.querySelector('#snap-guides');
 
@@ -185,7 +199,10 @@ export function createCanvasController({ store, root, ui }) {
     if (!n) return null;
     const d = getDelta(nodeId);
     const sz = sizes.get(nodeId) || { w: 300, h: 130 };
-    return { x: n.x + d.dx, y: n.y + d.dy, w: sz.w, h: sz.h };
+    // CSS 로 적용되는 호버(-2px)·선택(-5px) 리프트를 연결선 좌표에도 반영해 포트·연결선을 정확히 일치시킨다
+    const dragging = !!(drag && drag.kind === 'nodes' && drag.starts && drag.starts.has(nodeId));
+    const lift = dragging ? 0 : selection.nodes.has(nodeId) ? -5 : hoverNodeId === nodeId ? -2 : 0;
+    return { x: n.x + d.dx, y: n.y + d.dy + lift, w: sz.w, h: sz.h };
   }
 
   function currentCanvasFilter(st) {
@@ -227,6 +244,10 @@ export function createCanvasController({ store, root, ui }) {
     if (!item || ['archived', 'cancelled'].includes(item.status)) return true;
     if (isFocusRevealed(node.id)) return false;
     const today = store.today();
+    // 4차 9절: 접힌 캔버스 영역의 소속 노드는 숨김(필요 시 focus 로 일시 표시)
+    const areaKey = canvasAreaOfItem(st, node.itemId, today);
+    const areaCollapsed = !!(st.canvas.areas && st.canvas.areas.collapsed && areaKey && st.canvas.areas.collapsed[areaKey]);
+    if (areaCollapsed) return true;
     // 10절: 접힌 프로젝트의 모든 하위 계층 숨김
     const visited = new Set();
     let parents = getParentIds(st, node.itemId).slice();
@@ -251,7 +272,8 @@ export function createCanvasController({ store, root, ui }) {
     // 13절: 캔버스 보기 필터(화면 표시만 변경 — 데이터·위치 불변)
     const f = currentCanvasFilter(st);
     const children = getChildrenIds(st, item.id);
-    const isProjectNode = children.length > 0 || item.category === 'project';
+    // 4차 7절: 프로젝트 여부는 실제 저장된 노드 타입(category === 'project')으로만 판단
+    const isProjectNode = isProjectItem(item);
     const subActive = !!(f.todayOnly || f.importantOnly || f.overdueOnly);
     const matches = (it) => {
       if (!it) return false;
@@ -284,12 +306,21 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (isProjectNode && !f.projects && !neededAsAncestor) return true;
     if (!isProjectNode && !f.tasks) return true;
-    // 기존 요약 필터(activeFilter)도 유지
+    // 기존 요약 필터(activeFilter)도 유지 — 프로젝트 필터 시 하위 작업·연결은 문맥으로 유지
     const filter = pcFilterItems(st, today);
     if (filter !== null) {
       let keep = filter.some((i) => i.id === node.itemId || visited.has(i.id));
       if (!keep) {
         for (const it of filter) {
+          // 필터 항목이 프로젝트면 그 하위 계층도 함께 유지
+          const stackC = [it.id];
+          const seenC = new Set([it.id]);
+          while (stackC.length && !keep) {
+            const cid = stackC.pop();
+            if (cid === node.itemId) { keep = true; break; }
+            for (const c of getChildrenIds(st, cid)) { if (!seenC.has(c)) { seenC.add(c); stackC.push(c); } }
+          }
+          if (keep) break;
           let todo = getParentIds(st, it.id).slice(), checked = new Set();
           while (todo.length) {
             const id = todo.shift();
@@ -352,7 +383,18 @@ export function createCanvasController({ store, root, ui }) {
     if (!due) return '';
     const dd = diffDays(today, due);
     const cls = dd < 0 ? 'chip chip-danger' : dd <= 1 ? 'chip chip-warn' : 'chip';
-    return `<span class="${cls}" title="마감일">${dd < 0 ? 'D+'+(-dd) : dd === 0 ? 'D-day' : 'D-'+dd} · ${fmtShortDate(due)}</span>`;
+    return `<span class="${cls}" title="마감일">${dd < 0 ? 'D+' + (-dd) : dd === 0 ? 'D-day' : 'D-' + dd} · ${fmtShortDate(due)}</span>`;
+  }
+
+  /** 4차 8절: 일반 작업 노드 하단 보조 정보 행 — 날짜·D-day. 기한 초과는 날짜 텍스트만 레드. */
+  function nodeDateChip(item, today) {
+    const due = effectiveDueAt(item);
+    if (!due) return '';
+    const dd = diffDays(today, due);
+    if (dd === null) return '';
+    if (dd < 0) return `<span class="node-date is-overdue" title="기한 초과 · 마감일 ${due}">${fmtShortDate(due)} · D+${-dd}</span>`;
+    if (dd === 0) return `<span class="node-date is-today" title="마감일 ${due}">오늘 · ${fmtShortDate(due)}</span>`;
+    return `<span class="node-date" title="마감일 ${due}">${fmtShortDate(due)} · D-${dd}</span>`;
   }
 
   function renderNodes() {
@@ -360,34 +402,101 @@ export function createCanvasController({ store, root, ui }) {
     const today = store.today();
     nodeLayer.innerHTML = '';
 
-    const nodes = Object.values(s.canvas.nodes).sort((a, b) => (a.itemId === b.itemId ? 0 : 0));
+    const foldSvg = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>';
+    const nodes = Object.values(s.canvas.nodes);
+
+    const appendSubList = (host, kids) => {
+      const list = el('ul', 'node-subs');
+      for (const cid of kids) {
+        const child = s.items[cid];
+        if (!child) continue;
+        const onCanvas = !!nodeIdOfItem(cid);
+        if (onCanvas) continue;
+        const li = el('li', 'node-sub' + (child.status === 'done' ? ' done' : '') + (child.status === 'optional' ? ' optional' : ''));
+        li.dataset.itemId = cid;
+        if (focusState && focusState.checklistItemId === cid) li.classList.add('sub-glow');
+        const handle = el('button', 'sub-drag-handle', {
+          type: 'button',
+          'data-action': 'sub-drag',
+          'data-item-id': cid,
+          title: '드래그해서 순서 바꾸기 · 다른 노드로 옮기기',
+          'aria-label': '하위 작업 이동 핸들',
+        });
+        handle.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
+        li.appendChild(handle);
+        const cb = el('button', 'sub-check', { type: 'button', 'data-action': 'sub-check', 'data-item-id': cid, 'aria-label': child.status === 'done' ? '완료 취소' : '완료 처리' });
+        cb.textContent = child.status === 'done' ? '✓' : '';
+        li.appendChild(cb);
+        const span = el('button', 'sub-title', { type: 'button', 'data-action': 'sub-check', 'data-item-id': cid });
+        span.textContent = child.title;
+        li.appendChild(span);
+        if (child.dueAt) {
+          const chip = el('span', 'sub-chip');
+          chip.textContent = fmtShortDate(child.dueAt);
+          li.appendChild(chip);
+        }
+        const branchBtn = el('button', 'sub-branch', {
+          type: 'button',
+          'data-action': 'sub-branch',
+          'data-item-id': cid,
+          title: onCanvas ? '이미 캔버스에 있어요 — 해당 노드로 이동' : '자식 노드로 펼치기',
+          'aria-label': '자식 노드로 펼치기',
+        });
+        branchBtn.textContent = onCanvas ? '◈' : '＋';
+        li.appendChild(branchBtn);
+        if (onCanvas) li.classList.add('on-canvas');
+        list.appendChild(li);
+      }
+      if (list.children.length) host.appendChild(list);
+    };
+
     for (const node of nodes) {
       const item = s.items[node.itemId];
-      if (!item) continue; // 데이터가 사라진 노드는 그리지 않음 (원칙상 삭제 시 함께 정리됨)
+      if (!item) continue; // 데이터가 사라진 노드는 그리지 않음
       const hidden = isHiddenByGroup(node);
-      const progress = getProgress(s, item.id);
+      const isProject = isProjectItem(item); // 실제 저장된 노드 타입으로만 판단
+      const isNote = item.type === 'note';
       const children = getChildrenIds(s, item.id);
       const parents = getParentIds(s, item.id);
+      const checklistKids = children.filter((cid) => {
+        const c = s.items[cid];
+        return !!c && c.status !== 'archived' && c.status !== 'cancelled' && !nodeIdOfItem(cid);
+      });
+      const hasChecklist = checklistKids.length > 0;
+      const hasAnyChild = children.length > 0;
       const selected = selection.nodes.has(node.id);
-      const isLeaf = children.length === 0;
 
-      const nodeEl = el('div', 'node', {
+      let progress = null;
+      if (isProject) {
+        if (hasAnyChild) {
+          progress = getProgress(s, item.id);
+        } else {
+          progress = { done: 0, total: 0, pct: 0, hasChildren: false };
+        }
+      } else if (hasChecklist) {
+        progress = getProgress(s, item.id);
+      }
+
+      const nodeEl = el('div', 'node' + (isProject ? ' project-node is-project' : ' is-task'), {
         'data-node-id': node.id,
         'data-item-id': item.id,
         tabindex: '0',
         role: 'group',
-        'aria-label': `${item.title} 노드`,
+        'aria-label': `${item.title} ${isProject ? '프로젝트' : '작업'} 노드`,
       });
       nodeEl.style.left = node.x + 'px';
       nodeEl.style.top = node.y + 'px';
-      nodeEl.dataset.nodeKind = children.length ? 'project' : 'task';
+      nodeEl.dataset.nodeKind = isProject ? 'project' : 'task';
       if (hidden) nodeEl.style.display = 'none';
-      if (children.length) nodeEl.classList.add('project-node');
-      if(item.status==='progress')nodeEl.classList.add('is-progress');
-      if(item.status==='hold')nodeEl.classList.add('is-hold');
+      if (!knownNodeIds.has(node.id)) {
+        knownNodeIds.add(node.id);
+        nodeEl.classList.add('node-enter');
+      }
       if (selected) nodeEl.classList.add('selected');
       if (node.locked) nodeEl.classList.add('locked');
       if (node.collapsed) nodeEl.classList.add('collapsed');
+      if (item.status === 'progress') nodeEl.classList.add('is-progress');
+      if (item.status === 'hold') nodeEl.classList.add('is-hold');
       if (item.status === 'done') {
         nodeEl.classList.add('is-done');
         const dm = doneDisplayMode(s);
@@ -403,17 +512,20 @@ export function createCanvasController({ store, root, ui }) {
       if (item.type === 'event') nodeEl.classList.add('type-event');
       if (item.important) nodeEl.classList.add('is-important');
 
-      // ---- header ----
+      // ---- header: 체크박스 + 제목 같은 행 (프로젝트는 폴더 아이콘 + PROJECT 라벨) ----
       const head = el('div', 'node-head');
-      if (children.length > 0 || item.category === 'project') {
+      if (isProject) {
         const pico = el('span', 'node-proj-ico', { 'aria-hidden': 'true', title: '프로젝트' });
-        pico.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>';
+        pico.innerHTML = foldSvg;
         head.appendChild(pico);
+        const plabel = el('span', 'node-proj-label');
+        plabel.textContent = 'PROJECT';
+        head.appendChild(plabel);
       }
       const checkBtn = el('button', 'node-check', { type: 'button', 'aria-label': item.status === 'done' ? '완료 취소' : '완료 처리' });
       checkBtn.textContent = item.status === 'done' ? '✓' : '';
       checkBtn.dataset.action = 'check';
-      if(item.type==='note')checkBtn.hidden=true;
+      if (isNote) checkBtn.hidden = true;
       head.appendChild(checkBtn);
 
       const titleWrap = el('div', 'node-title-wrap');
@@ -427,18 +539,12 @@ export function createCanvasController({ store, root, ui }) {
         inp.dataset.edit = 'title';
         titleWrap.appendChild(inp);
       } else {
-        const h3 = el('button', 'node-title', { type:'button','data-action': 'title', title: '제목 클릭: 완료 · 더블클릭/✎: 상세' });
+        const h3 = el('button', 'node-title', { type: 'button', 'data-action': 'title', title: '제목 클릭: 완료 · 더블클릭/✎: 상세' });
         h3.textContent = item.title;
         titleWrap.appendChild(h3);
       }
       head.appendChild(titleWrap);
 
-      if (progress && progress.hasChildren) {
-        const prog = el('span', 'node-progress');
-        prog.textContent = progress.total === 0 ? '제외' : `${progress.pct}% · ${progress.done}/${progress.total}`;
-        prog.title = progress.total === 0 ? '모든 하위 작업이 선택/보관/취소 상태' : `말단 작업 기준 ${progress.pct}% · ${progress.done}/${progress.total}`;
-        head.appendChild(prog);
-      }
       if (node.collapsed) {
         const hid = hiddenDescendantCount(s, node);
         if (hid > 0) {
@@ -456,35 +562,54 @@ export function createCanvasController({ store, root, ui }) {
       lockBtn.textContent = node.locked ? '🔒' : '🔓';
       head.appendChild(lockBtn);
 
-      if (children.length > 0 || item.type === 'note') {
+      if (hasAnyChild || hasChecklist || item.type === 'note') {
         const colBtn = el('button', 'node-icon', { type: 'button', title: node.collapsed ? '펼치기' : '접기', 'aria-label': '접기/펼치기', 'data-action': 'collapse' });
         colBtn.textContent = node.collapsed ? '▸' : '▾';
         head.appendChild(colBtn);
       }
       nodeEl.appendChild(head);
 
-      // ---- progress bar ----
-      if (progress && progress.hasChildren) {
-        const bar = el('div', 'node-bar');
-        const fill = el('i');
-        fill.style.width = (progress.pct == null ? 0 : progress.pct) + '%';
-        bar.appendChild(fill);
-        nodeEl.appendChild(bar);
-      }
-
-      // ---- body (collapsed hides) ----
+      // ---- body ----
       if (!node.collapsed) {
         const body = el('div', 'node-body');
-        // P1: 카테고리 배지 (8종 카테고리 라벨을 컴팩트하게 노드 본문에 표시)
-        const catLabel = CATEGORY_LABEL[item.category] || '';
-        if (catLabel) {
-          const catWrap = el('div', 'node-cat-row');
-          const catBadge = el('span', 'node-cat', { title: `카테고리: ${catLabel}`, 'data-category': item.category });
-          catBadge.textContent = catLabel;
-          catWrap.appendChild(catBadge);
-          body.appendChild(catWrap);
-        }
-        if (item.type === 'note') {
+
+        if (isProject) {
+          // 7절 프로젝트 노드: 큰 진행률 숫자 + 5~6px 바 + 완료/전체 작업 수
+          const pct = progress && progress.pct != null ? progress.pct : 0;
+          const prow = el('div', 'proj-progress-row');
+          const pnum = el('span', 'proj-pct');
+          pnum.textContent = `${pct}%`;
+          prow.appendChild(pnum);
+          const pctLabel = el('span', 'proj-meta');
+          pctLabel.textContent = progress && progress.total > 0 ? `완료 ${progress.done}/${progress.total}` : '완료 0/0';
+          if (progress && progress.total === 0) pctLabel.title = '하위 작업 없음';
+          prow.appendChild(pctLabel);
+          body.appendChild(prow);
+          const bar = el('div', 'proj-bar');
+          bar.setAttribute('role', 'progressbar');
+          bar.setAttribute('aria-valuemin', '0');
+          bar.setAttribute('aria-valuemax', '100');
+          bar.setAttribute('aria-valuenow', String(pct));
+          const fill = el('i');
+          fill.style.width = pct + '%';
+          bar.appendChild(fill);
+          body.appendChild(bar);
+          if (item.memo) {
+            const memo = el('div', 'node-memo');
+            memo.textContent = item.memo;
+            body.appendChild(memo);
+          }
+          appendSubList(body, checklistKids);
+          if (editing && editing.nodeId === node.id && editing.kind === 'subtask') {
+            const inp = el('input', 'node-sub-input', { type: 'text', placeholder: '하위 작업 제목 — Enter 로 계속 추가 (Esc 종료)', 'aria-label': '하위 작업 추가' });
+            inp.dataset.edit = 'subtask';
+            body.appendChild(inp);
+          } else {
+            const addBtn = el('button', 'node-add-sub', { type: 'button', 'data-action': 'add-sub' });
+            addBtn.textContent = '＋ 하위 작업';
+            body.appendChild(addBtn);
+          }
+        } else if (isNote) {
           if (item.memo) {
             const memo = el('div', 'node-memo');
             memo.textContent = item.memo;
@@ -493,70 +618,43 @@ export function createCanvasController({ store, root, ui }) {
           const conv = el('button', 'node-convert', { type: 'button', 'data-action': 'convert' });
           conv.textContent = '↗ 할 일로 전환';
           body.appendChild(conv);
-        } else if (children.length > 0) {
-          const list = el('ul', 'node-subs');
-          for (const cid of children) {
-            const child = s.items[cid];
-            if (!child) continue;
-            const onCanvas = !!nodeIdOfItem(cid);
-            if(onCanvas) continue;
-            const li = el('li', 'node-sub' + (child.status === 'done' ? ' done' : '') + (child.status === 'optional' ? ' optional' : ''));
-            li.dataset.itemId = cid;
-            // P3: 왼쪽 드래그 핸들 — 포인터 이벤트 기반(마우스·터치 모두)으로 순서 변경 · 다른 노드로 이동
-            const handle = el('button', 'sub-drag-handle', {
-              type: 'button',
-              'data-action': 'sub-drag',
-              'data-item-id': cid,
-              title: '드래그해서 순서 바꾸기 · 다른 노드로 옮기기',
-              'aria-label': '하위 작업 이동 핸들',
-            });
-            handle.innerHTML = '<i></i><i></i><i></i><i></i><i></i><i></i>';
-            li.appendChild(handle);
-            const cb = el('button', 'sub-check', { type: 'button', 'data-action': 'sub-check', 'data-item-id': cid, 'aria-label': child.status === 'done' ? '완료 취소' : '완료 처리' });
-            cb.textContent = child.status === 'done' ? '✓' : '';
-            li.appendChild(cb);
-            const span = el('button', 'sub-title', {type:'button','data-action':'sub-check','data-item-id':cid});
-            span.textContent = child.title;
-            li.appendChild(span);
-            if (child.dueAt) {
-              const chip = el('span', 'sub-chip');
-              chip.textContent = fmtShortDate(child.dueAt);
-              li.appendChild(chip);
-            }
-            // P3: 분기 버튼 — 클릭/탭하면 이 하위 작업을 이미 연결된(parent_child) 독립 자식 노드로 펼친다
-            const branchBtn = el('button', 'sub-branch', {
-              type: 'button',
-              'data-action': 'sub-branch',
-              'data-item-id': cid,
-              title: onCanvas ? '이미 캔버스에 있어요 — 해당 노드로 이동' : '자식 노드로 펼치기',
-              'aria-label': '자식 노드로 펼치기',
-            });
-            branchBtn.textContent = onCanvas ? '◈' : '＋';
-            li.appendChild(branchBtn);
-            if (onCanvas) li.classList.add('on-canvas');
-            list.appendChild(li);
-          }
-          if (list.children.length) body.appendChild(list);
-        } else if (item.type !== 'event') {
-          // leaf: 날짜 칩
-          const chips = dateChips(item, today);
-          if (chips) {
-            const wrap = el('div', 'node-chips');
-            wrap.innerHTML = chips;
-            body.appendChild(wrap);
-          }
         } else {
-          const chips = dateChips(item, today);
-          if (chips) {
-            const wrap = el('div', 'node-chips');
-            wrap.innerHTML = chips;
-            body.appendChild(wrap);
+          // 8절 일반 작업 노드: 체크리스트(있는 경우) + 완료 개수·3px 바·접기 + 날짜/ D-day 하단 행
+          const catLabel = CATEGORY_LABEL[item.category] || '';
+          if (catLabel && catLabel !== '프로젝트') {
+            const catWrap = el('div', 'node-cat-row');
+            const catBadge = el('span', 'node-cat', { title: `카테고리: ${catLabel}`, 'data-category': item.category });
+            catBadge.textContent = catLabel;
+            catWrap.appendChild(catBadge);
+            body.appendChild(catWrap);
           }
-        }
-
-        // 하위 작업 추가 (메모 제외)
-        if (item.type !== 'note') {
-          // Semantic Zoom 확대 시에만 보이는 상세 행(상태·중요도·메모) — 데이터·좌표는 변하지 않는다
+          if (hasChecklist) {
+            const pct = progress && progress.pct != null ? progress.pct : 0;
+            const chead = el('div', 'task-checklist-head');
+            const ctxt = el('span', 'task-check-label');
+            ctxt.textContent = `체크리스트 완료 ${progress.done}/${progress.total}`;
+            chead.appendChild(ctxt);
+            const tog = el('button', 'checklist-toggle', { type: 'button', 'data-action': 'collapse', 'aria-label': '체크리스트 접기', title: '체크리스트 접기' });
+            tog.textContent = '▾';
+            chead.appendChild(tog);
+            body.appendChild(chead);
+            const bar = el('div', 'node-bar task-bar');
+            bar.setAttribute('role', 'progressbar');
+            bar.setAttribute('aria-valuemin', '0');
+            bar.setAttribute('aria-valuemax', '100');
+            bar.setAttribute('aria-valuenow', String(pct));
+            const fill = el('i');
+            fill.style.width = pct + '%';
+            bar.appendChild(fill);
+            body.appendChild(bar);
+            appendSubList(body, checklistKids);
+          }
+          const dateHtml = nodeDateChip(item, today);
+          if (dateHtml) {
+            const dateRow = el('div', 'node-date-row');
+            dateRow.innerHTML = dateHtml;
+            body.appendChild(dateRow);
+          }
           if (item.memo || item.important) {
             const detail = el('div', 'node-detail');
             const meta = [STATUS_LABEL[item.status] || '', item.important ? '중요 작업' : ''].filter(Boolean).join(' · ');
@@ -576,7 +674,7 @@ export function createCanvasController({ store, root, ui }) {
         nodeEl.appendChild(body);
       }
 
-      // ports — 좌(들어오는)·우(나가는)·상·하(세로 배치 직결) 모두 드래그해서 연결 시작 가능
+      // ports — 좌(들어오는)·우(나가는)·상·하 모두 드래그해서 연결 시작 가능
       if (!node.collapsed) {
         const port = el('div', 'node-port port-out', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'right' });
         nodeEl.appendChild(port);
@@ -587,13 +685,11 @@ export function createCanvasController({ store, root, ui }) {
         const portBottom = el('div', 'node-port port-bottom', { title: '드래그해서 다른 노드·빈 공간에 연결', 'aria-hidden': 'true', 'data-port': 'bottom' });
         nodeEl.appendChild(portBottom);
       }
-      // 8-2 노드 외부 + 버튼 — 프로젝트·일반 작업 노드 호버/선택 시 우측 연결 포트 근처에 1개만
       if (item.type !== 'note') {
         const addChild = el('button', 'node-add-child', { type: 'button', 'data-action': 'add-child', title: '하위 작업 만들기', 'aria-label': '하위 작업 만들기' });
         addChild.textContent = '+';
         nodeEl.appendChild(addChild);
       }
-
       if (parents.length > 1) {
         const badge = el('span', 'node-badge');
         badge.title = '상위 항목이 여러 개(다중 상위)';
@@ -605,7 +701,6 @@ export function createCanvasController({ store, root, ui }) {
       sizes.set(node.id, { w: nodeEl.offsetWidth || 300, h: nodeEl.offsetHeight || 130 });
     }
 
-    // 연결 중 렌더가 다시 일어나도 시작 노드 하이라이트 유지
     if (connecting) {
       const srcEl = nodeLayer.querySelector(`.node[data-node-id="${connecting.fromNodeId}"]`);
       if (srcEl) srcEl.classList.add('connect-source');
@@ -1990,6 +2085,433 @@ export function createCanvasController({ store, root, ui }) {
     edgeMenuEdgeId = null;
   }
 
+  /* --------------------------- 4차 캔버스 영역 헤더 --------------------------- */
+
+  function currentFilterRows(s) {
+    const today = store.today();
+    const f = s.settings.activeFilter;
+    if (!f) return null;
+    try {
+      const rows = pcFilterItems(s, today);
+      if (rows !== null) return rows;
+      if (f.kind === 'range') return filterItemsByRangeLocal(s, f.range);
+      if (f.kind === 'item') return s.items[f.itemId] ? [s.items[f.itemId]] : [];
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+  function filterItemsByRangeLocal(s, range) {
+    const start = range && range.start;
+    const end = range && range.end;
+    return Object.values(s.items).filter((i) => {
+      if (i.type === 'note' || i.status === 'cancelled' || i.status === 'archived') return false;
+      const d = effectiveDueAt(i);
+      return !!d && d >= start && d <= end;
+    });
+  }
+
+  function computeAndRenderAreas() {
+    const s = state();
+    const today = store.today();
+    if (!areaLayer) return;
+    const hiddenIds = new Set();
+    for (const n of Object.values(s.canvas.nodes)) if (isHiddenByGroup(n)) hiddenIds.add(n.id);
+    const filterRows = currentFilterRows(s);
+    const geo = computeAreaGeometry(s, {
+      sizes: Object.fromEntries(sizes),
+      stickySizes: Object.fromEntries(stickySizes),
+      hiddenIds,
+      today,
+      filterRows,
+    });
+    areaGeometry = geo;
+    renderAreaHeaders(geo, s, today);
+  }
+
+  function renderAreaHeaders(geo, s, today) {
+    if (!areaLayer) return;
+    areaLayer.innerHTML = '';
+    const collapsedMap = (s.canvas.areas && s.canvas.areas.collapsed) || {};
+    const order = ['projects'].concat(CANVAS_AREA_ORDER);
+    const placeholders = {
+      projects: '새 프로젝트 이름 후 Enter',
+      overdue: '기한 초과 작업 이름 후 Enter',
+      today: '오늘 작업 이름 후 Enter',
+      upcoming: '예정 작업 이름 후 Enter',
+      undated: '미정 작업 이름 후 Enter',
+    };
+    for (const key of order) {
+      const a = geo.areas[key];
+      if (!a || !a.show) continue;
+      const collapsed = !!collapsedMap[key];
+      const head = el('div', 'canvas-area-head' + (collapsed ? ' is-collapsed' : ''), {
+        'data-area': key,
+        role: 'group',
+        'aria-label': `${CANVAS_AREA_LABEL[key]} 영역`,
+      });
+      head.style.left = Math.round(a.x) + 'px';
+      head.style.top = Math.round(a.y) + 'px';
+      head.style.setProperty('--area-w', Math.round(a.w || LAYOUT.indepW) + 'px');
+      if (areaDropTarget === key) head.classList.add('area-drop-target');
+      const caret = el('button', 'area-caret', {
+        type: 'button',
+        'data-area-action': 'collapse',
+        'aria-label': collapsed ? '영역 펼치기' : '영역 접기',
+        'aria-expanded': String(!collapsed),
+        title: collapsed ? '영역 펼치기' : '영역 접기',
+      });
+      caret.textContent = collapsed ? '▸' : '▾';
+      head.appendChild(caret);
+      const title = el('h3', 'area-title');
+      title.textContent = CANVAS_AREA_LABEL[key];
+      head.appendChild(title);
+      const count = el('span', 'area-count');
+      count.textContent = String(a.count);
+      head.appendChild(count);
+      const add = el('button', 'area-add', {
+        type: 'button',
+        'data-area-action': 'add',
+        'aria-label': `${CANVAS_AREA_LABEL[key]}에 추가`,
+        title: `${CANVAS_AREA_LABEL[key]}에 작업 추가`,
+      });
+      add.textContent = '＋';
+      head.appendChild(add);
+      if (key !== 'projects') {
+        const arr = el('button', 'area-arrange', {
+          type: 'button',
+          'data-area-action': 'arrange',
+          'aria-label': `${CANVAS_AREA_LABEL[key]} 영역 정렬`,
+          title: '이 영역 자동 정렬',
+        });
+        arr.textContent = '↕';
+        head.appendChild(arr);
+      }
+      areaLayer.appendChild(head);
+      if (areaForm && areaForm.area === key) {
+        const form = el('form', 'area-add-form', { 'data-area-form': key, autocomplete: 'off' });
+        form.style.left = Math.max(8, Math.round(a.x)) + 'px';
+        form.style.top = Math.round(a.y + 36) + 'px';
+        const inp = el('input', 'area-add-input', {
+          type: 'text',
+          'data-area-add-input': key,
+          placeholder: placeholders[key],
+          'aria-label': placeholders[key],
+          value: areaForm.draft || '',
+        });
+        form.appendChild(inp);
+        if (key === 'upcoming' || key === 'overdue') {
+          const di = el('input', 'area-add-date', {
+            type: 'date',
+            'data-area-add-date': key,
+            'aria-label': key === 'upcoming' ? '예정 날짜 선택' : '지난 날짜 선택',
+            value: areaForm.date || (key === 'upcoming' ? addDaysStr(today, 1) : ''),
+          });
+          if (key === 'upcoming') di.min = addDaysStr(today, 1);
+          else di.max = addDaysStr(today, -1);
+          form.appendChild(di);
+        }
+        const sub = el('button', 'area-add-submit', { type: 'submit' });
+        sub.textContent = '추가';
+        form.appendChild(sub);
+        const cancel = el('button', 'area-add-cancel', { type: 'button', 'data-area-cancel': '1', 'aria-label': '닫기', title: '닫기 (Esc)' });
+        cancel.textContent = '✕';
+        form.appendChild(cancel);
+        areaLayer.appendChild(form);
+      }
+    }
+  }
+
+  function focusAreaInput() {
+    if (!areaForm || !areaLayer || !areaLayer.querySelector) return;
+    const inp = areaLayer.querySelector(`[data-area-add-input="${areaForm.area}"]`);
+    if (inp && inp.focus) {
+      inp.focus();
+      if (inp.select) inp.select();
+    }
+  }
+
+  function createAreaItem(areaKey, rawTitle, dateVal) {
+    const title = String(rawTitle || '').trim();
+    if (!title) return null;
+    const today = store.today();
+    const tomorrow = addDaysStr(today, 1);
+    let dueAt = null;
+    let category = 'life';
+    let label = `${CANVAS_AREA_LABEL[areaKey] || ''} 영역에 추가`;
+    if (areaKey === 'projects') {
+      category = 'project';
+      label = '프로젝트 추가';
+    } else if (areaKey === 'today') {
+      dueAt = today;
+    } else if (areaKey === 'upcoming') {
+      const d = String(dateVal || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d <= today) {
+        if (ui && ui.toast) ui.toast('예정 영역은 오늘 이후의 날짜를 선택해야 해요.', 'warn');
+        return null;
+      }
+      dueAt = d;
+    } else if (areaKey === 'overdue') {
+      const d = String(dateVal || '').trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d >= today) {
+        if (ui && ui.toast) ui.toast('기한 초과 영역은 지난 날짜를 선택해야 해요. 과거 날짜를 임의로 정하지 않습니다.', 'warn');
+        return null;
+      }
+      dueAt = d;
+    }
+    const opts = { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) };
+    store.beginBatch(label);
+    let node = null;
+    try {
+      const created = store.addItem({ title, type: 'task', category, dueAt, scheduledAt: null, source: 'manual' }, { label });
+      if (!created) return null;
+      const a = areaGeometry && areaGeometry.areas[areaKey];
+      const baseX = a && Number.isFinite(a.x) ? a.x : LAYOUT.originX;
+      const baseY = a && Number.isFinite(a.y) ? a.y + LAYOUT.headH + LAYOUT.headGap : LAYOUT.originY + 96;
+      const pos = findOpenNodePosition(state(), baseX, baseY, { sizes, gap: 16 });
+      node = store.placeOnCanvas(created.id, pos.x, pos.y, { label });
+      if (!node) {
+        store.cancelBatch();
+        return null;
+      }
+      store.reflowArea(areaKey, opts);
+      selection.nodes.clear();
+      selection.edges.clear();
+      selection.stickies.clear();
+      selection.nodes.add(node.id);
+    } finally {
+      store.endBatch();
+    }
+    if (node) render();
+    return node;
+  }
+
+  function arrangeArea(areaKey) {
+    const s = state();
+    const today = store.today();
+    const ids = Object.values(s.canvas.nodes)
+      .filter((n) => s.items[n.itemId] && canvasAreaOfItem(s, n.itemId, today) === areaKey && !n.locked)
+      .map((n) => n.id);
+    if (!ids.length) {
+      if (ui && ui.toast) ui.toast('정렬할 노드가 없어요.');
+      return null;
+    }
+    const res = animateArrange({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), onlyNodeIds: ids });
+    if (res && ui && ui.toast) {
+      ui.toast(`${CANVAS_AREA_LABEL[areaKey]} 영역 정렬 — 노드 ${Object.keys(res.moved).length}개`, 'success', {
+        actionLabel: '실행 취소',
+        onAction: () => {
+          store.undo();
+          render();
+        },
+      });
+    }
+    return res;
+  }
+
+  function areaAtWorldPoint(wx, wy) {
+    if (!areaGeometry) return null;
+    const g = areaGeometry;
+    const gap = g.colGap || LAYOUT.colGap;
+    const colW = g.colW || LAYOUT.indepW;
+    for (const key of CANVAS_AREA_ORDER) {
+      const a = g.areas[key];
+      if (!a || !a.show || a.x == null) continue;
+      // 헤더 행 또는 해당 열의 세로 밴드
+      if (wx >= a.x - gap / 2 && wx < a.x + colW + gap / 2 && wy >= a.y - 8) return key;
+      void colW;
+    }
+    return null;
+  }
+
+  function startAreaDrag(e, head) {
+    const key = head.dataset.area;
+    const s = state();
+    const today = store.today();
+    const starts = new Map();
+    for (const n of Object.values(s.canvas.nodes)) {
+      if (!s.items[n.itemId] || n.locked) continue;
+      if (canvasAreaOfItem(s, n.itemId, today) !== key) continue;
+      starts.set(n.id, { x: n.x, y: n.y });
+    }
+    const stickyStarts = new Map();
+    for (const st of Object.values(s.stickies || {})) {
+      if (st.attachedNodeId && starts.has(st.attachedNodeId)) stickyStarts.set(st.id, { x: st.x, y: st.y });
+    }
+    areaDrag = {
+      area: key,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      starts,
+      stickyStarts,
+      moved: false,
+      dx: 0,
+      dy: 0,
+      head,
+      headLeft: parseFloat(head.style.left) || 0,
+      headTop: parseFloat(head.style.top) || 0,
+    };
+    capturePointer(viewport, e.pointerId);
+  }
+
+  function updateAreaDrag(e) {
+    if (!areaDrag) return;
+    const v = currentView();
+    const dx = Math.round((e.clientX - areaDrag.startX) / v.zoom);
+    const dy = Math.round((e.clientY - areaDrag.startY) / v.zoom);
+    if (!areaDrag.moved && Math.hypot(e.clientX - areaDrag.startX, e.clientY - areaDrag.startY) < 3) return;
+    areaDrag.moved = true;
+    areaDrag.dx = dx;
+    areaDrag.dy = dy;
+    if (areaDrag.head) {
+      areaDrag.head.style.left = areaDrag.headLeft + dx + 'px';
+      areaDrag.head.style.top = areaDrag.headTop + dy + 'px';
+    }
+    for (const [id, st] of areaDrag.starts) {
+      const nodeEl = nodeLayer.querySelector(`.node[data-node-id="${id}"]`);
+      if (nodeEl) {
+        nodeEl.style.left = st.x + dx + 'px';
+        nodeEl.style.top = st.y + dy + 'px';
+        nodeEl.classList.add('dragging');
+      }
+    }
+    for (const [sid, st] of areaDrag.stickyStarts) {
+      const stEl = stickyLayer && stickyLayer.querySelector(`.sticky[data-sticky-id="${sid}"]`);
+      if (stEl) {
+        stEl.style.left = st.x + dx + 'px';
+        stEl.style.top = st.y + dy + 'px';
+      }
+    }
+    renderEdges();
+  }
+
+  function finishAreaDrag(e, cancelled) {
+    const d = areaDrag;
+    areaDrag = null;
+    if (!d) return;
+    releasePointer(viewport, d.pointerId);
+    if (cancelled || !d.moved) {
+      render();
+      return;
+    }
+    const res = store.moveAreaNodes(d.area, d.dx, d.dy, { label: '영역 이동' });
+    if (ui && ui.toast) {
+      if (res > 0) ui.toast(`${CANVAS_AREA_LABEL[d.area]} 영역 이동 · 노드 ${res}개`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
+      else ui.toast('이동할 노드가 없어요.', 'warn');
+    }
+  }
+
+  /** 4차 14절: 독립 작업을 다른 일정 영역으로 드래그 → 날짜 변경 제안 후 확인 적용 */
+  function proposeAreaMove(itemId, targetArea) {
+    const it = state().items[itemId];
+    if (!it) return;
+    const today = store.today();
+    const curArea = canvasAreaOfItem(state(), itemId, today);
+    if (curArea === targetArea) return;
+    const applyDate = (patch, label, msg) => {
+      const oldArea = canvasAreaOfItem(store.getState(), itemId, store.today());
+      const opts = { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) };
+      store.beginBatch(label);
+      const r = store.updateItemProperties(itemId, patch, { label });
+      if (!r || !r.ok) {
+        store.endBatch();
+        if (ui && ui.toast) ui.toast((r && r.reason) || '날짜를 바꾸지 못했어요.', 'warn');
+        return;
+      }
+      if (oldArea && oldArea !== 'projects') store.reflowArea(oldArea, opts);
+      if (targetArea && targetArea !== oldArea) store.reflowArea(targetArea, opts);
+      store.endBatch();
+      selection.nodes.clear();
+      const n = nodeIdOfItem(itemId);
+      if (n) selection.nodes.add(n);
+      render();
+      if (ui && ui.toast) {
+        ui.toast(msg || `‘${it.title}’ 날짜를 바꿨어요.`, 'success', {
+          actionLabel: '실행 취소',
+          onAction: () => {
+            store.undo();
+            render();
+          },
+        });
+      }
+    };
+    if (targetArea === 'today') {
+      const run = () => applyDate({ dueAt: today, scheduledAt: null }, '날짜 변경', `‘${it.title}’을(를) 오늘로 옮겼어요.`);
+      if (ui && ui.confirm) {
+        ui.confirm({
+          title: '오늘 영역으로 이동할까요?',
+          message: `‘${it.title}’의 마감일을 오늘(${today})로 바꿀까요? 단순한 위치 이동이 아니라 날짜가 변경됩니다.`,
+          confirmLabel: '오늘로 설정',
+          onConfirm: run,
+        });
+      } else run();
+      return;
+    }
+    if (targetArea === 'undated') {
+      const run = () => applyDate({ dueAt: null, scheduledAt: null }, '날짜 제거', `‘${it.title}’의 날짜를 지우고 미정 영역으로 옮겼어요.`);
+      if (ui && ui.confirm) {
+        ui.confirm({
+          title: '미정 영역으로 이동할까요?',
+          message: `‘${it.title}’의 날짜를 지우고 미정 영역으로 옮길까요?`,
+          confirmLabel: '날짜 지우기',
+          onConfirm: run,
+        });
+      } else run();
+      return;
+    }
+    if (targetArea === 'upcoming') {
+      const def = addDaysStr(today, 1);
+      const open = () => {
+        if (!ui || !ui.confirm) {
+          applyDate({ dueAt: def, scheduledAt: null }, '날짜 변경');
+          return;
+        }
+        ui.confirm({
+          title: '예정 영역으로 이동할까요?',
+          message: `‘${it.title}’의 미래 날짜를 선택해 주세요. 선택한 날짜로 마감일이 바뀝니다.`,
+          extraHtml: `<label class="confirm-date-label">날짜 <input type="date" id="area-move-date" class="ie-control" min="${def}" value="${def}" /></label>`,
+          confirmLabel: '날짜 적용',
+          onConfirm: () => {
+            const inp = typeof document !== 'undefined' ? document.querySelector('#area-move-date') : null;
+            const val = inp ? String(inp.value || '') : '';
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(val) || val <= today) {
+              if (ui && ui.toast) ui.toast('예정 영역은 오늘 이후의 날짜를 선택해야 해요.', 'warn');
+              open();
+              return;
+            }
+            applyDate({ dueAt: val, scheduledAt: null }, '날짜 변경', `‘${it.title}’을(를) ${val} 예정으로 옮겼어요.`);
+          },
+        });
+      };
+      open();
+      return;
+    }
+    if (targetArea === 'overdue') {
+      const maxPast = addDaysStr(today, -1);
+      const open = () => {
+        if (!ui || !ui.confirm) return;
+        ui.confirm({
+          title: '기한 초과 영역으로 이동',
+          message: '과거 날짜를 임의로 정하지 않습니다. 이동할 지난 날짜를 직접 선택해 주세요.',
+          extraHtml: `<label class="confirm-date-label">지난 날짜 <input type="date" id="area-move-date" class="ie-control" max="${maxPast}" /></label>`,
+          confirmLabel: '날짜 적용',
+          onConfirm: () => {
+            const inp = typeof document !== 'undefined' ? document.querySelector('#area-move-date') : null;
+            const val = inp ? String(inp.value || '') : '';
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(val) || val >= today) {
+              if (ui && ui.toast) ui.toast('기한 초과 영역은 오늘 이전의 지난 날짜를 선택해 주세요.', 'warn');
+              open();
+              return;
+            }
+            applyDate({ dueAt: val, scheduledAt: null }, '날짜 변경', `‘${it.title}’의 마감일을 ${val}로 바꿨어요.`);
+          },
+        });
+      };
+      open();
+    }
+  }
+
   /* ------------------------------ full render ----------------------------- */
 
   function render() {
@@ -1998,6 +2520,7 @@ export function createCanvasController({ store, root, ui }) {
     applyViewTransform();
     renderGroups();
     renderNodes();
+    computeAndRenderAreas();
     renderStickies();
     renderEdges();
     renderMinimap();
@@ -2361,6 +2884,7 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function cancelSingleGestureForPinch() {
+    if (areaDrag) { areaDrag = null; render(); }
     if (subDrag) cancelSubtaskDrag();
     if (stickyDrag) { stickyDrag = null; clearStickyAttachMarks(); renderStickies(); }
     if (stickyResize) { stickyResize = null; viewport.classList.remove('sticky-resizing'); renderStickies(); }
@@ -2411,6 +2935,17 @@ export function createCanvasController({ store, root, ui }) {
     const target = e.target;
     stickyPointerDownInside = !!(target && target.closest && target.closest('.sticky'));
     if (!stickyPointerDownInside && (stickyEdit || stickyTitleEdit)) commitPendingStickyEdits();
+
+    // 4차: 캔버스 영역 헤더 드래그(소속 노드 일괄 이동)·영역별 + 추가 폼 — 일반 노드/백그라운드 처리보다 먼저
+    if (target.closest('.area-add-form')) return;
+    const areaHeadEl = target.closest('.canvas-area-head');
+    if (areaHeadEl) {
+      if (isInteractive(target)) return; // 버튼은 areaLayer click 핸들러에서 처리
+      e.preventDefault();
+      e.stopPropagation();
+      startAreaDrag(e, areaHeadEl);
+      return;
+    }
 
     // 포스트잇 리사이즈 핸들(8방향) — 노드 이동·패닝보다 먼저 처리
     if (target.closest('.sticky-resize')) {
@@ -2612,6 +3147,10 @@ export function createCanvasController({ store, root, ui }) {
       if (e.pointerId === subDrag.pointerId) updateSubtaskDrag(e);
       return;
     }
+    if (areaDrag) {
+      if (e.pointerId === areaDrag.pointerId) updateAreaDrag(e);
+      return;
+    }
     if (!drag) return;
     if (drag.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
     if (drag.kind === 'marquee') {
@@ -2697,7 +3236,7 @@ export function createCanvasController({ store, root, ui }) {
             const tn = state().canvas.nodes[nEl.dataset.nodeId];
             const tItem = tn && state().items[tn.itemId];
             if (tItem) {
-              const targetIsProject = getChildrenIds(state(), tItem.id).length > 0 || tItem.category === 'project';
+              const targetIsProject = isProjectItem(tItem);
               const hasEdge = state().edges.some((ed) => ed.type === 'parent_child' && ed.from === tItem.id && ed.to === draggedItem.id);
               const anyParent = getParentIds(state(), draggedItem.id).length > 0;
               if (inChecklistZone && targetIsProject && draggedItem.type !== 'note' && (hasEdge || !anyParent)) {
@@ -2718,6 +3257,25 @@ export function createCanvasController({ store, root, ui }) {
           }
         }
       }
+      // 4차 14절: 독립 작업 노드를 다른 일정 영역 위로 드래그 → 영역 날짜 변경 제안 대상 표시
+      if (drag.dropKind) {
+        areaDropTarget = null;
+        drag.dropArea = null;
+      } else if (drag.starts.size === 1) {
+        const draggedNodeA = state().canvas.nodes[drag.primary];
+        const draggedItemA = draggedNodeA && state().items[draggedNodeA.itemId];
+        const curAreaA = draggedItemA ? canvasAreaOfItem(state(), draggedItemA.id, store.today()) : null;
+        const wa = screenToWorld(e.clientX, e.clientY);
+        const atArea = curAreaA && curAreaA !== 'projects' ? areaAtWorldPoint(wa.x, wa.y) : null;
+        if (atArea && atArea !== curAreaA) {
+          areaDropTarget = atArea;
+          drag.dropArea = atArea;
+        } else {
+          areaDropTarget = null;
+          drag.dropArea = null;
+        }
+      }
+      if (areaGeometry) renderAreaHeaders(areaGeometry, state(), store.today());
       renderEdges();
       renderGroups();
       renderMinimap();
@@ -2739,6 +3297,10 @@ export function createCanvasController({ store, root, ui }) {
     pointers.delete(e.pointerId);
     if (pinch) {
       if (pointers.size < 2) endPinch(true);
+      return;
+    }
+    if (areaDrag && e.pointerId === areaDrag.pointerId) {
+      finishAreaDrag(e, e.type === 'pointercancel');
       return;
     }
     if (stickyResize && e.pointerId === stickyResize.pointerId) {
@@ -2839,6 +3401,21 @@ export function createCanvasController({ store, root, ui }) {
         }
         return;
       }
+      if (d.moved && d.dropArea) {
+        // 영역 이동은 날짜 변경 제안(확인 후 적용) — 단순한 위치 이동과 구분한다
+        const node = state().canvas.nodes[d.primary];
+        revertNodeDragVisual(d);
+        const targetArea = d.dropArea;
+        areaDropTarget = null;
+        drag = null;
+        if (areaGeometry) renderAreaHeaders(areaGeometry, state(), store.today());
+        if (node) proposeAreaMove(node.itemId, targetArea);
+        renderEdges();
+        renderMinimap();
+        renderQuickbar();
+        return;
+      }
+      areaDropTarget = null;
       if (d.moved) {
         lastNodeDragMovedAt = Date.now();
         const moves = [];
@@ -3290,10 +3867,43 @@ export function createCanvasController({ store, root, ui }) {
     };
     cameraAnim = { raf: requestAnimationFrame(step) };
   }
+  function pulseProject(nodeId) {
+    const s = state();
+    const n = s.canvas.nodes[nodeId];
+    const it = n && s.items[n.itemId];
+    if (!it || !isProjectItem(it)) return;
+    focusOnItems([it.id], { glowOnly: true });
+  }
+
   function focusOnItems(itemIds, opts) {
     const o = opts || {};
-    const s = state();
     const ids = Array.isArray(itemIds) ? itemIds : [itemIds];
+    // 4차 13절: 접힌 영역·접힌 프로젝트 계층이면 필요한 부분을 펼친다
+    let pre = state();
+    for (const id of ids) {
+      if (!pre.items[id]) continue;
+      const area = canvasAreaOfItem(pre, id, store.today());
+      if (area && pre.canvas.areas && pre.canvas.areas.collapsed && pre.canvas.areas.collapsed[area]) {
+        store.setAreaCollapsed(area, false);
+        pre = state();
+      }
+      for (const n of Object.values(pre.canvas.nodes)) {
+        if (!n.collapsed) continue;
+        const desc = new Set([n.itemId]);
+        const stack = getChildrenIds(pre, n.itemId).slice();
+        while (stack.length) {
+          const c = stack.pop();
+          if (desc.has(c)) continue;
+          desc.add(c);
+          for (const cc of getChildrenIds(pre, c)) stack.push(cc);
+        }
+        if (desc.has(id)) {
+          store.setNodeCollapsed(n.id, false);
+          pre = state();
+        }
+      }
+    }
+    const s = state();
     const targetItems = new Set();
     const addItemWithDesc = (id) => {
       if (!id || !s.items[id] || targetItems.has(id)) return;
@@ -3308,6 +3918,30 @@ export function createCanvasController({ store, root, ui }) {
     for (const node of Object.values(s.canvas.nodes)) {
       if (targetItems.has(node.itemId)) overrideNodes.add(node.id);
     }
+    // 4차 13절: 내부 체크리스트 항목이면 부모 노드로 이동한 뒤 해당 항목을 강조한다
+    let checklistItemId = null;
+    if (!overrideNodes.size) {
+      for (const id of ids) {
+        let cur = id;
+        const seenP = new Set([cur]);
+        for (let g = 0; g < 32; g += 1) {
+          const ps = getParentIds(s, cur);
+          if (!ps.length) break;
+          const p = ps[0];
+          if (seenP.has(p)) break;
+          seenP.add(p);
+          const pn = Object.values(s.canvas.nodes).find((n) => n.itemId === p);
+          if (pn) {
+            overrideNodes.add(pn.id);
+            targetItems.add(p);
+            checklistItemId = id;
+            break;
+          }
+          cur = p;
+        }
+        if (overrideNodes.size) break;
+      }
+    }
     if (!overrideNodes.size) return false;
     for (const st of Object.values(s.stickies || {})) {
       if (st.attachedNodeId && overrideNodes.has(st.attachedNodeId)) overrideStickies.add(st.id);
@@ -3320,11 +3954,11 @@ export function createCanvasController({ store, root, ui }) {
       if (targetItems.has(e.from) && targetItems.has(e.to) && nodeByItem.has(e.from) && nodeByItem.has(e.to)) edgeIds.add(e.id);
     }
     const primaryItem = ids[0];
-    const primaryIsProject = !!primaryItem && (getChildrenIds(s, primaryItem).length > 0 || (s.items[primaryItem] && s.items[primaryItem].category === 'project'));
-    if (!primaryIsProject && primaryItem) {
+    const primaryIsProject = !!primaryItem && isProjectItem(s.items[primaryItem]);
+    if (!primaryIsProject && primaryItem && !checklistItemId) {
       let cur = primaryItem;
       const seen = new Set([cur]);
-      for (let guard = 0; guard < 32; guard++) {
+      for (let guard = 0; guard < 32; guard += 1) {
         const parents = getParentIds(s, cur).filter((p) => nodeByItem.has(p));
         if (!parents.length) break;
         const p = parents[0];
@@ -3338,7 +3972,7 @@ export function createCanvasController({ store, root, ui }) {
         cur = p;
       }
     }
-    focusState = { overrideNodes, overrideStickies, edgeIds, glowNodeIds, glowStickyIds: overrideStickies, timer: null, timer2: null };
+    focusState = { overrideNodes, overrideStickies, edgeIds, glowNodeIds, glowStickyIds: overrideStickies, checklistItemId, timer: null, timer2: null };
     // 선택 동기화: 첫 대상 노드 선택
     const primaryNode = nodeByItem.get(primaryItem) || s.canvas.nodes[Array.from(overrideNodes)[0]];
     selection.nodes.clear();
@@ -3346,6 +3980,25 @@ export function createCanvasController({ store, root, ui }) {
     selection.stickies.clear();
     if (primaryNode) selection.nodes.add(primaryNode.id);
     render();
+    const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scheduleFade = (holdMs) => {
+      if (!focusState) return;
+      focusState.timer = setTimeout(() => {
+        if (!focusState) return;
+        nodeLayer.querySelectorAll('.focus-glow').forEach((n) => n.classList.add('is-fading'));
+        stickyLayer.querySelectorAll('.focus-glow').forEach((n) => n.classList.add('is-fading'));
+        edgeLayer.querySelectorAll('.edge-focus').forEach((n) => n.classList.add('is-fading'));
+        nodeLayer.querySelectorAll('.node-sub.sub-glow').forEach((n) => n.classList.add('is-fading'));
+        focusState.timer2 = setTimeout(() => {
+          clearFocusState();
+        }, reduce ? 60 : 500);
+      }, holdMs);
+    };
+    if (o.glowOnly) {
+      // 프로젝트 클릭 순간 강조 — 카메라 이동 없이 하위·연결선·부착 포스트잇만 일시적으로 글로우
+      scheduleFade(reduce ? 300 : 800);
+      return true;
+    }
     // 카메라: 대상 + 부착 포스트잇 외곽에 맞춤(과도하게 낮은 줌 금지 · 최대 100%)
     const rects = [];
     for (const nid of overrideNodes) {
@@ -3369,19 +4022,8 @@ export function createCanvasController({ store, root, ui }) {
       const zoom = clamp(fitZoom, 0.55, 1);
       const panX = (vr.width - bw * zoom) / 2 - minX * zoom;
       const panY = (vr.height - bh * zoom) / 2 - minY * zoom;
-      const reduce = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       animateCamera({ zoom, panX, panY }, reduce ? 0 : 420);
-      const holdMs = reduce ? 700 : 1150;
-      focusState.timer = setTimeout(() => {
-        if (!focusState) return;
-        const nodes = nodeLayer.querySelectorAll('.focus-glow');
-        nodes.forEach((n) => n.classList.add('is-fading'));
-        stickyLayer.querySelectorAll('.focus-glow').forEach((n) => n.classList.add('is-fading'));
-        edgeLayer.querySelectorAll('.edge-focus').forEach((n) => n.classList.add('is-fading'));
-        focusState.timer2 = setTimeout(() => {
-          clearFocusState();
-        }, reduce ? 60 : 520);
-      }, holdMs);
+      scheduleFade(reduce ? 700 : 1020);
     }
     return true;
   }
@@ -3480,7 +4122,7 @@ export function createCanvasController({ store, root, ui }) {
         if (nodeEl) {
           const n = s.canvas.nodes[nodeEl.dataset.nodeId];
           const it = n && s.items[n.itemId];
-          if (it && (getChildrenIds(s, it.id).length > 0 || it.category === 'project')) return { target: 'project', parentItemId: it.id };
+          if (isProjectItem(it)) return { target: 'project', parentItemId: it.id };
           return { target: 'canvas' };
         }
         // 21-2절: 빈 캔버스 위에서 붙여넣으면 선택 상태와 무관하게 독립 작업 노드로 만든다
@@ -3491,7 +4133,7 @@ export function createCanvasController({ store, root, ui }) {
     if (selection.nodes.size === 1) {
       const n = s.canvas.nodes[Array.from(selection.nodes)[0]];
       const it = n && s.items[n.itemId];
-      if (it && (getChildrenIds(s, it.id).length > 0 || it.category === 'project')) return { target: 'project', parentItemId: it.id };
+      if (isProjectItem(it)) return { target: 'project', parentItemId: it.id };
     }
     return { target: 'canvas' };
   }
@@ -3761,7 +4403,15 @@ export function createCanvasController({ store, root, ui }) {
     if (lastNodeDragMovedAt && Date.now() - lastNodeDragMovedAt < 120) return;
     const nodeId = nodeEl.dataset.nodeId;
     const actionEl = e.target.closest('[data-action]');
-    if (!actionEl) { const n=state().canvas.nodes[nodeId]; if(n)ui?.selectItem?.(n.itemId);return; }
+    if (!actionEl) {
+      const n = state().canvas.nodes[nodeId];
+      if (n) {
+        ui?.selectItem?.(n.itemId);
+        // 4차 13절: 프로젝트 클릭 시 해당 프로젝트·하위 작업·연결선·부착 포스트잇을 순간적으로 강조
+        pulseProject(nodeId);
+      }
+      return;
+    }
     const action = actionEl.dataset.action;
     const node = state().canvas.nodes[nodeId];
     if (!node) return;
@@ -3966,7 +4616,14 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function fitView() {
-    const rects = visibleRects();
+    const rects = visibleRects().slice();
+    // 4차: 영역 헤더도 화면에 포함하고 상단 플로팅 툴바 높이만큼 여백을 확보한다
+    if (areaGeometry && areaGeometry.areas) {
+      for (const k of ['projects'].concat(CANVAS_AREA_ORDER)) {
+        const a = areaGeometry.areas[k];
+        if (a && a.show && a.x != null) rects.push({ x: a.x, y: a.y - 4, w: a.w || LAYOUT.indepW, h: LAYOUT.headH });
+      }
+    }
     if (!rects.length) {
       store.setView({ zoom: 1, panX: 24, panY: 16 });
       return;
@@ -3976,13 +4633,15 @@ export function createCanvasController({ store, root, ui }) {
     const maxX = Math.max(...rects.map((r) => r.x + r.w));
     const maxY = Math.max(...rects.map((r) => r.y + r.h));
     const r = viewport.getBoundingClientRect();
-    const pad = 48;
+    const pad = 40;
+    const topPad = 76; // 플로팅 툴바 + 여유
     const bw = Math.max(1, maxX - minX);
     const bh = Math.max(1, maxY - minY);
+    const availH = Math.max(120, r.height - pad * 2 - topPad);
     // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 (100%로 강제 확대하지 않음)
-    const zoom = clamp(Math.min((r.width - pad * 2) / bw, (r.height - pad * 2) / bh), 0.75, 0.85);
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), 0.75, 0.85);
     const panX = (r.width - bw * zoom) / 2 - minX * zoom;
-    const panY = (r.height - bh * zoom) / 2 - minY * zoom;
+    const panY = topPad + pad + Math.max(0, (availH - bh * zoom) / 2) - minY * zoom;
     store.setView({ zoom, panX, panY });
   }
 
@@ -4442,6 +5101,89 @@ export function createCanvasController({ store, root, ui }) {
     onNodeClick(e);
   });
   nodeLayer.addEventListener('dblclick', onNodeDblClick);
+  // 호버 리프트(-2px)를 연결선 좌표에 반영 — 호버 중에도 포트·연결선이 정확히 일치
+  nodeLayer.addEventListener('pointerover', (e) => {
+    const n = e.target && e.target.closest ? e.target.closest('.node') : null;
+    if (n && n.dataset.nodeId && n.dataset.nodeId !== hoverNodeId) {
+      hoverNodeId = n.dataset.nodeId;
+      renderEdges();
+    }
+  });
+  nodeLayer.addEventListener('pointerout', (e) => {
+    const n = e.target && e.target.closest ? e.target.closest('.node') : null;
+    if (!n || !n.dataset.nodeId) return;
+    const to = e.relatedTarget;
+    if (to && typeof n.contains === 'function' && n.contains(to)) return;
+    if (hoverNodeId === n.dataset.nodeId) {
+      hoverNodeId = null;
+      renderEdges();
+    }
+  });
+  // 4차 9절: 영역 제목 버튼(접기/추가/정렬)·영역별 빠른 추가 폼
+  if (areaLayer) {
+    areaLayer.addEventListener('click', (e) => {
+      const cancel = e.target.closest ? e.target.closest('[data-area-cancel]') : null;
+      if (cancel) {
+        e.preventDefault();
+        areaForm = null;
+        computeAndRenderAreas();
+        return;
+      }
+      const btn = e.target.closest ? e.target.closest('[data-area-action]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const head = btn.closest('.canvas-area-head');
+      const key = head ? head.dataset.area : null;
+      if (!key) return;
+      const act = btn.dataset.areaAction;
+      const st0 = state();
+      const collapsed = !!(st0.canvas.areas && st0.canvas.areas.collapsed && st0.canvas.areas.collapsed[key]);
+      if (act === 'collapse') {
+        store.setAreaCollapsed(key, !collapsed);
+      } else if (act === 'add') {
+        if (areaForm && areaForm.area === key) areaForm = null;
+        else areaForm = { area: key, draft: '', date: key === 'upcoming' ? addDaysStr(store.today(), 1) : '' };
+        computeAndRenderAreas();
+        if (areaForm) {
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(focusAreaInput);
+          else focusAreaInput();
+        }
+      } else if (act === 'arrange') {
+        arrangeArea(key);
+      }
+    });
+    areaLayer.addEventListener('submit', (e) => {
+      const form = e.target && e.target.closest ? e.target.closest('[data-area-form]') : null;
+      if (!form) return;
+      e.preventDefault();
+      const key = form.dataset.areaForm;
+      const inp = form.querySelector ? form.querySelector('[data-area-add-input]') : null;
+      const dateInp = form.querySelector ? form.querySelector('[data-area-add-date]') : null;
+      const title = inp ? inp.value : '';
+      const dateVal = dateInp ? dateInp.value : areaForm && areaForm.date;
+      const node = createAreaItem(key, title, dateVal);
+      if (node) {
+        areaForm = null; // 한 건 추가 후 폼 닫기(새 노드는 선택되어 바로 편집 가능)
+        computeAndRenderAreas();
+      }
+    });
+    areaLayer.addEventListener('input', (e) => {
+      if (!areaForm) return;
+      const t = e.target;
+      if (!t || !t.dataset) return;
+      if (t.dataset.areaAddInput) areaForm.draft = t.value;
+      if (t.dataset.areaAddDate) areaForm.date = t.value;
+    });
+    areaLayer.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && areaForm) {
+        e.preventDefault();
+        e.stopPropagation();
+        areaForm = null;
+        computeAndRenderAreas();
+      }
+    });
+  }
   nodeLayer.addEventListener('keydown', onEditKey);
   nodeLayer.addEventListener('focusout', onEditBlur);
   if (stickyLayer) {

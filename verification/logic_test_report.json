@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-28T07:06:53.742Z",
-  "total": 612,
+  "generatedAt": "2026-12-28T08:06:48.208Z",
+  "total": 636,
   "failed": 0,
   "results": [
     {
@@ -9,7 +9,12 @@
       "title": "[1] 드래그 노드 생성 — 동일 itemId 참조, 데이터 복제 없음"
     },
     {
-      "name": "시드에 운동 30분 존재(캔버스에 아직 없는 항목)",
+      "name": "4차 시드: 모든 독립 작업이 캔버스 노드로 존재(운동 30분·오전 팀 회의)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "시드 밖 새 항목은 캔버스에 아직 없는 항목",
       "ok": true,
       "detail": ""
     },
@@ -26,7 +31,7 @@
     {
       "name": "항목 데이터 복제 없음(항목 수 불변)",
       "ok": true,
-      "detail": "items=6"
+      "detail": "items=7"
     },
     {
       "name": "노드 좌표 = 드롭 위치",
@@ -246,7 +251,7 @@
     {
       "name": "수동 배치 노드도 자동 정렬",
       "ok": true,
-      "detail": "72,187"
+      "detail": "160,235"
     },
     {
       "name": "잠금 노드 위치 보존",
@@ -296,17 +301,17 @@
     {
       "name": "홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28",
       "ok": true,
-      "detail": "{\"id\":\"itm_my6xpa9e_82f1fj1j\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6zubqn_4qwt41q\",\"type\":\"task\",\"title\":\"홈택스 확인\",\"memo\":\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"admin\",\"scheduledAt\":\"2026-12-28\",\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"담주에 홈택스 확인해야\",\"autoDone\":false}"
     },
     {
       "name": "쌀 떨어짐 → 장보기 \"쌀 사기\"",
       "ok": true,
-      "detail": "{\"id\":\"itm_my6xpa9f_6i99ne1l\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6zubqn_bukp1h1s\",\"type\":\"task\",\"title\":\"쌀 사기\",\"memo\":\"자연어 입력: \\\"쌀 떨어짐\\\"\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"shopping\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"쌀 떨어짐\",\"autoDone\":false}"
     },
     {
       "name": "온누리맵 지도 오류 → 비급함(important=false) + 메모",
       "ok": true,
-      "detail": "{\"id\":\"itm_my6xpa9f_k2k831n\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
+      "detail": "{\"id\":\"itm_my6zubqn_gczu9b1u\",\"type\":\"task\",\"title\":\"온누리맵 지도 오류\",\"memo\":\"급하지 않음(사용자 언급)\",\"status\":\"todo\",\"important\":false,\"priority\":\"normal\",\"category\":\"life\",\"scheduledAt\":null,\"dueAt\":null,\"remindAt\":null,\"createdAt\":\"2026-12-24T06:43:00.000Z\",\"updatedAt\":\"2026-12-24T06:43:00.000Z\",\"completedAt\":null,\"source\":\"nlp\",\"rawText\":\"온누리맵 지도 오류는 급한 거 아니야\",\"autoDone\":false}"
     },
     {
       "name": "원문 보존(rawText)",
@@ -336,12 +341,12 @@
     {
       "name": "“쌀 샀어” → 장보기 쌀 완료",
       "ok": true,
-      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my6xpa9f_6i99ne1l\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
+      "detail": "{\"type\":\"complete\",\"ok\":true,\"itemId\":\"itm_my6zubqn_bukp1h1s\",\"title\":\"쌀 사기\",\"alreadyDone\":false}"
     },
     {
       "name": "“지도 오류 내일로 미뤄줘” → 마감일 내일(2026-12-25)로 변경",
       "ok": true,
-      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my6xpa9f_k2k831n\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"마감일\",\"value\":\"2026-12-25\"}"
+      "detail": "{\"type\":\"reschedule\",\"ok\":true,\"itemId\":\"itm_my6zubqn_gczu9b1u\",\"title\":\"온누리맵 지도 오류\",\"field\":\"scheduledAt\",\"fieldLabel\":\"마감일\",\"value\":\"2026-12-25\"}"
     },
     {
       "name": "일정 변경 시 remindAt·important 등 다른 필드는 유지",
@@ -716,7 +721,7 @@
     {
       "name": "프로젝트 진행률(1/2=50%) 즉시 계산",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6xpa9x_2o56t3g3\",\"itm_my6xpa9x_fxi47dg4\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6zubr8_1ubwjbgg\",\"itm_my6zubr8_eao1u4gh\"]}"
     },
     {
       "name": "하위 작업 제목/완료 여부 직접 조회 가능",
@@ -1506,7 +1511,7 @@
     {
       "name": "지난 마감이 최우선",
       "ok": true,
-      "detail": "got=\"itm_my6xpaan_2na3y8kb\" expected=\"itm_my6xpaan_2na3y8kb\""
+      "detail": "got=\"itm_my6zubs3_i5yugli\" expected=\"itm_my6zubs3_i5yugli\""
     },
     {
       "name": "날짜 없는 중요·멈춘 프로젝트·오래된 미정 감지",
@@ -1536,7 +1541,7 @@
     {
       "name": "도래 질문은 우선순위순",
       "ok": true,
-      "detail": "got=\"itm_my6xpaan_2na3y8kb\" expected=\"itm_my6xpaan_2na3y8kb\""
+      "detail": "got=\"itm_my6zubs3_i5yugli\" expected=\"itm_my6zubs3_i5yugli\""
     },
     {
       "name": "답변 선택이 마감일·예정일에 반영",
@@ -1584,14 +1589,14 @@
       "detail": "got=2 expected=2"
     },
     {
-      "name": "생활/운동 항목(운동 30분)은 캔버스에 아직 없음",
+      "name": "4차: 운동 30분이 독립 작업 노드로 캔버스에 배치됨",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "기본 캔버스 노드 3개",
+      "name": "기본 캔버스 노드 6개(프로젝트 1 + 하위 2 + 오늘 독립 3)",
       "ok": true,
-      "detail": "got=3 expected=3"
+      "detail": "got=6 expected=6"
     },
     {
       "name": "기본 엣지 2개(parent_child만)",
@@ -1601,17 +1606,17 @@
     {
       "name": "노드 간격 넓게(gapX ≥ 140 · gapY ≥ 48)",
       "ok": true,
-      "detail": "{\"nodeW\":332,\"nodeH\":150,\"gapX\":160,\"gapY\":80,\"projectGap\":240,\"freeGap\":100,\"originX\":72,\"originY\":72,\"gridMinWidth\":1280}"
+      "detail": "{\"nodeW\":332,\"nodeH\":150,\"gapX\":160,\"gapY\":80,\"projectGap\":240,\"freeGap\":100,\"originX\":72,\"originY\":72,\"gridMinWidth\":1280,\"areaGap\":80,\"colGap\":40,\"rowGap\":14,\"headH\":28,\"headGap\":20,\"indepW\":332}"
     },
     {
       "name": "세로로 쌓인 하위 노드 간격 ≥ 48",
       "ok": true,
-      "detail": "72,187,302"
+      "detail": "120,154,250,455,546,637"
     },
     {
       "name": "부모→하위 가로 간격 ≥ nodeW + 140",
       "ok": true,
-      "detail": "72,564,564"
+      "detail": "72,72,72,72,652,652"
     },
     {
       "name": "미니맵 기본 숨김(showMinimap === false)",
@@ -1731,7 +1736,7 @@
     {
       "name": "상태 무관 정렬 — 할 일 순서 불변",
       "ok": true,
-      "detail": "got=\"itm_my6xpaaq_4qvmeyld,itm_my6xpaap_79in8bl4,itm_my6xpaap_f106pql5,itm_my6xpaap_5k0ybnl6,itm_my6xpaaq_aaf8hple,itm_my6xpaaq_7cqdl0lc\" expected=\"itm_my6xpaaq_4qvmeyld,itm_my6xpaap_79in8bl4,itm_my6xpaap_f106pql5,itm_my6xpaap_5k0ybnl6,itm_my6xpaaq_aaf8hple,itm_my6xpaaq_7cqdl0lc\""
+      "detail": "got=\"itm_my6zubs7_4yaqzpmq,itm_my6zubs6_92p8cme,itm_my6zubs6_99xqhamf,itm_my6zubs6_fnb9uxmg,itm_my6zubs8_7jkov5mr,itm_my6zubs7_eqmxj0mp\" expected=\"itm_my6zubs7_4yaqzpmq,itm_my6zubs6_92p8cme,itm_my6zubs6_99xqhamf,itm_my6zubs6_fnb9uxmg,itm_my6zubs8_7jkov5mr,itm_my6zubs7_eqmxj0mp\""
     },
     {
       "name": "모델에 별도 완료 블록 없음",
@@ -1741,7 +1746,7 @@
     {
       "name": "프로젝트 하위 작업 완료 → 트리에서 사라지지 않고 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my6xpaap_c1po98l0,itm_my6xpaap_dfdzxjl1\" expected=\"itm_my6xpaap_c1po98l0,itm_my6xpaap_dfdzxjl1\""
+      "detail": "got=\"itm_my6zubs6_m7f3pma,itm_my6zubs6_d7gbxwmb\" expected=\"itm_my6zubs6_m7f3pma,itm_my6zubs6_d7gbxwmb\""
     },
     {
       "name": "하위 작업 완료 상태 + 진행률 2/2 · 100%",
@@ -1776,7 +1781,7 @@
     {
       "name": "장보기 완료 체크 → 메모·장보기 블록 제자리 유지(순서 불변)",
       "ok": true,
-      "detail": "got=\"itm_my6xpaas_2m6d2alh,itm_my6xpaat_dm4d7fli\" expected=\"itm_my6xpaas_2m6d2alh,itm_my6xpaat_dm4d7fli\""
+      "detail": "got=\"itm_my6zubsa_cspklfmu,itm_my6zubsa_4flsljmv\" expected=\"itm_my6zubsa_cspklfmu,itm_my6zubsa_4flsljmv\""
     },
     {
       "name": "완료된 장보기 항목 상태 done",
@@ -1821,7 +1826,7 @@
     {
       "name": "할 일 순서 불변(상태 무관 정렬)",
       "ok": true,
-      "detail": "got=\"itm_my6xpaau_8g24gplo,itm_my6xpaau_5kqge1lp,itm_my6xpaau_gc7qnjlq\" expected=\"itm_my6xpaau_8g24gplo,itm_my6xpaau_5kqge1lp,itm_my6xpaau_gc7qnjlq\""
+      "detail": "got=\"itm_my6zubsb_1xcw5un1,itm_my6zubsb_eiup9xn2,itm_my6zubsb_2lj43vn3\" expected=\"itm_my6zubsb_1xcw5un1,itm_my6zubsb_eiup9xn2,itm_my6zubsb_2lj43vn3\""
     },
     {
       "name": "완료된 항목 재클릭 → 복원(todo)",
@@ -1831,7 +1836,7 @@
     {
       "name": "복원 후에도 같은 자리",
       "ok": true,
-      "detail": "got=\"itm_my6xpaau_8g24gplo,itm_my6xpaau_5kqge1lp,itm_my6xpaau_gc7qnjlq\" expected=\"itm_my6xpaau_8g24gplo,itm_my6xpaau_5kqge1lp,itm_my6xpaau_gc7qnjlq\""
+      "detail": "got=\"itm_my6zubsb_1xcw5un1,itm_my6zubsb_eiup9xn2,itm_my6zubsb_2lj43vn3\" expected=\"itm_my6zubsb_1xcw5un1,itm_my6zubsb_eiup9xn2,itm_my6zubsb_2lj43vn3\""
     },
     {
       "name": "프로젝트 하위 선택 항목 직접 체크 → 완료",
@@ -1841,7 +1846,7 @@
     {
       "name": "하위 선택 항목 완료 → 진행률 분모·분자 함께 증가",
       "ok": true,
-      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6xpaau_55vnyhlk\",\"itm_my6xpaau_2k9tzjll\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6xpaau_55vnyhlk\",\"itm_my6xpaau_2k9tzjll\",\"itm_my6xpaav_a9gszolw\"]}"
+      "detail": "{\"done\":1,\"total\":2,\"pct\":50,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6zubsb_39wdxhmx\",\"itm_my6zubsb_fza9pamy\"]} → {\"done\":2,\"total\":3,\"pct\":67,\"excluded\":false,\"allExcluded\":false,\"hasChildren\":true,\"leafIds\":[\"itm_my6zubsb_39wdxhmx\",\"itm_my6zubsb_fza9pamy\",\"itm_my6zubsd_3bh4tznc\"]}"
     },
     {
       "name": "상위 체크 시 선택(optional) 하위는 그대로 유지",
@@ -1861,7 +1866,7 @@
     {
       "name": "장보기 완료 후에도 메모·장보기 목록 수·순서 그대로",
       "ok": true,
-      "detail": "got=\"itm_my6xpaay_a6t7cvm0,itm_my6xpaaz_1u3edbm1\" expected=\"itm_my6xpaay_a6t7cvm0,itm_my6xpaaz_1u3edbm1\""
+      "detail": "got=\"itm_my6zubsg_f194gwng,itm_my6zubsh_d6igl7nh\" expected=\"itm_my6zubsg_f194gwng,itm_my6zubsh_d6igl7nh\""
     },
     {
       "name": "완료된 장보기 항목이 같은 자리에서 done 상태",
@@ -1879,7 +1884,7 @@
       "detail": ""
     },
     {
-      "name": "갱신된 시드는 캔버스 노드 3개·기본 시드 meta.seed=default",
+      "name": "갱신된 시드는 캔버스 노드 6개·기본 시드 meta.seed=default",
       "ok": true,
       "detail": ""
     },
@@ -2056,12 +2061,12 @@
     {
       "name": "분기 위치: 부모 오른쪽 열(x = 부모 x + 너비 + gapX)",
       "ok": true,
-      "detail": "{\"x\":564,\"y\":647}"
+      "detail": "{\"x\":564,\"y\":614}"
     },
     {
       "name": "분기 위치가 기존 노드와 겹치지 않는 빈 자리",
       "ok": true,
-      "detail": "{\"x\":564,\"y\":647}"
+      "detail": "{\"x\":564,\"y\":614}"
     },
     {
       "name": "분기 위치는 부모보다 아래(오른쪽 열의 첫 빈 슬롯)",
@@ -2081,7 +2086,7 @@
     {
       "name": "겹치는 위치 → 아래 행으로 이동",
       "ok": true,
-      "detail": "{\"x\":72,\"y\":417}"
+      "detail": "{\"x\":72,\"y\":844}"
     },
     {
       "name": "핀치: 거리 2배 → 줌 2배(중점 고정)",
@@ -2144,14 +2149,14 @@
       "detail": ""
     },
     {
-      "name": "23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 200 이상 떨어져 배치",
+      "name": "23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 240 이상 떨어져 배치",
       "ok": true,
       "detail": "A bottom=492 B top=1042"
     },
     {
-      "name": "23-8 독립 할 일은 프로젝트 구역과 겹치지 않고 아래로 분리",
+      "name": "23-8 독립 할 일은 프로젝트 영역과 80px 이상 아래로 분리",
       "ok": true,
-      "detail": "S top=1512 C bottom=802"
+      "detail": "S top=1400 C bottom=802"
     },
     {
       "name": "23-9 프로젝트 B·C·독립 구역 상호 겹침 없음",
@@ -2384,9 +2389,9 @@
       "detail": ""
     },
     {
-      "name": "25-34 밀린 일 → 긴급 행(오늘로·내일로·완료) + KPI",
+      "name": "25-34 기한 초과 → 기한 초과 행(오늘로·내일로·완료) + KPI",
       "ok": true,
-      "detail": "{\"badge\":\"긴급\",\"when\":\"4일 지남\",\"actions\":[\"complete\",\"today\",\"postpone\"]}"
+      "detail": "{\"badge\":\"기한 초과\",\"when\":\"4일 지남\",\"actions\":[\"complete\",\"today\",\"postpone\"]}"
     },
     {
       "name": "25-35 장보기·메모 → 다가오는 카드 행",
@@ -2791,7 +2796,7 @@
     {
       "name": "28-50 같은 프로젝트 형제 세로 간격 ≥ 80px",
       "ok": true,
-      "detail": "[{\"id\":\"nod_my6xpac2_7c16o5u4\",\"x\":808,\"y\":72,\"w\":300,\"h\":120},{\"id\":\"nod_my6xpac3_g7ca15u5\",\"x\":808,\"y\":272,\"w\":300,\"h\":80}]"
+      "detail": "[{\"id\":\"nod_my6zubtp_6utiiiwn\",\"x\":808,\"y\":120,\"w\":300,\"h\":120},{\"id\":\"nod_my6zubtp_89c350wo\",\"x\":808,\"y\":320,\"w\":300,\"h\":80}]"
     },
     {
       "name": "28-51 모든 노드 겹침 없음(실제 크기)",
@@ -2801,17 +2806,17 @@
     {
       "name": "28-52 서로 다른 프로젝트 간격 ≥ 240px",
       "ok": true,
-      "detail": "{\"A\":{\"x\":72,\"y\":72,\"w\":1036,\"h\":280},\"B\":{\"x\":72,\"y\":730,\"w\":796,\"h\":70}}"
+      "detail": "{\"A\":{\"x\":72,\"y\":120,\"w\":1036,\"h\":280},\"B\":{\"x\":72,\"y\":730,\"w\":796,\"h\":70}}"
     },
     {
-      "name": "28-53 독립 작업(단일 노드) 격자 간격 ≥ 100px(가로 또는 세로) · 프로젝트와 겹침 없음",
+      "name": "28-53 4차: 독립 작업은 하단 같은 영역(미정) 세로 스택 — 노드 간 12~16px 간격 · 프로젝트와 80px+ 분리",
       "ok": true,
-      "detail": "{\"I\":{\"id\":\"nod_my6xpac3_5xd9z9u8\",\"x\":72,\"y\":1040,\"w\":300,\"h\":60},\"I2\":{\"id\":\"nod_my6xpac4_69wvrzu9\",\"x\":472,\"y\":1040,\"w\":300,\"h\":100}}"
+      "detail": "{\"I\":{\"id\":\"nod_my6zubtq_5hzjqiwr\",\"x\":816,\"y\":928,\"w\":300,\"h\":60},\"I2\":{\"id\":\"nod_my6zubtq_a2jtviws\",\"x\":816,\"y\":1002,\"w\":300,\"h\":100},\"A\":{\"x\":72,\"y\":120,\"w\":1036,\"h\":280},\"B\":{\"x\":72,\"y\":730,\"w\":796,\"h\":70}}"
     },
     {
       "name": "28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동",
       "ok": true,
-      "detail": "{\"sticky\":[408,177],\"node\":[72,177]}"
+      "detail": "{\"sticky\":[408,225],\"node\":[72,225]}"
     },
     {
       "name": "28-55 독립 포스트잇은 자동 정렬에서 제외(위치 유지)",
@@ -2821,7 +2826,7 @@
     {
       "name": "28-56 자동 정렬 결과 일반 노드가 부착 포스트잇 외곽과 겹치지 않음",
       "ok": true,
-      "detail": "{\"x\":408,\"y\":177,\"w\":240,\"h\":180}"
+      "detail": "{\"x\":408,\"y\":225,\"w\":240,\"h\":180}"
     },
     {
       "name": "28-57 독립 포스트잇 외곽과도 일반 노드 겹침 없음",
@@ -3046,7 +3051,7 @@
     {
       "name": "29-30 펼치기: 이동한 프로젝트 기준 상대 위치 그대로 복원(충돌 시 아래로만 최소 보정)",
       "ok": true,
-      "detail": "{\"p\":[162,112],\"c1\":[662,112],\"c2\":[1162,112],\"ind\":[72,462],\"kpAfter\":[162,112]}"
+      "detail": "{\"p\":[906,268],\"c1\":[1406,268],\"c2\":[1906,268],\"ind\":[816,392],\"kpAfter\":[906,268]}"
     },
     {
       "name": "29-31 원격 2차 설정(글자 크기·완료 표시·필터·위젯 배치·패널 너비) 병합",
@@ -3069,22 +3074,17 @@
       "title": "[30] 자동 정렬 related·sequence 포함 · 연결선 포트(상하·좌우·같은 열) 경로"
     },
     {
-      "name": "30-1 related 연결된 두 프로젝트가 좌→우 다른 열에 배치(겹침 없음)",
+      "name": "30-1 4차: related 로 이어진 두 프로젝트는 합치지 않고 세로로 쌓음(프로젝트 간 240px+)",
       "ok": true,
-      "detail": "x 72 → 564"
+      "detail": "P2=72,462 P3=72,852"
     },
     {
-      "name": "30-2 related 로 이어진 작업(미니멀 UI 시안 검토)이 프로젝트 오른쪽 열로 합류",
+      "name": "30-2 4차: 프로젝트에 related 로만 이어진 일반 작업은독립 영역(미정)으로 배치",
       "ok": true,
-      "detail": "PPLAN right=404 T1.x=564"
+      "detail": "T1=816,1130"
     },
     {
-      "name": "30-3 PPLAN 하위 작업과 관련 작업이 같은 1단계 오른쪽 열",
-      "ok": true,
-      "detail": "{\"p1c\":564,\"t1\":564}"
-    },
-    {
-      "name": "30-4 related 병합 후에도 노드 겹침 없음",
+      "name": "30-4 자동 정렬 후에도 노드 겹침 없음",
       "ok": true,
       "detail": "overlaps=0"
     },
@@ -3094,19 +3094,19 @@
       "detail": ""
     },
     {
-      "name": "30-6 독립 작업(치과 예약)은 프로젝트 영역 아래로 분리",
+      "name": "30-6 독립 작업(치과 예약·미니멀)은 프로젝트 영역 아래로 분리(80px+)",
       "ok": true,
-      "detail": "IND y=967 bottom=727"
+      "detail": "IND y=1294 bottom=1002"
     },
     {
-      "name": "30-7 related 포함 자동 정렬 반복 실행 결정적",
+      "name": "30-7 자동 정렬 반복 실행 결정적",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "30-8 sequence 연결: 선행(from)이 왼쪽 · 후속(to)이 오른쪽 열",
+      "name": "30-8 sequence: 독립 작업 둘은 같은 미정 영역 세로 스택(중복·겹침 없음) · 프로젝트로 합치지 않음",
       "ok": true,
-      "detail": "x 72 → 564"
+      "detail": "{\"q1\":[816,228],\"q2\":[816,392]}"
     },
     {
       "name": "30-9 가로 겹침 + 세로 분리 → 하단 중앙 → 상단 중앙 직결(bottom-top)",
@@ -3156,7 +3156,7 @@
     {
       "name": "30-17 부모 포트 중심 = 큰 자식 포트 중심(자동 정렬 세로 정렬)",
       "ok": true,
-      "detail": "cy 190 vs 190 y=[146,72]"
+      "detail": "cy 238 vs 238 y=[194,120]"
     },
     {
       "name": "30-18 포트 높이 차 ≤14px → 짧은 Z자 없이 직선(2점)",
@@ -3196,7 +3196,7 @@
     {
       "name": "30-25 오늘 필터 항목 = 오늘 마감 2개(프로젝트 하위 포함) · 다른 날짜 제외",
       "ok": true,
-      "detail": "[\"itm_my6xpacs_c45a59xq\",\"itm_my6xpact_6ca5vgxv\"]"
+      "detail": "[\"itm_my6zubug_82nsac10c\",\"itm_my6zubuh_dclus510h\"]"
     },
     {
       "name": "30-26 buildFilteredProjectModel — 오늘 필터 항목 + 소속 프로젝트 맥락(필터된 하위만)으로 트리 구성",
@@ -3212,16 +3212,141 @@
       "name": "30-28 진행 프로젝트 필터(프로젝트 자체가 일치) → 프로젝트 블록에 표시 · 일반 할 일과 중복 없음",
       "ok": true,
       "detail": "{\"rows\":1,\"tasks\":0,\"projects\":1}"
+    },
+    {
+      "section": true,
+      "id": "31",
+      "title": "[31] 4차 — 프로젝트 상단 + 독립 작업 4영역(기한 초과/오늘/예정/미정) · 영역 모델·정렬·접기·이동"
+    },
+    {
+      "name": "31-1 isProjectItem: category === project 만 프로젝트(하위·체크리스트 있는 일반 작업은 아님)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-2 canvasAreaOfItem: 프로젝트·하위 → projects · 날짜별 → overdue/today/upcoming/undated",
+      "ok": true,
+      "detail": "{\"p\":\"projects\",\"ov\":\"overdue\"}"
+    },
+    {
+      "name": "31-3 프로젝트 루트 좌측 + 부모→자식 가로 160px 이상",
+      "ok": true,
+      "detail": "72,652,1172"
+    },
+    {
+      "name": "31-4 같은 부모 형제 세로 간격 80px 이상",
+      "ok": true,
+      "detail": "[{\"x\":652,\"y\":120,\"w\":360,\"h\":90},{\"x\":652,\"y\":290,\"w\":360,\"h\":200}]"
+    },
+    {
+      "name": "31-5 프로젝트 간 세로 간격 240px 이상",
+      "ok": true,
+      "detail": "p1 bottom=490 p2 top=730"
+    },
+    {
+      "name": "31-6 독립 작업 4영역 가로 열 순서(기한 초과 → 오늘 → 예정 → 미정) · 열 간격 32~48px+",
+      "ok": true,
+      "detail": "72,444,816,1188"
+    },
+    {
+      "name": "31-7 같은 영역 노드는 같은 x · 세로 간격 12~16px · 동일 너비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-8 기한 초과는 오래 밀린 순(오래된 항목이 위)",
+      "ok": true,
+      "detail": "978,1082"
+    },
+    {
+      "name": "31-9 예정은 날짜순",
+      "ok": true,
+      "detail": "978,1072"
+    },
+    {
+      "name": "31-10 프로젝트 영역 아래 80px+ 후 독립 작업 영역 배치(영역 헤더 y ≥ 프로젝트 하단 + 80)",
+      "ok": true,
+      "detail": "{\"pb\":850,\"indep\":978,\"a\":{\"x\":444,\"y\":930,\"w\":332,\"count\":3,\"show\":true}}"
+    },
+    {
+      "name": "31-11 독립 작업 노드가 프로젝트 영역과 겹치지 않음",
+      "ok": true,
+      "detail": "978 vs 850"
+    },
+    {
+      "name": "31-12 buildUnifiedLeftModel: 프로젝트 2(하위 트리 4) · 기한 초과 2 · 오늘 3(일반 체크리스트 부모 포함) · 예정 2 · 미정 1",
+      "ok": true,
+      "detail": "{\"p\":2,\"c\":3,\"o\":2,\"t\":3,\"u\":2,\"n\":1}"
+    },
+    {
+      "name": "31-13 일반 작업의 내부 체크리스트 항목은 독립 영역 목록에서 제외(부모 아래 표시) · 프로젝트 하위는 프로젝트 트리에만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-14 프로젝트 소속 작업은 날짜가 있어도 하단 독립 영역으로 이동·복제하지 않음(예정/오늘에 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-15 computeAreaGeometry: 영역 라벨·개수(좌측 모델과 동일) · 미정 헤더 포함 · 기한 초과 표시",
+      "ok": true,
+      "detail": "{\"projects\":{\"key\":\"projects\",\"label\":\"프로젝트\",\"x\":72,\"y\":72,\"w\":420,\"count\":2,\"show\":true,\"collapsed\":false},\"overdue\":{\"key\":\"overdue\",\"label\":\"기한 초과\",\"x\":72,\"y\":930,\"w\":332,\"count\":2,\"show\":true,\"collapsed\":false},\"today\":{\"key\":\"today\",\"label\":\"오늘\",\"x\":444,\"y\":930,\"w\":332,\"count\":3,\"show\":true,\"collapsed\":false},\"upcoming\":{\"key\":\"upcoming\",\"label\":\"예정\",\"x\":816,\"y\":930,\"w\":332,\"count\":2,\"show\":true,\"collapsed\":false},\"undated\":{\"key\":\"undated\",\"label\":\"미정\",\"x\":1188,\"y\":930,\"w\":332,\"count\":1,\"show\":true,\"collapsed\":false}}"
+    },
+    {
+      "name": "31-16 기한 초과 작업이 없으면 해당 영역은 숨김(show:false) · 오늘 열이 맨 왼쪽(originX)에서 시작",
+      "ok": true,
+      "detail": "{\"projects\":{\"x\":72,\"y\":72,\"w\":332,\"count\":0,\"show\":true},\"overdue\":{\"x\":null,\"y\":180,\"w\":332,\"count\":0,\"show\":false},\"today\":{\"x\":72,\"y\":180,\"w\":332,\"count\":1,\"show\":true},\"upcoming\":{\"x\":444,\"y\":180,\"w\":332,\"count\":0,\"show\":true},\"undated\":{\"x\":816,\"y\":180,\"w\":332,\"count\":0,\"show\":true}}"
+    },
+    {
+      "name": "31-17 reflowArea: 예정 영역만 재배치(다른 영역·프로젝트 위치 불변)",
+      "ok": true,
+      "detail": "[{\"x\":72,\"y\":200},{\"x\":444,\"y\":1152},{\"x\":72,\"y\":978}] vs [{\"x\":72,\"y\":200},{\"x\":444,\"y\":1152},{\"x\":72,\"y\":978}]"
+    },
+    {
+      "name": "31-18 setAreaCollapsed: 영역 접기 상태 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-19 영역 접기 Undo 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-20 moveAreaNodes: 영역 소속 노드만 일괄 이동(다른 영역·프로젝트 불변)",
+      "ok": true,
+      "detail": "{\"m\":3,\"td\":[1152,1212],\"ov\":[978,978]}"
+    },
+    {
+      "name": "31-21 영역 이동 Undo 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-22 ensureIndependentNodes: 누락된 독립 작업에만 노드 생성 + 해당 영역 열 배치",
+      "ok": true,
+      "detail": "{\"c\":1,\"n\":[1188,1062]}"
+    },
+    {
+      "name": "31-23 요약 전체 필터 = 활성 항목 전부 · 프로젝트 필터 = category project 만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "31-24 기본 시드: 프로젝트 1(하위 2는 날짜와 무관하게 프로젝트 안) · 오늘 3 · 예정/미정/기한 초과 0 · 모든 항목 노드 6개",
+      "ok": true,
+      "detail": ""
     }
   ],
-  "elapsedMs": 147.9,
+  "elapsedMs": 189.6,
   "engine": "quickjs 1.19.4 (Python binding) — DOM/IndexedDB 없음",
   "module": {
     "question-generator.js lines": 204,
-    "store.js lines": 4249,
+    "store.js lines": 4704,
     "bento.js lines": 449,
     "nlp.js lines": 802,
     "sync.js lines": 631
   },
-  "verifiedAt": "2026-12-28 16:06:53"
+  "verifiedAt": "2026-12-28 17:06:48"
 }

@@ -41,10 +41,11 @@
         </div>
 
         <div id="summary-strip" class="summary-strip" role="group" aria-label="작업 요약">
-          <button type="button" class="sum-chip" data-summary="today">오늘 <b id="sum-today">0</b></button>
-          <button type="button" class="sum-chip" id="chip-overdue" data-summary="overdue">밀린 일 <b id="sum-overdue">0</b></button>
-          <button type="button" class="sum-chip" data-summary="projects">진행 중 프로젝트 <b id="sum-projects">0</b></button>
-          <button type="button" class="sum-chip sum-progress" data-summary="today" title="오늘 작업 진행률"><b id="sum-completion">0/0</b><span class="sum-progress-track"><i id="sum-progress-fill"></i></span></button>
+          <button type="button" class="sum-chip" data-summary="all" title="전체 작업 보기">전체 <b id="sum-all">0</b></button>
+          <button type="button" class="sum-chip sum-chip-overdue" id="chip-overdue" data-summary="overdue" title="기한 초과 작업만 보기">기한 초과 <b id="sum-overdue">0</b></button>
+          <button type="button" class="sum-chip" data-summary="today" title="오늘 작업만 보기">오늘 <b id="sum-today">0</b></button>
+          <button type="button" class="sum-chip" data-summary="projects" title="진행 중 프로젝트만 보기">진행 중 프로젝트 <b id="sum-projects">0</b></button>
+          <button type="button" class="sum-chip sum-progress" data-summary="today" title="오늘 완료율"><b id="sum-completion">0/0</b><span class="sum-progress-track"><i id="sum-progress-fill"></i></span></button>
         </div>
         <div class="topbar-right">
           <!-- 24절 저장 및 동기화 상태 표시 (작고 간결하게) -->
@@ -191,7 +192,7 @@
       <div class="workspace">
         <aside id="left-panel" class="left-panel" aria-label="고정 리스트">
           <div class="panel-head">
-            <span class="panel-title">할 일</span>
+            <span class="panel-title">전체 작업 목록</span>
             <span id="left-count" class="panel-count"></span>
             <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
           </div>
@@ -208,7 +209,7 @@
 
         <section id="canvas-area" class="canvas-area" aria-label="무한 캔버스">
           <!-- 캔버스 보기 범위 -->
-          <div class="canvas-scope" role="group" aria-label="보기 범위"><button id="scope-all" type="button" aria-pressed="true" title="모든 항목 보기">전체</button><button id="scope-today" type="button" aria-pressed="false" title="오늘 할 일만 보기">오늘</button><button id="scope-completed" type="button" hidden aria-hidden="true" tabindex="-1">완료 표시</button></div>
+          <div class="canvas-scope" role="group" aria-label="보기 범위"><button id="scope-all" type="button" aria-pressed="true" title="모든 항목 보기">전체</button><button id="scope-today" type="button" aria-pressed="false" title="오늘 작업만 보기">오늘</button><button id="scope-completed" type="button" hidden aria-hidden="true" tabindex="-1">완료 표시</button></div>
           <!-- 19절 툴바: 기능별 그룹 · 14px · 툴툴팁 -->
           <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
             <div class="tb-group" role="group" aria-label="만들기">
@@ -254,7 +255,7 @@
             </div>
             <div class="cfp-divider"></div>
             <div class="cfp-section-label">조건 필터</div>
-            <label class="cfp-check"><input type="checkbox" data-cf-key="todayOnly" /> 오늘 할 일만 보기</label>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="todayOnly" /> 오늘 작업만 보기</label>
             <label class="cfp-check"><input type="checkbox" data-cf-key="importantOnly" /> 중요 작업만 보기</label>
             <label class="cfp-check"><input type="checkbox" data-cf-key="overdueOnly" /> 기한 초과 작업만 보기</label>
             <div class="cfp-divider"></div>
@@ -281,6 +282,7 @@
               <svg id="edge-layer" class="edge-layer" xmlns="http://www.w3.org/2000/svg"></svg>
               <svg id="temp-layer" class="edge-layer temp-layer" xmlns="http://www.w3.org/2000/svg"></svg>
               <div id="group-layer" class="group-layer"></div>
+              <div id="area-layer" class="area-layer"></div>
               <div id="sticky-layer" class="sticky-layer"></div>
               <div id="node-layer" class="node-layer"></div>
             </div>

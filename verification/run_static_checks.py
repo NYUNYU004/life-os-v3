@@ -142,7 +142,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "area-move-date"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
@@ -234,7 +234,7 @@ def main():
     check("P1 요약 스트립: 지난 마감 칩(#sum-overdue + data-summary=overdue)", 'id="sum-overdue"' in html and 'data-summary="overdue"' in html and "sum-overdue" in app_js)
     check(
         "P1 요약 store: overdue 카운트·필터 단일 출처",
-        "overdue: '지난 마감'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
+        "overdue: '기한 초과'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
     )
     check("P1 모바일 요약 칩 활성 상태(aria-pressed + .active)", "aria-pressed" in mobile_js and "updateSummaryActive" in mobile_js and ".m-summary button.active" in css)
     check("P1 JSON 내보내기/가져오기 UI(#btn-export-json/#btn-import-json/#import-file)", all(x in html for x in ['id="btn-export-json"', 'id="btn-import-json"', 'id="import-file"']))
@@ -362,8 +362,8 @@ def main():
         all(x not in app_js for x in ["sectionHtml(", "'오늘 일정'", "'다가오는 마감'", "'프로젝트 · 하위 작업'", "`완료 (", "sectionHtml('done'"]),
     )
     check(
-        "P2v2 좌측 3블록: app.js 에 blockHtml · data-list-block · 할 일/프로젝트/메모 · 장보기",
-        "function blockHtml" in app_js and 'data-list-block="${key}"' in app_js and "LEFT_LIST_BLOCKS[key]" in app_js and "blockHtml('tasks'" in app_js and "blockHtml('projects'" in app_js and "blockHtml('notes'" in app_js,
+        "4차 좌측 목록: 캔버스와 동일 구조(프로젝트→기한 초과→오늘→예정→미정) · buildUnifiedLeftModel",
+        "function renderUnifiedLeft" in app_js and 'data-list-block="${areaKey}"' in app_js and 'data-list-block="projects"' in app_js and "LEFT_AREA_LABEL" in app_js and "buildUnifiedLeftModel" in app_js and "export function buildUnifiedLeftModel" in store_js,
     )
     check(
         "P2v2 0건 블록 숨김(blockHtml 이 count 0 이면 빈 문자열)",
@@ -446,11 +446,12 @@ def main():
         and "LEGACY_DEMO_SEED_MARKER" in store_js
         and "LEGACY_DEMO_SEED_ITEM_COUNT = 21" in store_js,
     )
-    mig_snippet_m = re.search(r"const refreshed = migrateLegacyDemoSeed\(saved(?:[^\n]*\n){0,6}?[^\n]*await adapter\.save", app_js)
+    mig_snippet_m = re.search(r"const refreshed = migrateLegacyDemoSeed\(saved(?:[^\n]*\n){0,16}?[^\n]*await adapter\.save", app_js)
     check(
-        "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로",
+        "P2v3 app.js 부팅 시 구버전 시드 자동 갱신(배너·토스트 없음) · 사용자 데이터는 그대로 · 4차 프로젝트 타입 마이그레이션",
         "migrateLegacyDemoSeed(saved" in app_js
-        and "if (refreshed.migrated)" in app_js
+        and "const refreshed = migrateLegacyDemoSeed(saved" in app_js
+        and "migrateDefaultSeedProjectType(loadedState)" in app_js
         and mig_snippet_m is not None
         and "toast(" not in mig_snippet_m.group(0),
     )
@@ -727,6 +728,60 @@ def main():
     check("2차 포스트잇 리사이즈·타이포: 8방향 핸들·더블클릭 자동 맞춤·제목 16px/600·항목 15px/400",
           "sticky-resize" in canvas_js and "autoFitSticky" in canvas_js and "calc(16px * var(--ui-scale))" in css and "calc(15px * var(--ui-scale))" in css)
 
+    # ---------- 5x. 4차 — 프로젝트 중심 캔버스 · 하단 독립 작업 4영역 · 노드 위계 · 노드 상세 팝오버 ----------
+    check("4차 명칭 통일: 기한 초과 / 오늘 / 예정 / 미정 (store·index·app·mobile)",
+          "overdue: '기한 초과'" in store_js and "today: '오늘'" in store_js and "upcoming: '예정'" in store_js and "undated: '미정'" in store_js
+          and 'id="chip-overdue"' in html and '>기한 초과 <b id="sum-overdue">' in html and 'data-summary="all"' in html and 'id="sum-all"' in html
+          and "LEFT_AREA_LABEL = { overdue: '기한 초과', today: '오늘', upcoming: '예정', undated: '미정' }" in app_js
+          and "기한 초과" in mobile_js and "예정 · 장보기" in mobile_js)
+    check("4차 캔버스 영역 레이어: #area-layer · 영역별 헤더/접기/추가/정렬/드래그 · 추가 폼 · 영역 간 드래그 날짜 제안",
+          'id="area-layer"' in html and ".area-layer" in css and "function renderAreaHeaders(" in canvas_js and "function computeAndRenderAreas(" in canvas_js
+          and "setAreaCollapsed" in store_js and "moveAreaNodes" in store_js and "function startAreaDrag(" in canvas_js and "function createAreaItem(" in canvas_js
+          and "function arrangeArea(" in canvas_js and "function areaAtWorldPoint(" in canvas_js and "function proposeAreaMove(" in canvas_js
+          and "오늘 영역으로 이동할까요?" in canvas_js and "예정 영역으로 이동할까요?" in canvas_js and "미정 영역으로 이동할까요?" in canvas_js and "기한 초과 영역으로 이동" in canvas_js and 'id="area-move-date"' in canvas_js)
+    check("4차 store 모델: isProjectItem(category === 'project'만) · buildUnifiedLeftModel · canvasAreaOfItem · computeAreaGeometry · reflowArea · ensureIndependentNodes · migrateDefaultSeedProjectType",
+          "export function isProjectItem" in store_js and "item.type === 'task' && item.category === 'project'" in store_js
+          and "export function buildUnifiedLeftModel" in store_js and "export function canvasAreaOfItem" in store_js and "export function computeAreaGeometry" in store_js
+          and "CANVAS_AREA_LABEL" in store_js and "reflowArea(areaKey, opts)" in store_js and "ensureIndependentNodes(opts)" in store_js and "migrateDefaultSeedProjectType" in store_js
+          and "areas: { collapsed: {}, positions: {} }" in store_js)
+    check("4차 자동 정렬: 프로젝트 상단 계층 + 독립 작업 4영역(상단 240/가로 160/형제 80/영역 80/열 40/행 14/헤더 28+20) · 기한 초과 없으면 숨김",
+          all(t in store_js for t in ["areaGap: 80", "colGap: 40", "rowGap: 14", "headH: 28", "headGap: 20", "indepW: 332"])
+          and "const visOverdue = model.overdue.length > 0;" in store_js and "CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || visOverdue)" in store_js
+          and "flowBottom + Math.max(L.projectGap, 240)" in store_js and "colX[d] = colX[d - 1] + prevW + Math.max(160, L.gapX)" in store_js
+          and "L.rowGap" in store_js and "areaColumns[cat]" in store_js)
+    check("4차 프로젝트/일반 작업 노드 디자인(7·8절): #272C22/#87974E 1.5px · PROJECT 라벨/폴더 #414B2D · 진행률 26px · 바 6px #41463A · #B7B9B0 · 일반 #262626/#686868 1px · 3px 체크리스트 바 #9EAD54/#454545 · 기한 초과 날짜만 레드",
+          all(t in css for t in ["background: #272C22", "border: 1.5px solid #87974E", "background: #414B2D", "font-size: calc(26px * var(--ui-scale)", "height: 6px", "background: #41463A", "color: #B7B9B0", "background: #262626", "border: 1px solid #686868", "height: 3px", "background: #454545", "background: #9EAD54", ".node .node-date.is-overdue { color: #E07A7A; }", ".node-proj-label"])
+          and "plabel.textContent = 'PROJECT'" in canvas_js and "const isProject = isProjectItem(item);" in canvas_js
+          and "nodeEl.dataset.nodeKind = isProject ? 'project' : 'task';" in canvas_js and "완료 0/0" in canvas_js and "task-checklist-head" in canvas_js and "체크리스트 완료" in canvas_js)
+    check("4차 영역 헤더 스타일(9절): 20px 600 · 개수 13px · 영역 색 · 접기/추가 · 드래그 · 위치/접기 저장",
+          ".canvas-area-head .area-title" in css and "font-size: calc(20px * var(--ui-scale) * var(--zoom-comp, 1))" in css and ".canvas-area-head .area-count" in css
+          and 'data-area="overdue"] .area-title { color: #E07A7A; }' in css and 'data-area="today"] .area-title { color: #C4D86B; }' in css
+          and 'data-area="upcoming"] .area-title { color: #D0D0D0; }' in css and 'data-area="undated"] .area-title { color: #AAAAAA; }' in css
+          and ".canvas-area-head.area-drop-target" in css and ".area-add-form" in css and "canvas.areas.positions" in store_js)
+    check("4차 양방향 포커스(13절): 좌측 클릭→부드러운 이동+일시 강조+접힘 펼침/체크리스트 부모+항목 강조 · 캔버스 클릭→좌측 강조+스크롤+펼침 · 프로젝트 클릭 순간 강조",
+          "function focusOnItems(" in canvas_js and "checklistItemId" in canvas_js and "sub-glow" in css and "function pulseProject(" in canvas_js
+          and "store.setAreaCollapsed(area, false)" in canvas_js and "store.setNodeCollapsed(n.id, false)" in canvas_js
+          and "onSelectItem: (itemId) =>" in app_js and "row.scrollIntoView({ block: 'nearest' })" in app_js and "expandedMap" in app_js
+          and "requestAnimationFrame(() => canvas.focusItem(id))" in app_js and "animateCamera({ zoom, panX, panY }, reduce ? 0 : 420)" in canvas_js)
+    check("4차 노드 상세 팝오버(21절): .is-popover 360~400px(380) · 화면 경계 자동 조정 · 캔버스 줌 독립 크기 · Fade-up 150ms · 외부 클릭/Esc/닫기 · 자동 저장 · 도킹/여백 제거",
+          "#inline-editor.is-popover" in css and "animation: pplanPopFadeUp 150ms" in css and "const w = Math.max(360, Math.min(380, vw - 24));" in app_js
+          and "let left = rect.right + gap;" in app_js and "left = rect.left - gap - w;" in app_js and "if (top + h > vh - 8) top = vh - 8 - h;" in app_js
+          and "inlineEditorEl.classList.toggle('is-popover', !floating)" in app_js and "document.documentElement.classList.remove('detail-open')" in app_js
+          and "const anchor = findInlineAnchorEl(inlineEditor);" in app_js and "inlineEditorEl.classList.add('pop-in')" in app_js)
+    check("4차 타이포/모션/좌측 목록(11·18·22절): 프로젝트 제목 19px 700 · 작업 제목 16px 600 · 체크리스트 15px · hover -2px · 선택 -5px · 생성 Fade-in · reduced-motion · 좌측 5영역 · 테두리 제거 · 들여쓰기 가이드 · 선택 행 올리브",
+          ".node.is-project .node-title" in css and "font-size: calc(19px * var(--ui-scale) * var(--zoom-comp, 1))" in css
+          and ".node.is-task .node-title" in css and "font-size: calc(16px * var(--ui-scale) * var(--zoom-comp, 1))" in css
+          and ".left-panel .lblock + .lblock { margin-top: calc(22px * var(--ui-scale)); padding-top: 0; border-top: 0; }" in css
+          and ".left-panel .row.selected { background: rgba(196, 216, 107, .13); box-shadow: none; }" in css and ".left-panel .row-sub::before" in css
+          and ".node:hover {" in css and "transform: translateY(-2px);" in css and ".node.selected, .node.selected:hover {" in css and "transform: translateY(-5px);" in css
+          and "pplanNodeFadeIn" in css and "@media (prefers-reduced-motion: reduce)" in css and "node-enter" in canvas_js
+          and "function renderUnifiedLeft" in app_js and "function projectSectionHtml" in app_js and "function leftAreaSection" in app_js)
+    check("4차 상단 요약·필터: 전체/기한 초과/오늘/진행 중 프로젝트/오늘 완료율 · 클릭 필터링(좌측·캔버스 동일) · 프로젝트 상위 문맥 유지",
+          'data-summary="all"' in html and "if(f.summary==='all')" in store_js
+          and "const sumAllEl = $('#sum-all');" in app_js and "isProjectItem(i) && active(i) && i.status !== 'done'" in store_js
+          and "// 필터 항목이 프로젝트면 그 하위 계층도 함께 유지" in canvas_js and "canvasAreaOfItem" in canvas_js)
+    check("4차 문서/핸드오버 기록", "4차" in handover_md)
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -786,6 +841,22 @@ def main():
         ("2차 선택지 text / #2C2C2C", "--text", "#2C2C2C", "text", 4.5),
         ("2차 저장 상태 muted / top", "--muted", "--top", "text", 4.5),
         ("2차 연결선 강조 #C4D86B / canvas", "#C4D86B", "--canvas", "ui", 3.0),
+        ("4차 프로젝트 제목 #F1F1F1 / #272C22", "#F1F1F1", "#272C22", "text", 4.5),
+        ("4차 프로젝트 보조 #B7B9B0 / #272C22", "#B7B9B0", "#272C22", "text", 4.5),
+        ("4차 프로젝트 포인트 #C4D86B / #272C22", "#C4D86B", "#272C22", "text", 4.5),
+        ("4차 프로젝트 진행률 바 #C4D86B / #41463A", "#C4D86B", "#41463A", "ui", 3.0),
+        ("4차 프로젝트 테두리 #87974E / #111111", "#87974E", "#111111", "ui", 3.0),
+        ("4차 PROJECT 라벨 #C4D86B / #414B2D", "#C4D86B", "#414B2D", "text", 4.5),
+        ("4차 일반 작업 제목 #F1F1F1 / #262626", "#F1F1F1", "#262626", "text", 4.5),
+        ("4차 일반 작업 날짜 #A8A8A8 / #262626", "#A8A8A8", "#262626", "text", 4.5),
+        ("4차 기한 초과 날짜 #E07A7A / #262626", "#E07A7A", "#262626", "text", 4.5),
+        ("4차 체크리스트 바 #9EAD54 / #454545", "#9EAD54", "#454545", "ui", 3.0),
+        ("4차 영역 제목 오늘 #C4D86B / canvas", "#C4D86B", "#111111", "text", 4.5),
+        ("4차 영역 제목 예정 #D0D0D0 / canvas", "#D0D0D0", "#111111", "text", 4.5),
+        ("4차 영역 제목 미정 #AAAAAA / canvas", "#AAAAAA", "#111111", "text", 4.5),
+        ("4차 영역 제목 기한 초과 #E07A7A / canvas", "#E07A7A", "#111111", "text", 4.5),
+        ("4차 좌측 작업 제목 #E8E8E8 / panel", "#E8E8E8", "#171717", "text", 4.5),
+        ("4차 좌측 프로젝트 제목 #C4D86B / panel", "#C4D86B", "#171717", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

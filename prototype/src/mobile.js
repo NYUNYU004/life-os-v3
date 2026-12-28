@@ -48,7 +48,7 @@ export function createMobileView({ store, root, ui }) {
   let mBentoDrag = null;
   let mQuickAdd = null; // { card, draft } — 모바일 벤토 카드별 + 추가 인라인 입력
   const M_QUICK_PLACEHOLDER = {
-    focus: '오늘 할 일 입력 후 Enter (예: 치과 예약)',
+    focus: '오늘 작업 입력 후 Enter (예: 치과 예약)',
     projects: '새 프로젝트 이름 입력 후 Enter',
     upcoming: '일정 · 장보기 입력 후 Enter (예: 우유 떨어짐)',
   };
@@ -157,7 +157,7 @@ export function createMobileView({ store, root, ui }) {
     return `<div class="m-focus-row${urgent ? ' is-urgent' : ''}${isDone ? ' is-done' : ''}${leaving ? ' is-leaving' : ''}" data-m-focus-row="${it.id}">
       <button type="button" class="m-focus-main" data-m-bento-act="edit" data-id="${it.id}" title="속성 편집">
         <span class="m-focus-title"><i class="m-focus-dot" aria-hidden="true"></i>${isDone ? '✓ ' : ''}${esc(it.title)}${it.important ? ' <span class="m-tag">★</span>' : ''}</span>
-        <span class="m-focus-meta">${urgent ? '<span class="m-cat is-urgent">긴급</span>' : cat ? `<span class="m-cat">${esc(cat)}</span>` : ''}${r.when ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
+        <span class="m-focus-meta">${urgent ? '<span class="m-cat is-urgent">기한 초과</span>' : cat ? `<span class="m-cat">${esc(cat)}</span>` : ''}${r.when ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
       </button>
       <span class="m-focus-acts">${leaving ? '<span class="m-leaving-mark" aria-hidden="true">✓</span>' : acts}</span>
     </div>`;
@@ -242,8 +242,8 @@ export function createMobileView({ store, root, ui }) {
       <button type="button" class="m-kpi m-kpi-today" data-m-kpi="today" title="목록의 할 일로 이동">
         <span class="m-kpi-label">오늘</span><b class="m-kpi-val">${k.today}</b><span class="m-kpi-ico" aria-hidden="true">▦</span>
       </button>
-      <button type="button" class="m-kpi m-kpi-overdue" data-m-kpi="overdue" title="목록의 밀린 할 일로 이동">
-        <span class="m-kpi-label">밀린</span><b class="m-kpi-val">${k.overdue}</b><span class="m-kpi-ico" aria-hidden="true">◷</span>
+      <button type="button" class="m-kpi m-kpi-overdue" data-m-kpi="overdue" title="목록의 기한 초과로 이동">
+        <span class="m-kpi-label">기한 초과</span><b class="m-kpi-val">${k.overdue}</b><span class="m-kpi-ico" aria-hidden="true">◷</span>
       </button>
       <button type="button" class="m-kpi m-kpi-projects" data-m-kpi="projects" title="목록의 프로젝트로 이동">
         <span class="m-kpi-label">프로젝트</span><b class="m-kpi-val">${k.projects}</b><span class="m-kpi-ico" aria-hidden="true">▣</span>
@@ -264,7 +264,7 @@ export function createMobileView({ store, root, ui }) {
     });
     const focusCard = bentoCardHtml(
       'focus',
-      '<i class="m-bento-dot is-urgent" aria-hidden="true"></i>지금 처리할 일',
+      '<i class="m-bento-dot is-urgent" aria-hidden="true"></i>기한 초과 · 오늘',
       bento.counts.focus,
       `<div class="m-focus-list">${focusRows.length ? focusRows.join('') : '<div class="m-empty">오늘 처리할 일이 없어요.</div>'}</div>`,
       '',
@@ -315,9 +315,9 @@ export function createMobileView({ store, root, ui }) {
     });
     const upcomingCard = bentoCardHtml(
       'upcoming',
-      '<i class="m-bento-ico" aria-hidden="true">▦</i>다가오는 일정 · 장보기',
+      '<i class="m-bento-ico" aria-hidden="true">▦</i>예정 · 장보기',
       bento.counts.upcoming,
-      `<div class="m-focus-list">${upRows.length ? upRows.join('') : '<div class="m-empty">다가오는 일정이나 장보기 항목이 없어요.</div>'}</div>`,
+      `<div class="m-focus-list">${upRows.length ? upRows.join('') : '<div class="m-empty">예정 작업이나 장보기 항목이 없어요.</div>'}</div>`,
       '',
       M_QUICK_PLACEHOLDER.upcoming
     );
@@ -395,7 +395,7 @@ export function createMobileView({ store, root, ui }) {
 
         <section class="${panelCls('list')}" data-m-panel="list" aria-label="목록">
           <div class="m-summary" role="group" aria-label="요약">
-            <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘 할 일로 이동">오늘 <b>${summary.today}</b></button>
+            <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘로 이동">오늘 <b>${summary.today}</b></button>
             <button type="button" data-m-summary="dueSoon" class="${sumCls('dueSoon')}" aria-pressed="${sumPressed('dueSoon')}" title="마감 임박 항목으로 이동">마감 <b>${summary.dueSoon}</b></button>
             <button type="button" data-m-summary="projects" class="${sumCls('projects')}" aria-pressed="${sumPressed('projects')}" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
           </div>

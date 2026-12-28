@@ -194,12 +194,12 @@ SMOKE_STEPS = r"""
   });
 
   // ---- P2 미니멀 UI 개편 ----
-  step('P2 미니멀 시드: 항목 6개·노드 3개·미니맵 기본 숨김', function () {
+  step('P2 미니멀 시드: 항목 6개·노드 6개(4차 독립 작업 노드 포함)·미니맵 기본 숨김', function () {
     store.resetTo(seedInitialState);
     renderAll();
     var st = store.getState();
     if (Object.keys(st.items).length !== 6) throw new Error('items=' + Object.keys(st.items).length);
-    if (Object.keys(st.canvas.nodes).length !== 3) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
+    if (Object.keys(st.canvas.nodes).length !== 6) throw new Error('nodes=' + Object.keys(st.canvas.nodes).length);
     if (st.canvas.showMinimap !== false) throw new Error('minimap should be hidden by default');
   });
   step('P2 요약 스트립: 밀린 일 0건 → 1건 → Undo 0건 · 오늘 카운트 표시', function () {
@@ -243,14 +243,16 @@ SMOKE_STEPS = r"""
   });
 
   // ---- P2 v2 — 좌측 목록 3블록(1A · 2A · 3B) · 화살표 제거 ----
-  step('P2v2 좌측 3블록(프로젝트별 보기): 기본 시드는 할 일·프로젝트 2블록만(빈 메모·장보기 숨김) · 구 섹션 없음', function () {
+  step('4차 좌측 구조(프로젝트별 보기): 프로젝트 → 기한 초과(0건 숨김) → 오늘 → 예정 → 미정 · 구 3블록/구 섹션 없음', function () {
     store.resetTo(seedInitialState);
     store.setSetting('pcListMode', 'project');
     renderAll();
     var h = $('#left-scroll').innerHTML;
-    if (h.indexOf('data-list-block="tasks"') === -1) throw new Error('tasks block missing');
-    if (h.indexOf('data-list-block="projects"') === -1) throw new Error('projects block missing');
-    if (h.indexOf('data-list-block="notes"') !== -1) throw new Error('empty notes block should be hidden');
+    if (h.indexOf('data-list-block="projects"') === -1) throw new Error('projects section missing');
+    if (h.indexOf('data-list-block="today"') === -1) throw new Error('today section missing');
+    if (h.indexOf('data-list-block="upcoming"') === -1) throw new Error('upcoming section missing');
+    if (h.indexOf('data-list-block="undated"') === -1) throw new Error('undated section missing');
+    if (h.indexOf('data-list-block="overdue"') !== -1) throw new Error('empty overdue section should be hidden');
     var banned = ['오늘 일정', '다가오는 마감', '프로젝트 · 하위 작업', '완료 ('];
     for (var i = 0; i < banned.length; i += 1) {
       if (h.indexOf(banned[i]) !== -1) throw new Error('old section still rendered: ' + banned[i]);
@@ -273,24 +275,22 @@ SMOKE_STEPS = r"""
     store.undo();
     renderAll();
   });
-  step('P2v2 메모·장보기 블록: 항목 추가 시 3번째 블록 표시 · 완료 항목 제자리', function () {
+  step('4차 미정 영역: 메모·장보기 항목이 미정 영역에 표시되고 완료해도 제자리 유지', function () {
     store.setSetting('pcListMode', 'project');
     var shop = store.addItem({ title: '우유 사기', category: 'shopping' });
     var memo = store.addItem({ title: '아이디어 메모', type: 'note', category: 'idea' });
     renderAll();
     var h = $('#left-scroll').innerHTML;
-    if (h.indexOf('data-list-block="notes"') === -1) throw new Error('notes block missing');
-    if (h.indexOf('메모 · 장보기') === -1) throw new Error('notes block title missing');
+    if (h.indexOf('우유 사기') === -1 || h.indexOf('아이디어 메모') === -1) throw new Error('undated rows missing');
     var order = function (x) { return (x.match(/data-item-id="[^"]+"/g) || []).join(','); };
     var before = order(h);
     store.toggleDone(shop.id);
     renderAll();
     var h2 = $('#left-scroll').innerHTML;
-    if (order(h2) !== before) throw new Error('notes/shopping order changed after completing');
+    if (order(h2) !== before) throw new Error('row order changed after completing');
     if (!new RegExp('class="[^"]*is-done[^"]*" data-item-id="' + shop.id + '"').test(h2)) throw new Error('done shopping row missing in place');
-    if (h2.indexOf('data-item-id="' + memo.id + '"') === -1) throw new Error('memo row missing');
     store.resetTo(seedInitialState);
-    store.setSetting('pcListMode', 'time');
+    store.setSetting('pcListMode', 'project');
     renderAll();
   });
   step('P2v2 연결선 화살표 제거: edge-layer 에 marker/marker-end 없음 · edge-line 2개', function () {
