@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko"><meta charset="utf-8"><title>P.Plan r10 — 드래그 5방향 · 줌 안정 · 자동 정렬 반복</title>
-<link rel="stylesheet" href="../styles.css?v=r10-20261228b">
+<link rel="stylesheet" href="../styles.css?v=r11-20261228e">
 <style>
   body { margin: 0; padding: 0; overflow: hidden; background: #111; }
   #summary { position: fixed; z-index: 200; left: 8px; top: 8px; right: 8px; max-height: 46vh; overflow: auto; margin: 0; padding: 10px 12px; background: rgba(0,0,0,.82); color: #fff; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; border-radius: 8px; }
@@ -29,8 +29,8 @@
   </div>
 </section>
 <script type="module">
-import { createStore, createEmptyState, getProjectProgress, buildUnifiedLeftModel, canvasAreaOfItem } from '../src/store.js?v=r10-20261228b';
-import { createCanvasController } from '../src/canvas.js?v=r10-20261228b';
+import { createStore, createEmptyState, getProjectProgress, buildUnifiedLeftModel, canvasAreaOfItem } from '../src/store.js?v=r11-20261228e';
+import { createCanvasController } from '../src/canvas.js?v=r11-20261228e';
 
 const summary = document.querySelector('#summary');
 const root = document.querySelector('#fixture');

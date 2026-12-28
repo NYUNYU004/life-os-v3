@@ -143,7 +143,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "m-sec-overdue", "m-sec-upcoming", "m-sec-undated", "area-move-date"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "m-sec-overdue", "m-sec-upcoming", "m-sec-undated", "area-move-date", "tv-focus-play", "tv-focus-settings", "tv-focus-status", "tv-focus-time"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))

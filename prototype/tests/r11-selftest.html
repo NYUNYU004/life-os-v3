@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r11 — 오늘 보기 3단 대시보드 · 포커스 타이머 · 미니 캘린더 · 오늘의 메모 · 축소 연결선 검증</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 420px minmax(1200px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 3px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r11 — 오늘 보기 3단 · 타이머 · 캘린더 · 메모 · 축소 연결선</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+let passed = 0, failed = 0;
+const results = [];
+window.__r11results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 8000)) return resolve(false);
+      setTimeout(loop, 40);
+    })();
+  });
+}
+const win = () => iframe.contentWindow;
+const doc = () => iframe.contentDocument;
+const api = () => win() && win().__lifeOS;
+const $ = (sel) => doc().querySelector(sel);
+const $$ = (sel) => Array.from(doc().querySelectorAll(sel));
+const cs = (el) => win().getComputedStyle(el);
+function click(sel) { const el = $(sel); if (!el) return false; el.click(); return true; }
+function submit(form) { form.dispatchEvent(new (win().Event)('submit', { bubbles: true, cancelable: true })); }
+function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+
+async function run() {
+  logEl.innerHTML = '';
+  results.length = 0; passed = 0; failed = 0;
+  await waitFor(() => api() && api().store && api().store.getState().items, 10000);
+  const W = win();
+  const S = () => api().store.getState();
+  const store = api().store;
+  store.clearAllData();
+  try { W.localStorage.removeItem('pplan:focus-timer'); } catch (e) {}
+  api().focusTimer.reset();
+  api().focusTimer.setMinutes(25);
+  const today = store.today();
+  const yest = addDays(new Date(today + 'T00:00:00'), -1);
+  const plus2 = addDays(new Date(today + 'T00:00:00'), 2);
+
+  // ---- 데이터 준비 ----
+  const p = store.addItem({ title: '출시 준비', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(p, 100, 100);
+  const c1 = store.addSubtask(p, '체크리스트 항목', { dueAt: today }).item.id;
+  const c2 = store.addSubtask(p, '하위 노드').item.id;
+  const c3 = store.addSubtask(p, '내일 이후 항목', { dueAt: plus2 }).item.id;
+  store.placeOnCanvas(c2, 620, 120);
+  store.toggleDone(c2);
+  // 100% 완료 프로젝트(진행 중 프로젝트에서 제외되어야 함)
+  const pd = store.addItem({ title: '완료된 프로젝트', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(pd, 600, 100);
+  const cd = store.addSubtask(pd, '끝난 일').item.id;
+  store.toggleDone(cd);
+  // 프로젝트 소속 아닌 독립 작업들
+  const t1 = store.addItem({ title: '오늘 할 일', dueAt: today, category: 'life' }).id;
+  store.placeOnCanvas(t1, 100, 700);
+  const o1 = store.addItem({ title: '밀린 보고서', dueAt: yest, category: 'work' }).id;
+  store.placeOnCanvas(o1, 500, 700);
+  const u1 = store.addItem({ title: '미정 조사', category: 'life' }).id;
+  store.placeOnCanvas(u1, 900, 700);
+  const note1 = store.addItem({ title: '오늘의 아이디어 메모', type: 'note', category: 'idea' }).id;
+  store.generateLocalQuestions();
+  api().setPcView('today');
+  await sleep(260);
+
+  // ---- A. 3단 레이아웃·색상 ----
+  const shell = $('#today-bento');
+  const gtc = cs(shell).gridTemplateColumns.split(' ').map((x) => Math.round(parseFloat(x)));
+  add('A1. 3단 그리드: 좌 200px · 우 240px (PC 1440)', gtc.length === 3 && Math.abs(gtc[0] - 200) <= 1 && Math.abs(gtc[2] - 240) <= 1, gtc.join(' / '));
+  add('A2. 배경 #111419 · 카드 #1C2128 · 테두리 #2D343E', cs($('#today-view')).backgroundColor === 'rgb(17, 20, 25)' && cs($('.tv-w-today')).backgroundColor === 'rgb(28, 33, 40)' && cs($('.tv-w-today')).borderTopColor === 'rgb(45, 52, 62)', cs($('#today-view')).backgroundColor + ' / ' + cs($('.tv-w-today')).backgroundColor);
+  add('A3. 외곽 여백 24px · 카드 간격 16px · 카드 모서리 12px', cs($('#today-scroll')).paddingTop === '24px' && cs($('#today-scroll')).paddingLeft === '24px' && cs($('#today-cards')).gap === '16px' && cs($('.tv-w-today')).borderTopLeftRadius === '12px', cs($('#today-scroll')).paddingTop + ' / ' + cs($('#today-cards')).gap + ' / ' + cs($('.tv-w-today')).borderTopLeftRadius);
+  add('A4. 전역 상단바는 오늘 보기에서 접힘 · 날짜는 헤더 한 곳에만 표시', $('.topbar').offsetHeight === 0 && $('#topbar-date').getClientRects().length === 0 && /월 \d+일 [일월화수목금토]요일/.test($('#today-date').textContent) && $('#today-date').getClientRects().length > 0, $('#today-date').textContent);
+  const order = ['#today-kpis', '#today-alert', '#today-cards'].map((s) => $(s).getBoundingClientRect().top);
+  add('A5. 중앙 순서: 요약 바 → 확인 필요 → 3열 보드', order[0] < order[1] && order[1] < order[2], order.map((x) => Math.round(x)).join(' < '));
+
+  // ---- B. 요약 바·진행률 링 ----
+  const ring = $('.tv-ring');
+  const ringFg = $('.tv-ring-fg');
+  add('B1. 진행률 링 52px · 굵은 라임 링(#D4F875, stroke 6)', ring && ring.offsetWidth === 52 && cs(ringFg).stroke === 'rgb(212, 248, 117)' && parseFloat(cs(ringFg).strokeWidth) === 6, ring ? ring.offsetWidth + 'px / ' + cs(ringFg).stroke + ' / ' + cs(ringFg).strokeWidth : 'none');
+  const kpiToday = $('[data-kpi="today"]');
+  const kpiTodayTxt = kpiToday ? kpiToday.textContent.replace(/\s+/g, ' ').trim() : '';
+  const todayCardCount = Number(($('.tv-w-today .tv-w-count') || {}).textContent || 0);
+  const prevCountMatch = ($('.tv-prev-block') ? $('.tv-prev-block').textContent : '').match(/이전 미완료 (\d+)/);
+  const expectTotal = todayCardCount - (prevCountMatch ? Number(prevCountMatch[1]) : 0);
+  add('B2. 오늘 할 일 지표 = 오늘 할 일 전체 개수(+ 남은 건수 보조)', !!kpiToday && Number(kpiToday.querySelector('.tv-sum-num').textContent) === expectTotal && /남은 \d+개/.test(kpiTodayTxt), kpiTodayTxt + ' (오늘 카드 ' + todayCardCount + ' - 이전 미완료 ' + (prevCountMatch ? prevCountMatch[1] : 0) + ')');
+  add('B3. 요약 바 5개 지표(진행률·오늘 할 일·다가오는 일정·진행 중 프로젝트·기한 초과)', $$('#today-kpis .tv-sum-item').length === 5);
+
+  // ---- C. 확인 필요 1줄 공지형 알림 ----
+  const alertInner = $('#today-alert .tv-alert-inner');
+  const alertH0 = $('#today-alert').offsetHeight;
+  add('C1. 확인 필요 1줄 공지형(접힘 높이 ≤ 64px) · 질문/답변은 숨김', !!alertInner && !alertInner.classList.contains('is-open') && alertH0 <= 64 && $('#today-alert .tv-alert-detail').hidden === true && /1 \/ \d+/.test($('#today-alert').textContent), 'h=' + alertH0);
+  $('.tv-alert-line').click();
+  await sleep(120);
+  const alertH1 = $('#today-alert').offsetHeight;
+  add('C2. 공지 클릭 → 질문·답변 버튼 펼침(높이 증가 · 선택지 노출)', $('#today-alert .tv-alert-inner').classList.contains('is-open') && alertH1 > alertH0 && !$('#today-alert .tv-alert-detail').hidden && $$('#today-alert .tv-q-choice').length >= 1, 'h ' + alertH0 + ' → ' + alertH1);
+  $('.tv-alert-chev').click();
+  await sleep(100);
+  add('C3. 접기 버튼 → 다시 1줄로 접힘', !$('#today-alert .tv-alert-inner').classList.contains('is-open') && $('#today-alert .tv-alert-detail').hidden === true);
+  $('.tv-alert-line').click();
+  await sleep(100);
+  const openQ = S().questions.filter((q) => q.status === 'open').length;
+  const firstChoice = $('#today-alert .tv-q-choice');
+  if (firstChoice) firstChoice.click();
+  await sleep(140);
+  const openQ2 = S().questions.filter((q) => q.status === 'open').length;
+  add('C4. 선택지 클릭 즉시 반영(열린 질문 감소)·답변 후 접힘', openQ2 < openQ && !$('#today-alert .tv-alert-inner').classList.contains('is-open'), openQ + ' → ' + openQ2);
+
+  // ---- D. 3열 카드 동등 높이·디테일 ----
+  const cardsH = ['today', 'upcoming', 'undated'].map((k) => $(`.tv-w-${k}`).getBoundingClientRect().height);
+  add('D1. 오늘·예정·미정 카드 동일 높이(stretch)', Math.max(...cardsH) - Math.min(...cardsH) <= 1.5, cardsH.map((x) => x.toFixed(1)).join(' / '));
+  const tprog = $('.tv-today-progress i');
+  const ringPct = Number($('.tv-ring-fg').dataset.pct);
+  add('D2. 오늘 카드 헤더 아래 얇은 라임 진행률 바(채움 = 진행률)', !!tprog && $('.tv-today-progress').offsetHeight === 4 && cs(tprog).backgroundColor === 'rgb(212, 248, 117)' && tprog.style.width === ringPct + '%', tprog ? tprog.style.width + ' / pct ' + ringPct : 'none');
+  // C4 에서 '오늘로 확정'을 눌러 기존 기한 초과 항목이 오늘로 옮겨졌으므로, 이전 미완료 표시 확인용 새 기한 초과 항목을 다시 만든다
+  const o2 = store.addItem({ title: '어제 못한 일', dueAt: yest, category: 'work' }).id;
+  await sleep(140);
+  const prevBlock = $('.tv-prev-block');
+  add('D3. 이전 미완료(기한 초과) 접기/펼치기 표시', !!prevBlock && /이전 미완료 1/.test(prevBlock.textContent) && !!$('.tv-prev-list .tv-row'), prevBlock ? (prevBlock.textContent.replace(/\s+/g, ' ').trim().slice(0, 40) + ' / listRows=' + $$('.tv-prev-list .tv-row').length) : 'none');
+  click('[data-tv-act="toggle-overdue"]');
+  await sleep(80);
+  const collapsedPrev = !$('.tv-prev-list');
+  click('[data-tv-act="toggle-overdue"]');
+  await sleep(80);
+  add('D4. 이전 미완료 접기 → 목록 숨김 · 다시 펼침', collapsedPrev && !!$('.tv-prev-list'));
+  const dateBox = $('.tv-up-datebox');
+  const db = dateBox ? [dateBox.querySelector('.tv-up-daynum').textContent, dateBox.querySelector('.tv-up-daywk').textContent] : [];
+  const expNum = plus2.slice(8, 10);
+  const expWd = '일월화수목금토'[new Date(plus2 + 'T00:00:00').getDay()];
+  add('D5. 예정 날짜 블록(숫자 + 요일) + 해당 날짜 할 일 2컬럼', !!dateBox && db[0] === expNum && db[1] === expWd && !!dateBox.parentElement.querySelector('.tv-up-rows .tv-row'), db.join(' '));
+  const undAdd = $('.tv-undated-add');
+  add('D6. 미정 카드 하단 점선 "+ 빠른 추가" 버튼', !!undAdd && cs(undAdd).borderTopStyle === 'dashed' && /빠른 추가/.test(undAdd.textContent));
+  undAdd.click();
+  await sleep(120);
+  const uinp = $('[data-tv-quick-input="undated"]');
+  add('D7. "+ 빠른 추가" 클릭 → 미정 입력칸 열림·포커스', !!uinp && doc().activeElement === uinp);
+  if (uinp) { uinp.value = '새 미정 작업'; uinp.dispatchEvent(new W.Event('input', { bubbles: true })); }
+  const uform = $('[data-tv-quick-form="undated"]');
+  if (uform) submit(uform);
+  await sleep(140);
+  const newUnd = Object.values(S().items).find((i) => i.title === '새 미정 작업');
+  add('D8. 미정 빠른 추가 → 날짜 없는 독립 작업 생성 · 카드 반영', !!newUnd && newUnd.dueAt === null && !!$$('.tv-w-undated .tv-row').find((r) => /새 미정 작업/.test(r.textContent)));
+
+  // ---- E. 진행 중 프로젝트 ----
+  const projCards = $$('.tv-projects-grid .tv-proj');
+  add('E1. 진행 중 프로젝트만 표시(완료 100% 프로젝트 제외)', projCards.length === 1 && /출시 준비/.test(projCards[0].textContent) && !/완료된 프로젝트/.test($('.tv-projects-grid').textContent), projCards.map((x) => x.querySelector('.tv-proj-name').textContent).join(','));
+  const barI = projCards[0] ? projCards[0].querySelector('.tv-bar i') : null;
+  const pctAttr = barI ? barI.dataset.pct : null;
+  add('E2. 프로젝트 진행률 바(8px 두께·라임) 채움 비율 = 실제 완료율', !!barI && $('.tv-projects-grid .tv-bar').offsetHeight === 8 && cs(barI).backgroundColor === 'rgb(212, 248, 117)' && barI.style.width === pctAttr + '%', barI ? barI.style.width + ' = pct ' + pctAttr : 'none');
+
+  // ---- F. 우측 레일: 미니 캘린더 ----
+  const calHead = () => $('#tv-cal .tv-cal-title') ? $('#tv-cal .tv-cal-title').textContent : '';
+  const t0 = today.split('-').map(Number);
+  add('F1. 미니 캘린더: 현재 월 표시 · 날짜 격자 · 오늘 강조', calHead() === `${t0[0]}년 ${t0[1]}월` && $$('#tv-cal .tv-cal-day').length % 7 === 0 && !!$('#tv-cal .tv-cal-day.is-today'), calHead());
+  click('#tv-cal [data-tvc-act="next"]');
+  await sleep(80);
+  const nextHead = calHead();
+  click('#tv-cal [data-tvc-act="prev"]');
+  await sleep(80);
+  add('F2. 캘린더 이전/다음 달 이동', nextHead !== calHead() && calHead() === `${t0[0]}년 ${t0[1]}월`, nextHead + ' → ' + calHead());
+  // 날짜 선택 → 해당 날짜 목록
+  const dotDay = $$('#tv-cal .tv-cal-day.has-due').find((b) => b.dataset.date === plus2);
+  if (dotDay) dotDay.click();
+  await sleep(100);
+  add('F3. 일정 있는 날짜에 점 표시 · 클릭 시 그 날 목록 표시', !!dotDay && /내일 이후 항목/.test($('#tv-cal .tv-cal-sel').textContent), dotDay && dotDay.dataset.date);
+  // 오늘 날짜 선택 후 이 날 할 일 추가
+  $$('#tv-cal .tv-cal-day').find((b) => b.dataset.date === today).click();
+  await sleep(100);
+  const calForm = $('#tv-cal [data-tvc-form]');
+  const calInp = calForm ? calForm.querySelector('[data-tvc-input]') : null;
+  if (calInp) calInp.value = '캘린더에서 추가한 일';
+  if (calForm) submit(calForm);
+  await sleep(160);
+  const calAdded = Object.values(S().items).find((i) => i.title === '캘린더에서 추가한 일');
+  add('F4. 캘린더 날짜 추가 → 해당 날짜(dueAt) 작업 생성', !!calAdded && calAdded.dueAt === today && /캘린더에서 추가한 일/.test($('#tv-cal .tv-cal-sel').textContent), calAdded && calAdded.dueAt);
+
+  // ---- G. 포커스 타이머 ----
+  const ft = () => api().focusTimer.getState();
+  const ftTime = () => $('#tv-focus-time').textContent;
+  add('G1. 기본 25:00 · 라임 재생 버튼(#D4F875)', ftTime() === '25:00' && cs($('#tv-focus-play')).backgroundColor === 'rgb(212, 248, 117)' && /25분/.test($('#tv-focus-status').textContent), ftTime() + ' / ' + $('#tv-focus-status').textContent);
+  $('#tv-focus-play').click();
+  await sleep(1250);
+  const tRun = ft();
+  const txt1 = ftTime();
+  add('G2. 재생 → 카운트다운 시작 · 실행 상태 저장', tRun.running === true && txt1 !== '25:00' && /^24:5\d$/.test(txt1) && tRun.endAt > Date.now(), txt1 + ' / ' + JSON.stringify({ running: tRun.running }));
+  let ls = null; try { ls = JSON.parse(W.localStorage.getItem('pplan:focus-timer')); } catch (e) {}
+  add('G3. localStorage 에 남은 시간·endAt 저장', !!ls && ls.running === true && ls.endAt > Date.now() && ls.minutes === 25, ls && JSON.stringify(ls));
+  $('#tv-focus-play').click();
+  await sleep(60);
+  const tPause = ft(); const txtP = ftTime();
+  await sleep(700);
+  add('G4. 일시정지 → 시간 정지 · 상태 유지', tPause.running === false && ftTime() === txtP && tPause.remainingMs > 0, txtP);
+  click('#tv-focus [data-tvf-act="reset"]');
+  await sleep(60);
+  add('G5. 초기화 → 25:00 복귀', ftTime() === '25:00' && ft().running === false && Math.abs(ft().remainingMs - 25 * 60000) < 1500, ftTime());
+  click('#tv-focus [data-tvf-act="settings"]');
+  await sleep(60);
+  add('G6. 설정 열기 → 15/25/45/50 프리셋 + 직접 입력', !$('#tv-focus-settings').hidden && $$('#tv-focus .tv-focus-preset').length === 4 && !!$('[data-tvf-input]'));
+  $$('#tv-focus .tv-focus-preset').find((b) => b.dataset.min === '50').click();
+  await sleep(80);
+  add('G7. 프리셋 50분 → 50:00 로 변경', ftTime() === '50:00' && ft().minutes === 50, ftTime());
+  const fForm = $('[data-tvf-form]');
+  const fInp = fForm ? fForm.querySelector('[data-tvf-input]') : null;
+  if (fInp) fInp.value = '12';
+  if (fForm) submit(fForm);
+  await sleep(100);
+  add('G8. 직접 입력 12분 적용 → 12:00', ftTime() === '12:00' && ft().minutes === 12 && $('#tv-focus-settings').hidden, ftTime());
+  // 새로고침 후 이어짐: 1분 세팅 후 종료 60초 뒤로 저장하고 새 문서로 다시 로드
+  api().focusTimer.setMinutes(1);
+  try { W.localStorage.setItem('pplan:focus-timer', JSON.stringify({ minutes: 1, remainingMs: 60000, endAt: Date.now() + 60000, running: true, completedAt: null })); } catch (e) {}
+  const oldWin = win();
+  iframe.src = '../index.html?r11s=reload1&t=' + Date.now();
+  await waitFor(() => win() !== oldWin && api() && api().store && api().store.getState().items, 15000);
+  api().setPcView('today');
+  await sleep(250);
+  const beforeEnd = api().focusTimer.getState();
+  add('G9. 새로고침 후 실행 상태·남은 시간 이어짐', beforeEnd.running === true && beforeEnd.remainingMs > 40000 && beforeEnd.remainingMs <= 60000, JSON.stringify({ running: beforeEnd.running, rem: Math.round(beforeEnd.remainingMs) }));
+  // 완료 알림: 종료 시각을 1.6초 뒤로 저장하고 다시 로드 → (로드 중이면 부팅 시, 아니면 타이머 tick 시) 완료 처리
+  try { win().localStorage.setItem('pplan:focus-timer', JSON.stringify({ minutes: 1, remainingMs: 1600, endAt: Date.now() + 1600, running: true, completedAt: null })); } catch (e) {}
+  const oldWin2 = win();
+  iframe.src = '../index.html?r11s=reload2&t=' + Date.now();
+  await waitFor(() => win() !== oldWin2 && api() && api().store && api().store.getState().items, 15000);
+  api().setPcView('today');
+  await waitFor(() => api().focusTimer.getState().running === false, 5000);
+  const toastSeen = await waitFor(() => !!doc().querySelector('.toast') || $('#tv-focus').classList.contains('is-done'), 1200);
+  const afterEnd = api().focusTimer.getState();
+  add('G10. 종료 → 00:00 · 완료 상태 · 시각 알림(카드 강조/토스트/상태 문구)', afterEnd.running === false && afterEnd.remainingMs === 0 && $('#tv-focus-time').textContent === '00:00' && $('#tv-focus').classList.contains('is-done') && /완료/.test($('#tv-focus-status').textContent) && toastSeen, $('#tv-focus-time').textContent + ' / ' + $('#tv-focus-status').textContent + ' / toast=' + !!doc().querySelector('.toast'));
+  api().focusTimer.setMinutes(25);
+
+  // ---- H. 오늘의 메모 ----
+  add('H1. 오늘의 메모: 실제 note 항목 표시', $$('#tv-notes .tv-note-row').length === 1 && /오늘의 아이디어 메모/.test($('#tv-notes').textContent));
+  click('#tv-notes [data-tvn-act="toggle"]');
+  await sleep(80);
+  const nInp = $('#tv-notes [data-tvn-input]');
+  if (nInp) nInp.value = '새로 적은 메모';
+  const nForm = $('#tv-notes [data-tvn-form]');
+  if (nForm) submit(nForm);
+  await sleep(160);
+  const newNote = Object.values(S().items).find((i) => i.title === '새로 적은 메모' && i.type === 'note');
+  add('H2. 메모 추가 → type note 항목 생성 · 목록 반영', !!newNote && /새로 적은 메모/.test($('#tv-notes').textContent), newNote && newNote.type);
+
+  // ---- I. 헤더 액션·좌측 내비게이션 ----
+  click('#tv-quickadd-btn');
+  await sleep(60);
+  const qInp = $('#tv-quickadd-input');
+  const qOpen = !!qInp && !$('#tv-quickadd-pop').hidden && doc().activeElement === qInp;
+  if (qInp) qInp.value = '회의 자료 만들기';
+  const qForm = $('#tv-quickadd-pop');
+  if (qForm) submit(qForm);
+  await sleep(200);
+  const qAdded = Object.values(S().items).find((i) => i.title === '회의 자료 만들기');
+  add('I1. 헤더 "+ 빠른 추가" → 오늘 할 일 추가', qOpen && !!qAdded && qAdded.dueAt === today && $('#tv-quickadd-pop').hidden, JSON.stringify({ qOpen, hidden: $('#tv-quickadd-pop') && $('#tv-quickadd-pop').hidden, added: qAdded ? { t: qAdded.title, due: qAdded.dueAt, type: qAdded.type } : null }));
+  click('#tv-search-btn');
+  await sleep(100);
+  const searchOpen = !$('#search-overlay').hidden;
+  click('#search-close'); click('#search-overlay');
+  await sleep(60);
+  add('I2. 헤더 검색 버튼 → 통합 검색 열림', searchOpen);
+  click('[data-tvnav="projects"]');
+  await sleep(200);
+  const afterProj = { view: S().settings.pcView, mode: S().settings.pcListMode, collapsed: S().settings.leftCollapsed };
+  add('I3. 좌측 "프로젝트" → 캔버스 전환 + 프로젝트별 목록', afterProj.view === 'canvas' && afterProj.mode === 'project' && afterProj.collapsed === false && !doc().body.classList.contains('today-mode'), JSON.stringify(afterProj));
+  api().setPcView('today');
+  await sleep(160);
+  click('[data-tvnav="tasks"]');
+  await sleep(200);
+  add('I4. 좌측 "할 일" → 캔버스 전환 + 시간순 목록', S().settings.pcView === 'canvas' && S().settings.pcListMode === 'time', S().settings.pcListMode);
+  api().setPcView('today');
+  await sleep(160);
+  click('[data-tvnav="alerts"]');
+  await sleep(120);
+  const alertPopupOpen = !$('#question-popup').hidden;
+  click('#question-popup-close');
+  await sleep(60);
+  add('I5. 좌측 "알림" → 알림함 팝업 열림(오늘 보기에서도)', alertPopupOpen);
+  click('[data-tvnav="settings"]');
+  await sleep(120);
+  const setOpen = !$('#settings-popup').hidden;
+  click('#settings-btn');
+  await sleep(60);
+  add('I6. 좌측 "설정" → 설정 팝업 열림', setOpen);
+  click('[data-tvnav="canvas"]');
+  await sleep(160);
+  add('I7. 좌측 "캔버스" → 노드 캔버스 전환', S().settings.pcView === 'canvas');
+  api().setPcView('today');
+  await sleep(160);
+  add('I8. 좌측 "홈" 활성 표시 유지(aria-current)', $('[data-tvnav="home"]').getAttribute('aria-current') === 'page');
+
+  // ---- J. 축소 배율 연결선 정렬·두께 ----
+  api().setPcView('canvas');
+  await sleep(200);
+  const edgeProbe = (z) => {
+    api().canvas.setZoom(z);
+    const st = S();
+    const v = st.canvas.view;
+    const vpr = doc().getElementById('canvas-viewport').getBoundingClientRect();
+    // 포트 중심을 '화면 픽셀' 좌표로 측정 — 연결선 끝점도 화면 좌표로 변환해 눈에 보이는 어긋남(px)을 반영
+    const portScreen = [];
+    for (const n of Object.values(st.canvas.nodes)) {
+      const el = doc().querySelector(`.node[data-node-id="${n.id}"]`);
+      if (!el) continue;
+      for (const sel of ['.port-in', '.port-out']) {
+        const pe = el.querySelector(sel);
+        if (!pe) continue;
+        const pr = pe.getBoundingClientRect();
+        portScreen.push({ x: pr.left + pr.width / 2 - vpr.left, y: pr.top + pr.height / 2 - vpr.top });
+      }
+    }
+    let maxErr = 0, count = 0, widths = new Set(), ve = new Set();
+    for (const g of doc().querySelectorAll('#edge-layer .edge')) {
+      const p = g.querySelector('.edge-line');
+      const nums = p.getAttribute('d').match(/-?\d+(\.\d+)?/g).map(Number);
+      const s = { x: nums[0] * v.zoom + v.panX, y: nums[1] * v.zoom + v.panY };
+      const e = { x: nums[nums.length - 2] * v.zoom + v.panX, y: nums[nums.length - 1] * v.zoom + v.panY };
+      const errS = Math.min(...portScreen.map((q) => Math.hypot(q.x - s.x, q.y - s.y)));
+      const errE = Math.min(...portScreen.map((q) => Math.hypot(q.x - e.x, q.y - e.y)));
+      maxErr = Math.max(maxErr, errS, errE); count++;
+      const c = cs(p); widths.add(c.strokeWidth); ve.add(c.vectorEffect);
+    }
+    return { z: v.zoom, level: doc().getElementById('canvas-area').dataset.zoomLevel, maxErr: +maxErr.toFixed(2), count, widths: [...widths].join(','), ve: [...ve].join(','), nodeH: Math.round(doc().querySelector('.node').offsetHeight) };
+  };
+  const probes = [1, 0.7, 0.5, 0.35].map(edgeProbe);
+  add('J1. 줌 100/70/50/35% 모두 연결선 끝점 = 포트 중심(화면 기준 오차 ≤ 1px)', probes.every((r) => r.count >= 1 && r.maxErr <= 1), probes.map((r) => `${Math.round(r.z * 100)}%:${r.maxErr}px`).join(' '));
+  add('J2. 축소 배율에서도 선 두께 화면 기준 2px 유지(non-scaling-stroke)', probes.every((r) => r.ve === 'non-scaling-stroke' && r.widths === '2px'), probes.map((r) => r.widths + '/' + r.ve).join(' '));
+  add('J3. semantic zoom 단계 전환(100% mid → 50%·35% far) 시 카드 높이 변화 후에도 재정렬', probes[0].level === 'mid' && probes[2].level === 'far' && probes[2].nodeH !== probes[0].nodeH && probes[2].maxErr <= 1, `nodeH ${probes[0].nodeH}→${probes[2].nodeH} / err ${probes[2].maxErr}`);
+  // 선택 노드(리프트 -5px)에서도 포트 정렬 유지
+  api().canvas.setZoom(0.5);
+  await sleep(80);
+  const pn = Object.values(S().canvas.nodes).find((n) => n.itemId === p);
+  if (pn) api().canvas.selectAndFocusNode(pn.id);
+  await sleep(120);
+  const selErr = edgeProbe(0.5);
+  add('J4. 노드 선택(리프트 -5px) 상태에서도 포트 정렬 유지', selErr.maxErr <= 1.5, selErr.maxErr + 'px');
+
+  summaryEl.textContent = (failed ? 'FAIL' : 'PASS') + ' — 통과 ' + passed + ' · 실패 ' + failed;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+
+let started = false;
+iframe.addEventListener('load', () => {
+  if (started) return;
+  started = true;
+  setTimeout(() => { run().catch((e) => add('예외', false, e && e.stack ? e.stack : e)); }, 400);
+});
+iframe.src = '../index.html?r11s=1&t=' + Date.now();
+</script>
+</body>
+</html>

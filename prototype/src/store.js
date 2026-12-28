@@ -10,7 +10,7 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates } from './question-generator.js?v=r10-20261228b';
+import { generateLocalQuestionCandidates } from './question-generator.js?v=r11-20261228e';
 
 export { generateLocalQuestionCandidates };
 export const VERSION = 3;
@@ -1278,6 +1278,8 @@ export function buildBentoModel(state, todayStr, nowDate) {
       const dueDays = due ? diffDays(today, due) : null;
       return { item: p, done: hasCh ? pr.done : 0, total: hasCh ? pr.total : 0, pct: hasCh && pr.pct != null ? pr.pct : 0, dueDays };
     })
+    // r11: '진행 중 프로젝트'는 실제로 진행 중인 것만 — 완료 상태·100% 완료·아카이브(이미 m.items 에서 제외) 제외
+    .filter((p) => p.item.status !== 'done' && !(p.total > 0 && p.pct >= 100))
     .sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || (a.dueDays == null ? 999 : a.dueDays) - (b.dueDays == null ? 999 : b.dueDays) || String(a.item.title).localeCompare(String(b.item.title)));
 
   const isLeaf = (i) => getChildrenIds(state, i.id).length === 0;
