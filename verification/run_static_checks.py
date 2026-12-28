@@ -647,7 +647,7 @@ def main():
     check("Semantic Zoom — 축소(.zoom-far)·확대(.zoom-near) 클래스와 표시 정보량 조절 CSS · 데이터/좌표 불변",
           "zoom-far" in css and "zoom-near" in css and "dataset.zoomLevel" in canvas_js and ".zoom-near .node .node-detail" in css)
     check("연결선 라운드 직각(roundedPathD) · 연결 관계 강조(highlightedEdgeIds · edge-emphasis) · 화살표 없음",
-          "function roundedPathD(" in canvas_js and "function highlightedEdgeIds(" in canvas_js and "edge-emphasis" in canvas_js and "marker-end" not in canvas_js)
+          "function roundedPathD(" in canvas_js and "function highlightedEdgeIds(" in canvas_js and "edge-emphasis" in canvas_js and "marker-end" not in canvas_js and "sticky-obstacle-" in canvas_js)
     check("체크리스트 ↔ 작업 노드 변환 store API — placeOnCanvas(같은 id) · nodeToChecklist · detachItems · deleteItems(withDescendants)",
           "nodeToChecklist(nodeId, projectItemId)" in store_js and "detachItems(ids)" in store_js and "withDescendants: true" in canvas_js and "if (nodeIdOfItem(cid)) continue;" not in canvas_js)
     check("체크리스트 → 캔버스 드래그(빈 캔버스 드롭 = to-canvas) · 작업 노드 → 프로젝트 카드(to-project-checklist) · 연결 해제 버튼",

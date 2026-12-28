@@ -1228,6 +1228,9 @@ export function createCanvasController({ store, root, ui }) {
     const s = state();
     edgeLayer.innerHTML = '';
     const rects = Object.values(s.canvas.nodes).filter((n) => !isHiddenByGroup(n)).map((n) => ({ id: n.id, ...getNodeRect(n.id) }));
+    // 연결선이 포스트잇도 관통하지 않도록 장애물에 포함한다(2-3절)
+    const stickyRects = Object.values(s.stickies || {}).map((st) => ({ id: 'sticky-obstacle-' + st.id, x: st.x, y: st.y, w: st.w, h: st.h }));
+    const obstacles = rects.concat(stickyRects);
     const emphasis = highlightedEdgeIds(s);
 
     for (const e of s.edges) {
@@ -1240,7 +1243,7 @@ export function createCanvasController({ store, root, ui }) {
       const a = getNodeRect(fromNode);
       const b = getNodeRect(toNode);
       if (!a || !b) continue;
-      const geo = edgePath(a, b, rects.filter((r) => r.id !== fromNode && r.id !== toNode));
+      const geo = edgePath(a, b, obstacles.filter((r) => r.id !== fromNode && r.id !== toNode));
       const cls = `edge edge-${e.type}` + (selection.edges.has(e.id) ? ' selected' : '') + (emphasis.has(e.id) ? ' edge-emphasis' : '');
       const g = svgEl('g', { class: cls, 'data-edge-id': e.id, 'data-type': e.type });
       const hit = svgEl('path', { d: geo.d, class: 'edge-hit' });
