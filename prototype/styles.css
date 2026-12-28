@@ -7037,3 +7037,18 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
   .node.node-enter, .node.is-done .node-check, .inline-editor.pop-in { animation: none !important; }
   .node, .sticky { transition: none !important; }
 }
+
+/* ============================================================================
+   P.Plan 최종 로고 · 파비콘 (2026-12-28) — P. 심볼 SVG + P.Plan 워드마크(점 라임)
+   ========================================================================== */
+.brand { min-width: 0; gap: 8px; align-items: center; }
+.brand-logo { display: block; height: calc(30px * var(--ui-scale)); width: auto; flex-shrink: 0; }
+.brand-name {
+  color: #F1F1F1;
+  font-size: calc(20px * var(--ui-scale));
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.brand-dot { color: #D4F354; }

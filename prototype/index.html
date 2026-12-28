@@ -4,20 +4,19 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>PLAN.P · 피플랜</title>
+    <title>P.Plan · 피플랜</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="stylesheet" href="./styles.css" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
     <!-- ============================ PC 앱 셸 ============================ -->
     <div id="app-shell" class="app-shell">
-      <!-- 상단바 (P2 미니멀: ◆ PPLAN 로고 + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
+      <!-- 상단바 (P2 미니멀: P.Plan 최종 로고(P. 심볼 + P.Plan 워드마크) + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
       <header class="topbar" role="banner">
-        <div class="brand" aria-label="PPLAN · 피플랜">
-          <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-name">PLAN.P</span>
-          <span class="brand-sep" aria-hidden="true">·</span>
-          <span class="brand-ver">피플랜</span>
+        <div class="brand" aria-label="P.Plan · 피플랜">
+          <img class="brand-logo" src="./assets/pplan-icon.svg" alt="" aria-hidden="true" width="23" height="30" />
+          <span class="brand-name">P<span class="brand-dot">.</span>Plan</span>
         </div>
 
         <form id="nlp-form" class="nlp-form" autocomplete="off">

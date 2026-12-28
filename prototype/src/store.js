@@ -1606,24 +1606,7 @@ export function computeAreaGeometry(state, opts) {
   const projectNodes = visibleNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === 'projects');
   const indepNodes = visibleNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) !== 'projects');
 
-  // ---- 프로젝트 영역 헤더 ----
-  let projHead = { x: L.originX, y: L.originY };
-  let projBottom;
-  if (projectNodes.length) {
-    projHead = {
-      x: Math.min.apply(null, projectNodes.map((n) => n.x)),
-      y: Math.min.apply(null, projectNodes.map((n) => n.y)) - (L.headH + L.headGap),
-    };
-    projBottom = Math.max.apply(null, projectNodes.map((n) => boundsOf(n).maxY));
-  } else {
-    if (saved.projects && Number.isFinite(Number(saved.projects.x)) && Number.isFinite(Number(saved.projects.y))) {
-      projHead = { x: Number(saved.projects.x), y: Number(saved.projects.y) };
-    }
-    projBottom = projHead.y + L.headH;
-  }
-  const indepTop = Math.max(projBottom + L.areaGap, projHead.y + L.headH + L.areaGap);
-
-  // ---- 독립 작업 영역 4칸 ----
+  // ---- 독립 작업 영역 4칸 공통 값(헤더 겹침 판정에 필요하므로 먼저 계산) ----
   const counts = {
     overdue: model.overdue.length,
     today: model.today.length,
@@ -1634,9 +1617,66 @@ export function computeAreaGeometry(state, opts) {
   let maxW = L.indepW;
   for (const n of indepNodes) maxW = Math.max(maxW, sizeOf(n).w);
   const colW = maxW;
+  const projW = Math.max(L.nodeW, ...projectNodes.map((n) => sizeOf(n).w), 0);
+
+  // 4차 보완(2026-12-28): 영역 헤더는 어떤 노드 외곽(첨부 포스트잇 포함)·다른 영역 헤더와도
+  // 최소 16px 여유를 두고 겹치지 않아야 한다(프로젝트 삭제·날짜 변경 뒤 빈 헤더가 노드 위에 겹치는 버그 방지).
+  const HEAD_MARGIN = 16;
+  const rectsOverlap = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+  const nodeRects = visibleNodes.map((n) => { const b = boundsOf(n); return { x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY }; });
+  const catNodesOf = (cat) => indepNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === cat);
+  // 노드가 있는 영역의 헤더(노드에서 역산) — 빈 헤더·빈 프로젝트 헤더가 겹치면 안 되는 대상
+  const occupiedHeaders = [];
+  for (const cat of CANVAS_AREA_ORDER) {
+    const cn = catNodesOf(cat);
+    if (!cn.length) continue;
+    occupiedHeaders.push({
+      x: Math.min.apply(null, cn.map((n) => n.x)),
+      y: Math.min.apply(null, cn.map((n) => n.y)) - (L.headH + L.headGap),
+      w: colW,
+      h: L.headH,
+    });
+  }
+
+  // ---- 프로젝트 영역 헤더 ----
+  let projHead = { x: L.originX, y: L.originY };
+  let projBottom;
+  if (projectNodes.length) {
+    projHead = {
+      x: Math.min.apply(null, projectNodes.map((n) => n.x)),
+      y: Math.min.apply(null, projectNodes.map((n) => n.y)) - (L.headH + L.headGap),
+    };
+    projBottom = Math.max.apply(null, projectNodes.map((n) => boundsOf(n).maxY));
+  } else {
+    // 프로젝트 노드가 없을 때(삭제·날짜 변경 등): 저장된 옛 위치나 기본 (originX, originY)가
+    // 하단 독립 작업 노드·영역 헤더와 겹칠 수 있으므로, 겹치거나 노드 아래로 내려가면
+    // 모든 가시 노드 위(상단)로 분리한다.
+    let px = L.originX, py = L.originY;
+    if (saved.projects && Number.isFinite(Number(saved.projects.x)) && Number.isFinite(Number(saved.projects.y))) {
+      px = Number(saved.projects.x);
+      py = Number(saved.projects.y);
+    }
+    if (visibleNodes.length) {
+      const minNodeY = Math.min.apply(null, nodeRects.map((r) => r.y));
+      const minNodeX = Math.min.apply(null, visibleNodes.map((n) => n.x));
+      const topLimit = Math.min(L.originY, minNodeY - (L.headH + L.headGap + L.areaGap));
+      const cand = { x: px, y: py, w: projW, h: L.headH };
+      const collides = nodeRects.some((nr) => rectsOverlap(cand, nr, HEAD_MARGIN)) || occupiedHeaders.some((h) => rectsOverlap(cand, h, HEAD_MARGIN));
+      if (collides || py > topLimit) {
+        py = topLimit;
+        px = Math.min(L.originX, minNodeX);
+      }
+    }
+    projHead = { x: px, y: py };
+    projBottom = projHead.y + L.headH;
+  }
+  const indepTop = Math.max(projBottom + L.areaGap, projHead.y + L.headH + L.areaGap);
+
+  // ---- 독립 작업 영역 4칸 ----
   const areas = {
-    projects: { key: 'projects', label: CANVAS_AREA_LABEL.projects, x: Math.round(projHead.x), y: Math.round(projHead.y), w: Math.max(L.nodeW, ...projectNodes.map((n) => sizeOf(n).w), 0), count: model.projects.length, show: true, collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed.projects) },
+    projects: { key: 'projects', label: CANVAS_AREA_LABEL.projects, x: Math.round(projHead.x), y: Math.round(projHead.y), w: projW, count: model.projects.length, show: true, collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed.projects) },
   };
+  const placedHeaders = [{ x: areas.projects.x, y: areas.projects.y, w: projW, h: L.headH }];
   let colX = L.originX;
   for (const cat of CANVAS_AREA_ORDER) {
     const show = visibleCats.indexOf(cat) !== -1;
@@ -1644,29 +1684,59 @@ export function computeAreaGeometry(state, opts) {
       areas[cat] = { key: cat, label: CANVAS_AREA_LABEL[cat], x: null, y: indepTop, w: colW, count: counts[cat], show: false, collapsed: false };
       continue;
     }
-    let x = colX, y = indepTop;
-    const catNodes = indepNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === cat);
+    const catNodes = catNodesOf(cat);
     const hasNodes = catNodes.length > 0;
+    let x = colX, y = indepTop;
     if (hasNodes) {
       // 실제 노드 위치에서 헤더를 역산 — 영역 헤더를 드래그해 노드를 옮긴 뒤에도 헤더가 함께 따라간다
       let minX = Infinity, minY = Infinity;
       for (const n of catNodes) { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); }
       x = minX;
       y = minY - (L.headH + L.headGap);
-    } else if (saved[cat] && Number.isFinite(Number(saved[cat].x)) && Number.isFinite(Number(saved[cat].y))) {
-      x = Number(saved[cat].x);
-      y = Number(saved[cat].y);
+    } else {
+      // 빈 영역(sourced: saved[cat] 또는 기본 (colX, indepTop))이 노드·다른 헤더와 겹치면
+      // 겹치지 않는 빈 열(x += colW + colGap) 또는 indepTop 기준 빈 공간으로 이동시킨다.
+      if (saved[cat] && Number.isFinite(Number(saved[cat].x)) && Number.isFinite(Number(saved[cat].y))) {
+        x = Number(saved[cat].x);
+        y = Number(saved[cat].y);
+      }
+      const headerHit = (hx, hy) => {
+        const r = { x: hx, y: hy, w: colW, h: L.headH };
+        return nodeRects.some((nr) => rectsOverlap(r, nr, HEAD_MARGIN)) || occupiedHeaders.some((oh) => rectsOverlap(r, oh, HEAD_MARGIN)) || placedHeaders.some((ph) => rectsOverlap(r, ph, HEAD_MARGIN));
+      };
+      if (headerHit(x, y)) {
+        let gx, gy, guard;
+        let fixed = false;
+        // 1) indepTop 기준 첫 열부터 겹치지 않는 빈 열 탐색
+        gx = L.originX; gy = indepTop; guard = 0;
+        while (guard < 64 && headerHit(gx, gy)) { gx += colW + L.colGap; guard += 1; }
+        if (!headerHit(gx, gy)) fixed = true;
+        // 2) 저장된 y(또는 기본 y) 유지한 채 오른쪽 빈 열 탐색
+        if (!fixed) {
+          gx = Number.isFinite(Number(x)) ? Number(x) : colX; gy = y; guard = 0;
+          while (guard < 64 && headerHit(gx, gy)) { gx += colW + L.colGap; guard += 1; }
+          if (!headerHit(gx, gy)) fixed = true;
+        }
+        // 3) 모든 노드·헤더 아래 빈 공간
+        if (!fixed) {
+          const bottom = Math.max.apply(null, nodeRects.map((nr) => nr.y + nr.h).concat(placedHeaders.map((ph) => ph.y + ph.h), occupiedHeaders.map((oh) => oh.y + oh.h), [indepTop]));
+          gx = colX; gy = bottom + L.headGap;
+        }
+        x = gx; y = gy;
+      }
     }
+    const ax = Math.round(x), ay = Math.round(y);
     areas[cat] = {
       key: cat,
       label: CANVAS_AREA_LABEL[cat],
-      x: Math.round(x),
-      y: Math.round(y),
+      x: ax,
+      y: ay,
       w: Math.round(colW),
       count: counts[cat],
       show: true,
       collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed[cat]),
     };
+    placedHeaders.push({ x: ax, y: ay, w: Math.round(colW), h: L.headH });
     colX += colW + L.colGap;
   }
   return { areas, indepTop, colW, colGap: L.colGap, counts, model };
@@ -2065,13 +2135,16 @@ export function computeAutoLayout(state, layout) {
   }
 
   // ---- 5) 영역 헤더 위치(저장용) ----
+  // 4차 보완(2026-12-28): 노드가 없는 빈 영역은 좌표를 저장하지 않는다(x:null).
+  // 예전에는 빈 영역에도 colX 좌표를 저장해 두어, 프로젝트 삭제·날짜 변경 뒤 그 낡은 좌표가
+  // 실제 노드·다른 헤더와 겹치는 원인이 됐다. 렌더 시 computeAreaGeometry 가 비겹침 위치를 계산한다.
   const areas = {
     projects: { x: L.originX, y: L.originY, w: Math.max(L.nodeW, maxProjectRight - L.originX, 0), count: model.projects.length, show: true },
   };
   for (const cat of CANVAS_AREA_ORDER) {
     if (cat === 'overdue' && !visOverdue) {
       areas[cat] = { x: null, y: Math.round(indepTop), w: Math.round(colW), count: model.overdue.length, show: false };
-    } else if (areaColumns[cat]) {
+    } else if (areaColumns[cat] && areaColumns[cat].nodeIds && areaColumns[cat].nodeIds.length > 0) {
       areas[cat] = { x: areaColumns[cat].x, y: areaColumns[cat].y, w: areaColumns[cat].w, count: model[cat].length, show: true };
     } else {
       areas[cat] = { x: null, y: Math.round(indepTop), w: Math.round(colW), count: model[cat].length, show: true };
