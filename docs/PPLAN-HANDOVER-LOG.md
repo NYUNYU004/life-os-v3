@@ -1108,3 +1108,36 @@ python3 verification/run_dom_smoke.py
 | `prototype/src/app.js` | 오늘 보기 위젯 manualHeight/contentH 높이 로직·스왑 초기화·리사이즈 자연 높이 측정 |
 | `prototype/styles.css` | 축소 제목 한 줄, 포스트잇 리사이즈 핸들 줌 역보정 히트 영역(.zoom-far 포함), 오늘 위젯 컴팩트 패딩 |
 | `verification/logic_tests.js` | 시나리오 30-17~30-20 추가 |
+
+## 24. 좌측 오늘 필터 후 탭 전환 · 모든 우측 연결선 단일 Shared Trunk · Ctrl/Cmd+드래그 박스 선택 · 오늘 보기 14px 간격·날짜 미정 접기 (2026-12-28)
+
+### 24.1 원인
+- `renderLeft()` 의 `activeFilter` 분기가 `return` 으로 끝나 `#list-time`/`#list-project` 클릭 시 `pcListMode` 만 바뀌고 화면·`aria-pressed` 가 그대로였다(오늘 필터 후 시간순/프로젝트별이 안 눌림).
+- `renderEdges()` 의 `byParent` 가 `parent_child` 만 모아, 같은 노드에서 오른쪽으로 나가는 `related`·`sequence` 가지가 각자 `edgePath` 로 서로 회피하며 세로 줄기가 여러 개로 갈라지고 교차했다(치과 예약 + 새 작업 6개 거미줄).
+- 빈 캔버스 드래그는 팬만 있어 Ctrl/Cmd+드래그 사각형 다중 선택이 없었다.
+- 오늘 위젯은 위젯별 `xPct/wPct` 백분율을 그대로 써서 한쪽 가로 너비를 줄이면 반대 열과의 간격이 70~100px 로 벌어졌고, `날짜 미정` 그룹은 제한 없이 모든 미정 작업을 나열해 다가오는 일정 카드가 화면 밖까지 길어졌다.
+
+### 24.2 수정
+- `app.js` 좌측 탭: `switchLeftTab()` 이 필터(`activeFilter`)를 함께 해제하고 `pcListMode` 를 전환. `renderLeft()` 진입 시 필터 분기와 무관하게 `#list-time/#list-project` `aria-pressed` 를 갱신.
+- `canvas.js` `renderEdges()`: 같은 `fromNode` 에서 오른쪽(`b.x >= a.x + a.w + 16`, 자기 자신 제외)으로 나가는 **모든 유형**(`parent_child`·`related`·`sequence`)을 한 그룹으로 묶어 단일 공통 `busX` T자 트렁크(`sharedTrunkPaths`)로 라우팅. 엣지별 `<path>`·`edge-${type}`·선택은 그대로 유지.
+- `canvas.js` 마키 선택: 빈 캔버스에서 `Ctrl/Meta`(또는 `Shift`)를 누르고 드래그하면 `#marquee-box` 사각형이 그려지며 안에 걸치는 노드·포스트잇을 실시간 다중 선택. 종료 시 박스 숨김, `contextmenu` 는 드래그 중/직후 차단. `styles.css` 에 `.marquee-box`·`.marquee-selecting` 추가.
+- 오늘 보기 위젯(`app.js` `layoutTodayWidgets`): 좌/우 2열 컬럼 기준으로 X·너비 계산 — 기본은 `col1W = (W - 14) / 2`, `col2X = col1W + 14`, `col2W = W - col2X`. 가로 리사이즈(`dir e/se`)만 `manualWidth: true` 로 저장(`store.js normalizeTodayLayout` 보존)하고, 한쪽 열 너비를 바꿔도 반대 열이 14px 간격으로 따라 붙는다. 세로 리사이즈·스왑·열 이동 시 `manualWidth` 를 열 단위로 승계. 카드 내부 헤더/본문/행 패딩을 소폭 축소.
+- `다가오는 일정`(`tvUpcomingSection`): `날짜 미정` 은 장보기·메모를 우선 정렬해 상위 4개만 기본 표시, `날짜 미정 N개 더보기 ▾` / `접기 ▴` 토글 추가(`todayUndatedExpanded`). 날짜 있는 그룹은 그대로 모두 표시.
+- 테스트: `logic_tests.js` 30-21~23(혼합 6개 단일 busX, 아래 대상 분리, `manualWidth` 보존), `v2-selftest.html` 그룹 M 13검사 + iframe 캐시버스터. C7 드래그 거리를 동적 오른쪽 열에 맞게 보정.
+
+### 24.3 검증
+- `python3 verification/run_logic_tests.py`: **607 / 607 통과, 실패 0**.
+- `python3 verification/run_static_checks.py`: **287검사 실패 0**, WCAG 대비 **56 / 56**.
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**.
+- 실브라우저 `prototype/tests/v2-selftest.html` (미리보기 p8, 원격 Chrome): **176 / 176 통과, 실패 0** — M1~M3 오늘 필터 후 탭 전환, M4~M5 혼합 6개 동일 busX(524/544 혼재 → 단일), M6~M7 Ctrl+드래그 마키 박스, M8~M9 14px 간격·반반/조절 추종, M10~M12 날짜 미정 4개+더보기/접기.
+- 오늘 보기 실브라우저 캡처: `downloads/pplan-today-14px-20261228.png` (좌우 열 14px 간격·균등 너비·날짜 미정 4개 접힘 확인).
+
+### 24.4 변경 파일
+| 파일 | 변경 |
+|---|---|
+| `prototype/src/app.js` | `switchLeftTab`, 필터 분기 aria 갱신, 오늘 위젯 컬럼 14px 레이아웃·`manualWidth`, 날짜 미정 접기/더보기 |
+| `prototype/src/canvas.js` | `renderEdges` 모든 우측 엣지 단일 트렁크 그룹, Ctrl/Cmd/Shift+드래그 마키 선택 |
+| `prototype/src/store.js` | `normalizeTodayLayout` `manualWidth` 보존 |
+| `prototype/styles.css` | `.marquee-box`, `.tv-up-more`/`.tv-up-count`, 위젯 내부 패딩 축소 |
+| `prototype/tests/v2-selftest.html` | 그룹 M(13검사), iframe 캐시버스터, C7 거리 보정 |
+| `verification/logic_tests.js` | 30-21~23 추가 |

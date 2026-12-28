@@ -2029,6 +2029,20 @@
     // 30-20: normalizeTodayLayout — manualHeight 플래그 보존(h 없이 autoH:false 만 있는 구버전 값은 수동 높이로 취급하지 않음)
     var nt30 = normalizeTodayLayout({ projects: { xPct: 0, y: 0, wPct: 49.5, h: 600, autoH: false }, today: { xPct: 50, y: 0, wPct: 49.5, h: 333, autoH: false, manualHeight: true, contentH: 280 } });
     check('30-20 normalizeTodayLayout — manualHeight·contentH 보존', nt30.today.manualHeight === true && nt30.today.contentH === 280 && nt30.projects.manualHeight === undefined, JSON.stringify(nt30));
+
+    // 30-21~23: 모든 오른쪽 연결선(related·sequence 포함) 단일 Shared Trunk · 오늘 위젯 manualWidth 보존
+    var trunkParent30 = { x: 100, y: 400, w: 420, h: 150 };
+    var trunkTargets30 = [];
+    for (var ti30 = 0; ti30 < 6; ti30++) trunkTargets30.push({ id: 't' + ti30, x: 700, y: 100 + ti30 * 130, w: 332, h: 100 });
+    var trunkDs30 = sharedTrunkPaths(trunkParent30, trunkTargets30, [], {});
+    function busX30(d) { var m = String(d || '').split('Q'); return m.length > 1 ? m[1].trim().split(/\s+/)[0] : ''; }
+    var busXs30 = trunkDs30.map(busX30);
+    check('30-21 같은 노드에서 오른쪽으로 나가는 6개 연결선이 모두 공통 버스(busX) 하나를 공유', trunkDs30.every(function (d) { return !!d && /Q/.test(d); }) && busXs30.every(function (bx) { return bx && bx === busXs30[0]; }), busXs30.join(','));
+    var mixed30 = trunkTargets30.slice(0, 2).concat([{ id: 'below', x: 100, y: 700, w: 420, h: 150 }]);
+    var mixedDs30 = sharedTrunkPaths(trunkParent30, mixed30, [], {});
+    check('30-22 오른쪽 대상 2개는 같은 busX · 아래 방향 대상도 별도 경로 반환', /Q/.test(mixedDs30[0] || '') && busX30(mixedDs30[0]) === busX30(mixedDs30[1]) && !!mixedDs30[2], JSON.stringify(mixedDs30));
+    var mw30 = normalizeTodayLayout({ projects: { xPct: 0, wPct: 40, manualWidth: true }, upcoming: { xPct: 50.5, wPct: 49.5 } });
+    check('30-23 normalizeTodayLayout — manualWidth 보존', mw30.projects.manualWidth === true && mw30.upcoming.manualWidth === undefined, JSON.stringify(mw30));
   } catch (e) {
     check('시나리오 30 예외 없음', false, e && e.stack ? e.stack : e);
   }

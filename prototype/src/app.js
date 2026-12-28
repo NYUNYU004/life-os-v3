@@ -828,6 +828,10 @@ function renderLeft() {
   const today = store.today();
   const all = Object.values(st.items);
   const filter = st.settings.activeFilter;
+  // 탭 상태(시간순/프로젝트별)는 필터 화면에서도 항상 최신 상태로 맞춘다(필터 분기에서 return 하더라도 aria-pressed 유지)
+  const isTimeTab = (st.settings.pcListMode || 'time') === 'time';
+  $('#list-time').setAttribute('aria-pressed', String(isTimeTab));
+  $('#list-project').setAttribute('aria-pressed', String(!isTimeTab));
 
   // ---- 필터가 적용된 경우 ----
   if (filter) {
@@ -865,10 +869,7 @@ function renderLeft() {
   }
 
   // ---- 일반 뷰 (P2 v2: 3블록 — ① 할 일 ② 프로젝트 ③ 메모 · 장보기) ----
-  const isTime=(st.settings.pcListMode||'time')==='time';
-  $('#list-time').setAttribute('aria-pressed', String(isTime));
-  $('#list-project').setAttribute('aria-pressed', String(!isTime));
-  if(isTime) {
+  if(isTimeTab) {
     const m=pcExecutionModel(st,today);
     const section=(key,label,list)=>{
       const collapsed=listState.collapsedSections.has(key);
@@ -898,8 +899,14 @@ function renderLeft() {
 }
 
 /* left list events ---------------------------------------------------------- */
-$('#list-time').addEventListener('click',()=>store.setSetting('pcListMode','time'));
-$('#list-project').addEventListener('click',()=>store.setSetting('pcListMode','project'));
+// 탭을 누르면 '오늘' 같은 필터가 걸려 있어도 즉시 해제하고 시간순/프로젝트별 뷰로 전환한다.
+function switchLeftTab(mode) {
+  const cur = store.getState().settings;
+  if (cur.activeFilter) store.setSetting('activeFilter', null);
+  if ((cur.pcListMode || 'time') !== mode) store.setSetting('pcListMode', mode);
+}
+$('#list-time').addEventListener('click',()=>switchLeftTab('time'));
+$('#list-project').addEventListener('click',()=>switchLeftTab('project'));
 $('#scope-all').addEventListener('click',()=>{store.setSetting('activeFilter',null);});
 $('#scope-today').addEventListener('click',()=>{store.setSetting('activeFilter',{kind:'summary',summary:'today',label:'오늘'});});
 const scopeCompletedBtn = $('#scope-completed');
@@ -1539,10 +1546,15 @@ const todayBento = $('#today-bento');
 const T_WIDGET_KEYS = ['today', 'projects', 'upcoming', 'questions'];
 const T_WIDGET_LABEL = { today: '오늘 할 일', projects: '진행 중 프로젝트', upcoming: '다가오는 일정', questions: '확인 필요' };
 const T_WIDGET_MIN_W = 280;
+// 오늘 위젯 2열 컬럼 판별 — xPct 0(왼쪽 열) / 약 50(오른쪽 열)
+function isTodayRightColumn(l) {
+  return (Number.isFinite(l && l.xPct) ? l.xPct : 0) >= 25;
+}
 const T_WIDGET_MIN_H = 120;
 const T_WIDGET_GAP = 14;
 
 let todayQuickAdd = null; // { card: 'today' | 'projects' | 'upcoming', draft }
+let todayUndatedExpanded = false; // 다가오는 일정 · 날짜 미정 더보기 토글(기본: 상위 4개만)
 const TODAY_QUICK_PLACEHOLDER = {
   today: '오늘 할 일 입력 후 Enter (예: 치과 예약 · 내일 병원)',
   projects: '새 프로젝트 이름 입력 후 Enter',
@@ -1856,6 +1868,9 @@ function tvUpcomingSection(model, st, today, leaving) {
     undatedIds.add(r.id);
     undated.push(r);
   }
+  // 장보기·메모를 먼저 보여 주고, 날짜 미정 일반 작업은 상위 4개만 기본 노출(나머지는 더보기 토글)
+  const undatedRank = (r) => (r.item && (r.item.category === 'shopping' || r.item.type === 'note')) ? 0 : 1;
+  undated.sort((a, b) => undatedRank(a) - undatedRank(b));
   const dates = Array.from(groups.keys()).sort();
   let html = '';
   for (const d of dates) {
@@ -1866,9 +1881,13 @@ function tvUpcomingSection(model, st, today, leaving) {
     </div>`;
   }
   if (undated.length) {
+    const T_UNDATED_PREVIEW = 4;
+    const shown = todayUndatedExpanded ? undated : undated.slice(0, T_UNDATED_PREVIEW);
+    const hiddenCount = undated.length - shown.length;
     html += `<div class="tv-up-group">
-      <div class="tv-up-head"><span class="tv-up-date">날짜 미정</span></div>
-      ${undated.map((r) => tvUpcomingRow(r)).join('')}
+      <div class="tv-up-head"><span class="tv-up-date">날짜 미정<span class="tv-up-count">${undated.length}</span></span></div>
+      ${shown.map((r) => tvUpcomingRow(r)).join('')}
+      ${undated.length > T_UNDATED_PREVIEW ? `<button type="button" class="tv-up-more" data-tv-act="toggle-undated" aria-expanded="${todayUndatedExpanded ? 'true' : 'false'}">${todayUndatedExpanded ? '접기 ▴' : `날짜 미정 ${hiddenCount}개 더보기 ▾`}</button>` : ''}
     </div>`;
   }
   return html || '<div class="tv-empty">다가오는 일정이 없어요.</div>';
@@ -1954,6 +1973,7 @@ function getEffectiveTodayLayout() {
       contentH: manual && Number.isFinite(s.contentH) ? s.contentH : null,
       autoH: !manual,
       manualHeight: manual,
+      manualWidth: s.manualWidth === true,
     };
   }
   return out;
@@ -2006,14 +2026,30 @@ function layoutTodayWidgets(opts) {
   const containerW = Math.max(560, todayCardsEl.clientWidth || 1200);
   const layout = Object.assign({}, getEffectiveTodayLayout(), o.override || {});
   const minW = Math.max(240, Math.round(T_WIDGET_MIN_W * (Number(store.getState().settings.uiFontScale) || 1)));
+  // 좌/우 2열의 X 좌표·너비는 컬럼 단위로 계산한다 — 열 사이 가로 간격은 항상 T_WIDGET_GAP(14px).
+  // 사용자가 가로 너비를 직접 조절(manualWidth)하지 않은 기본 상태에서는 (W - 14) / 2 로 정확히 반반을 나눈다.
+  const isRightColumn = isTodayRightColumn;
+  let leftManualW = null;
+  let rightManualW = null;
+  for (const el of els) {
+    const l = layout[el.dataset.widget] || {};
+    if (l.manualWidth !== true || !Number.isFinite(l.wPct)) continue;
+    const wpx = Math.round((l.wPct / 100) * containerW);
+    if (isRightColumn(l)) { if (rightManualW == null) rightManualW = wpx; }
+    else if (leftManualW == null) leftManualW = wpx;
+  }
+  const maxCol1W = Math.max(minW, containerW - T_WIDGET_GAP - minW);
+  const col1X = 0;
+  const col1W = leftManualW != null ? Math.max(minW, Math.min(maxCol1W, leftManualW)) : Math.max(minW, Math.round((containerW - T_WIDGET_GAP) / 2));
+  const col2X = col1W + T_WIDGET_GAP;
+  const col2W = Math.max(minW, rightManualW != null ? Math.min(Math.max(minW, containerW - col2X), rightManualW) : containerW - col2X);
   const items = [];
   for (const el of els) {
     const key = el.dataset.widget;
     const l = layout[key] || {};
-    const xPct = Number.isFinite(l.xPct) ? l.xPct : 0;
-    const wPct = Number.isFinite(l.wPct) ? l.wPct : 49;
-    const w = Math.max(minW, Math.min(containerW, Math.round((wPct / 100) * containerW)));
-    const x = Math.max(0, Math.min(containerW - w, Math.round((xPct / 100) * containerW)));
+    const rightCol = isRightColumn(l);
+    const x = rightCol ? col2X : col1X;
+    const w = rightCol ? col2W : col1W;
     let h;
     let autoH = true;
     let contentH = null;
@@ -2045,7 +2081,7 @@ function layoutTodayWidgets(opts) {
         autoH = true;
       }
     }
-    items.push({ key, x, rawY: Number.isFinite(l.y) ? Math.round(l.y) : null, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, contentH, el });
+    items.push({ key, x, rawY: Number.isFinite(l.y) ? Math.round(l.y) : null, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, contentH, el, manualWidth: l.manualWidth === true });
   }
   const resolved = resolveWidgetOverlaps(items, o.order);
   let maxBottom = 0;
@@ -2075,6 +2111,7 @@ function layoutTodayWidgets(opts) {
       contentH: it.autoH ? null : it.contentH,
       autoH: it.autoH,
       manualHeight: !it.autoH,
+      manualWidth: it.manualWidth === true,
     };
   }
   // 저장 시 autoH 위젯은 h=null 로 둔다(다음 렌더에서 콘텐츠에 맞춰 자동)
@@ -2084,6 +2121,8 @@ function layoutTodayWidgets(opts) {
     for (const it of resolved) {
       const e = effective[it.key];
       const base = Object.assign({}, override[it.key] || {}, { xPct: e.xPct, y: e.y, wPct: e.wPct, autoH: e.autoH, manualHeight: e.manualHeight });
+      if (e.manualWidth === true) base.manualWidth = true;
+      else delete base.manualWidth;
       if (!e.autoH && e.h != null) base.h = e.h;
       else delete base.h;
       if (!e.autoH && e.contentH != null) base.contentH = e.contentH;
@@ -2242,11 +2281,13 @@ function widgetDropTargetAt(d, clientX, clientY) {
 /** 리사이즈 중 실시간 컴팩트: 드래그 중인 위젯의 현재 크기로 아래/겹치는 위젯을 빈틈없이 밀착시킨다(저장 없음) */
 function previewWidgetCompact(d) {
   if (!d || d.dir === 'move') return;
+  const curEff = getEffectiveTodayLayout()[d.key] || {};
   const override = {};
   override[d.key] = {
     xPct: Math.round((d.cur.x / d.containerW) * 10000) / 100,
     y: Math.round(d.startTop),
     wPct: Math.round((d.cur.w / d.containerW) * 10000) / 100,
+    manualWidth: d.dir === 'e' || d.dir === 'se' ? true : curEff.manualWidth === true,
     h: Math.round(d.cur.h),
     autoH: false,
     manualHeight: true,
@@ -2377,12 +2418,14 @@ function finishWidgetDrag(cancelled) {
       override[key] = Object.assign({}, ka, {
         xPct: Number.isFinite(kb.xPct) ? kb.xPct : def[targetKey].xPct,
         wPct: Number.isFinite(kb.wPct) ? kb.wPct : def[targetKey].wPct,
+        manualWidth: kb.manualWidth === true,
         autoH: true,
         manualHeight: false,
       });
       override[targetKey] = Object.assign({}, kb, {
         xPct: Number.isFinite(ka.xPct) ? ka.xPct : def[key].xPct,
         wPct: Number.isFinite(ka.wPct) ? ka.wPct : def[key].wPct,
+        manualWidth: ka.manualWidth === true,
         autoH: true,
         manualHeight: false,
       });
@@ -2421,6 +2464,14 @@ function finishWidgetDrag(cancelled) {
     const changed = Math.abs(curX - colX) > 0.5 || nextOrder.join(',') !== order.join(',');
     if (!changed) { renderToday(); return; }
     override[key] = Object.assign({}, eff[key], { xPct: colX, autoH: true, manualHeight: false });
+    // 다른 열로 옮길 때는 새 열의 너비 규칙을 따르고, 옛 열의 수동 너비는 남은 위젯이 이어받는다
+    if (isTodayRightColumn(eff[key]) !== colX >= 25) {
+      override[key].manualWidth = false;
+      if (eff[key].manualWidth === true) {
+        const sib = others.find((k) => isTodayRightColumn(eff[k]) === isTodayRightColumn(eff[key]));
+        if (sib) override[sib] = Object.assign({}, eff[sib], { manualWidth: true, wPct: eff[key].wPct });
+      }
+    }
     delete override[key].y;
     delete override[key].h;
     delete override[key].contentH;
@@ -2443,6 +2494,7 @@ function finishWidgetDrag(cancelled) {
     xPct: Math.round((d.cur.x / containerW) * 10000) / 100,
     y: Math.round(d.cur.y),
     wPct: Math.round((d.cur.w / containerW) * 10000) / 100,
+    manualWidth: d.dir === 'e' || d.dir === 'se' ? true : eff[d.key] && eff[d.key].manualWidth === true,
     h: Math.round(d.cur.h),
     autoH: false,
     manualHeight: true,
@@ -2482,6 +2534,12 @@ todayCardsEl.addEventListener('dblclick', (e) => {
 });
 
 todayViewEl.addEventListener('click', (e) => {
+  const undatedToggle = e.target.closest('[data-tv-act="toggle-undated"]');
+  if (undatedToggle) {
+    todayUndatedExpanded = !todayUndatedExpanded;
+    renderToday();
+    return;
+  }
   const quickAddBtn = e.target.closest('[data-tv-quick-add]');
   if (quickAddBtn) {
     const key = quickAddBtn.dataset.tvQuickAdd;

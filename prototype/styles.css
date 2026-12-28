@@ -6525,8 +6525,9 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .tv-inner { gap: 10px; }
 .tv-summary { padding: 6px 2px; }
 .tv-sum-item { padding: 2px calc(14px * var(--ui-scale)); }
-.tv-w-head { padding: calc(8px * var(--ui-scale)) calc(12px * var(--ui-scale)) 4px calc(14px * var(--ui-scale)); gap: 8px; }
-.tv-w-body { padding: 2px calc(6px * var(--ui-scale)) calc(4px * var(--ui-scale)); }
+.tv-w-head { padding: calc(7px * var(--ui-scale)) calc(10px * var(--ui-scale)) 4px calc(12px * var(--ui-scale)); gap: 8px; }
+.tv-w-body { padding: 2px calc(4px * var(--ui-scale)) calc(4px * var(--ui-scale)); }
+.tv-row { padding: 2px 8px; }
 .tv-quick-form { padding: 0 calc(14px * var(--ui-scale)) 6px; }
 .tv-widget.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
@@ -6609,3 +6610,32 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .node.project-node { width: calc(420px * var(--ui-scale)); }
 .node-head { gap: 6px; }
 .node-icon { width: 24px; height: 24px; }
+
+/* ---- Ctrl/Cmd(또는 Shift)+드래그 사각형 박스 선택 (마키) ---- */
+.canvas-viewport.marquee-selecting { cursor: crosshair; }
+.marquee-box {
+  position: absolute;
+  z-index: 58;
+  display: none;
+  pointer-events: none;
+  border: 1px solid #C4D86B;
+  background: rgba(196, 216, 107, 0.12);
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgba(196, 216, 107, 0.25) inset;
+}
+/* ---- 다가오는 일정 · 날짜 미정 더보기/접기 토글 ---- */
+.tv-up-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 2px 10px 0;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid #333;
+  border-radius: 6px;
+  color: #C4D86B;
+  font-size: calc(12px * var(--ui-scale));
+  cursor: pointer;
+}
+.tv-up-more:hover { background: #242424; border-color: #4a4a4a; }
+.tv-up-count { margin-left: 6px; color: var(--faint, #8a8a8a); font-weight: 400; font-size: calc(12px * var(--ui-scale)); }

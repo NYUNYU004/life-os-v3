@@ -1672,17 +1672,21 @@ export function createCanvasController({ store, root, ui }) {
       visible.push({ e, fromNode, toNode, a, b });
     }
 
-    // 1) parent_child 연결선 — 부모별로 묶어 공유 트렁크(또는 겹침 없는 직각 경로)로 먼저 라우팅
+    // 1) 같은 시작 노드에서 오른쪽으로 나가는 모든 연결선(parent_child·related·sequence 구분 없이,
+    //    자기 자신 제외)을 하나의 그룹으로 묶어 단일 공통 버스(busX) T자 트렁크로 라우팅한다.
+    //    유형별로 따로 라우팅하면 related·sequence 가지가 서로를 회피하며 세로 줄기가 여러 개로
+    //    갈라지고 교차하는 거미줄이 됐다(2026-12-28 제보).
     const routeD = new Map();
     const trunkIds = new Set();
     const usedSegs = [];
-    const byParent = new Map();
+    const trunkGroups = new Map();
+    const goesRightFromSource = (item) => item.fromNode !== item.toNode && item.b.x >= item.a.x + item.a.w + 16;
     for (const item of visible) {
-      if (item.e.type !== 'parent_child') continue;
-      if (!byParent.has(item.fromNode)) byParent.set(item.fromNode, []);
-      byParent.get(item.fromNode).push(item);
+      if (!goesRightFromSource(item)) continue;
+      if (!trunkGroups.has(item.fromNode)) trunkGroups.set(item.fromNode, []);
+      trunkGroups.get(item.fromNode).push(item);
     }
-    for (const [fromNode, list] of byParent.entries()) {
+    for (const [fromNode, list] of trunkGroups.entries()) {
       const parentRect = list[0].a;
       const obs = obstacles.filter((r) => r.id !== fromNode);
       if (list.length >= 2) {
@@ -1705,7 +1709,7 @@ export function createCanvasController({ store, root, ui }) {
       }
     }
 
-    // 2) related·sequence — 기존 트렁크/경로와 같은 좌표로 겹치지 않게 라우팅(직각 교차만 허용)
+    // 2) 오른쪽으로 나가지 않는 연결선(위·아래·왼쪽 등) — 기존 트렁크/경로와 같은 좌표로 겹치지 않게 개별 라우팅
     for (const item of visible) {
       if (routeD.has(item.e.id)) continue;
       const geo = edgePath(item.a, item.b, obstacles, { avoid: usedSegs.slice() });
@@ -2050,6 +2054,56 @@ export function createCanvasController({ store, root, ui }) {
     capturePointer(viewport, e.pointerId);
   }
 
+  /* ---- Ctrl/Cmd(또는 Shift)+빈 캔버스 드래그 → 사각형 영역(마키 박스) 선택 ---- */
+  let marqueeEl = null;
+  let lastMarqueeEndAt = 0;
+  function ensureMarqueeEl() {
+    if (marqueeEl && marqueeEl.parentElement) return marqueeEl;
+    marqueeEl = el('div', 'marquee-box', { id: 'marquee-box', 'aria-hidden': 'true' });
+    viewport.appendChild(marqueeEl);
+    return marqueeEl;
+  }
+  function hideMarquee() {
+    if (marqueeEl) marqueeEl.style.display = 'none';
+  }
+  function startMarquee(e) {
+    const r = viewport.getBoundingClientRect();
+    drag = {
+      kind: 'marquee',
+      pointerId: e.pointerId,
+      pointerType: pointerTypeOf(e),
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      viewportLeft: r.left,
+      viewportTop: r.top,
+      moved: false,
+    };
+    capturePointer(viewport, e.pointerId);
+    viewport.classList.add('marquee-selecting');
+  }
+  function selectInMarqueeRect(wr) {
+    const s = state();
+    selection.nodes.clear();
+    selection.edges.clear();
+    selection.stickies.clear();
+    for (const n of Object.values(s.canvas.nodes)) {
+      if (isHiddenByGroup(n)) continue;
+      const r = getNodeRect(n.id);
+      if (!r) continue;
+      if (r.x < wr.x + wr.w && r.x + r.w > wr.x && r.y < wr.y + wr.h && r.y + r.h > wr.y) selection.nodes.add(n.id);
+    }
+    for (const st of Object.values(s.stickies || {})) {
+      if (isStickyHidden(st)) continue;
+      const sz = stickySizes.get(st.id) || { w: st.w, h: st.h };
+      if (st.x < wr.x + wr.w && st.x + sz.w > wr.x && st.y < wr.y + wr.h && st.y + sz.h > wr.y) selection.stickies.add(st.id);
+    }
+    hideEdgeMenu();
+    updateSelectionClasses();
+    renderEdges();
+    renderMinimap();
+    renderQuickbar();
+  }
+
   function startNodeDrag(e, nodeEl) {
     const nodeId = nodeEl.dataset.nodeId;
     const node = state().canvas.nodes[nodeId];
@@ -2324,8 +2378,10 @@ export function createCanvasController({ store, root, ui }) {
         store.setView({ panX: v.panX, panY: v.panY });
       } else if (d.kind === 'connect') {
         cancelConnect(null);
+      } else if (d.kind === 'marquee') {
+        hideMarquee();
       }
-      viewport.classList.remove('panning', 'connecting');
+      viewport.classList.remove('panning', 'connecting', 'marquee-selecting');
     }
     if (connecting) cancelConnect(null);
   }
@@ -2415,6 +2471,13 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (target.closest('.group-box')) return;
+    // 빈 캔버스 + Ctrl/Cmd(또는 Shift) 드래그 → 사각형 박스 선택 (브라우저 기본 선택·컨텍스트 메뉴 차단)
+    if (e.ctrlKey || e.metaKey || e.shiftKey) {
+      e.preventDefault();
+      hideContextMenu();
+      startMarquee(e);
+      return;
+    }
     // 빈 캔버스 → 팬
     if (spaceHeld.value || e.button === 1) {
       e.preventDefault();
@@ -2551,6 +2614,24 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (!drag) return;
     if (drag.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
+    if (drag.kind === 'marquee') {
+      const dx = e.clientX - drag.startClientX;
+      const dy = e.clientY - drag.startClientY;
+      if (!drag.moved && Math.hypot(dx, dy) < 3) return;
+      drag.moved = true;
+      const x1 = Math.min(drag.startClientX, e.clientX), y1 = Math.min(drag.startClientY, e.clientY);
+      const x2 = Math.max(drag.startClientX, e.clientX), y2 = Math.max(drag.startClientY, e.clientY);
+      const box = ensureMarqueeEl();
+      box.style.display = 'block';
+      box.style.left = (x1 - drag.viewportLeft) + 'px';
+      box.style.top = (y1 - drag.viewportTop) + 'px';
+      box.style.width = Math.max(0, x2 - x1) + 'px';
+      box.style.height = Math.max(0, y2 - y1) + 'px';
+      const v = currentView();
+      const wr = { x: (x1 - drag.viewportLeft - v.panX) / v.zoom, y: (y1 - drag.viewportTop - v.panY) / v.zoom, w: (x2 - x1) / v.zoom, h: (y2 - y1) / v.zoom };
+      selectInMarqueeRect(wr);
+      return;
+    }
     if (drag.kind === 'pan') {
       const dx = e.clientX - drag.startX;
       const dy = e.clientY - drag.startY;
@@ -2685,8 +2766,14 @@ export function createCanvasController({ store, root, ui }) {
     const d = drag;
     drag = null;
     const cancelled = e.type === 'pointercancel';
-    viewport.classList.remove('panning', 'connecting');
+    viewport.classList.remove('panning', 'connecting', 'marquee-selecting');
     releasePointer(viewport, e.pointerId);
+    if (d.kind === 'marquee') {
+      hideMarquee();
+      lastMarqueeEndAt = Date.now();
+      if (!d.moved && !cancelled) clearSelection();
+      return;
+    }
     if (d.kind === 'pan') {
       if (d.moved) {
         const v = currentView();
@@ -3574,6 +3661,11 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function onViewportContextMenu(e) {
+    // Ctrl/Cmd 박스 선택 중(또는 Ctrl+드래그 직후)에는 브라우저 컨텍스트 메뉴가 끼어들지 않게 한다.
+    if ((drag && drag.kind === 'marquee') || Date.now() - lastMarqueeEndAt < 400) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      return;
+    }
     const t = e.target;
     if (!t || !t.closest) return;
     if (t.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty, .connect-guide, #edge-menu, #node-quickbar, #snap-guides, input, textarea, select')) return;

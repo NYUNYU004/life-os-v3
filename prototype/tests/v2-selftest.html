@@ -30,7 +30,7 @@
     </header>
     <main>
       <div id="log"></div>
-      <iframe id="app" src="../index.html" title="PLAN.P 프로토타입"></iframe>
+      <iframe id="app" src="../index.html?cachebust=20261228r" title="PLAN.P 프로토타입"></iframe>
     </main>
     <script>
       const logEl = document.getElementById('log');
@@ -267,7 +267,7 @@
           const head = $('.tv-widget[data-widget="projects"] .tv-w-head');
           const p0 = rect($('.tv-widget[data-widget="projects"]'));
           hr = rect(head);
-          await drag(head, hr.left + 60, hr.top + 16, hr.left + 60 - 70, hr.top + 16 + 70);
+          await drag(head, hr.left + 60, hr.top + 16, hr.left + 60 - 220, hr.top + 16 + 70);
           await sleep(160);
           const p1 = rect($('.tv-widget[data-widget="projects"]'));
           rs = wRect();
@@ -988,7 +988,7 @@
           const savedSnap = { view: Object.assign({}, store.getState().canvas.view), filter: Object.assign({}, store.getState().settings.canvasFilter), done: store.getState().settings.doneDisplay, font: store.getState().settings.uiFontScale, leftCollapsed: store.getState().settings.leftCollapsed, detail: store.getState().settings.detailPanelWidth, layout: JSON.parse(JSON.stringify(store.getState().settings.todayLayout)), pcView: store.getState().settings.pcView };
           // reload frame
           const reloaded = new Promise((resolve) => { iframe.addEventListener('load', () => resolve(true), { once: true }); });
-          iframe.src = iframe.src + (iframe.src.indexOf('?') === -1 ? '?r=' + Date.now() : '');
+          iframe.src = (iframe.src.indexOf('&_r=') !== -1 ? iframe.src.split('&_r=')[0] : iframe.src) + '&_r=' + Date.now();
           await reloaded;
           const booted2 = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS && iframe.contentWindow.__lifeOS.store, 12000);
           if (booted2) {
@@ -1209,6 +1209,123 @@
           await sleep3(60);
           add('L10 전체 실행 중 치명적 오류 없음(L)', errors.length === 0, errors.join(' | '));
         } catch (e) { add('L 그룹 예외 없음', false, e && e.stack ? e.stack.slice(0, 300) : e); }
+
+        // ================= M. 오늘 필터 후 탭 전환 · 혼합 연결선 Shared Trunk · Ctrl+드래그 박스 선택 · 오늘 보기 14px 간격·날짜 미정 접기 =================
+        grp('M. 오늘 필터 후 시간순/프로젝트별 전환 · 혼합 Shared Trunk · Ctrl+드래그 박스 선택 · 오늘 보기 14px 간격·날짜 미정 접기');
+        try {
+          const win4 = iframe.contentWindow;
+          const doc4 = iframe.contentDocument;
+          const api4 = win4.__lifeOS;
+          const store4 = api4.store;
+          const canvas4 = api4.canvas;
+          const $4 = (s) => doc4.querySelector(s);
+          const $$4 = (s) => Array.from(doc4.querySelectorAll(s));
+          const sleep4 = (ms) => new Promise((r) => setTimeout(r, ms));
+          const pev4 = (type, target, x, y, opts) => {
+            const o = opts || {};
+            target.dispatchEvent(new win4.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: o.pointerId || 91, pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true, ctrlKey: !!o.ctrl, metaKey: !!o.meta, shiftKey: !!o.shift }));
+          };
+          const reset4 = async () => {
+            try { win4.localStorage.removeItem('pplan:skip-delete-confirm'); win4.localStorage.removeItem('pplan:left-width-pct'); } catch (e) {}
+            store4.resetTo(api4.seedInitialState);
+            store4.setSetting('pcView', 'canvas');
+            store4.setSetting('leftCollapsed', true);
+            store4.setSetting('activeFilter', null);
+            store4.setSetting('pcListMode', 'time');
+            store4.setTodayLayout({});
+            store4.setView({ zoom: 1, panX: 24, panY: 16 });
+            api4.setPcView('canvas');
+            await sleep4(150);
+          };
+
+          // M1~M3: 오늘 필터 상태에서 시간순/프로젝트별 탭 클릭 시 즉시 전환
+          await reset4();
+          $4('#scope-today').click(); await sleep4(80);
+          add('M1 오늘 필터 활성 + 탭 aria-pressed 유지(시간순/프로젝트별)', !!store4.getState().settings.activeFilter && store4.getState().settings.activeFilter.summary === 'today' && $4('#scope-today').getAttribute('aria-pressed') === 'true' && $4('#list-time').getAttribute('aria-pressed') === 'true' && $4('#list-project').getAttribute('aria-pressed') === 'false', $4('#list-time').getAttribute('aria-pressed') + '/' + $4('#list-project').getAttribute('aria-pressed'));
+          $4('#list-project').click(); await sleep4(80);
+          add('M2 오늘 필터 후 프로젝트별 탭 → 필터 해제 + 프로젝트별 뷰 전환', !store4.getState().settings.activeFilter && store4.getState().settings.pcListMode === 'project' && $4('#list-project').getAttribute('aria-pressed') === 'true' && $4('#list-time').getAttribute('aria-pressed') === 'false' && !!($4('.lblock-projects') || $4('.proj-item') || $4('[data-list-block]')), 'mode=' + store4.getState().settings.pcListMode + ' filter=' + JSON.stringify(store4.getState().settings.activeFilter));
+          $4('#scope-today').click(); await sleep4(60);
+          $4('#list-time').click(); await sleep4(80);
+          add('M3 오늘 필터 후 시간순 탭 → 필터 해제 + 시간순 뷰 전환', !store4.getState().settings.activeFilter && (store4.getState().settings.pcListMode || 'time') === 'time' && $4('#list-time').getAttribute('aria-pressed') === 'true' && !!$4('.lblock-time'), 'mode=' + store4.getState().settings.pcListMode);
+
+          // M4~M5: parent_child 1 + related 5 → 모두 단일 공통 버스(busX) 트렁크
+          await reset4();
+          store4.resetTo(() => { const st = api4.seedInitialState(); st.items = {}; st.edges = []; st.questions = []; st.canvas.nodes = {}; st.stickies = {}; st.canvas.groups = []; return st; });
+          await sleep4(120);
+          const TP = store4.addItem({ title: 'M 부모', category: 'project' }).id;
+          store4.placeOnCanvas(TP, 80, 500);
+          const mKids = [];
+          for (let i = 0; i < 6; i++) mKids.push(store4.addItem({ title: 'M 자식 ' + i }).id);
+          for (let i = 0; i < 6; i++) store4.placeOnCanvas(mKids[i], 700, 40 + i * 210);
+          store4.tryAddEdge(TP, mKids[0], 'parent_child');
+          for (let i = 1; i < 6; i++) store4.tryAddEdge(TP, mKids[i], 'related');
+          await sleep4(180);
+          const mGs = $$4('#edge-layer .edge').filter((g) => { const e = store4.getState().edges.find((x) => x.id === g.dataset.edgeId); return e && e.from === TP; });
+          const mTrunk = mGs.filter((g) => g.classList.contains('edge-trunk'));
+          const mBus = mTrunk.map((g) => { const d = g.querySelector('.edge-line').getAttribute('d'); const parts = d.split('Q'); return parts.length > 1 ? parts[1].trim().split(/\s+/)[0] : ''; });
+          add('M4 1 parent_child + 5 related 모두 공통 edge-trunk 로 렌더', mGs.length === 6 && mTrunk.length === 6, 'edges=' + mGs.length + ' trunk=' + mTrunk.length);
+          add('M5 6개 연결선이 모두 같은 세로 버스(busX) 좌표를 공유(거미줄 교차 없음)', mBus.length === 6 && mBus.every((b) => b && b === mBus[0]), mBus.join(','));
+
+          // M6~M7: 빈 캔버스 Ctrl+드래그 → 사각형 박스 선택
+          await reset4();
+          store4.resetTo(() => { const st = api4.seedInitialState(); st.items = {}; st.edges = []; st.questions = []; st.canvas.nodes = {}; st.stickies = {}; st.canvas.groups = []; return st; });
+          const MA = store4.addItem({ title: 'M 선택 A' }).id;
+          const MB = store4.addItem({ title: 'M 선택 B' }).id;
+          const MC = store4.addItem({ title: 'M 선택 C' }).id;
+          const nMA = store4.placeOnCanvas(MA, 120, 120);
+          const nMB = store4.placeOnCanvas(MB, 120, 320);
+          const nMC = store4.placeOnCanvas(MC, 900, 700);
+          await sleep4(200);
+          const vp4 = $4('#canvas-viewport');
+          const rA4 = $4(`.node[data-node-id="${nMA.id}"]`).getBoundingClientRect();
+          const rB4 = $4(`.node[data-node-id="${nMB.id}"]`).getBoundingClientRect();
+          const sx4 = rA4.left - 16, sy4 = rA4.top - 16, ex4 = Math.max(rA4.right, rB4.right) + 16, ey4 = rB4.bottom + 16;
+          pev4('pointerdown', vp4, sx4, sy4, { ctrl: true });
+          pev4('pointermove', win4, (sx4 + ex4) / 2, (sy4 + ey4) / 2, { ctrl: true });
+          pev4('pointermove', win4, ex4, ey4, { ctrl: true });
+          const mbox = $4('#marquee-box');
+          const boxShown = !!mbox && mbox.style.display === 'block' && parseFloat(mbox.style.width) > 50;
+          pev4('pointerup', win4, ex4, ey4, { ctrl: true });
+          await sleep4(80);
+          const mSel = canvas4.getSelection().nodes || [];
+          add('M6 Ctrl+드래그 → 마키 박스 표시 + 영역 안 노드 2개만 선택', boxShown && mSel.length === 2 && mSel.indexOf(nMA.id) !== -1 && mSel.indexOf(nMB.id) !== -1 && mSel.indexOf(nMC.id) === -1, 'box=' + boxShown + ' sel=' + mSel.join(','));
+          add('M7 드래그 종료 후 마키 박스 숨김', !!mbox && mbox.style.display === 'none', mbox && mbox.style.display);
+
+          // M8~M9: 오늘 보기 좌/우 열 14px 간격 · 반반 너비 · 너비 조절 시 인접 열 14px 밀착
+          store4.resetTo(api4.seedInitialState);
+          store4.setTodayLayout({});
+          store4.setSetting('uiFontScale', 1);
+          api4.setPcView('today');
+          await sleep4(220);
+          const cardR4 = (k) => { const r = $4(`.tv-widget[data-widget="${k}"]`).getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, width: r.width }; };
+          const g0 = cardR4('projects').left - cardR4('today').right;
+          add('M8 기본 오늘 보기: 좌/우 열 간격 14px · 두 열 반반 너비', g0 >= 12 && g0 <= 16 && Math.abs(cardR4('today').width - cardR4('projects').width) <= 2 && Math.abs(cardR4('today').left - cardR4('upcoming').left) <= 1 && Math.abs(cardR4('projects').left - cardR4('questions').left) <= 1, 'gap=' + Math.round(g0) + ' w=' + Math.round(cardR4('today').width) + '/' + Math.round(cardR4('projects').width));
+          const hE4 = $4('.tv-widget[data-widget="today"] .tv-w-resize-e');
+          const hR4 = hE4.getBoundingClientRect();
+          pev4('pointerdown', hE4, hR4.left + 4, hR4.top + hR4.height / 2, { pointerId: 92 });
+          pev4('pointermove', win4, hR4.left + 4 + 100, hR4.top + hR4.height / 2, { pointerId: 92 });
+          pev4('pointerup', win4, hR4.left + 4 + 100, hR4.top + hR4.height / 2, { pointerId: 92 });
+          await sleep4(200);
+          const g1 = cardR4('projects').left - cardR4('today').right;
+          add('M9 왼쪽 위젯 가로 너비 조절 후에도 오른쪽 열이 14px 간격으로 따라 붙음(가운데 빈틈 없음)', g1 >= 12 && g1 <= 16 && Math.abs(cardR4('projects').left - cardR4('questions').left) <= 1 && store4.getState().settings.todayLayout.today && store4.getState().settings.todayLayout.today.manualWidth === true, 'gap=' + Math.round(g1) + ' layout=' + JSON.stringify(store4.getState().settings.todayLayout.today));
+
+          // M10~M12: 다가오는 일정 · 날짜 미정 기본 4개만 + 더보기/접기 토글
+          store4.resetTo(api4.seedInitialState);
+          store4.setTodayLayout({});
+          for (let i = 0; i < 9; i++) store4.addItem({ title: 'M 미정 ' + i });
+          api4.setPcView('today'); await sleep4(220);
+          const up4 = $4('.tv-widget[data-widget="upcoming"]');
+          const rowsCollapsed = up4.querySelectorAll('.tv-up-row').length;
+          const moreBtn = up4.querySelector('[data-tv-act="toggle-undated"]');
+          add('M10 날짜 미정은 기본 상위 4개만 표시 + 더보기 버튼', !!moreBtn && /5개 더보기/.test(moreBtn.textContent) && rowsCollapsed === 5, 'rows=' + rowsCollapsed + ' btn=' + (moreBtn && moreBtn.textContent));
+          if (moreBtn) moreBtn.click(); await sleep4(140);
+          const rowsExpanded = $4('.tv-widget[data-widget="upcoming"]').querySelectorAll('.tv-up-row').length;
+          const foldBtn = $4('.tv-widget[data-widget="upcoming"] [data-tv-act="toggle-undated"]');
+          add('M11 더보기 클릭 → 날짜 미정 전체 표시(접기 버튼)', rowsExpanded === 10 && !!foldBtn && /접기/.test(foldBtn.textContent), 'rows=' + rowsExpanded + ' btn=' + (foldBtn && foldBtn.textContent));
+          if (foldBtn) foldBtn.click(); await sleep4(140);
+          add('M12 접기 클릭 → 다시 상위 4개만 표시', $4('.tv-widget[data-widget="upcoming"]').querySelectorAll('.tv-up-row').length === 5, 'rows=' + $4('.tv-widget[data-widget="upcoming"]').querySelectorAll('.tv-up-row').length);
+          add('M13 전체 실행 중 치명적 오류 없음(M)', errors.length === 0, errors.join(' | '));
+        } catch (e) { add('M 그룹 예외 없음', false, e && e.stack ? e.stack.slice(0, 300) : e); }
 
         summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
         window.__v2done = { passed, failed, total: passed + failed };
