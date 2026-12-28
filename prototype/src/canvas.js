@@ -3244,6 +3244,8 @@ export function createCanvasController({ store, root, ui }) {
 
   /* ---- 8절 생성 공통 — 즉시 제목 입력 + 취소 시 임시 노드·연결 미생성 ---- */
   function beginCreatedNodeTitle(nodeId, chain) {
+    // 포스트잇 입력 중이었다면 먼저 저장해 포커스가 뺏기지 않게 한다(새 노드 제목 입력 보호)
+    if (stickyEdit || stickyTitleEdit) commitPendingStickyEdits();
     editing = { nodeId, kind: 'title', chain: !!chain, createdNew: true };
     render();
   }
