@@ -1375,7 +1375,10 @@ export function computeAutoLayout(state, layout) {
     return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
   };
 
-  // ---- 2) 실제 부모·자식 관계로 트리 구성 ----
+  // ---- 2) 레이아웃 트리 구성 (1순위 parent_child → 2순위 sequence → 3순위 related) ----
+  //  - 실제 데이터(state.edges)와 진행률 계산은 건드리지 않는다. 화면 배치에서만 sequence·related 로
+  //    연결된 노드도 같은 트리(좌→우 부모·자식 열)로 묶어, 관련 프로젝트·작업이 같은 x 열에
+  //    위아래로 쌓이거나 독립 작업 격자로 떨어져 연결선이 크게 돌아 꼬이지 않게 한다.
   const parent = new Map();
   const children = new Map(activeNodes.map((n) => [n.id, []]));
   for (const e of state.edges || []) {
@@ -1387,6 +1390,50 @@ export function computeAutoLayout(state, layout) {
     if (parent.has(c.id)) continue;
     parent.set(c.id, p.id);
     children.get(p.id).push(c);
+  }
+  const isProjectLayoutNode = (n) => {
+    const it = state.items && state.items[n.itemId];
+    return !!(it && it.category === 'project') || (children.get(n.id) || []).length > 0;
+  };
+  // 레이아웃 트리에서 노드가 속한 뿌리(부모가 없을 때까지 위로)
+  const layoutRootOf = (n) => {
+    let cur = n;
+    const guard = new Set([cur.id]);
+    while (parent.has(cur.id)) {
+      const pid = parent.get(cur.id);
+      if (guard.has(pid)) break;
+      guard.add(pid);
+      const pn = state.canvas.nodes[pid];
+      if (!pn) break;
+      cur = pn;
+    }
+    return cur;
+  };
+  // sequence(진행 방향 from → to) → related(방향 없음): 아직 다른 트리에 속한 두 노드를 한 트리로 병합.
+  //  - 뿌리끼리만이 아니라 한쪽이 이미 트리 안(자식)이어도 반대쪽 트리의 뿌리를 그 노드 아래에 붙여
+  //    연결선이 항상 왼쪽(부모 열) → 오른쪽(자식 열)으로 흐르게 한다.
+  //  - 이미 같은 트리인 두 노드를 잇는 엣지(순환·중복)는 건너뛴다(사이클 없음 보장).
+  for (const linkType of ['sequence', 'related']) {
+    for (const e of state.edges || []) {
+      if (e.type !== linkType) continue;
+      const a = byItem.get(e.from);
+      const b = byItem.get(e.to);
+      if (!a || !b || a === b) continue;
+      if (!activeSet.has(a.id) || !activeSet.has(b.id)) continue;
+      const ra = layoutRootOf(a);
+      const rb = layoutRootOf(b);
+      if (ra.id === rb.id) continue;
+      let anchor = a;
+      let attachRoot = rb;
+      // related 는 방향이 없으므로 프로젝트(또는 자식을 가진) 트리를 왼쪽 뿌리로 둔다.
+      if (linkType === 'related' && isProjectLayoutNode(rb) && !isProjectLayoutNode(ra)) {
+        anchor = b;
+        attachRoot = ra;
+      }
+      parent.set(attachRoot.id, anchor.id);
+      if (!children.has(anchor.id)) children.set(anchor.id, []);
+      children.get(anchor.id).push(attachRoot);
+    }
   }
   const roots = activeNodes.filter((n) => !parent.has(n.id));
   const seen = new Set();

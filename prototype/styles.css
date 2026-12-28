@@ -6540,3 +6540,71 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .sticky-title, .sticky-title-input { font-size: calc(16px * var(--ui-scale) * var(--zoom-comp, 1)); }
 .sticky-item-text, .sticky-item-input { font-size: calc(15px * var(--ui-scale) * var(--zoom-comp, 1)); }
 .selection-bar { bottom: 24px; }
+
+/* ============================================================================
+   PLAN.P 피드백 보정 — 포트 정중앙 정렬 · 상/하단 포트 · 좌/상하 드래그 연결 · 제목 폭
+   ========================================================================== */
+/* 1) 모든 좌/우 포트 원을 카드 세로 정중앙(50%)에 — 연결선 끝점(y + h/2)과 정확히 일치 */
+.node .node-port {
+  top: calc(50% - 6px);
+}
+.node .port-out { right: -7px; }
+.node .port-in {
+  left: -7px;
+  pointer-events: auto;
+  cursor: crosshair;
+  opacity: .3;
+}
+.node .port-in::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 36px;
+  height: 36px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: transparent;
+}
+.node:hover .port-in,
+.node.selected .port-in,
+.node.connect-source .port-in { opacity: .85; }
+.node .port-in:hover,
+.node .port-out:hover {
+  transform: scale(1.35);
+  opacity: 1;
+  background: #F1F1F1;
+}
+/* 2) 상·하단 포트 — 카드 가로 정중앙(50%), 평상시 숨김 · 호버/선택/연결 중 또는 세로 직결선이
+      쓰는 노드(port-on-top/bottom)에서 표시 + 드래그 연결 시작 가능 */
+.node .node-port.port-top,
+.node .node-port.port-bottom {
+  top: auto;
+  left: 50%;
+  right: auto;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  opacity: 0;
+  pointer-events: none;
+  cursor: crosshair;
+  border-color: #F1F1F1;
+  background: #111111;
+}
+.node .node-port.port-top { top: -6px; }
+.node .node-port.port-bottom { bottom: -6px; }
+.node.port-on-top .node-port.port-top,
+.node.port-on-bottom .node-port.port-bottom { opacity: .7; pointer-events: auto; }
+.node:hover .node-port.port-top,
+.node:hover .node-port.port-bottom,
+.node.selected .node-port.port-top,
+.node.selected .node-port.port-bottom,
+.node.connect-source .node-port.port-top,
+.node.connect-source .node-port.port-bottom { opacity: .9; pointer-events: auto; }
+.node .node-port.port-top:hover,
+.node .node-port.port-bottom:hover { opacity: 1; background: #C4D86B; transform: scale(1.3); }
+
+/* 3) 프로젝트 노드 헤더 — 선택/호버 시 아이콘(✎ 🔒 ▾)과 진행률 배지가 떠도 제목이 잘리지 않게 폭·간격 확보 */
+.node.project-node { width: calc(420px * var(--ui-scale)); }
+.node-head { gap: 6px; }
+.node-icon { width: 24px; height: 24px; }
