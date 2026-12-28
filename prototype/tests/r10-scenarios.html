@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r10 — 실제 앱 시나리오 검증 (진행률·자동정렬·메모·알림·모바일·새로고침·삭제)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 420px minmax(1200px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 3px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r10 — 실제 앱 시나리오 검증</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" src="../index.html?r10s=1" title="P.Plan"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+let passed = 0, failed = 0;
+const results = [];
+window.__r10results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 8000)) return resolve(false);
+      setTimeout(loop, 40);
+    })();
+  });
+}
+const win = () => iframe.contentWindow;
+const doc = () => iframe.contentDocument;
+const api = () => win() && win().__lifeOS;
+const $ = (sel) => doc().querySelector(sel);
+const $$ = (sel) => Array.from(doc().querySelectorAll(sel));
+function click(sel) { const el = $(sel); if (!el) return false; el.click(); return true; }
+function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+
+async function run() {
+  logEl.innerHTML = '';
+  results.length = 0; passed = 0; failed = 0;
+  await waitFor(() => api() && api().store && api().store.getState().items, 10000);
+  const W = win();
+  const S = () => api().store.getState();
+  // ---- 0. 초기화 + 고정 데이터 ----
+  const store = api().store;
+  store.clearAllData();
+  const today = store.today();
+  const yesterday = addDays(new Date(today + 'T00:00:00'), -1);
+  const p = store.addItem({ title: '출시 준비', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(p, 100, 100);
+  const c1 = store.addSubtask(p, '체크리스트 항목', { dueAt: today }).item.id;
+  const c2 = store.addSubtask(p, '하위 노드').item.id;
+  const pNode = Object.values(S().canvas.nodes).find((n) => n.itemId === p);
+  store.placeOnCanvas(c2, 620, 120);
+  const t1 = store.addItem({ title: '오늘 할 일', dueAt: today, category: 'life' }).id;
+  store.placeOnCanvas(t1, 100, 700);
+  const u1 = store.addItem({ title: '미정 조사', category: 'life' }).id;
+  store.placeOnCanvas(u1, 500, 700);
+  const q1item = store.addItem({ title: '밀린 보고서', dueAt: yesterday, category: 'work' }).id;
+  store.placeOnCanvas(q1item, 900, 700);
+  const q2item = store.addItem({ title: '중요한데 날짜 없음', important: true, category: 'life' }).id;
+  store.placeOnCanvas(q2item, 900, 860);
+  store.autoArrange({});
+  api().canvas.render();
+  await sleep(120);
+
+  // ---- 1. 프로젝트 생성 → 하위 작업 추가 → 완료 → 진행률 확인 ----
+  store.toggleDone(c2);
+  await sleep(80);
+  const projEl = $(`.node[data-node-id="${pNode.id}"]`);
+  const projPct = projEl && projEl.querySelector('.proj-pct');
+  const projMeta = projEl && projEl.querySelector('.proj-meta');
+  const projBar = projEl && projEl.querySelector('.proj-bar');
+  const leftPct = $('.proj-item .proj-pct');
+  add('1. 프로젝트 생성·하위 작업 2개 → 1개 완료 → 캔버스 진행률 50%', !!projEl && projPct && projPct.textContent === '50%' && projMeta && /완료 1\/2/.test(projMeta.textContent) && projBar && projBar.getAttribute('aria-valuenow') === '50', projPct && projPct.textContent);
+  add('1. 좌측 목록 진행률 동일(1/2 · 50%)', !!leftPct && /1\/2/.test(leftPct.textContent) && /50%/.test(leftPct.textContent), leftPct && leftPct.textContent);
+  add('1. 완료한 하위 작업은 제자리(노드 유지 · is-done)', !!$(`.node[data-node-id="${projEl && Object.values(S().canvas.nodes).find((n) => n.itemId === c2).id}"]`));
+
+  // ---- 5. 자동 정렬 연속 5회 ----
+  {
+    const snap = () => JSON.stringify(Object.values(S().canvas.nodes).map((n) => [n.id, n.x, n.y]).sort());
+    const zoom0 = S().canvas.view.zoom;
+    api().canvas.runAutoArrange();
+    const base = snap();
+    let same = true;
+    for (let i = 0; i < 4; i++) { api().canvas.runAutoArrange(); if (snap() !== base) same = false; }
+    add('5. 자동 정렬 연속 5회 위치 동일 · 줌 유지', same && S().canvas.view.zoom === zoom0, 'zoom=' + S().canvas.view.zoom);
+  }
+
+  // ---- 6. 메모 크기 변경 후 자동 정렬 ----
+  {
+    const st = store.addSticky({ x: 500, y: 100, w: 240, h: 180, title: '메모', color: 'steel', attachedNodeId: pNode.id });
+    const sid = st.id;
+    const rel0 = (() => { const s0 = S().stickies[sid], n0 = S().canvas.nodes[pNode.id]; return { x: s0.x - n0.x, y: s0.y - n0.y }; })();
+    store.resizeSticky(sid, { w: 420, h: 340, autoH: false });
+    api().canvas.render();
+    api().canvas.runAutoArrange();
+    await sleep(60);
+    const stk = S().stickies[sid];
+    const node = S().canvas.nodes[pNode.id];
+    const relX = stk.x - node.x, relY = stk.y - node.y;
+    const todayArea = S().canvas.areas.positions.today;
+    add('6. 메모 확대(420×340) 후 자동 정렬: 부착 노드와 상대 위치 유지', relX === rel0.x && relY === rel0.y, JSON.stringify({ rel0, relX, relY }));
+    add('6. 커진 메모 외곽을 반영해 하단 영역 시작(y)이 메모 아래 +120px 확보', todayArea && todayArea.y >= stk.y + stk.h + 119, JSON.stringify({ areaY: todayArea && todayArea.y, stickyBottom: stk.y + stk.h }));
+    const rects = Object.values(S().canvas.nodes).map((n) => {
+      const el = $(`.node[data-node-id="${n.id}"]`);
+      const w = el ? el.offsetWidth : 332, h = el ? el.offsetHeight : 150;
+      return { id: n.id, x: n.x, y: n.y, w, h };
+    });
+    const stickyRect = { x: stk.x, y: stk.y, w: stk.w, h: stk.h };
+    const hit = rects.some((r) => r.x < stickyRect.x + stickyRect.w && r.x + r.w > stickyRect.x && r.y < stickyRect.y + stickyRect.h && r.y + r.h > stickyRect.y && r.x !== node.x);
+    add('6. 확대한 메모가 다른 카드를 덮지 않음(자동 정렬 회피)', !hit);
+    store.deleteSticky(sid);
+    store.autoArrange({});
+    api().canvas.render();
+  }
+
+  // ---- 7. 알림 이전·다음 이동 및 답변 반영 ----
+  {
+    const nq = store.generateLocalQuestions();
+    await sleep(60);
+    api().setPcView('today');
+    await sleep(160);
+    add('7. 오늘 보기 상단 확인 필요 배너 + 날짜 표시', !!$('#today-alert .tv-alert-inner') && /1 \/ 2/.test($('#today-alert').textContent) && /월 \d+일 [일월화수목금토]요일/.test($('#today-date').textContent), $('#today-date') && $('#today-date').textContent);
+    add('7. 1/N 표시 · 현재 1번째(이전 비활성 · 다음 활성)', !!$('#today-alert [data-tq-act="prev"]') && $('#today-alert [data-tq-act="prev"]').disabled === true && $('#today-alert [data-tq-act="next"]').disabled === false);
+    click('#today-alert [data-tq-act="next"]');
+    await sleep(80);
+    add('7. 다음 화살표 → 2 / 2 이동', /2 \/ 2/.test($('#today-alert').textContent) && $('#today-alert [data-tq-act="next"]').disabled === true);
+    click('#today-alert [data-tq-act="prev"]');
+    await sleep(80);
+    add('7. 이전 화살표 → 1 / 2 복귀', /1 \/ 2/.test($('#today-alert').textContent));
+    const before = { due: S().items[q1item].dueAt, q: S().questions.filter((q) => q.status === 'open').length };
+    const firstChoice = $('#today-alert .tv-q-choice');
+    add('7. 선택지 버튼 노출', !!firstChoice);
+    if (firstChoice) firstChoice.click();
+    await sleep(100);
+    add('7. 첫 선택지 클릭 → 작업 데이터에 즉시 반영(밀린 보고서 오늘로)', S().items[q1item].dueAt === today && S().questions.filter((q) => q.status === 'open').length === before.q - 1, JSON.stringify({ due: S().items[q1item].dueAt, open: S().questions.filter((q) => q.status === 'open').length }));
+    add('7. 답변 후 남은 질문 1 / 1 + 나중에 답하기 버튼', /1 \/ 1/.test($('#today-alert').textContent) && /나중에 답하기/.test($('#today-alert').textContent));
+    // 남은 질문 스누즈 → 완료 상태
+    click('#today-alert [data-tq-act="snooze-toggle"]');
+    await sleep(60);
+    click('#today-alert [data-tq-act="snooze"]');
+    await sleep(100);
+    add('7. 나중에 답하기 → 남은 질문 없으면 간결한 완료 상태', !$('#today-alert .tv-q-text') && /확인할 알림이 없어요/.test($('#today-alert').textContent), $('#today-alert').textContent.trim());
+    // 동일 조건 질문 반복 방지: 다시 생성해도 같은 질문이 재생성되지 않음
+    store.generateLocalQuestions();
+    const dup = S().questions.filter((q) => q.status === 'open' && (q.dedupeKey || '').indexOf('overdue') === 0 && (q.dedupeKey || '').indexOf(q1item) !== -1);
+    add('7. 답변 이력으로 동일 질문 반복 생성 방지', dup.length === 0);
+  }
+
+  // ---- 7b. 오늘 보기 구성(B안): 배너 → 날짜/진행 → 오늘/예정/미정 3열 → 진행 중 프로젝트 ----
+  {
+    const order = ['#today-alert', '#today-kpis', '#today-cards'].map((s) => { const el = $(s); return el ? el.getBoundingClientRect().top : -1; });
+    const cols = Array.from(doc().querySelectorAll('#today-cards > .tv-widget')).map((el) => el.dataset.widget);
+    add('7b. 오늘 보기 순서: 확인 필요 → 진행률/지표 → 3열(오늘·예정·미정) + 프로젝트', order[0] < order[1] && order[1] < order[2] && cols.join(',') === 'today,upcoming,undated,projects', cols.join(','));
+    const top = $('.topbar-date');
+    add('7b. PC 상단바·오늘 보기 모두 오늘 날짜 표시', !!top && /월 \d+일 [일월화수목금토]요일/.test(top.textContent), top && top.textContent);
+    const grid = doc().defaultView.getComputedStyle($('#today-cards'));
+    add('7b. 3열 보드는 CSS Grid (PC 1440 기준 3열)', /grid/.test(grid.display) && grid.gridTemplateColumns.split(' ').length >= 3, grid.display + ' / ' + grid.gridTemplateColumns);
+  }
+
+  // ---- 8. 모바일 완료 처리 후 작업 유지 ----
+  {
+    api().setPcView('canvas');
+    store.setSetting('mobilePreview', true);
+    await sleep(200);
+    add('8. 모바일 390px 뷰 전환 · 날짜 표시', !!$('#mobile-frame .m-head') && /월 \d+일 [월화수목금토일]요일/.test($('#mobile-frame .m-head').textContent));
+    const row = $(`#mobile-frame .m-focus-row[data-m-focus-row="${t1}"]`);
+    add('8. 모바일 오늘 카드에 개별 할 일 노출', !!row);
+    const chk = row && row.querySelector('[data-m-bento-act="complete"]');
+    if (chk) chk.click();
+    await sleep(120);
+    const rowAfter = $(`#mobile-frame .m-focus-row[data-m-focus-row="${t1}"]`);
+    add('8. 모바일 완료 처리 후 사라지지 않고 체크+취소선 유지', !!rowAfter && rowAfter.classList.contains('is-done') && S().items[t1].status === 'done' && api().mobile._internal.getLeaving().length === 0, rowAfter ? rowAfter.className : 'no row');
+    // 완료 취소 가능
+    const chk2 = rowAfter && rowAfter.querySelector('[data-m-bento-act="complete"]');
+    if (chk2) chk2.click();
+    await sleep(80);
+    add('8. 완료 취소(재해제) 가능', S().items[t1].status === 'todo' && $(`#mobile-frame .m-focus-row[data-m-focus-row="${t1}"]`) && !$(`#mobile-frame .m-focus-row[data-m-focus-row="${t1}"]`).classList.contains('is-done'));
+    store.setSetting('mobilePreview', false);
+    await sleep(120);
+  }
+
+  // ---- 9. 새로고침 후 데이터·배치 유지 ----
+  {
+    const before = {
+      items: Object.keys(S().items).length,
+      pos: JSON.stringify(Object.values(S().canvas.nodes).map((n) => [n.id, n.x, n.y]).sort()),
+      view: JSON.stringify(S().canvas.view),
+      title: S().items[p].title,
+    };
+    await sleep(700); // IndexedDB 저장 대기
+    const oldWin = win();
+    iframe.src = '../index.html?r10s=2&t=' + Date.now();
+    await waitFor(() => win() !== oldWin && api() && api().store && Object.keys(api().store.getState().items).length > 0, 15000);
+    await waitFor(() => win() && win().__lifeOS && Object.keys(api().store.getState().items).length === before.items, 8000);
+    await sleep(300);
+    const after = {
+      items: Object.keys(api().store.getState().items).length,
+      pos: JSON.stringify(Object.values(api().store.getState().canvas.nodes).map((n) => [n.id, n.x, n.y]).sort()),
+      view: JSON.stringify(api().store.getState().canvas.view),
+    };
+    add('9. 새로고침 후 항목 수 유지', after.items === before.items, before.items + ' → ' + after.items);
+    add('9. 새로고침 후 노드 위치·배치 유지', after.pos === before.pos);
+    add('9. 새로고침 후 줌/팬 유지', after.view === before.view, after.view);
+  }
+
+  // ---- 4. 프로젝트 삭제 후 연결선·소속 정상 처리 ----
+  {
+    const s2 = api().store;
+    const st0 = s2.getState();
+    const pn = Object.values(st0.canvas.nodes).find((n) => n.itemId === p);
+    const cNodes = st0.edges.filter((e) => e.type === 'parent_child' && e.from === p).map((e) => Object.values(st0.canvas.nodes).find((n) => n.itemId === e.to)).filter(Boolean).map((n) => n.id);
+    const edgeGCount0 = doc().querySelectorAll('#edge-layer .edge').length;
+    api().canvas.selectAndFocusNode(pn.id);
+    api().canvas.selectionActions().deleteNodesData();
+    await sleep(120);
+    add('4. 프로젝트 삭제 확인 모달 표시', !$('#confirm-modal').hidden && /삭제/.test($('#confirm-title').textContent));
+    click('#confirm-ok');
+    await sleep(160);
+    const st1 = s2.getState();
+    const leftover = st1.edges.filter((e) => e.itemId === p || e.from === p || e.to === p);
+    const orphanNodes = Object.values(st1.canvas.nodes).filter((n) => !st1.items[n.itemId]);
+    const domEdges = doc().querySelectorAll('#edge-layer .edge').length;
+    add('4. 프로젝트와 하위 항목이 데이터에서 삭제됨', !st1.items[p] && !st1.items[c1] && !st1.items[c2]);
+    add('4. 남은 연결선·고아 노드 없음 · 캔버스 연결선 정리', leftover.length === 0 && orphanNodes.length === 0 && domEdges === 0 && edgeGCount0 >= 1, JSON.stringify({ leftover: leftover.length, orphanNodes: orphanNodes.length, domEdges, edgeGCount0 }));
+    add('4. 남은 독립 작업은 하단 영역에 정상 유지(미정·오늘 등)', Object.values(st1.canvas.nodes).length === 4 && !!$(`.node[data-node-id="${Object.values(st1.canvas.nodes).find((n) => n.itemId === t1).id}"]`) && !!$(`.node[data-node-id="${Object.values(st1.canvas.nodes).find((n) => n.itemId === q2item).id}"]`), 'nodes=' + Object.values(st1.canvas.nodes).length);
+    add('4. 좌측 목록에서도 프로젝트 제거(잔여 없음)', doc().querySelectorAll('.left-panel .proj-item').length === 0);
+    // 삭제 직후 새 작업 생성이 정상 동작하는지(빈 캔버스에서 노드 생성)
+    const beforeNodes = Object.keys(st1.canvas.nodes).length;
+    const created = api().canvas.createNodeAt(500, 300, { title: '삭제 뒤 새 작업', chain: false });
+    await sleep(80);
+    add('4. 삭제 뒤 새 노드 생성 정상 동작', !!created && Object.keys(s2.getState().canvas.nodes).length === beforeNodes + 1);
+    // Undo로 삭제 복원 가능
+    s2.undo();
+    await sleep(60);
+    add('4. 실행 취소로 삭제 복원', !!s2.getState().items[p]);
+  }
+
+  // ---- 16. 설정 → 캔버스 초기화: 위치만 정렬 vs 데이터 전체 삭제 구분 ----
+  {
+    const s3 = api().store;
+    // 16-1 위치만 정렬(데이터 유지)
+    const itemsBefore = Object.keys(s3.getState().items).length;
+    click('#settings-btn');
+    await sleep(60);
+    add('16. 설정 메뉴에 위치만 정렬·전체 비우기 버튼 구분', !!$('#btn-layout-reset') && !!$('#btn-clear-canvas') && !!$('#reset-default') && /위치만 정렬/.test($('#btn-layout-reset').textContent) && /전체 비우기/.test($('#btn-clear-canvas').textContent));
+    const n0 = Object.values(s3.getState().canvas.nodes)[0];
+    s3.moveNodes([{ nodeId: n0.id, x: n0.x + 500, y: n0.y + 300 }], {});
+    await sleep(40);
+    click('#btn-layout-reset');
+    await sleep(120);
+    add('16. 위치만 정렬: 데이터 유지 + 노드가 다시 정돈됨', Object.keys(s3.getState().items).length === itemsBefore && (s3.getState().canvas.nodes[n0.id].x !== n0.x + 500 || s3.getState().canvas.nodes[n0.id].y !== n0.y + 300));
+    // 16-2 전체 비우기: 삭제 범위 안내 + 명시적 확인 모달
+    s3.setSetting('uiFontScale', 1.15);
+    s3.setSetting('notifyMode', 'push');
+    click('#settings-btn');
+    await sleep(60);
+    click('#btn-clear-canvas');
+    await sleep(60);
+    const msg = $('#confirm-message') ? $('#confirm-message').textContent : '';
+    add('16. 전체 비우기 전 삭제 범위 안내 모달(프로젝트·작업·연결·포스트잇·알림 + 설정 보존 안내)', !$('#confirm-modal').hidden && /프로젝트 \d+개/.test(msg) && /작업 \d+개/.test(msg) && /설정/.test(msg), msg.slice(0, 80));
+    // 취소하면 아무 일도 일어나지 않는다
+    click('#confirm-cancel');
+    await sleep(40);
+    add('16. 모달 취소 시 데이터 유지', Object.keys(s3.getState().items).length === itemsBefore);
+    // 다시 열고 확인 → 전체 삭제
+    click('#settings-btn');
+    await sleep(50);
+    click('#btn-clear-canvas');
+    await sleep(50);
+    click('#confirm-ok');
+    await sleep(150);
+    const st3 = s3.getState();
+    add('16. 전체 비우기 후 빈 캔버스(항목·노드·연결 0)', Object.keys(st3.items).length === 0 && Object.keys(st3.canvas.nodes).length === 0 && st3.edges.length === 0 && !!$('#canvas-empty') && $('#canvas-empty').hidden === false);
+    add('16. 사용자 설정은 유지(글자 크기·알림 방식)', st3.settings.uiFontScale === 1.15 && st3.settings.notifyMode === 'push');
+    // 빈 캔버스에서 ＋ 새 노드로 생성
+    click('#btn-add-node');
+    await sleep(100);
+    const st3b = s3.getState();
+    const newItem = Object.values(st3b.items)[0];
+    add('16. 빈 캔버스에서 새 작업 정상 생성(+ 새 노드)', Object.keys(st3b.items).length === 1 && Object.keys(st3b.canvas.nodes).length === 1 && !!newItem, newItem && newItem.title);
+    // 새 노드 제목 입력 후 Enter(연속 입력 종료) → 렌더 오류 없음
+    const inp = $('.node-title-input');
+    if (inp) { inp.value = '첫 작업'; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
+    await sleep(80);
+    add('16. 빈 캔버스에서 만든 노드 제목 입력 반영', Object.values(s3.getState().items)[0].title === '첫 작업');
+  }
+
+  summaryEl.textContent = (failed ? 'FAIL' : 'PASS') + ' — 통과 ' + passed + ' · 실패 ' + failed;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+
+let started = false;
+iframe.addEventListener('load', () => { if (started) return; started = true; setTimeout(() => { run().catch((e) => add('예외', false, e && e.stack ? e.stack : e)); }, 300); });
+</script>
+</body>
+</html>

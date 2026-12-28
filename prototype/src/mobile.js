@@ -28,11 +28,19 @@ import {
   bentoTodayPatch,
   effectiveDueAt,
   keepVisibleByDoneFilter,
-} from './store.js?v=r6-20261228';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder } from './bento.js?v=r6-20261228';
+} from './store.js?v=r10-20261228';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder } from './bento.js?v=r10-20261228';
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/** 14절 모바일 오늘 날짜·요일 (예: 12월 28일 월요일) */
+function mDateHeading(dateStr) {
+  const p = String(dateStr || '').split('-').map(Number);
+  if (p.length < 3) return '';
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  return `${p[1]}월 ${p[2]}일 ${'일월화수목금토'[d.getDay()]}요일`;
 }
 
 export function createMobileView({ store, root, ui }) {
@@ -48,7 +56,14 @@ export function createMobileView({ store, root, ui }) {
   let activeTab = 'today'; // today | list | canvas
   let activeSummary = 'today';
   let tabJustSwitched = true;
-  let mBentoOrder = readBentoOrder(mStorage);
+  let mBentoOrder = (() => {
+    try {
+      if (mStorage && typeof mStorage.getItem === 'function' && mStorage.getItem('pplan:bento-order')) return readBentoOrder(mStorage);
+    } catch (e) { /* 저장 접근 불가 무시 */ }
+    // 13절 기본 순서: 확인 필요(알림) → 오늘 → 프로젝트 → 예정
+    return ['questions', 'focus', 'projects', 'upcoming'];
+  })();
+  let mQuestionIndex = 0; // 확인 필요 카드: 한 번에 1개 질문
   let mBentoDrag = null;
   let mQuickAdd = null; // { card, draft } — 모바일 벤토 카드별 + 추가 인라인 입력
   const M_QUICK_PLACEHOLDER = {
@@ -262,7 +277,7 @@ export function createMobileView({ store, root, ui }) {
       M_QUICK_PLACEHOLDER.focus
     );
 
-    // 확인 필요 — 상단 알림함과 같은 통합 모델(bento.questions) · 같은 규칙(선택지 최대 3개 · 나중에 답하기)
+    // 확인 필요 — 상단 알림함과 같은 통합 모델(bento.questions) · 같은 규칙(한 번에 1개 질문 · 선택지 최대 3개 · 나중에 답하기)
     const dueEntries = bento.questions.map((x) => ({
       id: x.id,
       question: x.question,
@@ -272,7 +287,18 @@ export function createMobileView({ store, root, ui }) {
       primary: x.primary,
       due: true,
     }));
-    const aiInner = dueEntries.length ? dueEntries.map((e) => mNotifCard(e)).join('') : '<div class="m-empty">확인할 알림이 없어요</div>';
+    let aiInner = '<div class="m-empty">확인할 알림이 없어요</div>';
+    if (dueEntries.length) {
+      if (mQuestionIndex >= dueEntries.length) mQuestionIndex = 0;
+      if (mQuestionIndex < 0) mQuestionIndex = 0;
+      const cur = dueEntries[mQuestionIndex];
+      const nav = `<div class="m-qnav" role="group" aria-label="질문 이동">
+        <button type="button" class="m-qnav-btn" data-m-nq-act="prev" aria-label="이전 질문"${mQuestionIndex <= 0 ? ' disabled' : ''}>‹</button>
+        <span class="m-qnav-pos" aria-label="질문 ${mQuestionIndex + 1} / ${dueEntries.length}">${mQuestionIndex + 1} / ${dueEntries.length}</span>
+        <button type="button" class="m-qnav-btn" data-m-nq-act="next" aria-label="다음 질문"${mQuestionIndex >= dueEntries.length - 1 ? ' disabled' : ''}>›</button>
+      </div>`;
+      aiInner = mNotifCard(cur) + nav;
+    }
     const aiCard = bentoCardHtml('questions', '<i class="m-bento-spark" aria-hidden="true">✦</i>확인 필요', bento.counts.questions, aiInner, 'm-ai-card');
 
     // 프로젝트 진행률
@@ -359,6 +385,7 @@ export function createMobileView({ store, root, ui }) {
     frame.innerHTML = `
       <div class="m-head">
         <span class="m-title">PPLAN</span>
+        <span class="m-date" aria-live="polite">${esc(mDateHeading(today))}</span>
         <span class="m-head-ver">피플랜</span>
         <div class="m-head-right">
           <button type="button" class="m-bell" data-m-open="sync" aria-label="동기화" title="동기화: ${esc(syncInfo.label)}">⇅<span class="sync-dot ${syncInfo.status}" aria-hidden="true"></span></button>
@@ -588,6 +615,16 @@ export function createMobileView({ store, root, ui }) {
         render();
         return;
       }
+      if (kind === 'prev' || kind === 'next') {
+        const len = (buildBentoModel(store.getState(), store.today(), store.now()).questions || []).length;
+        if (len > 0) {
+          mQuestionIndex = ((mQuestionIndex + (kind === 'next' ? 1 : -1)) % len + len) % len;
+          mSnoozeOpen.clear();
+          mCustomOpen = null;
+          render();
+        }
+        return;
+      }
       if (kind === 'snooze-custom') {
         mCustomOpen = qid;
         render();
@@ -622,6 +659,7 @@ export function createMobileView({ store, root, ui }) {
         const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
         mSnoozeOpen.delete(qid);
         if (mCustomOpen === qid) mCustomOpen = null;
+        mQuestionIndex = 0;
         if (res && res.ok === false) {
           if (ui && ui.toast) ui.toast(res.reason || '반영하지 못했어요.', 'warn');
         } else undoToast('답변을 반영했어요.');

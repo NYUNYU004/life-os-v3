@@ -36,8 +36,8 @@ import {
   CANVAS_AREA_LABEL,
   CANVAS_AREA_ORDER,
   addDaysStr,
-} from './store.js?v=r6-20261228';
-import { parseExternalTextLines } from './nlp.js?v=r6-20261228';
+} from './store.js?v=r10-20261228';
+import { parseExternalTextLines } from './nlp.js?v=r10-20261228';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -67,7 +67,7 @@ export function chooseProjectDropTarget(point, draggedRect, candidates) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ZOOM_MIN = 0.02;
+const ZOOM_MIN = 0.25;
 const ZOOM_MAX = 2.0;
 export const SKIP_DELETE_CONFIRM_KEY = 'pplan:skip-delete-confirm';
 
@@ -698,9 +698,9 @@ export function createCanvasController({ store, root, ui }) {
           }
           if (item.memo || item.important) {
             const detail = el('div', 'node-detail');
-            const meta = [STATUS_LABEL[item.status] || '', item.important ? '중요 작업' : ''].filter(Boolean).join(' · ');
-            detail.innerHTML = `<span class="nd-meta">${escapeHtml(meta)}</span>` + (item.memo ? `<span class="nd-memo">${escapeHtml(item.memo)}</span>` : '');
-            body.appendChild(detail);
+            // 불필요한 메타데이터(상태 텍스트·'중요 작업' 설명) 제거 — 중요는 ★ 아이콘, 메모는 본문만
+            detail.innerHTML = item.memo ? `<span class="nd-memo">${escapeHtml(item.memo)}</span>` : '';
+            if (detail.innerHTML) body.appendChild(detail);
           }
           if (editing && editing.nodeId === node.id && editing.kind === 'subtask') {
             const inp = el('input', 'node-sub-input', { type: 'text', placeholder: '하위 작업 제목 — Enter 로 계속 추가 (Esc 종료)', 'aria-label': '하위 작업 추가' });
@@ -2651,8 +2651,9 @@ export function createCanvasController({ store, root, ui }) {
       if (key === 'projects') continue; // 하단 독립 작업 영역만 — 프로젝트 영역은 자유 배치
       const a = g.areas[key];
       if (!a || !a.show || a.x == null) continue;
-      // 헤더 행 또는 해당 열의 세로 밴드
-      if (wx >= a.x && wx <= a.x + a.w && wy >= a.y - 8 && wy <= a.y + Math.max(a.h || 0, 100) + 24) return key;
+      // 헤더 행 또는 해당 열의 세로 밴드 — 카드 아래 빈 공간까지 넉넉히 드롭 가능하게(열끼리는 가로 40px 간격으로 겹치지 않음)
+      const bandH = Math.max(a.h || 0, 200) + 180;
+      if (wx >= a.x && wx <= a.x + a.w && wy >= a.y - 8 && wy <= a.y + bandH) return key;
     }
     return null;
   }
@@ -3373,6 +3374,61 @@ export function createCanvasController({ store, root, ui }) {
     if (pointers.size > 0) ignoreUntilPointersClear = true;
   }
 
+  function hasActiveItemGesture() {
+    if (drag && drag.kind === 'nodes' && drag.moved) return true;
+    if (drag && drag.kind === 'connect') return true;
+    if (stickyDrag || stickyResize || stickyItemDrag || areaDrag) return true;
+    return false;
+  }
+
+  /* 중단된 드래그·핀치·임시 요소를 모두 깨끗하게 정리한다(blur·pagehide·캡처 소실 시). */
+  function cancelAllPointerGestures() {
+    pointers.clear();
+    if (pinch) endPinch(false);
+    ignoreUntilPointersClear = false;
+    if (areaDrag) { areaDrag = null; render(); }
+    if (subDrag) cancelSubtaskDrag();
+    if (stickyDrag) { stickyDrag = null; clearStickyAttachMarks(); renderStickies(); }
+    if (stickyResize) { stickyResize = null; viewport.classList.remove('sticky-resizing'); renderStickies(); }
+    if (stickyItemDrag) cancelStickyItemDrag();
+    if (drag) {
+      const d = drag;
+      drag = null;
+      if (d.kind === 'nodes') {
+        revertNodeDragVisual(d);
+        hideDropGuide();
+        clearNodeDropMarks();
+        renderEdges();
+        renderGroups();
+        renderMinimap();
+        renderQuickbar();
+      } else if (d.kind === 'pan') {
+        const v = currentView();
+        store.setView({ panX: v.panX, panY: v.panY });
+      } else if (d.kind === 'connect') {
+        cancelConnect(null);
+      } else if (d.kind === 'marquee') {
+        hideMarquee();
+      }
+      viewport.classList.remove('panning', 'connecting', 'marquee-selecting');
+    }
+    if (connecting) cancelConnect(null);
+    if (nodeLayer) nodeLayer.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
+    if (typeof document !== 'undefined' && document.querySelectorAll) {
+      document.querySelectorAll('.sub-drag-ghost').forEach((g) => g.remove());
+      document.querySelectorAll('.link-choice-menu').forEach((m) => m.remove());
+    }
+    hideGuides();
+    hideDropGuide();
+    clearNodeDropMarks();
+    clearSubtaskDropMarks();
+    viewport.classList.remove('subtask-dragging', 'checklist-drop-canvas');
+    pendingLinkDrop = null;
+    pendingIncorporate = null;
+    hideLinkMenu();
+    hideIncorporateMenu();
+  }
+
   function cancelSingleGestureForPinch() {
     if (areaDrag) { areaDrag = null; render(); }
     if (subDrag) cancelSubtaskDrag();
@@ -3420,6 +3476,11 @@ export function createCanvasController({ store, root, ui }) {
       if (pinch) endPinch(false);
       pointers.clear();
       ignoreUntilPointersClear = false;
+    }
+    // 진행 중인 노드·메모 드래그 중 두 번째 손가락은 핀치 줌으로 전환하지 않고 무시한다(드래그 도중 줌 이탈 방지).
+    if (ptype === 'touch' && hasActiveItemGesture() && !(drag && drag.pointerId === e.pointerId)) {
+      if (e.cancelable) e.preventDefault();
+      return;
     }
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, type: ptype });
     // 두 번째 손가락 → 핀치 줌 + 두 손가락 팬 (진행 중이던 단일 포인터 제스처는 정리)
@@ -4320,19 +4381,27 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (d.dropMode === 'to-canvas') {
-      // 프로젝트 내부 체크리스트 → 그 자리에 작업 노드 생성(상위·하위 연결 유지)
+      // 프로젝트 내부 체크리스트 → 그 자리에 독립 작업 노드 생성(같은 itemId·데이터 보존, 프로젝트 소속 해제)
       const existingNode = nodeIdOfItem(d.itemId);
       if (existingNode) {
         selectAndFocusNode(existingNode);
         return;
       }
       const w = screenToWorld(e.clientX, e.clientY);
-      const created = store.placeOnCanvas(d.itemId, w.x - 150, w.y - 28, { label: '체크리스트 항목을 캔버스 노드로' });
+      store.beginBatch('체크리스트 항목을 독립 작업 노드로');
+      let created = null;
+      try {
+        created = store.placeOnCanvas(d.itemId, w.x - 150, w.y - 28, { label: '체크리스트 항목을 캔버스 노드로' });
+        if (created) store.detachItems([d.itemId]);
+      } finally {
+        store.endBatch();
+      }
       if (created) {
         selection.nodes.clear();
         selection.nodes.add(created.id);
         render();
-        if (ui && ui.toast) ui.toast(`‘${movedTitle}’을(를) 작업 노드로 꺼냈어요 · 상위 프로젝트 연결 유지`);
+        scheduleIndependentReflow();
+        if (ui && ui.toast) ui.toast(`‘${movedTitle}’을(를) 독립 작업 노드로 꺼냈어요 · 같은 작업 ID 유지`);
       }
       return;
     }
@@ -5933,11 +6002,12 @@ export function createCanvasController({ store, root, ui }) {
   window.addEventListener('pointercancel', onPointerUp);
   viewport.addEventListener('lostpointercapture', (e) => {
     if (subDrag && subDrag.pointerId === e.pointerId) cancelSubtaskDrag();
+    else if (drag && drag.pointerId === e.pointerId) cancelAllPointerGestures();
   });
-  window.addEventListener('blur', () => { if (subDrag) cancelSubtaskDrag(); });
-  window.addEventListener('pagehide', () => { if (subDrag) cancelSubtaskDrag(); });
+  window.addEventListener('blur', () => { cancelAllPointerGestures(); });
+  window.addEventListener('pagehide', () => { cancelAllPointerGestures(); });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && subDrag) cancelSubtaskDrag();
+    if (document.hidden) cancelAllPointerGestures();
   });
 
   viewport.addEventListener(
@@ -5945,6 +6015,7 @@ export function createCanvasController({ store, root, ui }) {
     (e) => {
       e.preventDefault();
       if (subDrag) return; // wheel/pinch events cannot change zoom mid-checklist extraction
+      if (drag && drag.kind === 'nodes' && drag.moved) return; // 드래그 도중 휠·트랙패드 확대로 화면이 튀지 않게
       if (e.deltaY) {
         const factor = Math.exp(-e.deltaY * 0.0025);
         zoomBy(factor, { x: e.clientX, y: e.clientY });

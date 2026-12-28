@@ -61,8 +61,9 @@ import {
   getProjectProgress,
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
-} from './store.js?v=r6-20261228';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r6-20261228';
+  RECURRENCE_LABEL,
+} from './store.js?v=r10-20261228';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r10-20261228';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -70,10 +71,10 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r6-20261228';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r6-20261228';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r9-20261228';
-import { createMobileView } from './mobile.js?v=r6-20261228';
+} from './sync.js?v=r10-20261228';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r10-20261228';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r10-20261228';
+import { createMobileView } from './mobile.js?v=r10-20261228';
 
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) =>
@@ -1672,11 +1673,13 @@ const todayViewEl = $('#today-view');
 const todayKpisEl = $('#today-kpis');
 const todayCardsEl = $('#today-cards');
 const todayDateEl = $('#today-date');
+const todayAlertEl = $('#today-alert');
+const topbarDateEl = $('#topbar-date');
 const todayScreenBtn = $('#today-screen-settings-btn');
 const todayScreenPop = $('#today-screen-settings');
 const todayBento = $('#today-bento');
-const T_WIDGET_KEYS = ['today', 'projects', 'upcoming', 'questions'];
-const T_WIDGET_LABEL = { today: '오늘', projects: '진행 중 프로젝트', upcoming: '예정', questions: '확인 필요' };
+const T_WIDGET_KEYS = ['today', 'upcoming', 'undated', 'projects'];
+const T_WIDGET_LABEL = { today: '오늘', upcoming: '예정', undated: '미정', projects: '진행 중 프로젝트', questions: '확인 필요' };
 const T_WIDGET_MIN_W = 280;
 // 오늘 위젯 2열 컬럼 판별 — xPct 0(왼쪽 열) / 약 50(오른쪽 열)
 function isTodayRightColumn(l) {
@@ -1685,15 +1688,17 @@ function isTodayRightColumn(l) {
 const T_WIDGET_MIN_H = 120;
 const T_WIDGET_GAP = 14;
 
-let todayQuickAdd = null; // { card: 'today' | 'projects' | 'upcoming', draft }
-let todayUndatedExpanded = false; // 다가오는 일정 · 날짜 미정 더보기 토글(기본: 상위 4개만)
+let todayQuickAdd = null; // { card: 'today' | 'upcoming' | 'undated' | 'projects', draft }
+let todayUndatedExpanded = false; // (레거시) 미정 더보기 토글
 const TODAY_QUICK_PLACEHOLDER = {
   today: '오늘 작업 입력 후 Enter (예: 치과 예약 · 내일 병원)',
   projects: '새 프로젝트 이름 입력 후 Enter',
-  upcoming: '일정 · 장보기 입력 후 Enter (예: 우유 떨어짐 · 12월 30일 보고서 마감)',
+  upcoming: '예정 작업 입력 후 Enter (예: 12월 30일 보고서 마감)',
+  undated: '미정 작업 입력 후 Enter (예: 자료 조사)',
 };
-const TODAY_QUICK_KEYMAP = { today: 'focus', projects: 'projects', upcoming: 'upcoming' };
-let todayQuestionIndex = 0; // 확인 필요 위젯: 한 번에 1개 질문
+const TODAY_QUICK_KEYMAP = { today: 'focus', projects: 'projects', upcoming: 'upcoming', undated: 'undated' };
+let todayQuestionIndex = 0; // 확인 필요 배너: 한 번에 1개 질문
+let todayPrevRing = null; // 진행률 링 애니메이션용 이전 값
 let todayQuestionCustomOpen = false;
 let todayQuestionSnoozeOpen = false;
 let todayEffectiveLayout = null;
@@ -1935,13 +1940,13 @@ function tvDateHeading(todayStr) {
   const p = String(todayStr || '').split('-').map(Number);
   if (p.length < 3) return '';
   const d = new Date(p[0], p[1] - 1, p[2]);
-  return `${p[1]}월 ${p[2]}일 · ${'일월화수목금토'[d.getDay()]}요일`;
+  return `${p[1]}월 ${p[2]}일 ${'일월화수목금토'[d.getDay()]}요일`;
 }
 function tvDayMonth(dateStr) {
   const p = String(dateStr || '').split('-').map(Number);
   if (p.length < 3) return String(dateStr || '');
   const d = new Date(p[0], p[1] - 1, p[2]);
-  return `${p[1]}월 ${p[2]}일 · ${'일월화수목금토'[d.getDay()]}요일`;
+  return `${p[1]}월 ${p[2]}일 ${'일월화수목금토'[d.getDay()]}요일`;
 }
 function tvDday(dateStr, todayStr) {
   const dd = diffDays(todayStr, dateStr);
@@ -1977,52 +1982,32 @@ function tvProjectRow(p, prevPct) {
   </button>`;
 }
 
-function tvUpcomingSection(model, st, today, leaving) {
-  const groups = new Map(); // dateStr | 'undated' → rows
+function tvUpcomingSection(model) {
+  const groups = new Map(); // dateStr → rows
   for (const r of model.upcoming) {
     const d = effectiveDueAt(r.item);
     if (!d) continue;
     if (!groups.has(d)) groups.set(d, []);
     groups.get(d).push(r);
   }
-  const undated = [];
-  const undatedIds = new Set();
-  const undatedLeaves = pcExecutionModel(st, today).undated || [];
-  for (const it of undatedLeaves) {
-    if (it.category === 'shopping') continue;
-    if (!keepVisibleByDoneFilter(st, it)) continue;
-    if (undatedIds.has(it.id)) continue;
-    undatedIds.add(it.id);
-    undated.push({ id: it.id, item: it, kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '' });
-  }
-  for (const r of [].concat(model.shopping || [], model.notes || [])) {
-    if (undatedIds.has(r.id)) continue;
-    undatedIds.add(r.id);
-    undated.push(r);
-  }
-  // 장보기·메모를 먼저 보여 주고, 날짜 미정 일반 작업은 상위 4개만 기본 노출(나머지는 더보기 토글)
-  const undatedRank = (r) => (r.item && (r.item.category === 'shopping' || r.item.type === 'note')) ? 0 : 1;
-  undated.sort((a, b) => undatedRank(a) - undatedRank(b));
   const dates = Array.from(groups.keys()).sort();
   let html = '';
   for (const d of dates) {
     const rows = groups.get(d).slice().sort((a, b) => (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || String(a.item.title).localeCompare(String(b.item.title)));
     html += `<div class="tv-up-group">
-      <div class="tv-up-head"><span class="tv-up-date">${esc(tvDayMonth(d))}</span><span class="tv-up-dday">${esc(tvDday(d, today))}</span></div>
+      <div class="tv-up-head"><span class="tv-up-date">${esc(tvDayMonth(d))}</span><span class="tv-up-dday">${esc(tvDday(d, store.today()))}</span></div>
       ${rows.map((r) => tvUpcomingRow(r)).join('')}
     </div>`;
   }
-  if (undated.length) {
-    const T_UNDATED_PREVIEW = 4;
-    const shown = todayUndatedExpanded ? undated : undated.slice(0, T_UNDATED_PREVIEW);
-    const hiddenCount = undated.length - shown.length;
-    html += `<div class="tv-up-group">
-      <div class="tv-up-head"><span class="tv-up-date">미정<span class="tv-up-count">${undated.length}</span></span></div>
-      ${shown.map((r) => tvUpcomingRow(r)).join('')}
-      ${undated.length > T_UNDATED_PREVIEW ? `<button type="button" class="tv-up-more" data-tv-act="toggle-undated" aria-expanded="${todayUndatedExpanded ? 'true' : 'false'}">${todayUndatedExpanded ? '접기 ▴' : `미정 ${hiddenCount}개 더보기 ▾`}</button>` : ''}
-    </div>`;
-  }
   return html || '<div class="tv-empty">예정 작업이 없어요.</div>';
+}
+
+/** 10절 미정 열 — 프로젝트에 속하지 않고 날짜도 없는 독립 작업(좌측 목록과 같은 모델). */
+function tvUndatedSection(st, today) {
+  const lm = buildUnifiedLeftModel(st, today);
+  const rows = (lm.undated || []).filter((it) => keepVisibleByDoneFilter(st, it));
+  if (!rows.length) return '<div class="tv-empty">날짜 미정 작업이 없어요.</div>';
+  return rows.map((it) => tvTodayRow({ item: it, kind: 'undated' })).join('');
 }
 
 function tvUpcomingRow(r) {
@@ -2288,41 +2273,114 @@ function layoutTodayWidgets(opts) {
   }
 }
 
+const TV_ICON = {
+  sun: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+  inbox: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13.5 6.2 5h11.6L20 13.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18v-4.5Z"/><path d="M4 13.5h4.5l1.2 2h4.6l1.2-2H20"/></svg>',
+  folder: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c.6 3.2-2.2 4.6-2.2 7.4a2.4 2.4 0 0 0 4.8 0c0-1-.3-1.8-.8-2.6 2.6 1.2 4.6 3.8 4.6 6.7A6.4 6.4 0 0 1 5.6 14.5C5.6 9.7 9.6 6.9 12 3Z"/></svg>',
+};
+
+/** 13절 상단 공지형 확인 필요 배너 — 한 번에 1개 질문 · 좌우 화살표(이전/다음) · 1/N · 바로 누르는 선택지 · 나중에 답하기. */
+function tvAlertBanner(notifModel) {
+  const due = (notifModel && notifModel.due) || [];
+  const count = due.length;
+  if (!count) {
+    return `<div class="tv-alert-inner is-empty" data-widget="questions"><span class="tv-alert-tag">${TV_ICON.bell} 확인 필요</span><span class="tv-alert-none">확인할 알림이 없어요</span></div>`;
+  }
+  if (todayQuestionIndex >= count) todayQuestionIndex = 0;
+  if (todayQuestionIndex < 0) todayQuestionIndex = 0;
+  const entry = due[todayQuestionIndex];
+  const qid = entry.id;
+  const choices = (entry.choices || []).slice(0, 3);
+  const primary = entry.primary || bentoQuestionPrimary({ choices });
+  const btns = choices
+    .map((c, i) => {
+      if (i === 0 && primary.isToday) {
+        return `<button type="button" class="tv-q-choice tv-q-primary" data-tq-act="confirm" data-qid="${esc(qid)}" title="${esc(c)}">오늘로 확정</button>`;
+      }
+      return `<button type="button" class="tv-q-choice${i === 0 ? ' tv-q-primary' : ''}" data-tq-act="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(c)}</button>`;
+    })
+    .join('');
+  const taskHtml = entry.itemId
+    ? `<button type="button" class="tv-q-task tv-q-task-link" data-notif-item="${esc(entry.itemId)}" title="노드 캔버스에서 찾아가기">${esc(entry.itemTitle || '알림')}</button>`
+    : `<span class="tv-q-task">${esc(entry.itemTitle || '알림')}</span>`;
+  return `<div class="tv-alert-inner" data-widget="questions" data-tq-id="${esc(qid)}">
+    <span class="tv-alert-tag">${TV_ICON.bell} 확인 필요</span>
+    <div class="tv-alert-main">
+      <div class="tv-q-top">${taskHtml}</div>
+      <p class="tv-q-text">${esc(entry.text || '')}</p>
+      ${choices.length ? `<div class="tv-q-choices">${btns}</div>` : ''}
+      <div class="tv-q-custom-row">
+        <button type="button" class="tv-q-link" data-tq-act="custom-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionCustomOpen ? 'true' : 'false'}">직접 입력</button>
+        <span class="tv-q-dot" aria-hidden="true">·</span>
+        <button type="button" class="tv-q-link" data-tq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${todayQuestionSnoozeOpen ? 'true' : 'false'}">나중에 답하기</button>
+      </div>
+      ${todayQuestionCustomOpen || !choices.length
+        ? `<form class="tv-q-form" data-tq-free="${esc(qid)}"><input type="text" class="tv-q-input" data-tq-input placeholder="답변을 입력하세요" aria-label="직접 답변" autocomplete="off" /><button type="submit" class="tv-q-choice tv-q-primary">답변</button></form>`
+        : ''}
+      ${todayQuestionSnoozeOpen
+        ? `<div class="tv-q-snooze" role="group" aria-label="나중에 답하기">
+            <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+            <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+            <button type="button" class="tv-q-choice" data-tq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+          </div>`
+        : ''}
+    </div>
+    <div class="tv-alert-nav" role="group" aria-label="질문 이동">
+      <button type="button" class="tv-alert-arrow" data-tq-act="prev" aria-label="이전 질문" title="이전 질문"${todayQuestionIndex <= 0 ? ' disabled' : ''}>‹</button>
+      <span class="tv-alert-pos" aria-label="질문 ${todayQuestionIndex + 1} / ${count}">${todayQuestionIndex + 1} / ${count}</span>
+      <button type="button" class="tv-alert-arrow" data-tq-act="next" aria-label="다음 질문" title="다음 질문"${todayQuestionIndex >= count - 1 ? ' disabled' : ''}>›</button>
+    </div>
+  </div>`;
+}
+
 function renderToday() {
   if (!todayKpisEl || !todayCardsEl) return;
-  if (widgetDrag && widgetDrag.active) return; // 위젯 드래그/리사이즈 중 재렌더 보류
+  if (widgetDrag && widgetDrag.active) return;
   const st = store.getState();
-  const model = buildBentoModel(st, store.today(), store.now());
-  const notifModel = buildNotificationModel(st, store.today(), store.now());
-  const k = model.kpi;
   const today = store.today();
+  const model = buildBentoModel(st, today, store.now());
+  const notifModel = buildNotificationModel(st, today, store.now());
+  const k = model.kpi;
 
-  // ---- 상단 날짜 ----
-  if (todayDateEl) todayDateEl.textContent = tvDateHeading(today);
+  // ---- 날짜 (14절 — PC·모바일 공통, 자정 지나면 자동 갱신) ----
+  const dateTxt = tvDateHeading(today);
+  if (todayDateEl) todayDateEl.textContent = dateTxt;
+  if (topbarDateEl) topbarDateEl.textContent = dateTxt;
 
-  // ---- 가로형 요약 스트립 (4종 통합 · 숫자 32px/700) ----
+  // ---- ① 확인 필요 알림 배너(상단) ----
+  if (todayAlertEl) todayAlertEl.innerHTML = tvAlertBanner(notifModel);
+
+  // ---- ② 오늘 날짜·진행 상황 (진행률 링 + 지표) ----
+  const prevRing = todayPrevRing == null ? 0 : todayPrevRing;
+  const ringPct = k.completionPct;
   todayKpisEl.innerHTML = `
+    <div class="tv-sum-item tv-sum-static tv-sum-progress-cell" data-kpi="completion" title="오늘 진행률 ${ringPct}% · ${k.todayDone}/${k.todayTotal} 완료">
+      <span class="tv-ring" role="img" aria-label="오늘 진행률 ${ringPct}%">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="tv-ring-bg" cx="32" cy="32" r="26"></circle><circle class="tv-ring-fg" data-tv-ring data-pct="${ringPct}" cx="32" cy="32" r="26" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:${100 - prevRing}"></circle></svg>
+        <b class="tv-ring-num">${ringPct}%</b>
+      </span>
+      <span class="tv-sum-label">오늘 진행률<small>${k.todayDone} / ${k.todayTotal} 완료</small></span>
+    </div>
     <button type="button" class="tv-sum-item" data-kpi="today" title="오늘 작업만 보기 필터">
-      <span class="tv-sum-num">${k.today}</span>
-      <span class="tv-sum-label">오늘</span>
+      <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.sun}</span>
+      <span class="tv-sum-col"><span class="tv-sum-num">${k.today}</span><span class="tv-sum-label">오늘 할 일</span></span>
     </button>
     <button type="button" class="tv-sum-item" data-kpi="overdue" title="기한 초과 작업만 보기 필터">
-      <span class="tv-sum-num${k.overdue ? ' is-overdue' : ''}">${k.overdue}</span>
-      <span class="tv-sum-label">기한 초과</span>
+      <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.flame}</span>
+      <span class="tv-sum-col"><span class="tv-sum-num${k.overdue ? ' is-overdue' : ''}">${k.overdue}</span><span class="tv-sum-label">기한 초과</span></span>
     </button>
     <button type="button" class="tv-sum-item" data-kpi="projects" title="진행 중 프로젝트 보기">
-      <span class="tv-sum-num">${k.projects}</span>
-      <span class="tv-sum-label">진행 중 프로젝트</span>
-    </button>
-    <div class="tv-sum-item tv-sum-static" data-kpi="completion" title="오늘 완료율">
-      <span class="tv-sum-num">${k.completionPct}%</span>
-      <span class="tv-sum-label">오늘 완료율 <small>${k.todayDone}/${k.todayTotal} 완료</small></span>
-    </div>`;
+      <span class="tv-sum-ico" aria-hidden="true">${TV_ICON.folder}</span>
+      <span class="tv-sum-col"><span class="tv-sum-num">${k.projects}</span><span class="tv-sum-label">진행 중 프로젝트</span></span>
+    </button>`;
 
-  // ---- 위젯 4종 ----
+  // ---- ③④⑤ 3열 보드(오늘 / 예정 / 미정) + 진행 중 프로젝트 ----
   const quickPlaceholder = (key) => TODAY_QUICK_PLACEHOLDER[key] || '';
   const headTools = (key) => {
-    const quickable = key === 'today' || key === 'projects' || key === 'upcoming';
+    const quickable = key === 'today' || key === 'projects' || key === 'upcoming' || key === 'undated';
     return `${quickable ? `<button type="button" class="tv-w-add" data-tv-quick-add="${key}" aria-label="${esc(T_WIDGET_LABEL[key])}에 추가" title="추가" aria-expanded="${todayQuickAdd && todayQuickAdd.card === key ? 'true' : 'false'}">＋</button>` : ''}`;
   };
   const quickForm = (key) =>
@@ -2333,77 +2391,66 @@ function renderToday() {
           <button type="button" class="tv-quick-cancel" data-tv-quick-cancel="${key}" title="취소 (Esc)" aria-label="취소">✕</button>
         </form>`
       : '';
-  const handles = (key) =>
-    `<div class="tv-w-resize tv-w-resize-e" data-tv-resize="${key}" data-dir="e" role="separator" aria-orientation="vertical" aria-label="위젯 가로 크기 조절" title="드래그해서 가로 크기 조절"></div>` +
-    `<div class="tv-w-resize tv-w-resize-s" data-tv-resize="${key}" data-dir="s" role="separator" aria-orientation="horizontal" aria-label="위젯 세로 크기 조절" title="드래그해서 세로 크기 조절 · 더블클릭하면 내용에 맞춤"></div>` +
-    `<div class="tv-w-resize tv-w-resize-se" data-tv-resize="${key}" data-dir="se" aria-label="위젯 가로·세로 크기 조절" title="드래그해서 가로·세로 함께 조절"></div>`;
+  const colHead = (key, icon, label, count) => `<header class="tv-w-head">
+      <span class="tv-w-ico" aria-hidden="true">${icon}</span>
+      <h2 class="tv-w-title">${label}</h2>
+      <span class="tv-w-count">${count}</span>
+      <span class="tv-w-tools">${headTools(key)}</span>
+    </header>`;
 
-  // 1) 오늘
+  // ③ 오늘 (기한 초과 포함 — 날짜·D-day로 구분)
   const todayRows = model.focus.map((r) => tvTodayRow(r));
   const todayHtml = `<article class="tv-widget tv-w-today" data-widget="today" aria-label="오늘">
-    <header class="tv-w-head" data-tv-drag="today">
-      <h2 class="tv-w-title">오늘</h2>
-      <span class="tv-w-count">${model.counts.focus}</span>
-      <span class="tv-w-tools">${headTools('today')}</span>
-    </header>
+    ${colHead('today', TV_ICON.sun, '오늘', model.counts.focus)}
     ${quickForm('today')}
-    <div class="tv-w-body">${todayRows.length ? todayRows.join('') : '<div class="tv-empty">오늘 처리할 일이 없어요. 여유로운 하루네요.</div>'}</div>
-    ${handles('today')}
+    <div class="tv-w-body">${todayRows.length ? todayRows.join('') : '<div class="tv-empty">오늘 할 일이 없어요. 여유로운 하루네요.</div>'}</div>
   </article>`;
 
-  // 2) 진행 중 프로젝트
+  // ⑤-1 예정
+  const upcomingHtml = `<article class="tv-widget tv-w-upcoming" data-widget="upcoming" aria-label="예정">
+    ${colHead('upcoming', TV_ICON.calendar, '예정', model.upcoming.length)}
+    ${quickForm('upcoming')}
+    <div class="tv-w-body tv-up-body">${tvUpcomingSection(model)}</div>
+  </article>`;
+
+  // ⑤-2 미정
+  const lm = buildUnifiedLeftModel(st, today);
+  const undatedCount = (lm.undated || []).filter((it) => keepVisibleByDoneFilter(st, it)).length;
+  const undatedHtml = `<article class="tv-widget tv-w-undated" data-widget="undated" aria-label="미정">
+    ${colHead('undated', TV_ICON.inbox, '미정', undatedCount)}
+    ${quickForm('undated')}
+    <div class="tv-w-body">${tvUndatedSection(st, today)}</div>
+  </article>`;
+
+  // ④ 진행 중 프로젝트
   const projectRows = model.projects.map((p) => {
     const key = 'p:' + p.item.id;
     const prev = bentoPrevPct.has(key) ? bentoPrevPct.get(key) : 0;
     return tvProjectRow(p, prev);
   });
   const projectsHtml = `<article class="tv-widget tv-w-projects" data-widget="projects" aria-label="진행 중 프로젝트">
-    <header class="tv-w-head" data-tv-drag="projects">
-      <h2 class="tv-w-title">진행 중 프로젝트</h2>
-      <span class="tv-w-count">${model.counts.projects}</span>
-      <span class="tv-w-tools">${headTools('projects')}</span>
-    </header>
+    ${colHead('projects', TV_ICON.folder, '진행 중 프로젝트', model.counts.projects)}
     ${quickForm('projects')}
-    <div class="tv-w-body">${projectRows.length ? projectRows.join('') : '<div class="tv-empty">진행 중인 프로젝트가 없어요.</div>'}</div>
-    ${handles('projects')}
+    <div class="tv-w-body tv-projects-grid">${projectRows.length ? projectRows.join('') : '<div class="tv-empty">진행 중인 프로젝트가 없어요.</div>'}</div>
   </article>`;
 
-  // 3) 예정 (날짜별 그룹)
-  const upcomingCount = model.upcoming.length + model.shopping.length + model.notes.length;
-  const upcomingHtml = `<article class="tv-widget tv-w-upcoming" data-widget="upcoming" aria-label="예정">
-    <header class="tv-w-head" data-tv-drag="upcoming">
-      <h2 class="tv-w-title">예정</h2>
-      <span class="tv-w-count">${upcomingCount}</span>
-      <span class="tv-w-tools">${headTools('upcoming')}</span>
-    </header>
-    ${quickForm('upcoming')}
-    <div class="tv-w-body tv-up-body">${tvUpcomingSection(model, st, today)}</div>
-    ${handles('upcoming')}
-  </article>`;
-
-  // 4) 확인 필요 (한 번에 1개 질문 · 순서/전체 수 · 최대 3선택지 · 직접 입력 · 나중에 답하기)
-  const questionsHtml = `<article class="tv-widget tv-w-questions" data-widget="questions" aria-label="확인 필요">
-    <header class="tv-w-head" data-tv-drag="questions">
-      <h2 class="tv-w-title">확인 필요</h2>
-      <span class="tv-w-count">${notifModel.counts.due}</span>
-      <span class="tv-w-tools"></span>
-    </header>
-    <div class="tv-w-body tv-q-body">${tvQuestionWidget(notifModel)}</div>
-    ${handles('questions')}
-  </article>`;
-
-  todayCardsEl.innerHTML = (todayHtml + projectsHtml + upcomingHtml + questionsHtml);
+  todayCardsEl.innerHTML = todayHtml + upcomingHtml + undatedHtml + projectsHtml;
   const applyLayoutNow = () => {
     if (todayQuickAdd && todayCardsEl.querySelector) {
       const qinp = todayCardsEl.querySelector('[data-tv-quick-input]');
       if (qinp && qinp.focus) qinp.focus();
     }
-    layoutTodayWidgets();
     const bars = todayCardsEl.querySelectorAll ? todayCardsEl.querySelectorAll('[data-tv-bar]') : [];
     for (let i = 0; i < bars.length; i += 1) {
       const b = bars[i];
       const pct = Number(b.dataset.pct != null ? b.dataset.pct : b.style.width.replace('%', '') || 0);
       b.style.width = pct + '%';
+    }
+    const ring = todayKpisEl.querySelector ? todayKpisEl.querySelector('[data-tv-ring]') : null;
+    if (ring && ring.style) {
+      const pct = Number(ring.dataset.pct || 0);
+      ring.style.strokeDashoffset = String(100 - pct);
+      todayPrevRing = pct;
     }
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(applyLayoutNow);
@@ -2724,6 +2771,16 @@ todayViewEl.addEventListener('click', (e) => {
   if (tq) {
     const act = tq.dataset.tqAct;
     const qid = tq.dataset.qid;
+    if (act === 'prev' || act === 'next') {
+      const dueLen = (getNotificationModel().due || []).length;
+      if (dueLen > 0) {
+        todayQuestionIndex = ((todayQuestionIndex + (act === 'next' ? 1 : -1)) % dueLen + dueLen) % dueLen;
+        todayQuestionCustomOpen = false;
+        todayQuestionSnoozeOpen = false;
+        renderToday();
+      }
+      return;
+    }
     if (act === 'custom-toggle') {
       todayQuestionCustomOpen = !todayQuestionCustomOpen;
       renderToday();
@@ -2751,6 +2808,7 @@ todayViewEl.addEventListener('click', (e) => {
       const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
       todayQuestionCustomOpen = false;
       todayQuestionSnoozeOpen = false;
+      todayQuestionIndex = 0;
       if (res && res.ok === false) toast(res.reason || '반영하지 못했어요.', 'warn');
       else {
         const linked = q0 && q0.linkedItemId && store.getState().items[q0.linkedItemId];
@@ -2967,6 +3025,8 @@ function refreshInlineEditor() {
   status.value = it.status;
   due.value = effectiveDueAt(it) || '';
   important.checked = !!it.important;
+  const recSel = $('#ie-recurrence');
+  if (recSel) recSel.value = it.recurrence || '';
   const states=[['todo','시작 전'],['progress','진행 중'],['hold','보류'],['done','완료']];
   const mapped=it.status==='optional'?'hold':it.status;
   $('#ie-status-options').innerHTML=states.map(([v,l])=>`<button type="button" data-ie-status="${v}" aria-pressed="${mapped===v}">${l}</button>`).join('');
@@ -3096,6 +3156,9 @@ inlineEditorEl.addEventListener('change', (e) => {
   } else if (t.id === 'ie-due') {
     if (t.value) applyInlinePatch({ dueAt: t.value }, '마감일 변경', `마감일 → ${t.value}`);
     else applyInlinePatch({ dueAt: null, scheduledAt: null }, '마감일 변경', '마감일을 지웠어요.');
+  } else if (t.id === 'ie-recurrence') {
+    const rv = t.value || null;
+    applyInlinePatch({ recurrence: rv }, '반복 설정', rv ? `반복 → ${RECURRENCE_LABEL[rv] || rv} · 완료하면 다음 날짜에 새로 생성돼요` : '반복을 껐어요.');
   } else if (t.id === 'ie-important') {
     applyInlinePatch({ important: !!t.checked }, '중요 표시', t.checked ? '중요 표시를 켰어요.' : '중요 표시를 껐어요.');
   }
@@ -3521,17 +3584,62 @@ $('#load-50').addEventListener('click', () => loadPreset(50));
 $('#load-100').addEventListener('click', () => loadPreset(100));
 $('#reset-default').addEventListener('click', () => {
   openConfirm({
-    title: '기본 데이터로 초기화할까요?',
-    message: '모든 항목·연결·캔버스 위치·질문·메모가 기본 시드 상태로 되돌아갑니다. 저장된 IndexedDB 데이터도 덮어씁니다. (직후 Ctrl+Z 로 되돌릴 수 있음)',
-    confirmLabel: '초기화',
+    title: '기본 예시 데이터로 되돌릴까요?',
+    message: '모든 항목·연결·캔버스 위치·질문·메모가 기본 예시 데이터 상태로 되돌아갑니다. 저장된 IndexedDB 데이터도 덮어씁니다. (직후 Ctrl+Z 로 되돌릴 수 있음)',
+    confirmLabel: '되돌리기',
     danger: true,
     onConfirm: () => {
       store.resetTo(seedInitialState);
       settingsPopup.hidden = true;
-      toast('기본 데이터로 초기화했어요.', 'success');
+      toast('기본 예시 데이터로 되돌렸어요.', 'success');
     },
   });
 });
+
+/* 16절 캔버스 초기화 — ① 위치만 정렬(데이터 유지) / ② 데이터 전체 삭제(빈 캔버스)를 명확히 구분 */
+const layoutResetBtn = $('#btn-layout-reset');
+if (layoutResetBtn) {
+  layoutResetBtn.addEventListener('click', () => {
+    settingsPopup.hidden = true;
+    if (store.getState().settings.pcView !== 'canvas') store.setSetting('pcView', 'canvas');
+    canvas.render();
+    const res = canvas.runAutoArrange({});
+    if (res && !Object.keys(res.moved || {}).length) toast('이미 정리되어 있어요. 잠금된 노드는 움직이지 않습니다.');
+  });
+}
+const clearCanvasBtn = $('#btn-clear-canvas');
+if (clearCanvasBtn) {
+  clearCanvasBtn.addEventListener('click', () => {
+    const s = store.getState();
+    const items = Object.values(s.items).filter((i) => i.status !== 'archived' && i.status !== 'cancelled');
+    const projects = items.filter(isProjectItem).length;
+    const tasks = items.length - projects;
+    const stickies = Object.keys(s.stickies || {}).length;
+    const edges = (s.edges || []).length;
+    const questions = (s.questions || []).filter((q) => q.status === 'open' || q.status === 'snoozed').length;
+    if (!items.length && !stickies && !edges && !questions) {
+      toast('이미 캔버스가 비어 있어요.');
+      return;
+    }
+    openConfirm({
+      title: '캔버스 전체를 비울까요?',
+      message: `아래 데이터가 모두 삭제되고 빈 캔버스가 됩니다.\n· 프로젝트 ${projects}개 · 작업 ${tasks}개 · 연결 ${edges}개 · 포스트잇 ${stickies}개 · 대기 알림 ${questions}개\n\n글자 크기·보기 설정·동기화 코드 같은 사용자 설정은 유지됩니다. 삭제 후에도 Ctrl+Z(실행 취소)로 되돌릴 수 있습니다.`,
+      confirmLabel: '모두 삭제하고 비우기',
+      danger: true,
+      onConfirm: () => {
+        settingsPopup.hidden = true;
+        if (store.getState().settings.pcView !== 'canvas') store.setSetting('pcView', 'canvas');
+        store.clearAllData({ label: '캔버스 전체 초기화' });
+        renderAll();
+        canvas.render();
+        toast('캔버스를 비웠어요. 빈 곳을 더블클릭하거나 ＋ 새 노드로 새 작업을 만들 수 있어요.', 'success', {
+          actionLabel: '실행 취소',
+          onAction: () => { store.undo(); renderAll(); canvas.render(); },
+        });
+      },
+    });
+  });
+}
 
 /* ----------------------------------------------------------------------------
    P1 JSON 내보내기 / 가져오기 (로컬 백업·복원 — 외부 전송 없음)
@@ -3996,11 +4104,40 @@ window.addEventListener('resize', () => {
    Render root & boot
    -------------------------------------------------------------------------- */
 
+function updateDateLabels() {
+  const txt = tvDateHeading(store.today());
+  if (topbarDateEl) topbarDateEl.textContent = txt;
+  if (todayDateEl) todayDateEl.textContent = txt;
+}
+
+let lastRenderedDay = null;
+function refreshForNewDay() {
+  const day = store.today();
+  if (lastRenderedDay === day) return;
+  lastRenderedDay = day;
+  if (store.getState().settings.pcLastOpenDate && store.getState().settings.pcLastOpenDate !== day) store.setSetting('pcLastOpenDate', day);
+  renderAll();
+  if (pcView() === 'today') renderToday();
+}
+function scheduleMidnightRefresh() {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2, 0);
+  const ms = Math.max(1000, Math.min(2147483000, next.getTime() - now.getTime()));
+  setTimeout(() => {
+    refreshForNewDay();
+    scheduleMidnightRefresh();
+  }, ms);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) refreshForNewDay();
+});
+
 function renderAll() {
   applyUiFontScale();
   applyLayout();
   renderSummary();
   renderCanvasFilterUi();
+  updateDateLabels();
   canvas.render();
   renderLeft();
   updateBell();
@@ -4045,6 +4182,8 @@ async function boot() {
   // 22-4절: 마지막 작업 화면(캔버스 위치·줌·화면·사이드바·패널 너비·위젯 배치·필터)을 그대로 복원한다
   const day = store.today(), freshDay = store.getState().settings.pcLastOpenDate !== day;
   if (freshDay) store.setSetting('pcLastOpenDate', day);
+  lastRenderedDay = day;
+  scheduleMidnightRefresh();
   // 4차 12절: 좌측 목록의 모든 독립 작업이 캔버스의 실제 노드로 확인 가능하도록 누락 노드만 생성·배치(비파괴)
   // 먼저 한 번 렌더해 실제 카드 크기를 측정한 뒤 배치한다(세로 간격 12~16px 정확히 유지)
   renderAll();

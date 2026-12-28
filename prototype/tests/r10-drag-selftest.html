@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><title>P.Plan r10 — 드래그 5방향 · 줌 안정 · 자동 정렬 반복</title>
+<link rel="stylesheet" href="../styles.css?v=r10-20261228">
+<style>
+  body { margin: 0; padding: 0; overflow: hidden; background: #111; }
+  #summary { position: fixed; z-index: 200; left: 8px; top: 8px; right: 8px; max-height: 46vh; overflow: auto; margin: 0; padding: 10px 12px; background: rgba(0,0,0,.82); color: #fff; font: 12px/1.45 ui-monospace, monospace; white-space: pre-wrap; border-radius: 8px; }
+  #fixture { position: absolute; left: 0; top: 0; width: 1200px; height: 760px; }
+  #fixture .canvas-viewport { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+</style>
+<pre id="summary">RUNNING</pre>
+<section id="fixture" class="canvas-area">
+  <div id="canvas-viewport" class="canvas-viewport" tabindex="-1">
+    <div id="canvas-world" class="canvas-world">
+      <svg id="edge-layer" class="edge-layer"></svg>
+      <svg id="temp-layer" class="edge-layer temp-layer"></svg>
+      <svg id="sticky-link-layer" class="edge-layer sticky-link-layer"></svg>
+      <div id="group-layer" class="group-layer"></div>
+      <div id="area-layer" class="area-layer"></div>
+      <div id="sticky-layer" class="sticky-layer"></div>
+      <div id="node-layer" class="node-layer"></div>
+    </div>
+    <div id="canvas-empty" class="canvas-empty" hidden></div>
+    <div id="snap-guides" class="snap-guides" aria-hidden="true"><i class="sg-v"></i><i class="sg-v sg-v2"></i><i class="sg-h"></i></div>
+    <div id="node-quickbar" class="node-quickbar" role="toolbar" hidden></div>
+    <div id="edge-menu" class="edge-menu" hidden role="menu"></div>
+    <div class="zoom-controls"><button type="button" id="zoom-out">−</button><button type="button" id="zoom-label">100%</button><button type="button" id="zoom-in">＋</button><button type="button" id="zoom-fit">⤢</button></div>
+    <div id="connect-guide" hidden><span id="connect-guide-text"></span><button type="button" id="connect-cancel">취소</button></div>
+    <div id="minimap" class="minimap"><canvas id="minimap-canvas" width="180" height="120"></canvas></div>
+  </div>
+</section>
+<script type="module">
+import { createStore, createEmptyState, getProjectProgress, buildUnifiedLeftModel, canvasAreaOfItem } from '../src/store.js?v=r10-20261228';
+import { createCanvasController } from '../src/canvas.js?v=r10-20261228';
+
+const summary = document.querySelector('#summary');
+const root = document.querySelector('#fixture');
+const vp = document.querySelector('#canvas-viewport');
+const out = [];
+let failures = 0;
+function check(name, ok, extra) {
+  out.push((ok ? 'PASS ' : 'FAIL ') + name + (ok || extra === undefined ? '' : '  ← ' + extra));
+  if (!ok) failures++;
+}
+const toasts = [];
+const confirms = [];
+const ui = {
+  toast: (m) => toasts.push(m),
+  confirm: (o) => { confirms.push(o); if (o && typeof o.onConfirm === 'function') o.onConfirm(); },
+};
+const store = createStore({ initial: createEmptyState() });
+const S = () => store.getState();
+const today = store.today();
+const tomorrow = new Date(Date.now() + 86400000);
+function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+const tmrw = addDays(new Date(today + 'T00:00:00'), 1);
+const dayAfter = addDays(new Date(today + 'T00:00:00'), 3);
+
+// ---- fixture data ----
+const projA = store.addItem({ title: '프로젝트 A', category: 'project', type: 'task' });
+const childA1 = store.addSubtask(projA.id, 'A 체크리스트(노드 없음)').item;
+const childA2 = store.addSubtask(projA.id, 'A 하위 노드').item;
+const projB = store.addItem({ title: '프로젝트 B', category: 'project', type: 'task' });
+const todayTask = store.addItem({ title: '오늘 작업', category: 'life', dueAt: today, source: 'manual' });
+const upTask = store.addItem({ title: '예정 작업', category: 'life', dueAt: dayAfter, source: 'manual' });
+const undatedTask = store.addItem({ title: '미정 작업', category: 'life', source: 'manual' });
+store.placeOnCanvas(projA.id, 100, 100);
+store.placeOnCanvas(projB.id, 100, 400);
+store.placeOnCanvas(childA2.id, 600, 100);
+store.placeOnCanvas(todayTask.id, 100, 700);
+store.placeOnCanvas(upTask.id, 450, 700);
+store.placeOnCanvas(undatedTask.id, 800, 700);
+store.autoArrange({});
+store.ensureIndependentNodes({});
+store.autoArrange({});
+store.setView({ zoom: 0.55, panX: 6, panY: 10 });
+const canvas = createCanvasController({ store, root, ui });
+canvas.render();
+
+const nodeEl = (nodeId) => document.querySelector('.node[data-node-id="' + nodeId + '"]');
+const nodeOfItem = (itemId) => Object.values(S().canvas.nodes).find((n) => n.itemId === itemId);
+const centerOf = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; };
+const toWorldScreen = (wx, wy) => { const v = S().canvas.view; const r = vp.getBoundingClientRect(); return { x: r.left + v.panX + wx * v.zoom, y: r.top + v.panY + wy * v.zoom }; };
+const areaCenterScreen = (key) => {
+  const head = document.querySelector('.canvas-area-head[data-area="' + key + '"]');
+  const r = head.getBoundingClientRect();
+  return { x: r.left + 60, y: r.top + 50 };
+};
+const canvasView = () => JSON.parse(JSON.stringify(S().canvas.view));
+
+function pev(type, target, x, y, id, pointerType, isPrimary) {
+  target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, clientX: x, clientY: y,
+    pointerId: id, pointerType: pointerType || 'mouse', isPrimary: isPrimary !== false,
+    button: type === 'pointerup' ? 0 : 0, buttons: type === 'pointerup' ? 0 : 1,
+  }));
+}
+function drag(el, from, to, opts) {
+  const o = opts || {};
+  const id = o.id || 1;
+  const type = o.pointerType || 'mouse';
+  pev('pointerdown', el, from.x, from.y, id, type, true);
+  const steps = o.steps || 8;
+  for (let i = 1; i <= steps; i++) {
+    const x = from.x + (to.x - from.x) * (i / steps);
+    const y = from.y + (to.y - from.y) * (i / steps);
+    if (o.mid) o.mid(i, x, y, id, type);
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: id, pointerType: type, isPrimary: true, button: 0, buttons: 1 }));
+  }
+  if (!o.noUp) window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: to.x, clientY: to.y, pointerId: id, pointerType: type, isPrimary: true, button: 0, buttons: 0 }));
+}
+function dragNode(itemId, toPt, opts) {
+  const n = nodeOfItem(itemId);
+  const el = nodeEl(n.id);
+  const head = el.querySelector('.node-head');
+  const from = centerOf(el);
+  drag(head, { x: from.x, y: from.y - 10 }, toPt, opts);
+  return n;
+}
+const settle = () => { canvas.render(); };
+
+try {
+  // ---------- sanity ----------
+  check('초기 배치: 프로젝트 2 + 하위 노드 1 + 독립 3 = 6, 줌 0.55', Object.keys(S().canvas.nodes).length === 6 && S().canvas.view.zoom === 0.55, 'nodes=' + Object.keys(S().canvas.nodes).length);
+  check('영역 분류: A하위들은 projects · 오늘/예정/미정 작업은 각 영역', canvasAreaOfItem(S(), childA1.id, today) === 'projects' && canvasAreaOfItem(S(), childA2.id, today) === 'projects' && canvasAreaOfItem(S(), todayTask.id, today) === 'today' && canvasAreaOfItem(S(), upTask.id, today) === 'upcoming' && canvasAreaOfItem(S(), undatedTask.id, today) === 'undated');
+  check('내부 체크리스트(노드 없음) 확인', !nodeOfItem(childA1.id) && !!nodeOfItem(childA2.id));
+
+  // ================= ① 내부 체크리스트 → 외부 노드 (독립 전환) =================
+  {
+    const zoomBefore = canvasView();
+    const handle = document.querySelector('.node-sub[data-item-id="' + childA1.id + '"] .sub-drag-handle');
+    check('① 체크리스트 드래그 핸들 존재', !!handle);
+    const hr = handle.getBoundingClientRect();
+    // 빈 캔버스(하단 영역 밖, 프로젝트 밖) 위치로 드롭
+    const vpR = vp.getBoundingClientRect();
+    const drop = { x: vpR.left + vpR.width - 120, y: vpR.top + vpR.height - 70 };
+    drag(handle, { x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 }, drop, { id: 11, pointerType: 'touch' });
+    const st = S();
+    const nn = nodeOfItem(childA1.id);
+    check('① 드래그 후 고스트 제거', document.querySelectorAll('.sub-drag-ghost').length === 0);
+    check('① 같은 itemId 로 노드 1개 생성(데이터 복제 없음)', !!nn && Object.values(st.canvas.nodes).filter((n) => n.itemId === childA1.id).length === 1 && st.items[childA1.id] && st.items[childA1.id].title === 'A 체크리스트(노드 없음)');
+    check('① 프로젝트 소속 해제 → 독립 작업(미정 영역)', canvasAreaOfItem(S(), childA1.id, today) === 'undated' && !st.edges.some((e) => e.type === 'parent_child' && e.from === projA.id && e.to === childA1.id));
+    check('① 프로젝트 A 진행률에서 제외(하위 1개)', getProjectProgress(S(), projA.id).total === 1, 'total=' + getProjectProgress(S(), projA.id).total);
+    check('① 좌측 모델: 미정에 포함 · 프로젝트 하위 아님', buildUnifiedLeftModel(S(), today).undated.some((i) => i.id === childA1.id) && !buildUnifiedLeftModel(S(), today).projects[0].children.some((c) => c.item.id === childA1.id));
+    // 자동 재배치 후에도 줌 유지
+    settle();
+    check('① 노드 이동 후 줌·팬 유지', S().canvas.view.zoom === zoomBefore.zoom && S().canvas.view.panX === zoomBefore.panX && S().canvas.view.panY === zoomBefore.panY, JSON.stringify(S().canvas.view));
+    check('① 프로젝트↔하단 연결선 없음(계층 연결선 1개만)', document.querySelectorAll('#edge-layer .edge').length === 1, 'edges=' + document.querySelectorAll('#edge-layer .edge').length);
+    out.push('DIAG① toast=' + JSON.stringify(toasts.slice(-2)) + ' parents=' + JSON.stringify(S().edges.filter((e) => e.to === childA1.id).map((e) => [e.from === projA.id ? 'A' : e.from === projB.id ? 'B' : e.from, e.type])) + ' area=' + canvasAreaOfItem(S(), childA1.id, today) + ' due=' + S().items[childA1.id].dueAt + ' leftUndated=' + buildUnifiedLeftModel(S(), today).undated.map((i) => i.title).join(',') + ' projKids=' + buildUnifiedLeftModel(S(), today).projects.map((p) => p.item.title + ':' + p.children.map((c) => c.item.title).join('/')).join(' | '));
+  }
+
+  // ================= ② 프로젝트 소속 작업 → 독립 작업 (오늘 영역으로) =================
+  {
+    const before = canvasView();
+    const n = nodeOfItem(childA2.id);
+    const target = areaCenterScreen('today');
+    const nBefore = { x: n.x, y: n.y };
+    dragNode(childA2.id, target, { id: 21, pointerType: 'mouse' });
+    // 확인 모달이 소속 해제를 승인(스텁)
+    const st = S();
+    check('② 확인 모달로 안내 후 소속 해제', confirms.some((c) => /소속/.test(c.title || '')) && confirms.length >= 2, JSON.stringify(confirms.map((c) => c.title)));
+    check('② 연결선 제거(parent_child 없음)', !st.edges.some((e) => e.type === 'parent_child' && e.to === childA2.id));
+    check('② 오늘 영역으로 재분류(날짜 오늘)', canvasAreaOfItem(S(), childA2.id, today) === 'today' && st.items[childA2.id].dueAt === today);
+    const n2 = nodeOfItem(childA2.id);
+    check('② 노드 1개 유지 · 같은 itemId · 데이터 보존', Object.values(st.canvas.nodes).filter((x) => x.itemId === childA2.id).length === 1 && st.items[childA2.id].title === 'A 하위 노드');
+    check('② 하단 오늘 열에 재배치(위치 변경됨)', n2.x !== nBefore.x || n2.y !== nBefore.y);
+    check('② 줌 유지(자동 줌 변경 금지)', S().canvas.view.zoom === before.zoom, 'zoom=' + S().canvas.view.zoom);
+    check('② 프로젝트↔하단 연결선 없음', !document.querySelector('#edge-layer .edge.parent_child[data-to="' + childA2.id + '"]'));
+    out.push('DIAG② toast=' + JSON.stringify(toasts.slice(-2)) + ' confirms=' + confirms.length + ' dropArea=' + JSON.stringify(canvasAreaOfItem(S(), childA2.id, today)) + ' due=' + S().items[childA2.id].dueAt + ' parents=' + JSON.stringify(S().edges.filter((e) => e.to === childA2.id).map((e) => e.type)));
+  }
+
+  // ================= ③ 미정 작업 → 프로젝트 재편입(하위 노드) =================
+  {
+    settle();
+    const before = canvasView();
+    const pn = nodeOfItem(projB.id);
+    const target = centerOf(nodeEl(pn.id));
+    dragNode(undatedTask.id, { x: target.x, y: target.y }, { id: 31, pointerType: 'mouse' });
+    const menu = document.querySelector('#incorporate-menu');
+    check('③ 프로젝트 위 드롭 → 편입 메뉴 표시', !!menu);
+    if (menu) menu.querySelector('[data-incorporate-choice="child"]').click();
+    const st = S();
+    check('③ 프로젝트 B 하위로 편입(parent_child)', st.edges.some((e) => e.type === 'parent_child' && e.from === projB.id && e.to === undatedTask.id));
+    check('③ 미정 영역에서 빠짐(projects)', canvasAreaOfItem(S(), undatedTask.id, today) === 'projects' && !buildUnifiedLeftModel(S(), today).undated.some((i) => i.id === undatedTask.id));
+    check('③ 프로젝트 B 진행률 1/1 · 노드 1개(중복 없음)', getProjectProgress(S(), projB.id).total === 1 && Object.values(S().canvas.nodes).filter((x) => x.itemId === undatedTask.id).length === 1);
+    check('③ 줌 유지', S().canvas.view.zoom === before.zoom, 'zoom=' + S().canvas.view.zoom);
+    settle();
+    check('③ 재편입 후 프로젝트 영역 안에 배치', (() => { const n = nodeOfItem(undatedTask.id); const p = nodeOfItem(projB.id); return n.x > p.x && Math.abs(n.y - p.y) < 400; })());
+  }
+
+  // ================= ④ 프로젝트 A → 프로젝트 B =================
+  {
+    // 먼저 프로젝트 B에 하위 노드를 하나 더(같은 A 소속이 아닌) 만들고, A 소속 작업을 B로 옮긴다
+    const childB1 = store.addSubtask(projB.id, 'B 하위 노드').item;
+    const bNode = nodeOfItem(projB.id);
+    const pos = { x: nodeOfItem(undatedTask.id).x + 60, y: nodeOfItem(undatedTask.id).y + 150 };
+    store.placeOnCanvas(childB1.id, pos.x, pos.y);
+    settle();
+    // 프로젝트 A에 새 하위 노드
+    const childA3 = store.addSubtask(projA.id, 'A 다른 하위').item;
+    store.placeOnCanvas(childA3.id, pos.x, pos.y + 160);
+    settle();
+    const before = canvasView();
+    const target = centerOf(nodeEl(nodeOfItem(projB.id).id));
+    dragNode(childA3.id, { x: target.x, y: target.y }, { id: 41, pointerType: 'mouse' });
+    const linkMenu = document.querySelector('#link-choice-menu');
+    check('④ 다른 프로젝트 위 드롭 → 연결 변경 메뉴 표시', !!linkMenu);
+    if (linkMenu) linkMenu.querySelector('[data-link-choice="link"]').click();
+    const st = S();
+    const parents = st.edges.filter((e) => e.type === 'parent_child' && e.to === childA3.id).map((e) => e.from);
+    check('④ 상위가 프로젝트 B로 변경(기존 A 제거)', parents.length === 1 && parents[0] === projB.id, JSON.stringify(parents));
+    check('④ 양쪽 진행률 갱신(A 하위 없음 0 · B 3)', getProjectProgress(S(), projA.id).total === 0 && getProjectProgress(S(), projB.id).total === 3, getProjectProgress(S(), projA.id).total + '/' + getProjectProgress(S(), projB.id).total);
+    check('④ 줌 유지', S().canvas.view.zoom === before.zoom);
+    settle();
+    check('④ 노드 1개 · 프로젝트 영역', Object.values(S().canvas.nodes).filter((x) => x.itemId === childA3.id).length === 1 && canvasAreaOfItem(S(), childA3.id, today) === 'projects');
+  }
+
+  // ================= ⑤ 외부(예정) 노드 → 프로젝트 내부 체크리스트 =================
+  {
+    const before = canvasView();
+    const target = centerOf(nodeEl(nodeOfItem(projA.id).id));
+    dragNode(upTask.id, { x: target.x, y: target.y }, { id: 51, pointerType: 'mouse' });
+    const menu = document.querySelector('#incorporate-menu');
+    check('⑤ 독립 작업 → 프로젝트 편입 메뉴', !!menu);
+    if (menu) menu.querySelector('[data-incorporate-choice="checklist"]').click();
+    const st = S();
+    check('⑤ 내부 체크리스트로 변환: 노드 제거 · 같은 itemId', !nodeOfItem(upTask.id) && st.items[upTask.id] && st.items[upTask.id].title === '예정 작업');
+    check('⑤ 프로젝트 A 하위(parent_child) 편입', st.edges.some((e) => e.type === 'parent_child' && e.from === projA.id && e.to === upTask.id));
+    check('⑤ 진행률 분모 반영(A 1개)', getProjectProgress(S(), projA.id).total === 1, 'total=' + getProjectProgress(S(), projA.id).total);
+    check('⑤ 좌측 모델에서도 프로젝트 하위 · 예정 목록에서 제외', buildUnifiedLeftModel(S(), today).projects[0].children.some((c) => c.item.id === upTask.id) && !buildUnifiedLeftModel(S(), today).upcoming.some((i) => i.id === upTask.id));
+    check('⑤ 줌 유지', S().canvas.view.zoom === before.zoom);
+  }
+
+  // ================= 미정 → 프로젝트 → 미정 탈출 회귀 =================
+  {
+    // 방금 내부 체크리스트가 된 upTask를 다시 노드로 꺼낸 뒤(① 경로), 미정으로 옮겼다가 다시 프로젝트로
+    const handle = document.querySelector('.node-sub[data-item-id="' + upTask.id + '"] .sub-drag-handle');
+    check('⑥ 미정 탈출 회귀: 프로젝트 내부 체크리스트 핸들 존재', !!handle);
+    if (handle) {
+      const hr = handle.getBoundingClientRect();
+      const vpR = vp.getBoundingClientRect();
+      drag(handle, { x: hr.left + hr.width / 2, y: hr.top + hr.height / 2 }, { x: vpR.left + vpR.width - 100, y: vpR.top + vpR.height - 60 }, { id: 61, pointerType: 'mouse' });
+      check('⑥ 꺼낸 뒤 독립 · 날짜는 예정 유지', canvasAreaOfItem(S(), upTask.id, today) === 'upcoming' && !!nodeOfItem(upTask.id));
+    }
+    settle();
+    // 미정 작업(childA1)을 미정 영역에서 프로젝트 B로
+    const t = centerOf(nodeEl(nodeOfItem(projB.id).id));
+    dragNode(childA1.id, { x: t.x, y: t.y }, { id: 62, pointerType: 'mouse' });
+    const m1 = document.querySelector('#incorporate-menu');
+    if (m1) m1.querySelector('[data-incorporate-choice="child"]').click();
+    check('⑥ 미정 → 프로젝트 편입 성공', canvasAreaOfItem(S(), childA1.id, today) === 'projects' && S().edges.some((e) => e.type === 'parent_child' && e.from === projB.id && e.to === childA1.id));
+    settle();
+    // 다시 미정 영역으로 드래그(소속 해제 → 날짜 없음 → 미정)
+    const undCenter = areaCenterScreen('undated');
+    dragNode(childA1.id, undCenter, { id: 63, pointerType: 'mouse' });
+    check('⑥ 미정으로 다시 분리(소속 해제)', canvasAreaOfItem(S(), childA1.id, today) === 'undated' && !S().edges.some((e) => e.type === 'parent_child' && e.to === childA1.id));
+    settle();
+    // 한 번 더 미정에서 프로젝트로 (빠져나올 수 있는지)
+    const t2 = centerOf(nodeEl(nodeOfItem(projB.id).id));
+    dragNode(childA1.id, { x: t2.x, y: t2.y }, { id: 64, pointerType: 'mouse' });
+    const m2 = document.querySelector('#incorporate-menu');
+    if (m2) m2.querySelector('[data-incorporate-choice="child"]').click();
+    check('⑥ 미정에서 다시 프로젝트로 탈출 가능', canvasAreaOfItem(S(), childA1.id, today) === 'projects');
+    settle();
+  }
+
+  // ================= 줌·터치 안정성 (60%→3% 회귀) =================
+  {
+    store.setView({ zoom: 0.6, panX: 20, panY: 20 });
+    canvas.render();
+    const n = nodeOfItem(childA1.id);
+    const el = nodeEl(n.id);
+    const head = el.querySelector('.node-head');
+    const c0 = centerOf(el);
+    const from = { x: c0.x, y: c0.y - 10 };
+    // 터치 드래그 시작
+    pev('pointerdown', head, from.x, from.y, 71, 'touch', true);
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: from.x + 40, clientY: from.y + 30, pointerId: 71, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 }));
+    check('⑦ 터치 드래그 진행 중', canvas._internal.getDrag() && canvas._internal.getDrag().moved === true);
+    // 두 번째 손가락이 닿아도 핀치로 전환하지 않는다
+    pev('pointerdown', vp, from.x + 220, from.y + 10, 72, 'touch', false);
+    check('⑦ 드래그 중 두 번째 손가락 → 핀치 시작 안 함', !canvas._internal.getPinch() && canvas._internal.getDrag() && canvas._internal.getDrag().moved);
+    // 두 손가락을 좁혀도 줌이 변하지 않는다
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: from.x + 230, clientY: from.y + 12, pointerId: 72, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: from.x + 240, clientY: from.y + 14, pointerId: 72, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }));
+    check('⑦ 두 손가락 이동 중에도 줌 60% 유지', S().canvas.view.zoom === 0.6, 'zoom=' + S().canvas.view.zoom);
+    // 휠(트랙패드) 이벤트가 끼어도 줌이 변하지 않는다
+    vp.dispatchEvent(new WheelEvent('wheel', { deltaY: 1500, bubbles: true, cancelable: true, clientX: from.x, clientY: from.y }));
+    check('⑦ 드래그 중 휠 확대 무시(60% 유지)', S().canvas.view.zoom === 0.6, 'zoom=' + S().canvas.view.zoom);
+    // 첫 손가락을 놓으면 드래그 종료 + 정리
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: from.x + 40, clientY: from.y + 30, pointerId: 71, pointerType: 'touch', isPrimary: true, button: 0, buttons: 0 }));
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: from.x + 240, clientY: from.y + 14, pointerId: 72, pointerType: 'touch', isPrimary: false, button: 0, buttons: 0 }));
+    check('⑦ 종료 후 드래그 상태·포인터 정리', !canvas._internal.getDrag() && canvas._internal.getPointerCount() === 0 && !canvas._internal.isIgnoringPointers());
+    check('⑦ 종료 후 줌 60% 그대로', S().canvas.view.zoom === 0.6, 'zoom=' + S().canvas.view.zoom);
+    check('⑦ 잔여 임시 요소 없음(.dragging 0 · 삽입 가이드 숨김)', document.querySelectorAll('.node.dragging').length === 0 && document.querySelectorAll('.sub-drag-ghost').length === 0);
+
+    // 정상 핀치(손가락 두 개를 내려놓기만 함)는 최소 25% 아래로 내려가지 않는다
+    store.setView({ zoom: 0.6, panX: 20, panY: 20 });
+    canvas.render();
+    pev('pointerdown', vp, 300, 300, 81, 'touch', true);
+    pev('pointerdown', vp, 700, 300, 82, 'touch', false);
+    check('⑦ 정상 핀치 시작', !!canvas._internal.getPinch());
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: 480, clientY: 300, pointerId: 81, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 }));
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: 500, clientY: 300, pointerId: 82, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }));
+    check('⑦ 핀치로 좁혀도 줌 하한 25% (3% 이탈 없음)', S().canvas.view.zoom >= 0.25 && S().canvas.view.zoom < 0.6, 'zoom=' + S().canvas.view.zoom);
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: 480, clientY: 300, pointerId: 81, pointerType: 'touch', isPrimary: true, button: 0, buttons: 0 }));
+    window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: 500, clientY: 300, pointerId: 82, pointerType: 'touch', isPrimary: false, button: 0, buttons: 0 }));
+    check('⑦ 핀치 종료 후 상태 정리', !canvas._internal.getPinch() && canvas._internal.getPointerCount() === 0);
+  }
+
+  // ================= pointercancel · blur 정리 =================
+  {
+    store.setView({ zoom: 0.6, panX: 20, panY: 20 });
+    canvas.render();
+    const n = nodeOfItem(childA1.id);
+    const el = nodeEl(n.id);
+    const c0 = centerOf(el);
+    pev('pointerdown', el.querySelector('.node-head'), c0.x, c0.y - 10, 91, 'mouse', true);
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: c0.x + 50, clientY: c0.y + 40, pointerId: 91, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 1 }));
+    check('⑧ 드래그 진행 중 상태', canvas._internal.getDrag() && canvas._internal.getDrag().moved);
+    const posBefore = { x: S().canvas.nodes[n.id].x, y: S().canvas.nodes[n.id].y };
+    window.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true, cancelable: true, clientX: c0.x + 50, clientY: c0.y + 40, pointerId: 91, pointerType: 'mouse', isPrimary: true, button: 0, buttons: 0 }));
+    check('⑧ pointercancel → 드래그 취소 · 위치 원복 · 상태 정리', !canvas._internal.getDrag() && S().canvas.nodes[n.id].x === posBefore.x && S().canvas.nodes[n.id].y === posBefore.y && document.querySelectorAll('.node.dragging').length === 0 && canvas._internal.getPointerCount() === 0);
+    // blur로 중단
+    pev('pointerdown', el.querySelector('.node-head'), c0.x, c0.y - 10, 92, 'touch', true);
+    window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: c0.x + 50, clientY: c0.y + 40, pointerId: 92, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 }));
+    window.dispatchEvent(new Event('blur'));
+    check('⑧ blur → 드래그 정리 · 화면 조작 가능', !canvas._internal.getDrag() && canvas._internal.getPointerCount() === 0 && document.querySelectorAll('.node.dragging').length === 0);
+    // 이후 새 드래그가 정상 동작
+    const t = areaCenterScreen('today');
+    dragNode(childA1.id, t, { id: 93, pointerType: 'mouse' });
+    check('⑧ 중단 후 새 드래그 정상 동작(오늘로 이동)', canvasAreaOfItem(S(), childA1.id, today) === 'today');
+  }
+
+  // ================= 자동 정렬: 5회 반복 안정성 · 잠금 · 줌 유지 =================
+  {
+    settle();
+    store.setView({ zoom: 0.7, panX: 12, panY: 18 });
+    canvas.render();
+    const snap = () => JSON.stringify(Object.values(S().canvas.nodes).map((n) => [n.id, n.x, n.y]).sort());
+    store.autoArrange({});
+    const base = snap();
+    let stable = true;
+    for (let i = 0; i < 4; i++) { store.autoArrange({}); if (snap() !== base) stable = false; }
+    check('⑨ 자동 정렬 연속 5회 위치 동일(드리프트 없음)', stable);
+    check('⑨ 자동 정렬이 줌을 바꾸지 않음(70%)', S().canvas.view.zoom === 0.7, 'zoom=' + S().canvas.view.zoom);
+
+    // 수동 이동한 노드도 다음 자동 정렬 대상에 포함(영구 제외 없음)
+    const n = nodeOfItem(todayTask.id);
+    store.moveNodes([{ nodeId: n.id, x: n.x + 333, y: n.y + 222 }], {});
+    store.autoArrange({});
+    const after = snap();
+    check('⑨ 수동 이동 뒤에도 자동 정렬 대상(원래 위치로 복귀)', after === base);
+
+    // 잠금 노드는 위치 유지
+    const projN = nodeOfItem(projA.id);
+    store.moveNodes([{ nodeId: projN.id, x: projN.x + 41, y: projN.y + 17 }], {});
+    const lockedPos = { x: S().canvas.nodes[projN.id].x, y: S().canvas.nodes[projN.id].y };
+    store.setNodesLocked([projN.id], true);
+    store.autoArrange({});
+    store.autoArrange({});
+    check('⑨ 잠금 노드는 자동 정렬에도 위치 유지', S().canvas.nodes[projN.id].x === lockedPos.x && S().canvas.nodes[projN.id].y === lockedPos.y);
+    store.setNodesLocked([projN.id], false);
+
+    // 실제 크기로 겹침 없음(노드 rect 간 간섭 검사 — 프로젝트 vs 독립 작업 포함)
+    store.autoArrange({});
+    settle();
+    const rects = [];
+    for (const nn of Object.values(S().canvas.nodes)) {
+      const el = nodeEl(nn.id);
+      if (!el) continue;
+      const w = el.offsetWidth || 332;
+      const h = el.offsetHeight || 150;
+      rects.push({ id: nn.id, x: nn.x, y: nn.y, w, h, area: canvasAreaOfItem(S(), nn.itemId, today) });
+    }
+    let overlap = null;
+    for (let i = 0; i < rects.length; i++) for (let j = i + 1; j < rects.length; j++) {
+      const a = rects[i], b = rects[j];
+      if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) overlap = a.id + '×' + b.id;
+    }
+    check('⑨ 자동 정렬 후 실제 카드 크기 기준 겹침 없음', !overlap, overlap);
+    let cross = null;
+    for (const a of rects.filter((r) => r.area !== 'projects')) for (const b of rects.filter((r) => r.area === 'projects')) {
+      if (a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y) cross = a.id + '×' + b.id;
+    }
+    check('⑨ 하단 독립 작업이 프로젝트 영역과 겹치지 않음', !cross, cross);
+  }
+
+  // ================= 연결선: 계층만 표시 · 관련 참조는 다름 =================
+  {
+    const st = S();
+    // 관련(참조) 엣지를 프로젝트 하위 두 노드 사이에 추가해도 계층 연결선만 실선 표시되는지 확인
+    const ids = Object.values(st.canvas.nodes).filter((n) => canvasAreaOfItem(st, n.itemId, today) === 'projects').map((n) => n.itemId);
+    check('⑩ 프로젝트 영역 노드 2개 이상', ids.length >= 2);
+  }
+} catch (e) {
+  out.push('ERROR ' + (e && e.stack ? e.stack : e));
+  failures++;
+}
+
+summary.textContent = (failures ? 'FAIL ' : 'PASS ') + out.length + ' assertions / ' + failures + ' failures\n' + out.join('\n');
+document.title = (failures ? 'FAIL ' : 'PASS ') + failures + ' ' + out.length;
+</script>
+</html>

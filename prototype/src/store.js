@@ -10,7 +10,7 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates } from './question-generator.js?v=r6-20261228';
+import { generateLocalQuestionCandidates } from './question-generator.js?v=r10-20261228';
 
 export { generateLocalQuestionCandidates };
 export const VERSION = 3;
@@ -445,7 +445,77 @@ function blankItem(partial, clock) {
     source: partial.source || 'manual', // manual | nlp | demo | subtask | note
     rawText: partial.rawText || null,
     autoDone: !!partial.autoDone,
+    recurrence: RECURRENCE_LABEL[partial.recurrence] ? partial.recurrence : null, // daily | weekly | monthly
+    seriesId: partial.seriesId || null, // 반복 일정 계열 id(원본 id)
   };
+}
+
+export const RECURRENCE_LABEL = { daily: '매일', weekly: '매주', monthly: '매월' };
+
+/** 반복 일정의 다음 날짜(YYYY-MM-DD) — daily +1일 · weekly +7일 · monthly 다음 달 같은 날(말일 보정). */
+export function nextRecurrenceDate(dateStr, recurrence) {
+  const base = parseDateStr(dateStr);
+  if (!base || !RECURRENCE_LABEL[recurrence]) return null;
+  const d = new Date(base.getTime());
+  if (recurrence === 'daily') d.setDate(d.getDate() + 1);
+  else if (recurrence === 'weekly') d.setDate(d.getDate() + 7);
+  else if (recurrence === 'monthly') {
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + 1);
+    const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    d.setDate(Math.min(day, last));
+  }
+  return toDateStr(d);
+}
+
+/**
+ * 반복 일정 완료 처리: 완료 기록(원본 항목)은 그대로 두고 다음 날짜의 새 작업을 만든다.
+ *  - 같은 계열에 아직 끝나지 않은 다음 회차가 이미 있으면 중복 생성하지 않는다.
+ *  - 원본이 프로젝트 하위 작업이면 새 작업도 같은 상위에 연결한다.
+ */
+function spawnNextRecurrence(s, item, nowIso, clock) {
+  if (!item || item.type !== 'task' || !RECURRENCE_LABEL[item.recurrence]) return null;
+  const from = effectiveDueAt(item);
+  const nextDate = nextRecurrenceDate(from || toDateStr(clock()), item.recurrence);
+  if (!nextDate) return null;
+  const seriesId = item.seriesId || item.id;
+  if (!item.seriesId) item.seriesId = seriesId;
+  const dup = Object.values(s.items).some(
+    (x) => x && x.id !== item.id && x.seriesId === seriesId && x.status !== 'done' && x.status !== 'archived' && x.status !== 'cancelled' && effectiveDueAt(x) === nextDate
+  );
+  if (dup) return null;
+  const it = blankItem(
+    {
+      title: item.title,
+      type: 'task',
+      category: item.category,
+      memo: item.memo,
+      important: !!item.important,
+      priority: item.priority,
+      dueAt: nextDate,
+      scheduledAt: item.scheduledAt ? nextDate : null,
+      source: item.source,
+      recurrence: item.recurrence,
+      seriesId,
+    },
+    clock
+  );
+  s.items[it.id] = it;
+  for (const pid of getParentIds(s, item.id)) {
+    if (s.items[pid] && s.items[pid].status !== 'archived' && s.items[pid].status !== 'cancelled') rawEdge(s, pid, it.id, 'parent_child');
+  }
+  const origNode = Object.values(s.canvas.nodes).find((n) => n.itemId === item.id);
+  const parentPid = getParentIds(s, item.id)[0];
+  const parentNode = parentPid ? Object.values(s.canvas.nodes).find((n) => n.itemId === parentPid) : null;
+  let pos;
+  if (origNode) pos = { x: origNode.x, y: origNode.y + 80 };
+  else if (parentNode) pos = computeBranchNodePosition(s, parentNode.id);
+  else pos = findOpenNodePosition(s, 72, 72);
+  const id = uid('nod');
+  s.canvas.nodes[id] = { id, itemId: it.id, x: pos.x, y: pos.y, locked: false, manual: false, collapsed: false, groupId: null };
+  it.updatedAt = nowIso;
+  return it;
 }
 
 function addRawItem(state, partial, clock) {
@@ -3032,6 +3102,29 @@ export function createStore(options) {
       emit();
       return state;
     },
+    /**
+     * 16절 캔버스 전체 초기화 — 모든 작업·프로젝트·연결·포스트잇·알림을 삭제하고 빈 캔버스로 만든다.
+     *  - 사용자 설정(글자 크기·완료 표시·보기 필터·알림 방식·동기화 코드 등 settings)은 그대로 보존한다.
+     *  - Undo 1단계로 되돌릴 수 있다.
+     */
+    clearAllData(meta) {
+      pushHistory((meta && meta.label) || '캔버스 전체 초기화');
+      const fresh = createEmptyState();
+      const keptSettings = Object.assign({}, clone(state.settings || {}), {
+        activeFilter: null,
+        leftCollapsed: false,
+        pcView: (state.settings && state.settings.pcView) || 'canvas',
+      });
+      applySnapshot(clone({ items: {}, edges: [], canvas: fresh.canvas, questions: [], stickies: {} }));
+      state.rawCaptures = [];
+      state.settings = Object.assign({}, fresh.settings, keptSettings);
+      ensureUiSettings();
+      state.meta = { createdAt: (state.meta && state.meta.createdAt) || clock().toISOString(), updatedAt: clock().toISOString(), seed: 'cleared' };
+      markEdited();
+      emit();
+      persistNow();
+      return state;
+    },
     resetTo(seedFn) {
       pushHistory('초기화');
       const fresh = typeof seedFn === 'function' ? seedFn(clock) : createEmptyState();
@@ -3162,6 +3255,11 @@ export function createStore(options) {
         clean.priority = p.priority;
         clean.important = p.priority === 'high';
       } else if ('important' in p) { clean.important = !!p.important; clean.priority = clean.important ? 'high' : 'normal'; }
+      if ('recurrence' in p) {
+        const rv = p.recurrence === '' ? null : p.recurrence;
+        if (rv !== null && !RECURRENCE_LABEL[rv]) return { ok: false, reason: '알 수 없는 반복 주기입니다.' };
+        clean.recurrence = rv;
+      }
 
       const keys = Object.keys(clean);
       if (!keys.length) return { ok: true, item: it0, changed: false };
@@ -3179,12 +3277,14 @@ export function createStore(options) {
           if ('priority' in clean) it.priority = clean.priority;
           if ('scheduledAt' in clean) it.scheduledAt = clean.scheduledAt;
           if ('dueAt' in clean) it.dueAt = clean.dueAt;
+          if ('recurrence' in clean) it.recurrence = clean.recurrence;
           if ('status' in clean && clean.status !== it.status) {
             const next = clean.status;
             if (next === 'done') {
               it.status = 'done';
               it.autoDone = false;
               it.completedAt = nowIso;
+              spawnNextRecurrence(s, it, nowIso, clock);
               const stack = getChildrenIds(s, id).slice();
               const seen = new Set([id]);
               while (stack.length) {
@@ -3219,10 +3319,12 @@ export function createStore(options) {
         (s) => {
           const it = s.items[id];
           if (!it) return;
+          const wasDone = it.status === 'done';
           it.status = status;
           it.autoDone = false;
           it.completedAt = status === 'done' ? clock().toISOString() : null;
           it.updatedAt = clock().toISOString();
+          if (status === 'done' && !wasDone) spawnNextRecurrence(s, it, it.completedAt, clock);
           if (status === 'done') {
             // 상위는 leaf 완료 시 자동 동기화
             recomputeAncestorsFrom(id);
@@ -3251,6 +3353,8 @@ export function createStore(options) {
             it.autoDone = false;
             it.completedAt = nowIso;
             it.updatedAt = nowIso;
+            // 반복 일정: 완료 기록은 유지하고 다음 날짜의 새 작업을 만든다
+            spawnNextRecurrence(s, it, nowIso, clock);
             // 하위 전체 완료 (선택·보관·취소 하위는 제외)
             const stack = getChildrenIds(s, id).slice();
             const seen = new Set([id]);
