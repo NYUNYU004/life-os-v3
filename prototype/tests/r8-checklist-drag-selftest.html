@@ -47,7 +47,7 @@ try {
   check('pointercancel removes ghost without placing node',ghost()===0 && !canvas._internal.getSubDrag() && !Object.values(state().canvas.nodes).some(x=>x.itemId===other.id));
   resetView(); start(other,31); event('lostpointercapture',vp,target.x,target.y,31);
   check('lost capture removes ghost and pointer',ghost()===0 && canvas._internal.getPointerCount()===0 && !canvas._internal.getSubDrag());
-  resetView(); start(other,41); event('pointerup',window,target.x,target.y,41);
+  resetView(); target.x=box.left+850; target.y=box.top+420; start(other,41); event('pointerup',window,target.x,target.y,41);
   check('next drag still works, no residue',ghost()===0 && Object.values(state().canvas.nodes).filter(x=>x.itemId===other.id).length===1 && state().canvas.view.zoom===.6);
 } catch(e){out.push('ERROR '+e.stack); failures++;}
 summary.textContent=(failures?'FAIL ':'PASS ')+out.length+' assertions / '+failures+' failures\n'+out.join('\n');
