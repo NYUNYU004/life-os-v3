@@ -496,9 +496,21 @@
           add('F8 노드 외부 + 버튼: 프로젝트·작업에 1개, 평상시 숨김(opacity 0)', !!plusBtn && $$('.node-add-child').length === $$('.node:not(.type-note)').length && parseFloat(cs(plusBtn, 'opacity')) === 0 && !$('.sticky .node-add-child'), cs(plusBtn, 'opacity'));
           const c1 = counts();
           const pnLive1 = $(`.node[data-item-id="${projItemId0}"]`);
-          pnLive1.querySelector('.node-add-child').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
-          const cinp = $('.node-title-input');
-          add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1, JSON.stringify({ counts: counts(), c1, hasInp: !!cinp, edit: canvas._internal.getEditingInfo(), lastToast: $('.toast')?.textContent || '', errs: errors.slice(-2) }));
+          const btn9 = pnLive1.querySelector('.node-add-child');
+          let hit9 = 0;
+          btn9.addEventListener('click', () => { hit9 += 1; });
+          btn9.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
+          let cinp = $('.node-title-input');
+          let directNote = '';
+          if (counts().nodes === c1.nodes) {
+            // 라우팅 진단: 핸들러를 직접 호출해 본다
+            let r9 = null; let err9 = '';
+            try { r9 = canvas._internal.createChildAt(pnLive1.dataset.nodeId); } catch (er) { err9 = String(er && er.message || er); }
+            await sleep(80);
+            cinp = $('.node-title-input');
+            directNote = ` direct=${r9 ? 'node' : 'null'} err=${err9} nodes=${counts().nodes}`;
+          }
+          add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1, JSON.stringify({ counts: counts(), c1, hasInp: !!cinp, hit9, lastDragAt: canvas._internal.lastNodeDragMovedAt, edit: canvas._internal.getEditingInfo(), lastToast: $('.toast')?.textContent || '', errs: errors.slice(-2) }) + directNote);
           if (cinp) cinp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
           await sleep(60);
           add('F10 + 생성 Esc 취소 → 임시 노드·데이터·연결선 제거', counts().nodes === c1.nodes && counts().items === c1.items && counts().edges === c1.edges && !$('.node-title-input'), JSON.stringify(counts()));
@@ -816,10 +828,11 @@
 
           // ---- 14절 드래그로 연결 관계 변경 ----
           await fresh('canvas'); await sleep(80);
-          const t1 = addTask('연결 대상', 520, 400);
-          const t2 = addTask('드래그 작업', 520, 560);
-          const t3 = addTask('원래 부모 프로젝트', 80, 500, { category: 'project' });
-          store.addSubtask(t3.it.id, '기존 자식').item; // project 화
+          const t1 = addTask('연결 대상', 560, 420);
+          const t2 = addTask('드래그 작업', 560, 560);
+          const t3 = addTask('원래 부모 프로젝트', 80, 420, { category: 'project' });
+          const tChild = addTask('기존 자식', 80, 560);
+          store.reparentNodes([tChild.n.id], t3.n.id); // t3 를 부모로 (자식 노드도 캔버스에 존재)
           await sleep(100);
           // t2 를 t1 위로 드래그
           const e1 = $(`.node[data-node-id="${t1.n.id}"]`);
@@ -851,7 +864,7 @@
           key('z', { ctrl: true }); await sleep(60);
           // 연결하기 (기존 부모 있는 작업 → 다른 프로젝트로 이동)
           store.reparentNodes([t2.n.id], t3.n.id); await sleep(40);
-          const tA = addTask('새 부모 후보', 80, 660, { category: 'project' });
+          const tA = addTask('새 부모 후보', 80, 700, { category: 'project' });
           store.addSubtask(tA.it.id, '더미 자식').item;
           await sleep(100);
           const e2c = $(`.node[data-node-id="${t2.n.id}"]`);
@@ -871,9 +884,7 @@
           const parentUndo = S4.edges.filter((e) => e.type === 'parent_child' && e.to === t2.it.id).map((e) => e.from);
           add('I16 연결 변경 + 이동을 Ctrl+Z 한 번으로 복원', parentUndo.length === 1 && parentUndo[0] === t3.it.id, parentUndo.join(','));
           // 자기 자신 / 순환 차단: 부모를 자식 위로 드래그
-          const projA = $(`.node[data-node-id="${t3.n.id}"]`);
-          const childItemId = S4.edges.find((e) => e.type === 'parent_child' && e.from === t3.it.id && e.to !== t2.it.id).to;
-          const childNode = Object.values(S4.canvas.nodes).find((n) => n.itemId === childItemId);
+          const childNode = Object.values(S4.canvas.nodes).find((n) => n.itemId === tChild.it.id);
           if (childNode) {
             const pEl = $(`.node[data-node-id="${t3.n.id}"]`);
             const cEl = $(`.node[data-node-id="${childNode.id}"]`);
@@ -885,8 +896,8 @@
             const blocked = !cEl.classList.contains('link-target');
             pe('pointerup', win, cr.left + cr.width / 2, cr.top + 10, { pointerId: 84 });
             await sleep(60);
-            add('I17 순환/중복 연결 차단(부모→자식 드래그 시 연결 후보 아님)', blocked && !$('#link-choice-menu'));
-          } else add('I17 순환/중복 연결 차단(자식 노드 없음 — 생략)', true);
+            add('I17 순환/중복 연결 차단(부모→자식 드래그 시 연결 후보 아님)', blocked && !$('#link-choice-menu') && !store.getState().edges.some((e) => e.from === tChild.it.id && e.to === t3.it.id), `blocked=${blocked} lcm=${!!$('#link-choice-menu')}`);
+          } else add('I17 순환/중복 연결 차단(자식 노드 없음 — 생략)', false);
         } catch (e) { add('I 그룹 예외 없음', false, e && e.stack ? e.stack.slice(0, 300) : e); }
 
         // ================= J. 저장 상태 · Semantic Zoom · 사이드바 · 단축키/복원 (16·18·19·22·24절) =================

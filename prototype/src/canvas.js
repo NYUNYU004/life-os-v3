@@ -3149,6 +3149,8 @@ export function createCanvasController({ store, root, ui }) {
           if (it && (getChildrenIds(s, it.id).length > 0 || it.category === 'project')) return { target: 'project', parentItemId: it.id };
           return { target: 'canvas' };
         }
+        // 21-2절: 빈 캔버스 위에서 붙여넣으면 선택 상태와 무관하게 독립 작업 노드로 만든다
+        if (viewport && viewport.contains && viewport.contains(over)) return { target: 'canvas' };
       }
     }
     if (selection.stickies.size === 1 && !selection.nodes.size) return { target: 'sticky', stickyId: Array.from(selection.stickies)[0] };
