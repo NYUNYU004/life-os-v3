@@ -3074,7 +3074,7 @@ export function createCanvasController({ store, root, ui }) {
     if (!nodeIds.length && !stickyIds.length) return false;
     const payload = store.copyPayload(nodeIds, stickyIds);
     if (!payload) return false;
-    clipboard = payload;
+    clipboard = { payload, text: payload.text || '' };
     clipboardAt = Date.now();
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText && payload.text) {

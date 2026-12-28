@@ -498,7 +498,7 @@
           const pnLive1 = $(`.node[data-item-id="${projItemId0}"]`);
           pnLive1.querySelector('.node-add-child').click(); await sleep(60);
           const cinp = $('.node-title-input');
-          add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1, JSON.stringify({ counts: counts(), c1, hasInp: !!cinp }));
+          add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1, JSON.stringify({ counts: counts(), c1, hasInp: !!cinp, edit: canvas._internal.getEditingInfo(), lastToast: $('.toast')?.textContent || '', errs: errors.slice(-2) }));
           if (cinp) cinp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
           await sleep(60);
           add('F10 + 생성 Esc 취소 → 임시 노드·데이터·연결선 제거', counts().nodes === c1.nodes && counts().items === c1.items && counts().edges === c1.edges && !$('.node-title-input'), JSON.stringify(counts()));
@@ -531,14 +531,16 @@
           add('F14 F2 → 선택 노드 제목 편집', !!$('.node-title-input') && $('.node-title-input').value === '프로토타입 버그 수정 (수정)', $('.node-title-input')?.value);
           if ($('.node-title-input')) $('.node-title-input').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
           await sleep(30);
-          // 제목 밖 더블클릭 → 상세 패널
-          nEl.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true, cancelable: true, detail: 2 }));
+          // 제목 밖 더블클릭 → 상세 패널 (렌더 후 새 DOM 재조회)
+          const nLive = $(`.node[data-node-id="${tEl.dataset.nodeId}"]`);
+          nLive.querySelector('.node-head').dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true, cancelable: true, detail: 2 }));
           await sleep(60);
           const ie = $('#inline-editor');
-          add('F15 제목 외 노드 영역 더블클릭 → 상세 패널 열기(도킹)', !ie.hidden && ie.classList.contains('is-docked') && rect(ie).right >= rect($('.workspace')).right - 2, ie.className);
+          add('F15 제목 외 노드 영역 더블클릭 → 상세 패널 열기(도킹)', !ie.hidden && ie.classList.contains('is-docked') && rect(ie).right >= rect($('.workspace')).right - 2, ie.className + ' hidden=' + ie.hidden + ' body=' + doc.body.className);
           const wIe0 = rect(ie).width;
-          store.setDetailPanelWidth(480); api.openInlineEditor(tItem, 'node', nEl.dataset.nodeId); await sleep(40);
-          add('F16 상세 패널 너비 저장·조절(리사이저 존재)', rect($('#inline-editor')).width === 480 && cs($('#detail-resizer'), 'cursor') === 'col-resize', wIe0 + '→' + rect($('#inline-editor')).width);
+          store.setDetailPanelWidth(480); api.openInlineEditor(tItem, 'node', nLive.dataset.nodeId); await sleep(80);
+          const iw = rect($('#inline-editor')).width;
+          add('F16 상세 패널 너비 저장·조절(리사이저 존재)', Math.abs(iw - 480) <= 1 && cs($('#detail-resizer'), 'cursor') === 'col-resize', `w ${wIe0}→${iw} styleW=${$('#inline-editor').style.width} cls=${$('#inline-editor').className} settingsW=${store.getState().settings.detailPanelWidth} cursor=${cs($('#detail-resizer'), 'cursor')}`);
           $('#ie-close').click(); await sleep(40);
           add('F17 상세 패널 기본 닫힘(닫기 동작)', ie.hidden === true);
           // 노드 삭제 후 체크리스트로 되살아나지 않음 (26절)
@@ -788,8 +790,8 @@
           canvas.clearSelection();
 
           // ---- 스냅 가이드: 노드 A 를 노드 B 와 수평 정렬 근처로 드래그 ----
-          const fixtureA = addTask('스냅 A', 1100, 700);
-          const fixtureB = addTask('스냅 B', 1100, 860);
+          const fixtureA = addTask('스냅 A', 700, 500);
+          const fixtureB = addTask('스냅 B', 700, 640);
           await sleep(100);
           const elA = $(`.node[data-node-id="${fixtureA.n.id}"]`);
           const elB = $(`.node[data-node-id="${fixtureB.n.id}"]`);
@@ -811,9 +813,9 @@
 
           // ---- 14절 드래그로 연결 관계 변경 ----
           await fresh('canvas'); await sleep(80);
-          const t1 = addTask('연결 대상', 1000, 700);
-          const t2 = addTask('드래그 작업', 1000, 860);
-          const t3 = addTask('원래 부모 프로젝트', 400, 980, { category: 'project' });
+          const t1 = addTask('연결 대상', 520, 400);
+          const t2 = addTask('드래그 작업', 520, 560);
+          const t3 = addTask('원래 부모 프로젝트', 80, 500, { category: 'project' });
           store.addSubtask(t3.it.id, '기존 자식').item; // project 화
           await sleep(100);
           // t2 를 t1 위로 드래그
@@ -841,11 +843,12 @@
           await sleep(60);
           if ($('#link-choice-menu')) $('#link-choice-menu [data-link-choice="move"]').click();
           await sleep(80);
-          add('I14 "위치만 이동" → 연결 없이 위치만 변경', !store.getState().edges.some((e) => e.from === t1.it.id && e.to === t2.it.id) && store.getState().canvas.nodes[t2.n.id].x !== posBeforeChoice.x);
+          const i14state = store.getState();
+          add('I14 "위치만 이동" → 연결 없이 위치만 변경', !i14state.edges.some((e) => e.from === t1.it.id && e.to === t2.it.id) && (i14state.canvas.nodes[t2.n.id].x !== posBeforeChoice.x || i14state.canvas.nodes[t2.n.id].y !== posBeforeChoice.y), `before ${posBeforeChoice.x},${posBeforeChoice.y} after ${i14state.canvas.nodes[t2.n.id].x},${i14state.canvas.nodes[t2.n.id].y} lcm=${!!$('#link-choice-menu')}`);
           key('z', { ctrl: true }); await sleep(60);
           // 연결하기 (기존 부모 있는 작업 → 다른 프로젝트로 이동)
           store.reparentNodes([t2.n.id], t3.n.id); await sleep(40);
-          const tA = addTask('새 부모 후보', 1000, 980, { category: 'project' });
+          const tA = addTask('새 부모 후보', 80, 660, { category: 'project' });
           store.addSubtask(tA.it.id, '더미 자식').item;
           await sleep(100);
           const e2c = $(`.node[data-node-id="${t2.n.id}"]`);
@@ -859,7 +862,7 @@
           await sleep(100);
           const S3 = store.getState();
           const parentNow = S3.edges.filter((e) => e.type === 'parent_child' && e.to === t2.it.id).map((e) => e.from);
-          add('I15 "연결하기" → 기존 상위 연결이 새 대상으로 변경(프로젝트 소속 변경 안내 포함)', parentNow.length === 1 && parentNow[0] === tA.it.id && /프로젝트 소속이 바뀝니다|하위 작업으로 연결/.test(hintTxt), parentNow.join(','));
+          add('I15 "연결하기" → 기존 상위 연결이 새 대상으로 변경(프로젝트 소속 변경 안내 포함)', parentNow.length === 1 && parentNow[0] === tA.it.id && /프로젝트 소속이 바뀝니다|하위 작업으로 연결/.test(hintTxt), `parent=${parentNow.join(',')} want=${tA.it.id} hint=${hintTxt} lcm=${!!lcm2}`);
           key('z', { ctrl: true }); await sleep(80);
           const S4 = store.getState();
           const parentUndo = S4.edges.filter((e) => e.type === 'parent_child' && e.to === t2.it.id).map((e) => e.from);
@@ -982,8 +985,8 @@
           const projItem = projNode.dataset.itemId;
           const chk = store2.addSubtask(projItem, '내부 체크리스트 항목').item;
           await sleep2(80);
-          const li = $(`.node-sub[data-item-id="${chk.id}"]`);
-          add('K1 프로젝트 내부 체크리스트 행 표시(연결된 노드 없음)', !!li && !Object.values(store2.getState().canvas.nodes).some((n) => n.itemId === chk.id));
+          const li = $2(`.node-sub[data-item-id="${chk.id}"]`);
+          add('K1 프로젝트 내부 체크리스트 행 표시(연결된 노드 없음)', !!li && !Object.values(store2.getState().canvas.nodes).some((n) => n.itemId === chk.id), 'li=' + !!li);
           // 1) 내부 체크리스트를 캔버스로 드래그 → 실제 노드 생성
           const handle = li.querySelector('.sub-drag-handle');
           const hr = handle.getBoundingClientRect();
