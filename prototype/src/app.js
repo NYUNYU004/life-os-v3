@@ -9,6 +9,8 @@ import {
   createStore,
   pcExecutionModel,
   pcFilterItems,
+  pcTimeGroups,
+  buildFilteredProjectModel,
   computeBranchNodePosition,
   createIndexedDbAdapter,
   seedInitialState,
@@ -796,22 +798,23 @@ function blockHtml(key, rowsHtml, count, opts) {
     <div class="lblock-head">
       <span class="lblock-title" data-sec-toggle="${key}"><span class="sec-caret">${collapsed ? '▸' : '▾'}</span>${esc(LEFT_LIST_BLOCKS[key])}</span>
       <span class="lblock-count">${count}</span>
-      ${secAddBtnHtml(key, LEFT_LIST_BLOCKS[key])}
+      ${o.noAdd ? '' : secAddBtnHtml(key, LEFT_LIST_BLOCKS[key])}
     </div>
-    ${secQuickFormHtml(key)}
+    ${o.noAdd ? '' : secQuickFormHtml(key)}
     ${collapsed ? '' : `<div class="lblock-body" role="list">${rowsHtml}</div>`}
   </section>`;
 }
 
-function projectHtml(proj) {
+function projectHtml(proj, opts) {
+  const o = opts || {};
   const p = proj.item;
   const collapsed = !!((store.getState().settings.leftCollapsedProjects || {})[p.id]);
   const pr = proj.progress || { done: 0, total: 0, pct: null };
   const pct = pr.pct == null ? 0 : pr.pct;
   const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
   let html = `<div class="proj-item${p.status === 'done' ? ' is-done' : ''}" data-proj-id="${p.id}">`;
-  html += rowHtml(p, { hideProgress: true, extraBtn: secAddBtnHtml('project:' + p.id, '하위 작업') });
-  html += secQuickFormHtml('project:' + p.id);
+  html += rowHtml(p, { hideProgress: true, extraBtn: o.noAdd ? '' : secAddBtnHtml('project:' + p.id, '하위 작업') });
+  html += o.noAdd ? '' : secQuickFormHtml('project:' + p.id);
   html += `<div class="proj-progress">
     <span class="proj-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><span class="proj-bar-fill" style="width:${pct}%"></span></span>
     <span class="proj-pct" title="말단 작업 기준 진행률">${esc(label)}</span>
@@ -828,17 +831,23 @@ function renderLeft() {
   const today = store.today();
   const all = Object.values(st.items);
   const filter = st.settings.activeFilter;
-  // 탭 상태(시간순/프로젝트별)는 필터 화면에서도 항상 최신 상태로 맞춘다(필터 분기에서 return 하더라도 aria-pressed 유지)
+  // 탭 상태(시간순/프로젝트별)는 필터 화면에서도 항상 최신 상태로 맞춘다
   const isTimeTab = (st.settings.pcListMode || 'time') === 'time';
   $('#list-time').setAttribute('aria-pressed', String(isTimeTab));
   $('#list-project').setAttribute('aria-pressed', String(!isTimeTab));
+  const timeSection = (key, label, list, opts) => {
+    const o = opts || {};
+    const collapsed = listState.collapsedSections.has(key);
+    return `<section class="lblock lblock-time"><div class="sec-head-row"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed ? '▸' : '▾'}</span>${label}<span class="time-count">${list.length}</span></button>${o.noAdd ? '' : secAddBtnHtml(key, label)}</div>${o.noAdd ? '' : secQuickFormHtml(key)}${collapsed ? '' : `<div role="list">${list.map((it) => rowHtml(it, { hideProgress: true })).join('') || '<p class="time-empty">없음</p>'}</div>`}</section>`;
+  };
 
   // ---- 필터가 적용된 경우 ----
+  // '오늘' 같은 필터를 켠 채로도 현재 탭(시간순/프로젝트별) 구조에 맞춰 필터된 항목을 렌더한다.
   if (filter) {
     let rows = [];
     let label = filter.label || '필터';
-    const pcRows=pcFilterItems(st,today);
-    if (pcRows!==null) rows=pcRows;
+    const pcRows = pcFilterItems(st, today);
+    if (pcRows !== null) rows = pcRows;
     else if (filter.kind === 'range') {
       rows = filterItemsByRange(st, filter.range);
     } else if (filter.kind === 'notes') {
@@ -852,32 +861,51 @@ function renderLeft() {
       rows = filterItemsBySummary(st, filter.summary, today);
     }
     rows = sortByLeftOrder(rows, st.settings.leftOrder);
-    const rowsHtml = rows
-      .map((it) => {
-        const parents = getParentIds(st, it.id);
-        const ptitle = parents.length && st.items[parents[0]] ? st.items[parents[0]].title : null;
-        return rowHtml(it, { parentTitle: ptitle });
-      })
-      .join('');
-    leftScroll.innerHTML =
-      `<div class="filter-banner"><span title="${esc(label)}">${esc(label)} · ${rows.length}개</span><button type="button" data-filter-clear="1" title="필터 해제 (Esc)" aria-label="필터 해제">✕</button></div>` +
-      (rowsHtml || `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`) +
-      `<section class="sec"><div class="sec-empty">필터 해제 시 전체 작업을 볼 수 있어요.</div></section>`;
+    const banner = `<div class="filter-banner"><span title="${esc(label)}">${esc(label)} · ${rows.length}개</span><button type="button" data-filter-clear="1" title="필터 해제 (Esc)" aria-label="필터 해제">✕</button></div>`;
+
+    if (isTimeTab) {
+      // 필터된 항목만 시간순 4구역으로 분류 — 0개인 구역은 숨긴다.
+      const groups = pcTimeGroups(rows, today);
+      const sections = [
+        ['pc-overdue', '밀린 할 일', groups.overdue],
+        ['pc-today', '오늘 할 일', groups.today],
+        ['pc-upcoming', '다가오는 할 일', groups.upcoming],
+        ['pc-undated', '미분류 · 날짜 미정', groups.undated],
+      ]
+        .filter(([, , list]) => list.length > 0)
+        .map(([key, secLabel, list]) => timeSection(key, secLabel, list, { noAdd: true }))
+        .join('');
+      leftScroll.innerHTML = banner + (sections || `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`);
+    } else {
+      // 필터된 항목 + 소속 프로젝트 맥락을 프로젝트별 3블록(할 일 / 프로젝트 / 메모 · 장보기)으로 렌더
+      const model = buildFilteredProjectModel(st, rows);
+      const tasksHtml = model.tasks.map((i) => rowHtml(i)).join('');
+      const projectsHtml = model.projects.map((proj) => projectHtml(proj, { noAdd: true })).join('');
+      const notesHtml = model.notes.map((i) => rowHtml(i)).join('');
+      leftScroll.innerHTML =
+        banner +
+        blockHtml('tasks', tasksHtml, model.tasks.length, { noAdd: true }) +
+        blockHtml('projects', projectsHtml, model.projects.length, { noAdd: true }) +
+        blockHtml('notes', notesHtml, model.notes.length, { noAdd: true }) +
+        (model.tasks.length + model.projects.length + model.notes.length === 0
+          ? `<div class="sec-empty">조건에 맞는 항목이 없어요.</div>`
+          : '');
+    }
     $('#left-count').textContent = `${rows.length}개`;
     restoreLeftInputFocus();
     return;
   }
 
   // ---- 일반 뷰 (P2 v2: 3블록 — ① 할 일 ② 프로젝트 ③ 메모 · 장보기) ----
-  if(isTimeTab) {
-    const m=pcExecutionModel(st,today);
-    const section=(key,label,list)=>{
-      const collapsed=listState.collapsedSections.has(key);
-      return `<section class="lblock lblock-time"><div class="sec-head-row"><button type="button" class="time-heading" data-sec-toggle="${key}" aria-expanded="${!collapsed}"><span class="time-chevron">${collapsed?'▸':'▾'}</span>${label}<span class="time-count">${list.length}</span></button>${secAddBtnHtml(key,label)}</div>${secQuickFormHtml(key)}${collapsed?'':`<div role="list">${list.map(it=>rowHtml(it,{hideProgress:true})).join('')||'<p class="time-empty">없음</p>'}</div>`}</section>`;
-    };
+  if (isTimeTab) {
+    const m = pcExecutionModel(st, today);
     const lo = st.settings.leftOrder;
-    leftScroll.innerHTML=section('pc-overdue','밀린 할 일',sortByLeftOrder(m.overdue,lo))+section('pc-today','오늘 할 일',sortByLeftOrder(m.today.filter(i=>!m.overdue.some(o=>o.id===i.id)),lo))+section('pc-upcoming','다가오는 할 일',sortByLeftOrder(m.upcoming,lo))+section('pc-undated','미분류 · 날짜 미정',sortByLeftOrder(m.undated,lo));
-    $('#left-count').textContent=`${all.filter(i=>i.status!=='archived').length}항목`;
+    leftScroll.innerHTML =
+      timeSection('pc-overdue', '밀린 할 일', sortByLeftOrder(m.overdue, lo)) +
+      timeSection('pc-today', '오늘 할 일', sortByLeftOrder(m.today.filter((i) => !m.overdue.some((o) => o.id === i.id)), lo)) +
+      timeSection('pc-upcoming', '다가오는 할 일', sortByLeftOrder(m.upcoming, lo)) +
+      timeSection('pc-undated', '미분류 · 날짜 미정', sortByLeftOrder(m.undated, lo));
+    $('#left-count').textContent = `${all.filter((i) => i.status !== 'archived').length}항목`;
     restoreLeftInputFocus();
     return;
   }
@@ -899,10 +927,9 @@ function renderLeft() {
 }
 
 /* left list events ---------------------------------------------------------- */
-// 탭을 누르면 '오늘' 같은 필터가 걸려 있어도 즉시 해제하고 시간순/프로젝트별 뷰로 전환한다.
+// 탭을 누르면 '오늘' 같은 필터가 걸려 있어도 필터는 그대로 유지하고 시간순/프로젝트별 뷰만 전환한다.
 function switchLeftTab(mode) {
   const cur = store.getState().settings;
-  if (cur.activeFilter) store.setSetting('activeFilter', null);
   if ((cur.pcListMode || 'time') !== mode) store.setSetting('pcListMode', mode);
 }
 $('#list-time').addEventListener('click',()=>switchLeftTab('time'));

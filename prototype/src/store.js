@@ -716,6 +716,24 @@ export function pcFilterItems(state, today) {
   return null;
 }
 
+/**
+ * 필터된 항목들을 시간순 4구역(밀린 할 일 / 오늘 할 일 / 다가오는 할 일 / 미분류 · 날짜 미정)으로 분류한다.
+ * pcExecutionModel 과 같은 마감일(effectiveDueAt) 기준이며, 입력 순서(좌측 수동 순서)를 그대로 유지한다.
+ */
+export function pcTimeGroups(items, todayStr) {
+  const today = todayStr || toDateStr(new Date());
+  const out = { overdue: [], today: [], upcoming: [], undated: [] };
+  for (const it of items || []) {
+    if (!it) continue;
+    const d = effectiveDueAt(it);
+    if (!d) out.undated.push(it);
+    else if (d < today) out.overdue.push(it);
+    else if (d > today) out.upcoming.push(it);
+    else out.today.push(it);
+  }
+  return out;
+}
+
 /* ------------------------------------------------------------------ */
 /* P2 v2 좌측 '내 목록' 3블록 모델 (1A · 2A · 3B)                      */
 /* ------------------------------------------------------------------ */
@@ -827,6 +845,70 @@ export function buildLeftListModel(state, todayStr) {
       return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
     }), order);
 
+  return { tasks, projects, notes };
+}
+
+/**
+ * 필터(activeFilter)로 걸러진 항목들을 '프로젝트별' 뷰(할 일 / 프로젝트 / 메모 · 장보기)로 구성한다.
+ *  - 걸러진 항목이 프로젝트의 하위 작업이면 소속 프로젝트를 맥락으로 함께 보여 주고,
+ *    그 아래에는 필터에 걸린 하위 작업만 트리(depth 1~2)로 표시한다.
+ *  - 걸러진 항목 자체가 프로젝트(상위 항목)이면 프로젝트 블록에 표시하고, 걸러진 하위 작업을 함께 붙인다.
+ *  - 반환 형태는 buildLeftListModel 과 동일: { tasks, projects, notes }.
+ */
+export function buildFilteredProjectModel(state, rows) {
+  const rowItems = (rows || []).filter(Boolean);
+  const rowIds = new Set(rowItems.map((i) => i.id));
+  const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+  const isProjectLike = (i) => !!i && i.type === 'task' && active(i) && (getChildrenIds(state, i.id).length > 0 || i.category === 'project');
+
+  // 필터에 걸린 항목 자신이 프로젝트거나, 걸러진 항목의 조상(소속 프로젝트)을 맥락으로 포함한다.
+  const projectIds = new Set();
+  for (const r of rowItems) {
+    if (isProjectLike(r)) projectIds.add(r.id);
+    const seen = new Set([r.id]);
+    const queue = [r.id];
+    while (queue.length) {
+      const id = queue.shift();
+      for (const pid of getParentIds(state, id)) {
+        if (seen.has(pid)) continue;
+        seen.add(pid);
+        if (isProjectLike(state.items[pid])) projectIds.add(pid);
+        queue.push(pid);
+      }
+    }
+  }
+
+  const projectsRaw = [];
+  for (const pid of projectIds) {
+    const p = state.items[pid];
+    if (!p) continue;
+    const progress = getProgress(state, pid);
+    const children = [];
+    const walk = (id, depth) => {
+      for (const cid of getChildrenIds(state, id)) {
+        const c = state.items[cid];
+        if (!c || !active(c)) continue;
+        if (rowIds.has(cid)) children.push({ item: c, depth: Math.min(depth, 2) });
+        walk(cid, depth + 1);
+      }
+    };
+    walk(pid, 1);
+    projectsRaw.push({ item: p, progress, children });
+  }
+  const order = state.settings && Array.isArray(state.settings.leftOrder) ? state.settings.leftOrder : [];
+  const projects = sortByLeftOrder(projectsRaw.map((p, i) => ({ id: p.item.id, p, i })), order).map((x) => x.p);
+
+  const projectEntryIds = new Set(projects.map((p) => p.item.id));
+  const childRowIds = new Set();
+  for (const p of projects) for (const c of p.children) childRowIds.add(c.item.id);
+
+  const tasks = rowItems.filter((i) => {
+    if (projectEntryIds.has(i.id) || childRowIds.has(i.id)) return false;
+    if (i.type === 'note') return false;
+    if (i.type === 'task' && i.category === 'shopping') return false;
+    return true;
+  });
+  const notes = rowItems.filter((i) => i.type === 'note' || (i.type === 'task' && i.category === 'shopping'));
   return { tasks, projects, notes };
 }
 

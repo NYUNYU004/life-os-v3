@@ -30,7 +30,7 @@
     </header>
     <main>
       <div id="log"></div>
-      <iframe id="app" src="../index.html?cachebust=20261228r" title="PLAN.P 프로토타입"></iframe>
+      <iframe id="app" src="../index.html?cachebust=20261228s" title="PLAN.P 프로토타입"></iframe>
     </main>
     <script>
       const logEl = document.getElementById('log');
@@ -1238,15 +1238,27 @@
             await sleep4(150);
           };
 
-          // M1~M3: 오늘 필터 상태에서 시간순/프로젝트별 탭 클릭 시 즉시 전환
+          // M1~M3: 오늘 필터 유지 상태에서 시간순/프로젝트별 탭 전환 (필터를 풀지 않고 바로 구조만 바뀜)
           await reset4();
+          const stSeed4 = store4.getState();
+          const bugItem4 = Object.values(stSeed4.items).find((i) => i.title === '프로토타입 버그 수정');
+          const projItem4 = Object.values(stSeed4.items).find((i) => i.title === 'PPLAN 출시 준비');
+          if (bugItem4) store4.updateItemProperties(bugItem4.id, { dueAt: store4.today() });
+          await sleep4(60);
           $4('#scope-today').click(); await sleep4(80);
-          add('M1 오늘 필터 활성 + 탭 aria-pressed 유지(시간순/프로젝트별)', !!store4.getState().settings.activeFilter && store4.getState().settings.activeFilter.summary === 'today' && $4('#scope-today').getAttribute('aria-pressed') === 'true' && $4('#list-time').getAttribute('aria-pressed') === 'true' && $4('#list-project').getAttribute('aria-pressed') === 'false', $4('#list-time').getAttribute('aria-pressed') + '/' + $4('#list-project').getAttribute('aria-pressed'));
+          const m1Rows = $4('#left-scroll').querySelectorAll('.row').length;
+          const m1Sections = $$4('#left-scroll .lblock-time .time-heading').map((b) => b.textContent.replace(/\s+/g, ' ').trim());
+          add('M1 오늘 필터(시간순) → 필터 배너 오늘 · 4개 · 오늘 할 일 구역에만 필터된 항목(프로젝트 하위 포함) 표시', !!store4.getState().settings.activeFilter && store4.getState().settings.activeFilter.summary === 'today' && (store4.getState().settings.pcListMode || 'time') === 'time' && $4('#scope-today').getAttribute('aria-pressed') === 'true' && $4('#list-time').getAttribute('aria-pressed') === 'true' && !!$4('.filter-banner') && /오늘 · 4개/.test($4('.filter-banner').textContent) && m1Sections.length === 1 && /오늘 할 일/.test(m1Sections[0]) && /4/.test(m1Sections[0]) && m1Rows === 4 && !$4('.lblock-projects'), 'sections=' + JSON.stringify(m1Sections) + ' rows=' + m1Rows);
           $4('#list-project').click(); await sleep4(80);
-          add('M2 오늘 필터 후 프로젝트별 탭 → 필터 해제 + 프로젝트별 뷰 전환', !store4.getState().settings.activeFilter && store4.getState().settings.pcListMode === 'project' && $4('#list-project').getAttribute('aria-pressed') === 'true' && $4('#list-time').getAttribute('aria-pressed') === 'false' && !!($4('.lblock-projects') || $4('.proj-item') || $4('[data-list-block]')), 'mode=' + store4.getState().settings.pcListMode + ' filter=' + JSON.stringify(store4.getState().settings.activeFilter));
-          $4('#scope-today').click(); await sleep4(60);
+          const m2Filter = store4.getState().settings.activeFilter;
+          const m2Proj = $4('.lblock-projects .proj-item');
+          const m2ProjText = m2Proj ? m2Proj.textContent : '';
+          const m2TaskRows = $$4('.lblock-tasks .row').map((r) => r.dataset.itemId);
+          add('M2 오늘 필터 유지 + 프로젝트별 탭 → 오늘 항목이 소속 프로젝트 맥락 트리로 즉시 전환(오늘 · 4개 배너 유지)', !!m2Filter && m2Filter.summary === 'today' && store4.getState().settings.pcListMode === 'project' && $4('#list-project').getAttribute('aria-pressed') === 'true' && $4('#list-time').getAttribute('aria-pressed') === 'false' && !!$4('.filter-banner') && /오늘 · 4개/.test($4('.filter-banner').textContent) && !!m2Proj && m2ProjText.indexOf((projItem4 && projItem4.title) || 'PPLAN 출시 준비') !== -1 && m2ProjText.indexOf('프로토타입 버그 수정') !== -1 && m2ProjText.indexOf('미니멀 UI 시안 검토') === -1 && m2TaskRows.length === 3 && m2TaskRows.indexOf(bugItem4 && bugItem4.id) === -1, 'mode=' + store4.getState().settings.pcListMode + ' filter=' + JSON.stringify(m2Filter) + ' proj=' + m2ProjText.slice(0, 80) + ' tasks=' + m2TaskRows.length);
           $4('#list-time').click(); await sleep4(80);
-          add('M3 오늘 필터 후 시간순 탭 → 필터 해제 + 시간순 뷰 전환', !store4.getState().settings.activeFilter && (store4.getState().settings.pcListMode || 'time') === 'time' && $4('#list-time').getAttribute('aria-pressed') === 'true' && !!$4('.lblock-time'), 'mode=' + store4.getState().settings.pcListMode);
+          const m3Filter = store4.getState().settings.activeFilter;
+          const m3Rows = $4('#left-scroll').querySelectorAll('.row').length;
+          add('M3 오늘 필터 유지 + 시간순 탭 → 오늘 할 일 4개 구역으로 즉시 전환(필터 해제 없음)', !!m3Filter && m3Filter.summary === 'today' && (store4.getState().settings.pcListMode || 'time') === 'time' && $4('#list-time').getAttribute('aria-pressed') === 'true' && $4('#list-project').getAttribute('aria-pressed') === 'false' && $4('#scope-today').getAttribute('aria-pressed') === 'true' && !!$4('.filter-banner') && /오늘 · 4개/.test($4('.filter-banner').textContent) && !!$4('.lblock-time') && m3Rows === 4 && !$4('.lblock-projects'), 'mode=' + store4.getState().settings.pcListMode + ' filter=' + JSON.stringify(m3Filter) + ' rows=' + m3Rows);
 
           // M4~M5: parent_child 1 + related 5 → 모두 단일 공통 버스(busX) 트렁크
           await reset4();
