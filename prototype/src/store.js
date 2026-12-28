@@ -115,6 +115,7 @@ export function normalizeTodayLayout(raw) {
     }
     if (typeof l.autoH === 'boolean') rec.autoH = l.autoH;
     if (typeof l.manualHeight === 'boolean') rec.manualHeight = l.manualHeight;
+    if (typeof l.manualWidth === 'boolean') rec.manualWidth = l.manualWidth;
     if (Object.keys(rec).length) out[key] = rec;
   }
   return out;
