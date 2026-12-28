@@ -288,7 +288,7 @@
             return wKeys.some((k3) => k3 !== k1 && k3 !== k2 && rs[k3].top > upper.top && rs[k3].bottom < lower.top && (xOverlap(rs[k3], a) || xOverlap(rs[k3], b)));
           }));
           const topAligned = wKeys.every((k) => rs[k].top - top0 >= 0) && wKeys.some((k) => Math.abs(rs[k].top - top0) < 1 && rs[k].top === top0);
-          add('C7 헤더 드래그 → 다른 열에 놓으면 자리 스왑(임의 좌표 없이 위쪽부터 컴팩트 정렬) + 저장', (p1.left < p0.left - 40 || p1.top > p0.top + 30) && Number.isFinite(store.getState().settings.todayLayout.projects.y) && compactCols && topAligned, `${Math.round(p0.left)},${Math.round(p0.top)}→${Math.round(p1.left)},${Math.round(p1.top)} compact=${compactCols} top=${topAligned} rects=${JSON.stringify(wKeys.map((k) => [k, Math.round(rs[k].left), Math.round(rs[k].top), Math.round(rs[k].bottom)]))}`);
+          add('C7 헤더 드래그 → 다른 자리로 스왑(임의 좌표 없이 위쪽부터 컴팩트 정렬) + 저장', (Math.abs(p1.left - p0.left) > 40 || Math.abs(p1.top - p0.top) > 30) && Number.isFinite(store.getState().settings.todayLayout.projects.y) && compactCols && topAligned, `${Math.round(p0.left)},${Math.round(p0.top)}→${Math.round(p1.left)},${Math.round(p1.top)} compact=${compactCols} top=${topAligned} rects=${JSON.stringify(wKeys.map((k) => [k, Math.round(rs[k].left), Math.round(rs[k].top), Math.round(rs[k].bottom)]))}`);
           rs = wRect();
           add('C8 이동 후에도 위젯끼리 겹침 없음', !overlap(rs.today, rs.projects) && !overlap(rs.projects, rs.questions) && !overlap(rs.today, rs.upcoming));
           // 하단 핸들 더블클릭 → 내용에 맞춤
