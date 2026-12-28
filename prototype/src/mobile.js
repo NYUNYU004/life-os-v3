@@ -15,8 +15,10 @@
 
 import {
   getProgress,
+  getProjectProgress,
   getSummaryCounts,
   buildLeftListModel,
+  buildUnifiedLeftModel,
   leftDateBadge,
   CATEGORY_LABEL,
   LEFT_LIST_BLOCKS,
@@ -24,6 +26,7 @@ import {
   bentoPostponePatch,
   bentoTodayPatch,
   effectiveDueAt,
+  keepVisibleByDoneFilter,
 } from './store.js';
 import { attachBentoDrag, readBentoOrder, writeBentoOrder } from './bento.js';
 
@@ -58,8 +61,9 @@ export function createMobileView({ store, root, ui }) {
   const mPrevPct = new Map();
   let mPrevCompletion = null;
 
-  const SUMMARY_TARGET = { today: 'today', dueSoon: 'today', projects: 'projects' };
-  const SECTION_TO_SUMMARY = { 'm-sec-today': 'today', 'm-sec-projects': 'projects' };
+  const SUMMARY_TARGET = { overdue: 'm-sec-overdue', today: 'm-sec-today', upcoming: 'm-sec-upcoming', undated: 'm-sec-undated', projects: 'm-sec-projects' };
+  const SECTION_TO_SUMMARY = { 'm-sec-overdue': 'overdue', 'm-sec-today': 'today', 'm-sec-upcoming': 'upcoming', 'm-sec-undated': 'undated', 'm-sec-projects': 'projects' };
+  const M_AREA_LABEL = { overdue: '기한 초과', today: '오늘', upcoming: '예정', undated: '미정' };
 
   function updateSummaryActive() {
     const btns = frame.querySelectorAll('[data-m-summary]');
@@ -98,7 +102,6 @@ export function createMobileView({ store, root, ui }) {
   function row(item, opts) {
     const o = opts || {};
     const today = store.today();
-    const isEvent = item.type === 'event';
     const isNote = item.type === 'note';
     const done = item.status === 'done';
     const optional = item.status === 'optional';
@@ -106,35 +109,31 @@ export function createMobileView({ store, root, ui }) {
     const cls = ['m-row', done ? 'done is-done' : '', optional ? 'is-optional' : '', o.sub ? 'm-subrow' : '', o.depth === 2 ? 'm-subrow2' : '']
       .filter(Boolean)
       .join(' ');
-    const catLabel = CATEGORY_LABEL[item.category] || '';
     let check;
     if (isNote) {
       check = `<span class="m-check note" aria-hidden="true" style="visibility:hidden"></span>`;
     } else {
-      // P5: 일정(event)도 할 일과 같은 동그라미 완료 체크 버튼으로 통일
-      check = `<button type="button" class="m-check${done ? ' on' : ''}" data-m-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`;
+      // PC 와 동일한 체크박스： 작업명 왼쪽에서 완료/해제 토글 (완료해도 자라지지 않고 제자리 유지)
+      check = `<button type="button" class="m-check${done ? ' on' : ''}" data-m-check="${item.id}" aria-label="${done ? '완료 취소' : '완료 처리'}" aria-pressed="${done ? 'true' : 'false'}">${done ? '✓' : ''}</button>`;
     }
     return `<div class="${cls}" data-m-item="${item.id}" data-status="${item.status}">
       ${check}
       <span class="m-row-main">
         <span class="m-title">${esc(item.title)}${item.important ? ' <span class="m-tag">★</span>' : ''}</span>
-        <span class="m-row-meta">
-          ${catLabel ? `<span class="m-cat">${esc(catLabel)}</span>` : ''}
-          ${badge ? `<span class="m-chip ${badge.cls}" title="${esc(badge.title || '')}">${esc(badge.text)}</span>` : ''}
-        </span>
+        ${badge ? `<span class="m-row-meta"><span class="m-chip ${badge.cls}" title="${esc(badge.title || '')}">${esc(badge.text)}</span></span>` : ''}
       </span>
-      <button type="button" class="m-edit" data-m-edit="${item.id}" aria-label="속성 편집" title="카테고리·상태·날짜 편집">✎</button>
+      <button type="button" class="m-edit" data-m-edit="${item.id}" aria-label="속성 편집" title="속성 편집">✎</button>
     </div>`;
   }
 
   function projectCard(proj) {
     const p = proj.item;
-    const pr = proj.progress || { done: 0, total: 0, pct: null };
+    const pr = proj.progress || { done: 0, total: 0, pct: 0 };
     const pct = pr.pct == null ? 0 : pr.pct;
-    const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '집계 제외';
+    const label = pr.total > 0 ? `${pr.done}/${pr.total}${pr.pct != null ? ' · ' + pr.pct + '%' : ''}` : '0/0 · 0%';
     return `<div class="m-card m-proj${p.status === 'done' ? ' is-done' : ''}" data-m-project="${p.id}">
       <div class="m-card-head">▣ ${esc(p.title)}${p.important ? ' <span class="m-tag">★</span>' : ''} <span class="m-card-count">${esc(label)}</span></div>
-      <div class="m-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pr.pct == null ? '집계 제외' : pct + '%'}"><div class="m-progress-bar"><i style="width:${pct}%"></i></div></div>
+      <div class="m-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(p.title)} 진행률 ${pct}%"><div class="m-progress-bar"><i style="width:${pct}%"></i></div></div>
       ${proj.children.map((c) => row(c.item, { sub: true, depth: c.depth })).join('') || '<div class="m-empty">하위 작업이 없어요.</div>'}
     </div>`;
   }
@@ -145,38 +144,29 @@ export function createMobileView({ store, root, ui }) {
     const it = r.item;
     const urgent = r.kind === 'overdue';
     const isDone = it.status === 'done';
-    const acts = leaving
-      ? ''
-      : isDone
-      ? `<button type="button" class="m-act m-act-done is-done-btn" data-m-bento-act="complete" data-id="${it.id}" aria-label="${esc(it.title)} 완료 해제">완료 취소</button>`
-      : `<button type="button" class="m-act m-act-done" data-m-bento-act="complete" data-id="${it.id}" aria-label="${esc(it.title)} 완료">완료</button>` +
-        (urgent
-          ? `<button type="button" class="m-act" data-m-bento-act="today" data-id="${it.id}">오늘로</button>`
-          : `<button type="button" class="m-act" data-m-bento-act="postpone" data-id="${it.id}">미루기</button>`);
-    const cat = CATEGORY_LABEL[it.category] || '';
+    const areaLabel = urgent ? '기한 초과' : '오늘';
     return `<div class="m-focus-row${urgent ? ' is-urgent' : ''}${isDone ? ' is-done' : ''}${leaving ? ' is-leaving' : ''}" data-m-focus-row="${it.id}">
-      <button type="button" class="m-focus-main" data-m-bento-act="edit" data-id="${it.id}" title="속성 편집">
-        <span class="m-focus-title"><i class="m-focus-dot" aria-hidden="true"></i>${isDone ? '✓ ' : ''}${esc(it.title)}${it.important ? ' <span class="m-tag">★</span>' : ''}</span>
-        <span class="m-focus-meta">${urgent ? '<span class="m-cat is-urgent">기한 초과</span>' : cat ? `<span class="m-cat">${esc(cat)}</span>` : ''}${r.when ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
+      <button type="button" class="m-check m-focus-check${isDone ? ' on' : ''}" data-m-bento-act="complete" data-id="${it.id}" aria-label="${isDone ? '완료 취소' : '완료 처리'}" aria-pressed="${isDone ? 'true' : 'false'}">${isDone ? '✓' : ''}</button>
+      <button type="button" class="m-focus-main" data-m-bento-act="edit" data-id="${it.id}" title="속성 편집 · 미루기">
+        <span class="m-focus-title">${esc(it.title)}${it.important ? ' <span class="m-tag">★</span>' : ''}</span>
+        <span class="m-focus-meta"><span class="m-chip ${urgent ? 'overdue' : 'today'}">${areaLabel}</span>${r.when && r.when !== areaLabel ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
       </button>
-      <span class="m-focus-acts">${leaving ? '<span class="m-leaving-mark" aria-hidden="true">✓</span>' : acts}</span>
     </div>`;
   }
 
   function mUpcomingRow(r, leaving) {
     const it = r.item;
-    const isNote = r.kind === 'note';
-    const act = leaving
-      ? ''
-      : isNote
-      ? `<button type="button" class="m-act" data-m-bento-act="note" data-id="${it.id}">확인</button>`
-      : `<button type="button" class="m-act m-act-done" data-m-bento-act="complete" data-id="${it.id}">완료</button>`;
-    return `<div class="m-focus-row m-focus-row-compact${leaving ? ' is-leaving' : ''}" data-m-focus-row="${it.id}">
+    const isNote = it.type === 'note';
+    const isDone = it.status === 'done';
+    const areaLabel = r.kind === 'upcoming' ? '예정' : r.kind === 'note' ? '메모' : r.kind === 'shopping' ? '장보기' : '미정';
+    return `<div class="m-focus-row m-focus-row-compact${isDone ? ' is-done' : ''}${leaving ? ' is-leaving' : ''}" data-m-focus-row="${it.id}">
+      ${isNote
+        ? '<span class="m-check note" aria-hidden="true" style="visibility:hidden"></span>'
+        : `<button type="button" class="m-check m-focus-check${isDone ? ' on' : ''}" data-m-bento-act="complete" data-id="${it.id}" aria-label="${isDone ? '완료 취소' : '완료 처리'}" aria-pressed="${isDone ? 'true' : 'false'}">${isDone ? '✓' : ''}</button>`}
       <button type="button" class="m-focus-main" data-m-bento-act="edit" data-id="${it.id}" title="속성 편집">
-        <span class="m-focus-title"><i class="m-focus-dot" aria-hidden="true"></i>${esc(it.title)}</span>
-        <span class="m-focus-meta"><span class="m-cat">${esc(r.badge)}</span>${r.when ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
+        <span class="m-focus-title">${esc(it.title)}${it.important ? ' <span class="m-tag">★</span>' : ''}</span>
+        <span class="m-focus-meta"><span class="m-chip">${areaLabel}</span>${r.when && r.when !== areaLabel ? `<span class="m-focus-when">${esc(r.when)}</span>` : ''}</span>
       </button>
-      <span class="m-focus-acts">${leaving ? '<span class="m-leaving-mark" aria-hidden="true">✓</span>' : act}</span>
     </div>`;
   }
 
@@ -338,28 +328,27 @@ export function createMobileView({ store, root, ui }) {
 
     const openCount = store.openQuestionCount();
 
-    // 목록 탭: PC 좌측 '내 목록'과 같은 단일 모델(3블록, 완료 제자리 유지)을 그대로 쓴다.
-    const model = buildLeftListModel(s, today);
-    const summary = getSummaryCounts(s, today);
+    // 목록 탭: PC 좌측·캔버스와 같은 공통 분류 모델(buildUnifiedLeftModel) — 프로젝트/기한 초과/오늘/예정/미정
+    const model = buildUnifiedLeftModel(s, today);
     const bento = buildBentoModel(s, today, store.now());
     const syncInfo = syncLabel();
     const sumCls = (key) => (activeSummary === key ? 'active' : '');
     const sumPressed = (key) => (activeSummary === key ? 'true' : 'false');
-
-    const tasksHtml = model.tasks.length
-      ? model.tasks.map((i) => row(i)).join('')
-      : '<div class="m-empty">할 일이 없어요.</div>';
+    const areaCounts = { overdue: model.overdue.length, today: model.today.length, upcoming: model.upcoming.length, undated: model.undated.length };
 
     const projectsHtml = model.projects.length
       ? model.projects.map(projectCard).join('')
       : '<div class="m-card"><div class="m-card-head">프로젝트</div><div class="m-empty">프로젝트가 없어요.</div></div>';
 
-    const notesHtml = model.notes.length
-      ? `<div class="m-card" id="m-sec-notes">
-          <div class="m-card-head">${esc(LEFT_LIST_BLOCKS.notes)} <span class="m-card-count">${model.notes.length}개</span></div>
-          ${model.notes.map((i) => row(i)).join('')}
-        </div>`
-      : '';
+    const areaCardHtml = (key) => {
+      const list = model[key] || [];
+      if (key === 'overdue' && !list.length) return '';
+      return `<section class="m-card m-area-card" id="m-sec-${key}" data-m-area="${key}">
+        <div class="m-card-head"><span class="m-area-name">${esc(M_AREA_LABEL[key])}</span> <span class="m-card-count">${list.length}개</span></div>
+        ${list.length ? list.map((i) => row(i)).join('') : `<div class="m-empty">${esc(M_AREA_LABEL[key])} 작업이 없어요.</div>`}
+      </section>`;
+    };
+    const areasHtml = areaCardHtml('overdue') + areaCardHtml('today') + areaCardHtml('upcoming') + areaCardHtml('undated');
 
     const tp = todayPanel(bento, s);
     const panelCls = (k) => 'm-panel m-panel-' + k + (activeTab === k ? ' active' : '') + (activeTab === k && tabJustSwitched ? ' is-entering' : '');
@@ -394,17 +383,14 @@ export function createMobileView({ store, root, ui }) {
         </section>
 
         <section class="${panelCls('list')}" data-m-panel="list" aria-label="목록">
-          <div class="m-summary" role="group" aria-label="요약">
-            <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘로 이동">오늘 <b>${summary.today}</b></button>
-            <button type="button" data-m-summary="dueSoon" class="${sumCls('dueSoon')}" aria-pressed="${sumPressed('dueSoon')}" title="마감 임박 항목으로 이동">마감 <b>${summary.dueSoon}</b></button>
-            <button type="button" data-m-summary="projects" class="${sumCls('projects')}" aria-pressed="${sumPressed('projects')}" title="프로젝트로 이동">프로젝트 <b>${summary.projects}</b></button>
-          </div>
-          <div class="m-card" id="m-sec-today">
-            <div class="m-card-head">${esc(LEFT_LIST_BLOCKS.tasks)} <span class="m-card-count">${model.tasks.length}개</span></div>
-            ${tasksHtml}
+          <div class="m-summary" role="group" aria-label="영역 요약">
+            ${areaCounts.overdue ? `<button type="button" data-m-summary="overdue" class="${sumCls('overdue')}" aria-pressed="${sumPressed('overdue')}" title="기한 초과로 이동">기한 초과 <b>${areaCounts.overdue}</b></button>` : ''}
+            <button type="button" data-m-summary="today" class="${sumCls('today')}" aria-pressed="${sumPressed('today')}" title="오늘로 이동">오늘 <b>${areaCounts.today}</b></button>
+            <button type="button" data-m-summary="upcoming" class="${sumCls('upcoming')}" aria-pressed="${sumPressed('upcoming')}" title="예정으로 이동">예정 <b>${areaCounts.upcoming}</b></button>
+            <button type="button" data-m-summary="undated" class="${sumCls('undated')}" aria-pressed="${sumPressed('undated')}" title="미정으로 이동">미정 <b>${areaCounts.undated}</b></button>
           </div>
           <div id="m-sec-projects">${projectsHtml}</div>
-          ${notesHtml}
+          ${areasHtml}
         </section>
       </div>
       <nav class="m-tabs" aria-label="모바일 탭">
@@ -509,13 +495,11 @@ export function createMobileView({ store, root, ui }) {
       return;
     }
     const pr = getProgress(store.getState(), id);
-    if (pr && pr.hasChildren && pr.total > pr.done) return; // 프로젝트는 목록/캔버스에서 확인 후 완료
-    const due = effectiveDueAt(it);
-    const inFocus = !!due && due <= store.today();
-    if (!inFocus) {
-      if (it.type === 'task' && it.category === 'shopping') markLeaving(id, { card: 'upcoming', kind: 'shopping', badge: '장보기', when: '완료 ✓' });
-      else markLeaving(id, { card: 'upcoming', kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: '완료 ✓' });
+    if (pr && pr.hasChildren && pr.total > pr.done) {
+      if (ui && ui.toast) ui.toast('하위 작업이 있는 항목은 목록에서 확인 후 완료할 수 있어요.');
+      return;
     }
+    // 5차: 완료해도 목록·오늘 보기에서 자라지지 않는다 — 제자리에서 체크·취소선·강조도 감소만
     store.toggleDone(id);
     undoToast(`‘${it.title}’ 완료했어요.`);
   }
@@ -671,8 +655,8 @@ export function createMobileView({ store, root, ui }) {
       activeSummary = kk === 'projects' ? 'projects' : 'today';
       if (kk === 'overdue') {
         setActiveTab('list');
-        const firstBadge = frame.querySelector('#m-sec-today .m-chip.overdue');
-        if (firstBadge && firstBadge.scrollIntoView) firstBadge.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const sec = frame.querySelector('#m-sec-overdue') || frame.querySelector('#m-sec-today');
+        if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         else scrollToList('#m-sec-today');
         return;
       }
@@ -684,12 +668,7 @@ export function createMobileView({ store, root, ui }) {
       const k = msum.dataset.mSummary;
       activeSummary = k;
       updateSummaryActive();
-      let target = null;
-      if (k === 'dueSoon') {
-        target = frame.querySelector('#m-sec-today .m-chip.soon') || frame.querySelector('#m-sec-today .m-chip.overdue') || frame.querySelector('#m-sec-today');
-      } else {
-        target = frame.querySelector('#m-sec-' + (SUMMARY_TARGET[k] || k));
-      }
+      const target = frame.querySelector('#' + (SUMMARY_TARGET[k] || ('m-sec-' + k)));
       if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }

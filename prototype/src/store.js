@@ -269,6 +269,12 @@ function blankSticky(partial, clock) {
     attachedNodeId: p.attachedNodeId || null,
     relX: Number.isFinite(p.relX) ? p.relX : null,
     relY: Number.isFinite(p.relY) ? p.relY : null,
+    /* 5차 D안 컴팩트 탭형 메모: 접기 상태 · 접기 전 크기 보존 · 내용에 맞춘 자동 높이 */
+    collapsed: !!p.collapsed,
+    autoH: p.autoH !== false,
+    expandedW: Number.isFinite(p.expandedW) ? p.expandedW : null,
+    expandedH: Number.isFinite(p.expandedH) ? p.expandedH : null,
+    expandedAutoH: p.expandedAutoH === undefined ? null : !!p.expandedAutoH,
     createdAt: p.createdAt || nowIso,
     updatedAt: p.updatedAt || nowIso,
   };
@@ -557,6 +563,20 @@ export function getProgress(state, itemId) {
 }
 
 /**
+ * 5차 공통 프로젝트 진행률 — 프로젝트 카드·좌측 목록·오늘 보기·모바일이 모두 같은 값을 쓴다.
+ *  - 실제 parent_child 하위(내부 체크리스트 포함)의 말단 작업만 집계(메모 내부 항목은 state.items 가 아니므로 자동 제외)
+ *  - 하위가 없으면 0/0 (누락 없음). 다이아몬드 구조의 중복 계상은 collectLeafIds 의 공유 visited 가 막는다.
+ */
+export function getProjectProgress(state, itemId) {
+  const item = state && state.items ? state.items[itemId] : null;
+  if (!item) return null;
+  const children = getChildrenIds(state, itemId);
+  if (!children.length) return { done: 0, total: 0, pct: 0, hasChildren: false, leafIds: [] };
+  const pr = getProgress(state, itemId);
+  return Object.assign({}, pr, { pct: pr.total > 0 ? pr.pct : 0 });
+}
+
+/**
  * 단일 날짜 기준 — 마감일(dueAt)이 우선이고, 기존 데이터에 실행 예정일(scheduledAt)만 있으면
  * 그 날짜를 마감일처럼 안전하게 폴백한다(데이터는 지우지 않음).
  */
@@ -574,6 +594,41 @@ export function sortByLeftOrder(items, order) {
     .map((it, i) => ({ it, i, o: idx.has(it.id) ? idx.get(it.id) : Infinity }))
     .sort((a, b) => (a.o !== b.o ? a.o - b.o : a.i - b.i))
     .map((x) => x.it);
+}
+
+/** leftOrder 안의 위치(없으면 Infinity) — 같은 날짜·같은 카테고리 안의 순서 비교에만 쓴다. */
+export function leftOrderRank(order, id) {
+  if (!Array.isArray(order)) return Infinity;
+  const i = order.indexOf(id);
+  return i === -1 ? Infinity : i;
+}
+
+/** 완료 작업 숨기기 필터 — 사용자가 명시적으로 '숨기기'(doneDisplay === 'hide')를 고른 경우에만 숨긴다. */
+export function isDoneHiddenByFilter(state) {
+  return !!(state && state.settings && state.settings.doneDisplay === 'hide');
+}
+
+/** 하위 중 아직 끝나지 않은(완료가 아닌) 항목이 있는가 — 완료된 상위는 미완료 하위가 있으면 숨기지 않는다. */
+export function itemHasUnfinishedDescendant(state, itemId) {
+  const seen = new Set([itemId]);
+  const stack = getChildrenIds(state, itemId).slice();
+  while (stack.length) {
+    const cid = stack.pop();
+    if (seen.has(cid)) continue;
+    seen.add(cid);
+    const ci = state.items[cid];
+    if (ci && ci.status !== 'done' && ci.status !== 'optional' && ci.status !== 'archived' && ci.status !== 'cancelled') return true;
+    for (const c of getChildrenIds(state, cid)) if (!seen.has(c)) stack.push(c);
+  }
+  return false;
+}
+
+/** 목록·캔버스·오늘 보기 공용 — 완료 숨기기 필터가 켜졌을 때만 완료 항목을 뺀다(기본은 제자리 유지). */
+export function keepVisibleByDoneFilter(state, item) {
+  if (!item) return false;
+  if (!isDoneHiddenByFilter(state)) return true;
+  if (item.status !== 'done') return true;
+  return itemHasUnfinishedDescendant(state, item.id);
 }
 
 /**
@@ -701,10 +756,12 @@ export function pcExecutionModel(state, today) {
   const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });
   const todays = leaf.filter(i => effectiveDueAt(i) === today);
   const overdueSet = new Set(overdue.map(i=>i.id)), todaySet = new Set(todays.map(i=>i.id));
-  const projects = items.filter(i => i.type !== 'note' && i.status !== 'done' && isProjectItem(i) && !getParentIds(state,i.id).length);
+  // 5차: 완료된 프로젝트도 목록에서 사라지지 않는다(강조도만 낮춤). '진행 중 프로젝트' 개수는 activeProjects 로 센다.
+  const projects = items.filter(i => i.type !== 'note' && isProjectItem(i) && !getParentIds(state,i.id).length);
+  const activeProjects = projects.filter(i => i.status !== 'done');
   const upcoming = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d > today && !overdueSet.has(i.id) && !todaySet.has(i.id); });
   const undated = leaf.filter(i => !effectiveDueAt(i) && !overdueSet.has(i.id) && !todaySet.has(i.id));
-  return {overdue, today:todays, projects, upcoming, undated, done:todays.filter(i=>i.status==='done').length};
+  return {overdue, today:todays, projects, activeProjects, upcoming, undated, done:todays.filter(i=>i.status==='done').length};
 }
 export function pcFilterItems(state, today) {
   const f=state.settings.activeFilter;
@@ -713,8 +770,8 @@ export function pcFilterItems(state, today) {
     if(f.summary==='all') return Object.values(state.items).filter(i=>i && i.status!=='archived' && i.status!=='cancelled');
     const m=pcExecutionModel(state,today);
     if(f.summary==='today') return m.today;
-    if(f.summary==='overdue') return m.overdue.filter(i=>i.status!=='done');
-    if(f.summary==='projects') return m.projects;
+    if(f.summary==='overdue') return m.overdue;
+    if(f.summary==='projects') return m.activeProjects;
   }
   if(f.kind==='range') return filterItemsByRange(state,f.range);
   if(f.kind==='item') return state.items[f.itemId]?[state.items[f.itemId]]:[];
@@ -1074,6 +1131,8 @@ export function buildBentoModel(state, todayStr, nowDate) {
   const m = pcExecutionModel(state, today);
   const all = Object.values((state && state.items) || {});
   const active = (i) => i.status !== 'archived' && i.status !== 'cancelled';
+  const hideDone = isDoneHiddenByFilter(state);
+  const visDone = (i) => !(hideDone && i && i.status === 'done');
 
   const todayItems = m.today || [];
   const todayDone = todayItems.filter((i) => i.status === 'done').length;
@@ -1083,7 +1142,7 @@ export function buildBentoModel(state, todayStr, nowDate) {
     todayTotal,
     todayDone,
     overdue: (m.overdue || []).filter((i) => i.status !== 'done').length,
-    projects: (m.projects || []).length,
+    projects: (m.activeProjects || []).length,
     completionPct: todayTotal ? Math.round((todayDone / todayTotal) * 100) : 0,
   };
 
@@ -1100,7 +1159,9 @@ export function buildBentoModel(state, todayStr, nowDate) {
   }
 
   // P5: 완료한 행도 제자리에 남는다(긴급·오늘 할 일 카드) — 상태는 정렬에 쓰지 않는다.
+  // 5차: 완료 작업 숨기기 필터(doneDisplay === 'hide')를 사용자가 고른 경우에만 뺨다.
   const overdueRows = (m.overdue || [])
+    .filter(visDone)
     .slice()
     .sort((a, b) => String(dateKey(a)).localeCompare(String(dateKey(b))) || (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.title).localeCompare(String(b.title)))
     .map((it) => ({
@@ -1113,7 +1174,7 @@ export function buildBentoModel(state, todayStr, nowDate) {
     }));
   const overdueIds = new Set(overdueRows.map((r) => r.id));
   const todayRows = todayItems
-    .filter((i) => !overdueIds.has(i.id))
+    .filter((i) => !overdueIds.has(i.id) && visDone(i))
     .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(dateKey(a)).localeCompare(String(dateKey(b))) || String(a.title).localeCompare(String(b.title)))
     .map((it) => ({
       id: it.id,
@@ -1138,8 +1199,9 @@ export function buildBentoModel(state, todayStr, nowDate) {
   }));
 
   const projects = (m.projects || [])
+    .filter(visDone)
     .map((p) => {
-      const pr = getProgress(state, p.id) || { done: 0, total: 0, pct: null };
+      const pr = getProjectProgress(state, p.id) || { done: 0, total: 0, pct: 0 };
       const hasCh = getChildrenIds(state, p.id).length > 0;
       const due = effectiveDueAt(p);
       const dueDays = due ? diffDays(today, due) : null;
@@ -1152,7 +1214,8 @@ export function buildBentoModel(state, todayStr, nowDate) {
   const upcoming = all
     .filter((i) => {
       if (i.type === 'note' || !active(i) || i.category === 'project' || !isLeaf(i)) return false;
-      if (['done', 'optional'].indexOf(i.status) !== -1) return false;
+      if (i.status === 'optional') return false;
+      if (hideDone && i.status === 'done') return false;
       if (todayIds.has(i.id) || overdueIds.has(i.id)) return false;
       const d = effectiveDueAt(i);
       return !!d && d > today;
@@ -1161,12 +1224,12 @@ export function buildBentoModel(state, todayStr, nowDate) {
     .map((it) => ({ id: it.id, item: it, kind: 'upcoming', badge: CATEGORY_LABEL[it.category] || '일정', when: whenLabel(it) }));
 
   const shopping = all
-    .filter((i) => i.type === 'task' && i.category === 'shopping' && active(i) && i.status !== 'done' && isLeaf(i))
+    .filter((i) => i.type === 'task' && i.category === 'shopping' && active(i) && (!hideDone || i.status !== 'done') && isLeaf(i))
     .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
     .map((it) => ({ id: it.id, item: it, kind: 'shopping', badge: '장보기', when: '' }));
 
   const notes = all
-    .filter((i) => i.type === 'note' && active(i))
+    .filter((i) => i.type === 'note' && active(i) && visDone(i))
     .sort((a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')))
     .map((it) => ({ id: it.id, item: it, kind: 'note', badge: '메모', when: '' }));
 
@@ -1381,7 +1444,8 @@ export const LAYOUT = {
   originY: 72,
   gridMinWidth: 1280,
   /* 4차: 캔버스 영역(상단 프로젝트 + 하단 독립 작업 4영역) */
-  areaGap: 80,
+  areaGap: 120,
+  emptyProjGap: 24,
   colGap: 40,
   rowGap: 14,
   headH: 28,
@@ -1410,52 +1474,64 @@ export function isProjectItem(item) {
   return !!(item && item.type === 'task' && item.category === 'project');
 }
 
-/** parent_child 상위를 따라 가장 가까운 프로젝트 조상 제목을 찾는다(시간순 보기 태그용). */
-export function projectAncestorTitle(state, itemId) {
-  let cur = itemId;
-  const seen = new Set([cur]);
-  for (let g = 0; g < 32; g += 1) {
-    const ps = getParentIds(state, cur);
-    if (!ps.length) break;
-    const p = ps[0];
-    if (seen.has(p)) break;
-    seen.add(p);
-    const pi = state.items[p];
-    if (isProjectItem(pi)) return pi.title;
-    cur = p;
+/**
+ * 5차 공통 프로젝트 소속 판별 (02절 단일 출처)
+ *  - '프로젝트 소속'은 parent_child 계층만 본다.
+ *    · related(관련) · sequence(선행·후속) 같은 일반 의존 관계는 프로젝트 소속이 아니다.
+ *  - 다중 상위(여러 부모)도 BFS 로 모두 따라가 프로젝트 조상을 빠짐없이 찾는다.
+ */
+export function projectRootOfItem(state, itemId) {
+  if (!state || !state.items || !itemId) return null;
+  const self = state.items[itemId];
+  if (!self) return null;
+  if (isProjectItem(self)) return self;
+  const seen = new Set([itemId]);
+  const queue = getParentIds(state, itemId).slice();
+  while (queue.length) {
+    const pid = queue.shift();
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    const pi = state.items[pid];
+    if (!pi) continue;
+    if (isProjectItem(pi)) return pi;
+    for (const pp of getParentIds(state, pid)) if (!seen.has(pp)) queue.push(pp);
   }
   return null;
 }
 
-/** 이 항목이 프로젝트 자신이거나, parent_child 조상에 프로젝트가 있는가. */
+export function isProjectOwnedItem(state, itemId) {
+  return !!projectRootOfItem(state, itemId);
+}
+
+/** 이 항목이 프로젝트 자신이거나, parent_child 조상(임의 깊이·다중 상위)에 프로젝트가 있는가. */
 export function isInProjectTree(state, itemId) {
-  if (!state || !itemId) return false;
-  const self = state.items[itemId];
-  if (isProjectItem(self)) return true;
-  let cur = itemId;
-  const seen = new Set([cur]);
-  for (let g = 0; g < 32; g += 1) {
-    const ps = getParentIds(state, cur);
-    if (!ps.length) break;
-    let next = null;
-    for (const p of ps) {
-      if (seen.has(p)) continue;
-      const pi = state.items[p];
-      if (isProjectItem(pi)) return true;
-      if (!next) next = p;
-    }
-    if (!next) break;
-    seen.add(next);
-    cur = next;
+  return !!projectRootOfItem(state, itemId);
+}
+
+/** parent_child 상위를 따라 가장 가까운 프로젝트 조상 제목을 찾는다(시간순 보기 태그·메모 소속 탭용). */
+export function projectAncestorTitle(state, itemId) {
+  const it = state && state.items ? state.items[itemId] : null;
+  if (!it) return null;
+  const selfIsProj = isProjectItem(it);
+  const seen = new Set([itemId]);
+  const queue = getParentIds(state, itemId).slice();
+  while (queue.length) {
+    const pid = queue.shift();
+    if (seen.has(pid)) continue;
+    seen.add(pid);
+    const pi = state.items[pid];
+    if (!pi) continue;
+    if (isProjectItem(pi)) return pi.title;
+    for (const pp of getParentIds(state, pid)) if (!seen.has(pp)) queue.push(pp);
   }
-  return false;
+  return selfIsProj ? it.title : null;
 }
 
 /** 항목이 속한 캔버스 영역 키. 프로젝트 소속(프로젝트+하위)은 날짜와 무관하게 'projects'. */
 export function canvasAreaOfItem(state, itemId, todayStr) {
   const it = state && state.items ? state.items[itemId] : null;
   if (!it) return null;
-  if (isProjectItem(it) || isInProjectTree(state, itemId)) return 'projects';
+  if (isProjectOwnedItem(state, itemId)) return 'projects';
   const today = todayStr || toDateStr(new Date());
   const d = effectiveDueAt(it);
   if (!d) return 'undated';
@@ -1481,11 +1557,13 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
   const filtered = Array.isArray(filterRows) ? new Set(filterRows.filter(Boolean).map((r) => (typeof r === 'string' ? r : r.id))) : null;
   const all = Object.values((state && state.items) || {});
   const active = all.filter(activeListItem);
+  const hideDone = isDoneHiddenByFilter(state);
+  const visible = (it) => !!it && activeListItem(it) && (!hideDone || keepVisibleByDoneFilter(state, it));
   const order = state.settings && Array.isArray(state.settings.leftOrder) ? state.settings.leftOrder : [];
   const nodeItemIds = new Set(Object.values((state && state.canvas && state.canvas.nodes) || {}).map((n) => n.itemId));
 
   // ---- 프로젝트: 최상위 프로젝트부터 parent_child 계층 트리 ----
-  const projectRoots = active.filter((it) => isProjectItem(it) && !getParentIds(state, it.id).some((pid) => isProjectItem(state.items[pid])));
+  const projectRoots = active.filter((it) => isProjectItem(it) && !getParentIds(state, it.id).some((pid) => isProjectItem(state.items[pid])) && (!hideDone || keepVisibleByDoneFilter(state, it)));
   const projectOwned = new Set();
   const subtreeMatches = (id, seenM) => {
     if (!filtered) return true;
@@ -1505,7 +1583,7 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
       for (const cid of getChildrenIds(state, pid)) {
         if (seenP.has(cid)) continue;
         const c = state.items[cid];
-        if (!activeListItem(c)) continue;
+        if (!visible(c)) continue;
         seenP.add(cid);
         projectOwned.add(cid);
         if (!filtered || subtreeMatches(cid, new Set())) {
@@ -1516,40 +1594,36 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
     };
     walk(p.id, 1);
     if (filtered && !filtered.has(p.id) && !children.some((c) => !c.context)) continue;
-    // 프로젝트 밖에서 이 프로젝트 자손을 다시 독립 작업으로 세지 않도록 projectOwned에 전체 자손 포함
-    const markAll = (pid, seenAll) => {
-      for (const cid of getChildrenIds(state, pid)) {
-        if (seenAll.has(cid) || !activeListItem(state.items[cid])) continue;
-        seenAll.add(cid);
-        projectOwned.add(cid);
-        markAll(cid, seenAll);
-      }
-    };
-    markAll(p.id, new Set([p.id]));
-    projects.push({ item: p, progress: getProgress(state, p.id), children });
+    projects.push({ item: p, progress: getProjectProgress(state, p.id), children });
   }
   const projectRootIds = new Set(projects.map((p) => p.item.id));
 
-  // ---- 독립 작업(프로젝트 미소속) ----
+  // ---- 독립 작업(프로젝트 미소속 — 공통 소속 판별 사용) ----
   const indep = active.filter((i) => {
+    if (!visible(i)) return false;
     if (projectRootIds.has(i.id) || projectOwned.has(i.id)) return false;
-    if (isInProjectTree(state, i.id)) return false;
+    if (isProjectOwnedItem(state, i.id)) return false;
     const hasParent = getParentIds(state, i.id).length > 0;
     if (hasParent && !nodeItemIds.has(i.id)) return false; // 내부 체크리스트(부모 행 아래에 표시)
     if (filtered) return filtered.has(i.id);
     return true;
   });
   const byCreated = (a, b) => (b.important ? 1 : 0) - (a.important ? 1 : 0) || String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+  const cmpOrder = (a, b) => {
+    const ra = leftOrderRank(order, a.id), rb = leftOrderRank(order, b.id);
+    if (ra === rb) return 0;
+    return ra < rb ? -1 : 1;
+  };
   const overdue = indep
     .filter((i) => { const d = effectiveDueAt(i); return !!d && d < today; })
-    .sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))) || byCreated(a, b));
+    .sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))) || cmpOrder(a, b) || byCreated(a, b));
   const todayList = sortByLeftOrder(
     indep.filter((i) => effectiveDueAt(i) === today).sort(byCreated),
     order
   );
   const upcoming = indep
     .filter((i) => { const d = effectiveDueAt(i); return !!d && d > today; })
-    .sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))) || byCreated(a, b));
+    .sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))) || cmpOrder(a, b) || byCreated(a, b));
   const undated = sortByLeftOrder(
     indep.filter((i) => !effectiveDueAt(i)).sort(byCreated),
     order
@@ -1603,10 +1677,10 @@ export function computeAreaGeometry(state, opts) {
     }
     return { minX, minY, maxX, maxY };
   };
+  // 공통 소속 판별: 프로젝트 영역 / 독립 작업 영역
   const projectNodes = visibleNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === 'projects');
   const indepNodes = visibleNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) !== 'projects');
 
-  // ---- 독립 작업 영역 4칸 공통 값(헤더 겹침 판정에 필요하므로 먼저 계산) ----
   const counts = {
     overdue: model.overdue.length,
     today: model.today.length,
@@ -1619,126 +1693,47 @@ export function computeAreaGeometry(state, opts) {
   const colW = maxW;
   const projW = Math.max(L.nodeW, ...projectNodes.map((n) => sizeOf(n).w), 0);
 
-  // 4차 보완(2026-12-28): 영역 헤더는 어떤 노드 외곽(첨부 포스트잇 포함)·다른 영역 헤더와도
-  // 최소 16px 여유를 두고 겹치지 않아야 한다(프로젝트 삭제·날짜 변경 뒤 빈 헤더가 노드 위에 겹치는 버그 방지).
-  const HEAD_MARGIN = 16;
-  const rectsOverlap = (a, b, m) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
-  const nodeRects = visibleNodes.map((n) => { const b = boundsOf(n); return { x: b.minX, y: b.minY, w: b.maxX - b.minX, h: b.maxY - b.minY }; });
-  const catNodesOf = (cat) => indepNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === cat);
-  // 노드가 있는 영역의 헤더(노드에서 역산) — 빈 헤더·빈 프로젝트 헤더가 겹치면 안 되는 대상
-  const occupiedHeaders = [];
-  for (const cat of CANVAS_AREA_ORDER) {
-    const cn = catNodesOf(cat);
-    if (!cn.length) continue;
-    occupiedHeaders.push({
-      x: Math.min.apply(null, cn.map((n) => n.x)),
-      y: Math.min.apply(null, cn.map((n) => n.y)) - (L.headH + L.headGap),
-      w: colW,
-      h: L.headH,
-    });
-  }
-
-  // ---- 프로젝트 영역 헤더 ----
+  // ---- 상단: 프로젝트 영역 헤더 (프로젝트 노드에서 파생) ----
   let projHead = { x: L.originX, y: L.originY };
   let projBottom;
   if (projectNodes.length) {
-    projHead = {
-      x: Math.min.apply(null, projectNodes.map((n) => n.x)),
-      y: Math.min.apply(null, projectNodes.map((n) => n.y)) - (L.headH + L.headGap),
-    };
+    const minY = Math.min.apply(null, projectNodes.map((n) => n.y));
+    const minX = Math.min.apply(null, projectNodes.map((n) => n.x));
+    projHead = { x: minX, y: minY - (L.headH + L.headGap) };
     projBottom = Math.max.apply(null, projectNodes.map((n) => boundsOf(n).maxY));
   } else {
-    // 프로젝트 노드가 없을 때(삭제·날짜 변경 등): 저장된 옛 위치나 기본 (originX, originY)가
-    // 하단 독립 작업 노드·영역 헤더와 겹칠 수 있으므로, 겹치거나 노드 아래로 내려가면
-    // 모든 가시 노드 위(상단)로 분리한다.
-    let px = L.originX, py = L.originY;
-    if (saved.projects && Number.isFinite(Number(saved.projects.x)) && Number.isFinite(Number(saved.projects.y))) {
-      px = Number(saved.projects.x);
-      py = Number(saved.projects.y);
-    }
-    if (visibleNodes.length) {
-      const minNodeY = Math.min.apply(null, nodeRects.map((r) => r.y));
-      const minNodeX = Math.min.apply(null, visibleNodes.map((n) => n.x));
-      const topLimit = Math.min(L.originY, minNodeY - (L.headH + L.headGap + L.areaGap));
-      const cand = { x: px, y: py, w: projW, h: L.headH };
-      const collides = nodeRects.some((nr) => rectsOverlap(cand, nr, HEAD_MARGIN)) || occupiedHeaders.some((h) => rectsOverlap(cand, h, HEAD_MARGIN));
-      if (collides || py > topLimit) {
-        py = topLimit;
-        px = Math.min(L.originX, minNodeX);
-      }
-    }
-    projHead = { x: px, y: py };
-    projBottom = projHead.y + L.headH;
+    // 프로젝트가 없으면 위쪽 빈 공간을 만들지 않는다: 헤더는 맨 위, 하단 독립 영역은 바로 24px 아래에서 시작
+    projHead = { x: L.originX, y: L.originY };
+    projBottom = null;
   }
-  const indepTop = Math.max(projBottom + L.areaGap, projHead.y + L.headH + L.areaGap);
+  // 프로젝트 영역 최하단 + 120px (프로젝트가 없으면 헤더 바로 아래 24px)
+  const indepTop = projBottom == null ? projHead.y + L.headH + (L.emptyProjGap || 24) : Math.round(projBottom + L.areaGap);
 
-  // ---- 독립 작업 영역 4칸 ----
+  // ---- 하단: 독립 작업 4영역 — 고정 그리드(카테고리 제목 동일 높이·동일 너비) ----
   const areas = {
-    projects: { key: 'projects', label: CANVAS_AREA_LABEL.projects, x: Math.round(projHead.x), y: Math.round(projHead.y), w: projW, count: model.projects.length, show: true, collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed.projects) },
+    projects: { key: 'projects', label: CANVAS_AREA_LABEL.projects, x: Math.round(projHead.x), y: Math.round(projHead.y), w: Math.round(projW), count: model.projects.length, show: true, collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed.projects) },
   };
-  const placedHeaders = [{ x: areas.projects.x, y: areas.projects.y, w: projW, h: L.headH }];
-  let colX = L.originX;
+  let colIdx = 0;
   for (const cat of CANVAS_AREA_ORDER) {
     const show = visibleCats.indexOf(cat) !== -1;
     if (!show) {
-      areas[cat] = { key: cat, label: CANVAS_AREA_LABEL[cat], x: null, y: indepTop, w: colW, count: counts[cat], show: false, collapsed: false };
+      areas[cat] = { key: cat, label: CANVAS_AREA_LABEL[cat], x: null, y: indepTop, w: Math.round(colW), count: counts[cat], show: false, collapsed: false };
       continue;
     }
-    const catNodes = catNodesOf(cat);
-    const hasNodes = catNodes.length > 0;
-    let x = colX, y = indepTop;
-    if (hasNodes) {
-      // 실제 노드 위치에서 헤더를 역산 — 영역 헤더를 드래그해 노드를 옮긴 뒤에도 헤더가 함께 따라간다
-      let minX = Infinity, minY = Infinity;
-      for (const n of catNodes) { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); }
-      x = minX;
-      y = minY - (L.headH + L.headGap);
-    } else {
-      // 빈 영역(sourced: saved[cat] 또는 기본 (colX, indepTop))이 노드·다른 헤더와 겹치면
-      // 겹치지 않는 빈 열(x += colW + colGap) 또는 indepTop 기준 빈 공간으로 이동시킨다.
-      if (saved[cat] && Number.isFinite(Number(saved[cat].x)) && Number.isFinite(Number(saved[cat].y))) {
-        x = Number(saved[cat].x);
-        y = Number(saved[cat].y);
-      }
-      const headerHit = (hx, hy) => {
-        const r = { x: hx, y: hy, w: colW, h: L.headH };
-        return nodeRects.some((nr) => rectsOverlap(r, nr, HEAD_MARGIN)) || occupiedHeaders.some((oh) => rectsOverlap(r, oh, HEAD_MARGIN)) || placedHeaders.some((ph) => rectsOverlap(r, ph, HEAD_MARGIN));
-      };
-      if (headerHit(x, y)) {
-        let gx, gy, guard;
-        let fixed = false;
-        // 1) indepTop 기준 첫 열부터 겹치지 않는 빈 열 탐색
-        gx = L.originX; gy = indepTop; guard = 0;
-        while (guard < 64 && headerHit(gx, gy)) { gx += colW + L.colGap; guard += 1; }
-        if (!headerHit(gx, gy)) fixed = true;
-        // 2) 저장된 y(또는 기본 y) 유지한 채 오른쪽 빈 열 탐색
-        if (!fixed) {
-          gx = Number.isFinite(Number(x)) ? Number(x) : colX; gy = y; guard = 0;
-          while (guard < 64 && headerHit(gx, gy)) { gx += colW + L.colGap; guard += 1; }
-          if (!headerHit(gx, gy)) fixed = true;
-        }
-        // 3) 모든 노드·헤더 아래 빈 공간
-        if (!fixed) {
-          const bottom = Math.max.apply(null, nodeRects.map((nr) => nr.y + nr.h).concat(placedHeaders.map((ph) => ph.y + ph.h), occupiedHeaders.map((oh) => oh.y + oh.h), [indepTop]));
-          gx = colX; gy = bottom + L.headGap;
-        }
-        x = gx; y = gy;
-      }
-    }
-    const ax = Math.round(x), ay = Math.round(y);
+    const ax = Math.round(L.originX + colIdx * (colW + L.colGap));
     areas[cat] = {
       key: cat,
       label: CANVAS_AREA_LABEL[cat],
       x: ax,
-      y: ay,
+      y: indepTop,
       w: Math.round(colW),
       count: counts[cat],
       show: true,
       collapsed: !!(state.canvas.areas && state.canvas.areas.collapsed && state.canvas.areas.collapsed[cat]),
     };
-    placedHeaders.push({ x: ax, y: ay, w: Math.round(colW), h: L.headH });
-    colX += colW + L.colGap;
+    colIdx += 1;
   }
+  void saved;
   return { areas, indepTop, colW, colGap: L.colGap, counts, model };
 }
 
@@ -1769,7 +1764,7 @@ export function computeAutoLayout(state, layout) {
     const sz = stickySizes[st.id];
     return { w: Math.max(1, Number(sz && sz.w) || st.w || STICKY_DEFAULT_SIZE.w), h: Math.max(1, Number(sz && sz.h) || st.h || STICKY_DEFAULT_SIZE.h) };
   };
-  const byItem = new Map(nodes.map((n) => [n.itemId, n]));
+  const byItem = new Map(nodes.filter((n) => state.items[n.itemId]).map((n) => [n.itemId, n]));
 
   // ---- 1) 접힌 노드: 숨겨진 하위 노드는 배치에서 제외 ----
   const parentItemLists = new Map();
@@ -1792,7 +1787,12 @@ export function computeAutoLayout(state, layout) {
     }
     return false;
   };
-  const activeNodes = nodes.filter((n) => !hiddenByCollapse(n.itemId));
+  const activeNodes = nodes.filter((n) => {
+    const it = state.items[n.itemId];
+    if (!it) return false;
+    if (it.status === 'archived' || it.status === 'cancelled') return false;
+    return !hiddenByCollapse(n.itemId);
+  });
   const activeSet = new Set(activeNodes.map((n) => n.id));
 
   // 부착 포스트잇(부모 기준 상대 좌표) / 독립 포스트잇(장애물)
@@ -1802,8 +1802,11 @@ export function computeAutoLayout(state, layout) {
     const sz = stickSize(st);
     if (st.attachedNodeId && activeSet.has(st.attachedNodeId)) {
       const p = state.canvas.nodes[st.attachedNodeId];
-      const rx = Number.isFinite(st.relX) ? st.relX : st.x - p.x;
-      const ry = Number.isFinite(st.relY) ? st.relY : st.y - p.y;
+      if (!p) continue;
+      let rx = Number.isFinite(st.relX) ? st.relX : st.x - p.x;
+      let ry = Number.isFinite(st.relY) ? st.relY : st.y - p.y;
+      if (!Number.isFinite(rx)) rx = 0;
+      if (!Number.isFinite(ry)) ry = 0;
       if (!attachedByNode.has(st.attachedNodeId)) attachedByNode.set(st.attachedNodeId, []);
       attachedByNode.get(st.attachedNodeId).push({ id: st.id, rx: Math.round(rx), ry: Math.round(ry), w: sz.w, h: sz.h });
     } else if (!st.attachedNodeId) {
@@ -1822,7 +1825,7 @@ export function computeAutoLayout(state, layout) {
   const leftExtOf = (n) => { let l = 0; for (const a of attachedFor(n)) if (a.rx < 0) l = Math.max(l, -a.rx); return l; };
   const rightExtOf = (n) => { let r = size(n).w; for (const a of attachedFor(n)) r = Math.max(r, a.rx + a.w); return r; };
 
-  // ---- 2) 레이아웃 트리: parent_child 계층만 사용(프로젝트 소속만 계층 배치) ----
+  // ---- 2) 소속 파악(공통 판별) + 계층 트리(parent_child) ----
   const parent = new Map();
   const children = new Map(activeNodes.map((n) => [n.id, []]));
   for (const e of state.edges || []) {
@@ -1848,7 +1851,8 @@ export function computeAutoLayout(state, layout) {
     }
     return false;
   };
-  const projectRootNodes = activeNodes
+  const projectAreaNodes = activeNodes.filter((n) => canvasAreaOfItem(state, n.itemId, today) === 'projects');
+  const projectRootNodes = projectAreaNodes
     .filter((n) => isProjectNode(n) && !hasProjectAncestor(n))
     .sort((a, b) => (a.y - b.y) || (a.x - b.x) || String(a.id).localeCompare(String(b.id)));
 
@@ -1866,22 +1870,39 @@ export function computeAutoLayout(state, layout) {
     groups.push({ root, nodes: list });
     for (const n of list) groupNodeIds.add(n.id);
   }
+  // 프로젝트 루트 노드가 캔버스에 없는 경우에도 프로젝트 소속 노드는 하단 영역이 아니라 프로젝트 영역 그룹으로 배치한다
+  // (공통 소속 판별이 'projects' 라면 절대 미정/오늘/예정/기한 초과 열로 보내지 않는다)
+  for (const n of projectAreaNodes) {
+    if (groupNodeIds.has(n.id)) continue;
+    const root = n;
+    const list = [];
+    const seenG = new Set();
+    (function collect(x) {
+      if (seenG.has(x.id) || groupNodeIds.has(x.id)) return;
+      seenG.add(x.id);
+      list.push(x);
+      for (const c of children.get(x.id) || []) collect(c);
+    })(root);
+    if (!list.length) continue;
+    groups.push({ root, nodes: list });
+    for (const x of list) groupNodeIds.add(x.id);
+  }
 
   const isMovable = (n) => activeSet.has(n.id) && !n.locked && (!only || only.has(n.id));
   const skipped = nodes.filter((n) => !isMovable(n)).map((n) => n.id);
   const obstacles = [];
   for (const n of nodes) {
-    if (isMovable(n) || !activeSet.has(n.id)) continue;
+    if (!activeSet.has(n.id) || isMovable(n)) continue;
     for (const r of footprint(n, n.x, n.y)) obstacles.push(Object.assign(r, { fixed: true }));
-    if (groupNodeIds.has(n.id)) obstacles[obstacles.length - 1].projectOnly = true;
   }
   for (const r of independentStickyRects) obstacles.push(Object.assign({}, r, { fixed: true }));
   const moved = {};
-  const placedRects = []; // 프로젝트 그룹이 실제로 차지한 외곽
-  const projectRects = []; // 프로젝트 영역 외곽(고정 노드 포함)
+  const placedRects = [];
+  const projectRects = [];
   let flowBottom = null;
   let maxProjectRight = L.originX;
   let maxDepth = 0;
+  let hasProjectArea = false;
 
   const hitGap = (r, o, g) => r.x < o.x + o.w + g && r.x + r.w + g > o.x && r.y < o.y + o.h + g && r.y + r.h + g > o.y;
 
@@ -1985,7 +2006,7 @@ export function computeAutoLayout(state, layout) {
     return { local, levels, maxD };
   }
 
-  // ---- 3) 프로젝트 그룹 배치 (상단, 세로로 쌓기) ----
+  // ---- 3) 프로젝트 그룹 배치 (상단 자유 배치 · 세로로 쌓기 · 부착 메모 포함 외곽) ----
   const isAnchoredGroup = (g) => g.nodes.some((n) => n.locked) || (!!only && g.nodes.some(isMovable));
   const projectGroups = groups.slice().sort((a, b) => {
     const aa = isAnchoredGroup(a) ? 0 : 1, ab = isAnchoredGroup(b) ? 0 : 1;
@@ -1994,12 +2015,14 @@ export function computeAutoLayout(state, layout) {
   });
 
   for (const group of projectGroups) {
+    hasProjectArea = true;
     const movableNodes = group.nodes.filter(isMovable);
     const lockedNodes = group.nodes.filter((n) => n.locked);
     const fixedNodes = group.nodes.filter((n) => !isMovable(n));
     for (const n of fixedNodes) for (const r of footprint(n, n.x, n.y)) projectRects.push(r);
     if (!movableNodes.length) {
       for (const n of fixedNodes) for (const r of footprint(n, n.x, n.y)) {
+        placedRects.push({ x: r.x, y: r.y, w: r.w, h: r.h, id: r.id });
         flowBottom = flowBottom == null ? r.y + r.h : Math.max(flowBottom, r.y + r.h);
         maxProjectRight = Math.max(maxProjectRight, r.x + r.w);
       }
@@ -2069,22 +2092,31 @@ export function computeAutoLayout(state, layout) {
       maxProjectRight = Math.max(maxProjectRight, r.x + r.w);
     }
   }
+  // 잠금/고정 프로젝트 노드만 있는 경우에도 프로젝트 영역으로 인식
+  if (!hasProjectArea && projectAreaNodes.length) {
+    for (const n of projectAreaNodes) for (const r of footprint(n, n.x, n.y)) {
+      flowBottom = flowBottom == null ? r.y + r.h : Math.max(flowBottom, r.y + r.h);
+      maxProjectRight = Math.max(maxProjectRight, r.x + r.w);
+      placedRects.push(r);
+    }
+    hasProjectArea = true;
+  }
 
-  // ---- 4) 독립 작업: 프로젝트 영역 아래 4개 카테고리 가로 배치 + 세로 스택 ----
-  const projectBottom = flowBottom == null ? L.originY + L.headH : flowBottom;
-  const indepTop = projectBottom + L.areaGap;
+  // ---- 4) 하단 독립 작업 영역: 프로젝트 최하단 + 120px (프로젝트 없으면 빈 상단 공간 없이 시작) ----
+  const indepTop = flowBottom != null ? Math.round(flowBottom + L.areaGap) : Math.round(L.originY + L.headH + (L.emptyProjGap || 24));
   const firstNodeY = indepTop + L.headH + L.headGap;
   const model = buildUnifiedLeftModel(state, today);
   const visOverdue = model.overdue.length > 0;
   const cats = CANVAS_AREA_ORDER.filter((k) => k !== 'overdue' || visOverdue);
-  const indepNodes = activeNodes.filter((n) => !groupNodeIds.has(n.id) && state.items[n.itemId]);
+  // 하단 영역에는 '프로젝트 소속이 아닌' 노드만 들어간다 (공통 소속 판별).
+  const indepNodes = activeNodes.filter((n) => !groupNodeIds.has(n.id) && canvasAreaOfItem(state, n.itemId, today) !== 'projects');
   const catOfNode = (n) => {
     const a = canvasAreaOfItem(state, n.itemId, today);
     return a === 'projects' ? 'undated' : a || 'undated';
   };
   let colW = L.indepW;
   for (const n of indepNodes) colW = Math.max(colW, size(n).w);
-  // 카테고리별 순서(모델 정렬 순서) — 노드가 없는 항목은 뒤에 기존 좌표 순
+  // 카테고리별 순서(좌측 모델 = 캔버스 공통 순서)
   const orderByCat = {};
   for (const cat of CANVAS_AREA_ORDER) {
     const list = model[cat] || [];
@@ -2114,7 +2146,7 @@ export function computeAutoLayout(state, layout) {
       if (!isMovable(n)) continue;
       const topExt = topExtOf(n);
       const bottomExt = bottomExtOf(n);
-      let x = colX;
+      const x = colX;
       let y = yCur + topExt;
       const others = obstacles.concat(placedRects);
       for (let tries = 0; tries < nodes.length * 4 + 24; tries += 1) {
@@ -2130,14 +2162,11 @@ export function computeAutoLayout(state, layout) {
       inCol.push(n.id);
       yCur = y + bottomExt + L.rowGap;
     }
-    areaColumns[cat] = { x: Math.round(colX - leftExt), y: Math.round(indepTop), w: Math.round(colW), nodeIds: inCol };
-    cursorX = cursorX + Math.max(colW, rightExt) + L.colGap + 0;
+    areaColumns[cat] = { x: Math.round(cursorX), y: Math.round(indepTop), w: Math.round(colW), nodeIds: inCol };
+    cursorX = cursorX + Math.max(colW, rightExt) + L.colGap;
   }
 
   // ---- 5) 영역 헤더 위치(저장용) ----
-  // 4차 보완(2026-12-28): 노드가 없는 빈 영역은 좌표를 저장하지 않는다(x:null).
-  // 예전에는 빈 영역에도 colX 좌표를 저장해 두어, 프로젝트 삭제·날짜 변경 뒤 그 낡은 좌표가
-  // 실제 노드·다른 헤더와 겹치는 원인이 됐다. 렌더 시 computeAreaGeometry 가 비겹침 위치를 계산한다.
   const areas = {
     projects: { x: L.originX, y: L.originY, w: Math.max(L.nodeW, maxProjectRight - L.originX, 0), count: model.projects.length, show: true },
   };
@@ -3889,6 +3918,76 @@ export function createStore(options) {
         { label: o.label || '영역 정렬' }
       );
     },
+    /**
+     * 5차 03·06절: 하단 독립 작업 영역(기한 초과→오늘→예정→미정) 고정 그리드 재배치.
+     *  - 프로젝트 영역 최하단 + 120px 에서 시작, 카테고리 열/순서는 좌측 모델(buildUnifiedLeftModel)과 1:1
+     *  - 작업 추가·삭제·체크리스트 확장·프로젝트 이동/삭제 뒤 자동 재배치(변경이 없으면 아무것도 하지 않음)
+     *  - silent:true 는 히스토리 단계를 만들지 않고 저장만 갱신(자동 재배치용)
+     */
+    reflowIndependentAreas(opts) {
+      const o = opts || {};
+      const today = o.today || toDateStr(clock());
+      const targets = Object.values(state.canvas.nodes).filter((n) => state.items[n.itemId] && canvasAreaOfItem(state, n.itemId, today) !== 'projects' && !n.locked);
+      if (!targets.length) return { ok: false, moved: 0, res: null };
+      const res = computeAutoLayout(state, Object.assign({}, o, { onlyNodeIds: targets.map((n) => n.id), today }));
+      let changed = 0;
+      for (const [nid, pos] of Object.entries(res.moved)) {
+        const node = state.canvas.nodes[nid];
+        if (node && (node.x !== pos.x || node.y !== pos.y)) changed += 1;
+      }
+      if (!changed) return { ok: true, moved: 0, res };
+      if (!o.silent) checkpoint(o.label || '영역 자동 배치');
+      for (const [nid, pos] of Object.entries(res.moved)) {
+        const node = state.canvas.nodes[nid];
+        if (!node) continue;
+        const dx = pos.x - node.x;
+        const dy = pos.y - node.y;
+        if (!dx && !dy) continue;
+        node.x = pos.x;
+        node.y = pos.y;
+        translateAttachedStickiesInState(state, nid, dx, dy);
+      }
+      if (res.areas) {
+        if (!state.canvas.areas) state.canvas.areas = { collapsed: {}, positions: {} };
+        state.canvas.areas.positions = res.areas;
+      }
+      markEdited();
+      emit();
+      persist();
+      return { ok: true, moved: changed, res };
+    },
+    /** 5차 04절: 독립 작업을 같은 카테고리 안에서 beforeItemId 위치로 재정렬(드래그 순서 변경) */
+    reorderInArea(itemId, beforeItemId) {
+      const today = toDateStr(clock());
+      if (!state.items[itemId]) return { ok: false, changed: false };
+      const cat = canvasAreaOfItem(state, itemId, today);
+      if (!cat || cat === 'projects') return { ok: false, changed: false };
+      if (beforeItemId === itemId) return { ok: true, changed: false };
+      const model = buildUnifiedLeftModel(state, today);
+      const catItems = (model[cat] || []).filter((x) => x.id !== itemId);
+      const ids = catItems.map((x) => x.id);
+      const idx = beforeItemId ? ids.indexOf(beforeItemId) : -1;
+      if (idx < 0) ids.push(itemId);
+      else ids.splice(idx, 0, itemId);
+      const catSet = new Set((model[cat] || []).map((x) => x.id));
+      const prev = state.settings && Array.isArray(state.settings.leftOrder) ? state.settings.leftOrder.slice() : [];
+      const out = [];
+      let placed = false;
+      for (const id of prev) {
+        if (catSet.has(id)) {
+          if (!placed) { out.push.apply(out, ids); placed = true; }
+        } else out.push(id);
+      }
+      if (!placed) out.push.apply(out, ids);
+      if (out.join('|') === prev.join('|')) return { ok: true, changed: false };
+      return commit(
+        (s) => {
+          s.settings.leftOrder = out;
+          return out;
+        },
+        { label: '작업 순서 변경' }
+      );
+    },
     /** 4차 12절: 좌측 목록의 모든 독립 작업이 캔버스 실제 노드로 보이도록 누락 노드만 생성·배치 */
     ensureIndependentNodes(opts) {
       const o = opts || {};
@@ -4303,6 +4402,17 @@ export function createStore(options) {
       return commit(
         (s) => {
           const st = blankSticky(partial, clock);
+          if (st.attachedNodeId) {
+            const n = s.canvas.nodes[st.attachedNodeId];
+            if (n) {
+              st.relX = st.x - n.x;
+              st.relY = st.y - n.y;
+            } else {
+              st.attachedNodeId = null;
+              st.relX = null;
+              st.relY = null;
+            }
+          }
           s.stickies[st.id] = st;
           return st;
         },
@@ -4324,6 +4434,8 @@ export function createStore(options) {
         st.h = sz.h;
       }
       if (p.color && STICKY_COLORS[p.color]) st.color = p.color;
+      if ('autoH' in p) st.autoH = !!p.autoH;
+      if ('collapsed' in p) st.collapsed = !!p.collapsed;
       if ('attachedNodeId' in p) {
         const nid = p.attachedNodeId && state.canvas.nodes[p.attachedNodeId] ? p.attachedNodeId : null;
         st.attachedNodeId = nid;
@@ -4347,6 +4459,32 @@ export function createStore(options) {
         persist();
       }
       return st;
+    },
+    /** 5차 07·08절: 메모 접기·펼치기 — 접기 전 크기를 보존하고 펼칠 때 복원한다. */
+    toggleStickyCollapsed(stickyId) {
+      return commit(
+        (s) => {
+          const st = s.stickies[stickyId];
+          if (!st) return null;
+          if (!st.collapsed) {
+            st.expandedW = st.w;
+            st.expandedH = st.h;
+            st.expandedAutoH = st.autoH !== false;
+            st.collapsed = true;
+          } else {
+            st.collapsed = false;
+            if (Number.isFinite(st.expandedW)) st.w = clampStickySize(st.expandedW, Number.isFinite(st.expandedH) ? st.expandedH : st.h).w;
+            if (Number.isFinite(st.expandedH)) st.h = clampStickySize(st.w, st.expandedH).h;
+            if (st.expandedAutoH !== null && st.expandedAutoH !== undefined) st.autoH = !!st.expandedAutoH;
+            st.expandedW = null;
+            st.expandedH = null;
+            st.expandedAutoH = null;
+          }
+          st.updatedAt = clock().toISOString();
+          return st;
+        },
+        { label: '메모 접기/펼치기' }
+      );
     },
     setStickyColor(stickyId, color) {
       if (!STICKY_COLORS[color]) return null;

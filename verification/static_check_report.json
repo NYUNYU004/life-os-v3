@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 17:30:10",
+  "generatedAt": "2026-12-28 18:35:55",
   "total": 316,
   "failed": 0,
   "checks": [
@@ -159,7 +159,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: canvas.js ← ./store.js (28개)",
+      "name": "import 대조: canvas.js ← ./store.js (31개)",
       "ok": true,
       "detail": ""
     },
@@ -169,7 +169,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: mobile.js ← ./store.js (10개)",
+      "name": "import 대조: mobile.js ← ./store.js (13개)",
       "ok": true,
       "detail": ""
     },
@@ -179,7 +179,7 @@
       "detail": ""
     },
     {
-      "name": "import 대조: app.js ← ./store.js (50개)",
+      "name": "import 대조: app.js ← ./store.js (53개)",
       "ok": true,
       "detail": ""
     },
@@ -219,12 +219,12 @@
       "detail": ""
     },
     {
-      "name": "DOM id 존재: canvas.js (26개 참조)",
+      "name": "DOM id 존재: canvas.js (27개 참조)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "DOM id 존재: mobile.js (3개 참조)",
+      "name": "DOM id 존재: mobile.js (4개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -234,7 +234,7 @@
       "detail": ""
     },
     {
-      "name": "캔버스 내부 id 존재 (24개)",
+      "name": "캔버스 내부 id 존재 (25개)",
       "ok": true,
       "detail": ""
     },
@@ -384,7 +384,7 @@
       "detail": ""
     },
     {
-      "name": "모바일 요약 스트립: 빠른 입력 바로 아래 + 3칩(오늘·마감·프로젝트)",
+      "name": "모바일 요약 스트립: 빠른 입력 아래 목록 패널 + 영역 칩(오늘·예정·미정)",
       "ok": true,
       "detail": ""
     },
@@ -679,12 +679,12 @@
       "detail": ""
     },
     {
-      "name": "P2v3 모바일 공통 모델(buildLeftListModel·leftDateBadge) 사용 + 구 마감 섹션/완료 제외 정렬 제거",
+      "name": "5차 모바일 공통 모델(buildUnifiedLeftModel·leftDateBadge) 사용 + 구 마감 섹션/완료 제외 정렬 제거",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "P2v3 모바일 3블록 렌더: 할 일(#m-sec-today) · 프로젝트(#m-sec-projects, data-m-project) · 메모 · 장보기(#m-sec-notes, 0건 숨김)",
+      "name": "5차 모바일 목록 렌더: 프로젝트(#m-sec-projects, data-m-project) → 기한 초과/오늘/예정/미정(m-area-card, m-sec-${key})",
       "ok": true,
       "detail": ""
     },
@@ -879,7 +879,7 @@
       "detail": ""
     },
     {
-      "name": "P5 완료 항목 제자리 유지 — 시간순 목록·긴급 오늘 할 일 카드(pcExecutionModel 포함)",
+      "name": "5차 완료 항목 제자리 유지 — 공통 모델(pcExecutionModel·buildUnifiedLeftModel·buildBentoModel)·PC/모바일 체크 통일",
       "ok": true,
       "detail": ""
     },
@@ -1184,7 +1184,7 @@
       "detail": ""
     },
     {
-      "name": "4차 자동 정렬: 프로젝트 상단 계층 + 독립 작업 4영역(상단 240/가로 160/형제 80/영역 80/열 40/행 14/헤더 28+20) · 기한 초과 없으면 숨김",
+      "name": "5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 332) · 기한 초과 없으면 숨김 · 공통 소속 판별",
       "ok": true,
       "detail": ""
     },

@@ -1,0 +1,780 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>P.Plan — 5차 통합 검수 브라우저 자가 검증 (A~E + 모바일)</title>
+    <style>
+      :root { color-scheme: dark; }
+      body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+      header { padding: 12px 16px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      h1 { font-size: 15px; margin: 0; }
+      button { height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #56622f; background: #2b3020; color: #C4D86B; font-weight: 600; cursor: pointer; }
+      #summary { font-weight: 700; }
+      main { display: grid; grid-template-columns: 400px minmax(1000px, 1fr); gap: 12px; padding: 12px 16px; align-items: start; }
+      #log { display: flex; flex-direction: column; gap: 3px; max-height: 92vh; overflow: auto; }
+      .item { padding: 5px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+      .ok { border-color: #256551; background: #17332a; }
+      .fail { border-color: #7b3c40; background: #3a2326; }
+      iframe { width: 100%; height: 940px; border: 1px solid #3e414c; border-radius: 10px; background: #0d0e11; }
+      .note { font-size: 11.5px; color: #9aa0ad; }
+      .grp { margin-top: 6px; padding: 4px 7px; font-weight: 700; color: #C4D86B; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>PLAN.P — 5차 캔버스·메모 시스템 통합 검수 (A~E + PC·모바일 완료 상태)</h1>
+      <button type="button" id="run">검증 실행</button>
+      <span id="summary">대기 중</span>
+      <span class="note">A 프로젝트 데이터·배치 · B 작업 이동 · C 메모 부착/이동 · D 메모 디자인/조작 · E 저장/기존 기능 · M 모바일/완료 상태</span>
+    </header>
+    <main>
+      <div id="log"></div>
+      <iframe id="app" src="../index.html?r5=1" title="PLAN.P 프로토타입"></iframe>
+    </main>
+    <script>
+      const logEl = document.getElementById('log');
+      const summaryEl = document.getElementById('summary');
+      const iframe = document.getElementById('app');
+      let passed = 0;
+      let failed = 0;
+      const results = [];
+      window.__r5results = results;
+
+      function add(name, ok, detail) {
+        results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+        const div = document.createElement('div');
+        div.className = 'item ' + (ok ? 'ok' : 'fail');
+        div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+        logEl.appendChild(div);
+        if (ok) passed++;
+        else failed++;
+        summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+      }
+      function grp(t) {
+        const d = document.createElement('div');
+        d.className = 'grp';
+        d.textContent = t;
+        logEl.appendChild(d);
+      }
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function waitFor(fn, timeout) {
+        const t0 = Date.now();
+        return new Promise((resolve) => {
+          (function loop() {
+            let v = false;
+            try { v = fn(); } catch (e) { v = false; }
+            if (v) return resolve(true);
+            if (Date.now() - t0 > (timeout || 5000)) return resolve(false);
+            setTimeout(loop, 40);
+          })();
+        });
+      }
+
+      async function run() {
+        logEl.innerHTML = '';
+        results.length = 0;
+        passed = 0;
+        failed = 0;
+        summaryEl.textContent = '실행 중…';
+        await new Promise((resolve) => {
+          try { if (iframe.contentWindow && iframe.contentWindow.__lifeOS) return resolve(true); } catch (e) {}
+          let done = false;
+          const fin = () => { if (!done) { done = true; resolve(true); } };
+          iframe.addEventListener('load', fin, { once: true });
+          setTimeout(fin, 10000);
+        });
+        const booted = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS && iframe.contentWindow.__lifeOS.store, 40000);
+        add('부팅(__lifeOS 훅)', booted);
+        if (!booted) return;
+        let win = iframe.contentWindow;
+        let doc = win.document;
+        let api = win.__lifeOS;
+        let store = api.store;
+        let canvas = api.canvas;
+        const errors = [];
+        try { win.addEventListener('error', (ev) => errors.push(String((ev && ev.message) || ev))); } catch (e) {}
+        const $ = (sel) => doc.querySelector(sel);
+        const $$ = (sel) => Array.from(doc.querySelectorAll(sel));
+        const cs = (el, p) => (el ? win.getComputedStyle(el)[p] : null);
+        const pe = (type, target, x, y, o) => {
+          const opts = o || {};
+          target.dispatchEvent(new win.PointerEvent(type, {
+            bubbles: true, cancelable: true, clientX: x, clientY: y,
+            pointerId: opts.pointerId || 41, pointerType: opts.pointerType || 'mouse',
+            button: opts.button === undefined ? 0 : opts.button,
+            buttons: opts.buttons === undefined ? (type === 'pointerup' ? 0 : 1) : opts.buttons,
+            isPrimary: true, shiftKey: !!opts.shift, ctrlKey: !!opts.ctrl, metaKey: false, altKey: false,
+          }));
+        };
+        const drag = async (target, x0, y0, x1, y1, o) => {
+          const opts = o || {};
+          pe('pointerdown', target, x0, y0, opts);
+          await sleep(15);
+          for (let i = 1; i <= 8; i++) { pe('pointermove', win, x0 + ((x1 - x0) * i) / 8, y0 + ((y1 - y0) * i) / 8, opts); await sleep(8); }
+          pe('pointerup', win, x1, y1, Object.assign({}, opts, { buttons: 0 }));
+          await sleep(60);
+        };
+        const key = (k, o) => {
+          const opts = o || {};
+          doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: k, code: opts.code || '', ctrlKey: !!opts.ctrl, metaKey: false, shiftKey: !!opts.shift, altKey: false, bubbles: true, cancelable: true }));
+        };
+        const clickEl = async (el) => { if (!el) return false; el.click(); await sleep(80); return true; };
+        const confirmOk = async () => { const b = $('#confirm-ok'); if (!b || $('#confirm-modal').hidden) return false; b.click(); await sleep(120); return true; };
+        const confirmCancel = async () => { const b = $('#confirm-cancel'); if (!b) return false; b.click(); await sleep(100); return true; };
+        const reset = async () => {
+          store.resetTo(api.seedInitialState);
+          store.setUiFontScale(1);
+          store.setDoneDisplay('dim');
+          store.setSetting('mobilePreview', false);
+          store.setSetting('pcView', 'canvas');
+          store.setSetting('activeFilter', null);
+          store.setSetting('leftOrder', []);
+          canvas.setZoom(1);
+          canvas.fitView();
+          await sleep(120);
+        };
+        const fit = async () => { canvas.fitView(); await sleep(80); };
+        const itemByTitle = (t) => Object.values(store.getState().items).find((i) => i.title === t);
+        const nodeOf = (itemId) => Object.values(store.getState().canvas.nodes).find((n) => n.itemId === itemId);
+        const nodeEl = (nid) => doc.querySelector(`#node-layer .node[data-node-id="${nid}"]`);
+        const stickyEl = (sid) => doc.querySelector(`#sticky-layer .sticky[data-sticky-id="${sid}"]`);
+        const rectOf = (el) => el.getBoundingClientRect();
+        const vpRect = () => rectOf($('#canvas-viewport'));
+        const worldToClient = (wx, wy) => {
+          const vp = vpRect();
+          const v = store.getState().canvas.view;
+          return { x: vp.left + wx * v.zoom + v.panX, y: vp.top + wy * v.zoom + v.panY };
+        };
+        const nodeCenterClient = (nid) => {
+          const n = store.getState().canvas.nodes[nid];
+          const r = nodeEl(nid);
+          if (r && r.offsetWidth) { const b = rectOf(r); return { x: b.left + Math.min(b.width / 2, 60), y: b.top + Math.min(b.height / 2, 30) }; }
+          const sz = canvas.getNodeSizes()[nid] || { w: 332, h: 100 };
+          return worldToClient(n.x + Math.min(sz.w / 2, 60), n.y + Math.min(sz.h / 2, 30));
+        };
+        const stickyHeadClient = (sid) => {
+          const el = stickyEl(sid);
+          const tab = el.querySelector('.sticky-tab');
+          const b = rectOf(tab || el);
+          return { x: b.left + Math.min(b.width - 8, 40), y: b.top + b.height / 2 };
+        };
+        const colPoint = (key, dy) => {
+          const h = $$('.canvas-area-head').find((x) => x.dataset.area === key);
+          if (!h) return { x: 400, y: 500 };
+          const b = rectOf(h);
+          return { x: b.left + Math.min(b.width * 0.5, 140), y: b.top + (dy || 170) };
+        };
+        const dragStickyTo = async (sid, cx, cy, opts) => {
+          const el = stickyEl(sid);
+          const head = el.querySelector('.sticky-tab');
+          const p = stickyHeadClient(sid);
+          const o = opts || {};
+          pe('pointerdown', head, p.x, p.y, o);
+          await sleep(15);
+          for (let i = 1; i <= 8; i++) { pe('pointermove', win, p.x + ((cx - p.x) * i) / 8, p.y + ((cy - p.y) * i) / 8, o); await sleep(8); }
+          return { x: p.x, y: p.y };
+        };
+        const endDrag = async (cx, cy, opts) => { pe('pointerup', win, cx, cy, Object.assign({ buttons: 0 }, opts || {})); await sleep(120); };
+
+        /* ================================================================================ */
+        grp('A. 프로젝트 데이터 및 배치 (02·03·06절)');
+        await reset();
+        let p0 = itemByTitle('PPLAN 출시 준비');
+        const cDone = itemByTitle('미니멀 UI 시안 검토');
+        const cBug = itemByTitle('프로토타입 버그 수정');
+        add('A1 기본 시드 프로젝트 진행률 1/2 · 50% (캔버스 카드)', (() => { const n = nodeEl(nodeOf(p0.id).id); return n && n.querySelector('.proj-pct').textContent === '50%' && /1\/2/.test(n.querySelector('.proj-meta').textContent); })(), nodeEl(nodeOf(p0.id).id) ? nodeEl(nodeOf(p0.id).id).querySelector('.proj-meta').textContent : 'no node');
+        add('A1b 좌측 프로젝트별 목록 진행률 1/2 · 50%', (() => { const t = doc.querySelector('.proj-item .proj-pct'); return t && /1\/2/.test(t.textContent) && /50%/.test(t.textContent); })(), doc.querySelector('.proj-item .proj-pct') ? doc.querySelector('.proj-item .proj-pct').textContent : '');
+
+        // 다단계 하위 작업 + 날짜 있는 프로젝트 소속 작업
+        store.beginBatch('test');
+        const g1 = store.addSubtask(cBug.id, '영역별 자동 정렬').item;
+        const g2 = store.addSubtask(p0.id, '모바일 입력 간소화', { dueAt: store.today() }).item;
+        store.endBatch();
+        store.placeOnCanvas(g1.id, 900, 400);
+        store.placeOnCanvas(g2.id, 900, 480);
+        store.reflowArea('projects', { sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() });
+        await sleep(150);
+        const sA = store.getState();
+        add('A2 다단계(손자) 하위 작업 노드가 캔버스에 배치됨', !!nodeOf(g1.id) && !!nodeOf(g2.id));
+        add('A2a 날짜 없는 손자 작업이 프로젝트 영역에 유지(미정 아님)', nodeOf(g1.id).y < (sA.canvas.areas.positions.today ? sA.canvas.areas.positions.today.y : 9999), JSON.stringify({ y: nodeOf(g1.id).y, todayHead: sA.canvas.areas.positions.today && sA.canvas.areas.positions.today.y }));
+        add('A2b 오늘 날짜인 프로젝트 하위 작업이 오늘 영역으로 빠지지 않음', nodeOf(g2.id).y < (sA.canvas.areas.positions.today ? sA.canvas.areas.positions.today.y : 9999), JSON.stringify({ y: nodeOf(g2.id).y }));
+        const pnEl = nodeEl(nodeOf(p0.id).id);
+        add('A3 진행률 누락·중복 없음: 1/3 · 33% (말단 3개)', pnEl.querySelector('.proj-pct').textContent === '33%' && /1\/3/.test(pnEl.querySelector('.proj-meta').textContent), pnEl.querySelector('.proj-meta').textContent);
+        // 영역별 개수: 오늘 3 (프로젝트 하위 1개 제외)
+        const areaHeads = $$('.canvas-area-head').map((h) => ({ key: h.dataset.area, count: h.querySelector('.area-count').textContent, top: parseFloat(h.style.top), left: parseFloat(h.style.left) }));
+        const todayHead = areaHeads.find((h) => h.key === 'today');
+        const projHead = areaHeads.find((h) => h.key === 'projects');
+        add('A3b 영역별 개수 — 오늘 3 (프로젝트 소속 작업 제외)', todayHead && todayHead.count === '3', JSON.stringify(areaHeads));
+        // 상하단 분리 + 120px 이상
+        const indepHeadsTop = areaHeads.filter((h) => ['today', 'upcoming', 'undated'].includes(h.key)).map((h) => h.top);
+        add('A4 하단 카테고리 제목 동일 높이 고정', indepHeadsTop.length >= 3 && indepHeadsTop.every((t) => Math.abs(t - indepHeadsTop[0]) < 0.6), JSON.stringify(areaHeads));
+        const projRectRows = ['PPLAN 출시 준비', '프로토타입 버그 수정', '모바일 입력 간소화'].map((t) => rectOf(nodeEl(nodeOf(itemByTitle(t).id).id)));
+        const projBottomClient = Math.max.apply(null, projRectRows.map((r) => r.bottom));
+        const todayHeadRect = rectOf($$('.canvas-area-head').find((h) => h.dataset.area === 'today'));
+        const gapWorld = (todayHeadRect.top - projBottomClient) / store.getState().canvas.view.zoom;
+        add('A4b 프로젝트 영역 최하단 + 120px 이상 여백', gapWorld >= 119 && gapWorld < 122, 'gap=' + gapWorld.toFixed(1));
+        // 자동 정렬 후에도 분리 유지
+        canvas.runAutoArrange();
+        await sleep(150);
+        const geoA2 = { heads: $$('.canvas-area-head').map((h) => ({ key: h.dataset.area, left: parseFloat(h.style.left), top: parseFloat(h.style.top) })) };
+        const t2 = geoA2.heads.find((h) => h.key === 'today');
+        const pr2 = geoA2.heads.find((h) => h.key === 'upcoming');
+        add('A4c 자동 정렬: 열 간격 40px (오늘→예정)', t2 && pr2 && Math.abs(pr2.left - (t2.left + 332 + 40)) < 1, JSON.stringify({ t: t2 && t2.left, p: pr2 && pr2.left }));
+        // 체크리스트 확장 시 충돌 방지: 프로젝트 카드에 내부 체크리스트 추가(높이 증가)
+        const beforeGap = (function () {
+          const bottoms = ['PPLAN 출시 준비', '프로토타입 버그 수정', '모바일 입력 간소화'].map((t) => rectOf(nodeEl(nodeOf(itemByTitle(t).id).id)).bottom);
+          const rh = rectOf($$('.canvas-area-head').find((h) => h.dataset.area === 'today'));
+          return (rh.top - Math.max.apply(null, bottoms)) / store.getState().canvas.view.zoom;
+        })();
+        store.addSubtask(p0.id, '내부 체크리스트 항목 1');
+        store.addSubtask(p0.id, '내부 체크리스트 항목 2');
+        await sleep(260);
+        const afterGap = (function () {
+          const bottoms = ['PPLAN 출시 준비', '프로토타입 버그 수정', '모바일 입력 간소화'].map((t) => rectOf(nodeEl(nodeOf(itemByTitle(t).id).id)).bottom);
+          const rh = rectOf($$('.canvas-area-head').find((h) => h.dataset.area === 'today'));
+          return (rh.top - Math.max.apply(null, bottoms)) / store.getState().canvas.view.zoom;
+        })();
+        add('A5 체크리스트 확장(카드 높이 증가) 후에도 하단 영역과 120px 여백 충돌 없음', afterGap >= 119, 'before=' + beforeGap.toFixed(1) + ' after=' + afterGap.toFixed(1));
+        add('A5b 내부 체크리스트가 프로젝트 진행률에 반영(분모 증가)', /1\/5/.test(nodeEl(nodeOf(p0.id).id).querySelector('.proj-meta').textContent), nodeEl(nodeOf(p0.id).id).querySelector('.proj-meta').textContent);
+        // 관련(related) 의존 관계는 프로젝트 소속이 아님
+        const relItem = store.addItem({ title: '관련만 있는 작업', category: 'life', source: 'manual' });
+        const sRel = store.getState();
+        try { store.tryAddEdge(p0.id, relItem.id, 'related'); } catch (e) {}
+        store.placeOnCanvas(relItem.id, 400, 900);
+        await sleep(150);
+        const relNode = nodeOf(relItem.id);
+        const afterRel = store.getState().canvas.areas.positions;
+        add('A6 일반 의존 관계(related)만 있는 작업은 프로젝트 소속이 아니라 미정 독립 영역에 배치', relNode.y > (afterRel.today ? afterRel.today.y : 0) - 1 && relNode.x > 72, JSON.stringify({ rel: relNode, undated: afterRel.undated }));
+        // 프로젝트 0개 상태
+        store.deleteItems([p0.id], { withDescendants: true });
+        await sleep(260);
+        const headsNoProj = $$('.canvas-area-head').map((h) => ({ key: h.dataset.area, top: parseFloat(h.style.top), left: parseFloat(h.style.left) }));
+        const todayNoProj = headsNoProj.find((h) => h.key === 'today');
+        add('A7 프로젝트 없음: 상단 빈 공간 없이 독립 영역이 위로 정렬 (오늘 헤더 top ≤ 130)', todayNoProj && todayNoProj.top <= 130, JSON.stringify(headsNoProj));
+        const countAfterDel = $$('.canvas-area-head .area-count').map((c) => c.textContent);
+        add('A7b 프로젝트 삭제 후 좌측·캔버스 개수 일치(프로젝트 0)', doc.querySelector('.lblock-projects .time-count') && doc.querySelector('.lblock-projects .time-count').textContent === '0', countAfterDel.join(','));
+
+        /* ================================================================================ */
+        grp('B. 작업 이동 및 데이터 보존 (04절)');
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        store.beginBatch('testB');
+        const bOver = store.addItem({ title: '서류 제출', category: 'admin', dueAt: '2026-12-20', source: 'manual' });
+        const bUp = store.addItem({ title: '병원 예약', category: 'health', dueAt: '2027-01-05', source: 'manual' });
+        const bUn = store.addItem({ title: '책상 정리', category: 'life', source: 'manual' });
+        store.endBatch();
+        store.ensureIndependentNodes({ sizes: canvas.getNodeSizes() });
+        store.reflowIndependentAreas({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes(), silent: true });
+        await fit();
+        await sleep(100);
+        const exNode = nodeOf(itemByTitle('운동 30분').id);
+        const mtNode = nodeOf(itemByTitle('오전 팀 회의').id);
+        const orderBefore = Object.values(store.getState().canvas.nodes).filter((n) => canvas.getNodeSizes && n.itemId && store.getState().items[n.itemId] && !['project', 'work'].includes(store.getState().items[n.itemId].category) && /운동 30분|오전 팀 회의|치과 예약/.test(store.getState().items[n.itemId].title)).sort((a, b) => a.y - b.y).map((n) => store.getState().items[n.itemId].title);
+        // B1 같은 카테고리 순서 변경: 운동 30분을 오전 팀 회의 위로 드래그
+        const titleElEx = nodeEl(exNode.id).querySelector('.node-title');
+        const exC = nodeCenterClient(exNode.id);
+        const targetPt = worldToClient(mtNode.x + 60, mtNode.y - 10);
+        const itemsBefore = Object.keys(store.getState().items).length;
+        const nodesBefore = Object.keys(store.getState().canvas.nodes).length;
+        await drag(titleElEx, exC.x, exC.y, targetPt.x, targetPt.y);
+        await sleep(220);
+        const orderAfter = Object.values(store.getState().canvas.nodes).filter((n) => n.itemId && store.getState().items[n.itemId] && /운동 30분|오전 팀 회의|치과 예약/.test(store.getState().items[n.itemId].title)).sort((a, b) => a.y - b.y).map((n) => store.getState().items[n.itemId].title);
+        add('B1 같은 카테고리 드래그 → 순서 변경(운동 30분이 맨 위)', orderAfter[0] === '운동 30분' && orderBefore[0] !== '운동 30분', orderBefore.join('>') + ' → ' + orderAfter.join('>'));
+        add('B1b 데이터 보존: 항목·노드 수 불변(복제 없음)', Object.keys(store.getState().items).length === itemsBefore && Object.keys(store.getState().canvas.nodes).length === nodesBefore);
+
+        // B2 다른 카테고리로 드래그 → 날짜 변경 확인 모달
+        const unNode = nodeOf(bUn.id);
+        const unTitle = nodeEl(unNode.id).querySelector('.node-title');
+        const unC = nodeCenterClient(unNode.id);
+        const upPt = colPoint('upcoming', 170);
+        await drag(unTitle, unC.x, unC.y, upPt.x, upPt.y);
+        await sleep(160);
+        const modalTitle = $('#confirm-title').textContent;
+        const dateInput = $('#area-move-date');
+        const hasDateModal = !$('#confirm-modal').hidden && /예정 영역/.test($('#confirm-title').textContent) && !!dateInput;
+        add('B2 다른 카테고리 드롭 → 날짜 변경 확인 모달(예정 날짜 입력)', hasDateModal, modalTitle);
+        if (hasDateModal) { dateInput.value = '2027-01-10'; dateInput.dispatchEvent(new win.Event('input', { bubbles: true })); }
+        await confirmOk();
+        await sleep(220);
+        add('B2b 확인 후 날짜 변경·예정 영역으로 이동', store.getState().items[bUn.id].dueAt === '2027-01-10' && nodeOf(bUn.id).x === store.getState().canvas.areas.positions.upcoming.x, JSON.stringify({ due: store.getState().items[bUn.id].dueAt, x: nodeOf(bUn.id).x }));
+
+        // B3 프로젝트 편입 — 하위 노드로 연결
+        const overNode = nodeOf(bOver.id);
+        const overTitle = nodeEl(overNode.id).querySelector('.node-title');
+        const overC = nodeCenterClient(overNode.id);
+        const projPt = nodeCenterClient(nodeOf(p0.id).id);
+        await drag(overTitle, overC.x, overC.y, projPt.x, projPt.y);
+        await sleep(160);
+        const incMenu = $('#incorporate-menu');
+        add('B3 프로젝트 위 드롭 → 편입 선택 메뉴(하위 노드로 연결 / 내부 체크리스트로 추가 / 취소)', !!incMenu && /하위 노드로 연결/.test(incMenu.textContent) && /내부 체크리스트로 추가/.test(incMenu.textContent));
+        if (incMenu) {
+          const btn = incMenu.querySelector('[data-incorporate-choice="child"]');
+          btn.click();
+          await sleep(280);
+        }
+        const sB3 = store.getState();
+        const hasEdgeB3 = sB3.edges.some((e) => e.type === 'parent_child' && e.from === p0.id && e.to === bOver.id);
+        add('B3b 하위 노드로 연결 → 같은 itemId·nodeId 유지, 중복 없음, parent_child 연결', hasEdgeB3 && !!sB3.items[bOver.id] && !!nodeOf(bOver.id) && Object.keys(sB3.items).filter((k) => sB3.items[k].title === '서류 제출').length === 1, JSON.stringify({ hasEdge: hasEdgeB3, items: Object.keys(sB3.items).length }));
+        add('B3c 영역 개수 즉시 갱신(기한 초과 0 → 숨김)', !$$('.canvas-area-head .area-count')[0] || !$$('.canvas-area-head').some((h) => h.dataset.area === 'overdue'), $$('.canvas-area-head').map((h) => h.dataset.area).join(','));
+
+        // B4 내부 체크리스트로 추가
+        store.placeOnCanvas(bUp.id, 300, 900);
+        store.reflowIndependentAreas({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes(), silent: true });
+        await sleep(160);
+        await fit();
+        const upNode = nodeOf(bUp.id);
+        const upTitle = nodeEl(upNode.id).querySelector('.node-title');
+        const upC2 = nodeCenterClient(upNode.id);
+        const projPt2 = nodeCenterClient(nodeOf(p0.id).id);
+        await drag(upTitle, upC2.x, upC2.y, projPt2.x, projPt2.y);
+        await sleep(160);
+        const incMenu2 = $('#incorporate-menu');
+        const projKidsBefore = store.getState().edges.filter((e) => e.type === 'parent_child' && e.from === p0.id).length;
+        if (incMenu2) { incMenu2.querySelector('[data-incorporate-choice="checklist"]').click(); await sleep(280); }
+        const sB4 = store.getState();
+        const kidsAfter = sB4.edges.filter((e) => e.type === 'parent_child' && e.from === p0.id);
+        add('B4 내부 체크리스트로 추가 → 노드 제거·작업 ID 유지·parent_child 추가·진행률 분모 증가', !!sB4.items[bUp.id] && !nodeOf(bUp.id) && kidsAfter.some((e) => e.to === bUp.id) && kidsAfter.length === projKidsBefore + 1, JSON.stringify({ kidsBefore: projKidsBefore, kidsAfter: kidsAfter.length, hasNode: !!nodeOf(bUp.id) }));
+        add('B4b 프로젝트 카드 내부 체크리스트에 표시', (nodeEl(nodeOf(p0.id).id).textContent || '').includes('병원 예약'));
+
+        // B5 프로젝트 소속 해제(하단 영역으로 드래그) — 하위가 있는 작업 + 1회 Undo
+        const childItem = itemByTitle('프로토타입 버그 수정');
+        const grandB = store.addSubtask(childItem.id, '하위 작업 보존 확인').item;
+        store.placeOnCanvas(grandB.id, 1200, 900);
+        store.reflowArea('projects', { sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() });
+        await sleep(160);
+        const childNode = nodeOf(childItem.id);
+        await fit();
+        const childTitle = nodeEl(childNode.id).querySelector('.node-title');
+        const childC = nodeCenterClient(childNode.id);
+        const undPt = colPoint('undated', 170);
+        await drag(childTitle, childC.x, childC.y, undPt.x, undPt.y);
+        await sleep(160);
+        const detachTitle = $('#confirm-title').textContent;
+        add('B5 프로젝트 하위 작업을 하단 영역으로 드롭 → 소속 해제 확인(하위 관계 안내)', !$('#confirm-modal').hidden && /소속을 해제/.test(detachTitle) && /하위 작업/.test($('#confirm-message').textContent), detachTitle + ' / ' + $('#confirm-message').textContent.slice(0, 50));
+        await confirmOk();
+        await sleep(160);
+        if (!$('#confirm-modal').hidden) { await confirmOk(); await sleep(200); }
+        const sB5 = store.getState();
+        const stillParent = sB5.edges.some((e) => e.type === 'parent_child' && e.to === childItem.id);
+        const grandKept = sB5.edges.some((e) => e.type === 'parent_child' && e.from === childItem.id && sB5.items[e.to] && sB5.items[e.to].title === '역할별 자동 정렬');
+        void grandKept;
+        const grandStill = sB5.edges.some((e) => e.type === 'parent_child' && e.from === childItem.id && e.to === grandB.id) && !!nodeOf(grandB.id);
+        add('B5b 소속 해제 → 독립 작업으로 전환(상위 연결 해제), 하위 관계 보존, 데이터·ID 유지', !stillParent && !!sB5.items[childItem.id] && !!nodeOf(childItem.id) && grandStill, JSON.stringify({ stillParent, grandStill }));
+        store.undo();
+        await sleep(200);
+        const sB5u = store.getState();
+        add('B5c 소속 해제 1회 Undo → 프로젝트 소속으로 원복', sB5u.edges.some((e) => e.type === 'parent_child' && e.from === p0.id && e.to === childItem.id), 'edges=' + sB5u.edges.filter((e) => e.type === 'parent_child' && e.to === childItem.id).length);
+
+        /* ================================================================================ */
+        grp('C. 메모 부착·동반 이동·접기 (05·10절)');
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        await fit();
+        const addStickyBtn = $('#btn-add-sticky');
+        await clickEl(addStickyBtn);
+        await sleep(150);
+        const stC0 = Object.values(store.getState().stickies)[0];
+        const stEl0 = stickyEl(stC0.id);
+        const activeEl = doc.activeElement;
+        add('C1 메모 생성 직후 본문 입력에 포커스 + placeholder "내용을 입력하세요"', !!stC0 && !!stEl0 && activeEl && activeEl.classList.contains('sticky-item-input') && activeEl.placeholder === '내용을 입력하세요', activeEl ? activeEl.className + '/' + activeEl.placeholder : 'none');
+        add('C1b D안: 별도 제목 없음 — 탭=메모, 더보기·접기 컨트롤 같은 행', !!stEl0.querySelector('.sticky-tab') && stEl0.querySelector('.sticky-tab').textContent === '메모' && !!stEl0.querySelector('[data-sticky-collapse]') && !!stEl0.querySelector('[data-sticky-more]') && !stEl0.querySelector('.sticky-title-input, .sticky-title'));
+        // 항목 3개 입력
+        for (const t of ['노드 간격 개선', '영역별 자동 정렬', '모바일 입력 간소화']) {
+          const inp = stickyEl(stC0.id).querySelector('.sticky-item-input');
+          if (!inp) { add('C1c 입력창', false, 'no input for ' + t); break; }
+          inp.focus();
+          inp.value = t;
+          inp.dispatchEvent(new win.InputEvent('input', { bubbles: true }));
+          inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+          await sleep(90);
+        }
+        key('Escape');
+        await sleep(80);
+        const stC1 = store.getState().stickies[stC0.id];
+        add('C1c Enter 연속 입력으로 항목 3개 추가 (Esc로 종료)', stC1.items.length === 3 && stC1.items.map((i) => i.title).join('|') === '노드 간격 개선|영역별 자동 정렬|모바일 입력 간소화', stC1.items.map((i) => i.title).join('|'));
+        // D1 스타일 수치(줌 100%)
+        canvas.setZoom(1);
+        await sleep(100);
+        const bodyEl = stickyEl(stC0.id).querySelector('.sticky-body');
+        const itemEl = stickyEl(stC0.id).querySelector('.sticky-item');
+        const textEl = stickyEl(stC0.id).querySelector('.sticky-item-text');
+        const tabEl = stickyEl(stC0.id).querySelector('.sticky-tab');
+        const stW = rectOf(stickyEl(stC0.id)).width / store.getState().canvas.view.zoom;
+        const listGap = cs(stickyEl(stC0.id).querySelector('.sticky-list'), 'rowGap');
+        add('D1 디자인 수치: 본문 패딩 12px · 항목 간격 8px · 본문 15px · 탭 12.5px/500 · 모서리 6px · 테두리 1px · 초기 너비 240', cs(bodyEl, 'paddingLeft') === '12px' && listGap === '8px' && parseFloat(cs(textEl, 'fontSize')) === 15 && parseFloat(cs(tabEl, 'fontSize')) === 12.5 && cs(tabEl, 'fontWeight') === '500' && cs(stickyEl(stC0.id), 'borderRadius') === '6px' && cs(stickyEl(stC0.id), 'borderTopWidth') === '1px' && Math.abs(stW - 240) < 1.5, JSON.stringify({ pad: cs(bodyEl, 'paddingLeft'), gap: listGap, fs: cs(textEl, 'fontSize'), tabFs: cs(tabEl, 'fontSize'), tabW: cs(tabEl, 'fontWeight'), rad: cs(stickyEl(stC0.id), 'borderRadius'), bw: cs(stickyEl(stC0.id), 'borderTopWidth'), w: stW.toFixed(1) }));
+        // C2 부착 드래그: 가이드·점선 미리보기·대상 강조
+        const projNode = nodeOf(p0.id);
+        const projPtC = nodeCenterClient(projNode.id);
+        const started = await dragStickyTo(stC0.id, projPtC.x, projPtC.y);
+        await sleep(60);
+        const midState = {
+          target: !!doc.querySelector('.node.sticky-attach-target'),
+          guide: !!$('.sticky-attach-guide') && $('.sticky-attach-guide').style.display === 'block',
+          preview: $$('#temp-layer .sticky-attach-preview').length > 0,
+        };
+        add('C2 드래그 부착 중: 대상 강조 + 부착 위치 가이드 + 점선 연결 미리보기', midState.target && midState.guide && midState.preview, JSON.stringify(midState));
+        await endDrag(projPtC.x, projPtC.y);
+        await sleep(160);
+        const stC2 = store.getState().stickies[stC0.id];
+        const projNodeNow = store.getState().canvas.nodes[stC2.attachedNodeId];
+        add('C2b 드롭 → attachedNodeId + 부모 기준 상대 좌표(relX/relY) 저장', stC2.attachedNodeId === projNode.id && stC2.relX === stC2.x - projNodeNow.x && stC2.relY === stC2.y - projNodeNow.y, JSON.stringify({ att: stC2.attachedNodeId, relX: stC2.relX, relY: stC2.relY, x: stC2.x, nx: projNodeNow.x }));
+        const tabC2 = stickyEl(stC0.id).querySelector('.sticky-tab').textContent;
+        add('C3 소속 탭 "↳ PPLAN 출시 준비" + 소속 점선 표시', tabC2 === '↳ PPLAN 출시 준비' && $$('#sticky-link-layer .sticky-link').length >= 1, tabC2 + ' lines=' + $$('#sticky-link-layer .sticky-link').length);
+        // 점선 스타일: 팔레트 색 · 1~1.5px · 점선 · 화살표 없음
+        const linkEl = $('#sticky-link-layer .sticky-link');
+        add('C3b 소속 점선: 메모 팔레트 색(#7895B3)·1.25px·dasharray·화살표 없음', linkEl && linkEl.getAttribute('stroke') === '#7895B3' && cs(linkEl, 'strokeWidth') === '1.25px' && cs(linkEl, 'strokeDasharray') !== 'none' && !linkEl.getAttribute('marker-end'), linkEl ? JSON.stringify({ s: linkEl.getAttribute('stroke'), w: cs(linkEl, 'strokeWidth'), d: cs(linkEl, 'strokeDasharray') }) : 'no line');
+        // C3c 부모 이름 변경 → 탭 자동 갱신
+        store.updateItemProperties(p0.id, { title: 'PPLAN 출시 준비 v2' }, { label: '제목 변경' });
+        await sleep(120);
+        add('C3c 부모 이름 변경 시 소속 탭 자동 갱신', stickyEl(stC0.id).querySelector('.sticky-tab').textContent === '↳ PPLAN 출시 준비 v2', stickyEl(stC0.id).querySelector('.sticky-tab').textContent);
+        // C4 부모 이동 → 메모 동반 이동 + 상대 좌표 유지
+        const dlg = (function () { const n = store.getState().canvas.nodes[projNode.id]; const el = nodeEl(projNode.id); const b = rectOf(el.querySelector('.node-title')); return { n, x: b.left + 20, y: b.top + b.height / 2 }; })();
+        const v = store.getState().canvas.view;
+        const dxScreen = 40, dyScreen = 24;
+        const stBeforeMove = Object.assign({}, store.getState().stickies[stC0.id]);
+        const nBeforeMove = { x: store.getState().canvas.nodes[projNode.id].x, y: store.getState().canvas.nodes[projNode.id].y };
+        pe('pointerdown', nodeEl(projNode.id).querySelector('.node-title'), dlg.x, dlg.y);
+        await sleep(15);
+        for (let i = 1; i <= 6; i++) { pe('pointermove', win, dlg.x + (dxScreen * i) / 6, dlg.y + (dyScreen * i) / 6); await sleep(8); }
+        const stMidMove = Object.assign({}, store.getState().stickies[stC0.id]);
+        const elMidLeft = parseFloat(stickyEl(stC0.id).style.left);
+        await sleep(20);
+        pe('pointerup', win, dlg.x + dxScreen, dlg.y + dyScreen, { buttons: 0 });
+        await sleep(180);
+        const sC4 = store.getState();
+        const stAfterMove = sC4.stickies[stC0.id];
+        const nAfter = sC4.canvas.nodes[projNode.id];
+        const expDx = Math.round(dxScreen / v.zoom);
+        add('C4 부모 이동 시 메모 무지연 동반 이동(드래그 중 미리보기 이동)', Math.abs(elMidLeft - (stBeforeMove.x + expDx)) <= 2, 'mid=' + elMidLeft + ' exp=' + (stBeforeMove.x + expDx));
+        add('C4b 드롭 후 메모·부모 동일 델타 이동, relX/relY 유지', stAfterMove.x - stBeforeMove.x === nAfter.x - nBeforeMove.x && stAfterMove.y - stBeforeMove.y === nAfter.y - nBeforeMove.y && stAfterMove.relX === stBeforeMove.relX && stAfterMove.relY === stBeforeMove.relY, JSON.stringify({ mdx: stAfterMove.x - stBeforeMove.x, ndx: nAfter.x - nBeforeMove.x, mdy: stAfterMove.y - stBeforeMove.y, ndy: nAfter.y - nBeforeMove.y, rel: stAfterMove.relX }));
+        // C5 메모만 이동 → 소속 유지 + 상대 좌표 변경
+        const stPre5 = Object.assign({}, store.getState().stickies[stC0.id]);
+        const start5 = stickyHeadClient(stC0.id);
+        await dragStickyTo(stC0.id, start5.x + 30, start5.y + 18);
+        await endDrag(start5.x + 30, start5.y + 18);
+        await sleep(160);
+        const stPost5 = store.getState().stickies[stC0.id];
+        add('C5 부모가 있는 메모만 조금 이동 → 소속 유지 + relX/relY 갱신(자동 해제 금지)', !!stPost5.attachedNodeId && stPost5.relX !== stPre5.relX && stPost5.relX === stPost5.x - store.getState().canvas.nodes[stPost5.attachedNodeId].x, JSON.stringify({ att: stPost5.attachedNodeId, relBefore: stPre5.relX, relAfter: stPost5.relX }));
+        // C6 다른 부모 드롭 → 소속 변경 제안
+        const exItem = itemByTitle('운동 30분');
+        const exNodeC = nodeOf(exItem.id);
+        const exPt = nodeCenterClient(exNodeC.id);
+        const start6 = stickyHeadClient(stC0.id);
+        await dragStickyTo(stC0.id, exPt.x, exPt.y);
+        await endDrag(exPt.x, exPt.y);
+        await sleep(180);
+        const reparentModal = !$('#confirm-modal').hidden && /소속을 바꿀까요/.test($('#confirm-title').textContent);
+        add('C6 다른 부모 노드에 드롭 → 소속 변경 제안 모달', reparentModal, $('#confirm-title').textContent);
+        await confirmOk();
+        await sleep(200);
+        const stC6 = store.getState().stickies[stC0.id];
+        add('C6b 소속 변경 확인 → 새 부모 ID + 상대 좌표 재계산, 항목·색·설정 유지', stC6.attachedNodeId === exNodeC.id && stC6.items.length === 3 && stC6.relX === stC6.x - exNodeC.x, JSON.stringify({ att: stC6.attachedNodeId, relX: stC6.relX }));
+        // C8 접기/펼치기 + 크기 보존 + 접어도 점선 유지
+        const preRect = rectOf(stickyEl(stC0.id));
+        const preW = store.getState().stickies[stC0.id].w;
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-collapse]'));
+        await sleep(150);
+        const colEl = stickyEl(stC0.id);
+        add('C8 접기: 소속 탭 + 첫 내용 미리보기 + 항목 개수(3개 항목)', colEl.classList.contains('is-collapsed') && colEl.querySelector('.sticky-tab').textContent.startsWith('↳ ') && colEl.querySelector('.sticky-preview').textContent === '노드 간격 개선' && colEl.querySelector('.sticky-item-count').textContent === '3개 항목' && !colEl.querySelector('.sticky-body'), colEl.querySelector('.sticky-preview') ? colEl.querySelector('.sticky-preview').textContent + '/' + (colEl.querySelector('.sticky-item-count') || {}).textContent : 'no');
+        add('C8b 접어도 소속 점선 유지', $$('#sticky-link-layer .sticky-link').length >= 1);
+        add('C8c 접힌 상태 높이 축소', rectOf(colEl).height < preRect.height, rectOf(colEl).height.toFixed(1) + ' < ' + preRect.height.toFixed(1));
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-collapse]'));
+        await sleep(150);
+        const exEl = stickyEl(stC0.id);
+        add('C8d 펼치기: 이전 너비·내용 복원', !exEl.classList.contains('is-collapsed') && Math.abs(store.getState().stickies[stC0.id].w - preW) < 0.5 && exEl.querySelectorAll('.sticky-item').length === 3);
+        // 빈 메모 접기 → '빈 메모'
+        const stEmpty = store.addSticky({ x: 100, y: 900, w: 240, h: 180, color: 'steel', collapsed: false, autoH: true }, { label: '빈 메모' });
+        await sleep(100);
+        store.toggleStickyCollapsed(stEmpty.id);
+        await sleep(120);
+        add('C8e 빈 메모를 접으면 "빈 메모" 표시', stickyEl(stEmpty.id).querySelector('.sticky-preview').textContent === '빈 메모');
+        store.toggleStickyCollapsed(stEmpty.id);
+        // C7 더보기 메뉴: 색상 5종 · 소속 변경 · 소속 해제 · 삭제
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-more]'));
+        await sleep(100);
+        const menuEl = stickyEl(stC0.id).querySelector('.sticky-menu');
+        add('C7 더보기 메뉴: 색상 5종 + 소속 변경 + 소속 해제 + 메모 삭제', menuEl && menuEl.querySelectorAll('[data-sticky-color]').length === 5 && !!menuEl.querySelector('[data-sticky-action="reparent"]') && !!menuEl.querySelector('[data-sticky-action="detach"]') && !!menuEl.querySelector('[data-sticky-action="delete"]'));
+        // 색상 변경 → 점선 색 연동
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-color="rose"]'));
+        await sleep(120);
+        add('C7b 색상 변경(더스티 로즈) → 점선 색도 팔레트 연동(#AE8295)', store.getState().stickies[stC0.id].color === 'rose' && $('#sticky-link-layer .sticky-link').getAttribute('stroke') === '#AE8295', $('#sticky-link-layer .sticky-link') ? $('#sticky-link-layer .sticky-link').getAttribute('stroke') : '');
+        // 소속 변경 메뉴 목록
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-more]'));
+        await sleep(80);
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-action="reparent"]'));
+        await sleep(80);
+        const repList = stickyEl(stC0.id).querySelectorAll('[data-sticky-reparent]');
+        if (repList.length) { repList[0].click(); await sleep(140); }
+        add('C7c 더보기 → 소속 변경 목록에서 다른 노드 선택 가능', repList.length >= 1 && !!store.getState().stickies[stC0.id].attachedNodeId, 'n=' + repList.length);
+        // 소속 해제
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-more]'));
+        await sleep(80);
+        await clickEl(stickyEl(stC0.id).querySelector('[data-sticky-action="detach"]'));
+        await sleep(120);
+        add('C7d 소속 해제 → 독립 메모(탭="메모"), 내용 유지', store.getState().stickies[stC0.id].attachedNodeId === null && stickyEl(stC0.id).querySelector('.sticky-tab').textContent === '메모' && store.getState().stickies[stC0.id].items.length === 3);
+        // 부모 삭제 시 메모 보존
+        store.updateSticky(stC0.id, { attachedNodeId: projNode.id }, { checkpoint: true, label: '부착' });
+        await sleep(100);
+        store.deleteItems([p0.id], { withDescendants: true, label: '프로젝트 삭제' });
+        await sleep(160);
+        const stAfterDelParent = store.getState().stickies[stC0.id];
+        add('C7e 부모 삭제 시 메모는 삭제되지 않고 독립 메모로 보존', !!stAfterDelParent && stAfterDelParent.attachedNodeId === null && stAfterDelParent.items.length === 3, JSON.stringify({ att: stAfterDelParent && stAfterDelParent.attachedNodeId }));
+
+        /* ================================================================================ */
+        grp('D. 메모 조작 — 리사이즈·변환 (07·08절)');
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        await fit();
+        const stD = store.addSticky({ x: 300, y: 500, w: 240, h: 180, color: 'steel', collapsed: false, autoH: true }, { label: '메모' });
+        store.addStickyItem(stD.id, '리사이즈 테스트 항목');
+        await sleep(140);
+        // D3 리사이즈(동쪽) — 줌 0.8에서 정확 계산
+        canvas.setZoom(0.8);
+        await sleep(100);
+        const zoomNow = store.getState().canvas.view.zoom;
+        const rhE = stickyEl(stD.id).querySelector('.rh-e');
+        const bE = rectOf(rhE);
+        const wBefore = store.getState().stickies[stD.id].w;
+        const cxE = bE.left + bE.width / 2, cyE = bE.top + bE.height / 2;
+        await drag(rhE, cxE, cyE, cxE + 80, cyE);
+        await sleep(150);
+        const wAfter = store.getState().stickies[stD.id].w;
+        const expW = wBefore + Math.round(80 / zoomNow);
+        add('D3 줌 0.8에서 리사이즈 드래그: 화면 80px → 월드 +100px 정확 반영', Math.abs(wAfter - expW) <= 2, 'before=' + wBefore + ' after=' + wAfter + ' exp=' + expW);
+        // 아래 변 핸들 → 수동 높이(autoH false) + 내부 스크롤
+        const rhS = stickyEl(stD.id).querySelector('.rh-s');
+        const bS = rectOf(rhS);
+        await drag(rhS, bS.left + bS.width / 2, bS.top + bS.height / 2, bS.left + bS.width / 2, bS.top + bS.height / 2 + 120);
+        await sleep(160);
+        const stDRes = store.getState().stickies[stD.id];
+        add('D3b 세로 리사이즈 → 수동 높이 저장(autoH=false)·내부 스크롤 가능', stDRes.autoH === false && stDRes.h > 120 && cs(stickyEl(stD.id).querySelector('.sticky-list'), 'overflowY') === 'auto', JSON.stringify({ autoH: stDRes.autoH, h: stDRes.h }));
+        const hManual = stDRes.h;
+        // 핸들 더블클릭 → 내용 맞춤(autoH)  (리사이즈 후 DOM이 다시 그려지므로 핸들을 새로 찾는다)
+        const rhS2 = stickyEl(stD.id).querySelector('.rh-s');
+        rhS2.dispatchEvent(new win.MouseEvent('dblclick', { bubbles: true, cancelable: true }));
+        await sleep(160);
+        const stDFit = store.getState().stickies[stD.id];
+        add('D3c 리사이즈 핸들 더블클릭 → 내용에 맞게 자동 조절(autoH=true)', stDFit.autoH === true && Math.abs(stDFit.h - hManual) > 0.5, JSON.stringify({ autoH: stDFit.autoH, hBefore: hManual, hAfter: stDFit.h }));
+        canvas.setZoom(1);
+        await sleep(100);
+        // D4 메모 항목 → 실제 작업 (캔버스로 드래그)
+        const grip = stickyEl(stD.id).querySelector('.sticky-item-grip');
+        const gb = rectOf(grip);
+        const title1 = store.getState().stickies[stD.id].items[0].title;
+        const itemIdMemo = store.getState().stickies[stD.id].items[0].id;
+        const stDrect = rectOf(stickyEl(stD.id));
+        await drag(grip, gb.left + gb.width / 2, gb.top + gb.height / 2, stDrect.right + 160, stDrect.top + 40);
+        await sleep(240);
+        const sD4 = store.getState();
+        const converted = sD4.items[itemIdMemo];
+        add('D4 메모 항목을 캔버스로 끌어내기 → 실제 작업 전환(같은 ID·제목, 메모에서 제거)', !!converted && converted.title === title1 && !(sD4.stickies[stD.id].items || []).some((i) => i.id === itemIdMemo) && !!nodeOf(itemIdMemo), JSON.stringify({ hasItem: !!converted, hasNode: !!nodeOf(itemIdMemo) }));
+        // 독립 작업은 하단 영역(미정 열)에 배치
+        const cn = nodeOf(itemIdMemo);
+        const undatedPos = sD4.canvas.areas.positions.undated;
+        add('D4b 작업으로 전환된 항목은 날짜에 맞는 하단 영역(미정) 열에 자동 배치', undatedPos && cn && Math.abs(cn.x - undatedPos.x) < 2 && cn.y > undatedPos.y, JSON.stringify({ x: cn && cn.x, ux: undatedPos && undatedPos.x }));
+        // 작업 → 메모 항목으로 다시 전환 (노드를 메모에 드롭)
+        await fit();
+        const convNodeEl = nodeEl(cn.id);
+        const convTitle = convNodeEl.querySelector('.node-title');
+        const cc = nodeCenterClient(cn.id);
+        const stRect2 = rectOf(stickyEl(stD.id));
+        await drag(convTitle, cc.x, cc.y, stRect2.left + stRect2.width / 2, stRect2.top + stRect2.height / 2);
+        await sleep(240);
+        const sD5 = store.getState();
+        const backEntry = (sD5.stickies[stD.id].items || []).find((i) => i.id === itemIdMemo);
+        add('D5 작업 노드를 메모 위로 드래그 → 같은 ID의 메모 항목으로 양방향 전환(노드 제거)', !!backEntry && backEntry.title === title1 && !sD5.items[itemIdMemo] && !nodeOf(itemIdMemo), JSON.stringify({ back: !!backEntry, item: !!sD5.items[itemIdMemo] }));
+        // D6 기존 제목 데이터는 본문에 보존
+        const stLegacy = store.addSticky({ x: 600, y: 500, w: 240, h: 180, color: 'steel', title: '예전 제목 보존', autoH: true }, { label: '메모' });
+        store.addStickyItem(stLegacy.id, '본문 항목');
+        await sleep(140);
+        const legacyEl = stickyEl(stLegacy.id);
+        add('D6 기존 메모 제목 데이터는 삭제되지 않고 본문(.sticky-legacy-title)에 보존', !!legacyEl.querySelector('.sticky-legacy-title') && legacyEl.querySelector('.sticky-legacy-title').textContent === '예전 제목 보존' && store.getState().stickies[stLegacy.id].title === '예전 제목 보존');
+
+        /* ================================================================================ */
+        grp('E. 저장·기존 기능 (09·11절)');
+        // E3 좌측 목록·캔버스·요약 일치
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        store.setSetting('pcListMode', 'project');
+        await sleep(120);
+        const leftBlocks = $$('#left-scroll [data-list-block]').map((b) => ({ key: b.dataset.listBlock, count: b.querySelector('.time-count') ? b.querySelector('.time-count').textContent : '' }));
+        const headBlocks = $$('.canvas-area-head').map((h) => ({ key: h.dataset.area, count: h.querySelector('.area-count').textContent }));
+        const matchPairs = [['projects', 'projects'], ['today', 'today'], ['upcoming', 'upcoming'], ['undated', 'undated']];
+        const countsMatch = matchPairs.every(([lk, hk]) => { const l = leftBlocks.find((x) => x.key === lk); const h = headBlocks.find((x) => x.key === hk); if (lk === 'projects') return h && h.count === '1'; return l && h && l.count === h.count; });
+        add('E3 좌측 목록(프로젝트별)과 캔버스 영역별 개수 일치', countsMatch, JSON.stringify({ leftBlocks, headBlocks }));
+        add('E3b 상단 요약: 전체 6 · 오늘 3 · 완료 0/3 (완료율)', $('#sum-all').textContent === '6' && $('#sum-today').textContent === '3' && $('#sum-completion').textContent === '0/3 완료', [$('#sum-all').textContent, $('#sum-today').textContent, $('#sum-completion').textContent].join(' / '));
+        // E4 전환 후 Undo/Redo: 메모 이동
+        const stE = store.addSticky({ x: 500, y: 900, w: 240, h: 180, autoH: true }, { label: '메모' });
+        await sleep(100);
+        store.updateSticky(stE.id, { x: 600, y: 940 }, { checkpoint: true, label: '메모 이동' });
+        await sleep(80);
+        store.undo();
+        await sleep(100);
+        const undoOk = store.getState().stickies[stE.id].x === 500;
+        store.redo();
+        await sleep(100);
+        const redoOk = store.getState().stickies[stE.id].x === 600;
+        add('E4 실행 취소·다시 실행(메모 이동) 정상', undoOk && redoOk);
+        // E5 완료 숨기기 필터
+        const doneItem = itemByTitle('미니멀 UI 시안 검토');
+        store.setDoneDisplay('hide');
+        await sleep(160);
+        const doneNodeId = nodeOf(doneItem.id) ? nodeOf(doneItem.id).id : null;
+        const doneEl = () => (doneNodeId ? nodeEl(doneNodeId) : null);
+        const hiddenInLeft = !doc.querySelector(`#left-scroll .row[data-item-id="${doneItem.id}"]`);
+        const hiddenOnCanvas = !doneEl() || doneEl().style.display === 'none';
+        let dimErr = '';
+        try { store.setDoneDisplay('dim'); } catch (e) { dimErr = String(e && e.stack || e); }
+        await sleep(160);
+        const layerCount = doc.querySelectorAll('#node-layer .node').length;
+        const shownAgain = !!doc.querySelector(`#left-scroll .row[data-item-id="${doneItem.id}"]`) && !!doneEl() && doneEl().style.display !== 'none';
+        const shownLeft = !!doc.querySelector(`#left-scroll .row[data-item-id="${doneItem.id}"]`);
+        const shownNode = !!doneEl() && doneEl().style.display !== 'none';
+        const nodePresent = !!nodeOf(doneItem.id);
+        const elPresent = nodePresent && !!doneEl();
+        const dispNow = elPresent ? doneEl().style.display : 'no-el';
+        add('E5 완료 작업 숨기기 필터: 명시적으로 선택한 경우에만 목록·캔버스에서 숨김, 해제 시 복귀', hiddenInLeft && hiddenOnCanvas && shownLeft && shownNode, JSON.stringify({ hiddenInLeft, hiddenOnCanvas, shownLeft, shownNode, nodePresent, elPresent, dispNow, layerCount, dimErr, sameDoc: doc === iframe.contentDocument, doneDisplay: store.getState().settings.doneDisplay }));
+        // E6 새로고침(iframe 재로드) 후 메모·부착·상대좌표·접기·정렬 유지
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        const pE = itemByTitle('PPLAN 출시 준비');
+        const pnE = nodeOf(pE.id);
+        const stE2 = store.addSticky({ x: pnE.x + 460, y: pnE.y + 10, w: 240, h: 180, color: 'sage', attachedNodeId: pnE.id, autoH: true }, { label: '메모' });
+        store.addStickyItem(stE2.id, '새로고침 유지 항목');
+        store.toggleStickyCollapsed(stE2.id);
+        await sleep(160);
+        const beforeReload = JSON.stringify({ s: store.getState().stickies[stE2.id].attachedNodeId, rx: store.getState().stickies[stE2.id].relX, ry: store.getState().stickies[stE2.id].relY, col: store.getState().stickies[stE2.id].collapsed, color: store.getState().stickies[stE2.id].color });
+        await new Promise((resolve) => { iframe.addEventListener('load', () => resolve(true), { once: true }); iframe.src = iframe.src.split('&_r=')[0] + '&_r=' + Date.now(); });
+        const booted2 = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS && iframe.contentWindow.__lifeOS.store && iframe.contentWindow.__lifeOS.store.getState().stickies[stE2.id], 15000);
+        win = iframe.contentWindow; doc = win.document; api = win.__lifeOS; store = api.store; canvas = api.canvas;
+        await sleep(400);
+        const afterReload = store.getState().stickies[stE2.id] ? JSON.stringify({ s: store.getState().stickies[stE2.id].attachedNodeId, rx: store.getState().stickies[stE2.id].relX, ry: store.getState().stickies[stE2.id].relY, col: store.getState().stickies[stE2.id].collapsed, color: store.getState().stickies[stE2.id].color }) : 'missing';
+        add('E6 새로고침 후 메모 부착·상대 좌표·접기 상태·색상 복원', booted2 && beforeReload === afterReload, beforeReload + ' vs ' + afterReload);
+        const linkAfterReload = doc.querySelectorAll('#sticky-link-layer .sticky-link').length;
+        add('E6b 새로고침 후 소속 점선·접힌 메모 표시 복원', linkAfterReload >= 1 && !!doc.querySelector('.sticky.is-collapsed'), 'links=' + linkAfterReload);
+        // E7 키보드·줌 (기존 기능)
+        doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: '0', bubbles: true, cancelable: true }));
+        await sleep(100);
+        const zoomReset = Math.abs(store.getState().canvas.view.zoom - 1) < 0.001;
+        doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: '1', bubbles: true, cancelable: true }));
+        await sleep(100);
+        add('E7 단축키·줌 정상 (0=100%, 1=화면 맞춤, 오류 없음)', zoomReset && errors.length === 0, 'errors=' + errors.join(' | '));
+
+        /* ================================================================================ */
+        grp('M. PC·모바일 완료 상태 통일 (P0 추가 요구)');
+        // PC: 캔버스·좌측·오늘 보기에서 완료해도 제자리 유지 + 체크·취소선 + 완료 취소
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        let exM = itemByTitle('운동 30분');
+        const exNodeM = nodeOf(exM.id);
+        const exYBefore = exNodeM.y;
+        store.toggleDone(exM.id);
+        await sleep(180);
+        const canvasAfterDone = nodeEl(exNodeM.id);
+        const sM = store.getState();
+        add('M1 PC 캔버스: 완료해도 자동으로 사라지지 않고 같은 위치 유지', sM.items[exM.id].status === 'done' && nodeOf(exM.id).x === exNodeM.x && nodeOf(exM.id).y === exYBefore && canvasAfterDone.style.display !== 'none', JSON.stringify({ y: nodeOf(exM.id).y, before: exYBefore, disp: canvasAfterDone.style.display }));
+        add('M1b PC 캔버스: 완료 체크 표시(✓)·취소선·강조도 감소(is-done-dim)', canvasAfterDone.querySelector('.node-check').textContent === '✓' && canvasAfterDone.classList.contains('is-done-dim') && cs(canvasAfterDone.querySelector('.node-title'), 'textDecorationLine') === 'line-through', JSON.stringify({ chk: canvasAfterDone.querySelector('.node-check').textContent, cls: canvasAfterDone.className.slice(0, 60), td: cs(canvasAfterDone.querySelector('.node-title'), 'textDecorationLine') }));
+        const leftRowM = doc.querySelector(`#left-scroll .row[data-item-id="${exM.id}"]`);
+        add('M1c PC 좌측 목록: 완료해도 제자리 유지 + 체크·취소선', !!leftRowM && leftRowM.classList.contains('is-done') && leftRowM.querySelector('.row-check').classList.contains('on') && cs(leftRowM.querySelector('.row-title'), 'textDecorationLine') === 'line-through');
+        // PC 오늘 보기 캡처
+        store.setSetting('pcView', 'today');
+        await sleep(300);
+        const tvRow = doc.querySelector(`#today-cards .tv-row[data-tv-row="${exM.id}"]`);
+        add('M1d PC 오늘 보기: 완료 작업이 사라지지 않고 체크·취소선 유지', !!tvRow && tvRow.classList.contains('is-done') && tvRow.querySelector('.tv-check').classList.contains('is-on') && cs(tvRow.querySelector('.tv-row-title'), 'textDecorationLine') === 'line-through');
+        // 완료 취소 (캔버스 체크박스 클릭)
+        store.setSetting('pcView', 'canvas');
+        await sleep(180);
+        await clickEl(nodeEl(exNodeM.id).querySelector('.node-check'));
+        await sleep(160);
+        add('M2 PC: 다시 체크 해제 → 미완료 복귀(todo), 개수·완료율 갱신', store.getState().items[exM.id].status === 'todo' && $('#sum-completion').textContent === '0/3 완료', $('#sum-completion').textContent);
+        // 진행률·완료 개수 정확 갱신: 프로젝트 하위 완료
+        const childDone = itemByTitle('미니멀 UI 시안 검토');
+        const childDone2 = itemByTitle('프로토타입 버그 수정');
+        store.toggleDone(childDone2.id);
+        await sleep(180);
+        add('M3 프로젝트 진행률·완료 개수 정확 갱신(2/2 100%, 자동 완료 표시)', nodeEl(nodeOf(p0.id).id).querySelector('.proj-meta').textContent === '완료 2/2' && nodeEl(nodeOf(p0.id).id).querySelector('.proj-pct').textContent === '100%', nodeEl(nodeOf(p0.id).id).querySelector('.proj-meta').textContent);
+        store.undo();
+        await sleep(160);
+        // 모바일 모드
+        await reset();
+        p0 = itemByTitle('PPLAN 출시 준비');
+        exM = itemByTitle('운동 30분');
+        store.setSetting('mobilePreview', true);
+        await sleep(300);
+        const frameEl = doc.querySelector('#mobile-frame');
+        const frameW = rectOf(frameEl).width;
+        add('M4 모바일 390 뷰 전환 (프레임 폭 390px)', doc.body.classList.contains('mobile-mode') && Math.abs(frameW - 390) < 2, 'w=' + frameW);
+        // 모바일 오늘 탭: 완료 버튼 제거 · 작업명 왼쪽 체크박스
+        const DOMText = frameEl.textContent;
+        const mFocusRows = Array.from(frameEl.querySelectorAll('.m-focus-row'));
+        const hasDoneBtns = DOMText.includes('완료 취소') && Array.from(frameEl.querySelectorAll('.m-act')).some((b) => /완료|미루기|오늘로/.test(b.textContent));
+        add('M5 모바일 오늘 보기: 기존 [완료]/[미루기]/[오늘로] 버튼 제거', !hasDoneBtns, 'rows=' + mFocusRows.length);
+        const mRowEx = Array.from(frameEl.querySelectorAll('.m-focus-row')).find((r) => r.dataset.mFocusRow === exM.id);
+        const checkEl = mRowEx ? mRowEx.querySelector('.m-check') : null;
+        const titleEl = mRowEx ? mRowEx.querySelector('.m-focus-title') : null;
+        add('M5b 모바일: 작업명 왼쪽에 PC와 동일한 체크박스 배치', !!checkEl && !!titleEl && rectOf(checkEl).right <= rectOf(titleEl).left + 2, mRowEx ? JSON.stringify({ cR: Math.round(rectOf(checkEl).right), tL: Math.round(rectOf(titleEl).left) }) : 'no row');
+        // 모바일에서 완료 → 제자리 유지·취소선·체크·개수 갱신
+        checkEl.click();
+        await sleep(300);
+        const mRowDone = Array.from(frameEl.querySelectorAll('.m-focus-row')).find((r) => r.dataset.mFocusRow === exM.id);
+        add('M6 모바일: 완료해도 오늘 보기에서 사라지지 않고 같은 자리 유지', !!mRowDone && store.getState().items[exM.id].status === 'done' && mRowDone.classList.contains('is-done'), mRowDone ? mRowDone.className : 'missing');
+        add('M6b 모바일: 완료 체크(라임)·취소선·강조도 감소', !!mRowDone && mRowDone.querySelector('.m-check').classList.contains('on') && cs(mRowDone.querySelector('.m-focus-title'), 'textDecorationLine') === 'line-through' && cs(mRowDone.querySelector('.m-check'), 'backgroundColor') === 'rgb(158, 173, 84)', mRowDone ? JSON.stringify({ chk: mRowDone.querySelector('.m-check').className, bg: cs(mRowDone.querySelector('.m-check'), 'backgroundColor'), td: cs(mRowDone.querySelector('.m-focus-title'), 'textDecorationLine') }) : '');
+        const kpiToday = frameEl.querySelector('[data-m-kpi="today"] .m-kpi-val').textContent;
+        const kpiComp = frameEl.querySelector('[data-m-kpi="completion"] .m-kpi-val').textContent;
+        add('M6c 모바일: 완료 개수/완료율 정확 갱신(KPI 오늘 2 · 완료 33%)', kpiToday === '2' && kpiComp === '33%', kpiToday + ' / ' + kpiComp);
+        // 모바일에서 완료 취소
+        mRowDone.querySelector('.m-check').click();
+        await sleep(300);
+        add('M7 모바일: 다시 체크 해제 → 미완료 복귀', store.getState().items[exM.id].status === 'todo');
+        // 모바일 목록 탭: 카테고리 태그 제거 · 체크박스 왼쪽 · 명칭 통일
+        const mTabs = Array.from(frameEl.querySelectorAll('[data-m-tab]'));
+        const listTab = mTabs.find((t) => t.dataset.mTab === 'list');
+        listTab.click();
+        await sleep(250);
+        const mRowList = frameEl.querySelector(`.m-row[data-m-item="${exM.id}"]`);
+        add('M8 모바일 목록: 불필요한 카테고리 태그(.m-cat) 제거 · 체크박스 왼쪽 배치', !!mRowList && !mRowList.querySelector('.m-cat') && mRowList.querySelector('.m-check') && rectOf(mRowList.querySelector('.m-check')).right <= rectOf(mRowList.querySelector('.m-title')).left + 2, mRowList ? mRowList.querySelector('.m-row-meta').textContent.trim() : 'no row');
+        const listHeads = Array.from(frameEl.querySelectorAll('.m-card-head .m-area-name, .m-card-head')).map((h) => h.textContent);
+        add('M9 모바일 목록: 영역 명칭 통일(기한 초과/오늘/예정/미정)', /기한 초과/.test(frameEl.textContent) && /오늘/.test(frameEl.textContent) && /예정/.test(frameEl.textContent) && /미정/.test(frameEl.textContent));
+        // 모바일 목록에서 완료해도 제자리 유지
+        mRowList.querySelector('.m-check').click();
+        await sleep(300);
+        const mRowListDone = frameEl.querySelector(`.m-row[data-m-item="${exM.id}"]`);
+        add('M9b 모바일 목록: 완료해도 사라지지 않고 제자리 취소선·체크', !!mRowListDone && mRowListDone.classList.contains('is-done') && mRowListDone.querySelector('.m-check').classList.contains('on') && cs(mRowListDone.querySelector('.m-title'), 'textDecorationLine') === 'line-through');
+        // 모바일 미루기 = 작업 메뉴(편집)에서 접근
+        mRowListDone.querySelector('.m-edit').click();
+        await sleep(250);
+        const ieOpen = !$('#inline-editor').hidden && !!$('#ie-quick-tomorrow') && !!$('#ie-quick-today');
+        add('M10 미루기 등 부가 기능은 작업 메뉴(속성 편집)에서 접근 — 오늘/내일로 버튼', ieOpen);
+        if (ieOpen) { $('#ie-quick-tomorrow').click(); await sleep(200); }
+        add('M10b 작업 메뉴의 [내일로 미루기] → 마감일이 내일로 변경', store.getState().items[exM.id].dueAt === (function () { const d = new Date(); d.setDate(d.getDate() + 1); const p = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); })(), store.getState().items[exM.id].dueAt);
+        // PC·모바일 공통 store 상태 (같은 item.status) + 새로고침 유지
+        if (store.getState().items[exM.id].status !== 'done') store.toggleDone(exM.id); // 확실히 완료 상태로
+        const statusBeforeReload = store.getState().items[exM.id].status;
+        await sleep(900);
+        await new Promise((resolve) => { iframe.addEventListener('load', () => resolve(true), { once: true }); iframe.src = iframe.src.split('&_r=')[0] + '&_r=' + Date.now(); });
+        const booted3 = await waitFor(() => iframe.contentWindow && iframe.contentWindow.__lifeOS && iframe.contentWindow.__lifeOS.store, 15000);
+        win = iframe.contentWindow; doc = win.document; api = win.__lifeOS; store = api.store; canvas = api.canvas;
+        await sleep(500);
+        const afterReloadDone = store.getState().items[exM.id].status === 'done' && store.getState().settings.mobilePreview === true;
+        add('M11 완료 상태·모바일 표시 정책 새로고침 후 유지', booted3 && afterReloadDone, JSON.stringify({ before: statusBeforeReload, status: store.getState().items[exM.id].status, mp: store.getState().settings.mobilePreview }));
+        const mRowReload = doc.querySelector(`.m-focus-row[data-m-focus-row="${exM.id}"]`);
+        add('M11b 새로고침 후에도 완료 작업이 목록·오늘 보기에서 사라지지 않고 취소선 표시', !!mRowReload && mRowReload.classList.contains('is-done'), mRowReload ? mRowReload.className : 'no-preview-row');
+        // 완료 숨기기 필터는 모바일에서도 동일하게 동작
+        store.setDoneDisplay('hide');
+        await sleep(300);
+        const hiddenMobile = !doc.querySelector(`.m-focus-row[data-m-focus-row="${exM.id}"]`) && !doc.querySelector(`.m-row[data-m-item="${exM.id}"]`);
+        store.setDoneDisplay('dim');
+        await sleep(200);
+        add('M12 모바일에서도 완료 작업 숨기기 필터가 동일하게 동작', hiddenMobile);
+
+        // 최종 오류 점검
+        add('M13 실행 중 JS 오류 없음', errors.length === 0, errors.join(' | '));
+        summaryEl.textContent = `완료 — 통과 ${passed} · 실패 ${failed}`;
+      }
+
+      document.getElementById('run').addEventListener('click', () => { run().catch((e) => { add('실행 예외', false, e && e.stack ? e.stack : e); }); });
+      window.addEventListener('load', () => setTimeout(() => { if (!window.__r5autorun) return; run(); }, 600));
+    </script>
+  </body>
+</html>

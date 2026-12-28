@@ -338,3 +338,37 @@ interface LLMAdapter {
 ```
 
 `applyParsedInput` 은 규칙 엔진과 같은 `Intent[]` 를 소비하므로, LLM 이 같은 스키마를 반환하면 **반영·확인 모달·Undo·원문 보존 로직을 그대로 재사용**한다.
+
+---
+
+## 10. 5차 — 메모(포스트잇) 소속·상대 좌표 · 완료 표시 정책 (2026-12-28)
+
+### 10.1 `stickies[id]` 추가/정식 필드
+| 필드 | 의미 |
+|---|---|
+| `attachedNodeId` | 소속 부모 노드 id (없으면 독립 메모). 프로젝트 소속 메모·개별 작업 소속 메모 모두 이 필드를 쓴다. 한 부모에 여러 메모 부착 가능. |
+| `relX`, `relY` | 부모 노드 기준 상대 좌표(`x - node.x`, `y - node.y`). 부모를 옮기면 `x = node.x + relX`로 동반 이동하고, 메모만 옮기면 `relX/relY`를 다시 계산한다(소속은 유지). |
+| `collapsed` | 접기 상태. 접힌 동안에도 `attachedNodeId/relX/relY`와 소속 점선을 유지. |
+| `autoH` | 내용 높이 자동 맞춤(기본 `true`). 세로 리사이즈 시 `false`로 전환되고 `h`를 수동 높이로 저장. 핸들 더블클릭 시 다시 `true`. |
+| `expandedW`, `expandedH`, `expandedAutoH` | 접기 직전 크기 보존(펼칠 때 복원). |
+| `title` | 과거 메모 제목 데이터 — 삭제하지 않고 본문 첫 줄(`.sticky-legacy-title`)에 보존. |
+
+- 소속 판별·해제: 부모 노드 삭제 시 메모는 삭제하지 않고 `attachedNodeId: null`로 독립 전환.
+- 다른 부모 위 드롭 → 확인 후 `attachedNodeId` 변경 + 상대 좌표 재계산(항목·색·크기·접기 상태 보존).
+- 소속 점선은 `attachedNodeId`와 메모 팔레트 색으로 파생(별도 저장 없음).
+
+### 10.2 공통 소속 판별 로직 (`store.js`)
+- `projectRootOfItem(state, itemId)` — `parent_child` 엣지만 따라 위로 올라가 프로젝트(category `project`) 루트를 찾는다(다단계·순환 안전). `related`/`sequence`는 소속 판별에 쓰지 않는다.
+- `isProjectOwnedItem(state, itemId)` — 프로젝트 노드 자신이거나 `projectRootOfItem`이 있으면 `true`.
+- `canvasAreaOfItem(state, itemId, today)` — 소속이 우선: 프로젝트 소속이면 날짜와 무관하게 `'projects'`, 아니면 `overdue/today/upcoming/undated`.
+- `computeAreaGeometry`, `computeAutoLayout`, `reflowIndependentAreas`, `buildUnifiedLeftModel`, `buildBentoModel`, 프로젝트 진행률(`getProjectProgress`), 좌측 목록, 모바일 목록이 모두 같은 판별을 쓴다.
+
+### 10.3 배치 상수 (`LAYOUT`)
+- `areaGap: 120` (프로젝트 영역 최하단 + 120px 뒤 하단 독립 영역 시작), `emptyProjGap: 24` (프로젝트가 없을 때 헤더 바로 아래), `colGap: 40`, `rowGap: 14`, `headH: 28`, `headGap: 20`, `indepW: 332`.
+- 하단 4영역은 고정 그리드(기한 초과 0건이면 숨김). 독립 작업의 임의 좌표 저장은 하지 않으며, 추가/삭제/확장/이동 뒤 `reflowIndependentAreas`(rAF, silent)가 자동 재배치한다.
+- 같은 카테고리 순서는 `settings.leftOrder`에 저장(`reorderInArea`).
+
+### 10.4 완료 표시 정책 (PC·모바일 공통)
+- `settings.doneDisplay`: `'show' | 'dim'(기본) | 'hide'`. 완료 작업은 기본적으로 제자리 유지(체크·취소선·강조도 감소)하고, 사용자가 `'hide'`(완료 작업 숨기기)를 명시적으로 고른 경우에만 목록·오늘 보기·모바일·캔버스에서 숨긴다. `isDoneHiddenByFilter(state)` / `keepVisibleByDoneFilter(state, item)`가 단일 판정.
+- 완료/해제는 PC·모바일 모두 같은 `store.toggleDone(id)`를 호출한다(같은 `status`, `completedAt`).
+- `doneDisplay`는 `SYNCED_SETTING_KEYS`에 포함되어 동기화·새로고침 후에도 유지된다.

@@ -280,6 +280,7 @@
             <div id="canvas-world" class="canvas-world">
               <svg id="edge-layer" class="edge-layer" xmlns="http://www.w3.org/2000/svg"></svg>
               <svg id="temp-layer" class="edge-layer temp-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+              <svg id="sticky-link-layer" class="edge-layer sticky-link-layer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
               <div id="group-layer" class="group-layer"></div>
               <div id="area-layer" class="area-layer"></div>
               <div id="sticky-layer" class="sticky-layer"></div>
@@ -355,6 +356,10 @@
         <span class="ie-date">
           <input type="date" id="ie-due" class="ie-control" aria-label="마감일" />
           <button type="button" id="ie-due-clear" class="ie-clear" title="마감일 지우기" aria-label="마감일 지우기">✕</button>
+        </span>
+        <span class="ie-quick-dates" role="group" aria-label="빠른 날짜 변경">
+          <button type="button" class="ie-quick-date" id="ie-quick-today" title="마감일을 오늘로">오늘</button>
+          <button type="button" class="ie-quick-date" id="ie-quick-tomorrow" title="마감일을 내일로 미루기">내일로 미루기</button>
         </span>
       </div>
       <div class="ie-row ie-row-check">
