@@ -7,7 +7,6 @@
 import {
   EDGE_TYPES,
   STATUS_LABEL,
-  CATEGORY_LABEL,
   getChildrenIds,
   getParentIds,
   getProgress,
@@ -670,14 +669,6 @@ export function createCanvasController({ store, root, ui }) {
           body.appendChild(conv);
         } else {
           // 8절 일반 작업 노드: 체크리스트(있는 경우) + 완료 개수·3px 바·접기 + 날짜/ D-day 하단 행
-          const catLabel = CATEGORY_LABEL[item.category] || '';
-          if (catLabel && catLabel !== '프로젝트') {
-            const catWrap = el('div', 'node-cat-row');
-            const catBadge = el('span', 'node-cat', { title: `카테고리: ${catLabel}`, 'data-category': item.category });
-            catBadge.textContent = catLabel;
-            catWrap.appendChild(catBadge);
-            body.appendChild(catWrap);
-          }
           if (hasChecklist) {
             const pct = progress && progress.pct != null ? progress.pct : 0;
             const chead = el('div', 'task-checklist-head');
