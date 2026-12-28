@@ -71,6 +71,54 @@ export const STICKY_DEFAULT_SIZE = { w: 240, h: 180 };
 export const STICKY_MIN_SIZE = { w: 180, h: 120 };
 export const STICKY_MAX_SIZE = { w: 960, h: 1200 };
 
+/* ------------------------------------------------------------------ */
+/* PLAN.P 2차 — 사용자별 UI 설정 · 캔버스 보기 필터 · 위젯 레이아웃     */
+/*  저장·계정 동기화 지원(비파괴적 추가 필드, 기존 데이터는 기본값으로 보정) */
+/* ------------------------------------------------------------------ */
+
+export const UI_FONT_SCALES = [0.9, 1, 1.15, 1.3];
+export const UI_FONT_LABEL = { 0.9: '작게', 1: '기본', 1.15: '크게', 1.3: '매우 크게' };
+export const DONE_DISPLAY_MODES = { show: '모두 표시', dim: '흐리게 표시', hide: '숨기기' };
+export const DEFAULT_CANVAS_FILTER = {
+  projects: true,
+  tasks: true,
+  stickies: true,
+  todayOnly: false,
+  importantOnly: false,
+  overdueOnly: false,
+};
+export const SYNCED_SETTING_KEYS = ['uiFontScale', 'doneDisplay', 'canvasFilter', 'todayLayout', 'detailPanelWidth'];
+
+export function normalizeUiFontScale(v) {
+  const n = Number(v);
+  return UI_FONT_SCALES.indexOf(n) !== -1 ? n : 1;
+}
+export function normalizeDoneDisplay(v) {
+  return DONE_DISPLAY_MODES[v] ? v : 'dim';
+}
+export function normalizeCanvasFilter(raw) {
+  const base = Object.assign({}, DEFAULT_CANVAS_FILTER);
+  if (raw && typeof raw === 'object') {
+    for (const k of Object.keys(base)) if (k in raw) base[k] = !!raw[k];
+  }
+  return base;
+}
+export function normalizeTodayLayout(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const key of Object.keys(raw)) {
+    const l = raw[key];
+    if (!l || typeof l !== 'object') continue;
+    const rec = {};
+    for (const f of ['xPct', 'y', 'wPct', 'h']) {
+      if (Number.isFinite(Number(l[f]))) rec[f] = Math.round(Number(l[f]) * 100) / 100;
+    }
+    if (typeof l.autoH === 'boolean') rec.autoH = l.autoH;
+    if (Object.keys(rec).length) out[key] = rec;
+  }
+  return out;
+}
+
 export function clampStickySize(w, h) {
   const nw = Number(w);
   const nh = Number(h);
@@ -188,6 +236,14 @@ export function createEmptyState() {
       activeFilter: null, // {kind:'week'|'today'|'search'|'notes', label, ...}
       leftOrder: [], // 좌측 목록에서 드래그로 정한 수동 순서(항목 id 배열) — 없으면 기본 정렬
       notifyMode: 'inapp', // 알림 수신 방식: inapp | push (이메일은 초기 버전 제외)
+      /* 2차 추가 — 사용자별 UI 설정(동기화 대상) */
+      uiFontScale: 1, // 0.9 | 1 | 1.15 | 1.3
+      doneDisplay: 'dim', // show | dim(기본) | hide
+      canvasFilter: Object.assign({}, DEFAULT_CANVAS_FILTER),
+      todayLayout: {}, // 위젯 위치·크기 { key: { xPct, y, wPct, h, autoH } }
+      detailPanelWidth: 380,
+      leftCollapsedProjects: {}, // 좌측 프로젝트 접기 상태 { itemId: true }
+      pcView: 'canvas',
     },
     meta: { createdAt: new Date().toISOString(), updatedAt: null, seed: null }, // updatedAt: 마지막 로컬 편집 시각(동기화 LWW 기준)
   };
@@ -261,6 +317,101 @@ function translateAttachedStickiesInState(s, nodeId, dx, dy) {
     }
   }
   return n;
+}
+
+/* ------------------------------------------------------------------ */
+/* 10절 프로젝트 접기·펼치기 — 상대 위치 스냅샷 · 최소 충돌 보정         */
+/* ------------------------------------------------------------------ */
+
+function descendantItemIdsOf(state, itemId) {
+  const out = [];
+  const seen = new Set([itemId]);
+  const stack = getChildrenIds(state, itemId).slice();
+  while (stack.length) {
+    const id = stack.pop();
+    if (seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    for (const c of getChildrenIds(state, id)) stack.push(c);
+  }
+  return out;
+}
+
+/** 접힌 노드 때문에 화면에서 숨겨지는 하위 노드 수(대표 노드에 +N 표시용) */
+export function hiddenDescendantCount(state, node) {
+  if (!state || !node) return 0;
+  const ids = new Set(descendantItemIdsOf(state, node.itemId));
+  let n = 0;
+  for (const nd of Object.values((state.canvas && state.canvas.nodes) || {})) {
+    if (ids.has(nd.itemId)) n += 1;
+  }
+  return n;
+}
+
+function collapseNodeInState(s, n) {
+  if (!n || n.collapsed) return;
+  n.collapsed = true;
+  const ids = new Set(descendantItemIdsOf(s, n.itemId));
+  const rel = {};
+  for (const nd of Object.values(s.canvas.nodes)) {
+    if (ids.has(nd.itemId)) rel[nd.id] = { rx: nd.x - n.x, ry: nd.y - n.y };
+  }
+  n.collapseRel = rel;
+  n.collapsePos = { x: n.x, y: n.y };
+}
+
+function expandNodeInState(s, n, opts) {
+  if (!n || !n.collapsed) return;
+  n.collapsed = false;
+  const rel = n.collapseRel && typeof n.collapseRel === 'object' ? n.collapseRel : null;
+  if (!rel) return;
+  const restored = [];
+  for (const [cid, p] of Object.entries(rel)) {
+    const cn = s.canvas.nodes[cid];
+    if (!cn) continue;
+    if (!cn.locked) {
+      cn.x = Math.round(n.x + (Number(p.rx) || 0));
+      cn.y = Math.round(n.y + (Number(p.ry) || 0));
+    }
+    restored.push(cn);
+  }
+  delete n.collapseRel;
+  delete n.collapsePos;
+  if (restored.length && !(opts && opts.noResolve)) {
+    // 다른 노드(접힌 다른 프로젝트·잠금 노드 등)와 겹치면 아래로 최소한만 비켜 놓는다(결정적)
+    const restoredIds = new Set(restored.map((x) => x.id));
+    const descendants = new Set(descendantItemIdsOf(s, n.itemId));
+    descendants.add(n.itemId);
+    const others = Object.values(s.canvas.nodes).filter((x) => !restoredIds.has(x.id) && !descendants.has(x.itemId));
+    const blocks = (r, o) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y;
+    const sorted = restored.slice().sort((a, b) => a.y - b.y || a.x - b.x || String(a.id).localeCompare(String(b.id)));
+    for (const cn of sorted) {
+      if (cn.locked) continue;
+      for (let tries = 0; tries < 80; tries++) {
+        const r = { x: cn.x, y: cn.y, w: 300, h: 140 };
+        let low = null;
+        for (const o of others) {
+          if (blocks(r, { x: o.x, y: o.y, w: 300, h: 140 })) low = low == null ? o.y + 140 : Math.max(low, o.y + 140);
+        }
+        for (const o of restored) {
+          if (o === cn) continue;
+          if (blocks(r, { x: o.x, y: o.y, w: 300, h: 140 })) low = low == null ? o.y + 140 : Math.max(low, o.y + 140);
+        }
+        if (low == null) break;
+        cn.y = Math.max(cn.y + 1, low);
+      }
+    }
+    // 부착 포스트잇도 복원된 노드 위치를 따라간다
+    for (const cn of restored) {
+      const st = s.stickies || {};
+      for (const sk of Object.values(st)) {
+        if (sk.attachedNodeId === cn.id && Number.isFinite(sk.relX) && Number.isFinite(sk.relY)) {
+          sk.x = cn.x + sk.relX;
+          sk.y = cn.y + sk.relY;
+        }
+      }
+    }
+  }
 }
 
 function blankItem(partial, clock) {
@@ -1131,23 +1282,26 @@ export function canAddEdge(state, from, to, type, ignoreEdgeId) {
 // PLAN.P Graphite & Olive — 자동 정렬 최소 간격(4절)
 //  - 상위·하위 가로 160 / 같은 프로젝트 형제 세로 80 / 다른 프로젝트 240 / 독립 작업 100
 export const LAYOUT = {
-  nodeW: 300,
-  nodeH: 140,
+  nodeW: 332,
+  nodeH: 150,
   gapX: 160,
   gapY: 80,
   projectGap: 240,
   freeGap: 100,
   originX: 72,
   originY: 72,
+  gridMinWidth: 1280,
 };
 
 /**
- * 자동 정렬(좌→우 트리) — PLAN.P 4절
- *  - 실제 렌더링 카드 크기(opts.sizes)와 포스트잇 크기(opts.stickySizes) 기준으로 충돌을 계산한다.
- *  - 잠긴 노드(n.locked)와 opts.onlyNodeIds 밖의 노드는 이동하지 않고 장애물로만 고려한다.
- *  - 부착 포스트잇은 부모 노드와 상대 위치를 유지한 채 함께 이동하고, 그 외곽도 충돌 계산에 포함한다.
- *  - 독립 포스트잇은 이동하지 않으며 장애물이다.
- *  - 같은 입력이면 같은 결과(반복 클릭에도 배치가 달라지지 않음) — 결정적(deterministic) 정렬.
+ * 자동 정렬 (6절 — 계층 기반 배치 재구현)
+ *  - 실제 parent_child 연결 관계로 프로젝트(좌) → 1단계 → 2단계+ 열을 계산한다.
+ *  - 프로젝트 그룹은 좌→우 tidy tree, 독립 작업은 프로젝트 영역과 분리된 가로·세로 격자.
+ *  - 실제 카드/체크리스트/포스트잇 외곽 기준 최소 간격: 상위·하위 160 / 형제 80 / 프로젝트 간 240 / 독립 100.
+ *  - 잠긴 노드는 이동하지 않고 장애물로 회피(그룹에 잠긴 노드가 있으면 그 노드를 기준으로 그룹을 앉힌다).
+ *  - 접힌 프로젝트의 숨겨진 하위 노드는 배치 대상에서 제외(데이터 유지), 독립 포스트잇은 제자리, 부착 포스트잇은 부모와 함께 이동.
+ *  - onlyNodeIds: 선택한 노드만 이동, 나머지는 고정 장애물.
+ *  - 결정적: 반복 실행해도 같은 좌표.
  * opts: { sizes, stickySizes, onlyNodeIds, ...LAYOUT }
  * 반환: { moved: {nodeId:{x,y}}, skipped: [nodeId], columns }
  */
@@ -1164,41 +1318,77 @@ export function computeAutoLayout(state, layout) {
     return { w: Math.max(1, Number(sz && sz.w) || st.w || STICKY_DEFAULT_SIZE.w), h: Math.max(1, Number(sz && sz.h) || st.h || STICKY_DEFAULT_SIZE.h) };
   };
   const byItem = new Map(nodes.map((n) => [n.itemId, n]));
-  const nodeIds = new Set(nodes.map((n) => n.id));
-  // 부착된 포스트잇: 부모 노드 기준 상대 좌표(없으면 현재 좌표에서 계산)
+
+  // ---- 1) 접힌 프로젝트: 숨겨진 하위 노드는 배치에서 제외 ----
+  const parentItemLists = new Map();
+  for (const e of state.edges || []) {
+    if (e.type !== 'parent_child') continue;
+    if (!state.items[e.from] || !state.items[e.to]) continue;
+    if (!parentItemLists.has(e.to)) parentItemLists.set(e.to, []);
+    parentItemLists.get(e.to).push(e.from);
+  }
+  const collapsedItems = new Set(nodes.filter((n) => n.collapsed).map((n) => n.itemId));
+  const hiddenByCollapse = (itemId) => {
+    let queue = (parentItemLists.get(itemId) || []).slice();
+    const seen = new Set([itemId]);
+    while (queue.length) {
+      const p = queue.shift();
+      if (seen.has(p)) continue;
+      seen.add(p);
+      if (collapsedItems.has(p)) return true;
+      queue = queue.concat(parentItemLists.get(p) || []);
+    }
+    return false;
+  };
+  const activeNodes = nodes.filter((n) => !hiddenByCollapse(n.itemId));
+  const activeSet = new Set(activeNodes.map((n) => n.id));
+
+  // 부착 포스트잇(부모 기준 상대 좌표) / 독립 포스트잇(장애물)
   const attachedByNode = new Map();
   const independentStickyRects = [];
   for (const st of stickies) {
     const sz = stickSize(st);
-    if (st.attachedNodeId && nodeIds.has(st.attachedNodeId)) {
+    if (st.attachedNodeId && activeSet.has(st.attachedNodeId)) {
       const p = state.canvas.nodes[st.attachedNodeId];
       const rx = Number.isFinite(st.relX) ? st.relX : st.x - p.x;
       const ry = Number.isFinite(st.relY) ? st.relY : st.y - p.y;
       if (!attachedByNode.has(st.attachedNodeId)) attachedByNode.set(st.attachedNodeId, []);
       attachedByNode.get(st.attachedNodeId).push({ id: st.id, rx: Math.round(rx), ry: Math.round(ry), w: sz.w, h: sz.h });
-    } else {
+    } else if (!st.attachedNodeId) {
       independentStickyRects.push({ id: st.id, x: st.x, y: st.y, w: sz.w, h: sz.h, sticky: true });
     }
   }
+  const attachedFor = (n) => attachedByNode.get(n.id) || [];
   function footprint(n, x, y) {
     const s = size(n);
     const out = [{ x, y, w: s.w, h: s.h, id: n.id }];
-    for (const a of attachedByNode.get(n.id) || []) out.push({ x: x + a.rx, y: y + a.ry, w: a.w, h: a.h, id: a.id, stickyOf: n.id });
+    for (const a of attachedFor(n)) out.push({ x: x + a.rx, y: y + a.ry, w: a.w, h: a.h, id: a.id, stickyOf: n.id });
     return out;
   }
-  // 트리 구성(시각적 부모는 1개만; 순환·고아 데이터 방어)
+  const boundsOf = (n) => {
+    const s = size(n);
+    let minX = 0, minY = 0, maxX = s.w, maxY = s.h;
+    for (const a of attachedFor(n)) {
+      minX = Math.min(minX, a.rx); minY = Math.min(minY, a.ry);
+      maxX = Math.max(maxX, a.rx + a.w); maxY = Math.max(maxY, a.ry + a.h);
+    }
+    return { minX, minY, maxX, maxY, w: maxX - minX, h: maxY - minY };
+  };
+
+  // ---- 2) 실제 부모·자식 관계로 트리 구성 ----
   const parent = new Map();
-  const children = new Map(nodes.map((n) => [n.id, []]));
+  const children = new Map(activeNodes.map((n) => [n.id, []]));
   for (const e of state.edges || []) {
     if (e.type !== 'parent_child') continue;
     const p = byItem.get(e.from);
     const c = byItem.get(e.to);
-    if (p && c && p !== c && !parent.has(c.id)) {
-      parent.set(c.id, p.id);
-      children.get(p.id).push(c);
-    }
+    if (!p || !c || p === c) continue;
+    if (!activeSet.has(p.id) || !activeSet.has(c.id)) continue;
+    if (parent.has(c.id)) continue;
+    parent.set(c.id, p.id);
+    children.get(p.id).push(c);
   }
-  const roots = nodes.filter((n) => !parent.has(n.id));
+  const roots = activeNodes.filter((n) => !parent.has(n.id));
   const seen = new Set();
   const groups = [];
   function collect(n, group) {
@@ -1207,49 +1397,46 @@ export function computeAutoLayout(state, layout) {
     group.push(n);
     for (const c of children.get(n.id)) collect(c, group);
   }
-  for (const root of roots.concat(nodes)) {
+  const hasRealChildren = (itemId) => (state.edges || []).some((e) => e.type === 'parent_child' && e.from === itemId && state.items && state.items[e.to]);
+  for (const root of roots.concat(activeNodes)) {
     if (seen.has(root.id)) continue;
     const group = [];
     collect(root, group);
-    groups.push({ root, nodes: group, project: group.length > 1 || getChildrenIds(state, root.itemId).length > 0 });
+    const rootItem = state.items && state.items[root.itemId];
+    // 접힌 프로젝트(하위가 숨겨져 active 자식이 없어도) · 프로젝트 카테고리 단일 노드도 프로젝트 영역으로 취급
+    const isProjectRoot = group.length > 1 || children.get(root.id).length > 0 || hasRealChildren(root.itemId) || (rootItem && rootItem.category === 'project');
+    groups.push({ root, nodes: group, project: !!isProjectRoot });
   }
-  const isMovable = (n) => !n.locked && (!only || only.has(n.id));
-  const isAnchored = (g) => g.nodes.some((n) => n.locked) || (!!only && !isMovable(g.root) && g.nodes.some(isMovable));
+
+  const isMovable = (n) => activeSet.has(n.id) && !n.locked && (!only || only.has(n.id));
   const skipped = nodes.filter((n) => !isMovable(n)).map((n) => n.id);
-  // 고정 장애물: 잠긴 노드/선택 밖 노드 + 독립 포스트잇
   const obstacles = [];
   for (const n of nodes) {
-    if (isMovable(n)) continue;
+    if (isMovable(n) || !activeSet.has(n.id)) continue;
     for (const r of footprint(n, n.x, n.y)) obstacles.push(Object.assign(r, { fixed: true }));
   }
   for (const r of independentStickyRects) obstacles.push(Object.assign({}, r, { fixed: true }));
-  const placedGroups = []; // { rects:[], project:boolean, single:boolean, id }
   const moved = {};
-
-  // 그룹 정렬 순서: 앵커(잠금 포함·선택 그룹) 먼저 → 프로젝트 → 위치·id 로 결정적
-  groups.sort((a, b) => {
-    const aa = isAnchored(a) ? 0 : 1;
-    const ab = isAnchored(b) ? 0 : 1;
-    if (aa !== ab) return aa - ab;
-    const pa = a.project ? 0 : 1;
-    const pb = b.project ? 0 : 1;
-    if (pa !== pb) return pa - pb;
-    return (a.root.y - b.root.y) || (a.root.x - b.root.x) || String(a.root.id).localeCompare(String(b.root.id));
-  });
-
-  const gapBetween = (gA, gB) => {
-    if (gA.project && gB.project) return Math.max(L.projectGap, L.gapX);
-    if (!gA.project && !gB.project) return Math.max(L.freeGap, 40);
-    return Math.max(L.gapX, Math.max(L.projectGap, L.freeGap) * 0.75);
-  };
-  const hitGap = (r, o, g) => r.x < o.x + o.w + g && r.x + r.w + g > o.x && r.y < o.y + o.h + g && r.y + r.h + g > o.y;
-
-  let nextY = L.originY;
+  const placedRects = []; // 프로젝트 그룹 + 독립 작업이 실제로 차지한 외곽
+  let flowBottom = null; // 마지막 프로젝트 그룹 아래
+  let maxProjectRight = L.originX;
   let maxDepth = 0;
 
-  for (const group of groups) {
-    const groupIds = new Set(group.nodes.map((n) => n.id));
-    // 깊이(열) 계산
+  const hitGap = (r, o, g) => r.x < o.x + o.w + g && r.x + r.w + g > o.x && r.y < o.y + o.h + g && r.y + r.h + g > o.y;
+  const lowestShift = (rects, targets, gap) => {
+    let low = 0;
+    for (const r of rects) {
+      for (const o of targets) {
+        const g = typeof gap === 'function' ? gap(o) : gap;
+        if (hitGap(r, o, g)) low = Math.max(low, o.y + o.h + g - r.y);
+      }
+    }
+    return low;
+  };
+
+  // 그룹 내부 로컬 좌표(좌→우 열 + tidy tree 세로) 계산
+  function layoutGroupLocal(group) {
+    const groupSet = new Set(group.nodes.map((n) => n.id));
     const levels = new Map();
     const visiting = new Set();
     function depthOf(n) {
@@ -1257,238 +1444,332 @@ export function computeAutoLayout(state, layout) {
       if (visiting.has(n.id)) return 0;
       visiting.add(n.id);
       const p = parent.get(n.id);
-      const d = p && groupIds.has(p) ? depthOf(nodes.find((v) => v.id === p)) + 1 : 0;
+      const d = p && groupSet.has(p) ? depthOf(state.canvas.nodes[p]) + 1 : 0;
       visiting.delete(n.id);
       levels.set(n.id, d);
       return d;
     }
     for (const n of group.nodes) depthOf(n);
-    // 각 노드의 부착 포스트잇 외곽을 포함한 열 경계(왼쪽/오른쪽 확장)
-    const colLeftExt = []; // max(0, -relX)
-    const colRightExt = []; // max(nodeW, relX+stickyW)
+    const colLeftExt = [];
+    const colRightExt = [];
+    let maxD = 0;
     for (const n of group.nodes) {
-      const d = levels.get(n.id);
+      const d = levels.get(n.id) || 0;
       const s = size(n);
       let leftExt = 0;
       let rightExt = s.w;
-      for (const a of attachedByNode.get(n.id) || []) {
+      for (const a of attachedFor(n)) {
         if (a.rx < 0) leftExt = Math.max(leftExt, -a.rx);
         rightExt = Math.max(rightExt, a.rx + a.w);
       }
       colLeftExt[d] = Math.max(colLeftExt[d] || 0, leftExt);
       colRightExt[d] = Math.max(colRightExt[d] || 0, rightExt);
-      maxDepth = Math.max(maxDepth, d);
+      maxD = Math.max(maxD, d);
     }
-    // 열 좌표: 상위·하위 가로 간격 최소 160px
-    const colVisualLeft = [0];
-    for (let d = 1; d < colRightExt.length; d++) {
-      const prevLeft = colVisualLeft[d - 1];
-      const prevWidth = (colRightExt[d - 1] || 0) + (colLeftExt[d - 1] || 0);
-      colVisualLeft[d] = prevLeft + prevWidth + Math.max(160, L.gapX);
+    const colX = [0];
+    for (let d = 1; d <= maxD; d++) {
+      const prevW = (colRightExt[d - 1] || 0) + (colLeftExt[d - 1] || 0);
+      colX[d] = colX[d - 1] + prevW + Math.max(160, L.gapX);
     }
-    // tidy tree 세로 배치 — 같은 프로젝트 형제 세로 간격 최소 80px
-    let rowY = 0;
+    const topExt = (n) => { let t = 0; for (const a of attachedFor(n)) if (a.ry < 0) t = Math.max(t, -a.ry); return t; };
+    const bottomExt = (n) => { let b = size(n).h; for (const a of attachedFor(n)) b = Math.max(b, a.ry + a.h); return b; };
     const local = new Map();
-    const layingOut = new Set();
-    const topExt = (n) => {
-      let t = 0;
-      for (const a of attachedByNode.get(n.id) || []) if (a.ry < 0) t = Math.max(t, -a.ry);
-      return t;
-    };
-    const bottomExt = (n) => {
-      let b = size(n).h;
-      for (const a of attachedByNode.get(n.id) || []) b = Math.max(b, a.ry + a.h);
-      return b;
-    };
-    function placeTree(n) {
+    const placeState = new Map();
+    let rowY = 0;
+    function place(n) {
       if (local.has(n.id)) return local.get(n.id);
-      if (layingOut.has(n.id)) return { x: 0, y: rowY };
-      layingOut.add(n.id);
-      const kids = children.get(n.id).filter((c) => groupIds.has(c.id) && !layingOut.has(c.id));
+      if (placeState.get(n.id) === 1) return { x: 0, y: rowY };
+      placeState.set(n.id, 1);
+      const kids = (children.get(n.id) || []).filter((c) => groupSet.has(c.id) && placeState.get(c.id) !== 1);
       let y;
       if (kids.length) {
-        const first = placeTree(kids[0]);
-        for (const c of kids.slice(1)) placeTree(c);
-        const firstNode = kids[0];
-        const lastNode = kids[kids.length - 1];
-        const firstCenter = first.y + topExt(firstNode) + (bottomExt(firstNode) - topExt(firstNode)) / 2;
-        const lastPos = local.get(lastNode.id);
-        const lastCenter = lastPos.y + topExt(lastNode) + (bottomExt(lastNode) - topExt(lastNode)) / 2;
+        const placed = kids.map((c) => place(c));
+        const fk = kids[0], lk = kids[kids.length - 1];
+        const firstCenter = placed[0].y + topExt(fk) + (bottomExt(fk) - topExt(fk)) / 2;
+        const lastPos = placed[placed.length - 1];
+        const lastCenter = lastPos.y + topExt(lk) + (bottomExt(lk) - topExt(lk)) / 2;
         y = (firstCenter + lastCenter) / 2 - size(n).h / 2;
       } else {
         y = rowY + topExt(n);
-        rowY += (topExt(n) + bottomExt(n)) + Math.max(80, L.gapY);
+        rowY += topExt(n) + bottomExt(n) + Math.max(80, L.gapY);
       }
-      const d = levels.get(n.id);
-      const pos = { x: colVisualLeft[d] + (colLeftExt[d] || 0), y: Math.round(y) };
+      const d = levels.get(n.id) || 0;
+      const pos = { x: colX[d] + (colLeftExt[d] || 0), y: Math.round(y) };
       local.set(n.id, pos);
-      layingOut.delete(n.id);
+      placeState.set(n.id, 2);
       return pos;
     }
-    placeTree(group.root);
-    for (const n of group.nodes) placeTree(n);
+    place(group.root);
+    for (const n of group.nodes) place(n);
 
-    // 같은 그룹 안에서 부착 포스트잇·다른 카드가 겹치지 않도록 아래로 밀어낸다(결정적 반복)
-    const orderInGroup = group.nodes.slice().sort((a, b) => (local.get(a.id).y - local.get(b.id).y) || (String(a.id).localeCompare(String(b.id))));
-    const descendantsOf = (id) => {
+    // 같은 열 안에서 겹치면 아래로 밀고 자손도 함께 이동(결정적)
+    const descOf = (id) => {
       const out = [];
-      const stack = children.get(id).filter((c) => groupIds.has(c.id)).slice();
+      const stack = (children.get(id) || []).filter((c) => groupSet.has(c.id)).slice();
       const seenD = new Set([id]);
       while (stack.length) {
         const c = stack.pop();
         if (seenD.has(c.id)) continue;
         seenD.add(c.id);
         out.push(c);
-        for (const k of children.get(c.id)) if (groupIds.has(k.id)) stack.push(k);
+        for (const k of children.get(c.id)) if (groupSet.has(k.id)) stack.push(k);
       }
       return out;
     };
     const shiftSubtree = (n, delta) => {
       if (!delta) return;
       const p0 = local.get(n.id);
-      p0.y += delta;
-      for (const d of descendantsOf(n.id)) {
+      if (p0) p0.y += delta;
+      for (const d of descOf(n.id)) {
         const pd = local.get(d.id);
-        pd.y += delta;
+        if (pd) pd.y += delta;
       }
-      rowY += delta;
     };
-    const resolveInside = () => {
-      for (let pass = 0; pass < 24; pass++) {
-        let changed = false;
-        for (let i = 0; i < orderInGroup.length; i++) {
-          for (let j = 0; j < orderInGroup.length; j++) {
-            if (i === j) continue;
-            const na = orderInGroup[i];
-            const nb = orderInGroup[j];
-            const pa = local.get(na.id);
-            const pb = local.get(nb.id);
-            if (pb.y < pa.y) continue;
-            const fa = footprint(na, pa.x, pa.y);
-            const fb = footprint(nb, pb.x, pb.y);
-            let need = 0;
-            for (const ra of fa) {
-              for (const rb of fb) {
-                if (hitGap(ra, rb, Math.max(80, L.gapY))) {
-                  // rb 를 ra 아래로: ra.y+ra.h+gap - rb.y (부착 외곽 포함)
-                  need = Math.max(need, (ra.y + ra.h + Math.max(80, L.gapY)) - rb.y);
-                }
-              }
-            }
-            if (need > 0) {
-              shiftSubtree(nb, Math.round(need));
-              changed = true;
-            }
-          }
+    for (let pass = 0; pass < 16; pass++) {
+      let changed = false;
+      for (let d = 0; d <= maxD; d++) {
+        const col = group.nodes.filter((n) => (levels.get(n.id) || 0) === d).sort((a, b) => local.get(a.id).y - local.get(b.id).y || String(a.id).localeCompare(String(b.id)));
+        for (let i = 1; i < col.length; i++) {
+          const na = col[i - 1], nb = col[i];
+          const pa = local.get(na.id), pb = local.get(nb.id);
+          const fa = footprint(na, pa.x, pa.y), fb = footprint(nb, pb.x, pb.y);
+          let need = 0;
+          for (const ra of fa) for (const rb of fb) if (hitGap(ra, rb, Math.max(80, L.gapY))) need = Math.max(need, ra.y + ra.h + Math.max(80, L.gapY) - rb.y);
+          if (need > 0) { shiftSubtree(nb, Math.round(need)); changed = true; }
         }
-        if (!changed) break;
       }
-    };
-    resolveInside();
+      if (!changed) break;
+    }
+    return { local, levels, maxD };
+  }
 
-    const anchorNode = group.nodes.find((n) => n.locked) || (only ? group.root : null);
-    let dx;
-    let dy;
-    if (anchorNode) {
-      const cur = anchorNode.locked ? anchorNode : { x: anchorNode.x, y: anchorNode.y };
-      const loc = local.get(anchorNode.id);
-      dx = cur.x - loc.x;
-      dy = cur.y - loc.y;
-    } else {
-      const minLocalY = Math.min.apply(null, Array.from(local.values(), (p) => p.y));
-      dx = L.originX;
-      dy = nextY - minLocalY;
-    }
+  // 그룹 정렬 순서: 잠금/선택 앵커 먼저 → 프로젝트 → 위치·id (결정적)
+  const isAnchoredGroup = (g) => g.nodes.some((n) => n.locked) || (!!only && g.nodes.some((n) => !isMovable(n) && g.nodes.some(isMovable)));
+  const projectGroups = groups.filter((g) => g.project).sort((a, b) => {
+    const aa = isAnchoredGroup(a) ? 0 : 1, ab = isAnchoredGroup(b) ? 0 : 1;
+    if (aa !== ab) return aa - ab;
+    return (a.root.y - b.root.y) || (a.root.x - b.root.x) || String(a.root.id).localeCompare(String(b.root.id));
+  });
+  const independentGroups = groups.filter((g) => !g.project).sort((a, b) => (a.root.y - b.root.y) || (a.root.x - b.root.x) || String(a.root.id).localeCompare(String(b.root.id)));
+
+  // ---- 3) 프로젝트 그룹 배치 ----
+  for (const group of projectGroups) {
     const movableNodes = group.nodes.filter(isMovable);
-    // 고정·앵커 그룹 내의 이동 불가 노드는 자리를 지키고, 나머지가 그 주변에 놓인다
-    const fixedInsideGroup = group.nodes.filter((n) => !isMovable(n));
-    const ownFixedRects = [];
-    for (const n of fixedInsideGroup) {
-      for (const r of footprint(n, n.x, n.y)) ownFixedRects.push(r);
-    }
-    // 앵커 그룹이 아니면 충돌 시 아래로 이동(장애물·다른 그룹 회피)
-    if (!anchorNode) {
-      const maxTries = nodes.length * 4 + 8;
-      for (let tries = 0; tries < maxTries; tries++) {
-        const rects = [];
-        for (const n of movableNodes) {
-          const p = local.get(n.id);
-          for (const r of footprint(n, p.x + dx, p.y + dy)) rects.push(r);
-        }
-        let lowest = 0;
-        let hit = false;
-        for (const r of rects) {
-          for (const o of obstacles) {
-            if (hitGap(r, o, L.gapX)) {
-              hit = true;
-              lowest = Math.max(lowest, o.y + o.h + Math.max(160, L.gapX) - r.y);
-            }
+    if (!movableNodes.length) continue;
+    const { local, maxD } = layoutGroupLocal(group);
+    maxDepth = Math.max(maxDepth, maxD);
+    const groupSet = new Set(group.nodes.map((n) => n.id));
+    const lockedNodes = group.nodes.filter((n) => n.locked);
+    const fixedNodes = group.nodes.filter((n) => !isMovable(n));
+    let anchor = null;
+    if (lockedNodes.length) anchor = lockedNodes.slice().sort((a, b) => a.y - b.y || a.x - b.x || String(a.id).localeCompare(String(b.id)))[0];
+    else if (fixedNodes.length) anchor = fixedNodes.find((n) => n.id === group.root.id) || fixedNodes[0];
+
+    const fixedRects = [];
+    for (const n of fixedNodes) for (const r of footprint(n, n.x, n.y)) fixedRects.push(Object.assign({}, r, { own: true }));
+    const movableRectsAt = (dx, dy) => {
+      const out = [];
+      for (const n of movableNodes) {
+        const p = local.get(n.id);
+        for (const r of footprint(n, p.x + dx, p.y + dy)) out.push(r);
+      }
+      return out;
+    };
+
+    let dx, dy;
+    if (anchor) {
+      const loc = local.get(anchor.id);
+      dx = anchor.x - loc.x;
+      dy = anchor.y - loc.y;
+      // 이동 가능한 노드가 같은 그룹의 고정 노드(잠금·선택 밖)와 겹치면 아래로 최소 보정
+      for (const n of movableNodes) {
+        const p = local.get(n.id);
+        for (let tries = 0; tries < 60; tries++) {
+          const rects = footprint(n, p.x + dx, p.y + dy);
+          let low = 0;
+          for (const r of rects) {
+            for (const o of obstacles) { if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y); }
+            for (const o of fixedRects) { if (o.id === n.id) continue; if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y); }
           }
-          for (const pg of placedGroups) {
-            const g = gapBetween(group, pg);
-            for (const o of pg.rects) {
-              if (hitGap(r, o, g)) {
-                hit = true;
-                lowest = Math.max(lowest, o.y + o.h + g - r.y);
-              }
-            }
-          }
+          if (low <= 0) break;
+          p.y += Math.round(low);
         }
-        if (!hit) break;
-        dy += lowest > 0 ? Math.round(lowest) : Math.max(80, L.gapY);
+      }
+    } else {
+      dx = L.originX;
+      dy = flowBottom == null ? L.originY : flowBottom + Math.max(L.projectGap, L.gapX);
+      // 고정 장애물·기존 그룹과 겹치지 않을 때까지 그룹 전체를 아래로
+      for (let tries = 0; tries < nodes.length * 4 + 16; tries++) {
+        const rects = movableRectsAt(dx, dy);
+        const low = lowestShift(rects, obstacles.concat(placedRects), (o) => (o.sticky ? Math.max(L.gapY, 80) : Math.max(L.gapX, L.projectGap) * 0.75));
+        if (low <= 0) break;
+        dy += Math.round(low);
       }
     }
-    const placedRects = [];
+
+    const groupRects = [];
     for (const n of movableNodes) {
       const p = local.get(n.id);
-      let x = Math.round(p.x + dx);
-      let y = Math.round(p.y + dy);
-      // 잠금 카드·앵커 그룹 내 고정 노드와 세로 충돌 시 아래로 비켜 배치
-      if (anchorNode) {
-        const s = size(n);
-        for (let tries = 0; tries < nodes.length * 2 + 4; tries++) {
-          const fr = footprint(n, x, y);
-          let lowest = 0;
-          for (const r of fr) {
-            for (const o of obstacles) {
-              if (o.id === n.id) continue;
-              if (o.fixed && groupIds.has(o.stickyOf || '') ) continue;
-              if (hitGap(r, o, Math.max(L.gapY, 40))) {
-                lowest = Math.max(lowest, o.y + o.h + Math.max(L.gapY, 40) - r.y);
-              }
-            }
-            for (const o of ownFixedRects) {
-              if (hitGap(r, o, Math.max(L.gapY, 40))) {
-                lowest = Math.max(lowest, o.y + o.h + Math.max(L.gapY, 40) - r.y);
-              }
-            }
-          }
-          if (lowest <= 0) break;
-          y += Math.round(lowest);
-        }
-        void s;
-      }
+      const x = Math.round(p.x + dx);
+      const y = Math.round(p.y + dy);
       moved[n.id] = { x, y };
-      for (const r of footprint(n, x, y)) placedRects.push(r);
+      for (const r of footprint(n, x, y)) groupRects.push(r);
     }
-    if (anchorNode) {
-      // 앵커 그룹의 고정 노드 자리도 다른 자유 그룹이 피하도록 장애물에 추가
-      for (const r of ownFixedRects) obstacles.push(Object.assign({}, r, { fixed: true }));
-    }
-    if (placedRects.length) {
-      placedGroups.push({
-        rects: placedRects,
-        project: group.project,
-        single: !group.project,
-        id: group.root.id,
-      });
-      if (!anchorNode) {
-        const bottom = Math.max.apply(null, placedRects.map((r) => r.y + r.h));
-        nextY = bottom + (group.project ? Math.max(L.projectGap, L.gapX) : Math.max(L.freeGap, 40));
-      }
-    }
+    for (const r of fixedRects) groupRects.push({ x: r.x, y: r.y, w: r.w, h: r.h, id: r.id });
+    for (const r of groupRects) placedRects.push(r);
+    // 이 그룹의 고정 노드 자리도 다음 그룹이 피하도록 장애물에 추가
+    for (const n of fixedNodes) for (const r of footprint(n, n.x, n.y)) obstacles.push(Object.assign(r, { fixed: true }));
+    const bottom = groupRects.length ? Math.max.apply(null, groupRects.map((r) => r.y + r.h)) : dy;
+    flowBottom = flowBottom == null ? bottom : Math.max(flowBottom, bottom);
+    for (const r of groupRects) maxProjectRight = Math.max(maxProjectRight, r.x + r.w);
   }
+
+  // ---- 4) 독립 작업: 프로젝트 영역과 분리된 가로·세로 격자 ----
+  const hasProjectsPlaced = flowBottom != null;
+  const gridTop = hasProjectsPlaced ? flowBottom + Math.max(L.projectGap, 240) : L.originY;
+  const rowWidth = Math.max(L.gridMinWidth || 1280, maxProjectRight - L.originX);
+  let cursorX = L.originX;
+  let rowTop = gridTop;
+  let rowH = 0;
+  const independentPlaced = [];
+  for (const group of independentGroups) {
+    const n = group.root;
+    if (!isMovable(n)) continue;
+    maxDepth = Math.max(maxDepth, 0);
+    const bb = boundsOf(n);
+    // 줄바꿈
+    if (cursorX > L.originX && cursorX + bb.w > L.originX + rowWidth) {
+      cursorX = L.originX;
+      rowTop += rowH + Math.max(100, L.freeGap);
+      rowH = 0;
+    }
+    let px = cursorX - bb.minX;
+    let py = rowTop - bb.minY;
+    for (let tries = 0; tries < nodes.length * 4 + 24; tries++) {
+      const rects = footprint(n, px, py);
+      const low = lowestShift(rects, obstacles.concat(placedRects, independentPlaced), Math.max(L.freeGap, 40));
+      if (low <= 0) break;
+      py += Math.round(low);
+    }
+    const x = Math.round(px), y = Math.round(py);
+    moved[n.id] = { x, y };
+    const rects = footprint(n, x, y);
+    for (const r of rects) {
+      independentPlaced.push(r);
+      placedRects.push(r);
+    }
+    cursorX += bb.w + Math.max(L.freeGap, 40);
+    const bottomNow = Math.max.apply(null, rects.map((r) => r.y + r.h));
+    rowH = Math.max(rowH, bottomNow - rowTop);
+  }
+
   return { moved, skipped, columns: maxDepth + 1 };
+}
+
+/* ------------------------------------------------------------------ */
+/* 21절 노드/포스트잇 복사 페이로드 (순수 함수)                          */
+/* ------------------------------------------------------------------ */
+
+export function buildCopyPayload(state, opts) {
+  const o = opts || {};
+  const nodeIds = Array.from(o.nodeIds || []);
+  const stickyIds = Array.from(o.stickyIds || []);
+  const nodeByItem = new Map(Object.values(state.canvas.nodes).map((n) => [n.itemId, n]));
+  const includedNodeIds = new Set();
+  const addNodeWithDesc = (nid) => {
+    const n = state.canvas.nodes[nid];
+    if (!n || includedNodeIds.has(nid)) return;
+    includedNodeIds.add(nid);
+    for (const cid of getChildrenIds(state, n.itemId)) {
+      const cn = nodeByItem.get(cid);
+      if (cn) addNodeWithDesc(cn.id);
+    }
+  };
+  nodeIds.forEach(addNodeWithDesc);
+  const stickiesOut = {};
+  const hasSticky = (id) => !!(state.stickies && state.stickies[id]);
+  if (!includedNodeIds.size && !stickyIds.some(hasSticky)) return null;
+  const items = {};
+  for (const nid of includedNodeIds) {
+    const n = state.canvas.nodes[nid];
+    const it = state.items[n.itemId];
+    if (it) items[it.id] = clone(it);
+  }
+  const edges = (state.edges || []).filter((e) => items[e.from] && items[e.to]).map((e) => clone(e));
+  for (const st of Object.values(state.stickies || {})) {
+    if (stickyIds.indexOf(st.id) !== -1 || (st.attachedNodeId && includedNodeIds.has(st.attachedNodeId))) stickiesOut[st.id] = clone(st);
+  }
+  const xs = [];
+  const ys = [];
+  for (const nid of includedNodeIds) {
+    const n = state.canvas.nodes[nid];
+    xs.push(n.x); ys.push(n.y);
+  }
+  for (const st of Object.values(stickiesOut)) {
+    xs.push(st.x); ys.push(st.y);
+  }
+  if (!xs.length) return null;
+  const baseX = Math.min.apply(null, xs);
+  const baseY = Math.min.apply(null, ys);
+  const payload = {
+    kind: 'nodes',
+    version: 1,
+    baseX,
+    baseY,
+    items,
+    edges,
+    nodes: [],
+    stickies: [],
+    text: '',
+  };
+  for (const nid of includedNodeIds) {
+    const n = state.canvas.nodes[nid];
+    payload.nodes.push({ itemId: n.itemId, rx: n.x - baseX, ry: n.y - baseY, collapsed: !!n.collapsed });
+  }
+  for (const st of Object.values(stickiesOut)) {
+    let attachedItemId = null;
+    if (st.attachedNodeId && includedNodeIds.has(st.attachedNodeId)) {
+      const an = state.canvas.nodes[st.attachedNodeId];
+      attachedItemId = an ? an.itemId : null;
+    }
+    payload.stickies.push({
+      title: st.title || '',
+      color: st.color,
+      w: st.w,
+      h: st.h,
+      items: clone(st.items || []),
+      rx: st.x - baseX,
+      ry: st.y - baseY,
+      attachedItemId,
+      relX: attachedItemId ? st.relX : null,
+      relY: attachedItemId ? st.relY : null,
+    });
+  }
+  const lines = [];
+  for (const nid of includedNodeIds) {
+    const n = state.canvas.nodes[nid];
+    const it = state.items[n.itemId];
+    if (it && it.type !== 'note') lines.push(it.title);
+  }
+  payload.text = lines.join('\n');
+  return payload;
+}
+
+export function payloadBounds(payload, sizes) {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  const sz = sizes || {};
+  const nodesById = new Map((payload.nodes || []).map((n) => [n.itemId, n]));
+  for (const n of payload.nodes || []) {
+    const s = sz[n.itemId] || { w: LAYOUT.nodeW, h: LAYOUT.nodeH };
+    minX = Math.min(minX, n.rx); minY = Math.min(minY, n.ry);
+    maxX = Math.max(maxX, n.rx + s.w); maxY = Math.max(maxY, n.ry + s.h);
+  }
+  for (const st of payload.stickies || []) {
+    minX = Math.min(minX, st.rx); minY = Math.min(minY, st.ry);
+    maxX = Math.max(maxX, st.rx + (st.w || STICKY_DEFAULT_SIZE.w)); maxY = Math.max(maxY, st.ry + (st.h || STICKY_DEFAULT_SIZE.h));
+  }
+  if (!Number.isFinite(minX)) return { x: 0, y: 0, w: 0, h: 0 };
+  return { x: minX, y: minY, w: maxX - minX, h: maxY - minY };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1868,13 +2149,33 @@ export function createStore(options) {
 
   let state = opts.initial ? clone(opts.initial) : seedInitialState(clock);
   if (!state.stickies) state.stickies = {};
+  function ensureUiSettings() {
+    const def = createEmptyState().settings;
+    if (!state.settings) state.settings = {};
+    for (const k of Object.keys(def)) if (!(k in state.settings)) state.settings[k] = clone(def[k]);
+    state.settings.uiFontScale = normalizeUiFontScale(state.settings.uiFontScale);
+    state.settings.doneDisplay = normalizeDoneDisplay(state.settings.doneDisplay);
+    state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
+    state.settings.canvasFilter = normalizeCanvasFilter(state.settings.canvasFilter);
+    state.settings.todayLayout = normalizeTodayLayout(state.settings.todayLayout);
+    if (!Number.isFinite(Number(state.settings.detailPanelWidth))) state.settings.detailPanelWidth = def.detailPanelWidth;
+    if (!state.settings.leftCollapsedProjects || typeof state.settings.leftCollapsedProjects !== 'object') state.settings.leftCollapsedProjects = {};
+  }
+  ensureUiSettings();
   const listeners = new Set();
   const history = { past: [], future: [] };
   const MAX_HISTORY = 60;
   let batch = null; // beginBatch ~ endBatch 사이의 여러 커밋을 Undo 1단계로 묶는다
 
   function currentStateSnapshot() {
-    return clone({ items: state.items, edges: state.edges, canvas: state.canvas, questions: state.questions, stickies: state.stickies || {} });
+    return clone({
+      items: state.items,
+      edges: state.edges,
+      canvas: state.canvas,
+      questions: state.questions,
+      stickies: state.stickies || {},
+      todayLayout: (state.settings && state.settings.todayLayout) || {},
+    });
   }
   function applySnapshot(snap) {
     state.items = snap.items;
@@ -1882,6 +2183,9 @@ export function createStore(options) {
     state.canvas = snap.canvas;
     state.questions = snap.questions;
     state.stickies = snap.stickies || {};
+    if (state.settings && Object.prototype.hasOwnProperty.call(snap, 'todayLayout')) {
+      state.settings.todayLayout = clone(snap.todayLayout || {});
+    }
   }
   function pushHistory(label) {
     if (batch) {
@@ -1907,20 +2211,64 @@ export function createStore(options) {
       history.future = [];
     }
   }
+  /** 2차: 빈 값/Esc 로 취소한 신규 생성처럼, 진행 중인 배치를 기록 없이 원상복구한다 */
+  function cancelBatch() {
+    if (!batch) return false;
+    const b = batch;
+    batch = null;
+    if (b.dirty) {
+      applySnapshot(b.snap);
+      emit();
+      persist();
+    }
+    return b.dirty;
+  }
 
   let saveTimer = null;
+  let saveStatus = 'saved'; // saved | saving | failed
+  const saveStatusListeners = new Set();
+  function setSaveStatus(next) {
+    if (saveStatus === next) return;
+    saveStatus = next;
+    for (const fn of Array.from(saveStatusListeners)) {
+      try {
+        fn(saveStatus);
+      } catch (e) {
+        /* 상태 리스너 오류 무시 */
+      }
+    }
+  }
   function persistNow() {
-    if (!adapter) return;
+    if (!adapter) {
+      setSaveStatus('saved');
+      return Promise.resolve(true);
+    }
+    setSaveStatus('saving');
     try {
       const p = adapter.save(clone(state));
-      if (p && typeof p.catch === 'function') p.catch(() => {});
+      if (p && typeof p.then === 'function') {
+        return p.then(
+          () => {
+            setSaveStatus('saved');
+            return true;
+          },
+          () => {
+            setSaveStatus('failed');
+            return false;
+          }
+        );
+      }
+      setSaveStatus('saved');
+      return Promise.resolve(true);
     } catch (e) {
-      /* 저장 실패는 화면 상태를 막지 않는다 */
+      setSaveStatus('failed');
+      return Promise.resolve(false);
     }
   }
   function persist() {
     if (!adapter) return;
     if (saveTimer) clearTimeout(saveTimer);
+    setSaveStatus('saving');
     if (typeof setTimeout === 'function') {
       saveTimer = setTimeout(persistNow, 120);
     } else {
@@ -2010,6 +2358,19 @@ export function createStore(options) {
     endBatch() {
       endBatch();
     },
+    cancelBatch() {
+      return cancelBatch();
+    },
+    getSaveStatus() {
+      return saveStatus;
+    },
+    subscribeSaveStatus(fn) {
+      saveStatusListeners.add(fn);
+      return () => saveStatusListeners.delete(fn);
+    },
+    retrySave() {
+      return persistNow();
+    },
     canUndo() {
       return history.past.length > 0;
     },
@@ -2062,6 +2423,7 @@ export function createStore(options) {
       applySnapshot(clone({ items: nextState.items || {}, edges: nextState.edges || [], canvas: nextState.canvas || createEmptyState().canvas, questions: nextState.questions || [], stickies: nextState.stickies || {} }));
       state.rawCaptures = clone(nextState.rawCaptures || []);
       state.settings = Object.assign({}, createEmptyState().settings, clone(nextState.settings || {}));
+      ensureUiSettings();
       state.meta = clone(nextState.meta || { createdAt: clock().toISOString(), seed: null });
       state.version = VERSION;
       markEdited();
@@ -2080,6 +2442,16 @@ export function createStore(options) {
       state.rawCaptures = clone(nextState.rawCaptures || []);
       state.meta = clone(nextState.meta || state.meta);
       state.settings = localSettings; // PC/모바일 보기 등 기기별 UI 설정은 덮어쓰지 않는다
+      // 2차: 사용자별 설정(글자 크기·완료 표시·보기 필터·위젯 배치·패널 너비)은 계정 동기화 대상
+      const remoteSettings = (nextState && nextState.settings) || {};
+      if (localSettings && remoteSettings.uiFontScale !== undefined) localSettings.uiFontScale = normalizeUiFontScale(remoteSettings.uiFontScale);
+      if (localSettings && remoteSettings.doneDisplay !== undefined) {
+        localSettings.doneDisplay = normalizeDoneDisplay(remoteSettings.doneDisplay);
+        localSettings.pcShowDone = localSettings.doneDisplay !== 'hide';
+      }
+      if (localSettings && remoteSettings.canvasFilter !== undefined) localSettings.canvasFilter = normalizeCanvasFilter(remoteSettings.canvasFilter);
+      if (localSettings && remoteSettings.todayLayout !== undefined) localSettings.todayLayout = normalizeTodayLayout(remoteSettings.todayLayout);
+      if (localSettings && Number.isFinite(Number(remoteSettings.detailPanelWidth))) localSettings.detailPanelWidth = Number(remoteSettings.detailPanelWidth);
       state.version = VERSION;
       if (meta && typeof meta.rev === 'number' && state.meta) state.meta.remoteRev = meta.rev;
       persistNow();
@@ -2100,6 +2472,14 @@ export function createStore(options) {
       if (!Array.isArray(merged.rawCaptures)) merged.rawCaptures = [];
       merged.stickies = normalizeStickies(merged.stickies);
       if (!merged.settings) merged.settings = createEmptyState().settings;
+      const def = createEmptyState().settings;
+      merged.settings.uiFontScale = normalizeUiFontScale(merged.settings.uiFontScale);
+      merged.settings.doneDisplay = normalizeDoneDisplay(merged.settings.doneDisplay);
+      merged.settings.pcShowDone = merged.settings.doneDisplay !== 'hide';
+      merged.settings.canvasFilter = normalizeCanvasFilter(merged.settings.canvasFilter);
+      merged.settings.todayLayout = normalizeTodayLayout(merged.settings.todayLayout);
+      if (!Number.isFinite(Number(merged.settings.detailPanelWidth))) merged.settings.detailPanelWidth = def.detailPanelWidth;
+      if (!merged.settings.leftCollapsedProjects || typeof merged.settings.leftCollapsedProjects !== 'object') merged.settings.leftCollapsedProjects = {};
       state = merged;
       history.past = [];
       history.future = [];
@@ -2464,6 +2844,216 @@ export function createStore(options) {
       );
     },
 
+
+    /* ---------- 21절 복사·붙여넣기 / 외부 텍스트 / 14절 연결 변경 ---------- */
+    copyPayload(nodeIds, stickyIds) {
+      return buildCopyPayload(state, { nodeIds, stickyIds });
+    },
+    pastePayload(payload, opts) {
+      const o = opts || {};
+      if (!payload || !Array.isArray(payload.nodes) || (!payload.nodes.length && !(payload.stickies || []).length)) {
+        return { ok: false, reason: '붙여넣을 내용이 없습니다.' };
+      }
+      const sz = o.sizes || {};
+      const bb = payloadBounds(payload, sz);
+      let atX = o.at && Number.isFinite(Number(o.at.x)) ? Number(o.at.x) : (payload.baseX || 0) + 48;
+      let atY = o.at && Number.isFinite(Number(o.at.y)) ? Number(o.at.y) : (payload.baseY || 0) + 48;
+      if (!o.forcePosition) {
+        const rects = [];
+        for (const n of Object.values(state.canvas.nodes)) {
+          const s = sz[n.itemId] || { w: LAYOUT.nodeW, h: LAYOUT.nodeH };
+          rects.push({ x: n.x, y: n.y, w: s.w, h: s.h });
+        }
+        for (const st of Object.values(state.stickies || {})) rects.push({ x: st.x, y: st.y, w: st.w, h: st.h });
+        const overlaps = (x, y) => rects.some((r) => x < r.x + r.w + 16 && x + bb.w + 16 > r.x && y < r.y + r.h + 16 && y + bb.h + 16 > r.y);
+        for (let tries = 0; tries < 80 && overlaps(atX, atY); tries++) {
+          atX += 48;
+          atY += 48;
+        }
+      }
+      const offX = Math.round(atX);
+      const offY = Math.round(atY);
+      const created = commit(
+        (s) => {
+          const nowIso = clock().toISOString();
+          const idMap = {};
+          const createdItemIds = [];
+          for (const [oldId, it0] of Object.entries(payload.items || {})) {
+            const newId = uid('itm');
+            idMap[oldId] = newId;
+            const it = Object.assign({}, clone(it0), { id: newId, createdAt: nowIso, updatedAt: nowIso });
+            s.items[newId] = it;
+            createdItemIds.push(newId);
+          }
+          const itemToNode = {};
+          const createdNodeIds = [];
+          for (const pn of payload.nodes || []) {
+            const itemId = idMap[pn.itemId];
+            if (!itemId) continue;
+            const nid = uid('nod');
+            s.canvas.nodes[nid] = {
+              id: nid,
+              itemId,
+              x: Math.round(offX + (Number(pn.rx) || 0) - bb.x),
+              y: Math.round(offY + (Number(pn.ry) || 0) - bb.y),
+              locked: false,
+              manual: true,
+              collapsed: false,
+              groupId: null,
+            };
+            itemToNode[pn.itemId] = nid;
+            createdNodeIds.push(nid);
+          }
+          for (const e of payload.edges || []) {
+            if (!idMap[e.from] || !idMap[e.to]) continue;
+            s.edges.push({ id: uid('edg'), from: idMap[e.from], to: idMap[e.to], type: e.type, createdAt: nowIso });
+          }
+          const createdStickyIds = [];
+          for (const ps of payload.stickies || []) {
+            const sid = uid('stk');
+            let attachedNodeId = null;
+            let relX = null;
+            let relY = null;
+            let x = Math.round(offX + (Number(ps.rx) || 0) - bb.x);
+            let y = Math.round(offY + (Number(ps.ry) || 0) - bb.y);
+            if (ps.attachedItemId && itemToNode[ps.attachedItemId]) {
+              attachedNodeId = itemToNode[ps.attachedItemId];
+              const cn = s.canvas.nodes[attachedNodeId];
+              const origNode = (payload.nodes || []).find((n) => n.itemId === ps.attachedItemId);
+              relX = Number.isFinite(ps.relX) ? ps.relX : origNode ? ps.rx - origNode.rx : 0;
+              relY = Number.isFinite(ps.relY) ? ps.relY : origNode ? ps.ry - origNode.ry : 0;
+              x = cn.x + relX;
+              y = cn.y + relY;
+            }
+            s.stickies[sid] = blankSticky(
+              { id: sid, title: ps.title || '', color: ps.color, w: ps.w, h: ps.h, items: ps.items, attachedNodeId, relX, relY, x, y },
+              clock
+            );
+            createdStickyIds.push(sid);
+          }
+          return { ok: true, nodeIds: createdNodeIds, itemIds: createdItemIds, stickyIds: createdStickyIds, at: { x: offX, y: offY } };
+        },
+        { label: o.label || '붙여넣기' }
+      );
+      return created;
+    },
+    duplicateNodes(nodeIds, opts) {
+      const payload = buildCopyPayload(state, { nodeIds, stickyIds: (opts && opts.stickyIds) || [] });
+      if (!payload) return { ok: false, reason: '복제할 노드가 없습니다.' };
+      return store.pastePayload(payload, Object.assign({ label: '복제' }, opts || {}, { at: { x: payload.baseX + 48, y: payload.baseY + 48 } }));
+    },
+    /**
+     * 14절 드래그로 연결 관계 변경 — 대상 노드 아래로 상위·하위(parent_child) 연결.
+     *  - 자기 자신 / 중복 / 순환은 거부. 기존 상위 프로젝트 연결은 새 상위로 바꾼다(프로젝트 소속 변경).
+     *  - 노드 위치는 호출자가 별도로 moveNodes 로 함께 저장한다(1커밋은 호출자 배치로 묶음).
+     */
+    reparentNodes(nodeIds, targetNodeId, opts) {
+      const o = opts || {};
+      const targetNode = state.canvas.nodes[targetNodeId];
+      if (!targetNode) return { ok: false, changed: false, reason: '연결할 대상 노드를 찾을 수 없습니다.' };
+      const ids = Array.from(nodeIds || [])
+        .map((nid) => state.canvas.nodes[nid] && state.canvas.nodes[nid].itemId)
+        .filter(Boolean);
+      if (!ids.length) return { ok: false, changed: false, reason: '연결할 노드가 없습니다.' };
+      const valid = [];
+      for (const itemId of ids) {
+        if (itemId === targetNode.itemId) return { ok: false, changed: false, reason: '자기 자신에게는 연결할 수 없습니다.' };
+        const parents = getParentIds(state, itemId);
+        if (parents.indexOf(targetNode.itemId) !== -1) return { ok: false, changed: false, reason: '이미 연결되어 있습니다.' };
+        const check = canAddEdge(state, targetNode.itemId, itemId, 'parent_child');
+        if (!check.ok) return { ok: false, changed: false, reason: check.reason };
+        valid.push(itemId);
+      }
+      commit(
+        (s) => {
+          for (const itemId of valid) {
+            const oldParents = getParentIds(s, itemId);
+            s.edges = s.edges.filter((e) => !(e.type === 'parent_child' && e.to === itemId));
+            rawEdge(s, targetNode.itemId, itemId, 'parent_child');
+            for (const op of oldParents) recomputeAncestorsFrom(op);
+            recomputeAncestorsFrom(itemId);
+            recomputeAncestorsFrom(targetNode.itemId);
+          }
+        },
+        { label: o.label || '연결 변경' }
+      );
+      return { ok: true, changed: true, itemIds: valid };
+    },
+    /**
+     * 21-4 외부 텍스트 붙여넣기 — 위치별 동작(빈 캔버스/프로젝트 내부/포스트잇 내부).
+     *  lines: [{ title, dueAt?, scheduledAt?, category?, important?, memo? }] (NLP 규칙 해석은 nlp.js 에서)
+     *  opts: { target: 'canvas'|'project'|'sticky', parentItemId, stickyId, at:{x,y}, sizes, nodeW, nodeH }
+     *  전체를 1배치로 묶어 Ctrl+Z 한 번에 취소.
+     */
+    pasteLines(lines, opts) {
+      const o = opts || {};
+      const list = (Array.isArray(lines) ? lines : [])
+        .map((l) => (typeof l === 'string' ? { title: l } : l))
+        .filter((l) => l && String(l.title || '').trim());
+      if (!list.length) return { ok: false, reason: '붙여넣을 내용이 없습니다.' };
+      const target = o.target === 'project' && state.items[o.parentItemId] ? 'project' : o.target === 'sticky' && state.stickies && state.stickies[o.stickyId] ? 'sticky' : 'canvas';
+      const result = { ok: true, target, count: 0, items: [], nodeIds: [], stickyItemIds: [] };
+      store.beginBatch(o.label || '텍스트 붙여넣기');
+      try {
+        if (target === 'project') {
+          for (const line of list) {
+            const extra = {};
+            if (line.dueAt) extra.dueAt = line.dueAt;
+            if (line.scheduledAt) extra.scheduledAt = line.scheduledAt;
+            if (line.memo) extra.memo = line.memo;
+            if (line.important) extra.important = true;
+            if (line.category && CATEGORY_LABEL[line.category]) extra.category = line.category;
+            const r = store.addSubtask(o.parentItemId, String(line.title).trim(), extra);
+            if (r && r.ok) {
+              result.items.push(r.item);
+              result.count += 1;
+            }
+          }
+        } else if (target === 'sticky') {
+          for (const line of list) {
+            const r = store.addStickyItem(o.stickyId, String(line.title).trim());
+            if (r && r.ok) {
+              result.stickyItemIds.push(r.item.id);
+              result.count += 1;
+            }
+          }
+        } else {
+          const sz = o.sizes || {};
+          const nodeW = Number(o.nodeW) || LAYOUT.nodeW + 20;
+          const nodeH = Number(o.nodeH) || 110;
+          const base = o.at && Number.isFinite(Number(o.at.x)) ? o.at : { x: LAYOUT.originX + 300, y: LAYOUT.originY + 180 };
+          for (let i = 0; i < list.length; i++) {
+            const line = list[i];
+            const col = i % 2;
+            const row = Math.floor(i / 2);
+            const it = store.addItem(
+              {
+                title: String(line.title).trim(),
+                type: line.type || 'task',
+                category: line.category || 'life',
+                important: !!line.important,
+                dueAt: line.dueAt || null,
+                scheduledAt: line.scheduledAt || null,
+                memo: line.memo || '',
+                source: 'paste',
+              },
+              { source: 'paste', label: o.label || '텍스트 붙여넣기' }
+            );
+            const gx = base.x + col * (nodeW + Math.max(100, LAYOUT.freeGap)) - Math.floor(col) * 0;
+            const gy = base.y + row * (nodeH + Math.max(100, LAYOUT.freeGap));
+            const pos = findOpenNodePosition(state, gx, gy, { w: nodeW, h: nodeH, sizes: sz, gap: 100, margin: 16 });
+            const node = store.placeOnCanvas(it.id, pos.x, pos.y, { label: o.label || '텍스트 붙여넣기' });
+            if (node) result.nodeIds.push(node.id);
+            result.items.push(it);
+            result.count += 1;
+          }
+        }
+      } finally {
+        store.endBatch();
+      }
+      return result;
+    },
+
     /* ---------- 캔버스 노드 ---------- */
     placeOnCanvas(itemId, x, y, meta) {
       if (!state.items[itemId]) return null;
@@ -2547,21 +3137,27 @@ export function createStore(options) {
       );
     },
     toggleNodeCollapsed(nodeId) {
+      const n = state.canvas.nodes[nodeId];
+      if (!n) return;
       return commit(
         (s) => {
-          const n = s.canvas.nodes[nodeId];
-          if (!n) return;
-          n.collapsed = !n.collapsed;
+          const nn = s.canvas.nodes[nodeId];
+          if (!nn) return;
+          if (nn.collapsed) expandNodeInState(s, nn);
+          else collapseNodeInState(s, nn);
         },
         { label: '노드 접기/펼치기' }
       );
     },
     setNodeCollapsed(nodeId, collapsed) {
+      const n = state.canvas.nodes[nodeId];
+      if (!n) return;
       return commit(
         (s) => {
-          const n = s.canvas.nodes[nodeId];
-          if (!n) return;
-          n.collapsed = !!collapsed;
+          const nn = s.canvas.nodes[nodeId];
+          if (!nn) return;
+          if (collapsed) collapseNodeInState(s, nn);
+          else expandNodeInState(s, nn);
         },
         { label: collapsed ? '노드 접기' : '노드 펼치기' }
       );
@@ -2571,7 +3167,9 @@ export function createStore(options) {
         (s) => {
           for (const id of nodeIds) {
             const n = s.canvas.nodes[id];
-            if (n) n.collapsed = !!collapsed;
+            if (!n) continue;
+            if (collapsed) collapseNodeInState(s, n);
+            else expandNodeInState(s, n);
           }
         },
         { label: collapsed ? '노드 접기' : '노드 펼치기' }
@@ -2670,8 +3268,84 @@ export function createStore(options) {
     },
     setSetting(key, value) {
       state.settings[key] = value;
+      if (key === 'doneDisplay') {
+        state.settings.doneDisplay = normalizeDoneDisplay(value);
+        state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
+      } else if (key === 'pcShowDone') {
+        // 11절/13절: 완료 표시는 단일 상태(doneDisplay)로 연동 — 기존 토글도 같은 설정을 갱신한다
+        const next = value === false ? 'hide' : state.settings.doneDisplay === 'hide' ? 'dim' : state.settings.doneDisplay || 'dim';
+        state.settings.doneDisplay = normalizeDoneDisplay(next);
+        state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
+        state.settings[key] = state.settings.pcShowDone;
+      } else if (key === 'uiFontScale') {
+        state.settings.uiFontScale = normalizeUiFontScale(value);
+      } else if (key === 'canvasFilter') {
+        state.settings.canvasFilter = normalizeCanvasFilter(value);
+      } else if (key === 'todayLayout') {
+        state.settings.todayLayout = normalizeTodayLayout(value);
+      }
+      if (SYNCED_SETTING_KEYS.indexOf(key) !== -1) markEdited();
       emit();
       persist();
+    },
+    /** 2-2 사용자별 글자 크기 설정(0.9 / 1 / 1.15 / 1.3) — 저장·동기화 */
+    setUiFontScale(scale) {
+      state.settings.uiFontScale = normalizeUiFontScale(scale);
+      markEdited();
+      emit();
+      persist();
+      return state.settings.uiFontScale;
+    },
+    /** 11절 완료 작업 표시 설정 — 모두 보기(show) / 흐리게(dim, 기본) / 숨기기(hide) */
+    setDoneDisplay(mode) {
+      state.settings.doneDisplay = normalizeDoneDisplay(mode);
+      state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
+      markEdited();
+      emit();
+      persist();
+      return state.settings.doneDisplay;
+    },
+    /** 13절 캔버스 보기 필터 부분 갱신(화면 표시만 변경 — 데이터·위치 불변) */
+    updateCanvasFilter(patch, meta) {
+      const p = patch || {};
+      if ('doneDisplay' in p) {
+        state.settings.doneDisplay = normalizeDoneDisplay(p.doneDisplay);
+        state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
+      }
+      const next = Object.assign({}, state.settings.canvasFilter || {}, p);
+      delete next.doneDisplay;
+      state.settings.canvasFilter = normalizeCanvasFilter(next);
+      markEdited();
+      emit();
+      persist();
+      return state.settings.canvasFilter;
+    },
+    resetCanvasFilter() {
+      state.settings.canvasFilter = normalizeCanvasFilter(null);
+      state.settings.doneDisplay = 'dim';
+      state.settings.pcShowDone = true;
+      markEdited();
+      emit();
+      persist();
+      return state.settings.canvasFilter;
+    },
+    /** 4절 오늘 보기 위젯 레이아웃 저장(1커밋 = Undo 1단계, 동기화 대상) */
+    setTodayLayout(layout, meta) {
+      return commit(
+        (s) => {
+          s.settings.todayLayout = normalizeTodayLayout(layout);
+          return s.settings.todayLayout;
+        },
+        { label: (meta && meta.label) || '위젯 배치 변경' }
+      );
+    },
+    setDetailPanelWidth(width) {
+      const w = Math.max(300, Math.min(640, Math.round(Number(width) || 380)));
+      state.settings.detailPanelWidth = w;
+      markEdited();
+      emit();
+      persist();
+      return w;
     },
 
     /* ---------- 하위 작업 / 메모→할 일 ---------- */

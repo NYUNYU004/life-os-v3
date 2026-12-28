@@ -487,7 +487,8 @@ def main():
     check(
         "P3 빈 캔버스 더블클릭(또는 터치 두 번 탭) → 새 노드 + 제목 입력",
         "onViewportDblClick" in canvas_js
-        and "createNodeAt(clientX, clientY)" in canvas_js
+        and "api.createNodeAt(e.clientX, e.clientY)" in canvas_js
+        and "createdNew: true" in canvas_js
         and "lastEmptyTap" in canvas_js
         and "viewport.addEventListener('dblclick', onViewportDblClick)" in canvas_js,
     )
@@ -556,7 +557,7 @@ def main():
     )
     check(
         "자동 정렬: app.js 자동 정렬 버튼이 측정 노드·포스트잇 크기 전달 + 화면 맞춤(fitView) + 실행 취소 토스트",
-        "canvas.animateArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() })" in app_js and "canvas.fitView();" in app_js and "getNodeSizes: () => Object.fromEntries(sizes)" in canvas_js and "getStickySizes: () => Object.fromEntries(stickySizes)" in canvas_js and "function animateArrange(opts)" in canvas_js and ".node.arranging" in css,
+        "canvas.runAutoArrange()" in app_js and "runAutoArrange(opts) {" in canvas_js and "canvas.animateArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() })" not in app_js and "getNodeSizes: () => Object.fromEntries(sizes)" in canvas_js and "getStickySizes: () => Object.fromEntries(stickySizes)" in canvas_js and "function animateArrange(opts)" in canvas_js and ".node.arranging" in css,
     )
 
     # ---------- 5d. P4 벤토 오늘 보기 · 모션 ----------
@@ -587,11 +588,11 @@ def main():
     )
     check(
         "P4 진행률 바 width · 완료율 링 dashoffset transition",
-        ".bento-bar i" in css and "transition: width .65s cubic-bezier(.3, 1, .5, 1)" in css and ".kpi-ring .ring-fg" in css and "transition: stroke-dashoffset .65s" in css and "data-bento-bar" in app_js and "data-ring" in app_js,
+        ".tv-bar i" in css and "transition: width .65s cubic-bezier(.3, 1, .5, 1)" in css and "data-tv-bar" in app_js and "bentoPrevPct" in app_js,
     )
     check(
         "P4 PC 오늘 보기 벤토 모델: KPI 4 · 긴급/오늘 · AI 확인 대기 · 프로젝트 · 다가오는 일정/장보기",
-        "export function buildBentoModel" in store_js and "bentoPostponePatch" in store_js and "bentoTodayPatch" in store_js and "bentoQuestionPrimary" in store_js and "confirmQuestionToday(id)" in store_js and "data-kpi=\"today\"" in app_js and "data-bento=\"questions\"" in app_js and "data-bento=\"projects\"" in app_js and "data-bento=\"upcoming\"" in app_js,
+        "export function buildBentoModel" in store_js and "bentoPostponePatch" in store_js and "bentoTodayPatch" in store_js and "bentoQuestionPrimary" in store_js and "confirmQuestionToday(id)" in store_js and "data-kpi=\"today\"" in app_js and "data-widget=\"questions\"" in app_js and "data-widget=\"projects\"" in app_js and "data-widget=\"upcoming\"" in app_js and "data-widget=\"today\"" in app_js,
     )
     check(
         "P4 모바일 홈 벤토: 2×2 KPI + 지금 처리할 일 + 확인 필요 + 프로젝트 진행률 + 하단 탭 오늘/목록/캔버스",
@@ -609,17 +610,17 @@ def main():
     # ---------- 5i. P5 — 피드백 12건 일괄 반영 · 통합 알림함 UX 정리 ----------
     bento_js = read(os.path.join(SRC, "bento.js"))
     check("P5 삭제 확인 모달 문구: 삭제하시겠습니까? / 삭제 · 다음부터 묻지 않기 체크박스", "삭제하시겠습니까?" in canvas_js and "confirmLabel: '삭제'" in canvas_js and "confirm-skip-next" in canvas_js and "다음부터 묻지 않기" in canvas_js and "데이터를 영구 삭제할까요" not in canvas_js and "영구 삭제" not in canvas_js and "SKIP_DELETE_CONFIRM_KEY" in app_js and 'id="toggle-delete-confirm"' in html)
-    check("P5 캔버스·노드 우클릭 컨텍스트 메뉴 — 새 목록 생성", "onViewportContextMenu" in canvas_js and "viewport.addEventListener('contextmenu', onViewportContextMenu)" in canvas_js and "data-ctx-action=\"new-list\"" in canvas_js and "새 목록 생성" in canvas_js and ".canvas-context-menu" in css)
+    check("P5 캔버스·노드 우클릭 컨텍스트 메뉴 — 새 작업·새 프로젝트·새 포스트잇·붙여넣기·자동 정렬", "onViewportContextMenu" in canvas_js and "viewport.addEventListener('contextmenu', onViewportContextMenu)" in canvas_js and all(a in canvas_js for a in ['data-ctx-action="new-task"', 'data-ctx-action="new-project"', 'data-ctx-action="new-sticky"', 'data-ctx-action="paste"', 'data-ctx-action="auto-arrange"']) and ".canvas-context-menu" in css)
     check("P5 좌측 목록 행 어디든 꾹 눌러 드래그 재정렬 — 버튼·입력 제외 · leftOrder 저장", "leftScroll.addEventListener('pointerdown'" in app_js and "isLeftRowControl" in app_js and "startLeftDrag" in app_js and "finishLeftDrag" in app_js and "store.setSetting('leftOrder'" in app_js and "sortByLeftOrder(" in app_js and "draggable=\"false\"" in app_js and ".row-drag-ghost" in css)
     check("P5 완료 확인 모달 제거 — 즉시 완료(하위 포함) · Undo 유지", "function requestToggle" in app_js and "하위 작업도 완료할까요" not in app_js and "store.toggleDone(id)" in app_js)
     check("P5 실행 예정일 제거 — 노드 예정 배지·편집기 입력창 삭제 · 단일 마감일", 'id="ie-scheduled"' not in html and "실행 예정일" not in html and "chip-schedule" not in canvas_js and "execution" not in canvas_js and "effectiveDueAt" in store_js and "item.dueAt || item.scheduledAt" in canvas_js and "effectiveDueAt(" in app_js)
     check("P5 토스트 단축(~1.8초) · 최신 1개만 교체", "TOAST_MS_DEFAULT = 1800" in app_js and "toastContainer.innerHTML = ''" in app_js and "while (toastContainer.children.length > 4)" not in app_js)
     check("P5 완료 항목 제자리 유지 — 시간순 목록·긴급 오늘 할 일 카드(pcExecutionModel 포함)", "const overdue = leaf.filter(i => { const d = effectiveDueAt(i); return !!d && d < today; });" in store_js and ".filter((i) => !overdueIds.has(i.id))" in store_js and "bento-row-is-done" not in app_js and "is-done" in app_js and ".bento-row.is-done .bento-row-title" in css and ".m-focus-row.is-done .m-focus-title" in css)
     check("P5 일정(event)도 클릭 가능한 동그라미 완료 체크 — row-check event span 제거", "row-check event" not in app_js and "m-check event" not in mobile_js and 'data-row-check="${item.id}"' in app_js and 'data-m-check="${item.id}"' in mobile_js)
-    check("P5 오늘 보기 버튼 정리 — 내일로→미루기 · 이동 버튼 제거", "미루기</button>" in app_js and "data-bento-act=\"postpone\"" in app_js and ">이동</button>" not in app_js and "data-bento-act=\"open\"" not in app_js)
+    check("P5 오늘 보기 리뉴얼 — 오늘 할 일 간결 체크박스 · 프로젝트 이동 · 상세 열기(미루기/이동 버튼 없음)", "tvTodayRow" in app_js and 'data-tv-act="complete"' in app_js and 'data-tv-act="project"' in app_js and 'data-tv-act="edit"' in app_js and "data-bento-act=\"open\"" not in app_js)
     check("P5 벤토 카드 본체 꾹 눌러 이동 — 그립 외 카드 본체·상호작용 요소 제외·롱프레스", "isInteractiveTarget" in bento_js and "isScrollbarHit" in bento_js and "setTimeout(() => {" in bento_js and "pending" in bento_js and "fromBody" in bento_js and "rotate(0deg) scale(1.015)" in bento_js and "data-bento-quick-add" in bento_js and "data-bento-quick-input" in bento_js)
-    check("P5 좌우 너비 localStorage 저장 · 벤토 카드 너비(1칸/2칸)/높이 리사이즈", "pplan:left-width-pct" in app_js and "writeStoredLeftWidth" in app_js and "data-bento-span" in app_js and "data-bento-resize" in app_js and "pplan:bento-layout" in bento_js and ".bento-card.is-wide" in css and ".bento-card.has-custom-height" in css and ".bento-resize" in css)
-    check("P5 통합 알림함 모델 — 팝오버·오늘 보기 카드 공용(buildNotificationModel)", "export function buildNotificationModel" in store_js and "buildNotificationModel(" in app_js and "notifCardHtml(" in app_js and "notifModel.due.map" in app_js and "notificationChoices" in store_js)
+    check("P5 좌우 너비 저장 · 오늘 보기 위젯 가로/세로/모서리 리사이즈 · 배치 저장(todayLayout)", "pplan:left-width-pct" in app_js and "writeStoredLeftWidth" in app_js and "data-tv-resize" in app_js and "layoutTodayWidgets" in app_js and "store.setTodayLayout" in app_js and "todayLayout" in store_js and ".tv-w-resize-e" in css and ".tv-w-resize-s" in css and ".tv-w-resize-se" in css)
+    check("P5 통합 알림함 모델 — 팝오버·오늘 보기 '확인 필요' 위젯 공용(buildNotificationModel · 한 번에 1개 질문)", "export function buildNotificationModel" in store_js and "buildNotificationModel(" in app_js and "notifCardHtml(" in app_js and "tvQuestionWidget" in app_js and "todayQuestionIndex" in app_js and "notificationChoices" in store_js)
     check("P5 알림 팝오버 — 400px·두 탭(확인 필요/전체 알림)·헤더", 'data-qtab="now">확인 필요' in html and 'data-qtab="box">전체 알림' in html and 'id="qdue-count"' in html and re.search(r"\.question-popup\s*\{[^}]*width:\s*400px", css, re.S) is not None and ".notif-head" in css)
     check("P5 알림 카드 위계 — 작업명 13px · 질문 16px · 버튼 14px · 카드 여백 20px · 간격 16px", re.search(r"\.notif-task\s*\{[^}]*font-size:\s*13px", css, re.S) is not None and re.search(r"\.notif-question\s*\{[^}]*font-size:\s*16px", css, re.S) is not None and re.search(r"\.notif-btn\s*\{[^}]*font-size:\s*14px", css, re.S) is not None and re.search(r"\.notif-card\s*\{[^}]*padding:\s*20px", css, re.S) is not None and re.search(r"\.notif-list\s*\{[^}]*gap:\s*16px", css, re.S) is not None and re.search(r"\.bento-notif-body\s*\{[^}]*gap:\s*16px", css, re.S) is not None)
     check("P5 알림 규칙 — 한 문장·선택지 최대 3개·답변 즉시 제거·나중에 답하기 하나로 통합", ".slice(0, 3)" in store_js and "data-nq-act=\"snooze-toggle\"" in app_js and "notif-snooze" in app_js and "나중에 답하기" in app_js and "data-nq-act=\"answer\"" in app_js and "data-nq-act=\"confirm\"" in app_js)
@@ -629,7 +630,7 @@ def main():
     # ---------- 5j. P6 — 상단바 sticky · 카드별 ＋ 추가 · 기울기 0deg ----------
     nlp_js = read(os.path.join(SRC, "nlp.js"))
     check("P6 상단바 고정(sticky) — 오늘 보기 스크롤에도 입력창·뷰 스위치 유지", ".topbar {" in css and "position: sticky;" in css and "body.today-mode .topbar" in css and "top: 0;" in css)
-    check("P6 벤토 카드별 ＋ 추가 — focus/projects/upcoming 버튼·인라인 입력(Enter/Esc)·모바일 포함", "data-bento-quick-add=\"${key}\"" in app_js and "data-bento-quick-form=\"${key}\"" in app_js and "quickForm('focus')" in app_js and "quickForm('projects')" in app_js and "quickForm('upcoming')" in app_js and "data-m-bento-quick-add=\"${key}\"" in mobile_js and "data-m-bento-quick-form=\"${key}\"" in mobile_js and ".bento-quick-add" in css and ".m-bento-quick-add" in css)
+    check("P6 벤토 카드별 ＋ 추가 — 위젯 헤더 + 아이콘(오늘 할 일·프로젝트·다가오는 일정)·인라인 입력(Enter/Esc)·모바일 포함", "data-tv-quick-add" in app_js and "data-tv-quick-form" in app_js and "quickForm('today')" in app_js and "quickForm('projects')" in app_js and "quickForm('upcoming')" in app_js and "data-m-bento-quick-add=\"${key}\"" in mobile_js and "data-m-bento-quick-form=\"${key}\"" in mobile_js and ".tv-w-add" in css and ".m-bento-quick-add" in css)
     check("P6 카드별 빠른 추가 규칙 — focus dueAt 오늘 기본 · projects category project · upcoming 장보기 + NLP/store.addItem 경로", "export function applyQuickAddInput" in nlp_js and "out.dueAt = todayStr" in nlp_js and "out.category = 'project'" in nlp_js and "out.category = 'shopping'" in nlp_js and "store.addItem(" in nlp_js and "source: 'nlp'" in nlp_js and "quickAddFromCard" in app_js)
 
     # ---------- 5k. PLAN.P Graphite & Olive 리뉴얼 · 체크리스트 변환 · 포스트잇(6~10절) ----------
@@ -684,6 +685,48 @@ def main():
           "notificationChoices(q)" in store_js and ".slice(0, 3)" in store_js and "notif-snooze" in css)
     check("테스트: Graphite & Olive·포스트잇·체크리스트 변환 로직 검사 존재(logic_tests.js)", os.path.isfile(os.path.join(HERE, "logic_tests.js")))
 
+    # ---------- 5l. PLAN.P 2차 디자인·UX 디벨롭(P0·P1·P2) ----------
+    check("2차 2-1 타이포그래피 확대 토큰: 페이지 제목 26px·위젯 제목 18px·요약 숫자 32px·노드 제목 16/18px · --ui-scale",
+          "--ui-scale: 1" in css and "font-size: calc(26px * var(--ui-scale))" in css and "font-size: calc(18px * var(--ui-scale))" in css and "font-size: calc(32px * var(--ui-scale))" in css and "calc(16px * var(--ui-scale))" in css and "calc(15px * var(--ui-scale))" in css)
+    check("2차 2-2 사용자별 글자 크기 4단계(90/100/115/130%) — 설정·오늘 보기 화면 설정 · 저장/동기화",
+          html.count('data-ui-scale="') >= 8 and all(x in store_js for x in ["UI_FONT_SCALES = [0.9, 1, 1.15, 1.3]", "setUiFontScale(", "'uiFontScale'"]) and "applyUiFontScale" in app_js and 'html[data-ui-scale="1.3"]' in css and "font-scale-btn" in css and "font-scale-group" in html)
+    check("2차 6절 자동 정렬: 실제 부모·자식 계층 · 접힌 하위 제외 · 독립 격자 · 잠금 회피 · 실제 크기 · 줌 강제 변경 금지",
+          "function computeAutoLayout(state, layout)" in store_js and "projectGap: 240" in store_js and "freeGap: 100" in store_js and "gapX: 160" in store_js and "gapY: 80" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
+    check("2차 7절 Shared Trunk 연결선: 공통 가로→공통 세로→T자 분기 · 라운딩 · 2px #9EAD54 · 원형 장식 없음",
+          "sharedTrunkPaths" in canvas_js and "edge-trunk" in canvas_js and "roundedPathD" in canvas_js and ".edge-line" in css and "stroke: #9EAD54" in css and "stroke-width: 2;" in css and "edge-layer circle" not in canvas_js.replace(" ", ""))
+    check("2차 8-2~8-6 노드 외부 + 버튼 · 빈 캔버스 우클릭 메뉴 · 연결 포트 드래그 빈 캔버스 새 작업",
+          "node-add-child" in canvas_js and "'data-action': 'add-child'" in canvas_js and "function createChildAt(parentNodeId)" in canvas_js and ".node-add-child" in css and "node.dragging .node-add-child" in css and "createNodeAt(clientX, clientY, opts)" in canvas_js)
+    check("2차 10절 프로젝트 접기·펼치기: 대표 노드+진행률+숨겨진 수(+N) · 상대 위치 복원 · 상태 저장",
+          "collapseNodeInState" in store_js and "expandNodeInState" in store_js and "collapseRel" in store_js and "node-hidden-count" in canvas_js and ".node-hidden-count" in css and "hiddenDescendantCount" in store_js)
+    check("2차 11절 완료 작업 표시: 모두 표시/흐리게(기본)/숨기기 · 미완료 하위 있는 프로젝트 유지",
+          "DONE_DISPLAY_MODES" in store_js and "setDoneDisplay" in store_js and "doneDisplay: 'dim'" in store_js and "is-done-dim" in canvas_js and "is-done-show" in canvas_js and ".node.is-done-dim" in css and "itemHasUnfinishedDescendant" in canvas_js)
+    check("2차 12절 제목 즉시 편집: 제목 더블클릭=제목 편집 · 완료 토글 비충돌 · 제목 외 더블클릭=상세 · F2",
+          "function startTitleEdit(nodeId)" in canvas_js and "nodeClickTimer" in canvas_js and "e.detail >= 2" in canvas_js and "if (e.key === 'F2')" in canvas_js and "t.closest('.node-title-wrap') || t.closest('.node-title')" in canvas_js)
+    check("2차 13절 캔버스 보기 필터: 표시 대상·완료·오늘/중요/기한초과 · 적용 칩 · 초기화 · 저장",
+          'id="canvas-filter-popover"' in html and 'id="btn-canvas-filter"' in html and 'id="active-filter-chips"' in html and "updateCanvasFilter" in store_js and "resetCanvasFilter" in store_js and "normalizeCanvasFilter" in store_js and "renderCanvasFilterUi" in app_js and ".af-chip" in css)
+    check("2차 14절 드래그로 연결 관계 변경: 올리브 라임 강조 · 연결하기/위치만 이동 메뉴 · 자기/순환/중복 차단",
+          "link-target" in canvas_js and "is-link-candidate" in canvas_js and "function showLinkChoice(d, e)" in canvas_js and "function applyLinkChoice(choice)" in canvas_js and "reparentNodes(" in canvas_js and "reparentNodes(nodeIds, targetNodeId, opts)" in store_js and ".link-choice-menu" in css and ".node.link-target" in css)
+    check("2차 15절 Focus Navigation + 순간 올리브 라임 글로우: 카메라 이동 · 노드/연결선/부착 포스트잇 · 1~2초 복귀 · reduced-motion",
+          "function focusOnItems(" in canvas_js and "function animateCamera(" in canvas_js and "focus-glow" in canvas_js and "edge-focus" in canvas_js and "prefers-reduced-motion" in css and ".node.focus-glow" in css and ".edge.edge-focus .edge-line" in css and "focusItem(itemId)" in app_js and "openItemOnCanvas" in app_js)
+    check("2차 16절 Semantic Zoom 3단계(축소/일반/확대) — 위치·데이터 불변",
+          "zoom-far" in css and "zoom-mid" in css and "zoom-near" in css and "zoomLevel" in canvas_js and ".zoom-far .node .node-subs" in css and ".zoom-near .node .node-detail" in css)
+    check("2차 17절 노드 주변 빠른 편집 메뉴(일정/중요도/연결/잠금/상세/삭제/더보기) — 다중 선택 공통 · 드래그 중 숨김 · 자동 보정",
+          'id="node-quickbar"' in html and "function renderQuickbar(" in canvas_js and "function positionQuickbar(" in canvas_js and "onQuickbarClick" in canvas_js and ".node-quickbar" in css and ".nqb-btn" in css and "nqb-more" in canvas_js)
+    check("2차 18절 사이드바 계층·접기 저장·너비 드래그 · 우측 상세 패널 도킹·기본 닫힘·너비 드래그 저장 · 툴바 그룹화/툴팁",
+          'id="detail-resizer"' in html and "setDetailPanelWidth" in store_js and "detailResizer" in app_js and ".detail-resizer" in css and "leftCollapsedProjects" in store_js and "leftCollapsedProjects" in app_js and 'class="tb-group"' in html and "title=" in html)
+    check("2차 20절 표준 PC 단축키: Ctrl/Cmd+C/V/X/D/A/Z/Y/Shift+Z · Delete · F2 · Esc · Shift+클릭 · Space+드래그",
+          all(t in canvas_js for t in ["key === 'a'", "key === 'c'", "key === 'x'", "key === 'd'", "key === 'v'", "e.key === 'F2'", "e.key === ' '", "spaceHeld"]) and "shiftKey" in canvas_js and "Delete" in canvas_js and "=== 'z'" in app_js and "=== 'y'" in app_js and "shiftKey" in app_js)
+    check("2차 21절 복사·붙여넣기 + 외부 텍스트 붙여넣기(캔버스/프로젝트/포스트잇·날짜 인식·1회 Undo)",
+          "export function buildCopyPayload" in store_js and "pastePayload(payload, opts)" in store_js and "pasteLines(lines, opts)" in store_js and "export function parseExternalTextLines" in nlp_js and "onDocumentPaste" in canvas_js and "resolvePasteTarget" in canvas_js and "clipboard = { payload" in canvas_js)
+    check("2차 22절 스냅·정렬 가이드(드래그 중에만) · 마지막 작업 화면 복원(위치/줌/화면/사이드바/패널/위젯/필터)",
+          "computeSnapForDrag" in canvas_js and "showGuides" in canvas_js and 'id="snap-guides"' in html and ".snap-guides" in css and "pcView" in store_js and "todayLayout" in store_js and "detailPanelWidth" in store_js and "SYNCED_SETTING_KEYS" in store_js and "if(freshDay) canvas.fitView();" not in app_js)
+    check("2차 24절 저장·동기화 상태 표시: 모든 변경사항 저장됨/저장 중.../동기화 중.../저장 실패 — 실제 저장 전 완료 표시 금지",
+          'id="save-status"' in html and "subscribeSaveStatus" in store_js and "function renderSaveStatus()" in app_js and "모든 변경사항 저장됨" in app_js and "저장 중..." in app_js and "동기화 중..." in app_js and "저장 실패" in app_js and "setSaveStatus('saving');" in store_js and ".save-status.is-failed" in css)
+    check("2차 23절 빈 상태·신규 생성 UX: 즉시 제목 입력 · Esc/빈 입력 취소 시 임시 노드·연결 미생성 · 빈 캔버스 안내",
+          "beginCreatedNodeTitle" in canvas_js and "store.cancelBatch();" in canvas_js and "createdNew" in canvas_js and 'id="canvas-empty"' in html and "더블클릭" in html and "우클릭" in html and ".canvas-empty-desc" in css)
+    check("2차 포스트잇 리사이즈·타이포: 8방향 핸들·더블클릭 자동 맞춤·제목 16px/600·항목 15px/400",
+          "sticky-resize" in canvas_js and "autoFitSticky" in canvas_js and "calc(16px * var(--ui-scale))" in css and "calc(15px * var(--ui-scale))" in css)
+
     # ---------- 6. contrast ----------
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
     pairs = [
@@ -736,6 +779,13 @@ def main():
         ("P4 보기 스위치 활성 accent / accent-soft", "--accent", "--accent-soft", "text", 4.5),
         ("P4 보기 스위치 비활성 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
         ("알림 주요 버튼 on-accent / accent", "--on-accent", "--accent", "text", 4.5),
+        ("2차 오늘 위젯 본문 text / widget(#1A1A1A)", "--text", "#1A1A1A", "text", 4.5),
+        ("2차 오늘 위젯 보조 muted / widget(#1A1A1A)", "--muted", "#1A1A1A", "text", 4.5),
+        ("2차 오늘 완료율 보조 faint / summary(#191919)", "--faint", "#191919", "text", 4.5),
+        ("2차 확인 필요 주요 선택지 on-accent / accent", "--on-accent", "--accent", "text", 4.5),
+        ("2차 선택지 text / #2C2C2C", "--text", "#2C2C2C", "text", 4.5),
+        ("2차 저장 상태 muted / top", "--muted", "--top", "text", 4.5),
+        ("2차 연결선 강조 #C4D86B / canvas", "#C4D86B", "--canvas", "ui", 3.0),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:

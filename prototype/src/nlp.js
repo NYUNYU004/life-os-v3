@@ -746,6 +746,43 @@ export function applyQuickAddInput(store, cardKey, text, nowDate) {
   return result;
 }
 
+/* ------------------------------------------------------------------ */
+/* 21-3 외부 텍스트 붙여넣기 — 줄 단위 분리 + 규칙 기반 날짜·카테고리 인식   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * 여러 줄의 외부 텍스트를 붙여넣었을 때 빈 줄을 제외하고 개별 항목으로 분리한다.
+ * 기존 규칙 기반 날짜 해석(parseWhen)·카테고리 추측(guessCategory)을 그대로 활용한다.
+ *  - '12월 30일 출시 일정 확인' → { title: '출시 일정 확인', dueAt: 'YYYY-12-30', category }
+ *  - 줄머리 글머리표/체크박스(- • * · □ ☐ [ ] [x]) 는 제거
+ * 반환: [{ raw, title, dueAt, category }]
+ */
+export function parseExternalTextLines(text, opts) {
+  const o = opts || {};
+  const today = o.today || toDateStr(new Date());
+  const rawLines = String(text == null ? '' : text).replace(/\r\n?/g, '\n').split('\n');
+  const out = [];
+  for (const raw0 of rawLines) {
+    let line = raw0.trim();
+    if (!line) continue;
+    line = line.replace(/^(?:[-•*·□☐]+|\[[ xX]?\])\s*/, '').trim();
+    if (!line) continue;
+    const when = parseWhen(line, today);
+    let title = line;
+    if (when.matched) {
+      const rest = line.replace(when.matched, '').replace(/^[\s,.:~\-]+|[\s,.:~\-]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+      if (rest) title = rest;
+    }
+    out.push({
+      raw: raw0,
+      title: title || line,
+      dueAt: when.dateStr || null,
+      category: guessCategory(line),
+    });
+  }
+  return out;
+}
+
 /* --------------------------- adapter interface ----------------------------- */
 
 /**
