@@ -1859,7 +1859,7 @@ export function createCanvasController({ store, root, ui }) {
         nodeEl.style.top = st.y + 'px';
       }
     }
-    d.deltas.clear();
+    // 주의: d.deltas 는 지우지 않는다 — 링크 선택 메뉴(showLinkChoice)가 ‘위치만 이동/연결하기’에 쓸 이동량을 읽는다
     clearNodeDropMarks();
     renderStickies();
   }

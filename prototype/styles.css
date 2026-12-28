@@ -6371,15 +6371,17 @@ button.tv-q-task:hover { color: var(--accent); text-decoration: underline; }
 
 /* ---- 18-2 우측 상세 패널 도킹 · 너비 드래그 ---- */
 .inline-editor { font-size: calc(13.5px * var(--ui-scale)); }
-.inline-editor.detail-panel.is-docked {
+#inline-editor.detail-panel.is-docked {
   position: absolute;
   right: 0;
   top: 0;
   bottom: 0;
   left: auto;
   z-index: 60;
+  flex: none;
   width: var(--detail-w, 380px);
   max-width: min(640px, 60%);
+  height: 100%;
   max-height: none;
   border-radius: 0;
   border: 0;
@@ -6388,9 +6390,11 @@ button.tv-q-task:hover { color: var(--accent); text-decoration: underline; }
   box-shadow: -12px 0 32px rgba(0, 0, 0, .35);
   padding: 18px 18px 24px;
   overflow-y: auto;
+  transform: none;
+  align-self: stretch;
 }
-.inline-editor.detail-panel.is-docked .ie-head { margin-bottom: 12px; }
-.inline-editor.detail-panel.is-docked .ie-title { font-size: calc(17px * var(--ui-scale)); font-weight: 600; }
+#inline-editor.detail-panel.is-docked .ie-head { margin-bottom: 12px; }
+#inline-editor.detail-panel.is-docked .ie-title { font-size: calc(17px * var(--ui-scale)); font-weight: 600; }
 .inline-editor .ie-key { font-size: calc(13px * var(--ui-scale)); font-weight: 500; color: var(--muted); }
 .inline-editor .ie-control { font-size: calc(14px * var(--ui-scale)); min-height: calc(36px * var(--ui-scale)); }
 .inline-editor .ie-subsection h3 { font-size: calc(14px * var(--ui-scale)); font-weight: 600; }

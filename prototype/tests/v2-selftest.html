@@ -135,7 +135,7 @@
           await sleep(140);
         };
         const addTask = (title, x, y, extra) => {
-          const it = store.addItem(Object.assign({ title, type: 'task', category: 'life' }, extra || {}));
+          const it = store.addItem(Object.assign({ title, category: 'life' }, extra || {}));
           const n = store.placeOnCanvas(it.id, x, y);
           return { it, n };
         };
@@ -496,14 +496,14 @@
           add('F8 노드 외부 + 버튼: 프로젝트·작업에 1개, 평상시 숨김(opacity 0)', !!plusBtn && $$('.node-add-child').length === $$('.node:not(.type-note)').length && parseFloat(cs(plusBtn, 'opacity')) === 0 && !$('.sticky .node-add-child'), cs(plusBtn, 'opacity'));
           const c1 = counts();
           const pnLive1 = $(`.node[data-item-id="${projItemId0}"]`);
-          pnLive1.querySelector('.node-add-child').click(); await sleep(60);
+          pnLive1.querySelector('.node-add-child').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
           const cinp = $('.node-title-input');
           add('F9 + 버튼 클릭 → 비겹침 하위 작업 노드 생성 + 자동 연결 + 즉시 제목 입력', !!cinp && counts().nodes === c1.nodes + 1 && counts().items === c1.items + 1 && counts().edges === c1.edges + 1, JSON.stringify({ counts: counts(), c1, hasInp: !!cinp, edit: canvas._internal.getEditingInfo(), lastToast: $('.toast')?.textContent || '', errs: errors.slice(-2) }));
           if (cinp) cinp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
           await sleep(60);
           add('F10 + 생성 Esc 취소 → 임시 노드·데이터·연결선 제거', counts().nodes === c1.nodes && counts().items === c1.items && counts().edges === c1.edges && !$('.node-title-input'), JSON.stringify(counts()));
           const pnLive2 = $(`.node[data-item-id="${projItemId0}"]`);
-          pnLive2.querySelector('.node-add-child').click(); await sleep(60);
+          pnLive2.querySelector('.node-add-child').dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); await sleep(60);
           const cinp2 = $('.node-title-input');
           if (cinp2) { cinp2.value = '플러스 자식 작업'; cinp2.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
           await sleep(60);
@@ -605,7 +605,7 @@
           const S2 = store.getState();
           const pasted = Object.values(S2.items).filter((i) => ['앱 아이콘 수정', '모바일 화면 검수', '출시 일정 확인'].indexOf(i.title) !== -1);
           const dated = pasted.find((i) => i.title === '출시 일정 확인');
-          add('G6 외부 여러 줄 텍스트 → 빈 줄 제외 3개 독립 작업 노드 생성', pasted.length === 3 && Object.keys(S2.canvas.nodes).length === n0 + 3, pasted.map((p) => p.title + (p.dueAt ? ':' + p.dueAt : '')).join(', '));
+          add('G6 외부 여러 줄 텍스트 → 빈 줄 제외 3개 독립 작업 노드 생성', pasted.length === 3 && Object.keys(S2.canvas.nodes).length === n0 + 3, `pasted=${pasted.map((p) => p.title + (p.dueAt ? ':' + p.dueAt : '')).join(' | ')} nodes=${Object.keys(S2.canvas.nodes).length}/${n0 + 3} toast=${$('.toast')?.textContent || ''} allNew=${Object.values(S2.items).filter((i)=>i.source==='paste').map((i)=>i.title).join('|')}`);
           add('G7 규칙 기반 날짜 인식("12월 30일" → 마감일 2026-12-30 · 제목 정리)', !!dated && dated.dueAt === '2026-12-30', dated ? dated.dueAt + ' / ' + dated.title : 'none');
           key('z', { ctrl: true }); await sleep(80);
           add('G8 여러 작업 일괄 생성 Ctrl+Z 한 번으로 전체 취소', Object.keys(store.getState().items).filter((id) => { const t = store.getState().items[id].title; return ['앱 아이콘 수정', '모바일 화면 검수', '출시 일정 확인'].indexOf(t) !== -1; }).length === 0 && Object.keys(store.getState().canvas.nodes).length === n0);
@@ -656,11 +656,14 @@
           pe('pointerup', win, rect(solo).left + 8, rect(solo).top + 12);
           await sleep(40);
           const soloItem = solo.dataset.itemId;
+          const soloTitle = store.getState().items[soloItem].title;
+          const itemsBeforeCut = Object.keys(store.getState().items).length;
           key('x', { ctrl: true }); await sleep(80);
           const cutGone = !store.getState().items[soloItem];
           key('v', { ctrl: true }); await sleep(100);
-          const afterPaste = Object.values(store.getState().items).filter((i) => i.id !== soloItem && i.title === store.getState().items[soloItem]?.title);
-          add('G14 Ctrl+X 잘라내기 → Ctrl+V 붙여넣기 복원(새 ID)', cutGone && Object.values(store.getState().canvas.nodes).length === n1 && afterPaste.length >= 1, 'cutGone=' + cutGone);
+          const afterState = store.getState();
+          const afterPaste = Object.values(afterState.items).filter((i) => i.id !== soloItem && i.title === soloTitle);
+          add('G14 Ctrl+X 잘라내기 → Ctrl+V 붙여넣기 복원(새 ID)', cutGone && Object.keys(afterState.canvas.nodes).length === n1 && Object.keys(afterState.items).length === itemsBeforeCut && afterPaste.length === 1, `cutGone=${cutGone} nodes=${Object.keys(afterState.canvas.nodes).length}/${n1} items=${Object.keys(afterState.items).length}/${itemsBeforeCut} pasted=${afterPaste.map(i=>i.title).join(',')}`);
           // Space+드래그 패닝
           const viewBefore = Object.assign({}, store.getState().canvas.view);
           const nEl = $('.node');
@@ -1001,6 +1004,8 @@
           const newNode = Object.values(stAfter.canvas.nodes).find((n) => n.itemId === chk.id);
           add('K2 내부 체크리스트 → 캔버스 드래그: 같은 ID 작업 노드 생성(데이터 중복 없음)', !!newNode && Object.keys(stAfter.items).length === nItems0 && Object.keys(stAfter.canvas.nodes).length === nNodes0 + 1, `nodes ${nNodes0}→${Object.keys(stAfter.canvas.nodes).length}`);
           // 2) 작업 노드를 프로젝트 체크리스트 영역으로 드롭 → 내부 체크리스트로 변환(같은 ID 유지)
+          store2.addSubtask(projItem, '내부에 남는 항목').item;
+          await sleep2(60);
           const chk2 = store2.addSubtask(projItem, '변환될 작업').item;
           const tNode = store2.placeOnCanvas(chk2.id, 900, 700);
           await sleep2(100);
