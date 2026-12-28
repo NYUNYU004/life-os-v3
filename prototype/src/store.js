@@ -110,10 +110,11 @@ export function normalizeTodayLayout(raw) {
     const l = raw[key];
     if (!l || typeof l !== 'object') continue;
     const rec = {};
-    for (const f of ['xPct', 'y', 'wPct', 'h']) {
+    for (const f of ['xPct', 'y', 'wPct', 'h', 'contentH']) {
       if (Number.isFinite(Number(l[f]))) rec[f] = Math.round(Number(l[f]) * 100) / 100;
     }
     if (typeof l.autoH === 'boolean') rec.autoH = l.autoH;
+    if (typeof l.manualHeight === 'boolean') rec.manualHeight = l.manualHeight;
     if (Object.keys(rec).length) out[key] = rec;
   }
   return out;
@@ -1531,11 +1532,11 @@ export function computeAutoLayout(state, layout) {
       let y;
       if (kids.length) {
         const placed = kids.map((c) => place(c));
-        const fk = kids[0], lk = kids[kids.length - 1];
-        const firstCenter = placed[0].y + topExt(fk) + (bottomExt(fk) - topExt(fk)) / 2;
-        const lastPos = placed[placed.length - 1];
-        const lastCenter = lastPos.y + topExt(lk) + (bottomExt(lk) - topExt(lk)) / 2;
-        y = (firstCenter + lastCenter) / 2 - size(n).h / 2;
+        // 부모는 자식들의 '실제 카드(포트) 세로 중심' 평균에 맞춘다 → 좌우 포트 높이가 같아 연결선이 직선이 된다.
+        // (첨부 포스트잇 외곽이 아니라 카드 자체 높이로 계산해야 포트 y + h/2 와 정확히 일치)
+        const centers = kids.map((c, i) => placed[i].y + size(c).h / 2);
+        const avgCenter = centers.reduce((a, b) => a + b, 0) / centers.length;
+        y = avgCenter - size(n).h / 2;
       } else {
         y = rowY + topExt(n);
         rowY += topExt(n) + bottomExt(n) + Math.max(80, L.gapY);
@@ -1548,6 +1549,13 @@ export function computeAutoLayout(state, layout) {
     }
     place(group.root);
     for (const n of group.nodes) place(n);
+
+    // 부모를 자식 중심에 맞추다 위로 삐져나가(음수 y) 아래로 시프트 — 그룹 전체를 함께 옮겨 정렬은 유지
+    let minLocalY = Infinity;
+    for (const p of local.values()) minLocalY = Math.min(minLocalY, p.y);
+    if (minLocalY < 0 && Number.isFinite(minLocalY)) {
+      for (const p of local.values()) p.y -= minLocalY;
+    }
 
     // 같은 열 안에서 겹치면 아래로 밀고 자손도 함께 이동(결정적)
     const descOf = (id) => {

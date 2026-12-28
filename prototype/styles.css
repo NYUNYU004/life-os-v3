@@ -5551,10 +5551,11 @@ code { color: #C4D86B; background: #141414; border-color: #2e2e2e; }
 .zoom-far .node .node-detail,
 .zoom-far .node .node-star,
 .zoom-far .sticky .sticky-body,
-.zoom-far .sticky .sticky-resize,
 .zoom-far .sticky .sticky-attached-badge { display: none; }
-.zoom-far .node { min-height: 0; }
+.zoom-far .node .node-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zoom-far .node .node-progress { flex-shrink: 0; white-space: nowrap; }
 .zoom-far .sticky { min-height: 36px; }
+.zoom-far .sticky .sticky-resize { display: block; }
 .zoom-near .node .node-detail { display: block; }
 .zoom-near .node .node-cat-row { display: flex; }
 .zoom-mid .node .node-detail, .zoom-mid .sticky .sticky-body .sticky-item-input { display: none; }
@@ -5696,16 +5697,16 @@ body.sticky-resizing .sticky { transform: none !important; box-shadow: none; tra
 .sticky-item.sub-dragging { opacity: .4; }
 .sticky-item-ghost { position: fixed; z-index: 600; pointer-events: none; max-width: 240px; padding: 6px 10px; border-radius: 6px; background: #262626; border: 1px solid #C4D86B; color: #F1F1F1; font-size: 12.5px; box-shadow: 0 8px 20px rgba(0, 0, 0, .45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 리사이즈 핸들 8방향 (4모서리 + 4변) */
+/* 리사이즈 핸들 8방향 (4모서리 + 4변) — 캔버스 축소(zoom-hit)에도 화면 기준 히트 영역을 일정하게 유지 */
 .sticky-resize { position: absolute; opacity: 0; transition: opacity 120ms ease; touch-action: none; z-index: 6; }
-.rh-n { top: -4px; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
-.rh-s { bottom: -4px; left: 12px; right: 12px; height: 8px; cursor: ns-resize; }
-.rh-e { right: -4px; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
-.rh-w { left: -4px; top: 12px; bottom: 12px; width: 8px; cursor: ew-resize; }
-.rh-ne { top: -5px; right: -5px; width: 12px; height: 12px; cursor: nesw-resize; }
-.rh-nw { top: -5px; left: -5px; width: 12px; height: 12px; cursor: nwse-resize; }
-.rh-se { bottom: -5px; right: -5px; width: 12px; height: 12px; cursor: nwse-resize; }
-.rh-sw { bottom: -5px; left: -5px; width: 12px; height: 12px; cursor: nesw-resize; }
+.rh-n { top: calc(-5px * var(--zoom-hit, 1)); left: calc(12px * var(--zoom-hit, 1)); right: calc(12px * var(--zoom-hit, 1)); height: calc(10px * var(--zoom-hit, 1)); cursor: ns-resize; }
+.rh-s { bottom: calc(-5px * var(--zoom-hit, 1)); left: calc(12px * var(--zoom-hit, 1)); right: calc(12px * var(--zoom-hit, 1)); height: calc(10px * var(--zoom-hit, 1)); cursor: ns-resize; }
+.rh-e { right: calc(-5px * var(--zoom-hit, 1)); top: calc(12px * var(--zoom-hit, 1)); bottom: calc(12px * var(--zoom-hit, 1)); width: calc(10px * var(--zoom-hit, 1)); cursor: ew-resize; }
+.rh-w { left: calc(-5px * var(--zoom-hit, 1)); top: calc(12px * var(--zoom-hit, 1)); bottom: calc(12px * var(--zoom-hit, 1)); width: calc(10px * var(--zoom-hit, 1)); cursor: ew-resize; }
+.rh-ne { top: calc(-8px * var(--zoom-hit, 1)); right: calc(-8px * var(--zoom-hit, 1)); width: calc(16px * var(--zoom-hit, 1)); height: calc(16px * var(--zoom-hit, 1)); cursor: nesw-resize; }
+.rh-nw { top: calc(-8px * var(--zoom-hit, 1)); left: calc(-8px * var(--zoom-hit, 1)); width: calc(16px * var(--zoom-hit, 1)); height: calc(16px * var(--zoom-hit, 1)); cursor: nwse-resize; }
+.rh-se { bottom: calc(-8px * var(--zoom-hit, 1)); right: calc(-8px * var(--zoom-hit, 1)); width: calc(16px * var(--zoom-hit, 1)); height: calc(16px * var(--zoom-hit, 1)); cursor: nwse-resize; }
+.rh-sw { bottom: calc(-8px * var(--zoom-hit, 1)); left: calc(-8px * var(--zoom-hit, 1)); width: calc(16px * var(--zoom-hit, 1)); height: calc(16px * var(--zoom-hit, 1)); cursor: nesw-resize; }
 .rh-se::after, .rh-nw::after { content: ''; position: absolute; right: 2px; bottom: 2px; width: 6px; height: 6px; border-right: 1.5px solid var(--sticky-border, #7895B3); border-bottom: 1.5px solid var(--sticky-border, #7895B3); }
 .rh-nw::after { right: auto; bottom: auto; left: 2px; top: 2px; border: 0; border-left: 1.5px solid var(--sticky-border, #7895B3); border-top: 1.5px solid var(--sticky-border, #7895B3); }
 
@@ -6275,7 +6276,7 @@ body.tv-widget-dragging, body.tv-widget-dragging * { user-select: none !importan
 .tv-quick-submit, .tv-quick-cancel { height: calc(36px * var(--ui-scale)); padding: 0 12px; border-radius: 7px; border: 1px solid #3f3f3f; background: #2c2c2c; color: var(--text); font-size: calc(13.5px * var(--ui-scale)); font-weight: 500; }
 
 /* 위젯 행 */
-.tv-row { display: flex; align-items: center; gap: 10px; min-height: calc(40px * var(--ui-scale)); padding: 4px 10px; border-radius: 7px; }
+.tv-row { display: flex; align-items: center; gap: 10px; min-height: calc(36px * var(--ui-scale)); padding: 2px 10px; border-radius: 7px; }
 .tv-row:hover { background: #232323; }
 .tv-check {
   width: 20px;
@@ -6304,7 +6305,7 @@ body.tv-widget-dragging, body.tv-widget-dragging * { user-select: none !importan
 .tv-star { color: var(--accent); font-size: calc(13px * var(--ui-scale)); flex-shrink: 0; }
 
 /* 진행 중 프로젝트 */
-.tv-proj { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 10px; color: inherit; }
+.tv-proj { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; background: none; border: 0; border-radius: 8px; padding: 8px 10px; color: inherit; }
 .tv-proj:hover { background: #232323; }
 .tv-proj-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .tv-proj-name { font-size: calc(16px * var(--ui-scale)); font-weight: 600; color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6524,9 +6525,9 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .tv-inner { gap: 10px; }
 .tv-summary { padding: 6px 2px; }
 .tv-sum-item { padding: 2px calc(14px * var(--ui-scale)); }
-.tv-w-head { padding: calc(10px * var(--ui-scale)) calc(12px * var(--ui-scale)) 6px calc(14px * var(--ui-scale)); gap: 8px; }
-.tv-w-body { padding: 2px calc(6px * var(--ui-scale)) calc(8px * var(--ui-scale)); }
-.tv-quick-form { padding: 0 calc(14px * var(--ui-scale)) 8px; }
+.tv-w-head { padding: calc(8px * var(--ui-scale)) calc(12px * var(--ui-scale)) 4px calc(14px * var(--ui-scale)); gap: 8px; }
+.tv-w-body { padding: 2px calc(6px * var(--ui-scale)) calc(4px * var(--ui-scale)); }
+.tv-quick-form { padding: 0 calc(14px * var(--ui-scale)) 6px; }
 .tv-widget.is-drop-target { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
 /* 3) 축소 배율 가독성 보정 + 하단 선택 바 */

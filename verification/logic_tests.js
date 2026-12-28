@@ -1997,6 +1997,38 @@
     var vpObHit = false;
     for (var v30i = 1; v30i < vpObPts.length; v30i++) if (segHitsRect(vpObPts[v30i - 1], vpObPts[v30i], mid30, 0.5)) vpObHit = true;
     check('30-16 상하 직결 경로 사이 장애물 카드 관통 없음(우회)', vpOb30.dir === 'bottom-top' && !vpObHit, vpOb30.d);
+
+    // 30-17: 부모-자식 포트 높이 정렬 — 자식(체크리스트로 키가 큰 프로젝트)의 세로 중심에 부모를 정확히 맞춤
+    var sA30 = freshEmpty();
+    var PA = sA30.addItem({ title: '프로젝트', category: 'project' }).id;
+    var PC = sA30.addItem({ title: '프로제그', category: 'project' }).id;
+    sA30.addSubtask(PC, '하오');
+    sA30.addSubtask(PC, '요로로');
+    var nPA = sA30.placeOnCanvas(PA, 72, 72).id;
+    var nPC = sA30.placeOnCanvas(PC, 600, 72).id;
+    sA30.tryAddEdge(PA, PC, 'parent_child');
+    var sizesA30 = {};
+    sizesA30[nPA] = { w: 420, h: 88 };
+    sizesA30[nPC] = { w: 420, h: 236 };
+    sA30.autoArrange({ sizes: sizesA30 });
+    var a30 = sA30.getState().canvas.nodes;
+    var cyPA = a30[nPA].y + sizesA30[nPA].h / 2, cyPC = a30[nPC].y + sizesA30[nPC].h / 2;
+    check('30-17 부모 포트 중심 = 큰 자식 포트 중심(자동 정렬 세로 정렬)', Math.abs(cyPA - cyPC) <= 1 && a30[nPC].x >= a30[nPA].x + sizesA30[nPA].w + 160, 'cy ' + cyPA + ' vs ' + cyPC + ' y=' + JSON.stringify([a30[nPA].y, a30[nPC].y]));
+
+    // 30-18: 부모-자식 포트 높이 차가 미세(≤14px)면 Z자 꺾임 없이 직선
+    var tinyA30 = { x: 100, y: 200, w: 420, h: 88 }; // 중심 y 244
+    var tinyB30 = { x: 680, y: 188, w: 420, h: 100 }; // 중심 y 238 (차이 6px)
+    var tz30 = edgePath(tinyA30, tinyB30, []);
+    var tzPts30 = pathPoints(tz30.d);
+    check('30-18 포트 높이 차 ≤14px → 짧은 Z자 없이 직선(2점)', tz30.dir === 'right-left' && tzPts30.length === 2 && Math.abs(tzPts30[0].y - 244) <= 1 && Math.abs(tzPts30[1].y - 238) <= 1, tz30.d);
+    var bigA30 = { x: 100, y: 200, w: 420, h: 88 };
+    var bigB30 = { x: 680, y: 280, w: 420, h: 100 }; // 차이 56px → 일반 직각 경로
+    var bg30 = edgePath(bigA30, bigB30, []);
+    check('30-19 포트 높이 차가 크면(>14px) 기존 직각 경로 유지', pathPoints(bg30.d).length > 2, bg30.d);
+
+    // 30-20: normalizeTodayLayout — manualHeight 플래그 보존(h 없이 autoH:false 만 있는 구버전 값은 수동 높이로 취급하지 않음)
+    var nt30 = normalizeTodayLayout({ projects: { xPct: 0, y: 0, wPct: 49.5, h: 600, autoH: false }, today: { xPct: 50, y: 0, wPct: 49.5, h: 333, autoH: false, manualHeight: true, contentH: 280 } });
+    check('30-20 normalizeTodayLayout — manualHeight·contentH 보존', nt30.today.manualHeight === true && nt30.today.contentH === 280 && nt30.projects.manualHeight === undefined, JSON.stringify(nt30));
   } catch (e) {
     check('시나리오 30 예외 없음', false, e && e.stack ? e.stack : e);
   }

@@ -1943,12 +1943,17 @@ function getEffectiveTodayLayout() {
   for (const k of T_WIDGET_KEYS) {
     const b = def[k];
     const s = stored[k] || {};
+    // 사용자가 직접 세로 리사이즈(manualHeight=true)한 경우에만 저장된 높이(h)를 쓴다.
+    // 그 밖의 저장값(구버전의 autoH:false+h, 스왑으로 넘어온 h 등)은 콘텐츠 높이에 딱 맞게 그린다(빈 여백 방지).
+    const manual = s.manualHeight === true && Number.isFinite(s.h);
     out[k] = {
       xPct: Number.isFinite(s.xPct) ? s.xPct : b.xPct,
       y: Number.isFinite(s.y) ? s.y : Number.isFinite(b.y) ? b.y : null,
       wPct: Number.isFinite(s.wPct) ? s.wPct : b.wPct,
-      h: Number.isFinite(s.h) ? s.h : null,
-      autoH: Number.isFinite(s.h) ? (s.autoH === true ? true : false) : true,
+      h: manual ? s.h : null,
+      contentH: manual && Number.isFinite(s.contentH) ? s.contentH : null,
+      autoH: !manual,
+      manualHeight: manual,
     };
   }
   return out;
@@ -2010,22 +2015,37 @@ function layoutTodayWidgets(opts) {
     const w = Math.max(minW, Math.min(containerW, Math.round((wPct / 100) * containerW)));
     const x = Math.max(0, Math.min(containerW - w, Math.round((xPct / 100) * containerW)));
     let h;
-    let autoH = l.autoH !== false && !(Number.isFinite(l.h) && l.autoH === false);
+    let autoH = true;
+    let contentH = null;
+    const manual = l.manualHeight === true && Number.isFinite(l.h);
     if (o.dragState && o.dragState.key === key) {
       h = o.dragState.h;
       autoH = false;
-    } else if (autoH) {
+    } else {
       // 자연 높이 측정: 높이 제한 해제 후 측정
       el.style.height = 'auto';
       el.classList.add('is-autoh');
       const body = el.querySelector('.tv-w-body');
       const head = el.querySelector('.tv-w-head');
       const extra = el.querySelector('.tv-quick-form');
-      h = Math.max(T_WIDGET_MIN_H, Math.round((body ? body.scrollHeight : 0) + (head ? head.offsetHeight : 44) + (extra ? extra.offsetHeight : 0) + 2));
-    } else {
-      h = Math.max(T_WIDGET_MIN_H, Math.round(Number(l.h) || 260));
+      const naturalH = Math.max(T_WIDGET_MIN_H, Math.round((body ? body.scrollHeight : 0) + (head ? head.offsetHeight : 44) + (extra ? extra.offsetHeight : 0) + 2));
+      contentH = naturalH;
+      if (manual) {
+        // 직접 리사이즈한 높이 유지. 단 콘텐츠가 그때보다 줄었으면 빈 여백이 남지 않게 콘텐츠에 맞춘다.
+        const ch = Number.isFinite(l.contentH) ? l.contentH : null;
+        if (ch != null && naturalH < ch - 2) {
+          h = naturalH;
+          autoH = true;
+        } else {
+          h = Math.max(T_WIDGET_MIN_H, Math.round(Number(l.h)));
+          autoH = false;
+        }
+      } else {
+        h = naturalH;
+        autoH = true;
+      }
     }
-    items.push({ key, x, rawY: Number.isFinite(l.y) ? Math.round(l.y) : null, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, el });
+    items.push({ key, x, rawY: Number.isFinite(l.y) ? Math.round(l.y) : null, y: Number.isFinite(l.y) ? Math.round(l.y) : null, w, h, autoH, contentH, el });
   }
   const resolved = resolveWidgetOverlaps(items, o.order);
   let maxBottom = 0;
@@ -2047,16 +2067,27 @@ function layoutTodayWidgets(opts) {
   const effective = {};
   const override = o.override || {};
   for (const it of resolved) {
-    effective[it.key] = { xPct: Math.round((it.x / containerW) * 10000) / 100, y: it.y, wPct: Math.round((it.w / containerW) * 10000) / 100, h: it.autoH ? null : it.h, autoH: it.autoH };
+    effective[it.key] = {
+      xPct: Math.round((it.x / containerW) * 10000) / 100,
+      y: it.y,
+      wPct: Math.round((it.w / containerW) * 10000) / 100,
+      h: it.autoH ? null : it.h,
+      contentH: it.autoH ? null : it.contentH,
+      autoH: it.autoH,
+      manualHeight: !it.autoH,
+    };
   }
   // 저장 시 autoH 위젯은 h=null 로 둔다(다음 렌더에서 콘텐츠에 맞춰 자동)
   todayEffectiveLayout = effective;
   if (o.save) {
     const toSave = {};
     for (const it of resolved) {
-      const base = Object.assign({}, override[it.key] || {}, { xPct: effective[it.key].xPct, y: effective[it.key].y, wPct: effective[it.key].wPct, autoH: effective[it.key].autoH });
-      if (effective[it.key].h != null) base.h = effective[it.key].h;
+      const e = effective[it.key];
+      const base = Object.assign({}, override[it.key] || {}, { xPct: e.xPct, y: e.y, wPct: e.wPct, autoH: e.autoH, manualHeight: e.manualHeight });
+      if (!e.autoH && e.h != null) base.h = e.h;
       else delete base.h;
+      if (!e.autoH && e.contentH != null) base.contentH = e.contentH;
+      else delete base.contentH;
       toSave[it.key] = base;
     }
     store.setTodayLayout(toSave, { label: o.label || '위젯 배치 변경' });
@@ -2218,6 +2249,8 @@ function previewWidgetCompact(d) {
     wPct: Math.round((d.cur.w / d.containerW) * 10000) / 100,
     h: Math.round(d.cur.h),
     autoH: false,
+    manualHeight: true,
+    contentH: null,
   };
   layoutTodayWidgets({ override });
 }
@@ -2344,13 +2377,21 @@ function finishWidgetDrag(cancelled) {
       override[key] = Object.assign({}, ka, {
         xPct: Number.isFinite(kb.xPct) ? kb.xPct : def[targetKey].xPct,
         wPct: Number.isFinite(kb.wPct) ? kb.wPct : def[targetKey].wPct,
+        autoH: true,
+        manualHeight: false,
       });
       override[targetKey] = Object.assign({}, kb, {
         xPct: Number.isFinite(ka.xPct) ? ka.xPct : def[key].xPct,
         wPct: Number.isFinite(ka.wPct) ? ka.wPct : def[key].wPct,
+        autoH: true,
+        manualHeight: false,
       });
       delete override[key].y;
       delete override[targetKey].y;
+      delete override[key].h;
+      delete override[targetKey].h;
+      delete override[key].contentH;
+      delete override[targetKey].contentH;
       const ia = order.indexOf(key), ib = order.indexOf(targetKey);
       if (ia !== -1 && ib !== -1) { order[ia] = targetKey; order[ib] = key; }
       layoutTodayWidgets({ save: true, override, order, label: '위젯 순서 변경' });
@@ -2379,21 +2420,34 @@ function finishWidgetDrag(cancelled) {
     const curX = Number.isFinite(eff[key] && eff[key].xPct) ? eff[key].xPct : 0;
     const changed = Math.abs(curX - colX) > 0.5 || nextOrder.join(',') !== order.join(',');
     if (!changed) { renderToday(); return; }
-    override[key] = Object.assign({}, eff[key], { xPct: colX });
+    override[key] = Object.assign({}, eff[key], { xPct: colX, autoH: true, manualHeight: false });
     delete override[key].y;
+    delete override[key].h;
+    delete override[key].contentH;
     layoutTodayWidgets({ save: true, override, order: nextOrder, label: '위젯 순서 변경' });
     toast('위젯 위치를 바꿨어요.');
     return;
   }
   // 리사이즈(e/s/se): 크기 저장 + 같은/겹치는 열의 아래 위젯은 컴팩트 배치로 자동 밀착(빈 공간 없음)
+  const card = d.card;
+  // 콘텐츠 자연 높이는 높이 제한을 풀고 측정해야 한다(늘어난 카드의 scrollHeight 는 clientHeight 까지 포함되므로)
+  const wasAuto = card.classList.contains('is-autoh');
+  card.style.height = 'auto';
+  card.classList.add('is-autoh');
+  const bodyEl = card.querySelector ? card.querySelector('.tv-w-body') : null;
+  const headEl = card.querySelector ? card.querySelector('.tv-w-head') : null;
+  const extraEl = card.querySelector ? card.querySelector('.tv-quick-form') : null;
+  const naturalH = Math.max(T_WIDGET_MIN_H, Math.round((bodyEl ? bodyEl.scrollHeight : 0) + (headEl ? headEl.offsetHeight : 44) + (extraEl ? extraEl.offsetHeight : 0) + 2));
+  void wasAuto;
   override[d.key] = {
     xPct: Math.round((d.cur.x / containerW) * 10000) / 100,
     y: Math.round(d.cur.y),
     wPct: Math.round((d.cur.w / containerW) * 10000) / 100,
     h: Math.round(d.cur.h),
     autoH: false,
+    manualHeight: true,
+    contentH: naturalH,
   };
-  const card = d.card;
   card.style.left = d.cur.x + 'px';
   card.style.top = d.cur.y + 'px';
   card.style.width = d.cur.w + 'px';
@@ -2418,8 +2472,9 @@ todayCardsEl.addEventListener('dblclick', (e) => {
   const card = sHandle.closest('.tv-widget');
   const key = card.dataset.widget;
   const override = {};
-  override[key] = Object.assign({}, getEffectiveTodayLayout()[key], { autoH: true, h: null });
+  override[key] = Object.assign({}, getEffectiveTodayLayout()[key], { autoH: true, manualHeight: false, h: null });
   delete override[key].h;
+  delete override[key].contentH;
   card.classList.add('is-autoh');
   card.style.height = 'auto';
   layoutTodayWidgets({ save: true, override, label: '위젯 높이 자동 맞춤' });
