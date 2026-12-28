@@ -6431,3 +6431,16 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 @media (prefers-reduced-motion: reduce) {
   .node.focus-glow, .sticky.focus-glow, .edge.edge-focus .edge-line, .tv-bar i, .tv-widget { transition: none !important; animation: none !important; }
 }
+
+/* ---- 1차 브라우저 검수 보정 ---- */
+.left-panel .row-title { color: var(--text); }
+.left-panel .row.is-done .row-title { color: var(--muted); }
+/* 노드 헤더의 편집·잠금 아이콘은 호버/선택 시에만 노출 (제목 폭 확보 · 17절 과도한 아이콘 나열 방지) */
+.node-head .node-icon[data-action="edit"],
+.node-head .node-icon[data-action="lock"] { display: none; }
+.node:hover .node-head .node-icon,
+.node.selected .node-head .node-icon,
+.node.locked .node-head .node-icon[data-action="lock"],
+.node:focus-within .node-head .node-icon { display: inline-flex; }
+.node.project-node { width: calc(384px * var(--ui-scale)); }
+.node { width: calc(332px * var(--ui-scale)); }

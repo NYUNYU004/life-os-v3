@@ -1282,8 +1282,8 @@ export function canAddEdge(state, from, to, type, ignoreEdgeId) {
 // PLAN.P Graphite & Olive — 자동 정렬 최소 간격(4절)
 //  - 상위·하위 가로 160 / 같은 프로젝트 형제 세로 80 / 다른 프로젝트 240 / 독립 작업 100
 export const LAYOUT = {
-  nodeW: 300,
-  nodeH: 140,
+  nodeW: 332,
+  nodeH: 150,
   gapX: 160,
   gapY: 80,
   projectGap: 240,
