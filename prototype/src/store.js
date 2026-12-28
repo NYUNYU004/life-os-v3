@@ -2365,9 +2365,9 @@ export function seedInitialState(clock) {
   // 4차: 실제 렌더 카드 높이에 가까운 추정 크기로 계산해 독립 영역 세로 간격 12~16px 유지
   const seedSizes = {};
   for (const n of Object.values(state.canvas.nodes)) {
-    if (n.itemId === p1.id) seedSizes[n.id] = { w: 420, h: 129 };
-    else if (n.itemId === p1c1.id) seedSizes[n.id] = { w: 332, h: 53 };
-    else seedSizes[n.id] = { w: 332, h: 80 };
+    if (n.itemId === p1.id) seedSizes[n.id] = { w: 420, h: 125 };
+    else if (n.itemId === p1c1.id) seedSizes[n.id] = { w: 332, h: 50 };
+    else seedSizes[n.id] = { w: 332, h: 77 };
   }
   const layout = computeAutoLayout(state, { today, sizes: seedSizes });
   for (const [nid, pos] of Object.entries(layout.moved)) {

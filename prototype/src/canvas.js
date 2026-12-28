@@ -2163,7 +2163,7 @@ export function createCanvasController({ store, root, ui }) {
       });
       caret.textContent = collapsed ? '▸' : '▾';
       head.appendChild(caret);
-      const title = el('span', 'area-title');
+      const title = el('h3', 'area-title');
       title.textContent = CANVAS_AREA_LABEL[key];
       head.appendChild(title);
       const count = el('span', 'area-count');
