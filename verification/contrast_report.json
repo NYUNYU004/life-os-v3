@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28 12:45:22",
+  "generatedAt": "2026-12-28 13:26:03",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -440,6 +440,69 @@
       "ratio": 12.03,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 오늘 위젯 본문 text / widget(#1A1A1A)",
+      "fg": "#F1F1F1",
+      "bg": "#1A1A1A",
+      "ratio": 15.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 오늘 위젯 보조 muted / widget(#1A1A1A)",
+      "fg": "#A0A0A0",
+      "bg": "#1A1A1A",
+      "ratio": 6.66,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 오늘 완료율 보조 faint / summary(#191919)",
+      "fg": "#8c8c8c",
+      "bg": "#191919",
+      "ratio": 5.23,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 확인 필요 주요 선택지 on-accent / accent",
+      "fg": "#111111",
+      "bg": "#C4D86B",
+      "ratio": 12.03,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 선택지 text / #2C2C2C",
+      "fg": "#F1F1F1",
+      "bg": "#2C2C2C",
+      "ratio": 12.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 저장 상태 muted / top",
+      "fg": "#A0A0A0",
+      "bg": "#171717",
+      "ratio": 6.86,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "2차 연결선 강조 #C4D86B / canvas",
+      "fg": "#C4D86B",
+      "bg": "#111111",
+      "ratio": 12.03,
+      "min": 3.0,
+      "kind": "ui",
       "ok": true
     }
   ]

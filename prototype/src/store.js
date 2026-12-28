@@ -1397,11 +1397,15 @@ export function computeAutoLayout(state, layout) {
     group.push(n);
     for (const c of children.get(n.id)) collect(c, group);
   }
+  const hasRealChildren = (itemId) => (state.edges || []).some((e) => e.type === 'parent_child' && e.from === itemId && state.items && state.items[e.to]);
   for (const root of roots.concat(activeNodes)) {
     if (seen.has(root.id)) continue;
     const group = [];
     collect(root, group);
-    groups.push({ root, nodes: group, project: group.length > 1 || children.get(root.id).length > 0 });
+    const rootItem = state.items && state.items[root.itemId];
+    // 접힌 프로젝트(하위가 숨겨져 active 자식이 없어도) · 프로젝트 카테고리 단일 노드도 프로젝트 영역으로 취급
+    const isProjectRoot = group.length > 1 || children.get(root.id).length > 0 || hasRealChildren(root.itemId) || (rootItem && rootItem.category === 'project');
+    groups.push({ root, nodes: group, project: !!isProjectRoot });
   }
 
   const isMovable = (n) => activeSet.has(n.id) && !n.locked && (!only || only.has(n.id));
