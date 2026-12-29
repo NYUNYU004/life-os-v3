@@ -1,5 +1,5 @@
 {
-  "total": 53,
+  "total": 54,
   "failed": 0,
   "steps": [
     {
@@ -213,9 +213,13 @@
     {
       "name": "체크리스트↔노드 변환·연결 해제·삭제 스모크(예외 없음)",
       "ok": true
+    },
+    {
+      "name": "r17b 캔버스 메모 삭제 → 사이드바 목록 즉시 제거(헤더 휴지통·더보기·Delete 키 삭제 경로)",
+      "ok": true
     }
   ],
-  "elapsedMs": 578.6,
+  "elapsedMs": 647.8,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-29 15:02:39"
+  "verifiedAt": "2026-12-29 15:34:34"
 }

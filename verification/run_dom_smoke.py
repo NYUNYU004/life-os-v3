@@ -563,6 +563,60 @@ SMOKE_STEPS = r"""
     canvas.render();
   });
 
+  // ---- r17b: 캔버스 메모 삭제 = 원본+포스트잇 제거 → 사이드바 목록 즉시 반영 · 배치 해제와 구분 ----
+  step('r17b 캔버스 메모 삭제 → 사이드바 목록 즉시 제거(헤더 휴지통·더보기·Delete 키 삭제 경로)', function () {
+    store.resetTo(seedInitialState);
+    store.setSetting('pcView', 'canvas');
+    store.setSetting('canvasMemoOpen', true);
+    applyLayout();
+    renderAll();
+    var memoBody = document.querySelector('#cv-memo-body');
+    if (!memoBody) throw new Error('memo panel body missing');
+    var n = store.addItem({ title: '삭제검증 메모', memo: '내용', type: 'note', category: 'idea', noteColor: 'steel' }, { label: '메모 추가' });
+    var pl = store.placeNoteOnCanvas(n.id, { x: 200, y: 200 });
+    applyLayout(); renderAll();
+    if (!pl || !store.getState().stickies[n.id]) throw new Error('placeNoteOnCanvas failed');
+    if ((memoBody.innerHTML || '').indexOf('data-memo-id="' + n.id + '"') === -1) throw new Error('memo not in sidebar before delete');
+    // 1) 헤더 휴지통 = runStickyAction delete → 원본·포스트잇 삭제 + 사이드바 목록 즉시 제거
+    canvas._internal.runStickyAction(n.id, 'delete');
+    if (store.getState().items[n.id] || store.getState().stickies[n.id]) throw new Error('note/sticky not removed by header delete');
+    if ((memoBody.innerHTML || '').indexOf('data-memo-id="' + n.id + '"') !== -1) throw new Error('sidebar memo still shows deleted note');
+    // Undo → 원본·포스트잇·사이드바 복구
+    store.undo(); applyLayout(); renderAll();
+    if (!store.getState().items[n.id] || !store.getState().stickies[n.id]) throw new Error('undo did not restore note+sticky');
+    if ((memoBody.innerHTML || '').indexOf('data-memo-id="' + n.id + '"') === -1) throw new Error('sidebar memo not restored after undo');
+    // 2) 캔버스에서 빼기(undock-canvas) = 배치 해제 → 포스트잇만 제거 · 사이드바 원본 유지
+    canvas._internal.runStickyAction(n.id, 'undock-canvas');
+    applyLayout(); renderAll();
+    if (store.getState().stickies[n.id] || !store.getState().items[n.id]) throw new Error('undock should keep note item only');
+    if ((memoBody.innerHTML || '').indexOf('data-memo-id="' + n.id + '"') === -1) throw new Error('sidebar note should remain after undock');
+    // 3) 다시 배치 후 선택 + Delete 키 경로(deleteStickies) → 원본·포스트잇·사이드바 모두 제거
+    store.placeNoteOnCanvas(n.id, { x: 220, y: 220 });
+    canvas._internal.selection.stickies.add(n.id);
+    canvas.selectionActions().deleteStickies();
+    applyLayout(); renderAll();
+    if (store.getState().items[n.id] || store.getState().stickies[n.id]) throw new Error('deleteStickies did not delete note');
+    if ((memoBody.innerHTML || '').indexOf('data-memo-id="' + n.id + '"') !== -1) throw new Error('sidebar memo still shows after Delete key path');
+    store.undo(); applyLayout(); renderAll();
+    // 4) 노드 + 메모 동시 선택 삭제 → 둘 다 제거 · 사이드바에서도 제거
+    var skipKey = SKIP_DELETE_CONFIRM_KEY;
+    var hadLocal = typeof localStorage !== 'undefined';
+    try { if (!hadLocal) globalThis.localStorage = window.localStorage; window.localStorage.setItem(skipKey, '1'); } catch (e0) { /* 무시 */ }
+    var task = store.addItem({ title: '함께 삭제할 작업', category: 'life' });
+    var node = store.placeOnCanvas(task.id, 400, 400);
+    canvas._internal.selection.nodes.add(node.id);
+    canvas._internal.selection.stickies.add(n.id);
+    canvas.selectionActions().deleteNodesData();
+    try { window.localStorage.removeItem(skipKey); } catch (e1) { /* 무시 */ }
+    applyLayout(); renderAll();
+    if (store.getState().items[task.id] || store.getState().canvas.nodes[node.id]) throw new Error('task/node not deleted');
+    if (store.getState().items[n.id] || store.getState().stickies[n.id]) throw new Error('selected memo not deleted with node');
+    if ((memoBody.innerHTML || '').indexOf('data-memo-id="' + n.id + '"') !== -1) throw new Error('sidebar memo still shows after mixed delete');
+    store.resetTo(seedInitialState);
+    store.setSetting('pcView', 'today');
+    applyLayout(); renderAll();
+  });
+
   return JSON.stringify({ total: results.length, failed: results.filter(function (r) { return !r.ok; }).length, steps: results });
 })();
 """

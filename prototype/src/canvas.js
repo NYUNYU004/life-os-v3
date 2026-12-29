@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229d';
+} from './store.js?v=r17-20261229e';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -53,9 +53,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r17-20261229d';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229d';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229d';
+} from './workspace.js?v=r17-20261229e';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229e';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229e';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -983,6 +983,7 @@ export function createCanvasController({ store, root, ui }) {
           .join('')}</div>`
       : '';
     const noteLinked = st.fromNote === true;
+    // r17b: '캔버스에서 빼기(메모 유지)' 와 '메모 삭제(목록에서도 삭제)' 를 라벨·설명으로 분명히 구분한다
     return `<div class="sticky-menu" role="menu" aria-label="메모 더보기">
       <div class="sm-label">색상</div>
       <div class="sm-swatches">${swatches}</div>
@@ -990,8 +991,8 @@ export function createCanvasController({ store, root, ui }) {
       ${reparentList}
       ${attached ? `<button type="button" class="sm-item" data-sticky-action="detach" role="menuitem">${lu('unlink')}<span>소속 해제</span></button>` : ''}
       ${noteLinked ? `<button type="button" class="sm-item" data-sticky-action="duplicate" role="menuitem">${lu('plus')}<span>복제</span></button>
-      <button type="button" class="sm-item" data-sticky-action="undock-canvas" role="menuitem">${lu('unlink')}<span>캔버스에서 빼기 (메모 유지)</span></button>` : ''}
-      <button type="button" class="sm-item sm-danger" data-sticky-action="delete" role="menuitem">${lu('trash')}<span>메모 삭제</span></button>
+      <button type="button" class="sm-item" data-sticky-action="undock-canvas" role="menuitem" title="캔버스에서만 빼요 — 메모 목록(사이드바)에는 그대로 남아요">${lu('unlink')}<span class="sm-text"><span>캔버스에서 빼기</span><small>메모 목록에는 그대로 유지</small></span></button>` : ''}
+      <button type="button" class="sm-item sm-danger" data-sticky-action="delete" role="menuitem" title="${noteLinked ? '메모 목록에서도 함께 삭제해요' : '포스트잇을 삭제해요'}">${lu('trash')}<span class="sm-text"><span>${noteLinked ? '메모 삭제' : '포스트잇 삭제'}</span><small>${noteLinked ? '메모 목록에서도 함께 삭제' : '캔버스에서만 삭제'}</small></span></button>
     </div>`;
   }
 
@@ -1043,6 +1044,15 @@ export function createCanvasController({ store, root, ui }) {
       const more = el('button', 'sticky-more', { type: 'button', 'data-sticky-more': st.id, title: '색상 · 소속 변경 · 삭제', 'aria-label': '메모 더보기', 'aria-haspopup': 'menu', 'aria-expanded': stickyMenuId === st.id ? 'true' : 'false' });
       more.innerHTML = lu('more');
       headActs.appendChild(more);
+      // r17b: 포스트잇 우상단 휴지통 = 메모 삭제(원본 메모+사이드바 목록에서도 함께 제거). 캔버스에서만 빼기는 더보기 메뉴.
+      const headDel = el('button', 'sticky-del-btn', {
+        type: 'button',
+        'data-sticky-del': st.id,
+        title: view.fromNote ? '메모 삭제 — 메모 목록에서도 함께 사라져요' : '포스트잇 삭제 (Ctrl+Z 로 되돌릴 수 있음)',
+        'aria-label': view.fromNote ? '메모 삭제 (목록에서도 함께 삭제)' : '포스트잇 삭제',
+      });
+      headDel.innerHTML = lu('trash');
+      headActs.appendChild(headDel);
       head.appendChild(headActs);
       elSt.appendChild(head);
       if (stickyMenuId === st.id) {
@@ -7516,8 +7526,16 @@ export function createCanvasController({ store, root, ui }) {
         }
         const itemIds = ids.map((nid) => state().canvas.nodes[nid] && state().canvas.nodes[nid].itemId).filter(Boolean);
         const titles = itemIds.map((iid) => state().items[iid].title);
+        // r17b: 노드와 함께 선택된 메모 포스트잇도 같은 삭제 동작에서 빠짐없이 처리한다
         const run = () => {
-          store.deleteItems(itemIds, { label: '삭제', withDescendants: true });
+          const stickyIds = Array.from(selection.stickies);
+          const sCur = state();
+          const noteStickyIds = stickyIds.filter((sid) => isNoteSticky(sCur, sid));
+          const legacyStickyIds = stickyIds.filter((sid) => !isNoteSticky(sCur, sid));
+          if (noteStickyIds.length || legacyStickyIds.length) store.beginBatch('삭제');
+          store.deleteItems(noteStickyIds.length ? itemIds.concat(noteStickyIds) : itemIds, { label: '삭제', withDescendants: true });
+          for (const sid of legacyStickyIds) store.deleteSticky(sid);
+          if (noteStickyIds.length || legacyStickyIds.length) store.endBatch();
           selection.nodes.clear();
           selection.stickies.clear();
           render();
@@ -7588,6 +7606,61 @@ export function createCanvasController({ store, root, ui }) {
     renderStickies();
   }
 
+  /** r17b: 포스트잇 더보기 메뉴·헤더 휴지통이 공유하는 동작 처리기(테스트에서도 직접 호출) */
+  function runStickyAction(stickyId, act) {
+    if (act === 'reparent') {
+      stickyMenuSub = stickyMenuSub === stickyId ? null : stickyId;
+      renderStickies();
+      return;
+    }
+    stickyMenuId = null;
+    stickyMenuSub = null;
+    if (act === 'detach') {
+      store.detachSticky(stickyId);
+      renderStickies();
+      if (ui && ui.toast) ui.toast('메모 소속을 해제했어요 · 독립 메모로 자유롭게 옮길 수 있어요');
+    } else if (act === 'undock-canvas') {
+      // r17 P0.1: 배치 해제 — 사이드바 원본 메모는 유지하고 캔버스 포스트잇만 뺀다
+      selection.stickies.delete(stickyId);
+      store.deleteSticky(stickyId);
+      renderStickies();
+      if (ui && ui.toast) ui.toast('캔버스에서 뺐어요 · 메모는 메모 목록에 그대로 있어요', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); render(); } });
+    } else if (act === 'duplicate') {
+      const copy = store.duplicateNoteSticky ? store.duplicateNoteSticky(stickyId, 28) : null;
+      renderStickies();
+      if (copy && ui && ui.toast) ui.toast('메모를 복제했어요 (새 메모 · 새 항목).');
+    } else if (act === 'delete') {
+      const wasNote = isNoteSticky(state(), stickyId);
+      selection.stickies.delete(stickyId);
+      if (wasNote) {
+        // r17: 메모 삭제 = 원본 메모 + 캔버스 포스트잇 모두 제거 → 사이드바 메모 목록에서도 즉시 사라짐
+        store.deleteItem(stickyId, { label: '메모 삭제' });
+      } else {
+        store.deleteSticky(stickyId);
+      }
+      renderStickies();
+      if (ui && ui.toast) ui.toast(wasNote ? '메모를 삭제했어요 — 메모 목록과 캔버스에서 모두 사라져요 (Ctrl+Z 로 되돌릴 수 있음).' : '포스트잇을 삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
+    }
+  }
+
+  /** r17b: 포스트잇 우클릭 → 더보기 메뉴와 같은 메뉴를 연다(입력 영역은 브라우저 기본 메뉴 유지) */
+  function onStickyLayerContextMenu(e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const stickyEl = t.closest('.sticky');
+    if (!stickyEl) return;
+    if (t.closest('input, textarea, select')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const stickyId = stickyEl.dataset.stickyId;
+    if (!stickyId || !state().stickies[stickyId]) return;
+    if (stickyLayer.querySelector('.sticky-item-input, .sticky-title-input')) commitPendingStickyEdits();
+    if (!selection.stickies.has(stickyId)) selectSticky(stickyId, false);
+    stickyMenuId = stickyId;
+    stickyMenuSub = null;
+    renderStickies();
+  }
+
   function onStickyLayerClick(e) {
     const t = e.target;
     if (!t || !t.closest) return;
@@ -7602,9 +7675,14 @@ export function createCanvasController({ store, root, ui }) {
     const addBtn = t.closest('[data-sticky-add]');
     const checkBtn = t.closest('[data-sticky-check]');
     const delBtn = t.closest('[data-sticky-item-del]');
+    const headDelBtn = t.closest('[data-sticky-del]');
     // 편집 중인 입력이 있으면 먼저 저장(클릭한 버튼의 dataset 은 미리 잡아 둔 참조로 계속 처리)
     if (stickyLayer.querySelector('.sticky-item-input, .sticky-title-input')) commitPendingStickyEdits();
-    if (moreBtn || collapseBtn || colorBtn || actBtn || reparentBtn || addBtn || checkBtn || delBtn) e.stopPropagation();
+    if (moreBtn || collapseBtn || colorBtn || actBtn || reparentBtn || addBtn || checkBtn || delBtn || headDelBtn) e.stopPropagation();
+    if (headDelBtn) {
+      runStickyAction(stickyId, 'delete');
+      return;
+    }
     if (collapseBtn) {
       stickyMenuId = null;
       stickyMenuSub = null;
@@ -7640,39 +7718,7 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (actBtn) {
-      const act = actBtn.dataset.stickyAction;
-      if (act === 'reparent') {
-        stickyMenuSub = stickyMenuSub === stickyId ? null : stickyId;
-        renderStickies();
-        return;
-      }
-      stickyMenuId = null;
-      stickyMenuSub = null;
-      if (act === 'detach') {
-        store.detachSticky(stickyId);
-        renderStickies();
-        if (ui && ui.toast) ui.toast('메모 소속을 해제했어요 · 독립 메모로 자유롭게 옮길 수 있어요');
-      } else if (act === 'undock-canvas') {
-        // r17 P0.1: 배치 해제 — 사이드바 원본 메모는 유지하고 캔버스 포스트잇만 뺀다
-        selection.stickies.delete(stickyId);
-        store.deleteSticky(stickyId);
-        renderStickies();
-        if (ui && ui.toast) ui.toast('캔버스에서 뺐어요 · 메모는 메모 목록에 그대로 있어요', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); render(); } });
-      } else if (act === 'duplicate') {
-        const copy = store.duplicateNoteSticky ? store.duplicateNoteSticky(stickyId, 28) : null;
-        renderStickies();
-        if (copy && ui && ui.toast) ui.toast('메모를 복제했어요 (새 메모 · 새 항목).');
-      } else if (act === 'delete') {
-        selection.stickies.delete(stickyId);
-        if (isNoteSticky(state(), stickyId)) {
-          // r17: 메모 삭제 = 원본 메모 + 캔버스 포스트잇 모두 제거
-          store.deleteItem(stickyId, { label: '메모 삭제' });
-          if (ui && ui.toast) ui.toast('메모를 삭제했어요 — 목록과 캔버스에서 모두 사라져요 (Ctrl+Z 로 되돌릴 수 있음).');
-        } else {
-          store.deleteSticky(stickyId);
-          if (ui && ui.toast) ui.toast('메모를 삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
-        }
-      }
+      runStickyAction(stickyId, actBtn.dataset.stickyAction);
       return;
     }
     if (addBtn) {
@@ -8051,6 +8097,7 @@ export function createCanvasController({ store, root, ui }) {
   nodeLayer.addEventListener('focusout', onEditBlur);
   if (stickyLayer) {
     stickyLayer.addEventListener('click', onStickyLayerClick);
+    stickyLayer.addEventListener('contextmenu', onStickyLayerContextMenu);
     stickyLayer.addEventListener('dblclick', onStickyLayerDblClick);
     stickyLayer.addEventListener('keydown', onStickyKeyDown);
     stickyLayer.addEventListener('focusout', onStickyFocusOut);
@@ -8660,6 +8707,8 @@ export function createCanvasController({ store, root, ui }) {
       showContextMenu,
       hideContextMenu,
       isContextMenuOpen: () => !!ctxMenu,
+      runStickyAction,
+      onStickyLayerContextMenu,
     },
   };
 

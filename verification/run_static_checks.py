@@ -968,6 +968,28 @@ def main():
     check("r16 모션: 전환 150ms 페이드 · 벤토 재배치 200ms · 호버 2px 상승", all(k in css for k in ["r16FadeIn 150ms", "left 200ms cubic-bezier", "translateY(-2px)"]))
     check("r16 공통 상단 패널 정리: 중복 목록 버튼·보기 스위치·요약 스트립 제거 · 로고 1회(캔버스 레일 로고 제거)", 'id="btn-canvas-list"' not in html and 'cv-nav-brand' not in html and 'view-switch' not in html and 'summary-strip' not in html)
 
+    # ---------- r17b: 캔버스 메모 삭제 = 원본+포스트잇 제거(사이드바 목록 즉시 반영) · 배치 해제와 명확히 구분 ----------
+    r17_selftest = read(os.path.join(PROTO, "tests", "r17-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r17-selftest.html")) else ""
+    dom_smoke_src = read(os.path.join(HERE, "run_dom_smoke.py"))
+    check("r17b 포스트잇 헤더 휴지통(메모 삭제) 버튼 · data-sticky-del · runStickyAction", all(k in canvas_js for k in ["sticky-del-btn", "data-sticky-del", "headDelBtn", "runStickyAction"]))
+    check("r17b 더보기 메뉴: '캔버스에서 빼기(메모 목록 유지)' vs '메모 삭제(목록에서도 함께 삭제)' 라벨·설명 분리",
+          all(k in canvas_js for k in ["캔버스에서 빼기", "메모 목록에는 그대로 유지", "메모 삭제", "메모 목록에서도 함께 삭제"]) and
+          'data-sticky-action="undock-canvas"' in canvas_js and 'data-sticky-action="delete"' in canvas_js)
+    check("r17b 포스트잇 우클릭(contextmenu) → 같은 더보기 메뉴 열기",
+          "stickyLayer.addEventListener('contextmenu', onStickyLayerContextMenu)" in canvas_js and "function onStickyLayerContextMenu" in canvas_js)
+    check("r17b 삭제 동작: 메모 삭제=deleteItem(원본+포스트잇) · 캔버스에서 빼기=deleteSticky(원본 유지)",
+          "store.deleteItem(stickyId, { label: '메모 삭제' })" in canvas_js and "store.deleteSticky(stickyId)" in canvas_js and
+          "const wasNote = isNoteSticky(state(), stickyId);" in canvas_js)
+    check("r17b 노드+메모 다중 선택 삭제(Delete) 시 선택된 메모 포스트잇도 함께 제거",
+          all(k in canvas_js for k in ["itemIds.concat(noteStickyIds)", "noteStickyIds", "legacyStickyIds"]))
+    check("r17b 스타일: 헤더 휴지통(.sticky-del-btn) · 메뉴 두 줄 설명(.sm-text small)", ".sticky-del-btn" in css and ".sm-text small" in css)
+    check("r17b 로직 테스트: 메모 삭제/배치 해제/Undo/부착 메모/레거시 포스트잇 시나리오 36",
+          all(k in read(os.path.join(HERE, "logic_tests.js")) for k in ["36-1", "36-2", "36-3", "36-4", "36-5", "36-6", "36-7"]))
+    check("r17b DOM 스모크: 캔버스 메모 삭제 → 사이드바 목록 즉시 제거 스텝",
+          "캔버스 메모 삭제 → 사이드바 목록 즉시 제거" in dom_smoke_src and "runStickyAction" in dom_smoke_src)
+    check("r17b r17 셀프테스트: 헤더 휴지통·우클릭 메뉴·Delete 키 삭제 → 사이드바 즉시 제거 검증",
+          all(k in r17_selftest for k in ["E13a", "E13b", "E13c", "E13d", "E13e"]))
+
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
         "total": len([r for r in results if "name" in r]),

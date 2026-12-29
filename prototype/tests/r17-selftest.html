@@ -452,6 +452,31 @@ async function runPc() {
   add('E13 메모 삭제: 원본 메모와 캔버스 포스트잇 모두 제거', !!delBtn && !S().items[noteId] && !S().stickies[noteId] && !memoBody.querySelector(`[data-memo-id="${noteId}"]`), `del=${!!delBtn}`);
   store.undo(); await sleep(300); // 복원
   add('E14 삭제 되돌리기(Ctrl+Z) → 메모 원본 복구', !!S().items[noteId] && !!S().stickies[noteId], String(!!S().items[noteId]));
+  // r17b: 헤더 휴지통(메모 삭제) · 우클릭 메뉴 · Delete 키 — 모든 삭제 경로가 사이드바 목록까지 즉시 갱신
+  const headDel = $(`.sticky[data-sticky-id="${noteId}"] [data-sticky-del]`, D(iframe));
+  add('E13a 포스트잇 우상단 휴지통 버튼: "메모 삭제 · 목록에서도 함께 삭제" 안내', !!headDel && (headDel.getAttribute('aria-label') || '').includes('메모 삭제') && (headDel.getAttribute('title') || '').includes('목록'), headDel ? headDel.getAttribute('title') : 'none');
+  if (headDel) headDel.click(); await sleep(400);
+  add('E13b 헤더 휴지통 클릭 → 원본 메모·캔버스 포스트잇 제거 · 사이드바 목록에서 즉시 사라짐', !S().items[noteId] && !S().stickies[noteId] && !memoBody.querySelector(`[data-memo-id="${noteId}"]`), `item=${!!S().items[noteId]} sticky=${!!S().stickies[noteId]} side=${!!memoBody.querySelector(`[data-memo-id="${noteId}"]`)}`);
+  store.undo(); await sleep(350);
+  // 우클릭 → 더보기 메뉴(배치 해제 vs 메모 삭제 라벨 분리)
+  const ctxTarget = $(`.sticky[data-sticky-id="${noteId}"] .sticky-tab`, D(iframe));
+  ctxTarget.dispatchEvent(new (W(iframe).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 300 })); await sleep(300);
+  const ctxMenu = $(`.sticky[data-sticky-id="${noteId}"] .sticky-menu`, D(iframe));
+  const ctxUndock = ctxMenu && ctxMenu.querySelector('[data-sticky-action="undock-canvas"]');
+  const ctxDel = ctxMenu && ctxMenu.querySelector('[data-sticky-action="delete"]');
+  add('E13c 포스트잇 우클릭 → 더보기 메뉴 열림 · "캔버스에서 빼기(목록 유지)" vs "메모 삭제(목록에서도 함께 삭제)" 라벨 분리', !!ctxMenu && !!ctxUndock && ctxUndock.textContent.includes('캔버스에서 빼기') && ctxUndock.textContent.includes('메모 목록에는 그대로 유지') && !!ctxDel && ctxDel.textContent.includes('메모 삭제') && ctxDel.textContent.includes('메모 목록에서도 함께 삭제'), ctxMenu ? ctxMenu.textContent.replace(/\s+/g, ' ').slice(0, 120) : 'no menu');
+  if (ctxDel) ctxDel.click(); await sleep(400);
+  add('E13d 우클릭 메뉴의 메모 삭제 → 원본·포스트잇 제거 · 사이드바 목록 즉시 제거', !!ctxDel && !S().items[noteId] && !S().stickies[noteId] && !memoBody.querySelector(`[data-memo-id="${noteId}"]`));
+  store.undo(); await sleep(350);
+  // 선택 후 Delete 키
+  const selSticky = $(`.sticky[data-sticky-id="${noteId}"] .sticky-tab`, D(iframe));
+  const selR = selSticky.getBoundingClientRect();
+  selSticky.dispatchEvent(ev(iframe, 'pointerdown', selR.left + 4, selR.top + 4));
+  W(iframe).dispatchEvent(ev(iframe, 'pointerup', selR.left + 4, selR.top + 4)); await sleep(250);
+  const selOk = api().canvas.getSelection().stickies.includes(noteId);
+  D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Delete', bubbles: true, cancelable: true })); await sleep(400);
+  add('E13e 포스트잇 선택 후 Delete 키 → 원본 메모·포스트잇 제거 · 사이드바 목록 즉시 사라짐', selOk && !S().items[noteId] && !S().stickies[noteId] && !memoBody.querySelector(`[data-memo-id="${noteId}"]`), `sel=${selOk} item=${!!S().items[noteId]} side=${!!memoBody.querySelector(`[data-memo-id="${noteId}"]`)}`);
+  store.undo(); await sleep(350);
   // 명시적 복제
   openStickyMenu(); await sleep(250);
   const dupBtn = $(`.sticky[data-sticky-id="${noteId}"] [data-sticky-action="duplicate"]`, D(iframe));

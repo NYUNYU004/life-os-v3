@@ -2703,5 +2703,46 @@
     check('시나리오 35 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('36', '[36] r17b 메모 삭제 vs 캔버스에서 빼기 — 삭제 경로가 원본·포스트잇을 함께 제거(사이드바 목록 즉시 반영)');
+  try {
+    var s36 = freshEmpty();
+    var n36 = s36.addItem({ title: '삭제 검증 메모', memo: '내용', type: 'note', category: 'idea', noteColor: 'steel' }).id;
+    var st36 = s36.placeNoteOnCanvas(n36, { x: 120, y: 160 });
+    check('36-1 메모를 캔버스에 배치: 같은 id 포스트잇(fromNote=true) · 원본 메모 유지', !!st36 && st36.id === n36 && st36.fromNote === true && !!s36.getState().items[n36] && isNoteSticky(s36.getState(), n36));
+    s36.deleteSticky(n36);
+    check('36-2 캔버스에서 빼기(deleteSticky): 포스트잇만 제거 · 사이드바 원본 메모는 그대로 유지', !s36.getState().stickies[n36] && !!s36.getState().items[n36] && s36.getState().items[n36].type === 'note');
+    s36.placeNoteOnCanvas(n36, { x: 140, y: 180 });
+    s36.deleteItem(n36, { label: '메모 삭제' });
+    check('36-3 메모 삭제(deleteItem): 원본 메모와 캔버스 포스트잇 모두 제거 → 사이드바 목록에서도 사라짐', !s36.getState().items[n36] && !s36.getState().stickies[n36]);
+    s36.undo();
+    check('36-4 메모 삭제 되돌리기(Undo): 원본 메모와 포스트잇 함께 복구', !!s36.getState().items[n36] && !!s36.getState().stickies[n36] && isNoteSticky(s36.getState(), n36));
+
+    // 여러 메모 일괄 삭제(선택 후 Delete 키 경로 = deleteItems)
+    var n36b = s36.addItem({ title: '메모 B', type: 'note', memo: 'b' }).id;
+    var n36c = s36.addItem({ title: '메모 C', type: 'note', memo: 'c' }).id;
+    s36.placeNoteOnCanvas(n36b, { x: 300, y: 200 });
+    s36.placeNoteOnCanvas(n36c, { x: 340, y: 240 });
+    s36.beginBatch('메모 삭제');
+    s36.deleteItems([n36b, n36c], { label: '메모 삭제' });
+    s36.endBatch();
+    check('36-5 선택 후 Delete(deleteItems): 선택한 메모의 원본·포스트잇 모두 제거 · 다른 메모는 유지', !s36.getState().items[n36b] && !s36.getState().items[n36c] && !s36.getState().stickies[n36b] && !s36.getState().stickies[n36c] && !!s36.getState().items[n36] && !!s36.getState().stickies[n36]);
+
+    // 노드에 부착된 메모 삭제 — 작업 노드는 남고 메모만 제거
+    var task36 = s36.addItem({ title: '작업 노드', category: 'life' }).id;
+    var node36 = s36.placeOnCanvas(task36, 500, 300);
+    var n36d = s36.addItem({ title: '부착 메모', type: 'note', memo: 'd' }).id;
+    s36.placeNoteOnCanvas(n36d, { x: 520, y: 320, attachedNodeId: node36.id });
+    s36.deleteItem(n36d, { label: '메모 삭제' });
+    check('36-6 노드에 부착된 메모 삭제: 메모 원본·포스트잇만 제거 · 작업 노드는 유지', !s36.getState().items[n36d] && !s36.getState().stickies[n36d] && !!s36.getState().items[task36] && !!s36.getState().canvas.nodes[node36.id]);
+
+    // 레거시 포스트잇(메모 항목 아님)은 캔버스에서만 제거되고 메모 원본과 무관
+    var legacy36 = s36.addSticky({ x: 600, y: 100, title: '일반 포스트잇' });
+    s36.deleteSticky(legacy36.id);
+    check('36-7 레거시 포스트잇 삭제: 포스트잇만 제거 · 메모 원본에 영향 없음', !s36.getState().stickies[legacy36.id] && !!s36.getState().items[n36]);
+  } catch (e) {
+    check('시나리오 36 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

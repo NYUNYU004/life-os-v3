@@ -5711,7 +5711,10 @@ body.sticky-resizing .sticky { transform: none !important; box-shadow: none; tra
 .rh-nw::after { right: auto; bottom: auto; left: 2px; top: 2px; border: 0; border-left: 1.5px solid var(--sticky-border, #7895B3); border-top: 1.5px solid var(--sticky-border, #7895B3); }
 
 /* 더보기 메뉴 (색상 팔레트 · 부착 해제 · 삭제) */
-.sticky-menu { position: absolute; top: 34px; right: 4px; z-index: 40; width: 172px; padding: 8px; background: #1c1c1c; border: 1px solid #3f3f3f; border-radius: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, .5); color: #F1F1F1; }
+.sticky-menu { position: absolute; top: 34px; right: 4px; z-index: 40; width: 204px; padding: 8px; background: #1c1c1c; border: 1px solid #3f3f3f; border-radius: 8px; box-shadow: 0 10px 24px rgba(0, 0, 0, .5); color: #F1F1F1; }
+.sm-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.sm-text small { font-size: 10.5px; font-weight: 400; opacity: .62; margin-top: 1px; white-space: nowrap; }
+.sm-item.sm-danger .sm-text small { opacity: .72; }
 .sm-label { font-size: 11px; color: #A0A0A0; margin: 0 4px 6px; }
 .sm-swatches { display: flex; gap: 6px; margin-bottom: 8px; }
 .sticky-swatch { position: relative; width: 26px; height: 26px; padding: 0; border: 1px solid #3f3f3f; border-radius: 6px; background: #242424; display: inline-flex; align-items: center; justify-content: center; }
@@ -7094,7 +7097,7 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .sticky-tab {
   display: inline-block;
   min-width: 0;
-  max-width: calc(100% - 54px);
+  max-width: calc(100% - 80px);
   padding: 0;
   border: 0;
   background: none;
@@ -7109,7 +7112,7 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
   text-overflow: ellipsis;
 }
 .sticky-head-actions { display: inline-flex; align-items: center; gap: 0; height: 24px; flex-shrink: 0; }
-.sticky-collapse-btn, .sticky-more {
+.sticky-collapse-btn, .sticky-more, .sticky-del-btn {
   width: 24px;
   height: 24px;
   display: inline-flex;
@@ -7125,8 +7128,9 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
   line-height: 1;
   flex-shrink: 0;
 }
-.sticky-collapse-btn:hover, .sticky-more:hover { background: rgba(255, 255, 255, .1); opacity: 1; }
-.sticky-more .lu { width: 15px; height: 15px; }
+.sticky-collapse-btn:hover, .sticky-more:hover, .sticky-del-btn:hover { background: rgba(255, 255, 255, .1); opacity: 1; }
+.sticky-del-btn:hover { color: #F2A0A0; }
+.sticky-more .lu, .sticky-del-btn .lu { width: 14px; height: 14px; }
 
 .sticky-body {
   display: flex;
