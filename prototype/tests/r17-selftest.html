@@ -158,7 +158,7 @@ const sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function runPc() {
   const errs = [];
-  iframe.src = '../index.html?r17test=1';
+  iframe.src = '../index.html?r17test=1&cb=' + Date.now(); // cb: index.html HTTP 캐시(최대 10분)에 옛 자산 버전이 남는 것 방지
   await waitStableApi(iframe, 95000);
   W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
@@ -640,7 +640,7 @@ async function runPc() {
   /* ---------- H. 새로고침 저장 유지 ---------- */
   api().setPcView('canvas'); await sleep(500);
   const savedSnap = { note: Object.values(S().items).filter((i) => i.type === 'note').length, zoom: S().canvas.view.zoom, dockCollapsed: S().canvas.workspace.dock.right.collapsed, listW: S().settings.canvasListWidth };
-  iframe.src = '../index.html?r17reload=1';
+  iframe.src = '../index.html?r17reload=1&cb=' + Date.now();
   await waitStableApi(iframe, 95000);
   W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   await sleep(900);
@@ -655,7 +655,7 @@ function canvasAll() { return Object.values(S().stickies || {}); }
 
 async function runIpad() {
   const errs = [];
-  ipadFrame.src = '../index.html?r17ipad=1';
+  ipadFrame.src = '../index.html?r17ipad=1&cb=' + Date.now();
   await waitStableApi(ipadFrame, 80000);
   W(ipadFrame).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   const store = api(ipadFrame).store;
@@ -696,7 +696,7 @@ async function runIpad() {
 
 async function runMob() {
   const errs = [];
-  mobFrame.src = '../index.html?r17mob=1';
+  mobFrame.src = '../index.html?r17mob=1&cb=' + Date.now();
   await waitStableApi(mobFrame, 80000);
   W(mobFrame).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   await sleep(800);
