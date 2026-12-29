@@ -904,7 +904,7 @@
     check('4차: 운동 30분이 독립 작업 노드로 캔버스에 배치됨', items19.some(function (i) { return i.title === '운동 30분'; }) && Object.values(st19.canvas.nodes).some(function (n) { return st19.items[n.itemId] && st19.items[n.itemId].title === '운동 30분'; }));
     eq('기본 캔버스 노드 6개(프로젝트 1 + 하위 2 + 오늘 독립 3)', Object.keys(st19.canvas.nodes).length, 6);
     eq('기본 엣지 2개(parent_child만)', st19.edges.length + ':' + st19.edges.every(function (e) { return e.type === 'parent_child'; }), '2:true');
-    check('노드 간격 넓게(gapX ≥ 110 · gapY ≥ 48)', LAYOUT.gapX >= 110 && LAYOUT.gapY >= 48, JSON.stringify(LAYOUT));
+    check('r17 노드 기본값(작업 240~280 · 가로 60~80 · 세로 24~32)', LAYOUT.nodeW >= 240 && LAYOUT.nodeW <= 280 && LAYOUT.gapX >= 60 && LAYOUT.gapX <= 80 && LAYOUT.gapY >= 24 && LAYOUT.gapY <= 32 && LAYOUT.indepW === LAYOUT.nodeW, JSON.stringify(LAYOUT));
     var nodes19 = Object.values(st19.canvas.nodes);
     var ys19 = nodes19.map(function (n) { return n.y; }).sort(function (a, b) { return a - b; });
     check('세로로 쌓인 하위 노드 간격 ≥ 48', ys19[2] - ys19[1] >= 48, ys19.join(','));
@@ -1248,16 +1248,16 @@
     var overlaps23 = [];
     for (var i23 = 0; i23 < all23.length; i23++) for (var j23 = i23 + 1; j23 < all23.length; j23++) if (hit23(all23[i23], all23[j23], 0)) overlaps23.push(all23[i23].id + '×' + all23[j23].id);
     check('23-3 실제 카드 크기 기준 노드 겹침 없음', overlaps23.length === 0, overlaps23.join(','));
-    check('23-4 A 프로젝트 좌→우: 자식들이 같은 열 · 루트 오른쪽 열', after23[na1_23].x === after23[na2_23].x && after23[na2_23].x === after23[na3_23].x && after23[na1_23].x >= after23[nA23].x + 300 + 110, after23[nA23].x + ' → ' + after23[na1_23].x);
+    check('23-4 A 프로젝트 좌→우: 자식들이 같은 열 · 루트 오른쪽 열', after23[na1_23].x === after23[na2_23].x && after23[na2_23].x === after23[na3_23].x && after23[na1_23].x >= after23[nA23].x + 300 + 60, after23[nA23].x + ' → ' + after23[na1_23].x);
     var kidsA23 = [na1_23, na2_23, na3_23].map(rect23).sort(function (p, q) { return p.y - q.y; });
     var gapA23 = true;
-    for (var k23 = 1; k23 < kidsA23.length; k23++) if (kidsA23[k23].y < kidsA23[k23 - 1].y + kidsA23[k23 - 1].h + 48 - 0.01) gapA23 = false;
-    check('23-5 A 하위 카드 세로 간격 ≥ gapY(48)', gapA23, JSON.stringify(kidsA23.map(function (r) { return [r.x, r.y, r.h]; })));
+    for (var k23 = 1; k23 < kidsA23.length; k23++) if (kidsA23[k23].y < kidsA23[k23 - 1].y + kidsA23[k23 - 1].h + LAYOUT.gapY - 0.01) gapA23 = false;
+    check('23-5 A 하위 카드 세로 간격 ≥ gapY', gapA23, JSON.stringify(kidsA23.map(function (r) { return [r.x, r.y, r.h]; })));
     var boxA23 = box23([nA23, na1_23, na2_23, na3_23]);
     var intruders23 = [nB23, nb1_23, nb2_23, nC23, nc1_23, nS23].map(rect23).filter(function (r) { return hit23(r, boxA23, 0); });
     check('23-6 잠금 앵커 프로젝트(A) 구역 안에 다른 프로젝트·독립 노드가 끼어들지 않음', intruders23.length === 0, intruders23.map(function (r) { return r.id + '@' + r.x + ',' + r.y; }).join(' '));
     var boxB23 = box23([nB23, nb1_23, nb2_23]), boxC23 = box23([nC23, nc1_23]), boxS23 = box23([nS23]);
-    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 240 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 240 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
+    check('23-7 자유 프로젝트 B 는 앵커 프로젝트 A 구역 아래로 120 이상 떨어져 배치', boxB23.y >= boxA23.y + boxA23.h + 120 - 0.01, 'A bottom=' + (boxA23.y + boxA23.h) + ' B top=' + boxB23.y);
     check('23-8 독립 할 일은 프로젝트 영역과 80px 이상 아래로 분리', boxS23.y >= boxC23.y + boxC23.h + 80 - 0.01 && boxS23.y >= boxB23.y + boxB23.h + 80 - 0.01, 'S top=' + boxS23.y + ' C bottom=' + (boxC23.y + boxC23.h));
     var interBC23 = [nB23, nb1_23, nb2_23].map(rect23).some(function (r1) { return [nC23, nc1_23, nS23].map(rect23).some(function (r2) { return hit23(r1, r2, 0); }); });
     check('23-9 프로젝트 B·C·독립 구역 상호 겹침 없음', interBC23 === false);
@@ -1685,14 +1685,14 @@
     function rectL(id) { return { id: id, x: nodesL[id].x, y: nodesL[id].y, w: sizesL[id].w, h: sizesL[id].h }; }
     function hitL(a, b, gap) { var g = gap || 0; return a.x < b.x + b.w + g && a.x + a.w + g > b.x && a.y < b.y + b.h + g && a.y + a.h + g > b.y; }
     var rA = rectL(nA), rA1 = rectL(na1), rA2 = rectL(na2), rB = rectL(nB), rB1 = rectL(nb1), rI = rectL(nI), rI2 = rectL(nI2);
-    check('28-49 부모→하위 가로 간격 ≥ 160px(실제 카드 너비 기준)', rA1.x >= rA.x + rA.w + 160 && rA2.x >= rA.x + rA.w + 160, 'A right=' + (rA.x + rA.w) + ' child x=' + rA1.x);
+    check('28-49 부모→하위 가로 간격 ≥ 60px(실제 카드 너비 기준)', rA1.x >= rA.x + rA.w + 60 && rA2.x >= rA.x + rA.w + 60, 'A right=' + (rA.x + rA.w) + ' child x=' + rA1.x);
     var kids = [rA1, rA2].sort(function (a, b) { return a.y - b.y; });
-    check('28-50 같은 프로젝트 형제 세로 간격 ≥ 48px', kids[1].y >= kids[0].y + kids[0].h + 48 - 0.01, JSON.stringify(kids));
+    check('28-50 같은 프로젝트 형제 세로 간격 ≥ gapY(24px)', kids[1].y >= kids[0].y + kids[0].h + 24 - 0.01, JSON.stringify(kids));
     check('28-51 모든 노드 겹침 없음(실제 크기)', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (a, i, arr) { return arr.every(function (b, j) { return i === j || !hitL(a, b, 0); }); }));
     var boxGroup = function (rs) { var x = Math.min.apply(null, rs.map(function (r) { return r.x; })); var y = Math.min.apply(null, rs.map(function (r) { return r.y; })); return { x: x, y: y, w: Math.max.apply(null, rs.map(function (r) { return r.x + r.w; })) - x, h: Math.max.apply(null, rs.map(function (r) { return r.y + r.h; })) - y }; };
     var boxA = boxGroup([rA, rA1, rA2]);
     var boxB = boxGroup([rB, rB1]);
-    check('28-52 서로 다른 프로젝트 간격 ≥ 240px', !hitL(boxA, boxB, 239.99), JSON.stringify({ A: boxA, B: boxB }));
+    check('28-52 서로 다른 프로젝트 간격 ≥ 120px', !hitL(boxA, boxB, 119.99), JSON.stringify({ A: boxA, B: boxB }));
     // 2차 명세 6절: 독립 작업은 프로젝트 영역과 분리된 격자 배치(가로·세로 최소 100px, 같은 줄 배치 허용)
     var dxI = Math.max(rI2.x - (rI.x + rI.w), rI.x - (rI2.x + rI2.w));
     var dyI = Math.max(rI2.y - (rI.y + rI.h), rI.y - (rI2.y + rI2.h));
@@ -1700,7 +1700,11 @@
     // 부착 포스트잇은 부모와 상대 위치 유지 + 함께 이동 / 독립 포스트잇은 제자리
     var stAfterAtt = sL.getState().stickies[stAtt.id], stAfterInd = sL.getState().stickies[stInd.id];
     check('28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동', stAfterAtt.x === nodesL[nA].x + 336 && stAfterAtt.y === nodesL[nA].y + 0, JSON.stringify({ sticky: [stAfterAtt.x, stAfterAtt.y], node: [nodesL[nA].x, nodesL[nA].y] }));
-    check('28-55 독립 포스트잇은 자동 정렬로 노드 아래 빈 공간에 정렬(겹침 없음)', !(stAfterInd.x === 60 && stAfterInd.y === 500) && stAfterInd.y >= Math.max(rA.y + rA.h, rA1.y + rA1.h, rA2.y + rA2.h, rB.y + rB.h, rB1.y + rB1.h, rI.y + rI.h, rI2.y + rI2.h) - 0.01);
+    var indBoxL = { x: Math.min(rA.x, rB.x, rI.x, rI2.x), y: Math.min(rA.y, rB.y, rI.y, rI2.y), w: 0, h: 0 };
+    indBoxL.w = Math.max(rA.x + rA.w, rA1.x + rA1.w, rA2.x + rA2.w, rB.x + rB.w, rB1.x + rB1.w, rI.x + rI.w, rI2.x + rI2.w) - indBoxL.x;
+    indBoxL.h = Math.max(rA.y + rA.h, rA1.y + rA1.h, rA2.y + rA2.h, rB.y + rB.h, rB1.y + rB1.h, rI.y + rI.h, rI2.y + rI2.h) - indBoxL.y;
+    var indStRectL = { x: stAfterInd.x, y: stAfterInd.y, w: 240, h: 150 };
+    check('28-55 r17 독립 포스트잇은 프로젝트 주변의 가까운 빈 공간에 정렬(하단 일괄 나열 아님 · 겹침 없음)', !(stAfterInd.x === 60 && stAfterInd.y === 500) && !hitL(indStRectL, { x: rA.x, y: rA.y, w: rA.w, h: rA.h }, 8) && [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, indStRectL, 0); }) && (Math.max(0, indStRectL.x - (indBoxL.x + indBoxL.w), indBoxL.x - (indStRectL.x + indStRectL.w)) <= 480) && (Math.max(0, indStRectL.y - (indBoxL.y + indBoxL.h)) <= 480), JSON.stringify({ sticky: [stAfterInd.x, stAfterInd.y], box: indBoxL }));
     var attRect = { x: stAfterAtt.x, y: stAfterAtt.y, w: 240, h: 180 };
     check('28-56 자동 정렬 결과 일반 노드가 부착 포스트잇 외곽과 겹치지 않음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, attRect, 0); }), JSON.stringify(attRect));
     check('28-57 독립 포스트잇 외곽과도 일반 노드 겹침 없음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, { x: stAfterInd.x, y: stAfterInd.y, w: 240, h: 150 }, 0); }));
@@ -2020,7 +2024,7 @@
     sA30.autoArrange({ sizes: sizesA30 });
     var a30 = sA30.getState().canvas.nodes;
     var cyPA = a30[nPA].y + sizesA30[nPA].h / 2, cyPC = a30[nPC].y + sizesA30[nPC].h / 2;
-    check('30-17 부모 포트 중심 = 큰 자식 포트 중심(자동 정렬 세로 정렬)', Math.abs(cyPA - cyPC) <= 1 && a30[nPC].x >= a30[nPA].x + sizesA30[nPA].w + 110, 'cy ' + cyPA + ' vs ' + cyPC + ' y=' + JSON.stringify([a30[nPA].y, a30[nPC].y]));
+    check('30-17 부모 포트 중심 = 큰 자식 포트 중심(자동 정렬 세로 정렬)', Math.abs(cyPA - cyPC) <= 1 && a30[nPC].x >= a30[nPA].x + sizesA30[nPA].w + 60, 'cy ' + cyPA + ' vs ' + cyPC + ' y=' + JSON.stringify([a30[nPA].y, a30[nPC].y]));
 
     // 30-18: 부모-자식 포트 높이 차가 미세(≤14px)면 Z자 꺾임 없이 직선
     var tinyA30 = { x: 100, y: 200, w: 420, h: 88 }; // 중심 y 244
@@ -2161,9 +2165,9 @@
     var ns31 = s31.getState().canvas.nodes;
     function r31(id) { var n = ns31[id]; return { x: n.x, y: n.y, w: sizes31[id].w, h: sizes31[id].h }; }
     // 프로젝트 계층
-    check('31-3 프로젝트 루트 좌측 + 부모→자식 가로 110px 이상', r31(nodes31[P31a]).x >= r31(nodes31[P31]).x + r31(nodes31[P31]).w + 110 && r31(nodes31[P31c]).x >= r31(nodes31[P31a]).x + r31(nodes31[P31a]).w + 110, [r31(nodes31[P31]).x, r31(nodes31[P31a]).x, r31(nodes31[P31c]).x].join(','));
+    check('31-3 프로젝트 루트 좌측 + 부모→자식 가로 60px 이상(r17)', r31(nodes31[P31a]).x >= r31(nodes31[P31]).x + r31(nodes31[P31]).w + 60 && r31(nodes31[P31c]).x >= r31(nodes31[P31a]).x + r31(nodes31[P31a]).w + 60, [r31(nodes31[P31]).x, r31(nodes31[P31a]).x, r31(nodes31[P31c]).x].join(','));
     var sib31 = [r31(nodes31[P31a]), r31(nodes31[P31b])].sort(function (a, b) { return a.y - b.y; });
-    check('31-4 같은 부모 형제 세로 간격 48px 이상', sib31[1].y >= sib31[0].y + sib31[0].h + 48 - 0.01, JSON.stringify(sib31));
+    check('31-4 같은 부모 형제 세로 간격 24px 이상(r17)', sib31[1].y >= sib31[0].y + sib31[0].h + 24 - 0.01, JSON.stringify(sib31));
     var p1Bottom31 = Math.max(r31(nodes31[P31]).y + r31(nodes31[P31]).h, r31(nodes31[P31a]).y + r31(nodes31[P31a]).h, r31(nodes31[P31b]).y + r31(nodes31[P31b]).h, r31(nodes31[P31c]).y + r31(nodes31[P31c]).h);
     var p2Top31 = Math.min(r31(nodes31[P32]).y, r31(nodes31[P32a]).y);
     check('31-5 프로젝트 간 세로 간격 104px 이상', p2Top31 >= p1Bottom31 + 104 - 0.01, 'p1 bottom=' + p1Bottom31 + ' p2 top=' + p2Top31);
@@ -2267,7 +2271,7 @@
       JSON.stringify({ proj: headRectOf(geo32.areas.projects), today: headRectOf(geo32.areas.today) }));
     check('32-2 기한 초과 0건 숨김 · 오늘/예정/미정 3열 고정 그리드(상단 240 · 열 간격 40 · 헤더 높이 동일)',
       (!geo32.areas.overdue)
-      && geo32.areas.today.x === LAYOUT.originX && geo32.areas.today.w === LAYOUT.indepW + 32
+      && geo32.areas.today.x === LAYOUT.originX && geo32.areas.today.w === Math.max(LAYOUT.indepW, 332) + 32
       && geo32.areas.upcoming.x === LAYOUT.originX + geo32.areas.today.w + LAYOUT.colGap
       && geo32.areas.undated.x === geo32.areas.upcoming.x + geo32.areas.upcoming.w + LAYOUT.colGap
       && [geo32.areas.today, geo32.areas.upcoming, geo32.areas.undated].every(function (a) { return a.y === topIndep32 && headRectOf(a).h === LAYOUT.headH; }),

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r16-20261229d" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261229d" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
@@ -14,10 +14,10 @@
     <div id="app-shell" class="app-shell">
       <!-- 상단바 (P2 미니멀: P.Plan 최종 로고(P. 심볼 + P.Plan 워드마크) + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
       <header class="topbar" role="banner">
-        <div class="brand" aria-label="P.Plan · 피플랜">
+        <button type="button" id="brand-home" class="brand" title="홈으로 이동" aria-label="P.Plan 홈으로 이동">
           <img class="brand-logo" src="./assets/pplan-icon.svg" alt="" aria-hidden="true" width="23" height="30" />
           <span class="brand-name">P<span class="brand-dot">.</span>Plan</span>
-        </div>
+        </button>
 
         <form id="nlp-form" class="nlp-form" autocomplete="off">
           <span class="nlp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span>
@@ -35,7 +35,7 @@
         </form>
 
         <!-- 14절 오늘 날짜 표시 — PC 어디서나 항상 확인(자정 지나면 자동 갱신) -->
-        <div id="topbar-date" class="topbar-date" aria-live="polite" title="오늘 날짜"></div>
+        <div id="topbar-date" class="topbar-date" aria-live="polite" title="오늘 날짜"><span class="tb-date-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span id="topbar-date-text" class="tb-date-text"></span></div>
 
         <!-- r12: 캔버스 상단 도구 영역 — 새 노드·포스트잇·자동 정렬·목록·보기 설정·실행 취소/다시 실행 -->
         <div class="shared-history" role="group" aria-label="편집 이력">
@@ -576,6 +576,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r16-20261229d"></script>
+    <script type="module" src="./src/app.js?v=r17-20261229d"></script>
   </body>
 </html>

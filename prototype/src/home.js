@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r16-20261229d';
+} from './store.js?v=r17-20261229d';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -32,9 +32,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r16-20261229d';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r16-20261229d';
-import { createMemoPanel } from './memo-panel.js?v=r16-20261229d';
+} from './workspace.js?v=r17-20261229d';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r17-20261229d';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229d';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -95,7 +95,7 @@ export function createHome(props) {
 
   const memoPanel = navNotesEl ? createMemoPanel(navNotesEl, {
     store,
-    ui: { toast: ui.toast, canvasDropTarget: null, onMemoDrop: null },
+    ui: { toast: ui.toast, canvasDropTarget: null, onMemoDrop: null, onLocateMemo: ui.onLocateMemo },
   }) : null;
 
   let model = null;
@@ -113,6 +113,7 @@ export function createHome(props) {
   let questionCustomOpen = false;
   let questionSnoozeOpen = false;
   let allDoneFlash = false;
+  let pendingAllDone = false; // r17: 답변 커밋(비동기) 후 확인 필요 0건이 되면 '확인 완료' 표시
   let packScheduled = false;
   let curLayout = null;
   let relayoutRaf = 0;
@@ -169,23 +170,31 @@ export function createHome(props) {
   }
 
   /* --------------------------- 고정 카드: 요약 --------------------------- */
+  /* r17 P2.9 — 원형 진행률(72~80px) + 균등 4열 통계 대시보드(작은 뱃지 나열 제거) */
   function renderKpis(m) {
     if (!kpiEl) return;
     const remain = m.todayTotal - m.todayDone;
     const remainTxt = m.todayTotal === 0 ? '오늘 할 일 없음' : remain > 0 ? `남은 ${remain}개` : '모두 완료';
-    kpiEl.innerHTML = `<div class="hm-kpi-row">
-      <div class="tv-sum-item tv-sum-static tv-sum-progress-cell" data-hm-kpi="completion" title="오늘 진행률 ${m.pct}% · ${m.todayDone}/${m.todayTotal} 완료">
+    const stats = [
+      { key: 'today', label: '오늘', value: m.todayTotal, title: '오늘 위젯으로 이동' },
+      { key: 'scheduled', label: '예정', value: m.upcoming.length, title: '예정 위젯으로 이동' },
+      { key: 'projects', label: '프로젝트', value: m.projects.length, title: '진행 중 프로젝트 위젯으로 이동' },
+      { key: 'overdue', label: '이전 미완료', value: m.prevIncomplete.length, title: '이전 미완료 펼치기', amber: m.prevIncomplete.length > 0 },
+    ];
+    kpiEl.innerHTML = `<div class="hm-kpi-dash">
+      <div class="hm-kpi-progress" data-hm-kpi="completion" title="오늘 진행률 ${m.pct}% · ${m.todayDone}/${m.todayTotal} 완료">
         <span class="tv-ring" role="img" aria-label="오늘 진행률 ${m.pct}%">
           <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="tv-ring-bg" cx="32" cy="32" r="26"></circle><circle class="tv-ring-fg" cx="32" cy="32" r="26" pathLength="100" style="stroke-dasharray:100;stroke-dashoffset:${100 - m.pct}"></circle></svg>
           <b class="tv-ring-num">${m.pct}%</b>
         </span>
-        <span class="tv-sum-col tv-sum-label">오늘 진행률<small>${m.todayDone} / ${m.todayTotal} 완료 · ${remainTxt}</small></span>
+        <span class="hm-kpi-progress-col">
+          <b class="hm-kpi-progress-title">오늘 진행률</b>
+          <span class="hm-kpi-progress-sub">${m.todayDone} / ${m.todayTotal} 완료</span>
+          <span class="hm-kpi-progress-sub">${remainTxt}</span>
+        </span>
       </div>
-      <div class="hm-kpi-chips">
-        <button type="button" class="hm-kpi-chip" data-hm-kpi="today" title="오늘 위젯으로 이동"><span class="hm-kpi-ico" aria-hidden="true">${IC.sun}</span><b>${m.todayTotal}</b><small>오늘</small></button>
-        <button type="button" class="hm-kpi-chip" data-hm-kpi="scheduled" title="예정 위젯으로 이동"><span class="hm-kpi-ico" aria-hidden="true">${IC.calendar}</span><b>${m.upcoming.length}</b><small>예정</small></button>
-        <button type="button" class="hm-kpi-chip" data-hm-kpi="projects" title="진행 중 프로젝트 위젯으로 이동"><span class="hm-kpi-ico" aria-hidden="true">${IC.folder}</span><b>${m.projects.length}</b><small>프로젝트</small></button>
-        <button type="button" class="hm-kpi-chip" data-hm-kpi="overdue" title="이전 미완료 펼치기"><span class="hm-kpi-ico" aria-hidden="true">${IC.clock}</span><b class="${m.prevIncomplete.length ? 'is-overdue' : ''}">${m.prevIncomplete.length}</b><small>기한 초과</small></button>
+      <div class="hm-kpi-stats" role="group" aria-label="작업 통계">
+        ${stats.map((st, i) => `<button type="button" class="hm-kpi-stat${st.amber ? ' is-amber' : ''}" data-hm-kpi="${st.key}" title="${st.title}"><b class="hm-kpi-stat-num">${st.value}</b><span class="hm-kpi-stat-label">${st.label}</span></button>${i < stats.length - 1 ? '<i class="hm-kpi-sep" aria-hidden="true"></i>' : ''}`).join('')}
       </div>
     </div>`;
   }
@@ -199,20 +208,31 @@ export function createHome(props) {
     const count = due.length;
     const badge = document.getElementById('tv-nav-alert-count');
     if (badge) { badge.textContent = String(count); badge.hidden = !count; }
+    if (alertCardEl) {
+      alertCardEl.classList.remove('is-glow-required', 'is-glow-decision');
+    }
     if (!count) {
+      if (pendingAllDone) { allDoneFlash = true; pendingAllDone = false; }
+      if (alertCardEl) alertCardEl.classList.add('is-slim'); // r17 P3.10: 확인할 알림이 없으면 강조 제거 + 높이 축소
       const sug = notif.counts && notif.counts.suggestions ? notif.counts.suggestions : 0;
       const doneHtml = allDoneFlash
-        ? `<div class="hm-alert-inner is-done" data-alert-cat="done"><span class="hm-alert-tag is-done">${IC.check} 확인 완료</span><span class="hm-alert-none">모두 처리했어요.</span></div>`
-        : `<div class="hm-alert-inner is-empty" data-alert-cat="empty"><span class="hm-alert-tag">${IC.bell} 확인 필요</span><span class="hm-alert-none">지금 확인할 것은 없어요${sug ? ` · 제안 ${sug}개는 알림함에 있어요` : ''}</span></div>`;
+        ? `<div class="hm-alert-inner is-done" data-alert-cat="done" data-hm-qact="open-inbox" role="button" tabindex="0" title="알림함 열기"><span class="hm-alert-tag is-done">${IC.check} 확인 완료</span><span class="hm-alert-none">모두 처리했어요.</span><span class="hm-alert-inbox-hint">알림함 ›</span></div>`
+        : `<div class="hm-alert-inner is-empty" data-alert-cat="empty" data-hm-qact="open-inbox" role="button" tabindex="0" title="알림함 열기"><span class="hm-alert-tag">${IC.bell} 확인 필요</span><span class="hm-alert-none">지금 확인할 것은 없어요${sug ? ` · 제안 ${sug}개는 알림함에 있어요` : ''}</span><span class="hm-alert-inbox-hint">알림함 ›</span></div>`;
       alertCardEl.innerHTML = doneHtml;
       return;
     }
+    pendingAllDone = false;
     if (questionIndex >= count) questionIndex = 0;
     if (questionIndex < 0) questionIndex = 0;
     const entry = due[questionIndex];
     const qid = entry.id;
     const cat = entry.category || 'decision';
     const catLabel = cat === 'required' ? '필수 확인' : '결정 필요';
+    if (alertCardEl) {
+      alertCardEl.classList.remove('is-slim');
+      alertCardEl.classList.toggle('is-glow-required', cat === 'required');
+      alertCardEl.classList.toggle('is-glow-decision', cat === 'decision');
+    }
     const choices = (entry.choices || []).slice(0, 3);
     const isTodayChoice = (c) => String(c).indexOf('오늘') !== -1;
     const btns = choices.map((c, i) => {
@@ -304,7 +324,7 @@ export function createHome(props) {
             <span class="hm-nav-row-meta">완료 100% · ${p.done}/${p.total}</span>
             <button type="button" class="hm-mini-btn" data-hm-act="archive-put" data-id="${esc(p.item.id)}" title="완료 프로젝트 보관하기">보관하기</button>
           </div>`).join('');
-        navArchiveEl.innerHTML = (rowsDone + rowsArchived) || '<div class="hm-nav-empty">보관하거나 완료한 프로젝트가 없어요.</div>';
+        navArchiveEl.innerHTML = (rowsDone + rowsArchived) || '<div class="hm-nav-empty">보관된 프로젝트 없음</div>';
       }
     }
   }
@@ -426,9 +446,10 @@ export function createHome(props) {
         <span class="hm-w-ico" aria-hidden="true">${WIDGET_ICON[key] || IC.folder}</span>
         <h3 class="hm-w-title">${esc(WS_WIDGET_TITLE[key] || key)}</h3>
         ${count != null ? `<span class="hm-w-count" title="전체 ${count}개">${count}</span>` : ''}
+        ${w.locked ? `<span class="hm-w-lockmark" title="위치 잠금됨" aria-label="위치 잠금됨">${IC.lock}</span>` : ''}
         <span class="hm-w-tools">
           ${quickable ? `<button type="button" class="hm-w-btn" data-hm-act="quick-add" data-key="${key}" aria-label="${esc(WS_WIDGET_TITLE[key])}에 추가" title="작업 추가">${IC.plus}</button>` : ''}
-          <button type="button" class="hm-w-btn hm-w-lock${w.locked ? ' is-on' : ''}" data-hm-act="lock" data-key="${key}" aria-label="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" title="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" aria-pressed="${w.locked ? 'true' : 'false'}">${w.locked ? IC.lock : IC.unlock}</button>
+          <button type="button" class="hm-w-btn hm-w-collapse" data-hm-act="collapse" data-key="${key}" aria-label="${collapsed ? '위젯 펼치기' : '위젯 접기'}" title="${collapsed ? '펼치기' : '접기'}" aria-expanded="${collapsed ? 'false' : 'true'}">${collapsed ? IC.chevR : IC.chevD}</button>
           <button type="button" class="hm-w-btn" data-hm-act="more" data-key="${key}" aria-label="더보기" title="더보기" aria-haspopup="menu">${IC.more}</button>
         </span>
       </header>
@@ -1200,6 +1221,7 @@ export function createHome(props) {
   /* ------------------------------ 확인 필요 액션 -------------------------- */
   function handleQuestionAct(el) {
     const act = el.dataset.hmQact;
+    if (act === 'open-inbox') { if (ui.openBell) ui.openBell(document.querySelector('#home-nav [data-hm-nav="alerts"]')); return; }
     if (act === 'toggle') { alertOpen = !alertOpen; renderAlert(); doLayout(normalizeHomeWorkspace(store.getState().settings.homeWorkspace)); return; }
     if (act === 'item') { if (el.dataset.id && ui.openItemOnCanvas) ui.openItemOnCanvas(el.dataset.id); return; }
     if (act === 'prev' || act === 'next') {
@@ -1229,7 +1251,10 @@ export function createHome(props) {
       const res = choice == null ? store.confirmQuestionToday(qid) : (store.answerQuestion(qid, choice), { ok: true });
       questionCustomOpen = false; questionSnoozeOpen = false; alertOpen = false; questionIndex = 0;
       const remain = buildNotificationModel(store.getState(), store.today(), store.now()).due.length;
+      pendingAllDone = true;
       allDoneFlash = remain === 0;
+      // r17 P0.4: 마지막 질문 답변 직후 '확인 완료' 상태를 즉시 그린다(스토어 알림 렌더는 플래그 설정 전에 끝났다)
+      if (allDoneFlash) render();
       if (res && res.ok === false) { if (ui.toast) ui.toast(res.reason || '반영하지 못했어요.', 'warn'); }
       else if (ui.toast) {
         const linked = q0 && q0.linkedItemId && store.getState().items[q0.linkedItemId];
@@ -1355,7 +1380,7 @@ export function createHome(props) {
         flashWidget('today');
         return;
       }
-      if (kind === 'alerts') { if (ui.openBell) ui.openBell(); return; }
+      if (kind === 'alerts') { e.stopPropagation(); e.preventDefault(); if (ui.openBell) ui.openBell(nav); return; }
       if (kind === 'settings') { if (ui.openSettings) ui.openSettings(); return; }
       return;
     }
@@ -1388,7 +1413,9 @@ export function createHome(props) {
       store.answerQuestion(qid, val);
       questionCustomOpen = false; alertOpen = false; questionIndex = 0;
       const remain = buildNotificationModel(store.getState(), store.today(), store.now()).due.length;
+      pendingAllDone = true;
       allDoneFlash = remain === 0;
+      if (allDoneFlash) render();
       if (ui.toast) ui.toast('답변을 저장했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
       return;
     }
@@ -1402,6 +1429,8 @@ export function createHome(props) {
   });
 
   root.addEventListener('keydown', (e) => {
+    const inboxEl = e.target && e.target.closest ? e.target.closest('.hm-alert-inner[data-hm-qact="open-inbox"]') : null;
+    if (inboxEl && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); handleQuestionAct(inboxEl); return; }
     const line = e.target && e.target.closest ? e.target.closest('.tv-alert-line') : null;
     if (line && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();

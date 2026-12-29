@@ -196,11 +196,11 @@ def main():
     check("P0 브랜딩: <title> P.Plan · 피플랜", "P.Plan" in title_html and "피플랜" in title_html, title_html)
     check(
         "P.Plan 브랜딩: 상단바 P. 로고 SVG + P.Plan 워드마크(점 라임) + 파비콘",
-        'aria-label="P.Plan · 피플랜"' in html and 'class="brand-logo"' in html and 'assets/pplan-icon.svg' in html and 'brand-dot' in html and '>Plan<' in html and 'rel="icon"' in html and 'favicon.svg' in html,
+        'id="brand-home"' in html and 'aria-label="P.Plan 홈으로 이동"' in html and 'class="brand-logo"' in html and 'assets/pplan-icon.svg' in html and 'brand-dot' in html and '>Plan<' in html and 'rel="icon"' in html and 'favicon.svg' in html,
     )
     check("P0 브랜딩: 모바일 헤더 PPLAN · 피플랜", ">PPLAN<" in mobile_js and ">피플랜<" in mobile_js and ">Life OS<" not in mobile_js)
     check("P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음", "[Life OS]" not in app_js and "Life OS v3.0 프로토타입 —" not in app_js and "PPLAN · 피플랜 —" in app_js)
-    check("r16 홈 요약 카드(오늘 진행률·칩) — home.js renderKpis + data-hm-kpi", all(f'data-hm-kpi="{k}"' in home_js or f'data-hm-kpi=\"{k}\"' in home_js for k in ["completion", "today", "scheduled", "projects", "overdue"]) and 'id="today-cards"' in html)
+    check("r17 홈 진행률 대시보드(원형 진행률 + 균등 4열 통계) — home.js renderKpis + data-hm-kpi", all(k in home_js for k in ['data-hm-kpi="completion"', "hm-kpi-dash", "hm-kpi-stats", "hm-kpi-stat", "hm-kpi-progress", "'today'", "'scheduled'", "'projects'", "'overdue'"]) and 'id="today-cards"' in html)
     summary_pos = mobile_js.find('class="m-summary"')
     nlpm_pos = mobile_js.find('id="m-nlp-form"')
     check("모바일 요약 스트립: 빠른 입력 아래 목록 패널 + 영역 칩(오늘·예정·미정)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "upcoming", "undated"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
@@ -239,7 +239,7 @@ def main():
         "P1 연결 취소 3경로(Esc / 취소 버튼 / 시작 노드 재클릭)",
         "cancelConnect('esc')" in canvas_js and "cancelConnect('button')" in canvas_js and "시작 노드를 다시 눌러" in canvas_js,
     )
-    check("r16 기한 초과 칩: 홈 요약 카드(home.js is-overdue · data-hm-kpi=overdue)", "is-overdue" in home_js and 'data-hm-kpi="overdue"' in home_js)
+    check("r17 이전 미완료 통계(앰버 강조) · 통계 클릭 이동", "is-amber" in home_js and "이전 미완료" in home_js and "hm-kpi-stat" in home_js and "flashWidget" in home_js)
     check(
         "P1 요약 store: overdue 카운트·필터 단일 출처",
         "overdue: '기한 초과'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
@@ -319,8 +319,8 @@ def main():
     )
     layout_m = re.search(r"LAYOUT\s*=\s*\{[^}]*gapX:\s*(\d+)[^}]*gapY:\s*(\d+)", store_js)
     check(
-        "P2 캔버스 노드 간격 확대(gapX ≥ 110, gapY ≥ 48)",
-        layout_m is not None and int(layout_m.group(1)) >= 110 and int(layout_m.group(2)) >= 48,
+        "r17 캔버스 노드 간격·크기 기본값(가로 60~80 · 세로 24~32)",
+        layout_m is not None and 60 <= int(layout_m.group(1)) <= 80 and 24 <= int(layout_m.group(2)) <= 32,
         layout_m.group(0) if layout_m else "LAYOUT not found",
     )
     check(
@@ -335,7 +335,7 @@ def main():
     )
     check(
         "r16 홈 요약 카드: 기한 초과 칩 · 불필요한 sum-pending 제거 · 상단 중복 요약 스트립 제거",
-        "hm-kpi-chip" in home_js and 'data-hm-kpi="overdue"' in home_js and 'sum-pending' not in app_js and 'id="summary-strip"' not in html,
+        "hm-kpi-stat" in home_js and "hm-kpi-dash" in home_js and 'sum-pending' not in app_js and 'id="summary-strip"' not in html,
     )
     check(
         "P2 모바일 첫 화면: AI 질문 카드 제거(m-sec-ai 없음) · 3개 요약 칩 · 빠른 입력 → 요약 → 카드 → 탭 순서",
@@ -554,12 +554,12 @@ def main():
         "edgePath(a, b, e.type)" not in canvas_js and "geo.mx" not in canvas_js and "pathMidpoint(geo.d)" in canvas_js and "function pathMidpoint(d)" in canvas_js,
     )
     check(
-        "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(110/48/104/100)",
+        "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + r17 간격(72/28/120/72)",
         "const only = L.onlyNodeIds" in store_js
         and "const sizes = L.sizes || {};" in store_js
         and "const stickySizes = L.stickySizes || {};" in store_js
-        and "gapX: 110" in store_js and "gapY: 48" in store_js
-        and "projectGap: 104" in store_js and "freeGap: 100" in store_js
+        and "gapX: 72" in store_js and "gapY: 28" in store_js
+        and "projectGap: 120" in store_js and "freeGap: 72" in store_js
         and "function computeAutoLayout(state, layout)" in store_js,
     )
     check(
@@ -698,7 +698,7 @@ def main():
     check("2차 2-2 사용자별 글자 크기 4단계(90/100/115/130%) — 설정 · 저장/동기화 (r16 중복 화면설정 제거)",
           html.count('data-ui-scale="') >= 4 and all(x in store_js for x in ["UI_FONT_SCALES = [0.9, 1, 1.15, 1.3]", "setUiFontScale(", "'uiFontScale'"]) and "applyUiFontScale" in app_js and 'html[data-ui-scale="1.3"]' in css and "font-scale-btn" in css and "font-scale-group" in html)
     check("2차 6절 자동 정렬: 실제 부모·자식 계층 · 접힌 하위 제외 · 독립 격자 · 잠금 회피 · 실제 크기 · 줌 강제 변경 금지",
-          "function computeAutoLayout(state, layout)" in store_js and "projectGap: 104" in store_js and "freeGap: 100" in store_js and "gapX: 110" in store_js and "gapY: 48" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
+          "function computeAutoLayout(state, layout)" in store_js and "projectGap: 120" in store_js and "freeGap: 72" in store_js and "gapX: 72" in store_js and "gapY: 28" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
     check("2차 7절 Shared Trunk 연결선: 공통 가로→공통 세로→T자 분기 · 라운딩 · 2px #9EAD54 · 원형 장식 없음",
           "sharedTrunkPaths" in canvas_js and "edge-trunk" in canvas_js and "roundedPathD" in canvas_js and ".edge-line" in css and "stroke: #9EAD54" in css and "stroke-width: 2;" in css and "edge-layer circle" not in canvas_js.replace(" ", ""))
     check("2차 8-2~8-6 노드 외부 + 버튼 · 빈 캔버스 우클릭 메뉴 · 연결 포트 드래그 빈 캔버스 새 작업",
@@ -738,7 +738,7 @@ def main():
     check("4차 명칭 통일: 기한 초과 / 오늘 / 예정 / 미정 (store·home·app·mobile)",
           "overdue: '기한 초과'" in store_js and "today: '오늘'" in store_js and "upcoming: '예정'" in store_js and "undated: '미정'" in store_js
           and "LEFT_AREA_LABEL = { overdue: '기한 초과', today: '오늘', upcoming: '예정', undated: '미정' }" in app_js
-          and "기한 초과" in home_js and "예정" in home_js and "미정" in home_js and "기한 초과" in mobile_js and "예정 · 장보기" in mobile_js)
+          and ("기한 초과" in home_js or "이전 미완료" in home_js) and "예정" in home_js and "미정" in home_js and "기한 초과" in mobile_js and "예정 · 장보기" in mobile_js)
     check("4차 캔버스 영역 레이어: #area-layer · 영역별 헤더/접기/추가/정렬/드래그 · 추가 폼 · 영역 간 드래그 날짜 제안",
           'id="area-layer"' in html and ".area-layer" in css and "function renderAreaHeaders(" in canvas_js and "function computeAndRenderAreas(" in canvas_js
           and "setAreaCollapsed" in store_js and "moveAreaNodes" in store_js and "function startAreaDrag(" in canvas_js and "function createAreaItem(" in canvas_js
@@ -749,8 +749,8 @@ def main():
           and "export function buildUnifiedLeftModel" in store_js and "export function canvasAreaOfItem" in store_js and "export function computeAreaGeometry" in store_js
           and "CANVAS_AREA_LABEL" in store_js and "reflowArea(areaKey, opts)" in store_js and "ensureIndependentNodes(opts)" in store_js and "migrateDefaultSeedProjectType" in store_js
           and "areas: { collapsed: {}, positions: {} }" in store_js)
-    check("5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 332) · 기한 초과 없으면 숨김 · 공통 소속 판별",
-          all(t in store_js for t in ["areaGap: 120", "emptyProjGap: 24", "colGap: 40", "rowGap: 14", "headH: 28", "headGap: 20", "indepW: 332"])
+    check("5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 264) · 기한 초과 없으면 숨김 · 공통 소속 판별",
+          all(t in store_js for t in ["areaGap: 120", "emptyProjGap: 24", "colGap: 40", "rowGap: 14", "headH: 28", "headGap: 20", "indepW: 264"])
           and "export const CANVAS_AREA_ORDER = ['today', 'upcoming', 'undated'];" in store_js
           and "if (key === 'today') return (model.today || []).concat(model.overdue || []);" in store_js
           and "flowBottom + L.areaGap" in store_js and "export function isProjectOwnedItem" in store_js and "export function projectRootOfItem" in store_js
@@ -910,10 +910,10 @@ def main():
     check("r12 위젯 내부 이벤트 분리(.ws-w-head 드래그 / .ws-item-grip 행 핸들 / .ws-resize-handle)", all(k in canvas_js for k in [".ws-w-head", "data-ws-grip", ".ws-resize-handle", "data-ws-form"]))
     vers = set()
     for f in ["index.html", "src/store.js", "src/canvas.js", "src/app.js"]:
-        m = re.search(r"r16-\d{8}[a-z]?", read(os.path.join(PROTO, f)))
+        m = re.search(r"r17-\d{8}[a-z]?", read(os.path.join(PROTO, f)))
         if m:
             vers.add(m.group(0))
-    check("r16 버전 문자열 단일 일치", len(vers) == 1, str(vers))
+    check("r17 버전 문자열 단일 일치", len(vers) == 1, str(vers))
 
 
     # ---------- r15: 홈 화면 자유 배치 워크스페이스 정적 검사 ----------
@@ -959,8 +959,8 @@ def main():
     check("r16 자동 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외·최소 55%", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "Math.max(ZOOM_MIN, 0.55)" in canvas_js)
     check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
     check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
-    check("r16 집중 도구: 타이머·스톱워치 통합 · 프리셋 15/25/45/50분 · 직접 입력 · 기본 타이머 탭 · localStorage 복원", all(k in tw_js for k in ["TIMER_PRESETS = [15, 25, 45, 50]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "focus-settings", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]))
-    check("r15 캘린더 역할(월 이동·일정 날 개수·날짜 선택 시 표시·날짜에 추가)", all(k in tw_js for k in ["calendarByDate", "tw-cal-badge", "calSelected", "tw-cal-add", "data-tw-cal"]))
+    check("r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["TIMER_PRESETS = [15, 25, 45, 50]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "tw-presets", "tw-custom-input", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
+    check("r17 캘린더: 숫자 뱃지 제거 → 도트 · 오늘(라임 배경)/선택(테두리) 구분 · 선택 날짜에 개수·목록·추가", all(k in tw_js for k in ["calendarByDate", "tw-cal-dot", "is-today-selected", "calSelected", "tw-cal-add", "data-tw-cal", "tw-cal-sel-count"]) and "tw-cal-badge" not in tw_js)
     check("r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API", all(k in store_js for k in ["homeWorkspace", "setHomeWidgetState", "setHomeWidgetPositions", "setHomeDockState", "resetHomeLayout", "showWidgetOnCanvas", "hideWidgetFromCanvas", "archiveItem", "restoreArchivedItem", "markProjectCelebrated", "HOME_WIDGET_KEYS"]))
     check("r15 app.js createHome 연결(renderToday 위임)", "createHome" in app_js and "homeController.render()" in app_js and "home: homeController" in app_js)
     check("r16 canvas.js 캔버스 추가 위젯(캘린더·집중 도구) 렌더·숨기기", all(k in canvas_js for k in ["hide-widget", "hideWidgetFromCanvas", "twCalendarHtml", "twFocusHtml", "zoomLinked"]))

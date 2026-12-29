@@ -531,9 +531,9 @@ SMOKE_STEPS = r"""
     store.autoArrange({ sizes: canvas.getNodeSizes(), stickySizes: canvas.getStickySizes() });
     canvas.render();
     var t = store.stickyItemToTask(st.id, si.id, 500, 300);
-    if (!t.ok || !store.getState().items[si.id]) throw new Error('stickyItemToTask failed');
-    var back = store.taskToSticky(si.id, st.id);
-    if (!back.ok || store.getState().items[si.id]) throw new Error('taskToSticky failed');
+    if (!t.ok || !store.getState().items[t.item.id]) throw new Error('stickyItemToTask failed');
+    var back = store.taskToSticky(t.item.id, st.id);
+    if (!back.ok || store.getState().items[t.item.id]) throw new Error('taskToSticky failed');
     var ch = getChildrenIds(store.getState(), nid ? store.getState().canvas.nodes[nid].itemId : '').length;
     void ch;
     canvas.render();

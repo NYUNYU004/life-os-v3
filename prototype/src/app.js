@@ -62,8 +62,9 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r16-20261229d';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r16-20261229d';
+  isNoteSticky,
+} from './store.js?v=r17-20261229d';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229d';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r16-20261229d';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r16-20261229d';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r16-20261229d';
-import { createMobileView } from './mobile.js?v=r16-20261229d';
-import { createHome } from './home.js?v=r16-20261229d';
-import { createMemoPanel } from './memo-panel.js?v=r16-20261229d';
+} from './sync.js?v=r17-20261229d';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229d';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229d';
+import { createMobileView } from './mobile.js?v=r17-20261229d';
+import { createHome } from './home.js?v=r17-20261229d';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229d';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -320,10 +321,11 @@ homeController = createHome({
     openItemOnCanvas,
     setPcView: (v) => setPcView(v),
     createStickyFromNote,
-    openBell: () => { const b = document.getElementById('bell-btn'); if (b) b.click(); },
+    openBell: (anchorEl) => openQuestionPopup(anchorEl || null),
     openSettings: () => { const b = document.getElementById('settings-btn'); if (b) b.click(); },
     canvasDropTarget: null,
     onMemoDrop: () => {},
+    onLocateMemo: locateMemoOnCanvas,
   },
 });
 
@@ -343,52 +345,75 @@ function removeNoteChecklistLine(noteId, lineIdx) {
   lines.splice(lineIdx, 1);
   store.updateItem(noteId, { memo: lines.join('\n') }, { label: '메모 항목을 작업으로 전환' });
 }
+function noteDropWorldRect(clientX, clientY) {
+  // 화면 좌표 → 캔버스 월드 좌표 (캔버스 컨트롤러의 화면 변환 헬퍼가 있으면 사용)
+  if (canvas.screenToWorld) return canvas.screenToWorld(clientX, clientY);
+  return null;
+}
 function handleMemoDropToCanvas(info) {
   if (!info || !info.target) return;
   const t = info.target;
   if (info.kind === 'note') {
-    const st = canvas.createStickyAt(info.clientX, info.clientY);
-    if (!st) return;
     const n = info.note || store.getState().items[info.noteId];
-    if (n) {
-      const patch = { title: n.title && n.title !== '제목 없음' ? n.title : '' };
-      if (n.noteColor) patch.color = n.noteColor;
-      store.updateSticky(st.id, patch, { label: '메모를 포스트잇으로' });
-      const rows = noteLines(n.memo).map((line) => /^\s*- \[( |x|X)\] ?(.*)$/.exec(line)).filter(Boolean);
-      if (rows.length && store.addStickyItem) {
-        store.beginBatch('메모를 포스트잇으로');
-        rows.forEach((m) => {
-          const added = store.addStickyItem(st.id, m[2]);
-          if (added && m[1].toLowerCase() === 'x' && store.updateStickyItem) {
-            const cur = store.getState().stickies[st.id];
-            const last = cur && cur.items && cur.items[cur.items.length - 1];
-            if (last) store.updateStickyItem(st.id, last.id, { done: true, label: '메모 체크 반영' });
-          }
-        });
-        store.endBatch();
-      }
+    if (!n || n.type !== 'note') return;
+    const existing = store.getState().stickies[info.noteId];
+    const w = typeof canvas.screenToWorld === 'function' ? canvas.screenToWorld(info.clientX, info.clientY) : null;
+    if (existing && isNoteSticky(store.getState(), info.noteId)) {
+      // r17 P0.1: 이미 캔버스에 배치된 메모 → 새 포스트잇을 만들지 않고 기존 포스트잇을 그 자리로 이동
+      const patch = {};
+      if (w) { patch.x = Math.round(w.x - (existing.w || 240) / 2); patch.y = Math.round(w.y - 24); }
+      if (t.kind === 'node' && t.nodeId) patch.attachedNodeId = t.nodeId;
+      store.placeNoteOnCanvas(info.noteId, patch, { label: '메모 포스트잇 이동' });
+      canvas.render();
+      if (canvasMemoPanel) canvasMemoPanel.render();
+      if (homeController && homeController.memoPanel) homeController.memoPanel.render();
+      if (canvas.focusSticky) canvas.focusSticky(info.noteId);
+      if (toast) toast(`이미 배치된 메모예요 — 포스트잇을 새 위치로 옮겼어요${t.kind === 'node' ? ' · 노드에 소속' : ''}. (중복 생성 없음)`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
+      return;
     }
-    if (t.kind === 'node' && t.nodeId) {
-      store.updateSticky(st.id, { attachedNodeId: t.nodeId }, { label: '포스트잇을 노드에 소속' });
-      if (toast) toast(`‘${info.note && info.note.title ? info.note.title : '메모'}’을(를) 노드에 소속된 포스트잇으로 붙였어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
-    } else if (toast) {
-      toast(`‘${info.note && info.note.title ? info.note.title : '메모'}’을(를) 캔버스 포스트잇으로 배치했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
+    // 처음 배치: 같은 메모 항목(id)을 그대로 포스트잇으로 배치(내용 사본 없음)
+    const patch = {};
+    if (w) {
+      const sz = { w: 240, h: 180 };
+      patch.x = Math.round(w.x - sz.w / 2); patch.y = Math.round(w.y - 24);
+      patch.w = sz.w; patch.h = sz.h;
     }
+    if (t.kind === 'node' && t.nodeId) patch.attachedNodeId = t.nodeId;
+    const st = store.placeNoteOnCanvas(info.noteId, patch, { label: '메모를 캔버스에 배치' });
+    if (!st) return;
     canvas.render();
+    if (canvasMemoPanel) canvasMemoPanel.render();
+    if (homeController && homeController.memoPanel) homeController.memoPanel.render();
+    if (canvas.focusSticky) canvas.focusSticky(st.id);
+    if (toast) toast(`‘${n.title || '메모'}’을(를) 캔버스 포스트잇으로 배치했어요 — 메모 목록과 같은 원본이에요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
     return;
   }
   if (info.kind === 'item') {
     const text = String(info.text || '').trim();
     if (!text) return;
+    store.beginBatch('메모 항목을 작업으로 전환');
     const created = store.addItem({ title: text, type: 'task', category: 'life', source: 'memo', memo: '', important: false }, { source: 'memo', label: '메모 항목을 작업으로 전환' });
-    if (!created) return;
+    if (!created) { store.cancelBatch(); return; }
     // 드롭한 화면 좌표에 작업 노드 배치
     if (canvas.placeItemAtScreen) canvas.placeItemAtScreen(created.id, info.clientX, info.clientY);
     else if (canvas.createNodeAt) canvas.createNodeAt(info.clientX, info.clientY, { title: text, chain: false, label: '메모 항목을 작업으로' });
     removeNoteChecklistLine(info.noteId, info.lineIdx);
+    store.endBatch();
     canvas.render();
-    if (toast) toast(`체크리스트 항목을 작업 노드로 전환했어요${t.kind === 'node' ? ' · 노드 옆에 배치' : ''}.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
+    if (toast) toast(`체크리스트 항목을 작업 노드로 전환했어요${t.kind === 'node' ? ' · 노드 옆에 배치' : ''} — 체크리스트에서는 제거했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
   }
+}
+
+/** r17 P0.1: 메모 위치 아이콘 → 캔버스로 전환해 해당 포스트잇으로 이동 + 짧은 하이라이트 */
+function locateMemoOnCanvas(noteId) {
+  if (!isNoteSticky(store.getState(), noteId)) return;
+  if (pcView() !== 'canvas') store.setSetting('pcView', 'canvas');
+  const go = () => {
+    canvas.render();
+    if (canvas.focusSticky) canvas.focusSticky(noteId);
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(go));
+  else go();
 }
 
 const canvasMemoPanel = cvMemoBodyEl ? createMemoPanel(cvMemoBodyEl, {
@@ -397,6 +422,7 @@ const canvasMemoPanel = cvMemoBodyEl ? createMemoPanel(cvMemoBodyEl, {
     toast,
     canvasDropTarget: { visible: () => document.body.classList.contains('canvas-mode') },
     onMemoDrop: handleMemoDropToCanvas,
+    onLocateMemo: locateMemoOnCanvas,
   },
 }) : null;
 
@@ -419,6 +445,9 @@ function setCanvasPanel(which) {
   }
   applyLayout();
   if (which === 'memo' && store.getState().settings.canvasMemoOpen && canvasMemoPanel) canvasMemoPanel.render(true);
+  // r17 P4.13: 패널 열기·닫기 직후 캔버스 가용 공간 재계산(배율·좌표는 유지)
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.render());
+  else canvas.render();
 }
 
 function setMobileTab(tab) {
@@ -1961,27 +1990,29 @@ function openItemOnCanvas(itemId) {
 }
 
 function createStickyFromNote(note) {
-  if (!note) return null;
-  const st = canvas.createStickyAtCenter();
-  if (!st) return null;
-  const lines = String(note.memo || '').split('\n').map((l) => l.trim()).filter(Boolean);
-  const items = [];
-  for (const line of lines) {
-    const m = /^- \[( |x|X)\] (.*)$/.exec(line);
-    if (m) items.push({ title: m[2], done: m[1].toLowerCase() === 'x' });
-  }
-  store.updateSticky(st.id, { title: note.title || '' }, { label: '메모를 포스트잇으로' });
-  for (const it of items) {
-    const added = store.addStickyItem ? store.addStickyItem(st.id, it.title) : null;
-    if (added && it.done) {
-      const stNow = store.getState().stickies[st.id];
-      const last = stNow && stNow.items && stNow.items[stNow.items.length - 1];
-      if (last && store.updateStickyItem) store.updateStickyItem(st.id, last.id, { done: true, label: '메모 체크 반영' });
-    }
-  }
+  if (!note || !note.id) return null;
   store.setSetting('pcView', 'canvas');
-  if (typeof toast === 'function') toast(`메모 ‘${note.title || ''}’을(를) 캔버스 포스트잇으로 만들었어요.`, 'success');
-  return st;
+  const existing = store.getState().stickies[note.id];
+  const go = () => {
+    if (existing && isNoteSticky(store.getState(), note.id)) {
+      if (canvas.focusSticky) canvas.focusSticky(note.id);
+      if (typeof toast === 'function') toast(`‘${note.title || '메모'}’은(는) 이미 캔버스에 있어요 — 기존 포스트잇으로 이동했어요.`);
+      return;
+    }
+    const r = canvas.getViewportRect ? canvas.getViewportRect() : null;
+    const cx = r ? r.left + r.width / 2 : (window.innerWidth || 1200) / 2;
+    const cy = r ? r.top + r.height / 2 : (window.innerHeight || 800) / 2;
+    const w = typeof canvas.screenToWorld === 'function' ? canvas.screenToWorld(cx, cy) : null;
+    const patch = w ? { x: Math.round(w.x - 120), y: Math.round(w.y - 90), w: 240, h: 180 } : {};
+    const st = store.placeNoteOnCanvas(note.id, patch, { label: '메모를 캔버스에 배치' });
+    if (!st) return;
+    canvas.render();
+    if (canvas.focusSticky) canvas.focusSticky(note.id);
+    if (typeof toast === 'function') toast(`메모 ‘${note.title || '메모'}’을(를) 캔버스 포스트잇으로 배치했어요.`, 'success');
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(go);
+  else go();
+  return true;
 }
 
 function bentoComplete(id) {
@@ -2591,7 +2622,7 @@ function renderToday() {
   // ---- 날짜 (14절 — PC·모바일 공통, 자정 지나면 자동 갱신) ----
   const dateTxt = tvDateHeading(today);
   if (todayDateEl) todayDateEl.textContent = dateTxt;
-  if (topbarDateEl) topbarDateEl.textContent = dateTxt;
+  setTopbarDateText(dateTxt);
 
   // ---- ① 확인 필요 알림(한 줄 공지형 — 클릭하면 질문과 답변 버튼 펼침) ----
   if (todayAlertEl) todayAlertEl.innerHTML = tvAlertBanner(notifModel);
@@ -3052,7 +3083,12 @@ function handleTvNav(kind) {
     if (homeController && homeController.openNav) homeController.openNav('archive');
     return;
   }
-  if (kind === 'alerts') { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
+  if (kind === 'alerts') {
+    const navBtn = document.querySelector(`#canvas-nav [data-tvnav="alerts"], #home-nav [data-hm-nav="alerts"]`);
+    if (qPopupOpen) closeQuestionPopup();
+    else { questionTab = 'now'; openQuestionPopup(navBtn || null); }
+    return;
+  }
   if (kind === 'settings') { const b = document.getElementById('settings-btn'); if (b) b.click(); return; }
 }
 
@@ -3995,6 +4031,14 @@ fillInlineEditorOptions();
 /* P5: 좌우 너비 — 경계선 드래그로 조절하고 localStorage 에도 저장한다 */
 const LEFT_WIDTH_STORAGE_KEY = 'pplan:left-width-pct';
 const LEFT_WIDTH_DEFAULT = 19;
+/* r17 P4.13: 캔버스 왼쪽 목록·메모 패널 기본 너비 280~300px · 경계선 드래그로 240~520px 조절 */
+const CV_LIST_WIDTH_DEFAULT = 296;
+const CV_MEMO_WIDTH_DEFAULT = 296;
+function clampCvPanelW(v, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.max(240, Math.min(520, Math.round(n)));
+}
 function readStoredLeftWidth(fallback) {
   try {
     const raw = window.localStorage.getItem(LEFT_WIDTH_STORAGE_KEY);
@@ -4024,10 +4068,13 @@ function applyLayout() {
   const listOpen = canvasActive ? !!st.settings.canvasListOpen : !st.settings.leftCollapsed;
   const collapsed = !listOpen;
   leftPanel.classList.toggle('collapsed', collapsed);
-  if (canvasActive) leftPanel.style.width = collapsed ? '0px' : '320px';
+  const cvListW = clampCvPanelW(st.settings.canvasListWidth, CV_LIST_WIDTH_DEFAULT);
+  const cvMemoW = clampCvPanelW(st.settings.canvasMemoWidth, CV_MEMO_WIDTH_DEFAULT);
+  if (canvasActive) leftPanel.style.width = collapsed ? '0px' : `${cvListW}px`;
   else leftPanel.style.width = collapsed ? '0px' : `${readStoredLeftWidth(st.settings.leftWidthPct)}%`;
-  leftResizer.hidden = canvasActive ? true : collapsed;
-  leftExpandBtn.hidden = canvasActive ? true : !collapsed;
+  // r17 P4.13: 캔버스 목록·메모 패널도 경계선 드래그로 너비 조절(열려 있을 때만 리사이저 표시)
+  const cvMemoOpenNow = canvasActive && !!st.settings.canvasMemoOpen;
+  leftResizer.hidden = canvasActive ? !(cvMemoOpenNow || !collapsed) : collapsed;
 
   document.body.classList.toggle('mobile-mode', mobileMode);
   document.body.classList.toggle('mobile-real', isNarrow);
@@ -4041,7 +4088,10 @@ function applyLayout() {
   document.body.classList.toggle('canvas-mode', canvasActive);
   if (workspaceEl) workspaceEl.classList.toggle('has-list-open', canvasActive && !!st.settings.canvasListOpen);
   if (workspaceEl) workspaceEl.classList.toggle('has-memo-open', canvasActive && !!st.settings.canvasMemoOpen);
-  if (cvMemoPanelEl) cvMemoPanelEl.hidden = !(canvasActive && !!st.settings.canvasMemoOpen);
+  if (cvMemoPanelEl) {
+    cvMemoPanelEl.hidden = !cvMemoOpenNow;
+    if (canvasActive) cvMemoPanelEl.style.width = `${cvMemoW}px`;
+  }
   const listBtn = $('#btn-canvas-list');
   if (listBtn) {
     listBtn.classList.toggle('active', !!(canvasActive && st.settings.canvasListOpen));
@@ -4111,7 +4161,16 @@ if (canvasNavEl) {
 let resizing = null;
 leftResizer.addEventListener('pointerdown', (e) => {
   e.preventDefault();
-  resizing = { startX: e.clientX, startPct: readStoredLeftWidth(store.getState().settings.leftWidthPct), wsWidth: workspaceEl.clientWidth };
+  const stR = store.getState();
+  const canvasModeR = document.body.classList.contains('canvas-mode');
+  if (canvasModeR) {
+    // r17 P4.13: 캔버스 왼쪽 패널(목록 또는 메모) 너비(px) 조절
+    const which = stR.settings.canvasMemoOpen ? 'memo' : 'list';
+    const curW = which === 'memo' ? clampCvPanelW(stR.settings.canvasMemoWidth, CV_MEMO_WIDTH_DEFAULT) : clampCvPanelW(stR.settings.canvasListWidth, CV_LIST_WIDTH_DEFAULT);
+    resizing = { mode: 'canvas', which, startX: e.clientX, startW: curW };
+  } else {
+    resizing = { mode: 'pct', startX: e.clientX, startPct: readStoredLeftWidth(stR.settings.leftWidthPct), wsWidth: workspaceEl.clientWidth };
+  }
   leftResizer.classList.add('active');
   try {
     leftResizer.setPointerCapture && leftResizer.setPointerCapture(e.pointerId);
@@ -4122,6 +4181,13 @@ leftResizer.addEventListener('pointerdown', (e) => {
 window.addEventListener('pointermove', (e) => {
   if (!resizing) return;
   const dx = e.clientX - resizing.startX;
+  if (resizing.mode === 'canvas') {
+    const w = Math.max(240, Math.min(520, Math.round(resizing.startW + dx)));
+    if (resizing.which === 'memo' && cvMemoPanelEl) cvMemoPanelEl.style.width = `${w}px`;
+    else leftPanel.style.width = `${w}px`;
+    resizing.currentW = w;
+    return;
+  }
   const pct = Math.max(16, Math.min(42, resizing.startPct + (dx / resizing.wsWidth) * 100));
   leftPanel.style.width = pct + '%';
   resizing.currentPct = Math.round(pct * 10) / 10;
@@ -4129,14 +4195,31 @@ window.addEventListener('pointermove', (e) => {
 window.addEventListener('pointerup', () => {
   if (!resizing) return;
   leftResizer.classList.remove('active');
-  const pct = resizing.currentPct;
+  const cur = resizing;
   resizing = null;
+  if (cur.mode === 'canvas') {
+    if (cur.currentW != null) {
+      store.setSetting(cur.which === 'memo' ? 'canvasMemoWidth' : 'canvasListWidth', cur.currentW);
+      // 캔버스 가용 공간이 바뀌었으므로 화면 고정 위젯·배경 그리드를 다시 계산(배율·좌표는 유지)
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.render());
+      else canvas.render();
+    }
+    return;
+  }
+  const pct = cur.currentPct;
   if (pct != null) {
     writeStoredLeftWidth(pct);
     store.setSetting('leftWidthPct', pct);
   }
 });
 leftResizer.addEventListener('dblclick', () => {
+  if (document.body.classList.contains('canvas-mode')) {
+    const which = store.getState().settings.canvasMemoOpen ? 'memo' : 'list';
+    store.setSetting(which === 'memo' ? 'canvasMemoWidth' : 'canvasListWidth', CV_LIST_WIDTH_DEFAULT);
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => canvas.render());
+    toast('패널 너비를 기본값(296px)으로 되돌렸어요.');
+    return;
+  }
   writeStoredLeftWidth(LEFT_WIDTH_DEFAULT);
   store.setSetting('leftWidthPct', LEFT_WIDTH_DEFAULT);
   toast('좌우 너비를 기본값으로 되돌렸어요.');
@@ -4145,6 +4228,24 @@ leftResizer.addEventListener('dblclick', () => {
 /* ----------------------------------------------------------------------------
    P5 통합 알림함 (상단 알림 팝오버 · 확인 필요 / 전체 알림)
    -------------------------------------------------------------------------- */
+
+/* r17 P2.8: P.Plan 로고(심볼+워드마크) = 홈 이동 버튼 — 캔버스 상태(좌표·배율·도킹·위젯)는 그대로 유지 */
+const brandHomeBtn = $('#brand-home');
+if (brandHomeBtn) {
+  brandHomeBtn.addEventListener('click', () => {
+    if (document.body.classList.contains('mobile-mode')) {
+      if (typeof setMobileTab === 'function') setMobileTab('today');
+      return;
+    }
+    if (pcView() === 'today') {
+      const sc = document.getElementById('today-scroll');
+      if (sc && sc.scrollTo) sc.scrollTo({ top: 0, behavior: 'smooth' });
+      else if (sc) sc.scrollTop = 0;
+      return;
+    }
+    setPcView('today');
+  });
+}
 
 const bellBtn = $('#bell-btn');
 const bellBadge = $('#bell-badge');
@@ -4156,6 +4257,7 @@ const qdueCount = $('#qdue-count');
 
 let qPopupOpen = false;
 let questionTab = 'now'; // now(확인 필요) | box(전체 알림)
+let qPopupAnchor = null; // r17: 왼쪽 알림 메뉴 등 클릭한 앵커 옆에 팝업 표시
 
 function fmtDateTime(iso) {
   if (!iso) return '';
@@ -4179,6 +4281,20 @@ function updateBell() {
   if (qboxCount) qboxCount.textContent = String(notif.counts.total);
   const cvCount = document.getElementById('cv-nav-alert-count');
   if (cvCount) { cvCount.hidden = n === 0; cvCount.textContent = String(n); }
+  // r17 P3.10: 확인하지 않은 중요 알림(필수 확인=앰버 · 결정 필요=라임)에만 Breathing 글로우
+  //  - 알림함을 열어보는 것만으로는 해제되지 않는다(답변·확인·해결 시 due 에서 빠지며 해제)
+  const hasReq = notif.due.some((d) => d.category === 'required');
+  const hasDec = notif.due.some((d) => d.category === 'decision');
+  const glow = hasReq ? 'required' : hasDec ? 'decision' : '';
+  document.querySelectorAll('#home-nav [data-hm-nav="alerts"], #canvas-nav [data-tvnav="alerts"]').forEach((b) => {
+    b.classList.toggle('is-glow-required', glow === 'required');
+    b.classList.toggle('is-glow-decision', glow === 'decision');
+    b.dataset.glow = glow;
+  });
+  if (document.body) {
+    document.body.classList.toggle('has-alert-required', glow === 'required');
+    document.body.classList.toggle('has-alert-decision', glow === 'decision');
+  }
 }
 
 /* P5: 통합 알림함 — 확인 필요 / 전체 알림 두 탭 · 카드는 아닐함 공용 모델(notifCardHtml)로 그린다 */
@@ -4206,9 +4322,37 @@ function ensureMobileMode() {
     questionPopup.classList.add('mobile-sheet');
   }
 }
-function openQuestionPopup() {
+function positionQuestionPopup() {
+  if (document.body.classList.contains('mobile-mode')) return;
+  if (questionPopup.style.removeProperty) {
+    questionPopup.style.removeProperty('left');
+    questionPopup.style.removeProperty('top');
+    questionPopup.style.removeProperty('right');
+    questionPopup.style.removeProperty('position');
+  }
+  const anchor = qPopupAnchor;
+  if (!anchor || !anchor.getBoundingClientRect) return;
+  const r = anchor.getBoundingClientRect();
+  if (!r.width && !r.height) return;
+  const vw = window.innerWidth || 1280;
+  const vh = window.innerHeight || 800;
+  const apply = () => {
+    const w = questionPopup.offsetWidth || 420;
+    const h = questionPopup.offsetHeight || 460;
+    const left = Math.round(Math.min(vw - w - 8, Math.max(8, r.right + 10)));
+    const top = Math.round(Math.max(8, Math.min(vh - h - 8, r.top - 8)));
+    questionPopup.style.setProperty('position', 'fixed', 'important');
+    questionPopup.style.setProperty('left', `${left}px`, 'important');
+    questionPopup.style.setProperty('top', `${top}px`, 'important');
+    questionPopup.style.setProperty('right', 'auto', 'important');
+  };
+  apply();
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+}
+function openQuestionPopup(anchorEl) {
   store.generateLocalQuestions();
   qPopupOpen = true;
+  qPopupAnchor = anchorEl || null;
   if (document.body.classList.contains('mobile-mode')) {
     if (questionPopup.parentElement !== document.body) document.body.appendChild(questionPopup);
     questionPopup.classList.add('mobile-sheet');
@@ -4220,9 +4364,11 @@ function openQuestionPopup() {
   if (settingsPopup) settingsPopup.hidden = true;
   renderQuestionPopup();
   updateBell();
+  positionQuestionPopup();
 }
 function closeQuestionPopup() {
   qPopupOpen = false;
+  qPopupAnchor = null;
   questionPopup.hidden = true;
   if (!document.body.classList.contains('mobile-mode') && questionPopup.parentElement !== bellWrap) {
     bellWrap.appendChild(questionPopup);
@@ -4243,7 +4389,7 @@ bellBtn.addEventListener('click', (e) => {
   if (qPopupOpen) closeQuestionPopup();
   else {
     questionTab = 'now';
-    openQuestionPopup();
+    openQuestionPopup(null);
   }
 });
 questionPopup.addEventListener('click', (e) => {
@@ -4297,7 +4443,9 @@ document.addEventListener('click', (e) => {
   if (!e.target || !e.target.closest) return;
   // 모바일 뷰에서 연 팝업/시트는 헤더 버튼 클릭 직후 같은 이벤트로 닫히지 않도록 제외한다.
   const fromMobile = !!e.target.closest('#mobile-view');
-  if (qPopupOpen && !fromMobile && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
+  // r17 P0.4: 왼쪽 내비 알림/확인 필요 영역을 눌러 연 경우, 같은 클릭 이벤트로 즉시 닫히지 않게 한다
+  const fromAlertTrigger = !!(e.target.closest && (e.target.closest('[data-hm-nav="alerts"]') || e.target.closest('[data-tvnav="alerts"]') || e.target.closest('[data-hm-qact="open-inbox"]')));
+  if (qPopupOpen && !fromMobile && !fromAlertTrigger && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
   if (!settingsPopup.hidden && !fromMobile && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
   if (syncPopupOpen && !fromMobile && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
 });
@@ -4847,6 +4995,8 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') {
+    if (qPopupOpen) { closeQuestionPopup(); return; } // r17 P0.4: ESC 로 알림함 닫기
+    if (settingsPopup && !settingsPopup.hidden) { settingsPopup.hidden = true; return; }
     if (todayScreenPop && !todayScreenPop.hidden) {
       todayScreenPop.hidden = true;
       if (todayScreenBtn) todayScreenBtn.setAttribute('aria-expanded', 'false');
@@ -4945,9 +5095,15 @@ window.addEventListener('resize', () => {
    Render root & boot
    -------------------------------------------------------------------------- */
 
+function setTopbarDateText(txt) {
+  if (!topbarDateEl) return;
+  const span = document.getElementById('topbar-date-text');
+  if (span) span.textContent = txt;
+  else topbarDateEl.textContent = txt;
+}
 function updateDateLabels() {
   const txt = tvDateHeading(store.today());
-  if (topbarDateEl) topbarDateEl.textContent = txt;
+  setTopbarDateText(txt);
   if (todayDateEl) todayDateEl.textContent = txt;
 }
 

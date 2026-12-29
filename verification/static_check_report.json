@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29 12:19:25",
+  "generatedAt": "2026-12-29 15:02:39",
   "total": 381,
   "failed": 0,
   "checks": [
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r16-20261229d",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229c",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r16-20261229d",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229c",
       "ok": true,
       "detail": ""
     },
@@ -149,7 +149,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (128개 참조)",
+      "name": "DOM id 존재: app.js (129개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -309,7 +309,7 @@
       "detail": ""
     },
     {
-      "name": "r16 홈 요약 카드(오늘 진행률·칩) — home.js renderKpis + data-hm-kpi",
+      "name": "r17 홈 진행률 대시보드(원형 진행률 + 균등 4열 통계) — home.js renderKpis + data-hm-kpi",
       "ok": true,
       "detail": ""
     },
@@ -394,7 +394,7 @@
       "detail": ""
     },
     {
-      "name": "r16 기한 초과 칩: 홈 요약 카드(home.js is-overdue · data-hm-kpi=overdue)",
+      "name": "r17 이전 미완료 통계(앰버 강조) · 통계 클릭 이동",
       "ok": true,
       "detail": ""
     },
@@ -504,9 +504,9 @@
       "detail": ""
     },
     {
-      "name": "P2 캔버스 노드 간격 확대(gapX ≥ 110, gapY ≥ 48)",
+      "name": "r17 캔버스 노드 간격·크기 기본값(가로 60~80 · 세로 24~32)",
       "ok": true,
-      "detail": "LAYOUT = {\n  nodeW: 332,\n  nodeH: 150,\n  gapX: 110,\n  gapY: 48"
+      "detail": "LAYOUT = {\n  nodeW: 264, // r17 P4.11: 일반 작업 노드 기본 너비 240~280\n  nodeH: 150,\n  gapX: 72, // 연결 노드 간 가로 여백 60~80\n  gapY: 28"
     },
     {
       "name": "Graphite & Olive 연결선(저채도 올리브 #9EAD54 · 1.6~2px)",
@@ -714,7 +714,7 @@
       "detail": ""
     },
     {
-      "name": "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(110/48/104/100)",
+      "name": "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + r17 간격(72/28/120/72)",
       "ok": true,
       "detail": ""
     },
@@ -1114,7 +1114,7 @@
       "detail": ""
     },
     {
-      "name": "5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 332) · 기한 초과 없으면 숨김 · 공통 소속 판별",
+      "name": "5차 자동 정렬: 프로젝트 상단 자유 계층 + 하단 고정 그리드(여백 120/열 40/헤더 28+20/노드 264) · 기한 초과 없으면 숨김 · 공통 소속 판별",
       "ok": true,
       "detail": ""
     },
@@ -1689,9 +1689,9 @@
       "detail": ""
     },
     {
-      "name": "r16 버전 문자열 단일 일치",
+      "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r16-20261229d'}"
+      "detail": "{'r17-20261229c'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -1869,12 +1869,12 @@
       "detail": ""
     },
     {
-      "name": "r16 집중 도구: 타이머·스톱워치 통합 · 프리셋 15/25/45/50분 · 직접 입력 · 기본 타이머 탭 · localStorage 복원",
+      "name": "r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r15 캘린더 역할(월 이동·일정 날 개수·날짜 선택 시 표시·날짜에 추가)",
+      "name": "r17 캘린더: 숫자 뱃지 제거 → 도트 · 오늘(라임 배경)/선택(테두리) 구분 · 선택 날짜에 개수·목록·추가",
       "ok": true,
       "detail": ""
     },

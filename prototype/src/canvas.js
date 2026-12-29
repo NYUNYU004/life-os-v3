@@ -21,6 +21,8 @@ import {
   STICKY_COLOR_KEYS,
   STICKY_DEFAULT_SIZE,
   STICKY_MIN_SIZE,
+  stickyNoteView,
+  isNoteSticky,
   clampStickySize,
   DEFAULT_CANVAS_FILTER,
   hiddenDescendantCount,
@@ -38,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r16-20261229d';
+} from './store.js?v=r17-20261229d';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -51,9 +53,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r16-20261229d';
-import { parseExternalTextLines } from './nlp.js?v=r16-20261229d';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r16-20261229d';
+} from './workspace.js?v=r17-20261229d';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229d';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229d';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -189,6 +191,10 @@ export function createCanvasController({ store, root, ui }) {
   let stickyEdit = null; // {stickyId, itemId|null, afterItemId} — 체크리스트 항목/새 항목 입력
   let stickyTitleEdit = null; // stickyId — 제목 입력
   let stickyMenuId = null; // 더보기 메뉴가 열린 stickyId
+  let noteTextFocus = null; // r17: 새 메모 포스트잇을 만들면 텍스트 입력칸에 바로 포커스
+  let stickyHighlightId = null; // r17: 메모 위치 아이콘으로 찾아왔을 때 짧은 하이라이트
+  let stickyHighlightTimer = null;
+  let noteTextTimer = null;
   let stickyMenuSub = null; // 'reparent' — 더보기 메뉴의 소속 변경 목록 열림
   let stickyAttachPreview = null; // 드래그 중 부착 미리보기 {nodeId, x, y, w, h}
   let stickyGuideEl = null; // 부착 위치 가이드(월드 좌표 div)
@@ -253,7 +259,8 @@ export function createCanvasController({ store, root, ui }) {
     if (zoomLabel) zoomLabel.textContent = Math.round(v.zoom * 100) + '%';
     const grid = root.querySelector('#canvas-viewport');
     if (grid) {
-      const minor = 24 * v.zoom;
+      // r17 P4.11: 확대·축소해도 도트 간격이 너무 촘촘하거나 사라지지 않게 14~44px 로 제한
+      const minor = Math.max(14, Math.min(44, 24 * v.zoom));
       grid.style.backgroundSize = `${minor}px ${minor}px, ${minor * 5}px ${minor * 5}px`;
       grid.style.backgroundPosition = `${v.panX}px ${v.panY}px, ${v.panX}px ${v.panY}px`;
     }
@@ -975,12 +982,15 @@ export function createCanvasController({ store, root, ui }) {
           .map((n) => `<button type="button" class="sm-reparent-item" data-sticky-reparent="${n.id}">${escapeHtml(sNow.items[n.itemId].title)}</button>`)
           .join('')}</div>`
       : '';
+    const noteLinked = st.fromNote === true;
     return `<div class="sticky-menu" role="menu" aria-label="메모 더보기">
       <div class="sm-label">색상</div>
       <div class="sm-swatches">${swatches}</div>
       ${targets.length ? `<button type="button" class="sm-item" data-sticky-action="reparent" role="menuitem" aria-expanded="${reparentOpen ? 'true' : 'false'}">${lu('link')}<span>소속 변경</span></button>` : ''}
       ${reparentList}
       ${attached ? `<button type="button" class="sm-item" data-sticky-action="detach" role="menuitem">${lu('unlink')}<span>소속 해제</span></button>` : ''}
+      ${noteLinked ? `<button type="button" class="sm-item" data-sticky-action="duplicate" role="menuitem">${lu('plus')}<span>복제</span></button>
+      <button type="button" class="sm-item" data-sticky-action="undock-canvas" role="menuitem">${lu('unlink')}<span>캔버스에서 빼기 (메모 유지)</span></button>` : ''}
       <button type="button" class="sm-item sm-danger" data-sticky-action="delete" role="menuitem">${lu('trash')}<span>메모 삭제</span></button>
     </div>`;
   }
@@ -991,6 +1001,7 @@ export function createCanvasController({ store, root, ui }) {
     stickyLayer.innerHTML = '';
     const stickies = Object.values(s.stickies || {});
     for (const st of stickies) {
+      const view = stickyNoteView(s, st.id) || st; // r17 P0.1: 메모 항목이 원본(제목·색·내용)
       const attached = !!(st.attachedNodeId && s.canvas.nodes[st.attachedNodeId]);
       const hidden = isStickyHidden(st);
       const selected = selection.stickies.has(st.id);
@@ -1002,8 +1013,8 @@ export function createCanvasController({ store, root, ui }) {
         stickySizes.set(st.id, { w: st.w, h: st.h });
         continue;
       }
-      const color = STICKY_COLORS[st.color] || STICKY_COLORS.steel;
-      const elSt = el('div', cls, { 'data-sticky-id': st.id, 'data-color': st.color, tabindex: '0', role: 'group', 'aria-label': `${st.title || '메모'} 메모` });
+      const color = STICKY_COLORS[view.color] || STICKY_COLORS.steel;
+      const elSt = el('div', cls, { 'data-sticky-id': st.id, 'data-color': view.color, 'data-from-note': view.fromNote ? '1' : '0', tabindex: '0', role: 'group', 'aria-label': `${view.title || '메모'} 메모` });
       elSt.style.setProperty('--sticky-bg', color.bg);
       elSt.style.setProperty('--sticky-border', color.border);
       elSt.style.setProperty('--sticky-text', color.text);
@@ -1036,15 +1047,15 @@ export function createCanvasController({ store, root, ui }) {
       elSt.appendChild(head);
       if (stickyMenuId === st.id) {
         const wrap = el('div', 'sticky-menu-wrap');
-        wrap.innerHTML = stickyMenuHtml(st);
+        wrap.innerHTML = stickyMenuHtml(view);
         elSt.appendChild(wrap.firstElementChild || wrap);
       }
 
-      const items = Array.isArray(st.items) ? st.items : [];
+      const items = Array.isArray(view.items) ? view.items : [];
       if (collapsed) {
         // ---- 접힌 상태: 첫 내용 미리보기 + 항목 개수(없으면 '빈 메모') ----
         const cbody = el('div', 'sticky-collapsed-body');
-        const first = items.length ? items[0].title : (st.title || '');
+        const first = items.length ? items[0].title : (view.fromNote && !view.isChecklist ? String(view.textMemo || '').split('\n')[0] : (view.title || ''));
         const prev = el('span', 'sticky-preview');
         prev.textContent = first || '빈 메모';
         cbody.appendChild(prev);
@@ -1058,35 +1069,43 @@ export function createCanvasController({ store, root, ui }) {
         // ---- 펼친 상태: 별도 제목 없이 바로 내용(기존 제목 데이터는 본문에 보존) ----
         const body = el('div', 'sticky-body');
         if (stickyTitleEdit === st.id) {
-          const tinp = el('input', 'sticky-title-input', { type: 'text', value: st.title || '', placeholder: '내용', 'aria-label': '메모 내용' });
+          const tinp = el('input', 'sticky-title-input', { type: 'text', value: view.title || '', placeholder: '내용', 'aria-label': '메모 내용' });
           tinp.dataset.stickyTitleInput = '1';
           tinp.dataset.stickyId = st.id;
           body.appendChild(tinp);
-        } else if (st.title) {
+        } else if (view.title) {
           const lg = el('button', 'sticky-legacy-title', { type: 'button', 'data-sticky-title': st.id, title: '두 번 클릭해서 수정' });
-          lg.textContent = st.title;
+          lg.textContent = view.title;
           body.appendChild(lg);
         }
-        const list = el('div', 'sticky-list');
-        const draftHere = stickyEdit && stickyEdit.stickyId === st.id && stickyEdit.itemId === null;
-        let draftPlaced = false;
-        for (const it of items) {
-          if (draftHere && stickyEdit.insertBeforeId === it.id) {
-            list.appendChild(stickyDraftRow(st));
-            draftPlaced = true;
+        if (view.fromNote && !view.isChecklist) {
+          // r17: 텍스트 메모 — 메모 항목의 memo 를 그대로 편집(사이드바와 즉시 동기화)
+          const ta = el('textarea', 'sticky-note-text', { rows: '4', placeholder: '내용을 입력하세요', 'aria-label': '메모 내용' });
+          ta.dataset.stickyNoteText = st.id;
+          ta.value = view.textMemo || '';
+          body.appendChild(ta);
+        } else {
+          const list = el('div', 'sticky-list');
+          const draftHere = stickyEdit && stickyEdit.stickyId === st.id && stickyEdit.itemId === null;
+          let draftPlaced = false;
+          for (const it of items) {
+            if (draftHere && stickyEdit.insertBeforeId === it.id) {
+              list.appendChild(stickyDraftRow(st));
+              draftPlaced = true;
+            }
+            list.appendChild(stickyItemRow(view, it));
           }
-          list.appendChild(stickyItemRow(st, it));
+          if (draftHere && !draftPlaced) list.appendChild(stickyDraftRow(st));
+          if (!items.length && !draftHere && !view.title) {
+            const ph = el('button', 'sticky-placeholder', { type: 'button', 'data-sticky-add': st.id });
+            ph.textContent = '내용을 입력하세요';
+            list.appendChild(ph);
+          }
+          body.appendChild(list);
+          const add = el('button', 'sticky-add', { type: 'button', 'data-sticky-add': st.id });
+          add.innerHTML = `${lu('plus')}<span>항목 추가</span>`;
+          body.appendChild(add);
         }
-        if (draftHere && !draftPlaced) list.appendChild(stickyDraftRow(st));
-        if (!items.length && !draftHere && !st.title) {
-          const ph = el('button', 'sticky-placeholder', { type: 'button', 'data-sticky-add': st.id });
-          ph.textContent = '내용을 입력하세요';
-          list.appendChild(ph);
-        }
-        body.appendChild(list);
-        const add = el('button', 'sticky-add', { type: 'button', 'data-sticky-add': st.id });
-        add.innerHTML = `${lu('plus')}<span>항목 추가</span>`;
-        body.appendChild(add);
         elSt.appendChild(body);
       }
 
@@ -1104,6 +1123,16 @@ export function createCanvasController({ store, root, ui }) {
     }
     stickyFocus();
     renderStickyLinks();
+    if (noteTextFocus) {
+      const fid = noteTextFocus;
+      noteTextFocus = null;
+      const ta = stickyLayer.querySelector(`.sticky-note-text[data-sticky-note-text="${fid}"]`);
+      if (ta && ta.focus) ta.focus();
+    }
+    if (stickyHighlightId) {
+      const hel = stickyLayer.querySelector(`.sticky[data-sticky-id="${stickyHighlightId}"]`);
+      if (hel) hel.classList.add('sticky-locate-flash');
+    }
   }
 
   /* ---- 5차 10절: 부모 노드 ↔ 부착 메모 짧은 점선(팔레트 연동 · 화살표/포트 없음 · 접어도 유지) ---- */
@@ -1656,8 +1685,8 @@ export function createCanvasController({ store, root, ui }) {
     if (!row || !stickyEl) return;
     const stickyId = stickyEl.dataset.stickyId;
     const itemId = grip.dataset.stickyGrip || row.dataset.stickyItemId;
-    const st = state().stickies[stickyId];
-    const entry = st && st.items.find((x) => x.id === itemId);
+    const view = stickyNoteView(state(), stickyId);
+    const entry = view && Array.isArray(view.items) ? view.items.find((x) => x.id === itemId) : null;
     if (!entry) return;
     stickyItemDrag = {
       stickyId,
@@ -1791,8 +1820,8 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (d.mode === 'to-sticky' && d.targetStickyId) {
       // 다른 포스트잇으로 이동(같은 항목 id 유지)
-      const st0 = state().stickies[d.stickyId];
-      const entry = st0 && st0.items.find((x) => x.id === d.itemId);
+      const v0 = stickyNoteView(state(), d.stickyId);
+      const entry = v0 && Array.isArray(v0.items) ? v0.items.find((x) => x.id === d.itemId) : null;
       const dest = state().stickies[d.targetStickyId];
       if (!entry || !dest) return;
       store.beginBatch('포스트잇 항목 옮기기');
@@ -3143,6 +3172,7 @@ export function createCanvasController({ store, root, ui }) {
     clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     chevDown: '<path d="m6 9 6 6 6-6"/>',
     chevRight: '<path d="m9 6 6 6-6 6"/>',
+    more: '<circle cx="5.5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor" stroke="none"/>',
   };
   function wsLu(name) {
     return `<svg class="lu" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${WS_LOAD_LU[name] || ''}</svg>`;
@@ -3351,19 +3381,14 @@ export function createCanvasController({ store, root, ui }) {
       `<span class="ws-w-ico" aria-hidden="true">${lu(WS_ICON_NAME[key])}</span>` +
       `<h3 class="ws-w-title">${WS_WIDGET_TITLE[key]}</h3>` +
       (count != null ? `<span class="ws-w-count" title="전체 작업 ${count}개">${count}</span>` : '') +
+      (w.locked ? `<span class="ws-w-lockmark" title="위치 잠금됨" aria-label="위치 잠금됨">${wsLu('lock')}</span>` : '') +
       `<span class="ws-w-tools">` +
       (isExtra
         ? `<button type="button" class="ws-w-btn" data-ws-act="hide-widget" data-widget="${key}" aria-label="캔버스에서 숨기기" title="캔버스에서 숨기기">${lu('x')}</button>`
         : `<button type="button" class="ws-w-btn" data-ws-act="add" data-widget="${key}" aria-label="${WS_WIDGET_TITLE[key]}에 추가" title="작업 추가">${lu('plus')}</button>`) +
-      `<button type="button" class="ws-w-btn ws-w-lock${w.locked ? ' is-on' : ''}" data-ws-act="lock" data-widget="${key}" aria-label="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" title="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" aria-pressed="${w.locked ? 'true' : 'false'}">${wsLu(w.locked ? 'lock' : 'unlock')}</button>` +
-      `<button type="button" class="ws-w-btn" data-ws-act="collapse" data-widget="${key}" aria-label="${collapsed ? '펼치기' : '접기'}" title="${collapsed ? '펼치기' : '접기'}" aria-expanded="${collapsed ? 'false' : 'true'}">${wsLu(collapsed ? 'chevRight' : 'chevDown')}</button>` +
+      `<button type="button" class="ws-w-btn ws-w-collapse" data-ws-act="collapse" data-widget="${key}" aria-label="${collapsed ? '펼치기' : '접기'}" title="${collapsed ? '펼치기' : '접기'}" aria-expanded="${collapsed ? 'false' : 'true'}">${wsLu(collapsed ? 'chevRight' : 'chevDown')}</button>` +
+      `<button type="button" class="ws-w-btn ws-w-more" data-ws-act="more" data-widget="${key}" aria-label="더보기" title="더보기" aria-haspopup="menu">${wsLu('more')}</button>` +
       `</span>`;
-    const dockMenu = el('select','ws-dock-menu',{'aria-label':WS_WIDGET_TITLE[key]+' 패널 위치','title':'패널 위치 변경','data-ws-dock':key});
-    for (const [value,title] of [['free','자유'],['right','우측'],['bottom','하단']]) {
-      const opt=el('option'); opt.value=value; opt.textContent=title; dockMenu.appendChild(opt);
-    }
-    dockMenu.value=docked?w.dockSide:'free'; dockMenu.disabled=!!w.locked;
-    head.querySelector('.ws-w-tools').prepend(dockMenu);
     elW.appendChild(head);
 
     if (!collapsed) {
@@ -3466,11 +3491,22 @@ export function createCanvasController({ store, root, ui }) {
     return elW;
   }
 
-  function renderWidgets() {
+  let lastWsRenderSig = '';
+  function renderWidgets(force) {
     if (!widgetLayer) return;
     const s = state();
     const today = store.today();
     const ws = workspaceOf(s);
+    // r17 P0.3: 배율·팬 변경만으로는 위젯 DOM(타이머·스톱워치 포함)을 재생성하지 않는다
+    {
+      const vpr0 = viewport && viewport.getBoundingClientRect ? viewport.getBoundingClientRect() : { width: 0, height: 0 };
+      const sigItems = JSON.stringify([ws, today, wsForm, wsPrevOpen, Math.round(vpr0.width), Math.round(vpr0.height),
+        Object.values(s.items || {}).map((i) => [i.id, i.title, i.status, i.dueAt, i.scheduledAt, i.important, i.type, i.updatedAt, i.memo]),
+        (s.questions || []).length]);
+      const sig = sigItems;
+      if (!force && sig === lastWsRenderSig) return;
+      lastWsRenderSig = sig;
+    }
     const modelAll = buildUnifiedLeftModel(s, today);
     // r16: 메모(체크리스트)는 할 일 개수·진행률 집계에서 제외한다(홈 위젯과 동일 규칙)
     const noNotes = (arr) => (arr || []).filter((it) => it && it.type !== 'note');
@@ -3550,7 +3586,20 @@ export function createCanvasController({ store, root, ui }) {
     for (const side of ['right','bottom']) {
       const elD=dockEls[side]; if (!elD) continue;
       const tree=ws.dock[side].tree;
+      const dCollapsed = ws.dock[side].collapsed === true;
       elD.classList.toggle('has-split',!!tree && typeof tree!=='string');
+      elD.classList.toggle('is-dock-collapsed', dCollapsed);
+      if (ws.dock[side].order.length) {
+        // r17 P4.12: 전체 도킹 영역 접기·펼치기 바
+        const bar = el('div', 'ws-dock-bar');
+        const tbtn = el('button', 'ws-dock-bar-btn', {
+          type: 'button', 'data-ws-dock-toggle': side, 'aria-expanded': dCollapsed ? 'false' : 'true',
+          title: dCollapsed ? '도킹 영역 펼치기' : '도킹 영역 접기', 'aria-label': dCollapsed ? '도킹 영역 펼치기' : '도킹 영역 접기',
+        });
+        tbtn.textContent = side === 'right' ? (dCollapsed ? '‹ 펼치기' : '접기 ›') : (dCollapsed ? '펼치기 ⌃' : '접기 ⌄');
+        bar.appendChild(tbtn);
+        elD.appendChild(bar);
+      }
       const panel=mountDockTree(tree,side);
       if(panel) elD.appendChild(panel);
     }
@@ -3591,6 +3640,100 @@ export function createCanvasController({ store, root, ui }) {
         actionLabel: '실행 취소',
         onAction: () => { store.undo(); if (ui && ui.toast) ui.toast('방금 추가를 되돌렸어요.'); },
       });
+    }
+  }
+
+  /* r17 P4.12: 위젯 더보기 메뉴(헤더 ⋯ · 우클릭 공용) — 도킹 위치·잠금·배율 연동을 한 곳에서 */
+  let wsWidgetMenuEl = null;
+  let wsWidgetMenuKey = null;
+  function wsWidgetMenuItemsHtml(key) {
+    const ws = workspaceOf(state());
+    const w = ws.widgets[key];
+    if (!w) return '';
+    const isExtra = WS_EXTRA_WIDGET_KEYS.includes(key);
+    const title = WS_WIDGET_TITLE[key] || key;
+    return `
+      <button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="lock" data-widget="${key}">${w.locked ? '위치 잠금 해제' : '위치 잠금'}</button>
+      <button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="collapse" data-widget="${key}">${w.collapsed ? `${title} 펼치기` : `${title} 접기`}</button>
+      <div class="ws-w-menu-sep" role="separator"></div>
+      ${w.docked
+        ? `<button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="undock" data-widget="${key}">자유 배치로 꺼내기</button>`
+        : `<button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="dock-right" data-widget="${key}">오른쪽에 도킹</button>
+           <button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="dock-bottom" data-widget="${key}">하단에 도킹</button>`}
+      <button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="zoom-linked" data-widget="${key}">${w.zoomLinked ? '화면 고정으로 전환 (배율 무관)' : '캔버스 배율과 함께 확대·축소'}</button>
+      <div class="ws-w-menu-sep" role="separator"></div>
+      <button type="button" class="ws-w-menu-item" role="menuitem" data-ws-menu-act="hide-widget" data-widget="${key}">캔버스에서 숨기기${isExtra ? '' : ' (홈에는 유지)'}</button>`;
+  }
+  function ensureWsWidgetMenuEl() {
+    if (wsWidgetMenuEl) return wsWidgetMenuEl;
+    if (typeof document === 'undefined' || !document.body) return null;
+    wsWidgetMenuEl = document.createElement('div');
+    wsWidgetMenuEl.className = 'ws-w-menu';
+    wsWidgetMenuEl.setAttribute('role', 'menu');
+    wsWidgetMenuEl.hidden = true;
+    document.body.appendChild(wsWidgetMenuEl);
+    return wsWidgetMenuEl;
+  }
+  function closeWsWidgetMenu() {
+    if (!wsWidgetMenuEl) return;
+    wsWidgetMenuEl.hidden = true;
+    wsWidgetMenuKey = null;
+  }
+  function openWsWidgetMenu(key, x, y) {
+    const mEl = ensureWsWidgetMenuEl();
+    if (!mEl) return;
+    wsWidgetMenuKey = key;
+    mEl.innerHTML = wsWidgetMenuItemsHtml(key);
+    mEl.hidden = false;
+    const vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
+    const mw = mEl.offsetWidth || 210, mh = mEl.offsetHeight || 260;
+    mEl.style.left = `${Math.max(8, Math.min(vw - mw - 8, x))}px`;
+    mEl.style.top = `${Math.max(8, Math.min(vh - mh - 8, y))}px`;
+  }
+  function handleWsWidgetMenuAction(actEl) {
+    const act = actEl.dataset.wsMenuAct;
+    const key = actEl.dataset.widget;
+    const ws = workspaceOf(state());
+    const w = ws.widgets[key];
+    closeWsWidgetMenu();
+    if (!w) return;
+    if (act === 'lock') { store.setWidgetState(key, { locked: !w.locked }, { label: w.locked ? '위젯 잠금 해제' : '위젯 위치 잠금' }); return; }
+    if (act === 'collapse') { store.setWidgetState(key, { collapsed: !w.collapsed }, { label: w.collapsed ? '위젯 펼치기' : '위젯 접기' }); return; }
+    if (act === 'dock-right' || act === 'dock-bottom') {
+      const side = act === 'dock-right' ? 'right' : 'bottom';
+      if (w.locked) { store.setWidgetState(key, { locked: false }, { label: '위젯 잠금 해제' }); }
+      const order = ws.dock[side].order.filter((id) => id !== key);
+      const anchor = order.length ? order[order.length - 1] : null;
+      store.setWidgetState(key, { docked: true, dockSide: side, dockSize: 0 }, { dockTarget: { side, anchor, edge: side === 'right' ? 'bottom' : 'right' }, label: `${WS_WIDGET_TITLE[key]} 도킹` });
+      return;
+    }
+    if (act === 'undock') {
+      const elW = findWidgetEl(key);
+      const vpr = viewport.getBoundingClientRect();
+      let wx = 80, wy = 80;
+      if (elW) {
+        const r = elW.getBoundingClientRect();
+        if (w.zoomLinked) {
+          const p = screenToWorld(r.left, r.top);
+          wx = Math.round(p.x); wy = Math.round(p.y);
+        } else {
+          // 화면 고정 위젯은 화면(뷰포트) 좌표로 되돌린다
+          wx = Math.round(r.left - vpr.left);
+          wy = Math.round(r.top - vpr.top);
+        }
+      }
+      store.setWidgetState(key, { docked: false, dockSide: null, x: wx, y: wy }, { label: '도킹 해제' });
+      return;
+    }
+    if (act === 'zoom-linked') {
+      store.setWidgetState(key, { zoomLinked: !w.zoomLinked }, { label: w.zoomLinked ? '화면 고정 위젯' : '캔버스 배율 연동 위젯' });
+      if (ui && ui.toast) ui.toast(w.zoomLinked ? '화면 고정 위젯으로 바꿨어요 — 캔버스 배율과 무관하게 같은 크기로 보여요.' : '캔버스 배율과 함께 확대·축소되는 위젯으로 바꿨어요.');
+      return;
+    }
+    if (act === 'hide-widget') {
+      store.hideWidgetFromCanvas(key);
+      if (ui && ui.toast) ui.toast(`‘${WS_WIDGET_TITLE[key] || key}’ 위젯을 캔버스에서 숨겼어요.`);
+      return;
     }
   }
 
@@ -3647,6 +3790,11 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (act === 'collapse') {
       store.setWidgetState(key, { collapsed: !w.collapsed }, { label: w.collapsed ? '위젯 펼치기' : '위젯 접기' });
+      return;
+    }
+    if (act === 'more') {
+      const r = actEl.getBoundingClientRect();
+      openWsWidgetMenu(key, r.right - 190, r.bottom + 6);
       return;
     }
     if (act === 'lock') {
@@ -6574,7 +6722,14 @@ export function createCanvasController({ store, root, ui }) {
     store.beginBatch('잘라내기');
     try {
       if (itemIds.length) store.deleteItems(itemIds, { label: '잘라내기', withDescendants: true });
-      for (const sid of stickyIds) store.deleteSticky(sid);
+      // r17 P0.1: 메모 포스트잇은 원본 메모까지 함께 잘라낸다(잘라내기 = 복사 후 삭제)
+      {
+        const sCut = state();
+        const noteCut = stickyIds.filter((sid) => isNoteSticky(sCut, sid));
+        const legacyCut = stickyIds.filter((sid) => !isNoteSticky(sCut, sid));
+        if (noteCut.length) store.deleteItems(noteCut, { label: '잘라내기' });
+        for (const sid of legacyCut) store.deleteSticky(sid);
+      }
     } finally {
       store.endBatch();
     }
@@ -7339,12 +7494,16 @@ export function createCanvasController({ store, root, ui }) {
       deleteStickies() {
         const ids = Array.from(selection.stickies);
         if (!ids.length) return;
-        store.beginBatch('포스트잇 삭제');
-        for (const sid of ids) store.deleteSticky(sid);
+        const sDel = state();
+        const noteIds = ids.filter((sid) => isNoteSticky(sDel, sid));
+        const legacyIds = ids.filter((sid) => !isNoteSticky(sDel, sid));
+        store.beginBatch(noteIds.length ? '메모 삭제' : '포스트잇 삭제');
+        if (noteIds.length) store.deleteItems(noteIds, { label: '메모 삭제' });
+        for (const sid of legacyIds) store.deleteSticky(sid);
         store.endBatch();
         selection.stickies.clear();
         render();
-        if (ui && ui.toast) ui.toast('포스트잇을 삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
+        if (ui && ui.toast) ui.toast(noteIds.length ? '메모를 삭제했어요 — 메모 목록과 캔버스에서 모두 사라져요 (Ctrl+Z 로 되돌릴 수 있음).' : '포스트잇을 삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
       },
       deleteNodesData() {
         const ids = Array.from(selection.nodes);
@@ -7493,10 +7652,26 @@ export function createCanvasController({ store, root, ui }) {
         store.detachSticky(stickyId);
         renderStickies();
         if (ui && ui.toast) ui.toast('메모 소속을 해제했어요 · 독립 메모로 자유롭게 옮길 수 있어요');
-      } else if (act === 'delete') {
+      } else if (act === 'undock-canvas') {
+        // r17 P0.1: 배치 해제 — 사이드바 원본 메모는 유지하고 캔버스 포스트잇만 뺀다
         selection.stickies.delete(stickyId);
         store.deleteSticky(stickyId);
-        if (ui && ui.toast) ui.toast('메모를 삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
+        renderStickies();
+        if (ui && ui.toast) ui.toast('캔버스에서 뺐어요 · 메모는 메모 목록에 그대로 있어요', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); render(); } });
+      } else if (act === 'duplicate') {
+        const copy = store.duplicateNoteSticky ? store.duplicateNoteSticky(stickyId, 28) : null;
+        renderStickies();
+        if (copy && ui && ui.toast) ui.toast('메모를 복제했어요 (새 메모 · 새 항목).');
+      } else if (act === 'delete') {
+        selection.stickies.delete(stickyId);
+        if (isNoteSticky(state(), stickyId)) {
+          // r17: 메모 삭제 = 원본 메모 + 캔버스 포스트잇 모두 제거
+          store.deleteItem(stickyId, { label: '메모 삭제' });
+          if (ui && ui.toast) ui.toast('메모를 삭제했어요 — 목록과 캔버스에서 모두 사라져요 (Ctrl+Z 로 되돌릴 수 있음).');
+        } else {
+          store.deleteSticky(stickyId);
+          if (ui && ui.toast) ui.toast('메모를 삭제했어요 (Ctrl+Z 로 되돌릴 수 있음).');
+        }
       }
       return;
     }
@@ -7584,7 +7759,8 @@ export function createCanvasController({ store, root, ui }) {
       try {
         if (itemId) {
           if (val) store.updateStickyItem(stickyId, itemId, { title: val });
-          const items = (state().stickies[stickyId] && state().stickies[stickyId].items) || [];
+          const v1 = stickyNoteView(state(), stickyId);
+          const items = v1 && Array.isArray(v1.items) ? v1.items : [];
           const idx = items.findIndex((x) => x.id === itemId);
           const next = idx >= 0 && items[idx + 1] ? items[idx + 1].id : null;
           stickyEdit = { stickyId, itemId: null, insertBeforeId: next };
@@ -7593,7 +7769,8 @@ export function createCanvasController({ store, root, ui }) {
           if (val) {
             const r = store.addStickyItem(stickyId, val, { beforeItemId: insertBeforeId });
             if (r.ok) {
-              const items = state().stickies[stickyId].items;
+              const v2 = stickyNoteView(state(), stickyId);
+              const items = v2 && Array.isArray(v2.items) ? v2.items : [];
               const idx = items.findIndex((x) => x.id === r.item.id);
               stickyEdit = { stickyId, itemId: null, insertBeforeId: idx >= 0 && items[idx + 1] ? items[idx + 1].id : null };
             } else {
@@ -7658,22 +7835,40 @@ export function createCanvasController({ store, root, ui }) {
   if (dockBottomEl) dockBottomEl.addEventListener('pointerdown', onPointerDown);
   if (dockRightResizer) dockRightResizer.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); startDockResize(e, 'right'); });
   if (dockBottomResizer) dockBottomResizer.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); startDockResize(e, 'bottom'); });
-  // r12: 위젯 내부 클릭 동작(체크·완료·편집·추가·접기·잠금·빠른 추가)
-  root.addEventListener('change', (e) => {
-    const select=e.target.closest?.('[data-ws-dock]');
-    if(!select)return;
-    const key=select.dataset.wsDock, w=workspaceOf(state()).widgets[key];
-    if(!w||w.locked)return;
-    const side=select.value;
-    if(side==='free') {
-      const r=viewport.getBoundingClientRect();
-      const pos=screenToWorld(r.left+r.width*.45,r.top+r.height*.3);
-      store.setWidgetState(key,{docked:false,dockSide:null,x:Math.round(pos.x),y:Math.round(pos.y)},{label:'패널 도킹 해제'});
-    } else {
-      const order=workspaceOf(state()).dock[side].order.filter(id=>id!==key);
-      const target=order.at(-1);
-      store.setWidgetState(key,{docked:true,dockSide:side,dockSize:0},{dockTarget:{side,anchor:target||null,edge:side==='right'?'bottom':'right'},label:'패널 도킹 위치 변경'});
-    }
+  // r17 P4.12: 위젯 더보기 메뉴(헤더 ⋯ / 우클릭) + 도킹 영역 전체 접기·펼치기
+  document.addEventListener('click', (e) => {
+    if (!wsWidgetMenuEl || wsWidgetMenuEl.hidden) return;
+    const item = e.target && e.target.closest ? e.target.closest('[data-ws-menu-act]') : null;
+    if (item) { e.preventDefault(); e.stopPropagation(); handleWsWidgetMenuAction(item); return; }
+    if (!e.target.closest('.ws-w-menu') && !e.target.closest('[data-ws-act="more"]')) closeWsWidgetMenu();
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && wsWidgetMenuEl && !wsWidgetMenuEl.hidden) { e.stopPropagation(); closeWsWidgetMenu(); }
+  }, true);
+  if (dockRightEl) dockRightEl.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-ws-dock-toggle]') : null;
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const side = b.dataset.wsDockToggle === 'bottom' ? 'bottom' : 'right';
+    const cur = workspaceOf(state()).dock[side].collapsed === true;
+    store.setDockCollapsed(side, !cur, { label: cur ? '도킹 영역 펼치기' : '도킹 영역 접기' });
+  });
+  if (dockBottomEl) dockBottomEl.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest ? e.target.closest('[data-ws-dock-toggle]') : null;
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const side = b.dataset.wsDockToggle === 'bottom' ? 'bottom' : 'right';
+    const cur = workspaceOf(state()).dock[side].collapsed === true;
+    store.setDockCollapsed(side, !cur, { label: cur ? '도킹 영역 펼치기' : '도킹 영역 접기' });
+  });
+  // 위젯 헤더 우클릭 → 같은 더보기 메뉴 (P1.6: 우클릭·더보기 = 오버플로 기본 위치)
+  root.addEventListener('contextmenu', (e) => {
+    const wEl = e.target && e.target.closest ? e.target.closest('.ws-widget') : null;
+    if (!wEl) return;
+    const key = wEl.dataset.widgetId;
+    if (!key) return;
+    e.preventDefault(); e.stopPropagation();
+    openWsWidgetMenu(key, e.clientX, e.clientY);
   });
   root.addEventListener('click', (e) => {
     if (!e.target || !e.target.closest) return;
@@ -7859,6 +8054,23 @@ export function createCanvasController({ store, root, ui }) {
     stickyLayer.addEventListener('dblclick', onStickyLayerDblClick);
     stickyLayer.addEventListener('keydown', onStickyKeyDown);
     stickyLayer.addEventListener('focusout', onStickyFocusOut);
+    // r17 P0.1: 텍스트 메모 포스트잇 편집 → 메모 항목(memo)에 즉시 동기화(포커스 유지를 위해 입력 중 재렌더 금지)
+    stickyLayer.addEventListener('input', (e) => {
+      const ta = e.target && e.target.closest ? e.target.closest('.sticky-note-text') : null;
+      if (!ta) return;
+      const sid = ta.dataset.stickyNoteText;
+      const it = state().items[sid];
+      if (!it) return;
+      if (noteTextTimer) clearTimeout(noteTextTimer);
+      noteTextTimer = setTimeout(() => { noteTextTimer = null; const cur = ta.value; if (state().items[sid] && state().items[sid].memo !== cur) store.updateItem(sid, { memo: cur }, { label: '메모 편집' }); }, 450);
+    });
+    stickyLayer.addEventListener('change', (e) => {
+      const ta = e.target && e.target.closest ? e.target.closest('.sticky-note-text') : null;
+      if (!ta) return;
+      const sid = ta.dataset.stickyNoteText;
+      if (noteTextTimer) { clearTimeout(noteTextTimer); noteTextTimer = null; }
+      if (state().items[sid] && state().items[sid].memo !== ta.value) store.updateItem(sid, { memo: ta.value }, { label: '메모 편집' });
+    });
   }
   // P3: 빈 캔버스 더블클릭 → 새 노드 + 제목 입력 → Enter 로 하위 작업 연속 추가
   viewport.addEventListener('dblclick', onViewportDblClick);
@@ -7994,14 +8206,19 @@ export function createCanvasController({ store, root, ui }) {
     createStickyAt(clientX, clientY) {
       const w = screenToWorld(clientX, clientY);
       const pos = findOpenStickyPosition(state(), w.x - STICKY_DEFAULT_SIZE.w / 2, w.y - STICKY_DEFAULT_SIZE.h / 2, STICKY_DEFAULT_SIZE.w, STICKY_DEFAULT_SIZE.h);
-      const st = store.addSticky({ x: pos.x, y: pos.y, w: STICKY_DEFAULT_SIZE.w, h: STICKY_DEFAULT_SIZE.h, color: 'steel', collapsed: false, autoH: true }, { label: '메모 추가' });
-      if (!st) return null;
+      // r17 P0.1: 캔버스 포스트잇도 메모 항목에서 만든다(사이드바 메모 목록과 같은 원본 · 같은 id)
+      store.beginBatch('메모 추가');
+      const note = store.addItem({ title: '메모', memo: '', type: 'note', category: 'idea', source: 'canvas', noteColor: 'steel' }, { label: '메모 추가' });
+      const st = note ? store.placeNoteOnCanvas(note.id, { x: pos.x, y: pos.y, w: STICKY_DEFAULT_SIZE.w, h: STICKY_DEFAULT_SIZE.h, collapsed: false, autoH: true }, { label: '메모 추가' }) : null;
+      if (!st) { store.cancelBatch(); return null; }
+      store.endBatch();
       selection.nodes.clear();
       selection.edges.clear();
       selection.stickies.clear();
       selection.stickies.add(st.id);
       stickyTitleEdit = null;
-      stickyEdit = { stickyId: st.id, itemId: null, insertBeforeId: null };
+      stickyEdit = null;
+      noteTextFocus = st.id;
       render();
       return st;
     },
@@ -8115,6 +8332,44 @@ export function createCanvasController({ store, root, ui }) {
         }
       }
       if (currentView().zoom < 0.55) setZoom(0.55);
+      // r17 P0.2 자동 줌 — 소수의 항목은 읽을 수 있는 배율(≥80%)에서 한 화면에 정리하고,
+      //  많은 항목은 현재 배율을 유지한다(과도한 축소 금지 · 전체 화면 맞춤과 구분).
+      try {
+        const rectsA = [];
+        const sNow = state();
+        for (const n of Object.values(sNow.canvas.nodes)) {
+          if (!isRenderedNode(sNow, n) || isHiddenByGroup(n)) continue;
+          const r = getNodeRect(n.id);
+          if (r) rectsA.push(r);
+        }
+        for (const st of Object.values(sNow.stickies || {})) {
+          if (isStickyHidden(st)) continue;
+          const sz = stickySizes.get(st.id) || { w: st.w, h: st.h };
+          rectsA.push({ x: st.x, y: st.y, w: sz.w, h: sz.h });
+        }
+        const wsNow = workspaceOf(sNow);
+        const defsNow = wsDefaults(sNow);
+        for (const id of Object.keys(wsNow.widgets)) {
+          const w0 = wsNow.widgets[id];
+          if (!w0 || w0.docked || w0.present === false || !w0.zoomLinked) continue;
+          const e0 = wsEffectiveWidget(id, wsNow, defsNow);
+          const elW = findWidgetEl(id);
+          rectsA.push({ x: e0.x, y: e0.y, w: elW ? elW.offsetWidth : w0.w, h: elW ? elW.offsetHeight : w0.h });
+        }
+        if (rectsA.length) {
+          let ax0 = Infinity, ay0 = Infinity, ax1 = -Infinity, ay1 = -Infinity;
+          for (const r of rectsA) { ax0 = Math.min(ax0, r.x); ay0 = Math.min(ay0, r.y); ax1 = Math.max(ax1, r.x + r.w); ay1 = Math.max(ay1, r.y + r.h); }
+          const bw = Math.max(1, ax1 - ax0) + 96, bh = Math.max(1, ay1 - ay0) + 96;
+          const fitZ = Math.min(vw / bw, vh / bh);
+          const curZ = currentView().zoom;
+          let targetZ = curZ;
+          if (curZ < 0.8) targetZ = Math.max(0.8, Math.min(1, fitZ));
+          else if (fitZ < curZ) targetZ = Math.max(0.8, fitZ);
+          targetZ = Math.round(targetZ * 1000) / 1000;
+          const ccx = (ax0 + ax1) / 2, ccy = (ay0 + ay1) / 2;
+          store.setView({ zoom: targetZ, panX: Math.round(vw / 2 - ccx * targetZ), panY: Math.round(vh / 2 - ccy * targetZ) });
+        }
+      } catch (e) { /* 자동 줌 보정 실패는 무시(배치 결과는 유지) */ }
       return res;
     },
 
@@ -8124,6 +8379,34 @@ export function createCanvasController({ store, root, ui }) {
     },
     focusItem(itemId, opts) {
       return focusOnItems([itemId], opts);
+    },
+    screenToWorld(clientX, clientY) { return screenToWorld(clientX, clientY); },
+    getViewportRect() { const r = viewport.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height }; },
+    /** r17 P0.1: 메모 위치 아이콘 → 해당 포스트잇으로 이동 + 짧은 하이라이트(1.4초) */
+    focusSticky(stickyId) {
+      const st = state().stickies[stickyId];
+      if (!st) return false;
+      selection.nodes.clear();
+      selection.edges.clear();
+      selection.stickies.clear();
+      selection.widgets.clear();
+      selection.stickies.add(stickyId);
+      const r = viewport.getBoundingClientRect();
+      const v = currentView();
+      const sz = stickySizes.get(stickyId) || { w: st.w, h: st.h };
+      const w = st.w || sz.w, h = Math.max(60, sz.h || st.h || 140);
+      const panX = r.width / 2 - (st.x + w / 2) * v.zoom;
+      const panY = r.height / 2 - (st.y + h / 2) * v.zoom;
+      store.setView({ panX, panY });
+      stickyHighlightId = stickyId;
+      render();
+      if (stickyHighlightTimer) clearTimeout(stickyHighlightTimer);
+      stickyHighlightTimer = setTimeout(() => {
+        stickyHighlightTimer = null;
+        stickyHighlightId = null;
+        renderStickies();
+      }, 1400);
+      return true;
     },
     copySelection,
     pasteInternal,

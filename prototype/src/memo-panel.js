@@ -6,7 +6,7 @@
  *  - 메모 전체를 캔버스로 끌어다 놓으면 포스트잇으로 배치, 체크리스트 항목은 작업 노드로 전환
  *  - 메모는 type:'note' 데이터(items)이며 진행률·할 일·기한 초과·알림 집계에서 제외된다.
  */
-import { effectiveDueAt } from './store.js?v=r16-20261229d';
+import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229d';
 
 const COLORS = ['steel', 'amber', 'rose', 'sage', 'charcoal'];
 const NOTE_COLOR = {
@@ -22,6 +22,7 @@ const IC = {
   trash: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M7 7l1 13h8l1-13"/></svg>',
   plus: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
   sticky: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s6.5-5.4 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.6 12 21 12 21Z"/><circle cx="12" cy="10" r="2.2"/></svg>',
 };
 
 function esc(s) {
@@ -54,6 +55,7 @@ export function createMemoPanel(container, opts) {
     ghost: null,
   };
   let lastNotesSig = '';
+  let lastTextSig = '';
 
   function notesList() {
     return Object.values(store.getState().items || {})
@@ -63,6 +65,9 @@ export function createMemoPanel(container, opts) {
 
   function noteTitle(n) {
     return n.title && n.title !== '제목 없음' ? n.title : '';
+  }
+  function isPlaced(n) {
+    return isNoteSticky(store.getState(), n.id);
   }
 
   function checklistRowsHtml(n, rows) {
@@ -80,18 +85,21 @@ export function createMemoPanel(container, opts) {
     const rows = parseLines(n.memo);
     const check = isChecklistMemo(n.memo);
     const collapsed = state.collapsed.has(n.id);
+    const placed = isPlaced(n);
     const preview = check ? `${rows.filter((r) => r.check && !r.done).length}개 남음` : String(n.memo || '').replace(/\s+/g, ' ').slice(0, 48);
-    return `<article class="memo-postit${collapsed ? ' is-collapsed' : ''}${check ? ' is-checklist' : ''}" data-memo-id="${esc(n.id)}" data-color="${color}" style="--memo-bg:${NOTE_COLOR[color]}">
+    return `<article class="memo-postit${collapsed ? ' is-collapsed' : ''}${check ? ' is-checklist' : ''}${placed ? ' is-placed' : ''}" data-memo-id="${esc(n.id)}" data-color="${color}" style="--memo-bg:${NOTE_COLOR[color]}">
       <div class="memo-postit-top" data-memo-drag="note" title="끌어서 캔버스에 포스트잇으로 배치">
         <span class="memo-grip" aria-hidden="true">${IC.grip}</span>
         <input type="text" class="memo-title" data-memo-field="title" value="${esc(noteTitle(n))}" placeholder="${check ? '체크리스트' : '메모'}" aria-label="메모 제목" autocomplete="off" />
         <span class="memo-ics">
+          ${placed ? `<button type="button" class="memo-ic memo-locate" data-memo-act="locate" title="캔버스에 배치됨 — 눌러서 위치 보기" aria-label="캔버스에서 위치 보기">${IC.pin}</button>` : ''}
           <button type="button" class="memo-ic" data-memo-act="mode" title="${check ? '텍스트 메모로 전환' : '체크리스트로 전환'}" aria-label="${check ? '텍스트 메모로 전환' : '체크리스트로 전환'}">${check ? IC.text : IC.checklist}</button>
           <button type="button" class="memo-ic" data-memo-act="color" title="색상 변경" aria-label="색상 변경">${IC.palette}</button>
           <button type="button" class="memo-ic" data-memo-act="collapse" title="${collapsed ? '펼치기' : '접기'}" aria-label="${collapsed ? '펼치기' : '접기'}" aria-expanded="${collapsed ? 'false' : 'true'}">${collapsed ? IC.chevR : IC.chevD}</button>
           <button type="button" class="memo-ic memo-del" data-memo-act="delete" title="메모 삭제" aria-label="메모 삭제">${IC.trash}</button>
         </span>
       </div>
+      ${placed ? `<div class="memo-placed-row"><span class="memo-placed-badge">${IC.pin} 캔버스 배치됨</span><button type="button" class="memo-locate-link" data-memo-act="locate">위치 보기 →</button></div>` : ''}
       ${collapsed ? (preview ? `<div class="memo-preview">${esc(preview)}</div>` : '') : (check
         ? `<div class="memo-chk-list">${checklistRowsHtml(n, rows)}<form class="memo-chk-add" data-memo-addrow="${esc(n.id)}" autocomplete="off"><input type="text" class="memo-chk-new" placeholder="항목 추가 후 Enter" aria-label="체크리스트 항목 추가" autocomplete="off" /></form></div>`
         : `<textarea class="memo-body" data-memo-field="memo" rows="2" placeholder="여기에 바로 적어보세요" aria-label="메모 내용">${esc(n.memo || '')}</textarea>`)}
@@ -113,10 +121,13 @@ export function createMemoPanel(container, opts) {
   function render(force) {
     if (!container) return;
     // 편집 중인 입력 요소(포커스)가 있으면 전체 재렌더를 미룬다(입력 끊김 방지)
+    // r17 P0.1: 단, 배치 상태(캔버스에 놓임/위치 아이콘) 변화는 포커스 중에도 반영한다
     const active = typeof document !== 'undefined' ? document.activeElement : null;
-    if (!force && active && container.contains(active) && active.matches && active.matches('[data-memo-field], .memo-chk-new')) return;
-    const sig = JSON.stringify(notesList().map((n) => [n.id, n.title, n.memo, n.noteColor, n.updatedAt])) + '|' + Array.from(state.expanded).join(',') + '|' + Array.from(state.collapsed || []).join(',') + '|' + state.addMode;
+    const textSig = JSON.stringify(notesList().map((n) => [n.id, n.title, n.memo, n.noteColor, n.updatedAt])) + '|' + Array.from(state.expanded).join(',') + '|' + Array.from(state.collapsed || []).join(',') + '|' + state.addMode;
+    const sig = textSig + '|' + notesList().map((n) => (isPlaced(n) ? 1 : 0)).join('');
     if (!force && sig === lastNotesSig) return;
+    if (!force && active && container.contains(active) && active.matches && active.matches('[data-memo-field], .memo-chk-new') && textSig === lastTextSig) return;
+    lastTextSig = textSig;
     lastNotesSig = sig;
     container.innerHTML = panelHtml();
     // textarea 자동 높이
@@ -249,6 +260,8 @@ export function createMemoPanel(container, opts) {
       startX: e.clientX, startY: e.clientY, moved: false, pointerId: e.pointerId,
     };
     e.preventDefault();
+    // 드래그 시작 시 편집 포커스를 해제해 드롭 후 배치 상태가 바로 갱신되게 한다
+    try { if (document.activeElement && document.activeElement !== dragEl && document.activeElement.blur) document.activeElement.blur(); } catch (err) { /* 무시 */ }
     try { dragEl.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
   }
 
@@ -306,6 +319,7 @@ export function createMemoPanel(container, opts) {
     const card = actEl.closest('[data-memo-id]');
     if (!card) return;
     const id = card.dataset.memoId;
+    if (act === 'locate') { e.preventDefault(); if (ui.onLocateMemo) ui.onLocateMemo(id); return; }
     if (act === 'mode') { e.preventDefault(); toggleMode(id); return; }
     if (act === 'color') {
       e.preventDefault();

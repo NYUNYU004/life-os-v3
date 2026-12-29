@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r16-20261229d';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229d';
 
 export const TIMER_PRESETS = [15, 25, 45, 50];
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -230,7 +230,7 @@ function updateAll() {
     const toggle = root.querySelector('[data-tw-act="toggle"]');
     if (toggle) {
       toggle.innerHTML = timer.running ? IC.pause : IC.play;
-      toggle.setAttribute('aria-label', timer.running ? '일시정지' : '시작');
+      toggle.setAttribute('aria-label', toggleLabel(timer.running, tRem > 0 && tRem < timer.minutes * 60000));
       toggle.setAttribute('aria-pressed', timer.running ? 'true' : 'false');
     }
     const state = root.querySelector('[data-tw-state]');
@@ -258,8 +258,9 @@ function updateAll() {
     root.querySelectorAll('[data-tw-pane]').forEach((pane) => { pane.hidden = pane.dataset.twPane !== focusTab; });
     const tToggle = root.querySelector('[data-tw-pane="timer"] [data-tw-act="toggle"]');
     if (tToggle) {
-      tToggle.innerHTML = timer.running ? IC.pause : IC.play;
-      tToggle.setAttribute('aria-label', timer.running ? '일시정지' : '시작');
+      const tProg = tRem > 0 && tRem < timer.minutes * 60000;
+      tToggle.innerHTML = `${timer.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(timer.running, tProg)}</span>`;
+      tToggle.setAttribute('aria-label', toggleLabel(timer.running, tProg));
       tToggle.setAttribute('aria-pressed', timer.running ? 'true' : 'false');
     }
     const tState = root.querySelector('[data-tw-pane="timer"] [data-tw-state]');
@@ -273,8 +274,9 @@ function updateAll() {
     if (inp && document.activeElement !== inp) inp.value = String(timer.minutes);
     const sToggle = root.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]');
     if (sToggle) {
-      sToggle.innerHTML = stopwatch.running ? IC.pause : IC.play;
-      sToggle.setAttribute('aria-label', stopwatch.running ? '일시정지' : '시작');
+      const sLabel = toggleLabel(stopwatch.running, elapsed > 0);
+      sToggle.innerHTML = `${stopwatch.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${sLabel}</span>`;
+      sToggle.setAttribute('aria-label', sLabel);
       sToggle.setAttribute('aria-pressed', stopwatch.running ? 'true' : 'false');
     }
     const sState = root.querySelector('[data-tw-pane="stopwatch"] [data-tw-state]');
@@ -297,30 +299,54 @@ function updateAll() {
 }
 
 /* ------------------------------- HTML 빌더 ------------------------------- */
-export function twTimerHtml() {
-  const presets = TIMER_PRESETS.map((m) => `<button type="button" class="tw-preset${timer.minutes === m ? ' is-active' : ''}" data-tw-act="preset" data-min="${m}" aria-pressed="${timer.minutes === m}">${m}분</button>`).join('');
-  return `<div class="tw tw-timer" data-tw="timer">
-    <div class="tw-display">
-      <span class="tw-time" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(twTimerRemainingMs())}</span>
-      <span class="tw-state" data-tw-state aria-live="polite"></span>
+/* r17: P1.5 타이머·스톱워치 UI 완전 분리 — 타이머는 시간 숫자·프리셋·직접 입력·초기화/시작을
+ *      상시 표시(설정 아이콘·숨은 설정 패널 없음), 스톱워치는 시간 숫자와 초기화/시작만 표시한다. */
+function focusPresetsHtml() {
+  return TIMER_PRESETS.map((m) => `<button type="button" class="tw-preset${timer.minutes === m ? ' is-active' : ''}" data-tw-act="preset" data-min="${m}" aria-pressed="${timer.minutes === m}">${m}분</button>`).join('');
+}
+function toggleLabel(running, hasProgress) {
+  return running ? '일시정지' : hasProgress ? '재개' : '시작';
+}
+export function twFocusHtml() {
+  const tRem = twTimerRemainingMs();
+  const tProgress = tRem < timer.minutes * 60000;
+  const swElapsed = twStopwatchElapsedMs();
+  return `<div class="tw tw-focus" data-tw="focus" data-tab="${focusTab}">
+    <div class="tw-focus-top">
+      <div class="tw-tabs" role="tablist" aria-label="집중 도구 모드">
+        <button type="button" class="tw-tab${focusTab === 'timer' ? ' is-active' : ''}" data-tw-act="tab" data-tab="timer" role="tab" aria-selected="${focusTab === 'timer'}">타이머</button>
+        <button type="button" class="tw-tab${focusTab === 'stopwatch' ? ' is-active' : ''}" data-tw-act="tab" data-tab="stopwatch" role="tab" aria-selected="${focusTab === 'stopwatch'}">스톱워치</button>
+      </div>
     </div>
-    <div class="tw-controls">
-      <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
-      <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="시작" title="시작 / 일시정지" aria-pressed="false">${IC.play}</button>
-      <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="timer-settings" aria-label="시간 설정" title="시간 설정" aria-expanded="false">${IC.gear}</button>
-    </div>
-    <div class="tw-settings" data-tw-settings hidden>
-      <div class="tw-settings-label">집중 시간</div>
-      <div class="tw-presets" role="group" aria-label="프리셋">${presets}</div>
+    <div class="tw-pane tw-pane-timer" data-tw-pane="timer">
+      <span class="tw-time tw-time-lg" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(tRem)}</span>
+      <div class="tw-presets" role="group" aria-label="프리셋">${focusPresetsHtml()}</div>
       <form class="tw-custom" data-tw-form="timer" autocomplete="off">
-        <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" aria-label="직접 분 입력" />
+        <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" placeholder="직접 입력" aria-label="직접 분 입력" />
         <span class="tw-custom-unit">분</span>
         <button type="submit" class="tw-custom-apply">적용</button>
       </form>
+      <div class="tw-controls">
+        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}<span class="tw-btn-label">초기화</span></button>
+        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${timer.running ? '일시정지' : tProgress ? '재개' : '시작'}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}">${timer.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(timer.running, tProgress)}</span></button>
+      </div>
+      <span class="tw-state" data-tw-state aria-live="polite"></span>
+    </div>
+    <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
+      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" role="timer" aria-label="경과 시간">${twFmtStopwatch(swElapsed)}</span>
+      <div class="tw-controls">
+        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}<span class="tw-btn-label">초기화</span></button>
+        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${stopwatch.running ? '일시정지' : swElapsed > 0 ? '재개' : '시작'}" title="시작 / 일시정지" aria-pressed="${stopwatch.running ? 'true' : 'false'}">${stopwatch.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(stopwatch.running, swElapsed > 0)}</span></button>
+      </div>
+      <span class="tw-state" data-tw-state aria-live="polite"></span>
     </div>
   </div>`;
 }
 
+/** 레거시 단독 타이머/스톱워치 빌더(호환용) — 집중 도구와 같은 규칙(프리셋·직접 입력 상시, 설정 아이콘 없음) */
+export function twTimerHtml() {
+  return twFocusHtml().replace('class="tw tw-focus"', 'class="tw tw-timer"').replace(/<div class="tw-focus-top">[\s\S]*?<\/div>\s*<\/div>/, '').replace(/<div class="tw-pane tw-pane-stopwatch"[\s\S]*?<\/div>\s*(?=<span class="tw-state")/, '');
+}
 export function twStopwatchHtml() {
   return `<div class="tw tw-stopwatch" data-tw="stopwatch">
     <div class="tw-display">
@@ -330,45 +356,6 @@ export function twStopwatchHtml() {
     <div class="tw-controls">
       <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
       <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="시작" title="시작 / 일시정지" aria-pressed="false">${IC.play}</button>
-    </div>
-  </div>`;
-}
-
-/** r16: 집중 도구 — 타이머·스톱워치를 하나의 위젯으로 통합(기본 탭: 타이머, 톱니바퀴 메뉴에서 15·25·45·50분/직접 입력) */
-export function twFocusHtml() {
-  const presets = TIMER_PRESETS.map((m) => `<button type="button" class="tw-preset${timer.minutes === m ? ' is-active' : ''}" data-tw-act="preset" data-min="${m}" aria-pressed="${timer.minutes === m}">${m}분</button>`).join('');
-  return `<div class="tw tw-focus" data-tw="focus" data-tab="${focusTab}">
-    <div class="tw-focus-top">
-      <div class="tw-tabs" role="tablist" aria-label="집중 도구 모드">
-        <button type="button" class="tw-tab${focusTab === 'timer' ? ' is-active' : ''}" data-tw-act="tab" data-tab="timer" role="tab" aria-selected="${focusTab === 'timer'}">타이머</button>
-        <button type="button" class="tw-tab${focusTab === 'stopwatch' ? ' is-active' : ''}" data-tw-act="tab" data-tab="stopwatch" role="tab" aria-selected="${focusTab === 'stopwatch'}">스톱워치</button>
-      </div>
-      <button type="button" class="tw-gear" data-tw-act="focus-settings" aria-label="타이머 설정" title="타이머 설정" aria-expanded="false">${IC.gear}</button>
-    </div>
-    <div class="tw-settings tw-focus-settings" data-tw-settings hidden>
-      <div class="tw-settings-label">집중 시간</div>
-      <div class="tw-presets" role="group" aria-label="프리셋">${presets}</div>
-      <form class="tw-custom" data-tw-form="timer" autocomplete="off">
-        <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" aria-label="직접 분 입력" />
-        <span class="tw-custom-unit">분</span>
-        <button type="submit" class="tw-custom-apply">적용</button>
-      </form>
-    </div>
-    <div class="tw-pane" data-tw-pane="timer">
-      <span class="tw-time tw-time-lg" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(twTimerRemainingMs())}</span>
-      <div class="tw-controls">
-        <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
-        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${timer.running ? '일시정지' : '시작'}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}">${timer.running ? IC.pause : IC.play}</button>
-      </div>
-      <span class="tw-state" data-tw-state aria-live="polite"></span>
-    </div>
-    <div class="tw-pane" data-tw-pane="stopwatch" hidden>
-      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" role="timer" aria-label="경과 시간">${twFmtStopwatch(twStopwatchElapsedMs())}</span>
-      <div class="tw-controls">
-        <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
-        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${stopwatch.running ? '일시정지' : '시작'}" title="시작 / 일시정지" aria-pressed="${stopwatch.running ? 'true' : 'false'}">${stopwatch.running ? IC.pause : IC.play}</button>
-      </div>
-      <span class="tw-state" data-tw-state aria-live="polite"></span>
     </div>
   </div>`;
 }
@@ -409,9 +396,10 @@ export function twCalendarHtml() {
     const ds = fmt(dt.getFullYear(), dt.getMonth() + 1, dt.getDate());
     const inMonth = dt.getMonth() === m - 1;
     const n = (byDate.get(ds) || []).length;
-    const cls = ['tw-cal-day', inMonth ? '' : 'is-out', ds === today ? 'is-today' : '', ds === calSelected ? 'is-selected' : '', n ? 'has-due' : ''].filter(Boolean).join(' ');
-    const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일${ds === today ? ' (오늘)' : ''}${n ? `, 일정 ${n}개` : ''}`;
-    cells += `<button type="button" class="${cls}" data-tw-act="cal-pick" data-date="${ds}" aria-label="${aria}" aria-pressed="${ds === calSelected}" title="${aria}">${dt.getDate()}${n ? `<span class="tw-cal-badge" aria-hidden="true">${n}</span>` : ''}</button>`;
+    const isToday = ds === today, isSel = ds === calSelected;
+    const cls = ['tw-cal-day', inMonth ? '' : 'is-out', isToday ? 'is-today' : '', isSel ? 'is-selected' : '', isToday && isSel ? 'is-today-selected' : '', n ? 'has-due' : ''].filter(Boolean).join(' ');
+    const aria = `${dt.getMonth() + 1}월 ${dt.getDate()}일${isToday ? ' (오늘)' : ''}${isSel ? ' (선택)' : ''}${n ? `, 일정 ${n}개` : ''}`;
+    cells += `<button type="button" class="${cls}" data-tw-act="cal-pick" data-date="${ds}" aria-label="${aria}" aria-pressed="${isSel}" title="${aria}"><span class="tw-cal-num">${dt.getDate()}</span>${n ? '<span class="tw-cal-dot" aria-hidden="true"></span>' : ''}</button>`;
   }
   let selHtml = '';
   if (calSelected) {
@@ -428,7 +416,7 @@ export function twCalendarHtml() {
         }).join('')
       : `<li class="tw-cal-empty">이 날 예정된 할 일이 없어요.</li>`;
     selHtml = `<div class="tw-cal-sel">
-      <div class="tw-cal-sel-head"><span>${sp[1]}월 ${sp[2]}일 ${selWd}요일</span>${calSelected === today ? '<em class="tw-cal-today">오늘</em>' : ''}</div>
+      <div class="tw-cal-sel-head"><span>${sp[1]}월 ${sp[2]}일 ${selWd}요일</span>${calSelected === today ? '<em class="tw-cal-today">오늘</em>' : ''}<span class="tw-cal-sel-count" data-tw-cal-count>일정 ${items.length}개</span></div>
       <ul class="tw-cal-list">${rows}</ul>
       <form class="tw-cal-add" data-tw-cal-add="${calSelected}" autocomplete="off">
         <input type="text" class="tw-cal-add-input" data-tw-cal-input placeholder="이 날 할 일 추가" aria-label="${sp[1]}월 ${sp[2]}일 할 일 추가" autocomplete="off" />
@@ -495,26 +483,8 @@ export function initTimeWidgets(opts) {
       notifyLayoutChange();
       return;
     }
-    if (act === 'timer-settings' || act === 'focus-settings') {
-      const root = actEl.closest('.tw-timer, .tw-focus');
-      const panel = root && root.querySelector('[data-tw-settings]');
-      if (!panel) return;
-      panel.hidden = !panel.hidden;
-      actEl.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-      if (!panel.hidden) {
-        const inp = panel.querySelector('[data-tw-custom-input]');
-        if (inp && inp.focus) inp.focus();
-      }
-      notifyLayoutChange();
-      return;
-    }
     if (act === 'preset') {
       twSetTimerMinutes(Number(actEl.dataset.min));
-      const root = actEl.closest('.tw-timer, .tw-focus');
-      const panel = root && root.querySelector('[data-tw-settings]');
-      if (panel) panel.hidden = true;
-      const btn = root && root.querySelector('[data-tw-act="timer-settings"], [data-tw-act="focus-settings"]');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
       notifyLayoutChange();
       return;
     }
@@ -565,11 +535,6 @@ export function initTimeWidgets(opts) {
         return;
       }
       twSetTimerMinutes(val);
-      const root = form.closest('.tw-timer, .tw-focus');
-      const panel = root && root.querySelector('[data-tw-settings]');
-      if (panel) panel.hidden = true;
-      const btn = root && root.querySelector('[data-tw-act="timer-settings"], [data-tw-act="focus-settings"]');
-      if (btn) btn.setAttribute('aria-expanded', 'false');
       if (uiRef && uiRef.toast) uiRef.toast(`집중 도구 타이머를 ${timer.minutes}분으로 설정했어요.`);
       notifyLayoutChange();
       return;

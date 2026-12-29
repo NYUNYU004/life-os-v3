@@ -102,8 +102,8 @@ export function defaultWorkspaceState(keys, defaults) {
   return {
     widgets,
     dock: {
-      right: { size: Number.isFinite(Number(dockCfg.dockRightSize)) ? Number(dockCfg.dockRightSize) : WS_WIDGET_DEFAULT.dockRightSize, order: [], tree: null },
-      bottom: { size: Number.isFinite(Number(dockCfg.dockBottomSize)) ? Number(dockCfg.dockBottomSize) : WS_WIDGET_DEFAULT.dockBottomSize, order: [], tree: null },
+      right: { size: Number.isFinite(Number(dockCfg.dockRightSize)) ? Number(dockCfg.dockRightSize) : WS_WIDGET_DEFAULT.dockRightSize, order: [], tree: null, collapsed: false },
+      bottom: { size: Number.isFinite(Number(dockCfg.dockBottomSize)) ? Number(dockCfg.dockBottomSize) : WS_WIDGET_DEFAULT.dockBottomSize, order: [], tree: null, collapsed: false },
     },
     placed: false,
     fixedVersion: 2, // r16: 캔버스 위젯 기본 = 화면 고정
@@ -403,6 +403,7 @@ export function normalizeWorkspace(raw, options) {
     base.dock[side].tree = tree;
     base.dock[side].order = dockLeaves(tree);
     base.dock[side].order.forEach((k, i) => { base.widgets[k].dockOrder = i; });
+    base.dock[side].collapsed = sd.collapsed === true; // r17: 전체 도킹 영역 접기 상태
   }
   // r16: 화면 고정 위젯 도입 — 이전(월드 좌표) 저장본은 위치만 기본 화면 좌표로 1회 이전한다(도킹·잠금·접기 상태는 유지)
   base.fixedVersion = 2;

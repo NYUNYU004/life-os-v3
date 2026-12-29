@@ -1545,3 +1545,35 @@ python3 verification/run_dom_smoke.py
 
 ### 34.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인, 운영 URL에서 29일 클릭 펼침 스크린샷 확인)
+
+## 35. r17 — P.Plan 추가 개선 P0~P5 (명세 1~14절 + 최종 검증 기준) (2026-12-29)
+
+### 35.1 수정 파일
+- `prototype/src/store.js` — P0.1 메모↔포스트잇 단일 원본(`noteMemoLines`/`stickyNoteView`/`isNoteSticky`, 레거시 포스트잇→메모 1회 이전), `placeNoteOnCanvas`·`duplicateNoteSticky`·`setDockCollapsed`, 복사/붙여넣기(`fromNote`/`note`), P0.2 자동 배치(Layout 기본값 작업 264px·가로 72·세로 28·프로젝트 간 120, 소속 포스트잇 근접 재배치 `attachedMoved`, 독립 포스트잇 주변 빈 공간 우선 배치)
+- `prototype/src/canvas.js` — P0.2 자동 줌(읽을 수 있는 ≥80% 배율, 극단 축소 금지), P0.3 위젯 재렌더 가드(`lastWsRenderSig`)·도트 그리드 간격 14~44px 클램프, P0.1 포스트잇 메뉴(복제/캔버스에서 빼기/메모 삭제)·위치 강조(`focusSticky`), P4.12 헤더 ⋯ 더보기 메뉴(`ws-w-menu`)·잠금 표시(비버튼)·도킹 영역 접기 바(`ws-dock-bar`)·드롭다운 제거
+- `prototype/src/home.js` — P2.9 진행률 대시보드(원형+4통계), P0.4 확인 필요 클릭/선택지/답변 후 다음 질문·확인 완료(pendingAllDone), P3.10 글로우 클래스 토글, P1.6/P1.5 공통 헤더(접기·더보기), P5.14 빈 보관함 문구 `보관된 프로젝트 없음`
+- `prototype/src/app.js` — P0.4 알림 팝업 고정 위치(메뉴 옆)·바깥 클릭/ESC·홈 내비 클릭 전파 차단(fromAlertTrigger), P2.8 `#brand-home` 홈 이동/최상단 스크롤, P2.7 날짜 텍스트·아이콘, P4.13 캔버스 목록·메모 패널 폭(기본 296px, 드래그 240~520px, `canvasListWidth`/`canvasMemoWidth`, 배율 유지·가용 공간 재계산), P0.1 메모-포스트잇 중복 생성 방지·위치 찾기(`locateMemoOnCanvas`)
+- `prototype/src/timewidgets.js` — P1.5 타이머/스톱워치 UI 완전 분리(프리셋·직접 입력 상시, 스톱워치는 시간+초기화/시작만, gear/설정 패널 제거), P1.6 캘린더 숫자 뱃지→도트·오늘(라임 배경)/선택(테두리)/오늘+선택 구분·`일정 N개`
+- `prototype/src/memo-panel.js` — P0.1 배치 상태 배지·위치 아이콘(`memo-locate`), 배치 변화 시 포커스 중에도 재렌더
+- `prototype/index.html`, `prototype/styles.css` — r17 CSS 블록(상단바 NLP 42px·폰트 15px, 노드 264/340px·제목 15.5/17.5px, 도트 그리드 0.085, 위젯 메뉴·도킹 셀 내용 높이·접힘, 왼쪽 패널 리사이저, 오버플로 방지), 버전 문자열 `r17-20261229d`
+- `prototype/tests/r17-selftest.html`(신규), `verification/{logic_tests.js,run_static_checks.py,run_dom_smoke.py}` — r17 명세 기준으로 기존 간격·UI 기대값 갱신 + 실브라우저 80항목
+
+### 35.2 근본 원인 → 수정 결과
+- P0.1: 메모/포스트잇이 별도 객체(items vs stickies 복사본)→ 같은 ID(`fromNote`)를 쓰는 단일 원본으로 통합, 드래그 재배치는 기존 포스트잇 이동, 삭제만 원본 제거.
+- P0.2: 독립 포스트잇이 항상 최하단에 줄 서던 배치 → 프로젝트 오른쪽·전체 오른쪽·왼쪽·하단 순 빈 공간 탐색(24px 격자, 겹침 검사), 부착 포스트잇은 멀면 부모 아래→오른쪽→위→왼쪽 근접 재배치, 프로젝트 간격 240→120px, 자동 줌 80% 하한.
+- P0.3: 캔버스 배율 변경이 위젯 DOM을 매번 재생성하고 fixed 위젯까지 transform 영향 → 렌더 시그니처 가드로 DOM 유지, `#widget-layer`(화면 고정)와 `#widget-world-layer`(월드) 분리, 숫자 tabular-nums, 도트 14~44px 클램프.
+- P0.4: 홈 확인 필요 영역이 질문을 펼치지 못하고 알림팝업이 같은 클릭 이벤트로 즉시 닫히던 문제 → 홈 내비 `stopPropagation`, 클릭 시 선택지 표시·답변 후 다음 질문·완료 시 `확인 완료`(비동기 커밋 이후 렌더 보정).
+- P1.5/P1.6: 설정 패널 안에 숨은 프리셋/입력 → 타이머 화면에 상시 노출, 스톱워치에서 제거; 캘린더 뱃지 → 도트 + 오늘/선택/겹침 상태 구분.
+- P2.7~P2.9: 상단 NLP 42px·15px·최대 1000px 확대·수직 정렬, 로고=홈 버튼(캔버스 상태 유지), KPI 대시보드(원형 76px + 4열 통계·세로 구분선).
+- P3.10: 미확인 알림(필수=앰버·결정=라임) 3초 Breathing 글로우, 알림함을 열어보기만 해서는 해제되지 않고 답변 시 종료, 0건이면 얇은 완료/빈 상태로 축소.
+- P4.11/P4.12/P4.13/P5.14: 노드 크기·간격·제목 가독성, 도킹 위젯 내용 높이·헤더만 접힘·영역 전체 접기·잠금 표시, 왼쪽 목록/메모 패널 296px·드래그 리사이즈·배율 유지·재계산, 가로 오버플로 0·보관함 문구.
+
+### 35.3 검증
+- `python3 verification/run_logic_tests.py`: **708 / 708 통과**
+- `python3 verification/run_static_checks.py`: **381 / 381 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**
+- 실브라우저 `r17-selftest.html` (프리뷰 `daily-memo/p34`): **통과 79 · 실패 0** (PC 1440×900 · iPad 1024×768 · 모바일 390×844, 콘솔 오류 0)
+- 스크린샷(프리뷰 실브라우저): `browser/r17-pc-1440-home-*.png`, `browser/r17-pc-1440-canvas-autolayout-*.png`, `browser/r17-ipad-1024-home-*.png`, `browser/r17-mobile-390-home-*.png`
+
+### 35.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

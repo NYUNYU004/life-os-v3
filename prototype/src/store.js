@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r16-20261229d';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r16-20261229d';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229d';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229d';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -337,6 +337,7 @@ function blankSticky(partial, clock) {
     expandedAutoH: p.expandedAutoH === undefined ? null : !!p.expandedAutoH,
     createdAt: p.createdAt || nowIso,
     updatedAt: p.updatedAt || nowIso,
+    fromNote: p.fromNote === true, // r17: 메모 항목(id 동일)의 배치 전용 포스트잇
   };
 }
 
@@ -361,6 +362,88 @@ export function normalizeStickies(raw) {
     out[id] = blankSticky(Object.assign({}, st, { id }), null);
   }
   return out;
+}
+
+/* ---------------------------------------------------------------------------
+ * r17 P0.1 — 메모(items: type 'note')와 캔버스 포스트잇(state.stickies) 단일 원본
+ *  - 캔버스에 배치된 메모의 포스트잇은 id === 메모 item.id, fromNote:true 이며
+ *    제목·색·내용(체크리스트/텍스트)은 항상 메모 항목에서 읽는다(사본 생성 금지).
+ *  - 포스트잇 자체는 위치·크기·접힘·소속 같은 '배치 정보'만 보관한다.
+ *  - 레거시 포스트잇은 로드 시 1회 메모 항목으로 승격한다(데이터 보존).
+ * ------------------------------------------------------------------------- */
+const NOTE_CHECK_RE = /^\s*-\s*\[( |x|X)\]\s?(.*)$/;
+
+export function noteMemoLines(memo) {
+  return String(memo == null ? '' : memo).split('\n');
+}
+export function noteChecklistOf(memo) {
+  const out = [];
+  noteMemoLines(memo).forEach((line, lineIdx) => {
+    const m = NOTE_CHECK_RE.exec(line);
+    if (m) out.push({ lineIdx, done: m[1].toLowerCase() === 'x', text: m[2] });
+  });
+  return out;
+}
+export function noteLineId(lineIdx) { return `ln-${lineIdx}`; }
+export function noteLineIdxOf(itemId) {
+  const m = /^ln-(\d+)$/.exec(String(itemId || ''));
+  return m ? Number(m[1]) : -1;
+}
+export function noteFormatCheckLine(text, done) {
+  return `- [${done ? 'x' : ' '}] ${String(text == null ? '' : text)}`;
+}
+export function isNoteSticky(state, stickyId) {
+  const st = state && state.stickies ? state.stickies[stickyId] : null;
+  const it = state && state.items ? state.items[stickyId] : null;
+  return !!(st && st.fromNote && it && it.type === 'note');
+}
+/** 포스트잇 렌더·동작용 뷰 — fromNote 포스트잇은 메모 항목의 제목·색·내용을 그대로 읽는다 */
+export function stickyNoteView(state, stickyId) {
+  const st = state && state.stickies ? state.stickies[stickyId] : null;
+  if (!st) return null;
+  const it = isNoteSticky(state, stickyId) ? state.items[stickyId] : null;
+  if (!it) return st;
+  const rows = noteChecklistOf(it.memo);
+  const isCheck = rows.length > 0;
+  const rawTitle = String(it.title || '').trim();
+  const generic = rawTitle === '' || rawTitle === '제목 없음' || rawTitle === '메모' || rawTitle === '체크리스트';
+  return Object.assign({}, st, {
+    fromNote: true,
+    title: generic ? '' : rawTitle,
+    noteTitle: it.title || '',
+    color: STICKY_COLORS[it.noteColor] ? it.noteColor : (STICKY_COLORS[st.color] ? st.color : 'steel'),
+    isChecklist: isCheck,
+    items: rows.map((r) => ({ id: noteLineId(r.lineIdx), title: r.text, done: r.done, lineIdx: r.lineIdx })),
+    textMemo: isCheck ? '' : String(it.memo || ''),
+  });
+}
+/** 레거시 포스트잇(state.stickies, fromNote 없음) → 메모 항목 + 배치로 1회 승격 */
+export function migrateLegacyStickiesToNotes(s, clockFn) {
+  if (!s || !s.stickies || typeof s.stickies !== 'object') return 0;
+  if (!s.items) s.items = {};
+  const nowIso = (clockFn ? clockFn() : new Date()).toISOString();
+  let n = 0;
+  for (const [id, st] of Object.entries(s.stickies)) {
+    if (!st || typeof st !== 'object') continue;
+    if (st.fromNote) continue;
+    const existing = s.items[id];
+    if (existing && existing.type === 'note') { st.fromNote = true; n += 1; continue; }
+    if (existing) continue; // 같은 id 의 다른 항목은 건드리지 않는다
+    const items = Array.isArray(st.items) ? st.items : [];
+    const memo = items.map((it) => noteFormatCheckLine(it.title || '', !!it.done)).join('\n');
+    const title = String(st.title || '').trim() || (items.length ? '체크리스트' : '메모');
+    const note = blankItem({
+      id, type: 'note', title, memo, category: 'idea', source: 'sticky',
+      noteColor: STICKY_COLORS[st.color] ? st.color : 'steel',
+      createdAt: st.createdAt || nowIso, updatedAt: st.updatedAt || nowIso,
+    }, clockFn);
+    s.items[id] = note;
+    st.fromNote = true;
+    delete st.title;
+    delete st.items;
+    n += 1;
+  }
+  return n;
 }
 
 function detachStickiesFromNodeInState(s, nodeId) {
@@ -506,6 +589,7 @@ function blankItem(partial, clock) {
     autoDone: !!partial.autoDone,
     recurrence: RECURRENCE_LABEL[partial.recurrence] ? partial.recurrence : null, // daily | weekly | monthly
     seriesId: partial.seriesId || null, // 반복 일정 계열 id(원본 id)
+    noteColor: STICKY_COLORS[partial.noteColor] ? partial.noteColor : null, // r17: 메모 색(캔버스 포스트잇과 공유)
   };
 }
 
@@ -1601,12 +1685,12 @@ export function canAddEdge(state, from, to, type, ignoreEdgeId) {
 // PLAN.P Graphite & Olive — 자동 정렬 최소 간격(4절)
 //  - 상위·하위 가로 160 / 같은 프로젝트 형제 세로 80 / 다른 프로젝트 240 / 독립 작업 100
 export const LAYOUT = {
-  nodeW: 332,
+  nodeW: 264, // r17 P4.11: 일반 작업 노드 기본 너비 240~280
   nodeH: 150,
-  gapX: 110,
-  gapY: 48,
-  projectGap: 104,
-  freeGap: 100,
+  gapX: 72, // 연결 노드 간 가로 여백 60~80
+  gapY: 28, // 하위 작업 간 세로 여백 24~32
+  projectGap: 120,
+  freeGap: 72,
   originX: 72,
   originY: 72,
   gridMinWidth: 1280,
@@ -1617,7 +1701,7 @@ export const LAYOUT = {
   rowGap: 14,
   headH: 28,
   headGap: 20,
-  indepW: 332,
+  indepW: 264,
 };
 
 /* ------------------------------------------------------------------ */
@@ -1982,6 +2066,60 @@ export function computeAutoLayout(state, layout) {
       independentStickyRects.push({ id: st.id, x: st.x, y: st.y, w: sz.w, h: sz.h, sticky: true, locked: st.locked === true });
     }
   }
+  // ---- r17 P0.2: 소속 포스트잇은 부모 바로 아래 → 오른쪽 → 위 → 왼쪽의 가까운 빈 자리로(멀리 떨어진 메모만) ----
+  const attachedMoved = {};
+  {
+    const PAD = 16;
+    const SGAP = 8;
+    for (const [nodeId, list] of Array.from(attachedByNode.entries())) {
+      const pn = state.canvas.nodes[nodeId];
+      if (!pn) continue;
+      const ps = size(pn);
+      const kept = [];
+      const far = [];
+      for (const a of list) {
+        if (a.locked) { kept.push({ x: a.rx, y: a.ry, w: a.w, h: a.h }); continue; }
+        const best = Math.max(a.rx - ps.w, -(a.rx + a.w), a.ry - ps.h, -(a.ry + a.h));
+        if (best <= 48 && best >= -4) kept.push({ x: a.rx, y: a.ry, w: a.w, h: a.h });
+        else far.push(a);
+      }
+      if (!far.length) continue;
+      const parentRect = { x: -8, y: -8, w: ps.w + 16, h: ps.h + 16 };
+      const hit = (x, y, w, h) => {
+        const r = { x: x - SGAP, y: y - SGAP, w: w + SGAP * 2, h: h + SGAP * 2 };
+        const ov = (o) => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y;
+        if (ov(parentRect)) return true;
+        for (const o of kept) if (ov(o)) return true;
+        return false;
+      };
+      for (const a of far) {
+        let placed = null;
+        const cands = [];
+        // 아래 줄(부모 왼쪽 기준 가로), 오른쪽 열, 위 줄, 왼쪽 열 — 각각 0..3 단계 밀기
+        for (let k = 0; k < 4 && !placed; k += 1) {
+          for (let s2 = 0; s2 < 4 && !placed; s2 += 1) {
+            const cUnder = { x: 0, y: ps.h + PAD };
+            const cRight = { x: ps.w + PAD, y: 0 };
+            const cAbove = { x: 0, y: -(a.h + PAD) };
+            const cLeft = { x: -(a.w + PAD), y: 0 };
+            const pool = [cUnder, cRight, cAbove, cLeft];
+            const c = pool[k];
+            const cx = c.x + (k === 1 || k === 3 ? 0 : s2 * 24);
+            const cy = c.y + (k === 1 || k === 3 ? s2 * (a.h + SGAP) : 0) + (k === 0 || k === 2 ? 0 : 0);
+            cands.push({ x: cx, y: cy });
+          }
+        }
+        for (const c of cands) {
+          if (!hit(c.x, c.y, a.w, a.h)) { placed = { x: Math.round(c.x), y: Math.round(c.y) }; break; }
+        }
+        if (!placed) placed = { x: 0, y: ps.h + PAD };
+        const rxOld = a.rx, ryOld = a.ry;
+        a.rx = placed.x; a.ry = placed.y;
+        kept.push({ x: placed.x, y: placed.y, w: a.w, h: a.h });
+        if (rxOld !== a.rx || ryOld !== a.ry) attachedMoved[a.id] = { rx: a.rx, ry: a.ry };
+      }
+    }
+  }
   const attachedFor = (n) => attachedByNode.get(n.id) || [];
   function footprint(n, x, y) {
     const s = size(n);
@@ -2111,7 +2249,7 @@ export function computeAutoLayout(state, layout) {
     const colX = [0];
     for (let d = 1; d <= maxD; d += 1) {
       const prevW = (colRightExt[d - 1] || 0) + (colLeftExt[d - 1] || 0);
-      colX[d] = colX[d - 1] + prevW + Math.max(96, L.gapX);
+      colX[d] = colX[d - 1] + prevW + Math.max(64, L.gapX);
     }
     const local = new Map();
     const placeState = new Map();
@@ -2129,7 +2267,7 @@ export function computeAutoLayout(state, layout) {
         y = avgCenter - size(n).h / 2;
       } else {
         y = rowY + topExtOf(n);
-        rowY += topExtOf(n) + bottomExtOf(n) + Math.max(40, L.gapY);
+        rowY += topExtOf(n) + bottomExtOf(n) + Math.max(24, L.gapY);
       }
       const d = levels.get(n.id) || 0;
       const pos = { x: colX[d] + (colLeftExt[d] || 0), y: Math.round(y) };
@@ -2174,7 +2312,7 @@ export function computeAutoLayout(state, layout) {
           const pa = local.get(na.id), pb = local.get(nb.id);
           const fa = footprint(na, pa.x, pa.y), fb = footprint(nb, pb.x, pb.y);
           let need = 0;
-          for (const ra of fa) for (const rb of fb) if (hitGap(ra, rb, Math.max(40, L.gapY))) need = Math.max(need, ra.y + ra.h + Math.max(40, L.gapY) - rb.y);
+          for (const ra of fa) for (const rb of fb) if (hitGap(ra, rb, Math.max(24, L.gapY))) need = Math.max(need, ra.y + ra.h + Math.max(24, L.gapY) - rb.y);
           if (need > 0) { shiftSubtree(nb, Math.round(need)); changed = true; }
         }
       }
@@ -2232,8 +2370,8 @@ export function computeAutoLayout(state, layout) {
           const rects = footprint(n, p.x + dx, p.y + dy);
           let low = 0;
           for (const r of rects) {
-            for (const o of obstacles) { if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y); }
-            for (const o of fixedRects) { if (o.id === n.id) continue; if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y); }
+            for (const o of obstacles) { if (hitGap(r, o, Math.max(L.gapY, 24))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 24) - r.y); }
+            for (const o of fixedRects) { if (o.id === n.id) continue; if (hitGap(r, o, Math.max(L.gapY, 24))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 24) - r.y); }
           }
           if (low <= 0) break;
           p.y += Math.round(low);
@@ -2241,8 +2379,8 @@ export function computeAutoLayout(state, layout) {
       }
     } else {
       dx = L.originX;
-      // r16: 프로젝트 그룹끼리 충분한 간격(≥240px)을 확보해 연결선·영역이 겹치지 않게 한다
-      const groupGap = Math.max(L.projectGap, 240);
+      // r17 P0.2: 프로젝트 그룹끼리는 구별되되 과하지 않은 간격(120px)으로 쌓는다
+      const groupGap = Math.max(L.projectGap, 120);
       dy = flowBottom == null ? L.originY + L.headH + L.headGap : flowBottom + groupGap;
       for (let tries = 0; tries < nodes.length * 4 + 16; tries += 1) {
         const rects = movableRectsAt(dx, dy);
@@ -2250,7 +2388,7 @@ export function computeAutoLayout(state, layout) {
         // 이전 프로젝트 그룹과는 240px 이상
         for (const r of rects) for (const o of placedRects) if (hitGap(r, o, groupGap)) low = Math.max(low, o.y + o.h + groupGap - r.y);
         // 고정 장애물(잠금 노드·독립 포스트잇)과는 80px 여유
-        for (const r of rects) for (const o of obstacles) if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y);
+        for (const r of rects) for (const o of obstacles) if (hitGap(r, o, Math.max(L.gapY, 24))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 24) - r.y);
         if (low <= 0) break;
         dy += Math.round(low);
       }
@@ -2349,39 +2487,71 @@ export function computeAutoLayout(state, layout) {
     cursorX += blockW + L.colGap;
   }
 
-  // ---- 4-b) 독립 포스트잇 정렬: 모든 요소 아래의 사용 가능한 빈 공간에 줄 맞춤(잠긴 포스트잇은 유지) ----
+  // ---- 4-b) r17 P0.2 독립 포스트잇: 프로젝트 주변의 빈 공간 우선 배치(하단 일괄 나열 금지) ----
+  //  시도 순서: ① 프로젝트 오른쪽 여백 ② 전체 콘텐츠 오른쪽 ③ 왼쪽 여백 ④ 프로젝트 아래(마지막 수단)
+  //  각 구역은 24px 격자로 훑어 겹치지 않는 가장 가까운 자리를 잡는다(카드 실제 크기 반영 · 잠긴 포스트잇 유지).
   const movedStickies = {};
   const freeStickies = independentStickyRects.filter((r) => !r.locked);
   if (freeStickies.length) {
-    let maxBottom = 0;
-    for (const r of placedRects) maxBottom = Math.max(maxBottom, r.y + r.h);
-    for (const r of obstacles) maxBottom = Math.max(maxBottom, r.y + r.h);
-    for (const r of independentStickyRects) if (r.locked) maxBottom = Math.max(maxBottom, r.y + r.h);
-    let sx = L.originX;
-    let sy = Math.round(maxBottom + 40);
-    let rowH = 0;
-    const rowLimit = Math.max(L.gridMinWidth || 1280, L.nodeW * 3);
-    freeStickies.sort((a, b) => String(a.id).localeCompare(String(b.id)));
-    for (const st of freeStickies) {
-      if (sx > L.originX && sx + st.w > L.originX + rowLimit) { sx = L.originX; sy += rowH + 16; rowH = 0; }
-      let y = sy;
-      for (let guard = 0; guard < 80; guard += 1) {
-        const r = { x: sx, y, w: st.w, h: st.h };
-        let low = null;
-        for (const o of placedRects.concat(obstacles)) {
-          if (hitGap(r, o, 16)) low = low == null ? o.y + o.h + 16 : Math.max(low, o.y + o.h + 16);
+    const STICKY_GAP = 16;
+    const lockedStickies = independentStickyRects.filter((r) => r.locked);
+    const contentRects = placedRects.concat(projectRects);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (const r of contentRects) {
+      minX = Math.min(minX, r.x); minY = Math.min(minY, r.y);
+      maxX = Math.max(maxX, r.x + r.w); maxY = Math.max(maxY, r.y + r.h);
+    }
+    let projRight = L.originX, projMinY = L.originY, projMaxY = L.originY;
+    for (const r of projectRects) {
+      projRight = Math.max(projRight, r.x + r.w);
+      projMinY = Math.min(projMinY, r.y);
+      projMaxY = Math.max(projMaxY, r.y + r.h);
+    }
+    if (!contentRects.length) { minX = L.originX; minY = L.originY; maxX = L.originX; maxY = L.originY; projRight = L.originX; projMinY = L.originY; projMaxY = L.originY; }
+    const fixedRects = obstacles.concat(lockedStickies);
+    const stickyPlaced = [];
+    const collides = (x, y, w, h) => {
+      const r = { x, y, w, h };
+      for (const o of placedRects) if (hitGap(r, o, STICKY_GAP)) return true;
+      for (const o of fixedRects) if (hitGap(r, o, STICKY_GAP)) return true;
+      for (const o of stickyPlaced) if (hitGap(r, o, STICKY_GAP)) return true;
+      return false;
+    };
+    const scanStrip = (w, h, x0, y0, x1, y1, stepX, stepY) => {
+      for (let x = x0; stepX > 0 ? x <= x1 : x >= x1; x += stepX) {
+        for (let y = y0; y <= y1; y += stepY) {
+          if (!collides(x, y, w, h)) return { x, y };
         }
-        for (const o of independentStickyRects) {
-          if (!o.locked) continue;
-          if (hitGap(r, o, 16)) low = low == null ? o.y + o.h + 16 : Math.max(low, o.y + o.h + 16);
-        }
-        if (low == null) break;
-        y = low;
       }
-      if (Math.abs(st.x - sx) > 1 || Math.abs(st.y - y) > 1) movedStickies[st.id] = { x: Math.round(sx), y: Math.round(y) };
-      placedRects.push({ x: sx, y, w: st.w, h: st.h, id: st.id });
-      sx += st.w + 16;
-      rowH = Math.max(rowH, st.h);
+      return null;
+    };
+    const findStickySpot = (w, h) => {
+      const STEP = 24;
+      // ① 프로젝트 오른쪽 여백(프로젝트 영역 높이 안) — 부모/프로젝트와 가까운 자리 우선
+      let p = scanStrip(w, h, Math.round(projRight + 32), Math.round(projMinY), Math.round(projRight + 32 + w + 320), Math.round(Math.max(projMaxY, projMinY + 80)), STEP, STEP);
+      if (p) return p;
+      // ② 전체 콘텐츠 오른쪽
+      p = scanStrip(w, h, Math.round(maxX + 32), Math.round(minY), Math.round(maxX + 32 + w + 320), Math.round(maxY), STEP, STEP);
+      if (p) return p;
+      // ③ 왼쪽 여백(음수 좌표 허용 — 화면 밖으로 밀지 않기 위해 originX 보다 왼쪽은 최대 320px 까지만)
+      p = scanStrip(w, h, Math.round(minX - 32 - w), Math.round(minY), Math.max(L.originX - 320, Math.round(minX - 32 - w - 320)), Math.round(maxY), -STEP, STEP);
+      if (p) return p;
+      // ④ 마지막 수단: 콘텐츠 아래 줄 맞춤(가로로 길게 나열하지 않고 4열 내외로 접는다)
+      const rowLimit = Math.round(maxX + 480);
+      for (let y = Math.round(maxY + 32); y < Math.round(maxY + 32 + h * 12 + 600); y += STEP) {
+        for (let x = Math.round(minX); x <= rowLimit; x += STEP) {
+          if (!collides(x, y, w, h)) return { x, y };
+        }
+      }
+      return { x: Math.round(maxX + 32), y: Math.round(maxY + 32) };
+    };
+    freeStickies.sort((a, b) => (a.y - b.y) || (a.x - b.x) || String(a.id).localeCompare(String(b.id)));
+    for (const st of freeStickies) {
+      const spot = findStickySpot(st.w, st.h);
+      const sx = Math.round(spot.x), sy = Math.round(spot.y);
+      if (Math.abs(st.x - sx) > 1 || Math.abs(st.y - sy) > 1) movedStickies[st.id] = { x: sx, y: sy };
+      stickyPlaced.push({ x: sx, y: sy, w: st.w, h: st.h });
+      placedRects.push({ x: sx, y: sy, w: st.w, h: st.h, id: st.id });
     }
   }
 
@@ -2393,7 +2563,7 @@ export function computeAutoLayout(state, layout) {
     areas[cat] = Object.assign({}, areaColumns[cat], { count: canvasAreaItems(model, cat).length, show: true });
   }
 
-  return { moved, movedStickies, skipped, columns: maxDepth + 1, areas, areaColumns, indepTop };
+  return { moved, movedStickies, attachedMoved, skipped, columns: maxDepth + 1, areas, areaColumns, indepTop };
 }
 
 
@@ -2463,6 +2633,8 @@ export function buildCopyPayload(state, opts) {
       const an = state.canvas.nodes[st.attachedNodeId];
       attachedItemId = an ? an.itemId : null;
     }
+    const noteLinked = isNoteSticky(state, st.id);
+    const noteSrc = noteLinked ? state.items[st.id] : null;
     payload.stickies.push({
       title: st.title || '',
       color: st.color,
@@ -2474,6 +2646,10 @@ export function buildCopyPayload(state, opts) {
       attachedItemId,
       relX: attachedItemId ? st.relX : null,
       relY: attachedItemId ? st.relY : null,
+      fromNote: noteLinked,
+      note: noteSrc ? { title: noteSrc.title, memo: noteSrc.memo, noteColor: noteSrc.noteColor || null, category: noteSrc.category || 'idea' } : null,
+      collapsed: !!st.collapsed,
+      autoH: st.autoH !== false,
     });
   }
   const lines = [];
@@ -3253,6 +3429,7 @@ export function createStore(options) {
       if (!Array.isArray(merged.questions)) merged.questions = [];
       if (!Array.isArray(merged.rawCaptures)) merged.rawCaptures = [];
       merged.stickies = normalizeStickies(merged.stickies);
+      migrateLegacyStickiesToNotes(merged, clock);
       if (!merged.settings) merged.settings = createEmptyState().settings;
       const def = createEmptyState().settings;
       merged.settings.uiFontScale = normalizeUiFontScale(merged.settings.uiFontScale);
@@ -3579,6 +3756,7 @@ export function createStore(options) {
           for (const id of targetSet) {
             if (!s.items[id]) continue;
             delete s.items[id];
+            if (s.stickies && s.stickies[id]) delete s.stickies[id]; // r17: 메모 삭제 시 캔버스 포스트잇도 함께 제거
             n0 += 1;
           }
           if (!n0) return 0;
@@ -3723,7 +3901,7 @@ export function createStore(options) {
           }
           const createdStickyIds = [];
           for (const ps of payload.stickies || []) {
-            const sid = uid('stk');
+            let sid = uid('stk');
             let attachedNodeId = null;
             let relX = null;
             let relY = null;
@@ -3737,6 +3915,20 @@ export function createStore(options) {
               relY = Number.isFinite(ps.relY) ? ps.relY : origNode ? ps.ry - origNode.ry : 0;
               x = cn.x + relX;
               y = cn.y + relY;
+            }
+            if (ps.fromNote && ps.note) {
+              // r17 P0.1: 메모 포스트잇 복제 = 새 메모 항목 + 같은 id 의 배치(단일 원본 유지)
+              const newNote = blankItem({ type: 'note', title: ps.note.title || '메모', memo: ps.note.memo || '', category: ps.note.category || 'idea', source: 'canvas', noteColor: ps.note.noteColor || null }, clock);
+              s.items[newNote.id] = newNote;
+              createdItemIds.push(newNote.id);
+              sid = newNote.id;
+              const st2 = blankSticky({ id: sid, color: ps.note.noteColor || ps.color || 'steel', w: ps.w, h: ps.h, attachedNodeId, relX, relY, x, y, collapsed: !!ps.collapsed, autoH: ps.autoH !== false }, clock);
+              st2.fromNote = true;
+              delete st2.title;
+              delete st2.items;
+              s.stickies[sid] = st2;
+              createdStickyIds.push(sid);
+              continue;
             }
             s.stickies[sid] = blankSticky(
               { id: sid, title: ps.title || '', color: ps.color, w: ps.w, h: ps.h, items: ps.items, attachedNodeId, relX, relY, x, y },
@@ -4090,6 +4282,18 @@ export function createStore(options) {
               total.moved[nid] = pos;
               changed += 1;
             }
+            for (const [sid, off] of Object.entries(res.attachedMoved || {})) {
+              const st = s.stickies[sid];
+              const pn = st && st.attachedNodeId ? s.canvas.nodes[st.attachedNodeId] : null;
+              if (!st || !pn) continue;
+              if (st.relX === off.rx && st.relY === off.ry && st.x === Math.round(pn.x + off.rx) && st.y === Math.round(pn.y + off.ry)) continue;
+              st.relX = off.rx;
+              st.relY = off.ry;
+              st.x = Math.round(pn.x + off.rx);
+              st.y = Math.round(pn.y + off.ry);
+              total.stickies[sid] = { x: st.x, y: st.y };
+              changed += 1;
+            }
             for (const [sid, pos] of Object.entries(res.movedStickies || {})) {
               const st = s.stickies[sid];
               if (!st) continue;
@@ -4377,6 +4581,19 @@ export function createStore(options) {
       persist();
     },
     /* ---------- r12: PC 커스텀 워크스페이스(오늘·예정·미정 위젯·도킹) ---------- */
+    /** r17 P4.12: 캔버스 오른쪽/하단 도킹 영역 전체 접기·펼치기(개별 위젯 접힘·순서·크기는 유지) */
+    setDockCollapsed(side, collapsed, meta) {
+      const sd = side === 'bottom' ? 'bottom' : 'right';
+      return commit(
+        (s) => {
+          const ws = normalizeWorkspace(s.canvas.workspace);
+          ws.dock[sd].collapsed = !!collapsed;
+          s.canvas.workspace = ws;
+          return ws;
+        },
+        { label: (meta && meta.label) || (collapsed ? '도킹 영역 접기' : '도킹 영역 펼치기') }
+      );
+    },
     setWidgetState(widgetId, patch, opts) {
       const o = opts || {};
       const wsNow = normalizeWorkspace(state.canvas.workspace);
@@ -4977,6 +5194,69 @@ export function createStore(options) {
     },
 
     /* ---------- 포스트잇 (6~8절) ---------- */
+    /**
+     * r17 P0.1: 메모(item type:'note')를 캔버스 포스트잇으로 배치 — 이미 배치돼 있으면 새로 만들지 않고
+     * 같은 포스트잇(id === noteId)을 이동/소속 변경한다(하나의 메모는 캔버스에 하나만).
+     */
+    placeNoteOnCanvas(noteId, patch, meta) {
+      const m = meta || {};
+      const p = patch || {};
+      return commit(
+        (s) => {
+          const note = s.items[noteId];
+          if (!note || note.type !== 'note') return null;
+          let st = s.stickies[noteId];
+          if (!st) {
+            st = blankSticky(Object.assign({ id: noteId, x: 72, y: 72, w: STICKY_DEFAULT_SIZE.w, h: STICKY_DEFAULT_SIZE.h, collapsed: false, autoH: true }, p, { id: noteId }), clock);
+            st.fromNote = true;
+            delete st.title;
+            delete st.items;
+            if (st.attachedNodeId && !s.canvas.nodes[st.attachedNodeId]) st.attachedNodeId = null;
+            if (st.attachedNodeId) { const n = s.canvas.nodes[st.attachedNodeId]; st.relX = st.x - n.x; st.relY = st.y - n.y; }
+            s.stickies[noteId] = st;
+          } else {
+            st.fromNote = true;
+            if (Number.isFinite(p.x)) st.x = Math.round(p.x);
+            if (Number.isFinite(p.y)) st.y = Math.round(p.y);
+            if (Number.isFinite(p.w) || Number.isFinite(p.h)) {
+              const sz = clampStickySize(Number.isFinite(p.w) ? p.w : st.w, Number.isFinite(p.h) ? p.h : st.h);
+              st.w = sz.w; st.h = sz.h;
+            }
+            if ('collapsed' in p) st.collapsed = !!p.collapsed;
+            if ('attachedNodeId' in p) {
+              st.attachedNodeId = p.attachedNodeId && s.canvas.nodes[p.attachedNodeId] ? p.attachedNodeId : null;
+              if (st.attachedNodeId) { const n = s.canvas.nodes[st.attachedNodeId]; st.relX = st.x - n.x; st.relY = st.y - n.y; }
+              else { st.relX = null; st.relY = null; }
+            }
+            st.updatedAt = clock().toISOString();
+          }
+          return st;
+        },
+        { label: m.label || '메모를 캔버스에 배치' }
+      );
+    },
+    /** r17: 포스트잇 명시적 복제 — 메모 항목도 새 id 로 함께 복제한다(의도적 복제만 허용) */
+    duplicateNoteSticky(stickyId, offset) {
+      return commit(
+        (s) => {
+          const st = s.stickies[stickyId];
+          if (!st || !isNoteSticky(s, stickyId)) return null;
+          const note = s.items[stickyId];
+          const newNote = blankItem({ type: 'note', title: note.title, memo: note.memo, category: note.category || 'idea', source: note.source || 'canvas', noteColor: note.noteColor }, clock);
+          s.items[newNote.id] = newNote;
+          const off = Number.isFinite(Number(offset)) ? Number(offset) : 28;
+          const nst = blankSticky(Object.assign({}, st, { id: newNote.id, x: st.x + off, y: st.y + off }), clock);
+          nst.id = newNote.id;
+          nst.fromNote = true;
+          delete nst.title;
+          delete nst.items;
+          nst.attachedNodeId = null; nst.relX = null; nst.relY = null;
+          s.stickies[newNote.id] = nst;
+          return nst;
+        },
+        { label: '메모 복제' }
+      );
+    },
     addSticky(partial, meta) {
       return commit(
         (s) => {
@@ -5004,7 +5284,11 @@ export function createStore(options) {
       const st = state.stickies[stickyId];
       if (!st) return null;
       const p = patch || {};
-      if (typeof p.title === 'string') st.title = p.title;
+      const noteLinked = isNoteSticky(state, stickyId);
+      if (typeof p.title === 'string') {
+        if (noteLinked) { state.items[stickyId].title = p.title; state.items[stickyId].updatedAt = clock().toISOString(); }
+        else st.title = p.title;
+      }
       if (Number.isFinite(p.x)) st.x = Math.round(p.x);
       if (Number.isFinite(p.y)) st.y = Math.round(p.y);
       if (Number.isFinite(p.w) || Number.isFinite(p.h)) {
@@ -5012,7 +5296,10 @@ export function createStore(options) {
         st.w = sz.w;
         st.h = sz.h;
       }
-      if (p.color && STICKY_COLORS[p.color]) st.color = p.color;
+      if (p.color && STICKY_COLORS[p.color]) {
+        st.color = p.color;
+        if (noteLinked) { state.items[stickyId].noteColor = p.color; state.items[stickyId].updatedAt = clock().toISOString(); }
+      }
       if ('autoH' in p) st.autoH = !!p.autoH;
       if ('collapsed' in p) st.collapsed = !!p.collapsed;
       if ('attachedNodeId' in p) {
@@ -5073,6 +5360,7 @@ export function createStore(options) {
           if (!st) return null;
           st.color = color;
           st.updatedAt = clock().toISOString();
+          if (isNoteSticky(s, stickyId)) { s.items[stickyId].noteColor = color; s.items[stickyId].updatedAt = st.updatedAt; }
           return st;
         },
         { label: '포스트잇 색상 변경' }
@@ -5108,6 +5396,27 @@ export function createStore(options) {
       const st = state.stickies[stickyId];
       if (!st) return { ok: false, reason: '포스트잇을 찾을 수 없습니다.' };
       const o = opts || {};
+      if (isNoteSticky(state, stickyId)) {
+        let lines = noteMemoLines(state.items[stickyId].memo);
+        if (lines.length === 1 && lines[0].trim() === '') lines = [];
+        let at = lines.length;
+        const beforeIdx = o.beforeItemId ? noteLineIdxOf(o.beforeItemId) : -1;
+        if (beforeIdx >= 0 && beforeIdx <= lines.length) at = beforeIdx;
+        commit(
+          (s) => {
+            const it = s.items[stickyId];
+            if (!it) return null;
+            let ls = noteMemoLines(it.memo);
+            if (ls.length === 1 && ls[0].trim() === '') ls = [];
+            ls.splice(at, 0, noteFormatCheckLine(t, !!o.done));
+            it.memo = ls.join('\n');
+            it.updatedAt = clock().toISOString();
+            return it;
+          },
+          { label: '포스트잇 항목 추가' }
+        );
+        return { ok: true, item: { id: noteLineId(at), title: t, done: !!o.done } };
+      }
       const item = commit(
         (s) => {
           const sitem = normalizeStickyItem({ id: uid('itm'), title: t, done: !!o.done, itemData: null });
@@ -5125,9 +5434,37 @@ export function createStore(options) {
     updateStickyItem(stickyId, itemId, patch) {
       const st = state.stickies[stickyId];
       if (!st) return { ok: false, reason: '포스트잇을 찾을 수 없습니다.' };
+      const p = patch || {};
+      if (isNoteSticky(state, stickyId)) {
+        const idx = noteLineIdxOf(itemId);
+        const lines0 = noteMemoLines(state.items[stickyId].memo);
+        const m0 = idx >= 0 ? NOTE_CHECK_RE.exec(lines0[idx] || '') : null;
+        if (!m0) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
+        let text = m0[2];
+        let done = m0[1].toLowerCase() === 'x';
+        if ('title' in p) {
+          const t = String(p.title == null ? '' : p.title).trim();
+          if (!t) return { ok: false, reason: '항목 제목은 비워 둘 수 없습니다.' };
+          text = t;
+        }
+        if ('done' in p) done = !!p.done;
+        commit(
+          (s) => {
+            const it = s.items[stickyId];
+            if (!it) return null;
+            const ls = noteMemoLines(it.memo);
+            if (!ls[idx] || !NOTE_CHECK_RE.test(ls[idx])) return null;
+            ls[idx] = noteFormatCheckLine(text, done);
+            it.memo = ls.join('\n');
+            it.updatedAt = clock().toISOString();
+            return { id: itemId, title: text, done };
+          },
+          { label: p.label || '포스트잇 항목 수정' }
+        );
+        return { ok: true };
+      }
       const entry = st.items.find((x) => x.id === itemId);
       if (!entry) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
-      const p = patch || {};
       const clean = {};
       if ('title' in p) {
         const t = String(p.title == null ? '' : p.title).trim();
@@ -5148,6 +5485,13 @@ export function createStore(options) {
       );
     },
     toggleStickyItem(stickyId, itemId) {
+      if (isNoteSticky(state, stickyId)) {
+        const idx = noteLineIdxOf(itemId);
+        const m = idx >= 0 ? NOTE_CHECK_RE.exec(noteMemoLines(state.items[stickyId].memo)[idx] || '') : null;
+        if (!m) return false;
+        store.updateStickyItem(stickyId, itemId, { done: m[1].toLowerCase() !== 'x', label: '포스트잇 항목 완료 체크' });
+        return true;
+      }
       const st = state.stickies[stickyId];
       const entry = st && st.items.find((x) => x.id === itemId);
       if (!entry) return false;
@@ -5156,6 +5500,23 @@ export function createStore(options) {
     },
     removeStickyItem(stickyId, itemId) {
       if (!state.stickies[stickyId]) return false;
+      if (isNoteSticky(state, stickyId)) {
+        const idx = noteLineIdxOf(itemId);
+        if (idx < 0) return false;
+        return commit(
+          (s) => {
+            const it = s.items[stickyId];
+            if (!it) return false;
+            const ls = noteMemoLines(it.memo);
+            if (!ls[idx] || !NOTE_CHECK_RE.test(ls[idx])) return false;
+            ls.splice(idx, 1);
+            it.memo = ls.join('\n');
+            it.updatedAt = clock().toISOString();
+            return true;
+          },
+          { label: '포스트잇 항목 삭제' }
+        );
+      }
       return commit(
         (s) => {
           const stk = s.stickies[stickyId];
@@ -5170,6 +5531,36 @@ export function createStore(options) {
     reorderStickyItem(stickyId, itemId, beforeItemId) {
       const st = state.stickies[stickyId];
       if (!st) return { ok: false, changed: false, reason: '포스트잇을 찾을 수 없습니다.' };
+      if (isNoteSticky(state, stickyId)) {
+        const ls0 = noteMemoLines(state.items[stickyId].memo);
+        const from = noteLineIdxOf(itemId);
+        const to = beforeItemId ? noteLineIdxOf(beforeItemId) : -1;
+        if (from < 0 || !ls0[from] || !NOTE_CHECK_RE.test(ls0[from])) return { ok: false, changed: false, reason: '항목을 찾을 수 없습니다.' };
+        const cur = noteChecklistOf(state.items[stickyId].memo).map((r) => r.lineIdx);
+        if (to === from) return { ok: true, changed: false };
+        const without = cur.filter((i) => i !== from);
+        let next = without.slice();
+        if (to >= 0 && without.indexOf(to) !== -1) {
+          next = [];
+          for (const i of without) { if (i === to) next.push(from); next.push(i); }
+        } else {
+          next = without.concat([from]);
+        }
+        if (next.join('|') === cur.join('|')) return { ok: true, changed: false };
+        commit(
+          (s) => {
+            const it = s.items[stickyId];
+            if (!it) return;
+            const ls = noteMemoLines(it.memo);
+            const texts = next.map((i) => ls[i]);
+            cur.forEach((lineIdx, k) => { ls[lineIdx] = texts[k]; });
+            it.memo = ls.join('\n');
+            it.updatedAt = clock().toISOString();
+          },
+          { label: '포스트잇 항목 순서 변경' }
+        );
+        return { ok: true, changed: true };
+      }
       const cur = st.items.map((x) => x.id);
       if (cur.indexOf(itemId) === -1) return { ok: false, changed: false, reason: '항목을 찾을 수 없습니다.' };
       if (beforeItemId === itemId) return { ok: true, changed: false };
@@ -5207,6 +5598,43 @@ export function createStore(options) {
       const o = opts || {};
       const st = state.stickies[stickyId];
       if (!st) return { ok: false, reason: '포스트잇을 찾을 수 없습니다.' };
+      if (isNoteSticky(state, stickyId)) {
+        const idx = noteLineIdxOf(itemId);
+        const ls0 = noteMemoLines(state.items[stickyId].memo);
+        const m0 = idx >= 0 ? NOTE_CHECK_RE.exec(ls0[idx] || '') : null;
+        if (!m0) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
+        const titleText = String(m0[2] || '').trim();
+        if (!titleText) return { ok: false, reason: '빈 항목은 작업으로 바꿀 수 없습니다.' };
+        if (o.parentItemId && !state.items[o.parentItemId]) return { ok: false, reason: '대상 작업을 찾을 수 없습니다.' };
+        const wasDone = m0[1].toLowerCase() === 'x';
+        return commit(
+          (s) => {
+            const itNote = s.items[stickyId];
+            const ls = noteMemoLines(itNote.memo);
+            if (!ls[idx] || !NOTE_CHECK_RE.test(ls[idx])) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
+            ls.splice(idx, 1);
+            itNote.memo = ls.join('\n');
+            itNote.updatedAt = clock().toISOString();
+            const task = blankItem({ source: 'memo', category: 'life', title: titleText, type: 'task' }, clock);
+            if (wasDone) { task.status = 'done'; task.completedAt = clock().toISOString(); }
+            s.items[task.id] = task;
+            if (o.parentItemId) {
+              rawEdge(s, o.parentItemId, task.id, 'parent_child');
+              recomputeAncestorsFrom(task.id);
+              recomputeAncestorsFrom(o.parentItemId);
+            } else {
+              const nid = uid('nod');
+              s.canvas.nodes[nid] = {
+                id: nid, itemId: task.id,
+                x: Math.round(Number.isFinite(x) ? x : 72), y: Math.round(Number.isFinite(y) ? y : 72),
+                locked: false, manual: true, collapsed: false, groupId: null,
+              };
+            }
+            return { ok: true, item: task };
+          },
+          { label: o.label || '포스트잇 항목을 작업으로 전환' }
+        );
+      }
       const entry0 = st.items.find((it) => it.id === itemId);
       if (!entry0) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
       if (state.items[itemId]) return { ok: false, reason: '이미 작업으로 존재하는 항목입니다.' };
@@ -5272,6 +5700,39 @@ export function createStore(options) {
       if (!item0) return { ok: false, reason: '작업을 찾을 수 없습니다.' };
       if (!st0) return { ok: false, reason: '포스트잇을 찾을 수 없습니다.' };
       if (getChildrenIds(state, itemId).length > 0) return { ok: false, reason: '하위 작업이 있는 프로젝트는 포스트잇으로 옮길 수 없어요.' };
+      if (itemId === stickyId) return { ok: false, reason: '메모 자체는 옮길 수 없습니다.' };
+      if (isNoteSticky(state, stickyId)) {
+        return commit(
+          (s) => {
+            const it = s.items[itemId];
+            const itNote = s.items[stickyId];
+            if (!it || !itNote) return { ok: false, reason: '대상을 찾을 수 없습니다.' };
+            for (const n of Object.values(s.canvas.nodes)) {
+              if (n.itemId !== itemId) continue;
+              detachStickiesFromNodeInState(s, n.id);
+              delete s.canvas.nodes[n.id];
+              for (const g of s.canvas.groups) g.nodeIds = g.nodeIds.filter((nid) => nid !== n.id);
+            }
+            s.canvas.groups = s.canvas.groups.filter((g) => g.nodeIds.length > 0);
+            const parents = getParentIds(s, itemId);
+            s.edges = s.edges.filter((e) => e.from !== itemId && e.to !== itemId);
+            delete s.items[itemId];
+            for (const q of s.questions) if (q.linkedItemId === itemId) q.linkedItemId = null;
+            let ls = noteMemoLines(itNote.memo);
+            if (ls.length === 1 && ls[0].trim() === '') ls = [];
+            const line = noteFormatCheckLine(it.title, it.status === 'done');
+            const beforeIdx = o.beforeItemId ? noteLineIdxOf(o.beforeItemId) : -1;
+            if (beforeIdx >= 0 && beforeIdx <= ls.length) ls.splice(beforeIdx, 0, line);
+            else ls.push(line);
+            itNote.memo = ls.join('\n');
+            itNote.updatedAt = clock().toISOString();
+            for (const pid of parents) recomputeAncestorsFrom(pid);
+            const at = beforeIdx >= 0 && beforeIdx <= ls.length - 1 ? beforeIdx : ls.length - 1;
+            return { ok: true, entry: { id: noteLineId(at), title: it.title, done: it.status === 'done' } };
+          },
+          { label: o.label || '작업을 포스트잇 항목으로 전환' }
+        );
+      }
       return commit(
         (s) => {
           const it = s.items[itemId];
