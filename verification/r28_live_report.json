@@ -1,0 +1,87 @@
+{
+ "live_selftest": {
+  "passed": 29,
+  "failed": 0,
+  "total": 29,
+  "page_errors": [],
+  "failed_names": []
+ },
+ "version": [
+  "r17-20261229w"
+ ],
+ "cycle_from_hybrid": [
+  {
+   "theme": "dark",
+   "attr": null
+  },
+  {
+   "theme": "light",
+   "attr": "light"
+  },
+  {
+   "theme": "hybrid",
+   "attr": "hybrid"
+  }
+ ],
+ "snapshots": {
+  "dark": {
+   "attr": null,
+   "body": "rgb(13, 17, 23)",
+   "nav": "rgb(17, 23, 32)",
+   "topbar": "rgb(17, 23, 32)",
+   "activeNav": "rgba(59, 130, 246, 0.1)",
+   "activeInk": "rgb(96, 165, 250)",
+   "nlp": "rgb(22, 27, 36)",
+   "today": "rgb(22, 27, 36)",
+   "heroBg": "rgb(37, 99, 235)",
+   "heroImg": "none",
+   "proj": "rgb(22, 27, 36)",
+   "cal": "rgb(22, 27, 36)",
+   "focus": "rgb(22, 27, 36)",
+   "alert": "rgb(20, 29, 46)",
+   "alertBorder": "rgb(43, 64, 102)",
+   "todayShadow": "rgba(0, 0, 0, 0.18) 0px 2px 10px 0px"
+  },
+  "light": {
+   "attr": "light",
+   "body": "rgb(237, 242, 247)",
+   "nav": "rgb(248, 250, 252)",
+   "topbar": "rgb(255, 255, 255)",
+   "activeNav": "rgb(37, 99, 235)",
+   "activeInk": "rgb(255, 255, 255)",
+   "nlp": "rgb(255, 255, 255)",
+   "today": "rgb(255, 255, 255)",
+   "heroBg": "rgb(37, 99, 235)",
+   "heroImg": "none",
+   "proj": "rgb(15, 23, 42)",
+   "cal": "rgb(255, 255, 255)",
+   "focus": "rgb(255, 255, 255)",
+   "alert": "rgb(239, 246, 255)",
+   "alertBorder": "rgb(191, 219, 254)",
+   "todayShadow": "rgba(15, 23, 42, 0.04) 0px 1px 2px 0px"
+  },
+  "hybrid": {
+   "attr": "hybrid",
+   "body": "rgb(241, 245, 249)",
+   "nav": "rgb(15, 23, 42)",
+   "topbar": "rgb(29, 78, 216)",
+   "activeNav": "rgb(37, 99, 235)",
+   "activeInk": "rgb(255, 255, 255)",
+   "nlp": "rgb(255, 255, 255)",
+   "today": "rgb(255, 255, 255)",
+   "heroBg": "rgb(37, 99, 235)",
+   "heroImg": "none",
+   "proj": "rgb(15, 23, 42)",
+   "cal": "rgb(255, 255, 255)",
+   "focus": "rgb(255, 255, 255)",
+   "alert": "rgb(239, 246, 255)",
+   "alertBorder": "rgb(191, 219, 254)",
+   "todayShadow": "rgba(15, 23, 42, 0.04) 0px 1px 2px 0px"
+  },
+  "hybrid_canvas": {
+   "rail": "rgb(15, 23, 42)",
+   "cv": "rgb(233, 238, 245)"
+  }
+ },
+ "page_errors": []
+}

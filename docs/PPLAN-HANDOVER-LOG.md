@@ -1996,3 +1996,14 @@ python3 verification/run_dom_smoke.py
 - `tests/r27-selftest.html`: **29 / 29**. 회귀: `r17` 124/124 · `r20` 25/25 · `r21` 10/10 · `r22` 21/21 · `r23` 42/42 · `r24` 23/23 · `r25` 24/24 · `r26` 31/31 (오류 0).
 - 실브라우저 WCAG 텍스트 대비 자동 감사(다크·라이트·혼합 × 홈/알림 펼침 2안/설정/캔버스 = 12화면): **위반 0건**.
 - 캡처(`read_file` 확인): `browser/r28-dark-home.png`, `r28-light-home.png`, `r28-hybrid-home.png`, `r28-dark-canvas.png`, `r28-light-canvas.png`, `r28-hybrid-canvas.png`, `r28-dark-canvas-nodes.png`, `r28-light-canvas-nodes.png`, `r28-hybrid-canvas-nodes.png`, `r28-dark-home-navnotes.png`, `r28-light-home-navnotes.png`, `r28-dark-canvas-memo.png`, `r28-light-canvas-memo.png`.
+
+#### 47.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 빌드 `built` (`87334f4`).
+- 배포 커밋: **`87334f4`** (`r28: v29 블루 히어로(플랫 #2563EB) · 2축 블루/모노톤 · 로고/파비콘 애저 블루 통일 · 다크 메모 포스트잇 연한 라임 · 화이트·혼합 그림자 제거 · 라이트/혼합 캔버스 시인성 · 혼합 B안(상단 #1D4ED8 배너 + 딥 네이비 내비/프로젝트 + 화이트 카드) · 자산 버전 r17-20261229w`) — `main` 푸시 완료.
+- 라이브 버전 `r17-20261229w` 확인. **SHA-256 로컬=라이브 일치 23 / 23**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r28-selftest.html`·`r27-selftest.html`·`r26-selftest.html`·`r22-selftest.html`·`r15-selftest.html`·`r17-selftest.html`·`r24-selftest.html` (기록 `/workspace/downloads/r28-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r28_live_report.json`): `tests/r28-selftest.html` **29 / 29 통과**, 페이지 오류 0.
+  - 버전 `['r17-20261229w']` · 3단 순환 hybrid→dark→light→hybrid 정상.
+  - 다크: body `rgb(13,17,23)` · 히어로 `rgb(37,99,235)`(backgroundImage none) · 알림 배너 `rgb(20,29,46)`/테두리 `rgb(43,64,102)`.
+  - 라이트: body `rgb(237,242,247)` · 내비 `rgb(248,250,252)` · 활성 탭 `rgb(37,99,235)`/흰 글씨 · 히어로 `rgb(37,99,235)` · 프로젝트 `rgb(15,23,42)` · 알림 `rgb(239,246,255)`/테두리 `rgb(191,219,254)` · 카드 그림자 `rgba(15,23,42,0.04) 0px 1px 2px 0px`.
+  - 혼합: 상단 `rgb(29,78,216)` · 내비 `rgb(15,23,42)` · 활성 `rgb(37,99,235)` · body `rgb(241,245,249)` · 오늘·캘린더·집중 도구 `rgb(255,255,255)` · 프로젝트 `rgb(15,23,42)` · 캔버스 레일 `rgb(15,23,42)` · 캔버스 `rgb(233,238,245)`.
+- 라이브 캡처(`read_file` 확인): `browser/r28-LIVE-dark-home.png`, `r28-LIVE-light-home.png`, `r28-LIVE-hybrid-home.png`, `r28-LIVE-light-canvas.png`, `r28-LIVE-hybrid-canvas.png`, `r28-LIVE-dark-canvas.png`.
