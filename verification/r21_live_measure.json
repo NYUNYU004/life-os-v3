@@ -1,0 +1,43 @@
+{
+  "asset_version": "https://nyunyu004.github.io/life-os-v3/prototype/src/app.js?v=r17-20261229p",
+  "seeded_manual_timer": {
+    "h": 405,
+    "gap": 14,
+    "cls": "hm-widget hm-w-focus hm-card is-manualh",
+    "styleH": "405px",
+    "st": {
+      "h": 520,
+      "autoH": false
+    },
+    "tab": "timer",
+    "time": "30:00",
+    "state": "남은 시간"
+  },
+  "after_stopwatch_tab": {
+    "h": 250.6,
+    "gap": 16,
+    "cls": "hm-widget hm-w-focus hm-card is-autoh",
+    "styleH": "",
+    "st": {
+      "h": 0,
+      "autoH": true
+    },
+    "tab": "stopwatch",
+    "time": "00:00",
+    "state": "경과 시간"
+  },
+  "stopwatch_paused": {
+    "h": 250.6,
+    "gap": 16,
+    "cls": "hm-widget hm-w-focus hm-card is-autoh",
+    "styleH": "",
+    "st": {
+      "h": 0,
+      "autoH": true
+    },
+    "tab": "stopwatch",
+    "time": "00:02",
+    "state": "일시정지"
+  },
+  "page_errors": []
+}

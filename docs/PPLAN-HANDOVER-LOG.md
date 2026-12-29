@@ -1717,6 +1717,7 @@ python3 verification/run_dom_smoke.py
 - `r20-selftest.html` 회귀 **25 / 25** · `r17-selftest.html` 회귀 **124 / 124** 통과, 콘솔 오류 0
 - 실마우스 실측(`verification/r21_browser_measure.json`): 수동 높이 520px 저장 상태 → 스톱워치 탭 250.6px(여백 16px) → 시작 2초 뒤 일시정지(00:02 · 일시정지 · 초기화 | 재개) 250.6px(여백 16px) → 미니 66.7px → 타이머 복귀 405px
 - 캡처: `browser/r21-home-stopwatch-shrunk.png`, `r21-home-stopwatch-paused.png`, `r21-home-stopwatch-mini.png`, `r21-home-timer-restored.png`
+- 운영 라이브 직접 실브라우저(`verification/r21_live_measure.json`, `browser/r21-LIVE-home-stopwatch-paused.png`): 저장 수동 높이 520px → 스톱워치 탭 250.6px(여백 16px) → 00:02 일시정지 상태 250.6px(여백 16px), 콘솔 오류 0, 라이브 자산 `r17-20261229p`
 
 ### 40.4 배포
-- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — main `01d4089` 푸시 후 라이브 SHA-256 일치 확인(index.html·styles.css·src/*.js 14개 전부 MATCH), 라이브 버전 `r17-20261229p`
