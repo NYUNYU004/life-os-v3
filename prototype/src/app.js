@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229s';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229s';
+} from './store.js?v=r17-20261229t';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229t';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229s';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229s';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229s';
-import { createMobileView } from './mobile.js?v=r17-20261229s';
-import { createHome } from './home.js?v=r17-20261229s';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229s';
+} from './sync.js?v=r17-20261229t';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229t';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229t';
+import { createMobileView } from './mobile.js?v=r17-20261229t';
+import { createHome } from './home.js?v=r17-20261229t';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229t';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -5212,7 +5212,7 @@ $('#btn-undo').addEventListener('click', () => {
 $('#btn-redo').addEventListener('click', () => {
   if (store.redo()) toast('다시 실행했어요.');
 });
-// r22: 상단 [ ✓ 완료 비우기 ] — 체크(완료)된 할 일만 한 번에 보관·숨김(프로젝트·미완료 유지). Undo 1단계 + 되돌리기 토스트
+// r22 → r25: 상단 [ ✓ 완료 비우기 ] — 체크된 할 일·완료 프로젝트·빈 메모/빈 포스트잇을 한 번에 정리(진행 중 프로젝트·작성된 메모·미완료 유지). Undo 1단계 + 되돌리기 토스트
 const clearDoneBtn = $('#btn-clear-done');
 if (clearDoneBtn) {
   clearDoneBtn.addEventListener('click', () => {

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 21:56:28",
-  "total": 471,
+  "generatedAt": "2026-12-29 22:21:22",
+  "total": 475,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229s",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229t",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229s",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229t",
       "ok": true,
       "detail": ""
     },
@@ -259,7 +259,7 @@
       "detail": ""
     },
     {
-      "name": "r22 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 툴팁",
+      "name": "r22→r25 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 새 툴팁(할 일·완료 프로젝트·빈 메모)",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r24 자산 버전 r17-20261229s 일관성(index.html + src 10개 · 이전 q·r 잔존 0)",
+      "name": "r25 자산 버전 r17-20261229t 일관성(index.html + src 10개 · 이전 q·r·s 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -345,6 +345,26 @@
     },
     {
       "name": "r24 실브라우저 셀프테스트 파일 존재 — 3버튼 초기화·Undo·레이아웃 데이터 보존·내비 테마 전환",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r25 store.js: 빈 메모·빈 포스트잇 판별(isEmptyNoteItem/isEmptySticky · '제목 없는 메모'/'여기에 바로 적어보세요'/'빈 메모' 플레이스홀더)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r25 store.js: archiveCompletedTasks — 완료 할 일 + 완료 프로젝트(archived) + 빈 메모(item·sticky 제거) + 빈 포스트잇 제거, 단일 commit(Undo 1단계), 보관 항목 recompute 되살림 방지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r25 CSS: 좌측 내비(#hn-notes) 메모 카드 2행 헤더(flex-wrap · .memo-card-title 한 줄 ellipsis · .memo-ics 100% 행) · 배지 flex-wrap·overflow hidden·box-sizing",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r25 실브라우저 셀프테스트 파일 존재 — 완료 프로젝트·빈 메모 정리 + Ctrl+Z 복구 + #hn-notes 2행 카드 실측",
       "ok": true,
       "detail": ""
     },
@@ -1946,7 +1966,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229s'}"
+      "detail": "{'r17-20261229t'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",

@@ -2880,7 +2880,7 @@
     var ni39 = s39.addItem({ title: '프로젝트 알파 보고서', type: 'task' }, { source: 'nlp' });
     check('39-4 프로젝트 이름을 제목에 명시하면 기존처럼 해당 프로젝트 하위로 연결', !!ni39 && s39.getState().edges.some(function (e) { return e.type === 'parent_child' && e.from === P39.id && e.to === ni39.id; }));
 
-    // 39-5~: archiveCompletedTasks — 완료된 일반 작업만 보관, 프로젝트·미완료·메모 유지, Undo 1단계
+    // 39-5~: archiveCompletedTasks — r25: 완료 할 일 + 완료 프로젝트 + 빈 메모/빈 포스트잇을 보관·정리, 진행 중 프로젝트·작성된 메모 유지, Undo 1단계
     var s39c = freshEmpty();
     var proj = s39c.addItem({ title: '프로젝트 베타', category: 'project' });
     var doneChild = s39c.addSubtask(proj.id, '완료된 하위').item;
@@ -2901,13 +2901,15 @@
     // 완료 상태가 아닌 항목을 하나 더: 프로젝트 내 완료 하위도 정리 대상
     var before39 = s39c.getState();
     var doneIds = Object.values(before39.items).filter(function (i) { return i.type === 'task' && i.status === 'done' && i.category !== 'project'; }).map(function (i) { return i.id; });
+    var doneProjectIds39 = Object.values(before39.items).filter(function (i) { return i.type === 'task' && i.status === 'done' && i.category === 'project'; }).map(function (i) { return i.id; });
+    check('39-4b 준비: 완료 프로젝트(doneProj) 1개·완료 일반 작업 ' + doneIds.length + '개', doneProjectIds39.length === 1 && doneProjectIds39[0] === doneProj.id && doneIds.length >= 3);
     var histBefore39 = s39c.historyLabels().past.length;
     var r39 = s39c.archiveCompletedTasks({ label: '완료 항목 비우기' });
     var st39 = s39c.getState();
-    check('39-5 archiveCompletedTasks: 완료된 일반 작업 개수만큼 보관(count) · Undo 1단계 추가', r39.changed === true && r39.count === doneIds.length && doneIds.length >= 3 && s39c.historyLabels().past.length === histBefore39 + 1 && s39c.historyLabels().past[s39c.historyLabels().past.length - 1] === '완료 항목 비우기', JSON.stringify({ count: r39.count, doneIds: doneIds.length, hist: s39c.historyLabels().past.slice(-2) }));
-    check('39-6 체크된 작업은 모두 archived — 프로젝트·메모·미완료는 그대로', doneIds.every(function (id) { return st39.items[id].status === 'archived' && !!st39.items[id].archivedAt; }) && st39.items[proj.id].status !== 'archived' && st39.items[todoChild.id].status === 'todo' && st39.items[todoIndep.id].status === 'todo' && st39.items[noteItem.id].status === 'done' && st39.items[doneProj.id].status !== 'archived');
+    check('39-5 archiveCompletedTasks: 완료 일반 작업 + 완료 프로젝트 개수만큼 보관(count) · Undo 1단계 추가', r39.changed === true && r39.count === doneIds.length + doneProjectIds39.length && s39c.historyLabels().past.length === histBefore39 + 1 && s39c.historyLabels().past[s39c.historyLabels().past.length - 1] === '완료 항목 비우기', JSON.stringify({ count: r39.count, doneIds: doneIds.length, projects: doneProjectIds39.length, hist: s39c.historyLabels().past.slice(-2) }));
+    check('39-6 체크된 작업·완료 프로젝트는 모두 archived — 진행 중 프로젝트·작성된 메모·미완료는 그대로', doneIds.every(function (id) { return st39.items[id].status === 'archived' && !!st39.items[id].archivedAt; }) && st39.items[doneProj.id].status === 'archived' && !!st39.items[doneProj.id].archivedAt && st39.items[proj.id].status !== 'archived' && st39.items[todoChild.id].status === 'todo' && st39.items[todoIndep.id].status === 'todo' && st39.items[noteItem.id].status === 'done');
     var model39c = buildUnifiedLeftModel(st39, '2026-12-24');
-    check('39-7 보관된 완료 작업은 홈 목록(미정·예정)과 프로젝트 진행에서 사라짐 · 프로젝트 노드는 유지', !model39c.undated.some(function (i) { return i.id === doneIndep.id; }) && !model39c.upcoming.some(function (i) { return i.id === doneIndep.id; }) && model39c.projects.some(function (p) { return p.item.id === proj.id; }) && model39c.undated.some(function (i) { return i.id === todoIndep.id; }));
+    check('39-7 보관된 완료 작업·완료 프로젝트는 홈 목록(미정·예정·프로젝트)에서 사라짐 · 진행 중 프로젝트는 유지', !model39c.undated.some(function (i) { return i.id === doneIndep.id; }) && !model39c.upcoming.some(function (i) { return i.id === doneIndep.id; }) && model39c.projects.some(function (p) { return p.item.id === proj.id; }) && !model39c.projects.some(function (p) { return p.item.id === doneProj.id; }) && model39c.undated.some(function (i) { return i.id === todoIndep.id; }));
     check('39-8 보관된 완료 상위 아래 살아있는 자식은 parent_child 연결이 끊겨 고립되지 않음', !st39.edges.some(function (e) { return e.type === 'parent_child' && e.from === doneParent.id && e.to === parentChild.id; }));
     var undone39 = s39c.undo();
     var st39u = s39c.getState();
@@ -2920,6 +2922,71 @@
     check('39-11 완료 항목이 없으면 변경·Undo 기록 없음', r39e.count === 0 && r39e.changed === false && empty39.historyLabels().past.length === h39);
   } catch (e) {
     check('시나리오 39 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
+  /* ====================================================================== */
+  section('40', '[40] r25 완료 비우기 — 완료 프로젝트·빈 메모·빈 포스트잇 동시 정리 + 단일 Undo 복구');
+  try {
+    // 제뉴님 화면과 같은 조건: 완료 프로젝트 Ewrr(하위 완료 1/1) + 진행 중 프로젝트 PPLAN + 빈 메모 + 내용 있는 메모 + 완료 할 일 + 미완료 할 일 + 빈 포스트잇
+    var s40 = freshEmpty();
+    var ewrr = s40.addItem({ title: 'Ewrr', category: 'project' }).id;
+    s40.placeOnCanvas(ewrr, 100, 100);
+    var ewrrChild = s40.addSubtask(ewrr, '완료 하위').item.id;
+    s40.placeOnCanvas(ewrrChild, 460, 100);
+    var pplan = s40.addItem({ title: 'PPLAN', category: 'project' }).id;
+    var pplanChild = s40.addSubtask(pplan, '진행 중 하위').item.id;
+    var doneTask = s40.addItem({ title: '완료 할 일', category: 'life' }).id;
+    var todoTask = s40.addItem({ title: '미완료 할 일', category: 'life' }).id;
+    var emptyNote = s40.addItem({ title: '제목 없는 메모', memo: '', type: 'note', category: 'idea' }).id;
+    var emptyNote2 = s40.addItem({ title: '빈 메모', memo: '여기에 바로 적어보세요', type: 'note', category: 'idea' }).id;
+    var emptyNote3 = s40.addItem({ title: '새 메모', memo: '', type: 'note', category: 'idea' }).id;
+    var blankCheck = s40.addItem({ title: '체크리스트', memo: '- [ ] ', type: 'note', category: 'idea' }).id;
+    var realNote = s40.addItem({ title: '남길 메모', memo: '실제 내용이 있어요', type: 'note', category: 'idea' }).id;
+    var realTitleNote = s40.addItem({ title: '회의 메모', memo: '', type: 'note', category: 'idea' }).id;
+    s40.placeNoteOnCanvas(emptyNote, { x: 700, y: 100 });
+    s40.placeNoteOnCanvas(realNote, { x: 700, y: 320 });
+    s40.toggleDone(ewrrChild);
+    s40.toggleDone(doneTask);
+    check('40-0a 준비: Ewrr 는 toggleDone 으로 100% 완료(done) 상태', s40.getState().items[ewrr].status === 'done' && getProjectProgress(s40.getState(), ewrr).done === 1 && getProjectProgress(s40.getState(), ewrr).total === 1);
+    check('40-0b 준비: 진행 중 PPLAN 은 todo · 완료 할 일 done · 미완료 할 일 todo', s40.getState().items[pplan].status === 'todo' && s40.getState().items[doneTask].status === 'done' && s40.getState().items[todoTask].status === 'todo');
+    check('40-0c 준비: 빈 메모 판별 — 제목 없는 메모/빈 메모/새 메모/빈 체크리스트는 빈 메모, 내용·제목 있는 메모는 아님', isEmptyNoteItem(s40.getState().items[emptyNote]) && isEmptyNoteItem(s40.getState().items[emptyNote2]) && isEmptyNoteItem(s40.getState().items[emptyNote3]) && isEmptyNoteItem(s40.getState().items[blankCheck]) && !isEmptyNoteItem(s40.getState().items[realNote]) && !isEmptyNoteItem(s40.getState().items[realTitleNote]));
+    // 내용 있는 레거시 포스트잇·빈 레거시 포스트잇(제목/텍스트 없음)
+    var legacyEmpty = s40.addSticky({ title: '', items: [{ title: '', done: false }], x: 800, y: 500 }).id;
+    var legacyReal = s40.addSticky({ title: '참고 포스트잇', items: [{ title: '', done: false }], x: 900, y: 600 }).id;
+    var legacyTextNote = s40.addSticky({ title: '', x: 950, y: 700 }).id;
+    s40.getState().stickies[legacyTextNote].text = '실제 메모 내용';
+    var historyBefore40 = s40.historyLabels().past.length;
+    var res40 = s40.archiveCompletedTasks({ label: '완료 항목 비우기' });
+    var st40 = s40.getState();
+    check('40-1 완료 프로젝트 Ewrr·완료 하위·완료 할 일·빈 메모 4개·빈 포스트잇 1개가 한 번에 정리(count 8) · Undo 1단계', res40.changed === true && res40.count === 8 && s40.historyLabels().past.length === historyBefore40 + 1, JSON.stringify({ count: res40.count, hist: s40.historyLabels().past.length - historyBefore40 }));
+    check('40-2 완료 프로젝트(Ewrr)와 완료 하위·완료 할 일은 archived (archivedAt 기록)', st40.items[ewrr].status === 'archived' && !!st40.items[ewrr].archivedAt && st40.items[ewrrChild].status === 'archived' && st40.items[doneTask].status === 'archived');
+    check('40-3 진행 중 프로젝트 PPLAN·그 하위·미완료 할 일은 todo 로 유지', st40.items[pplan].status === 'todo' && st40.items[pplanChild].status === 'todo' && st40.items[todoTask].status === 'todo');
+    check('40-4 빈 메모 4개와 빈 포스트잇은 항목·배치 모두 제거 — 내용 있는 메모(제목만 있는 메모 포함)·포스트잇은 유지', !st40.items[emptyNote] && !st40.items[emptyNote2] && !st40.items[emptyNote3] && !st40.items[blankCheck] && !st40.stickies[emptyNote] && !st40.stickies[legacyEmpty] && !!st40.items[realNote] && !!st40.items[realTitleNote] && !!st40.stickies[realNote] && !!st40.stickies[legacyReal] && !!st40.stickies[legacyTextNote]);
+    var model40 = buildUnifiedLeftModel(st40, '2026-12-24');
+    check('40-5 홈 목록: 완료 프로젝트 Ewrr·완료 할 일·빈 메모는 사라지고 PPLAN·미완료 할 일·내용 있는 메모만 남음', !model40.projects.some(function (p) { return p.item.id === ewrr; }) && model40.projects.some(function (p) { return p.item.id === pplan; }) && !model40.undated.some(function (i) { return i.id === doneTask; }) && model40.undated.some(function (i) { return i.id === todoTask; }) && !model40.undated.some(function (n) { return n.id === emptyNote || n.id === emptyNote2 || n.id === emptyNote3 || n.id === blankCheck; }) && model40.undated.some(function (n) { return n.id === realNote; }) && model40.undated.some(function (n) { return n.id === realTitleNote; }));
+    s40.undo();
+    var st40u = s40.getState();
+    check('40-6 Ctrl+Z(Ctrl+Z 한 번 = undo 1회)로 완료 프로젝트·할 일·빈 메모·빈 포스트잇 전부 원래대로 복구', st40u.items[ewrr].status === 'done' && st40u.items[ewrrChild].status === 'done' && st40u.items[doneTask].status === 'done' && st40u.items[emptyNote].title === '제목 없는 메모' && st40u.stickies[emptyNote] && st40u.items[emptyNote2] && st40u.items[emptyNote3] && st40u.items[blankCheck] && st40u.stickies[legacyEmpty] && !st40u.items[ewrr].archivedAt);
+
+    // 완료 프로젝트에 미완료 하위가 남아 있으면: 프로젝트는 archived 유지, 하위는 연결만 끊고 독립
+    var s40b = freshEmpty();
+    var weirdProj = s40b.addItem({ title: '수동 완료 프로젝트', category: 'project' }).id;
+    var remainChild = s40b.addSubtask(weirdProj, '아직 남은 하위').item.id;
+    s40b.updateItem(weirdProj, { status: 'done' });
+    var res40b = s40b.archiveCompletedTasks();
+    var st40b = s40b.getState();
+    check('40-7 완료 프로젝트에 남은 미완료 하위 → parent_child 연결 해제(고립 방지), 프로젝트는 archived 로 유지(todo 로 되살아나지 않음)', res40b.count === 1 && st40b.items[weirdProj].status === 'archived' && st40b.items[remainChild].status === 'todo' && !st40b.edges.some(function (e) { return e.type === 'parent_child' && e.from === weirdProj && e.to === remainChild; }));
+    s40b.undo();
+    check('40-8 위 경우도 Undo 1단계로 프로젝트 done·연결 복원', s40b.getState().items[weirdProj].status === 'done' && s40b.getState().edges.some(function (e) { return e.type === 'parent_child' && e.from === weirdProj && e.to === remainChild; }));
+
+    // 빈 메모·완료 항목이 없으면 히스토리·변경 없음 (내용 있는 메모만 있는 상태)
+    var s40c = freshEmpty();
+    s40c.addItem({ title: '내용 있는 메모', memo: '내용', type: 'note', category: 'idea' });
+    var h40c = s40c.historyLabels().past.length;
+    var res40c = s40c.archiveCompletedTasks();
+    check('40-9 내용 있는 메모만 있으면 완료 비우기는 변경·Undo 기록 없음', res40c.count === 0 && res40c.changed === false && s40c.historyLabels().past.length === h40c && Object.keys(s40c.getState().items).length === 1);
+  } catch (e) {
+    check('시나리오 40 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });

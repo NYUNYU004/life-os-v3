@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r25 — 완료 비우기(완료 프로젝트·빈 메모) + 좌측 내비 메모 카드 2행 헤더 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 440px minmax(1060px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r25 — 완료 비우기(완료 프로젝트·빈 메모·빈 포스트잇) · 좌측 내비 메모 카드 (PC 1440×900)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+let passed = 0, failed = 0;
+const results = [];
+window.__r25results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 12000)) return resolve(false);
+      setTimeout(loop, 50);
+    })();
+  });
+}
+const W = (fr) => fr.contentWindow;
+const D = (fr) => fr.contentDocument;
+const win = () => W(iframe);
+const doc = () => D(iframe);
+const api = () => W(iframe).__lifeOS;
+const $ = (sel) => doc().querySelector(sel);
+const $$ = (sel) => Array.from(doc().querySelectorAll(sel));
+const S = () => api().store.getState();
+function click(selOrEl) { const el = typeof selOrEl === 'string' ? $(selOrEl) : selOrEl; if (!el) return false; el.click(); return true; }
+function rectIn(el) { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }
+async function waitStableApi(timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 30000)) {
+    const a = W(iframe) && W(iframe).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+function setupData() {
+  const store = api().store;
+  store.clearAllData();
+  store.resetHomeLayout();
+  store.resetWorkspaceLayout();
+  store.setTheme('dark');
+  store.setSetting('homeNavWidth', 232);
+  // 1) 완료 프로젝트 Ewrr (하위 완료 1/1 → 100% 완료 체크 상태)
+  const ewrr = store.addItem({ title: 'Ewrr', category: 'project' }).id;
+  store.placeOnCanvas(ewrr, 100, 120);
+  const ewrrChild = store.addSubtask(ewrr, 'Ewrr 완료 하위', {}).item.id;
+  store.placeOnCanvas(ewrrChild, 520, 120);
+  // 2) 진행 중 프로젝트 PPLAN (미완료 하위 유지)
+  const pplan = store.addItem({ title: 'PPLAN', category: 'project' }).id;
+  store.placeOnCanvas(pplan, 100, 380);
+  const pplanChild = store.addSubtask(pplan, 'PPLAN 진행 중 하위', {}).item.id;
+  store.placeOnCanvas(pplanChild, 520, 380);
+  // 3) 완료 할 일 / 미완료 할 일
+  const doneTask = store.addItem({ title: '완료된 할 일', category: 'life' }).id;
+  const todoTask = store.addItem({ title: '미완료 할 일', category: 'life' }).id;
+  // 4) 빈 메모(제목 없는 메모·빈 메모·새 메모) + 내용 있는 메모
+  const emptyNote = store.addItem({ title: '제목 없는 메모', memo: '', type: 'note', category: 'idea', source: 'manual', noteColor: 'steel' }).id;
+  const emptyNote2 = store.addItem({ title: '빈 메모', memo: '여기에 바로 적어보세요', type: 'note', category: 'idea', source: 'manual' }).id;
+  const emptyNote3 = store.addItem({ title: '새 메모', memo: '   ', type: 'note', category: 'idea', source: 'manual' }).id;
+  const realNote = store.addItem({ title: '실제 메모', memo: '할 일 목록 정리하기', type: 'note', category: 'idea', source: 'manual' }).id;
+  const realTitleNote = store.addItem({ title: '회의 메모', memo: '', type: 'note', category: 'idea', source: 'manual' }).id;
+  store.placeNoteOnCanvas(emptyNote, { x: 700, y: 120, w: 240, h: 180 });
+  store.placeNoteOnCanvas(realNote, { x: 700, y: 360, w: 240, h: 180 });
+  // 5) 내용 없는 레거시 포스트잇·내용 있는 레거시 포스트잇
+  const legacyEmpty = store.addSticky({ title: '빈 메모', items: [], x: 960, y: 120 }).id;
+  const legacyReal = store.addSticky({ title: '참고 포스트잇', items: [{ title: '실제 항목', done: false }], x: 960, y: 320 }).id;
+  // 완료 처리: Ewrr 하위 체크 → Ewrr 100% 완료(done), 완료 할 일 완료
+  store.toggleDone(ewrrChild);
+  store.toggleDone(doneTask);
+  return { ewrr, ewrrChild, pplan, pplanChild, doneTask, todoTask, emptyNote, emptyNote2, emptyNote3, realNote, realTitleNote, legacyEmpty, legacyReal };
+}
+
+async function runPc() {
+  const errs = [];
+  iframe.src = '../index.html?r25test=1&cb=' + Date.now();
+  await waitStableApi(95000);
+  W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const store = api().store;
+  if (store.getState().settings.mobilePreview) store.setSetting('mobilePreview', false);
+  api().setPcView('today');
+  await sleep(900);
+  await waitFor(() => $$('.hm-layer .hm-widget').length >= 5, 12000);
+  await sleep(500);
+
+  /* ---------- A. 제뉴님 화면과 동일한 조건 준비 ---------- */
+  const d = setupData();
+  await sleep(700);
+  const st0 = store.getState();
+  const pr0 = S().items[d.ewrr];
+  add('A1 준비: 완료 프로젝트 Ewrr = done(100% 완료 1/1), PPLAN = 진행 중(todo)',
+    pr0 && pr0.status === 'done' && st0.items[d.ewrrChild].status === 'done' && st0.items[d.pplan].status === 'todo' && st0.items[d.pplanChild].status === 'todo' && st0.items[d.doneTask].status === 'done' && st0.items[d.todoTask].status === 'todo',
+    `ewrr=${pr0 && pr0.status} ewrrChild=${st0.items[d.ewrrChild].status} pplan=${st0.items[d.pplan].status} pplanChild=${st0.items[d.pplanChild].status} doneTask=${st0.items[d.doneTask].status} todoTask=${st0.items[d.todoTask].status}`);
+  add('A2 준비: 빈 메모 3개(제목 없는 메모·빈 메모·여기에 바로 적어보세요) + 내용 있는 메모 2개 + 빈/내용 있는 포스트잇',
+    !!st0.items[d.emptyNote] && st0.items[d.emptyNote].memo === '' && !!st0.items[d.emptyNote2] && st0.items[d.emptyNote2].memo === '여기에 바로 적어보세요' && !!st0.items[d.emptyNote3] && !!st0.items[d.realNote] && st0.items[d.realNote].memo === '할 일 목록 정리하기' && !!st0.items[d.realTitleNote] && !!st0.stickies[d.emptyNote] && !!st0.stickies[d.legacyEmpty] && !!st0.stickies[d.legacyReal],
+    `empty=${!!st0.items[d.emptyNote]} empty2=${!!st0.items[d.emptyNote2]} empty3=${!!st0.items[d.emptyNote3]} real=${!!st0.items[d.realNote]} realTitle=${!!st0.items[d.realTitleNote]} stickies=${Object.keys(st0.stickies).length}`);
+
+  /* ---------- B. [완료 비우기] 클릭 ---------- */
+  const histBefore = store.historyLabels().past.length;
+  add('B0 상단 [완료 비우기] 툴팁 = 체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지',
+    !!$('#btn-clear-done') && $('#btn-clear-done').title === '체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지',
+    $('#btn-clear-done') ? $('#btn-clear-done').title : '버튼 없음');
+  click('#btn-clear-done');
+  await sleep(1000);
+  const st1 = store.getState();
+  add('B1 완료 비우기: 완료 프로젝트 Ewrr·Ewrr 완료 하위·완료된 할 일이 archived (archivedAt 기록)',
+    st1.items[d.ewrr].status === 'archived' && !!st1.items[d.ewrr].archivedAt && st1.items[d.ewrrChild].status === 'archived' && st1.items[d.doneTask].status === 'archived',
+    `ewrr=${st1.items[d.ewrr].status} ewrrChild=${st1.items[d.ewrrChild].status} doneTask=${st1.items[d.doneTask].status}`);
+  add('B2 진행 중 프로젝트 PPLAN·그 하위·미완료 할 일은 todo 로 유지(체크 안 된 프로젝트는 그대로)',
+    st1.items[d.pplan].status === 'todo' && st1.items[d.pplanChild].status === 'todo' && st1.items[d.todoTask].status === 'todo',
+    `pplan=${st1.items[d.pplan].status} pplanChild=${st1.items[d.pplanChild].status} todoTask=${st1.items[d.todoTask].status}`);
+  add('B3 빈 메모 3개는 항목·캔버스 포스트잇 배치 모두 제거, 빈 레거시 포스트잇도 제거',
+    !st1.items[d.emptyNote] && !st1.items[d.emptyNote2] && !st1.items[d.emptyNote3] && !st1.stickies[d.emptyNote] && !st1.stickies[d.legacyEmpty],
+    `items=${!!st1.items[d.emptyNote]}/${!!st1.items[d.emptyNote2]}/${!!st1.items[d.emptyNote3]} stickies=${!!st1.stickies[d.emptyNote]}/${!!st1.stickies[d.legacyEmpty]}`);
+  add('B4 내용 있는 메모(본문 있는 메모·제목만 있는 메모)와 내용 있는 포스트잇은 그대로 유지',
+    !!st1.items[d.realNote] && st1.items[d.realNote].memo === '할 일 목록 정리하기' && !!st1.items[d.realTitleNote] && !!st1.stickies[d.realNote] && !!st1.stickies[d.legacyReal],
+    `real=${!!st1.items[d.realNote]} realTitle=${!!st1.items[d.realTitleNote]} stickyReal=${!!st1.stickies[d.realNote]} legacyReal=${!!st1.stickies[d.legacyReal]}`);
+  add('B5 Undo 스택 정확히 1단계 추가(라벨 "완료 항목 비우기") — 모든 정리가 한 스냅샷',
+    store.historyLabels().past.length === histBefore + 1 && store.historyLabels().past[store.historyLabels().past.length - 1] === '완료 항목 비우기',
+    `before=${histBefore} after=${store.historyLabels().past.length} last=${store.historyLabels().past[store.historyLabels().past.length - 1]}`);
+  const toastEl = $('.toast');
+  const toastAction = toastEl ? toastEl.querySelector('.toast-action') : null;
+  add('B6 토스트 "완료 항목 7개를 비웠어요." + "되돌리기 (Ctrl+Z)" 버튼',
+    !!toastEl && toastEl.textContent.includes('완료 항목 7개를 비웠어요') && !!toastAction && toastAction.textContent === '되돌리기 (Ctrl+Z)',
+    toastEl ? toastEl.textContent.replace(/\s+/g, ' ').slice(0, 120) : '토스트 없음');
+
+  /* ---------- C. 홈·목록·캔버스 반영 ---------- */
+  await sleep(400);
+  const projWidget = $('.hm-widget[data-hm-widget="projects"]');
+  add('C1 홈 진행 중 프로젝트: Ewrr 사라지고 PPLAN 유지 · 완료 할 일은 홈 미정/오늘 카드에서 사라짐',
+    !!projWidget && !projWidget.textContent.includes('Ewrr') && projWidget.textContent.includes('PPLAN') && !$$('.hm-layer .hm-widget').some((w) => w.textContent.includes('완료된 할 일')),
+    projWidget ? projWidget.textContent.replace(/\s+/g, ' ').slice(0, 140) : '프로젝트 위젯 없음');
+  api().setPcView('canvas');
+  await sleep(1100);
+  const ewrrNode = $(`.node[data-item-id="${d.ewrr}"]`);
+  const pplanNode = $(`.node[data-item-id="${d.pplan}"]`);
+  const ewrrVisible = !!ewrrNode && ewrrNode.getClientRects().length > 0 && W(iframe).getComputedStyle(ewrrNode).display !== 'none';
+  add('C2 캔버스: 완료 프로젝트 Ewrr 노드는 숨김 · 진행 중 PPLAN 노드는 표시 · 빈 메모 포스트잇 제거',
+    !ewrrVisible && !!pplanNode && pplanNode.getClientRects().length > 0 && !$(`#sticky-layer [data-sticky-id="${d.emptyNote}"]`) && !!$(`#sticky-layer [data-sticky-id="${d.realNote}"]`),
+    `ewrrVisible=${ewrrVisible} pplan=${!!pplanNode} emptySticky=${!!$(`#sticky-layer [data-sticky-id="${d.emptyNote}"]`)} realSticky=${!!$(`#sticky-layer [data-sticky-id="${d.realNote}"]`)}`);
+
+  /* ---------- D. 토스트 되돌리기 → 한 번에 복구 ---------- */
+  api().setPcView('today');
+  await sleep(700);
+  click('#btn-clear-done'); // 위에서는 이미 비웠으므로 이 시점엔 비울 게 없음 → 히스토리 변화 없어야 함
+  await sleep(500);
+  add('D1 이미 비운 뒤 다시 눌러도 변경·Undo 기록 없음 + "비울 완료 항목이 없어요." 안내',
+    store.historyLabels().past.length === histBefore + 1 && !!$('.toast') && $('.toast').textContent.includes('비울 완료 항목이 없어요'),
+    `hist=${store.historyLabels().past.length} toast=${$('.toast') ? $('.toast').textContent.replace(/\s+/g, ' ').slice(0, 80) : '없음'}`);
+  // Undo 는 바로 이전 완료 비우기 1단계 → 토스트가 사라졌으니 새로 생긴 undo 는 없다. 먼저 복구용으로 store.undo 대신 Ctrl+Z 키보드 사용.
+  doc().dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true }));
+  await sleep(1000);
+  const stU = store.getState();
+  add('D2 Ctrl+Z 한 번 → 완료 프로젝트 Ewrr·Ewrr 하위·완료 할 일·빈 메모 3개·빈 포스트잇 전부 원래대로 복구',
+    stU.items[d.ewrr].status === 'done' && !stU.items[d.ewrr].archivedAt && stU.items[d.ewrrChild].status === 'done' && stU.items[d.doneTask].status === 'done' &&
+    !!stU.items[d.emptyNote] && stU.items[d.emptyNote].title === '제목 없는 메모' && stU.items[d.emptyNote].memo === '' && !!stU.items[d.emptyNote2] && stU.items[d.emptyNote2].memo === '여기에 바로 적어보세요' && !!stU.items[d.emptyNote3] &&
+    !!stU.stickies[d.emptyNote] && !!stU.stickies[d.legacyEmpty] && !!stU.items[d.realNote] && stU.items[d.pplan].status === 'todo',
+    `ewrr=${stU.items[d.ewrr].status} empty=${!!stU.items[d.emptyNote]} sticky=${!!stU.stickies[d.emptyNote]} legacy=${!!stU.stickies[d.legacyEmpty]}`);
+
+  /* ---------- E. 다시 비운 뒤 토스트의 "되돌리기 (Ctrl+Z)" 클릭으로 복구 ---------- */
+  click('#btn-clear-done');
+  await sleep(900);
+  const toastAction2 = $('.toast .toast-action');
+  click(toastAction2);
+  await sleep(900);
+  const stU2 = store.getState();
+  add('E1 다시 완료 비우기 → 토스트 되돌리기 클릭 → Ewrr·빈 메모까지 전부 복구',
+    stU2.items[d.ewrr].status === 'done' && !!stU2.items[d.emptyNote] && !!stU2.stickies[d.emptyNote] && !!stU2.stickies[d.legacyEmpty] && stU2.items[d.doneTask].status === 'done',
+    `ewrr=${stU2.items[d.ewrr].status} empty=${!!stU2.items[d.emptyNote]} sticky=${!!stU2.stickies[d.emptyNote]} doneTask=${stU2.items[d.doneTask].status}`);
+
+  /* ---------- F. 좌측 내비 #hn-notes 메모 카드 헤더 2행 · 배지 넘침 없음 (232px / 200px) ---------- */
+  await waitFor(() => $$('.hm-layer .hm-widget').length >= 5, 12000);
+  await sleep(600);
+  // 가장 최근 메모(제목 없는 메모 — 캔버스 배치됨)를 맨 위로
+  store.updateItem(d.emptyNote, { updatedAt: new Date().toISOString() }, { label: '메모 편집' });
+  await sleep(400);
+  if ($('#hn-notes') && $('#hn-notes').hidden) click('#home-nav [data-hm-nav="notes"]');
+  await sleep(600);
+  const row = $('#hn-notes .memo-row-open');
+  if (row) click(row);
+  await sleep(600);
+
+  const navMetrics = () => {
+    const card = $('#hn-notes .memo-postit');
+    if (!card) return null;
+    const top = card.querySelector('.memo-postit-top');
+    const title = card.querySelector('.memo-card-title');
+    const ics = card.querySelector('.memo-ics');
+    const icons = Array.from(card.querySelectorAll('.memo-ics .memo-ic'));
+    const placed = card.querySelector('.memo-placed-row');
+    const placedKids = placed ? Array.from(placed.children) : [];
+    const cs = W(iframe).getComputedStyle(card);
+    const topCs = W(iframe).getComputedStyle(top);
+    const placedCs = placed ? W(iframe).getComputedStyle(placed) : null;
+    const titleCs = title ? W(iframe).getComputedStyle(title) : null;
+    const cr = rectIn(card);
+    return {
+      card: cr,
+      scrollW: card.scrollWidth, clientW: card.clientWidth,
+      overflow: cs.overflow, boxSizing: cs.boxSizing,
+      topWrap: topCs.flexWrap,
+      title: title ? { ...rectIn(title), text: title.textContent, whiteSpace: titleCs.whiteSpace, overflow: titleCs.overflow, textOverflow: titleCs.textOverflow } : null,
+      ics: ics ? { ...rectIn(ics), count: icons.length, rightMost: icons.length ? Math.max(...icons.map((i) => rectIn(i).right)) : 0 } : null,
+      placed: placed ? { ...rectIn(placed), flexWrap: placedCs.flexWrap, kids: placedKids.map((k) => ({ text: k.textContent.replace(/\s+/g, ' ').trim(), ...rectIn(k) })) } : null,
+    };
+  };
+
+  const m232 = navMetrics();
+  add('F1 기본 내비(232px) #hn-notes 펼친 메모 카드: 제목이 가로 한 줄(세로 찌그러짐 없음) — 높이≤34px · 폭≥70px · nowrap/ellipsis',
+    !!m232 && !!m232.title && m232.title.h <= 34 && m232.title.w >= 70 && m232.title.whiteSpace === 'nowrap' && m232.title.textOverflow === 'ellipsis' && m232.title.text === '제목 없는 메모',
+    m232 && m232.title ? `title w=${m232.title.w.toFixed(0)} h=${m232.title.h.toFixed(0)} ws=${m232.title.whiteSpace} text=${m232.title.text}` : '카드 없음');
+  add('F2 기본 내비(232px): 헤더 2행 구조 — 액션 아이콘 5개가 제목 아래 줄에 정렬(ics.top ≥ title.bottom) · 카드 안에 포함',
+    !!m232 && !!m232.title && !!m232.ics && m232.ics.top >= m232.title.bottom - 1 && m232.ics.count === 5 && m232.ics.rightMost <= m232.card.right + 0.5 && m232.topWrap === 'wrap',
+    m232 && m232.ics ? `title.bottom=${m232.title.bottom.toFixed(0)} ics.top=${m232.ics.top.toFixed(0)} icons=${m232.ics.count} icsRight=${m232.ics.rightMost.toFixed(0)} cardRight=${m232.card.right.toFixed(0)} wrap=${m232.topWrap}` : '아이콘 없음');
+  add('F3 기본 내비(232px): "캔버스 배치됨 · 위치 보기 →" 배지 줄이 카드 안에서 줄바꿈(flex-wrap) · 자식 모두 카드 오른쪽 안쪽 · overflow hidden·border-box',
+    !!m232 && !!m232.placed && m232.placed.flexWrap === 'wrap' && m232.overflow === 'hidden' && m232.boxSizing === 'border-box' && m232.placed.right <= m232.card.right + 0.5 && m232.placed.kids.length >= 2 && m232.placed.kids.every((k) => k.right <= m232.card.right + 0.5) && m232.scrollW <= m232.clientW + 1,
+    m232 && m232.placed ? `placedRight=${m232.placed.right.toFixed(0)} cardRight=${m232.card.right.toFixed(0)} kidsRight=${m232.placed.kids.map((k) => k.right.toFixed(0)).join(',')} scrollW=${m232.scrollW} clientW=${m232.clientW} wrap=${m232.placed.flexWrap} overflow=${m232.overflow}` : '배지 없음');
+
+  store.setSetting('homeNavWidth', 200);
+  await sleep(700);
+  const m200 = navMetrics();
+  add('F4 최소 내비(200px)에서도 제목 한 줄·2행 헤더 유지(높이≤34px · 폭≥50px · 아이콘 5개 제목 아래)',
+    !!m200 && !!m200.title && m200.title.h <= 34 && m200.title.w >= 50 && !!m200.ics && m200.ics.top >= m200.title.bottom - 1 && m200.ics.count === 5 && m200.ics.rightMost <= m200.card.right + 0.5,
+    m200 && m200.title ? `cardW=${m200.card.w.toFixed(0)} title w=${m200.title.w.toFixed(0)} h=${m200.title.h.toFixed(0)} icsTop=${m200.ics.top.toFixed(0)} titleBottom=${m200.title.bottom.toFixed(0)} icsRight=${m200.ics.rightMost.toFixed(0)} cardRight=${m200.card.right.toFixed(0)}` : '카드 없음');
+  add('F5 최소 내비(200px)에서도 배지·위치 보기 링크가 카드 밖으로 넘치지 않음(scrollWidth ≤ clientWidth · 자식 right ≤ card.right)',
+    !!m200 && !!m200.placed && m200.placed.right <= m200.card.right + 0.5 && m200.placed.kids.every((k) => k.right <= m200.card.right + 0.5) && m200.scrollW <= m200.clientW + 1 && !!$('#hn-notes .memo-locate-link'),
+    m200 && m200.placed ? `scrollW=${m200.scrollW} clientW=${m200.clientW} placedRight=${m200.placed.right.toFixed(0)} cardRight=${m200.card.right.toFixed(0)} kids=${m200.placed.kids.map((k) => k.right.toFixed(0)).join(',')}` : '배지 없음');
+
+  /* ---------- G. 내용 있는 메모 카드·라이트 테마 회귀 ---------- */
+  store.setSetting('homeNavWidth', 232);
+  await sleep(500);
+  // 완료 비우기 → #hn-notes 메모 목록에서 빈 메모가 사라지고 내용 있는 메모만 남는지 확인
+  click('#btn-clear-done');
+  await sleep(900);
+  if ($('#hn-notes') && $('#hn-notes').hidden) click('#home-nav [data-hm-nav="notes"]');
+  await sleep(500);
+  const noteRowTitles = $$('#hn-notes .memo-row-title').map((e) => e.textContent.trim()).join('|');
+  add('G1 완료 비운 뒤 #hn-notes 메모 목록: 빈 메모("제목 없는 메모" 등) 3개는 사라지고 내용 있는 메모("실제 메모"·"회의 메모")만 표시',
+    (noteRowTitles.includes('실제 메모') || noteRowTitles.includes('할 일 목록 정리하기')) && noteRowTitles.includes('회의 메모') && !noteRowTitles.includes('제목 없는 메모') && !noteRowTitles.includes('빈 메모') && !noteRowTitles.includes('새 메모') && !noteRowTitles.includes('여기에 바로 적어보세요'),
+    noteRowTitles);
+  // Ctrl+Z 로 복구 후 라이트 테마에서 제목 색 대응(어두운 글자) 확인
+  doc().dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true }));
+  await sleep(900);
+  store.setTheme('light');
+  await sleep(700);
+  if ($('#hn-notes') && $('#hn-notes').hidden) click('#home-nav [data-hm-nav="notes"]');
+  await sleep(300);
+  const rLight = $('#hn-notes .memo-row-open');
+  if (rLight) click(rLight);
+  await sleep(500);
+  const titleLight = $('#hn-notes .memo-card-title');
+  const titleLightColor = titleLight ? W(iframe).getComputedStyle(titleLight).color : '';
+  add('G2 라이트 테마에서도 메모 카드 제목이 카드 안에서 한 줄 정상 표시(어두운 글자 rgb(15, 23, 42))',
+    !!titleLight && rectIn(titleLight).h <= 34 && titleLightColor === 'rgb(15, 23, 42)',
+    titleLight ? `h=${rectIn(titleLight).h.toFixed(0)} color=${titleLightColor}` : '카드 없음');
+  store.setTheme('dark');
+  await sleep(400);
+
+  /* ---------- H. 캔버스 메모 패널(300px) 회귀: 제목 한 줄·헤더 넘침 없음 ---------- */
+  api().setPcView('canvas');
+  store.setSetting('canvasMemoOpen', true);
+  await sleep(1200);
+  const cvCard = $('#cv-memo-panel .memo-postit');
+  const cvTitle = cvCard ? cvCard.querySelector('.memo-card-title') : null;
+  const cvTop = cvCard ? cvCard.querySelector('.memo-postit-top') : null;
+  add('H1 캔버스 메모 패널(300px)에서도 제목 한 줄·헤더 넘침 없음',
+    !!cvCard && !!cvTitle && rectIn(cvTitle).h <= 34 && rectIn(cvTitle).w >= 70 && cvCard.scrollWidth <= cvCard.clientWidth + 1 && !!cvTop,
+    cvCard && cvTitle ? `cardW=${rectIn(cvCard).w.toFixed(0)} titleW=${rectIn(cvTitle).w.toFixed(0)} titleH=${rectIn(cvTitle).h.toFixed(0)} scrollW=${cvCard.scrollWidth} clientW=${cvCard.clientWidth}` : '캔버스 카드 없음');
+
+  add('I1 PC 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r25 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r25done = true;
+})();
+</script>
+</body>
+</html>

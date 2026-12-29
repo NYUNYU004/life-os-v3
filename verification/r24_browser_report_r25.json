@@ -1,0 +1,124 @@
+{
+  "title": "PASS 0 46",
+  "passed": 23,
+  "failed": 0,
+  "total": 23,
+  "results": [
+    {
+      "name": "A1 설정(⚙) 초기화 섹션 = 할 일 초기화 · 데이터 초기화 · 전체 초기화 3버튼만 (이전 배치 초기화 버튼·테마 블록 제거)",
+      "ok": true,
+      "detail": "reset=btn-reset-tasks,btn-reset-data,btn-reset-all themeBlock=false"
+    },
+    {
+      "name": "A2 좌측 내비(홈 내비 · 캔버스 64px 레일) 양쪽에 다크↔라이트 원클릭 전환 버튼 — 해/달 아이콘 + 툴팁",
+      "ok": true,
+      "detail": "homeTitle=라이트 모드로 전환 canvasLabel=라이트 모드로 전환"
+    },
+    {
+      "name": "B1 레이아웃 초기화(resetWorkspaceLayout) 전후 — 프로젝트·할 일·메모·포스트잇·연결선·노드 개수/ID 100% 유지",
+      "ok": true,
+      "detail": "{\"before\":{\"items\":8,\"projects\":2,\"tasks\":4,\"notes\":1,\"events\":1,\"edges\":2,\"nodes\":6,\"stickies\":3,\"ids\":\"itm_my8qexwz_7vzq0jh,itm_my8qexxn_97v1qwj,itm_my8qexy4_bs5kg4m,itm_my8qexyn_cq68ayo,itm_my8qexz9_f01c78q,itm_my8qexzw_b3i9sjs,itm_my8qey0m_27xld2v,itm_my8qey1w_32avc4y\"},\"after\":{\"items\":8,\"projects\":2,\"tasks\":4,\"notes\":1,\"events\":1,\"edges\":2,\"nodes\":6,\"stickies\":3,\"ids\":\"itm_my8qexwz_7vzq0jh,itm_my8qexxn_97v1qwj,itm_my8qexy4_bs5kg4m,itm_my8qexyn_cq68ayo,itm_my8qexz9_f01c78q,itm_my8qexzw_b3i9sjs,itm_my8qey0m_27xld2v,itm_my8qey1w_32avc4y\"}}"
+    },
+    {
+      "name": "B2 레이아웃 초기화 후 — 위젯 위치/도크/줌/접기(영역·노드)만 기본값으로 초기화",
+      "ok": true,
+      "detail": "{\"x\":72,\"collapsed\":false,\"zoom\":1,\"areaCollapsed\":false}"
+    },
+    {
+      "name": "B3 홈 위젯 배치 초기화(resetHomeLayout) — 홈 배치만 기본값 · 데이터·캔버스 배치 그대로",
+      "ok": true,
+      "detail": "items 8→8 col=0"
+    },
+    {
+      "name": "C1 할 일 초기화 클릭 → 확인 모달에 일반 할 일 개수 + 프로젝트·메모(포스트잇)·배치 유지 안내 + Ctrl+Z 안내",
+      "ok": true,
+      "detail": "일반 할 일 4개를 모두 삭제합니다. 프로젝트 2개 · 메모 1개(포스트잇 3개 포함)와 홈·캔버스 위젯 배치는 그대로 유지됩니다. 실행 취소(Ctrl+Z)로 되돌릴 수 있습니다."
+    },
+    {
+      "name": "C2 할 일 초기화 실행 — 일반 할 일만 삭제(type=task·category!=project) · 프로젝트 2개·메모·포스트잇·일정·노드/연결 정리 유지",
+      "ok": true,
+      "detail": "{\"before\":{\"tasks\":4,\"projects\":2,\"notes\":1,\"events\":1,\"stickies\":3,\"edges\":2,\"nodes\":6,\"items\":8},\"after\":{\"tasks\":0,\"projects\":2,\"notes\":1,\"events\":1,\"stickies\":3,\"edges\":0,\"nodes\":2,\"items\":4}}"
+    },
+    {
+      "name": "C3 할 일 초기화 후 프로젝트 진행률 0% 재계산 (하위 작업 0개) · 붙어 있던 포스트잇은 떨어져 보존",
+      "ok": true,
+      "detail": "p1=todo prog=0% attached=null"
+    },
+    {
+      "name": "C4 Ctrl+Z 실행 취소 → 삭제한 일반 할 일 4개·연결선·노드까지 원상 복구",
+      "ok": true,
+      "detail": "{\"tasks\":\"4→0→4\",\"edges\":\"2→0→2\",\"nodes\":\"6→2→6\"}"
+    },
+    {
+      "name": "D1 데이터 초기화 확인 모달(프로젝트·할 일·메모·연결·포스트잇 개수 + 위젯 배치 유지 안내) 후 실행 → 모든 데이터 0",
+      "ok": true,
+      "detail": "items 8→0 edges=0 nodes=0 stickies=0"
+    },
+    {
+      "name": "D2 데이터 초기화 — 홈·캔버스 위젯 배치(위치·크기·도킹)와 줌/시점은 그대로 유지",
+      "ok": true,
+      "detail": "view same afterMatch=true"
+    },
+    {
+      "name": "D3 Ctrl+Z → 데이터 초기화 이전(프로젝트·할 일·메모·포스트잇·연결·노드) 전부 복구",
+      "ok": true,
+      "detail": "{\"items\":\"8→0→8\",\"edges\":\"2→0→2\"}"
+    },
+    {
+      "name": "E1 전체 초기화 확인 모달(데이터 + 홈·캔버스 위젯 배치·줌 + 설정 유지 안내) 후 실행 → 데이터 0 · 홈/캔버스 위젯 배치·줌 초기 상태",
+      "ok": true,
+      "detail": "{\"items\":\"8→0\",\"homeCol\":0,\"canvasX\":72,\"zoom\":1,\"font\":1.15}"
+    },
+    {
+      "name": "E2 Ctrl+Z → 전체 초기화 이전 데이터 + 홈·캔버스 위젯 배치·줌 모두 복구",
+      "ok": true,
+      "detail": "{\"items\":\"8→0→8\",\"zoom\":1.25,\"home\":5}"
+    },
+    {
+      "name": "F1 홈 좌측 내비 버튼 클릭 한 번 → 즉시 라이트 모드(settings.theme=light · html[data-theme=light] · 배경 쿨 미스트 · 라벨/툴팁 \"다크 모드\" · 달 아이콘 표시)",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"attr\":\"light\",\"bg\":\"rgb(238, 242, 246)\",\"label\":\"다크 모드\",\"title\":\"다크 모드로 전환\",\"sun\":\"none\",\"moon\":\"block\"} before=block/none/라이트 모드"
+    },
+    {
+      "name": "F2 홈 버튼 재클릭 → 다크 복귀 · 캔버스 64px 레일에서도 테마 버튼 표시(라벨 숨김·아이콘만, 44×44) + 클릭 한 번으로 라이트 전환",
+      "ok": true,
+      "detail": "{\"theme\":\"light\",\"attr\":\"light\",\"labelHidden\":true,\"sunShown\":true,\"w\":44,\"h\":44,\"inRail\":true,\"aria\":\"다크 모드로 전환\"}"
+    },
+    {
+      "name": "G1 기본(접힘) = 1안 컴팩트 1줄 액션 바 — 높이 48~58px · 3px 포인트 바 · [오늘로 확정]·[내일로 마감 미루기]·나중에·1/1·⌄ · 요약 1줄 말줄임",
+      "ok": true,
+      "detail": "{\"compact\":true,\"h\":54,\"bar\":\"3px\",\"primary\":\"오늘로 확정\",\"second\":\"내일로 마감 미루기\",\"snooze\":true,\"pos\":true,\"chev\":true,\"detailHidden\":true}"
+    },
+    {
+      "name": "G2 배너 클릭 → 2안 좌우 2단 분할 카드(좌: D-DAY·필수 확인 배지 + 전체 제목·질문 / 우: 오늘로 확정·내일로 마감 미루기·이번 주말 + 직접 입력·나중에·1/1·⌃)",
+      "ok": true,
+      "detail": "{\"grid\":\"425px 425px\",\"border\":\"1px\",\"leftTitle\":\"오늘 마감 작업\",\"leftQ\":\"오늘 마감인 중요한 작업이에요. 지금 처리할까요?\",\"tag\":\"● D-DAY · 필수 확인\",\"btns\":[\"오늘로 확정\",\"내일로 마감 미루기\",\"이번 주말\"],\"footLinks\":[\"직접 입력\",\"나중에\"],\"footNav\":true,\"footChev\":\"⌃\",\"openClass\":true,\"detailShown\":true}"
+    },
+    {
+      "name": "G3 2안 펼침 후 아래 벤토 위젯이 16px 간격 유지(겹침 0)로 자연스럽게 아래로 밀림",
+      "ok": true,
+      "detail": "alertH=232 below=4 minGap=16 overlaps=0"
+    },
+    {
+      "name": "G4 라이트 모드 2안 — 흰 카드·밝은 구분선·짙은 제목/질문 글씨·라임 슬레이트 주요 버튼(#65A30D/#14260A) 대비 유지",
+      "ok": true,
+      "detail": "{\"cardBg\":\"rgb(255, 255, 255)\",\"leftBg\":\"rgba(0, 0, 0, 0)\",\"title\":\"rgb(15, 23, 42)\",\"qColor\":\"rgb(71, 85, 105)\",\"border\":\"rgb(226, 232, 240)\",\"primaryBg\":\"rgb(101, 163, 13)\",\"primaryInk\":\"rgb(20, 38, 10)\"}"
+    },
+    {
+      "name": "G5 좌측 내비 알림 창 — 각 알림 카드가 2안 좌우 2단 분할 카드(좌: D-DAY·필수 확인 + 전체 제목·질문 / 우: 오늘로 확정·내일로 마감 미루기·이번 주말 + 나중에)",
+      "ok": true,
+      "detail": "{\"grid\":\"281px 281px\",\"title\":\"오늘 마감 작업\",\"q\":\"오늘 마감인 중요한 작업이에요. 지금 처리할까요?\",\"tag\":\"● D-DAY · 필수 확인\",\"btns\":[\"오늘로 확정\",\"내일로 마감 미루기\",\"이번 주말\"],\"foot\":[\"나중에\"],\"border\":\"1px\"}"
+    },
+    {
+      "name": "H1 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 22 · 실패 0"
+    }
+  ],
+  "errors": []
+}

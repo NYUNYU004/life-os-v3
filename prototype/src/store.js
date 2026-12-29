@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229s';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229s';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229t';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229t';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -409,6 +409,43 @@ export function noteTitleFromMemo(memo, fallback) {
 }
 function applyNoteTitleFromMemo(it) {
   if (it && it.type === 'note') it.title = noteTitleFromMemo(it.memo, it.title);
+}
+/* ---------------------------------------------------------------------------
+ * r25 — 빈 메모 · 빈 포스트잇 판별 (완료 비우기 정리용)
+ *  - 제목이 비었거나 기본 플레이스홀더('메모'·'새 메모'·'빈 메모'·'제목 없는 메모' 등)이고
+ *    본문에도 실제 내용이 없을 때만 빈 메모로 본다.
+ *  - 본문이 비었거나 입력 안내문('여기에 바로 적어보세요')·빈 체크리스트 줄(`- [ ] `)만 있으면 실제 내용 없음.
+ *  - 실제 내용이 적힌 메모·포스트잇은 그대로 유지한다.
+ * ------------------------------------------------------------------------- */
+const NOTE_EMPTY_TITLES = ['', '제목 없음', '제목 없는 메모', '메모', '새 메모', '빈 메모', '체크리스트', '내용 없음'];
+const NOTE_EMPTY_BODIES = ['여기에 바로 적어보세요', '빈 메모', '새 메모', '내용 없음'];
+export function hasMeaningfulNoteText(raw) {
+  return String(raw == null ? '' : raw).split('\n').some((line) => {
+    let t = String(line).trim();
+    if (!t) return false;
+    const m = /^-\s*\[(?: |x|X)\]\s?(.*)$/.exec(t);
+    if (m) t = m[1].trim();
+    if (!t) return false;
+    return NOTE_EMPTY_BODIES.indexOf(t) === -1;
+  });
+}
+export function isEmptyNoteItem(item) {
+  if (!item || item.type !== 'note') return false;
+  const title = String(item.title == null ? '' : item.title).trim();
+  if (NOTE_EMPTY_TITLES.indexOf(title) === -1) return false;
+  return !hasMeaningfulNoteText(item.memo);
+}
+export function isEmptySticky(st, stateObj) {
+  if (!st) return false;
+  if (st.fromNote && stateObj && stateObj.items && stateObj.items[st.id] && stateObj.items[st.id].type === 'note') {
+    return isEmptyNoteItem(stateObj.items[st.id]);
+  }
+  const title = String(st.title == null ? '' : st.title).trim();
+  if (NOTE_EMPTY_TITLES.indexOf(title) === -1) return false;
+  if (hasMeaningfulNoteText(st.text)) return false;
+  const items = Array.isArray(st.items) ? st.items : [];
+  if (items.some((it) => it && hasMeaningfulNoteText(it.title))) return false;
+  return true;
 }
 export function isNoteSticky(state, stickyId) {
   const st = state && state.stickies ? state.stickies[stickyId] : null;
@@ -3288,6 +3325,11 @@ export function createStore(options) {
       seen.add(pid);
       const p = state.items[pid];
       if (!p) continue;
+      // r25: 보관·취소된 상위는 진행률 재계산으로 상태를 되돌리지 않는다(보관한 완료 프로젝트가 todo 로 살아나지 않게).
+      if (p.status === 'archived' || p.status === 'cancelled') {
+        queue = queue.concat(getParentIds(state, pid));
+        continue;
+      }
       const prog = getProgress(state, pid);
       if (prog && prog.hasChildren && prog.total > 0) {
         if (prog.done === prog.total && p.status !== 'done') {
@@ -4915,38 +4957,88 @@ export function createStore(options) {
 
     /* ---------- r15: 프로젝트 보관함 · 100% 완료 1회 연출 표시 ---------- */
     /**
-     * r22: 체크(완료)된 할 일을 한 번에 비운다 — status==='done' 인 일반 작업(프로젝트 제외)을
-     * 보관(archived) 처리해 목록·홈 위젯·캔버스 위젯·캔버스 노드에서 사라지게 한다.
-     * 미완료 할 일·프로젝트·메모는 그대로 유지하며, 커밋 1회(=Undo 1단계)로 되돌릴 수 있다.
+     * r22 → r25: 완료 비우기 — 한 번의 클릭(커밋 1회 = Undo 1단계)으로 아래를 함께 정리한다.
+     *  1) 체크(완료)된 일반 할 일(type==='task' && category!=='project' && status==='done') → archived
+     *  2) 체크(완료)된 프로젝트(category==='project' && status==='done') → archived (진행 중 프로젝트는 유지)
+     *     · 완료 프로젝트 아래 남은 미완료 하위는 parent_child 연결만 끊어 고립을 막는다.
+     *  3) 실제 내용이 없는 빈 메모(type==='note') → 항목·캔버스 포스트잇 배치를 함께 제거
+     *  4) 실제 내용이 없는 빈 포스트잇(state.stickies) → 제거
+     *  내용이 적힌 메모·포스트잇, 미완료 할 일·프로젝트는 그대로 둔다. 전부 한 Undo 스냅샷으로 복원된다.
      */
     archiveCompletedTasks(meta) {
-      const targets = Object.values(state.items)
-        .filter((it) => it && it.type === 'task' && it.status === 'done' && !isProjectItem(it))
-        .map((it) => it.id);
-      if (!targets.length) return { count: 0, changed: false };
-      const targetSet = new Set(targets);
+      const sn = state;
+      const doneTaskIds = [];
+      const doneProjectIds = [];
+      for (const it of Object.values(sn.items || {})) {
+        if (!it || it.type !== 'task' || it.status !== 'done') continue;
+        if (isProjectItem(it)) doneProjectIds.push(it.id);
+        else doneTaskIds.push(it.id);
+      }
+      const emptyNoteIds = [];
+      for (const it of Object.values(sn.items || {})) {
+        if (!it || it.type !== 'note' || it.status === 'archived' || it.status === 'cancelled') continue;
+        if (isEmptyNoteItem(it)) emptyNoteIds.push(it.id);
+      }
+      const emptyNoteSet = new Set(emptyNoteIds);
+      const emptyStickyIds = [];
+      for (const [sid, st] of Object.entries(sn.stickies || {})) {
+        if (!st || emptyNoteSet.has(sid)) continue;
+        const backedNote = sn.items && sn.items[sid];
+        if (st.fromNote && backedNote && backedNote.type === 'note') continue; // 메모 항목과 함께 정리되거나(빈 메모) 유지(내용 있음)
+        if (isEmptySticky(st, sn)) emptyStickyIds.push(sid);
+      }
+      const archivedIds = doneTaskIds.concat(doneProjectIds);
+      if (!archivedIds.length && !emptyNoteIds.length && !emptyStickyIds.length) return { count: 0, changed: false };
+      const archivedSet = new Set(archivedIds);
+      const noteSet = new Set(emptyNoteIds);
+      const stickySet = new Set(emptyStickyIds);
       let count = 0;
       commit(
         (s) => {
           const nowIso = clock().toISOString();
-          // 보관되는 상위 아래의 살아있는 하위 작업이 고립되지 않도록, 남는 하위와의 parent_child 연결은 끊어 독립시킨다.
+          // 보관되는 상위(완료 할 일·완료 프로젝트) 아래의 살아있는 하위 작업이 고립되지 않도록,
+          // 남는 하위와의 parent_child 연결은 끊어 독립시킨다.
           const detach = new Set();
           for (const e of s.edges) {
-            if (e.type !== 'parent_child' || !targetSet.has(e.from) || targetSet.has(e.to)) continue;
+            if (e.type !== 'parent_child' || !archivedSet.has(e.from) || archivedSet.has(e.to)) continue;
             const child = s.items[e.to];
             if (child && child.status !== 'archived' && child.status !== 'cancelled') detach.add(e.id);
           }
           if (detach.size) s.edges = s.edges.filter((e) => !detach.has(e.id));
           const parentIds = new Set();
-          for (const id of targets) {
+          for (const id of archivedIds) {
             const it = s.items[id];
-            if (!it || it.type !== 'task' || it.status !== 'done' || isProjectItem(it)) continue;
+            if (!it || it.type !== 'task' || it.status !== 'done') continue;
             for (const pid of getParentIds(s, id)) parentIds.add(pid);
             it.status = 'archived';
             it.archivedAt = nowIso;
             it.updatedAt = nowIso;
             count += 1;
           }
+          // 빈 메모는 항목 자체와 캔버스 포스트잇 배치를 함께 제거(내용 없는 포스트잇만 남지 않게)
+          for (const id of emptyNoteIds) {
+            if (!s.items[id] || s.items[id].type !== 'note') continue;
+            delete s.items[id];
+            if (s.stickies && s.stickies[id]) delete s.stickies[id];
+            count += 1;
+          }
+          // 내용 없는 레거시 포스트잇도 제거
+          for (const sid of emptyStickyIds) {
+            if (!s.stickies || !s.stickies[sid]) continue;
+            delete s.stickies[sid];
+            count += 1;
+          }
+          if (noteSet.size || stickySet.size) {
+            const removed = new Set([...noteSet, ...stickySet]);
+            s.edges = s.edges.filter((e) => !removed.has(e.from) && !removed.has(e.to));
+            for (const n of Object.values(s.canvas.nodes)) {
+              if (removed.has(n.itemId)) delete s.canvas.nodes[n.id];
+            }
+            for (const q of s.questions || []) {
+              if (q.linkedItemId && removed.has(q.linkedItemId)) q.linkedItemId = null;
+            }
+          }
+          // 보관으로 상태가 바뀐 상위(보관 프로젝트 포함)는 되살리지 않는다 — recomputeAncestorsFrom 가 archived 를 건너뛴다.
           for (const pid of parentIds) recomputeAncestorsFrom(pid);
           return count;
         },

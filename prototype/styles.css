@@ -15687,3 +15687,21 @@ html[data-theme="light"] .notif-split .notif-task { color: #0F172A; }
 html[data-theme="light"] .notif-split .notif-question { color: #475569; }
 html[data-theme="light"] .notif-split .notif-choices .notif-btn:not(.notif-primary) { background: #F1F5F9; border-color: #CBD5E1; color: #0F172A; }
 html[data-theme="light"] .notif-split .notif-choices .notif-btn.notif-primary { background: #65A30D; border-color: #65A30D; color: #14260A; }
+
+/* ---------- r25: 좌측 내비 메모 카드 헤더 2행 구조 · 배지 넘침 수정 ---------- */
+.memo-postit { box-sizing: border-box; max-width: 100%; overflow: hidden; }
+.memo-card-title {
+  flex: 1 1 auto; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: #F1F3F5; font-size: 13px; font-weight: 750; line-height: 1.35;
+  padding: 3px 2px;
+}
+.memo-card-title.is-empty { color: #A9BACB; font-weight: 600; }
+.memo-placed-row { flex-wrap: wrap; min-width: 0; max-width: 100%; box-sizing: border-box; }
+.memo-placed-badge { max-width: 100%; min-width: 0; }
+#hn-notes .memo-postit-top { flex-wrap: wrap; row-gap: 4px; }
+#hn-notes .memo-postit-top .memo-card-title { flex: 1 1 0; }
+#hn-notes .memo-ics { flex: 0 0 100%; width: 100%; justify-content: flex-end; gap: 2px; box-sizing: border-box; padding-top: 1px; }
+#hn-notes .memo-placed-row { padding-left: 2px; }
+html[data-theme="light"] .memo-card-title { color: #0F172A; }
+html[data-theme="light"] .memo-card-title.is-empty { color: #475569; }

@@ -175,7 +175,7 @@ def main():
     sp_html = html[html.index('id="settings-popup"'):html.index('id="search-overlay"')] if 'id="settings-popup"' in html and 'id="search-overlay"' in html else ''
     check("r22 설정 슬림화: 부하 테스트 프리셋·모바일 390px 토글·기본 예시 복원·기술 문구 제거", bool(sp_html) and all(x not in sp_html for x in ['id="load-50"', 'id="load-100"', 'id="toggle-mobile"', 'id="reset-default"', 'id="btn-layout-reset"', 'life-os-v3-db', '규칙 기반 시뮬레이션', 'IndexedDB']) and all(x not in html for x in ['id="load-50"', 'id="load-100"', 'id="toggle-mobile"', 'id="reset-default"', 'id="btn-layout-reset"']), "제거 대상 잔존한" if sp_html else "설정 팝업 마크업 없음")
     check("r24 설정 유지 항목: 삭제 전 확인·글자 크기·알림 방식·초기화 3버튼(할 일/데이터/전체)·백업/동기화 (테마는 좌측 내비로 이동)", all(x in html for x in ['id="toggle-delete-confirm"', 'id="setting-font-scale"', 'id="setting-notify-mode"', 'id="btn-reset-tasks"', 'id="btn-reset-data"', 'id="btn-reset-all"', 'id="btn-export-json"', 'id="btn-import-json"', 'id="settings-open-sync"']) and all(x not in html for x in ['id="today-layout-reset"', 'id="btn-workspace-reset"', 'id="btn-clear-canvas"', 'id="setting-theme"']))
-    check("r22 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 툴팁", 'id="btn-clear-done"' in html and 'class="tb-btn done-clear-btn"' in html and 'topbar-done-sep' in html and '체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지' in html and '완료 비우기' in html)
+    check("r22→r25 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 새 툴팁(할 일·완료 프로젝트·빈 메모)", 'id="btn-clear-done"' in html and 'class="tb-btn done-clear-btn"' in html and 'topbar-done-sep' in html and '체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지' in html and '완료 비우기' in html and '체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지' not in html)
     check("r22 완료 비우기 동작: store.archiveCompletedTasks(1커밋 Undo) + Ctrl+Z 되돌리기 토스트", 'archiveCompletedTasks' in read(os.path.join(SRC, "store.js")) and 'archiveCompletedTasks' in read(os.path.join(SRC, "app.js")) and '되돌리기 (Ctrl+Z)' in read(os.path.join(SRC, "app.js")))
     check("r22 자연어 미정 수정: 선택 프로젝트(pcActiveProject)로 임의 소속하지 않음", 's.settings.pcActiveProject' not in read(os.path.join(SRC, "store.js")) or 'const active=explicit.length===1?explicit[0]:null;' in read(os.path.join(SRC, "store.js")))
     check("r22 스타일·실브라우저 셀프테스트 파일 존재 (.done-clear-btn · .topbar-done-sep · tests/r22-selftest.html)", '.done-clear-btn' in css and '.topbar-done-sep' in css and os.path.isfile(os.path.join(PROTO, "tests", "r22-selftest.html")))
@@ -200,10 +200,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261229s'
+    ver_r = 'r17-20261229t'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r24 자산 버전 r17-20261229s 일관성(index.html + src 10개 · 이전 q·r 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r25 자산 버전 r17-20261229t 일관성(index.html + src 10개 · 이전 q·r·s 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -223,6 +223,20 @@ def main():
           ".nav-theme-toggle .nav-theme-sun" in css and 'html[data-theme="light"] .nav-theme-toggle .nav-theme-moon' in css)
     check("r24 실브라우저 셀프테스트 파일 존재 — 3버튼 초기화·Undo·레이아웃 데이터 보존·내비 테마 전환",
           bool(r24_selftest) and all(k in r24_selftest for k in ["A1", "A2", "B1", "C1", "D1", "E1", "F1", "G1"]))
+    # r25: 완료 비우기 확장(완료 프로젝트·빈 메모/빈 포스트잇) + 좌측 내비 메모 카드 2행 헤더
+    r25_store = read(os.path.join(SRC, "store.js"))
+    r25_css = css[css.find("r25: 좌측 내비 메모 카드"):] if "r25: 좌측 내비 메모 카드" in css else ""
+    r25_selftest = read(os.path.join(PROTO, "tests", "r25-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r25-selftest.html")) else ""
+    check("r25 store.js: 빈 메모·빈 포스트잇 판별(isEmptyNoteItem/isEmptySticky · '제목 없는 메모'/'여기에 바로 적어보세요'/'빈 메모' 플레이스홀더)",
+          all(k in r25_store for k in ["isEmptyNoteItem(item)", "isEmptySticky(st, stateObj)", "NOTE_EMPTY_TITLES", "여기에 바로 적어보세요", "제목 없는 메모", "빈 메모", "새 메모"]))
+    check("r25 store.js: archiveCompletedTasks — 완료 할 일 + 완료 프로젝트(archived) + 빈 메모(item·sticky 제거) + 빈 포스트잇 제거, 단일 commit(Undo 1단계), 보관 항목 recompute 되살림 방지",
+          'isProjectItem(it)) doneProjectIds.push(it.id);' in r25_store and 'emptyNoteIds.push(it.id)' in r25_store and 'emptyStickyIds.push(sid)' in r25_store and
+          'delete s.items[id];' in r25_store and 'delete s.stickies[id];' in r25_store and 'if (p.status === \'archived\' || p.status === \'cancelled\') {' in r25_store)
+    check("r25 CSS: 좌측 내비(#hn-notes) 메모 카드 2행 헤더(flex-wrap · .memo-card-title 한 줄 ellipsis · .memo-ics 100% 행) · 배지 flex-wrap·overflow hidden·box-sizing",
+          '.memo-card-title {' in r25_css and '#hn-notes .memo-postit-top { flex-wrap: wrap;' in r25_css and '#hn-notes .memo-ics { flex: 0 0 100%;' in r25_css and
+          '.memo-postit { box-sizing: border-box; max-width: 100%; overflow: hidden; }' in r25_css and '.memo-placed-row { flex-wrap: wrap;' in r25_css)
+    check("r25 실브라우저 셀프테스트 파일 존재 — 완료 프로젝트·빈 메모 정리 + Ctrl+Z 복구 + #hn-notes 2행 카드 실측",
+          bool(r25_selftest) and all(k in r25_selftest for k in ["Ewrr", "PPLAN", "제목 없는 메모", "여기에 바로 적어보세요", "Ctrl+Z", "A1", "C1"]))
     check("P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['data-mode="1h"', 'data-mode="3h"', 'data-mode="tomorrow"', "snoozeQuestion(qid, 'custom'"]))
     check("P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)", 'id="setting-notify-mode"' in html and 'value="inapp"' in html and 'value="push"' in html and 'value="email"' not in html and "notifyMode" in read(os.path.join(SRC, "app.js")))
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)

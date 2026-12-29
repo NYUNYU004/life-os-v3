@@ -136,8 +136,8 @@ async function runPc() {
   const sep = $('.topbar-done-sep');
   const rb = btn ? rectIn(btn) : null, rbSearch = searchB ? rectIn(searchB) : null, rbUndo = undoB ? rectIn(undoB) : null, rbRedo = redoB ? rectIn(redoB) : null;
   const bs = btn ? W(iframe).getComputedStyle(btn) : null;
-  add('A1 상단 바에 [ ✓ 완료 비우기 ] 버튼 존재 · 검색 버튼 오른쪽 배치 · 툴팁 문구 일치',
-    !!btn && btn.textContent.replace(/\s+/g, ' ').trim() === '완료 비우기' && btn.title === '체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지' && !!rb && !!rbSearch && rb.left > rbSearch.right,
+  add('A1 상단 바에 [ ✓ 완료 비우기 ] 버튼 존재 · 검색 버튼 오른쪽 배치 · 툴팁 문구 일치(r25: 할 일·완료 프로젝트·빈 메모)',
+    !!btn && btn.textContent.replace(/\s+/g, ' ').trim() === '완료 비우기' && btn.title === '체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지' && !!rb && !!rbSearch && rb.left > rbSearch.right,
     rb ? `btn.left=${rb.left.toFixed(0)} search.right=${rbSearch.right.toFixed(0)}` : '버튼 없음');
   add('A2 구분선(1px 세로선)이 검색 버튼과 완료 비우기 버튼 사이에 존재',
     !!sep && Math.round(rectIn(sep).w) === 1 && rectIn(sep).left >= rbSearch.right - 1 && rectIn(sep).right <= rb.left + 1,
@@ -167,14 +167,14 @@ async function runPc() {
 
   /* ---------- D. 클릭 → 체크 항목만 일괄 제거 · 프로젝트/미완료 유지 · Undo 1단계 + 토스트 ---------- */
   const histBefore = store.historyLabels().past.length;
-  const expectedDoneCount = Object.values(store.getState().items).filter((i) => i && i.type === 'task' && i.status === 'done' && i.category !== 'project').length;
+  const expectedDoneCount = Object.values(store.getState().items).filter((i) => i && i.type === 'task' && i.status === 'done').length; // r25: 완료 프로젝트 포함
   click('#btn-clear-done');
   await sleep(900);
   const st1 = store.getState();
-  add('D1 클릭 즉시 체크(완료)된 할 일만 archived — 미완료·프로젝트·메모는 유지',
-    st1.items[data.d1].status === 'archived' && st1.items[data.d2].status === 'archived' && st1.items[data.c1].status === 'archived' && st1.items[data.p2c].status === 'archived' &&
-    st1.items[data.t1].status === 'todo' && st1.items[data.c2].status === 'todo' && st1.items[data.p].status !== 'archived' &&
-    st1.items[data.p2].status !== 'archived' && st1.items[data.n1].status === 'done' && !!st1.items[data.d1].archivedAt,
+  add('D1 클릭 즉시 체크(완료)된 할 일과 완료 프로젝트가 archived — 진행 중 프로젝트·미완료·내용 있는 메모는 유지 (r25)',
+    st1.items[data.d1].status === 'archived' && st1.items[data.d2].status === 'archived' && st1.items[data.c1].status === 'archived' && st1.items[data.p2c].status === 'archived' && st1.items[data.p2].status === 'archived' &&
+    st1.items[data.t1].status === 'todo' && st1.items[data.c2].status === 'todo' && st1.items[data.p].status === 'todo' &&
+    st1.items[data.n1].status === 'done' && !!st1.items[data.d1].archivedAt && !!st1.items[data.p2].archivedAt,
     `d1=${st1.items[data.d1].status} d2=${st1.items[data.d2].status} c1=${st1.items[data.c1].status} p2c=${st1.items[data.p2c].status} t1=${st1.items[data.t1].status} c2=${st1.items[data.c2].status} p=${st1.items[data.p].status} p2=${st1.items[data.p2].status}`);
   add('D2 Undo 스택에 정확히 1단계 배치(라벨 "완료 항목 비우기")',
     store.historyLabels().past.length === histBefore + 1 && store.historyLabels().past[store.historyLabels().past.length - 1] === '완료 항목 비우기',
@@ -194,8 +194,8 @@ async function runPc() {
   click($('.toast .toast-action'));
   await sleep(800);
   const st2 = store.getState();
-  add('F1 토스트 되돌리기 클릭 → 완료 표시 전부 복구(이전 상태로)',
-    st2.items[data.d1].status === 'done' && st2.items[data.d2].status === 'done' && st2.items[data.c1].status === 'done' && st2.items[data.p2c].status === 'done' &&
+  add('F1 토스트 되돌리기 클릭 → 완료 표시 전부 복구(이전 상태로 · 완료 프로젝트 포함)',
+    st2.items[data.d1].status === 'done' && st2.items[data.d2].status === 'done' && st2.items[data.c1].status === 'done' && st2.items[data.p2c].status === 'done' && st2.items[data.p2].status === 'done' &&
     !!undatedHome() && undatedHome().textContent.includes('비울 완료 미정작업'),
     `d1=${st2.items[data.d1].status} c1=${st2.items[data.c1].status} p2c=${st2.items[data.p2c].status} home=${!!undatedHome() && undatedHome().textContent.includes('비울 완료 미정작업')}`);
 
@@ -206,9 +206,10 @@ async function runPc() {
   const nodeC1 = $(`.node[data-item-id="${data.c1}"]`);
   const nodeC2 = $(`.node[data-item-id="${data.c2}"]`);
   const nodeP2 = $(`.node[data-item-id="${data.p2}"]`);
-  add('E1 캔버스: 보관된 완료 하위 노드는 사라지고 프로젝트 노드·미완료 하위 노드는 유지',
-    !!nodeP && !nodeC1 && !!nodeC2 && !!nodeP2,
-    `p=${!!nodeP} c1=${!!nodeC1} c2=${!!nodeC2} p2=${!!nodeP2}`);
+  const nodeP2Visible = !!nodeP2 && nodeP2.getClientRects().length > 0 && W(iframe).getComputedStyle(nodeP2).display !== 'none';
+  add('E1 캔버스: 보관된 완료 하위 노드·완료 프로젝트 노드는 사라지고 진행 중 프로젝트 노드·미완료 하위 노드는 유지 (r25)',
+    !!nodeP && !nodeC1 && !!nodeC2 && !!nodeP2 && !nodeP2Visible,
+    `p=${!!nodeP} c1=${!!nodeC1} c2=${!!nodeC2} p2=${!!nodeP2} p2Visible=${nodeP2Visible}`);
   const edgeToC1 = $$('#edge-layer [data-edge-id]').filter((el) => {
     const e = store.getState().edges.find((x) => x.id === el.dataset.edgeId);
     return e && e.to === data.c1;
@@ -219,8 +220,8 @@ async function runPc() {
   doc().dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'z', code: 'KeyZ', ctrlKey: true, bubbles: true, cancelable: true }));
   await sleep(900);
   const st3 = store.getState();
-  add('G1 Ctrl+Z 키보드 → 한 단계로 복구(완료 표시·캔버스 노드 복원)',
-    st3.items[data.d1].status === 'done' && st3.items[data.c1].status === 'done' && st3.items[data.d2].status === 'done' && st3.items[data.p2c].status === 'done' && !!$(`.node[data-item-id="${data.c1}"]`),
+  add('G1 Ctrl+Z 키보드 → 한 단계로 복구(완료 표시·완료 프로젝트·캔버스 노드 복원)',
+    st3.items[data.d1].status === 'done' && st3.items[data.c1].status === 'done' && st3.items[data.d2].status === 'done' && st3.items[data.p2c].status === 'done' && st3.items[data.p2].status === 'done' && !!$(`.node[data-item-id="${data.c1}"]`),
     `d1=${st3.items[data.d1].status} c1=${st3.items[data.c1].status} nodeC1=${!!$(`.node[data-item-id="${data.c1}"]`)}`);
 
   /* ---------- H. 설정 팝업 슬림화 ---------- */

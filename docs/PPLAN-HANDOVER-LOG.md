@@ -1837,3 +1837,37 @@ python3 verification/run_dom_smoke.py
 - 배포 커밋: **`d2fa1c3`** (`r24: 설정 초기화 3종(할 일/데이터/전체) · 레이아웃 초기화 데이터 보존·접기 초기화 · 좌측 내비 다크↔라이트 토글 · 확인 필요 배너 1안/2안·알림창 2단 카드 · 자산 버전 r17-20261229s`) — `main` 푸시 완료.
 - 라이브 버전 `r17-20261229s` 확인. **SHA-256 로컬=라이브 일치 17 / 17**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r24-selftest.html` (기록 `/workspace/downloads/r24-live-sha256.txt`·`.json`).
 - 운영 라이브 실브라우저(`verification/r24_live_report.json`): `tests/r24-selftest.html` **23 / 23 통과**, 콘솔 오류 0 · 1안 접힘 `h 54px` `오늘로 확정`·`내일로 마감 미루기`·`1 / 1` · 클릭 후 2안 `grid 425px 425px` `● D-DAY · 필수 확인`·`프로토타입 버그 수정`·전체 질문·버튼 3개·`직접 입력,나중에`·아래 위젯 최소 간격 **16px**·겹침 0 · 라이트 2안 `rgb(255,255,255)`/`rgb(15,23,42)`/`rgb(101,163,13)`/`rgb(20,38,10)` · 알림창 라이트 `.notif-split` `282px 282px` `● D-DAY · 필수 확인` · 설정 초기화 3버튼 + 테마 블록 없음 · 할 일 초기화 실행 `projects 2·tasks 0·notes 1·stickies 2·edges 0·items 3` → `Ctrl+Z` 복구 `projects 2·tasks 5·notes 1·stickies 2·edges 3·items 8` · 홈 내비 토글 `theme=light`·`html[data-theme=light]`·라벨 `다크 모드`·달 표시 · 캔버스 레일 44×44·라벨 숨김·클릭 라이트 전환 · 콘솔 오류 0. 라이브 캡처 `browser/r24-LIVE-home-alert-compact-dark.png`, `r24-LIVE-home-alert-split-dark.png`, `r24-LIVE-home-alert-split-light.png`, `r24-LIVE-home-alert-compact-light.png`, `r24-LIVE-notif-popup-light.png`, `r24-LIVE-notif-popup-dark.png`, `r24-LIVE-settings-3buttons.png`, `r24-LIVE-confirm-reset-tasks.png`, `r24-LIVE-after-reset-tasks.png`, `r24-LIVE-home-light-toggle.png`, `r24-LIVE-canvas-rail-dark.png`, `r24-LIVE-canvas-rail-light.png`.
+
+## 44. r25 — 완료 비우기 확장(완료 프로젝트·빈 메모/빈 포스트잇) · 좌측 내비 메모 카드 헤더 2행 수정 (2026-12-29)
+
+### 44.1 요청과 원인
+- **완료 비우기 제보(#7752, `IMG_2464`→`IMG_2465`)**: *"완료비우기하니까 완료된프로젝트와 빈메모는 안사라지?"*
+  - `store.archiveCompletedTasks()` 가 일반 완료 할 일(`type==='task' && category!=='project'`)만 `archived` 처리해, 체크(완료)된 프로젝트(`Ewrr`, 100% 완료 1/1)는 하위 완료 항목만 사라진 뒤 `0% 완료 0/0` 미완료처럼 남았고, 내용 없는 메모·포스트잇도 목록·캔버스에 그대로 남았다.
+- **좌측 내비 메모 카드 제보(#7764, `IMG_2466`)**: *"그리고 네비게이션 포스트잇 왜이렇게 나와"*
+  - 홈 좌측 내비 `#hn-notes`(약 200~232px)에서 펼친 메모 카드 헤더가 한 줄 flex 로 압축돼 제목(`제목 없는 메모`)이 글자당 1줄씩 세로로 찌그러지고(실측 폭 15px·높이 126px), `.memo-card-title` 스타일 자체가 없었으며, `캔버스 배치됨 · 위치 보기 →` 줄이 카드 오른쪽 밖으로 넘쳤다(카드 scrollWidth 187 > clientWidth 179).
+
+### 44.2 수정 파일과 구현
+- `prototype/src/store.js`
+  - 빈 메모·빈 포스트잇 판별 `isEmptyNoteItem(item)` · `isEmptySticky(st, stateObj)` · `hasMeaningfulNoteText(raw)` 추가: 제목이 비었거나 플레이스홀더(`제목 없음`·`제목 없는 메모`·`메모`·`새 메모`·`빈 메모`·`체크리스트`·`내용 없음`)이고 본문에도 실제 내용이 없을 때만 빈 메모로 판별(본문의 입력 안내문 `여기에 바로 적어보세요`·빈 체크리스트 줄 `- [ ] `만 있으면 실제 내용 없음). 실제 내용이 있는 메모·포스트잇은 유지.
+  - `archiveCompletedTasks()` 확장 — 커밋 1회(=Undo 1스냅샷)로 ① 체크된 일반 할 일 ② 완료 프로젝트(`category==='project' && status==='done'`, 진행 중 프로젝트는 유지) → `archived`(+`archivedAt`), ③ 빈 메모 → 항목·캔버스 포스트잇 배치 함께 제거, ④ 빈 레거시 포스트잇 → 제거. 보관되는 상위(완료 프로젝트 포함) 아래 남은 미완료 하위는 `parent_child` 연결만 끊어 고립 방지, 삭제된 빈 메모를 가리키는 엣지·노드·질문 연결 정리. `count` 는 정리된 단위(보관 작업·프로젝트 + 제거된 빈 메모·빈 포스트잇) 합계.
+  - `recomputeAncestorsFrom()` 이 `archived`/`cancelled` 상위의 상태를 되돌리지 않도록 가드 — 보관한 완료 프로젝트(`autoDone`)가 진행률 재계산으로 `todo` 로 살아나는 것을 방지(상위 조상 재계산은 계속 진행).
+- `prototype/index.html` — `#btn-clear-done` 툴팁·aria-label 을 `체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지` 로 갱신. 자산 버전 `r17-20261229t`.
+- `prototype/src/app.js` — 완료 비우기 핸들러 주석 갱신(동작·토스트 `완료 항목 N개를 비웠어요.` + `되돌리기 (Ctrl+Z)` 유지). `src/*.js` 자산 버전 `r17-20261229t`.
+- `prototype/styles.css` — r25 블록: `.memo-card-title` 신규(한 줄 `nowrap`·`text-overflow: ellipsis`·`min-width: 0`·`flex: 1 1 auto`, 다크 #F1F3F5 / 라이트 #0F172A), `.memo-postit { box-sizing: border-box; max-width: 100%; overflow: hidden; }`, `.memo-placed-row { flex-wrap: wrap; max-width: 100%; box-sizing: border-box; }`, `#hn-notes .memo-postit-top { flex-wrap: wrap; row-gap: 4px; }`, `#hn-notes .memo-ics { flex: 0 0 100%; width: 100%; justify-content: flex-end; gap: 2px; }` — 1행(드래그 핸들 + 제목), 2행(액션 아이콘 5개) 구조. `#hn-notes .memo-placed-row { padding-left: 2px; }` 로 좁은 폭에서 배지·`위치 보기 →` 가 카드 안에서 줄바꿈되게 정리.
+- `prototype/tests/r25-selftest.html`(신규) — A~I 23검사(총계 24): 제뉴님 화면과 같은 조건(완료 프로젝트 `Ewrr` 1/1 + 진행 중 `PPLAN` + 완료/미완료 할 일 + 빈 메모 3종(`제목 없는 메모`·`빈 메모`·`여기에 바로 적어보세요`) + 내용 있는 메모 2종 + 빈/내용 있는 포스트잇)에서 완료 비우기 → Ewrr·Ewrr 하위·완료 할 일 archived, 빈 메모·빈 포스트잇 제거, PPLAN·미완료 할 일·내용 있는 메모 유지 / Undo 1단계 라벨 `완료 항목 비우기` / 토스트 `완료 항목 7개를 비웠어요.` / 홈·캔버스 반영 / `Ctrl+Z`·토스트 되돌리기로 전부 복구 / `#hn-notes` 메모 카드 232px·200px 실측(제목 한 줄 높이 24px·폭 143/111px, 아이콘 5개 2행, 배지 줄 카드 안 줄바꿈, scrollWidth=clientWidth) / 라이트 테마 / 캔버스 메모 패널 300px 회귀 / 콘솔 오류 0.
+- `prototype/tests/r22-selftest.html` — 바뀐 사양(완료 프로젝트도 archived·새 툴팁·토스트 개수)에 맞게 갱신.
+- `verification/logic_tests.js` — 시나리오 39 갱신 + 시나리오 40(r25) 신규 12검사(완료 프로젝트·빈 메모·빈 포스트잇 동시 정리·단일 Undo 복구·미완료 하위 연결 해제·프로젝트 archived 유지·내용 있는 메모만 있을 때 무변경).
+- `verification/run_static_checks.py` — 새 툴팁·자산 버전 `r17-20261229t` 일관성·r25 store/CSS/셀프테스트 검사 4개 갱신·추가.
+
+### 44.3 검증 (로컬 Headless Chromium 1920×1000 · 화면 실측 1440×900)
+- `python3 verification/run_logic_tests.py`: **766 / 766 통과**
+- `python3 verification/run_static_checks.py`: **475 / 475 통과**, WCAG 대비 **106 / 106**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- 실브라우저 `prototype/tests/r25-selftest.html`: **24 / 24 통과**(23검사+총계), 콘솔 오류 0 (`verification/r25_browser_report.json`)
+  - 완료 비우기 전: Ewrr done(1/1)·PPLAN todo·완료/미완료 할 일·빈 메모 3종·내용 메모 2종·빈/내용 포스트잇.
+  - 클릭 후: Ewrr·Ewrr 하위·완료 할 일 archived, 빈 메모 3개(항목+포스트잇 배치)와 빈 포스트잇 제거, PPLAN·하위·미완료 할 일 todo 유지, 내용 있는 메모·포스트잇 유지. Undo +1(`완료 항목 비우기`), 토스트 `완료 항목 7개를 비웠어요.`+`되돌리기 (Ctrl+Z)`. 홈 진행 중 프로젝트에 Ewrr 없음·PPLAN 유지, 캔버스 Ewrr 노드 숨김·PPLAN 표시.
+  - 두 번째 클릭은 `비울 완료 항목이 없어요.`+히스토리 무변경, `Ctrl+Z` 1회로 Ewrr(done)·하위·완료 할 일·빈 메모 3개·빈 포스트잇 전부 복구, 다시 비운 뒤 토스트 되돌리기 클릭도 복구.
+  - `#hn-notes` 실측(다크): **232px** 카드 181×168 · 제목 143×24px(`white-space: nowrap`, `ellipsis`, `제목 없는 메모`) · 아이콘 5개 `ics.top 402 ≥ title.bottom 398`·우측 209 ≤ 카드 219 · 배지 줄 right 209 ≤ 219·자식 right 146/106 · scrollWidth 179 = clientWidth 179. **200px** 카드 149px · 제목 111×24px · 아이콘 우측 177 ≤ 187 · scrollWidth 147 = clientWidth 147.
+  - 라이트 테마 제목 `rgb(15, 23, 42)`·높이 24px, 캔버스 메모 패널(300px) 제목 109×24px·scrollWidth 273 = clientWidth 273.
+- 회귀: `r17` **124/124**, `r20` **25/25**, `r21` **10/10**, `r22` **21/21**, `r23` **42/42**, `r24` **23/23** 통과, 콘솔 오류 0 (`verification/*_browser_report_r25.json`).
+- 캡처(`read_file` 확인): `browser/r25-repro-nav-notes-before-crop.png`(수정 전 세로 찌그러짐·배지 넘침), `browser/r25-nav-notes-dark-232.png`/`-crop.png`, `browser/r25-nav-notes-dark-200-crop.png`, `browser/r25-nav-notes-light-232-crop.png`, `browser/r25-home-after-clear.png`, `browser/r25-home-after-clear-nav-crop.png`, `browser/r25-canvas-after-clear.png`.
