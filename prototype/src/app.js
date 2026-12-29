@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229g';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229g';
+} from './store.js?v=r17-20261229j';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229j';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229g';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229g';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229g';
-import { createMobileView } from './mobile.js?v=r17-20261229g';
-import { createHome } from './home.js?v=r17-20261229g';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229g';
+} from './sync.js?v=r17-20261229j';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229j';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229j';
+import { createMobileView } from './mobile.js?v=r17-20261229j';
+import { createHome } from './home.js?v=r17-20261229j';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229j';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -322,7 +322,7 @@ homeController = createHome({
     setPcView: (v) => setPcView(v),
     createStickyFromNote,
     openBell: (anchorEl) => openQuestionPopup(anchorEl || null),
-    openSettings: () => { const b = document.getElementById('settings-btn'); if (b) b.click(); },
+    openSettings: (anchorEl) => toggleSettingsPopup(anchorEl || null),
     canvasDropTarget: null,
     onMemoDrop: () => {},
     onLocateMemo: locateMemoOnCanvas,
@@ -418,6 +418,7 @@ function locateMemoOnCanvas(noteId) {
 
 const canvasMemoPanel = cvMemoBodyEl ? createMemoPanel(cvMemoBodyEl, {
   store,
+  surface: 'canvas',
   ui: {
     toast,
     canvasDropTarget: { visible: () => document.body.classList.contains('canvas-mode') },
@@ -875,6 +876,22 @@ function startRowRename(itemId) {
     inp.select();
   }
 }
+/** r18: 목록 행 휴지통 → 삭제(하위가 있으면 함께) · 되돌리기 토스트 */
+function deleteItemFromList(itemId) {
+  const st = store.getState();
+  const it = st.items[itemId];
+  if (!it) return;
+  if (listState.renamingId === itemId) listState.renamingId = null;
+  if (listState.selectedItemId === itemId) listState.selectedItemId = null;
+  const kids = getChildrenIds(st, itemId);
+  const n = store.deleteItems([itemId], { label: '삭제', withDescendants: kids.length > 0 });
+  if (!n) return;
+  renderLeft();
+  toast(kids.length ? `‘${it.title}’ 및 하위 ${kids.length}개를 삭제했어요.` : `‘${it.title}’을(를) 삭제했어요.`, 'success', {
+    actionLabel: '되돌리기',
+    onAction: () => { store.undo(); renderLeft(); },
+  });
+}
 function canvasOpenWorldStart() {
   const v = store.getState().canvas.view;
   const vp = $('#canvas-viewport').getBoundingClientRect();
@@ -1047,10 +1064,12 @@ function rowHtml(item, opts) {
   const progressPill = progress && !o.hideProgress ? `<span class="row-progress" title="말단 작업 기준 진행률 ${progress.pct == null ? '집계 제외' : progress.pct + '%'}">${progress.total ? `${progress.done}/${progress.total}` : '제외'}</span>` : '';
   const star = item.important || !compact ? `<button type="button" class="row-star${item.important ? ' on' : ''}" data-row-star="${item.id}" title="중요 ${item.important ? '해제' : '표시'}" aria-label="중요 표시">★</button>` : '';
   const date = di ? `<span class="row-date ${di.cls}" title="${esc(di.title)}">${esc(di.text)}</span>` : '';
-  const editBtn = compact ? '' : `<button type="button" class="row-edit" data-row-edit="${item.id}" title="제목 수정" aria-label="제목 수정">✎</button>`;
+  // r18: 모든 행(프로젝트별 보기의 압축 행 포함)에 연필·휴지통을 나란히 — 평소 숨김, 행 호버·포커스 시 표시
+  const editBtn = `<button type="button" class="row-edit" data-row-edit="${item.id}" title="제목 수정" aria-label="제목 수정">✎</button>`;
+  const delBtn = `<button type="button" class="row-del" data-row-del="${item.id}" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/></svg></button>`;
   const openBtn = compact ? '' : `<button type="button" class="row-canvas-btn" data-row-open="${item.id}" title="캔버스에 노드로 올리기">⤢</button>`;
 
-  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="false" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}${editBtn}${openBtn}${o.extraBtn || ''}</div>`;
+  return `<div class="${cls}" data-item-id="${item.id}" data-status="${item.status}" draggable="false" role="listitem">${caret}${check}${title}${progressPill}${o.parentTitle ? `<span class="row-tag">${esc(o.parentTitle)}</span>` : ''}${star}${date}<span class="row-acts">${editBtn}${delBtn}</span>${openBtn}${o.extraBtn || ''}</div>`;
 }
 
 /**
@@ -1334,6 +1353,13 @@ leftScroll.addEventListener('click', (e) => {
   if (editBtn) {
     // 연필(✎)은 오른쪽 상세 패널 대신 이 자리에서 인라인 제목 수정
     startRowRename(editBtn.dataset.rowEdit);
+    return;
+  }
+  const delBtn = e.target.closest('[data-row-del]');
+  if (delBtn) {
+    e.preventDefault();
+    e.stopPropagation();
+    deleteItemFromList(delBtn.dataset.rowDel);
     return;
   }
   const openBtn = e.target.closest('[data-row-open]');
@@ -3089,7 +3115,7 @@ function handleTvNav(kind) {
     else { questionTab = 'now'; openQuestionPopup(navBtn || null); }
     return;
   }
-  if (kind === 'settings') { const b = document.getElementById('settings-btn'); if (b) b.click(); return; }
+  if (kind === 'settings') { toggleSettingsPopup(arguments.length > 1 ? arguments[1] : null); return; }
 }
 
 // 부팅 직후 타이머 초기화는 boot() 에서 처리한다(토스트·DOM 준비 후).
@@ -3380,7 +3406,7 @@ todayCardsEl.addEventListener('dblclick', (e) => {
 todayViewEl.addEventListener('click', (e) => {
   // ---- r11 좌측 내비게이션 / 헤더 액션 / 우측 위젯 ----
   const tvnav = e.target.closest('[data-tvnav]');
-  if (tvnav) { e.stopPropagation(); handleTvNav(tvnav.dataset.tvnav); return; }
+  if (tvnav) { e.stopPropagation(); handleTvNav(tvnav.dataset.tvnav, tvnav); return; }
   if (e.target.closest('#tv-search-btn')) {
     const sb = document.getElementById('search-open');
     if (sb) sb.click();
@@ -3965,7 +3991,7 @@ document.addEventListener('click', (e) => {
   const floating = document.body.classList.contains('mobile-mode') || document.body.classList.contains('today-mode');
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]') || (t.closest('.ws-item') && t.closest('[data-ws-act]'))) return;
+  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]') || t.closest('[data-hm-act="edit"]') || t.closest('[data-hm-act="rename"]') || t.closest('[data-hm-act="delete"]') || (t.closest('.ws-item') && t.closest('[data-ws-act]'))) return;
   if (floating) {
     closeInlineEditor();
     return;
@@ -4154,7 +4180,7 @@ if (canvasNavEl) {
     const nav = e.target && e.target.closest ? e.target.closest('[data-tvnav]') : null;
     if (!nav) return;
     e.stopPropagation();
-    handleTvNav(nav.dataset.tvnav);
+    handleTvNav(nav.dataset.tvnav, nav);
   });
 }
 
@@ -4439,14 +4465,49 @@ document.addEventListener('submit', (e) => {
   rerenderNotifications();
 });
 
+/* r18: 설정 팝업 — 홈·캠버스 왼쪽 내비의 설정 버튼 옆에 띄우고, 바깥 클릭·ESC로 닫는다.
+ * (CSS의 !important top/right 를 이기기 위해 is-anchored 클래스와 CSS 변수를 쓴다) */
+function openSettingsPopup(anchorEl) {
+  syncSettingsControls();
+  settingsPopup.hidden = false;
+  closeQuestionPopup();
+  if (syncPopupOpen) closeSyncPopup();
+  if (anchorEl && anchorEl.getBoundingClientRect) {
+    const r = anchorEl.getBoundingClientRect();
+    const pw = settingsPopup.offsetWidth || 380;
+    const ph = settingsPopup.offsetHeight || 420;
+    const vw = window.innerWidth || 1440;
+    const vh = window.innerHeight || 900;
+    let left = r.right + 10;
+    if (left + pw > vw - 8) left = Math.max(8, r.left - pw - 10);
+    let top = Math.min(vh - ph - 8, Math.max(8, r.bottom - ph));
+    settingsPopup.style.setProperty('--settings-left', `${Math.round(left)}px`);
+    settingsPopup.style.setProperty('--settings-top', `${Math.round(top)}px`);
+    settingsPopup.classList.add('is-anchored');
+  } else {
+    settingsPopup.classList.remove('is-anchored');
+    settingsPopup.style.removeProperty('--settings-left');
+    settingsPopup.style.removeProperty('--settings-top');
+  }
+}
+function toggleSettingsPopup(anchorEl) {
+  if (!settingsPopup.hidden) {
+    settingsPopup.hidden = true;
+    return;
+  }
+  openSettingsPopup(anchorEl || null);
+}
+
 document.addEventListener('click', (e) => {
   if (!e.target || !e.target.closest) return;
   // 모바일 뷰에서 연 팝업/시트는 헤더 버튼 클릭 직후 같은 이벤트로 닫히지 않도록 제외한다.
   const fromMobile = !!e.target.closest('#mobile-view');
   // r17 P0.4: 왼쪽 내비 알림/확인 필요 영역을 눌러 연 경우, 같은 클릭 이벤트로 즉시 닫히지 않게 한다
   const fromAlertTrigger = !!(e.target.closest && (e.target.closest('[data-hm-nav="alerts"]') || e.target.closest('[data-tvnav="alerts"]') || e.target.closest('[data-hm-qact="open-inbox"]')));
+  // r18: 내비의 설정 버튼으로 연 설정 팝업도 같은 클릭에 닫히지 않는다
+  const fromSettingsTrigger = !!(e.target.closest && (e.target.closest('.settings-wrap') || e.target.closest('[data-hm-nav="settings"]') || e.target.closest('[data-tvnav="settings"]')));
   if (qPopupOpen && !fromMobile && !fromAlertTrigger && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
-  if (!settingsPopup.hidden && !fromMobile && !e.target.closest('.settings-wrap')) settingsPopup.hidden = true;
+  if (!settingsPopup.hidden && !fromMobile && !fromSettingsTrigger) settingsPopup.hidden = true;
   if (syncPopupOpen && !fromMobile && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
 });
 
@@ -4484,12 +4545,8 @@ function syncSettingsControls() {
 
 settingsBtn.addEventListener('click', (e) => {
   e.stopPropagation();
-  settingsPopup.hidden = !settingsPopup.hidden;
-  syncSettingsControls();
-  if (!settingsPopup.hidden) {
-    closeQuestionPopup();
-    if (syncPopupOpen) closeSyncPopup();
-  }
+  if (settingsPopup.hidden) openSettingsPopup(null);
+  else settingsPopup.hidden = true;
 });
 settingsPopup.addEventListener('click', (e) => e.stopPropagation());
 

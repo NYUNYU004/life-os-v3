@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 15:45:38",
-  "total": 392,
+  "generatedAt": "2026-12-29 16:17:04",
+  "total": 406,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229g",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229j",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229g",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229j",
       "ok": true,
       "detail": ""
     },
@@ -1691,7 +1691,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229g'}"
+      "detail": "{'r17-20261229j'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -1960,6 +1960,76 @@
     },
     {
       "name": "r17b r17 셀프테스트: 헤더 휴지통·우클릭 메뉴·Delete 키 삭제 → 사이드바 즉시 제거 검증",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 index.html 요소: 홈 왼쪽 내비 리사이저(#hm-nav-resizer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 index.html 요소: 홈 오른쪽 레일 리사이저(#hm-rail-resizer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 index.html 요소: 레일 너비 배지(#hm-rail-badge)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 workspace.js 레일·내비 상수 및 보정 함수",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 packHomeBento 고정폭 레일 지원(railWidth 옵션·마지막 3열 고정폭·xs 매핑)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 store.setHomeRailWidth 저장·Undo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 home.js 레일/내비 드래그·키보드·저장 연동",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 홈 목록 인라인 제목 수정·삭제(연필+휴지통)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 왼쪽 목록 연필+휴지통(모든 행) · 삭제 동작",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 메모 보기 전환(목록형/카드형) · surface 별 기본값",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 CSS: 레일/내비 리사이저 · 집중 도구 컴팩트 · 탭 선택 배경 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 CSS: 상단 날짜 inline-flex !important 정렬",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 글로우 3초: hm-flash·sticky-locate-flash·wsFocusGlow·이전 미완료 앰버 글로우",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r18 설정 팝업: 홈·캠버스 내비 설정 버튼 → 메뉴 옆 팝업(앵커) · 바깥 클릭/ESC 닫힘",
       "ok": true,
       "detail": ""
     }

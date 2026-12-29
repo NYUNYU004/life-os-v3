@@ -36,6 +36,26 @@ export const WS_WIDGET_DEFAULT = {
 /** r16 홈 벤토 그리드 기본값 — 12열 · col(0~11 시작 열) · span(차지 열 수) · order · h(px, 0=내용에 맞춤) */
 export const HOME_GRID_COLS = 12;
 export const HOME_GRID_GAP = 16;
+
+/** r18 홈 오른쪽 레일(캘린더 · 집중 도구) — 넓은 화면에서 마지막 3열을 고정 px 폭으로 잡고 좌우 드래그로 조절 */
+export const HOME_RAIL_SPAN = 3;
+export const HOME_RAIL_DEFAULT = 300;
+export const HOME_RAIL_MIN = 240;
+export const HOME_RAIL_MAX = 480;
+/** r18 홈 왼쪽 내비게이션 너비 — 경계선 드래그로 200~480px 조절 */
+export const HOME_NAV_DEFAULT = 232;
+export const HOME_NAV_MIN = 200;
+export const HOME_NAV_MAX = 480;
+export function clampHomeRailWidth(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return HOME_RAIL_DEFAULT;
+  return Math.round(Math.max(HOME_RAIL_MIN, Math.min(HOME_RAIL_MAX, n)));
+}
+export function clampHomeNavWidth(v) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return HOME_NAV_DEFAULT;
+  return Math.round(Math.max(HOME_NAV_MIN, Math.min(HOME_NAV_MAX, n)));
+}
 export const HOME_WIDGET_DEFAULT = {
   today: { col: 0, span: 3, order: 2, minSpan: 2, minH: 120, h: 0 },
   scheduled: { col: 3, span: 3, order: 3, minSpan: 2, minH: 120, h: 0 },
@@ -123,6 +143,7 @@ export function defaultHomeWorkspace() {
   }
   return {
     gridVersion: 2,
+    railWidth: HOME_RAIL_DEFAULT,
     widgets,
     dock: {
       right: { size: HOME_WIDGET_DEFAULT.dockRightSize, order: [], tree: null },
@@ -161,6 +182,7 @@ export function normalizeHomeWorkspace(raw) {
         if (Number.isFinite(Number(sd.size))) base.dock[side].size = clampInt(Number(sd.size), WS_WIDGET_DEFAULT.dockMin, 2400);
       }
     }
+    base.railWidth = clampHomeRailWidth(src && src.railWidth != null ? src.railWidth : HOME_RAIL_DEFAULT);
     const rebuilt = rebuildHomeDock(base);
     return rebuilt;
   }
@@ -201,6 +223,7 @@ export function normalizeHomeWorkspace(raw) {
     base.dock[side].order = dockLeaves(tree);
     base.dock[side].order.forEach((k, i) => { base.widgets[k].dockOrder = i; });
   }
+  base.railWidth = clampHomeRailWidth(src.railWidth != null ? src.railWidth : HOME_RAIL_DEFAULT);
   base.placed = !!src.placed;
   return base;
 }
@@ -231,19 +254,39 @@ export function packHomeBento(items, opts) {
   const cols = o.cols || HOME_GRID_COLS;
   const gap = o.gap != null ? o.gap : HOME_GRID_GAP;
   const width = Math.max(cols, Number(o.width) || 1200);
-  const colW = (width - gap * (cols - 1)) / cols;
+  // r18: railWidth 가 있으면 마지막 HOME_RAIL_SPAN(3) 열을 고정 px 폭 레일로 두고
+  //      왼쪽 나머지 열을 남은 가용 폭에 균등 분배한다(홈 오른쪽 캘린더·집중 도구 영역).
+  const railRaw = o.railWidth != null ? Number(o.railWidth) : NaN;
+  const useRail = Number.isFinite(railRaw) && railRaw > 0 && cols > HOME_RAIL_SPAN && cols >= 8;
+  let colW;
+  let xs;
+  if (useRail) {
+    const railW = Math.max(120, Math.min(railRaw, width - gap * (HOME_RAIL_SPAN + 1)));
+    const leftCols = cols - HOME_RAIL_SPAN;
+    const leftW = Math.max(leftCols, width - gap - railW);
+    colW = (leftW - gap * (leftCols - 1)) / leftCols;
+    const railColW = (railW - gap * (HOME_RAIL_SPAN - 1)) / HOME_RAIL_SPAN;
+    xs = [0];
+    for (let c = 1; c <= cols; c += 1) {
+      xs.push(c <= leftCols ? xs[c - 1] + colW + gap : xs[c - 1] + railColW + gap);
+    }
+  } else {
+    colW = (width - gap * (cols - 1)) / cols;
+    xs = [0];
+    for (let c = 1; c <= cols; c += 1) xs.push(xs[c - 1] + colW + gap);
+  }
   const placed = [];
   const positions = {};
   // 반올림 위치 차이(±1px)로 맞닿은 이웃 카드를 충돌로 오인하지 않도록 1.5px 여유를 둔다
   const tol = gap - 1.5;
-  const xOfCol = (c) => Math.round(c * (colW + gap));
-  const wOfSpan = (sp) => Math.round(sp * colW + (sp - 1) * gap);
+  const xOfCol = (c) => Math.round(xs[clampInt(c, 0, cols)]);
+  const wOfSpan = (col, sp) => Math.round(xs[clampInt(col + sp, 0, cols)] - gap - xs[clampInt(col, 0, cols)]);
   // 1) 고정 카드(요약·확인 필요) 먼저 — 위에서부터 차례로 쌓는다(같은 열 폭이면 아래로)
   for (const f of o.fixed || []) {
     const span = clampInt(f.span || cols, 1, cols);
     const col = clampInt(f.col || 0, 0, cols - span);
     const x = xOfCol(col);
-    const w = wOfSpan(span);
+    const w = wOfSpan(col, span);
     const h = Math.max(1, Math.round(f.h || 0));
     let y = 0;
     for (let guard = 0; guard < 60; guard += 1) {
@@ -262,8 +305,8 @@ export function packHomeBento(items, opts) {
     const span = clampInt(finiteOr(it.span, 3), 1, cols);
     const col = clampInt(finiteOr(it.col, 0), 0, cols - span);
     const h = Math.max(1, Math.round(finiteOr(it.y ? it.measuredH : it.measuredH, it.measuredH || it.h || 120)));
-    let x = xOfCol(col), w = wOfSpan(span);
-    if (Number.isFinite(Number(it.x)) && Number.isFinite(Number(it.y))) { x = Math.round(Number(it.x)); w = wOfSpan(span); }
+    let x = xOfCol(col), w = wOfSpan(col, span);
+    if (Number.isFinite(Number(it.x)) && Number.isFinite(Number(it.y))) { x = Math.round(Number(it.x)); w = wOfSpan(col, span); }
     const y = Math.max(0, Math.round(Number(it.y) || 0));
     positions[it.key] = { x, y, w, h, col, span, order: it.order };
     placed.push({ x, y, w, h, key: it.key });
@@ -274,7 +317,7 @@ export function packHomeBento(items, opts) {
     const span = clampInt(finiteOr(it.span, 3), 1, cols);
     const col = clampInt(finiteOr(it.col, 0), 0, cols - span);
     const x = xOfCol(col);
-    const w = wOfSpan(span);
+    const w = wOfSpan(col, span);
     const h = Math.max(1, Math.round(finiteOr(it.measuredH, 120)));
     let y = 0;
     for (let guard = 0; guard < 200; guard += 1) {
@@ -295,7 +338,7 @@ export function packHomeBento(items, opts) {
   }
   let height = 0;
   for (const p of Object.values(positions)) height = Math.max(height, p.y + p.h);
-  return { cols, colW, width, height: Math.round(height), positions };
+  return { cols, colW, width, height: Math.round(height), positions, xs };
 }
 
 /** r16: 화면 가로 폭에 따른 벤토 열 수(좁으면 6열) 및 12열 스팬을 반응형으로 변환 */

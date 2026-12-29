@@ -2744,5 +2744,67 @@
     check('시나리오 36 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  section('37', '[37] r18 홈 오른쪽 레일 너비 조절 · 왼쪽 내비 너비 · 고정폭 레일 벤토 패킹');
+  try {
+    check('37-1 레일 상수: 기본 300 · 최소 240 · 최대 480 · clampHomeRailWidth 보정',
+      HOME_RAIL_DEFAULT === 300 && HOME_RAIL_MIN === 240 && HOME_RAIL_MAX === 480 &&
+      clampHomeRailWidth(100) === 240 && clampHomeRailWidth(999) === 480 && clampHomeRailWidth(333) === 333 && clampHomeRailWidth('abc') === 300);
+    check('37-2 내비 상수: 기본 232 · 최소 200 · 최대 480 · clampHomeNavWidth 보정',
+      HOME_NAV_DEFAULT === 232 && HOME_NAV_MIN === 200 && HOME_NAV_MAX === 480 &&
+      clampHomeNavWidth(120) === 200 && clampHomeNavWidth(900) === 480 && clampHomeNavWidth(360) === 360 && clampHomeNavWidth(undefined) === 232);
+    var hwRail0 = normalizeHomeWorkspace(null);
+    check('37-3 홈 워크스페이스 기본 railWidth 300 · 저장값 보정/유지',
+      hwRail0.railWidth === 300 &&
+      normalizeHomeWorkspace({ gridVersion: 2, railWidth: 100 }).railWidth === 240 &&
+      normalizeHomeWorkspace({ gridVersion: 2, railWidth: 900 }).railWidth === 480 &&
+      normalizeHomeWorkspace({ gridVersion: 2, railWidth: 360 }).railWidth === 360);
+
+    var items36 = [
+      { key: 'today', col: 0, span: 3, order: 2, measuredH: 180 },
+      { key: 'scheduled', col: 3, span: 3, order: 3, measuredH: 220 },
+      { key: 'unscheduled', col: 6, span: 3, order: 4, measuredH: 140 },
+      { key: 'calendar', col: 9, span: 3, order: 5, measuredH: 300 },
+      { key: 'focus', col: 9, span: 3, order: 6, measuredH: 200 },
+      { key: 'projects', col: 0, span: 9, order: 7, measuredH: 160 },
+    ];
+    var fixed36 = [{ key: 'kpi', col: 0, span: 9, h: 112, y: 0 }, { key: 'alert', col: 0, span: 9, h: 46, y: 0 }];
+    var p36a = packHomeBento(items36, { cols: 12, width: 1648, gap: 16, fixed: fixed36, railWidth: 300 });
+    var a36 = p36a.positions;
+    var left36 = 1648 - 16 - 300;
+    check('37-4 레일 300px: 캘린더·집중 도구 폭 정확히 300 · 오른쪽 끝 = 캔버스 끝 · 메인 9열 끝 = 진행률 끝',
+      a36.calendar.w === 300 && a36.focus.w === 300 && a36.calendar.x === left36 + 16 && (a36.calendar.x + a36.calendar.w) === 1648 &&
+      a36.kpi.x === 0 && a36.kpi.w === left36 && (a36.kpi.x + a36.kpi.w) === (a36.unscheduled.x + a36.unscheduled.w) &&
+      a36.today.x === 0 && a36.projects.w === left36, JSON.stringify({ cal: [a36.calendar.x, a36.calendar.w], kpi: [a36.kpi.x, a36.kpi.w], left: left36 }));
+    check('37-5 레일 300px: 캘린더 아래 집중 도구(간격 16) · 메인 3카드 같은 줄 · 겹침 없음',
+      a36.focus.x === a36.calendar.x && a36.focus.y >= a36.calendar.y + a36.calendar.h + 16 &&
+      a36.today.y === a36.scheduled.y && a36.scheduled.y === a36.unscheduled.y && a36.projects.y >= a36.today.y + a36.today.h + 16 &&
+      Object.keys(a36).every(function (k, i, arr) { return arr.every(function (k2) { if (k === k2) return true; var A = a36[k], B = a36[k2]; return !(A.x < B.x + B.w + 16 && A.x + A.w + 16 > B.x && A.y < B.y + B.h + 16 && A.y + A.h + 16 > B.y); }); }));
+    var p36b = packHomeBento(items36, { cols: 12, width: 1648, gap: 16, fixed: fixed36, railWidth: 460 });
+    var b36 = p36b.positions;
+    check('37-6 레일 460px: 레일 폭 460 · 왼쪽 메인 그리드 즉시 축소(kpi 끝 = 1648-16-460) · 겹침 없음',
+      b36.calendar.w === 460 && b36.focus.w === 460 && b36.kpi.w === 1648 - 16 - 460 && b36.today.w < a36.today.w &&
+      b36.calendar.x === b36.kpi.w + 16 && (b36.calendar.x + 460) === 1648);
+    var p36c = packHomeBento(items36, { cols: 12, width: 1648, gap: 16, fixed: fixed36, railWidth: 240 });
+    check('37-7 레일 240px(최소): 캘린더 240 · 메인 확장',
+      p36c.positions.calendar.w === 240 && p36c.positions.today.w > a36.today.w && p36c.positions.kpi.w === 1648 - 16 - 240);
+    var p36d = packHomeBento(items36, { cols: 12, width: 1648, gap: 16, fixed: fixed36 });
+    check('37-8 railWidth 미지정(좁은 화면 비례 배치)은 기존 12열 균등 분배 유지', p36d.positions.calendar.w === Math.round(3 * ((1648 - 16 * 11) / 12) + 2 * 16));
+
+    var s37 = freshEmpty();
+    s37.setHomeRailWidth(360);
+    check('37-9 setHomeRailWidth(360): 저장 · 240~480 보정', s37.getState().settings.homeWorkspace.railWidth === 360 && s37.setHomeRailWidth(999) === 480 && s37.getState().settings.homeWorkspace.railWidth === 480);
+    s37.undo();
+    check('37-10 setHomeRailWidth Undo 1단계로 이전 너비 복원', s37.getState().settings.homeWorkspace.railWidth === 360);
+    s37.resetHomeLayout();
+    check('37-11 resetHomeLayout: 레일 너비도 기본 300으로 초기화', s37.getState().settings.homeWorkspace.railWidth === 300);
+
+    s37.setSetting('homeNavWidth', 300);
+    var s37p = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: clone(s37.getState()) });
+    s37p.loadState(JSON.parse(JSON.stringify(s37p.getState())));
+    check('37-12 homeNavWidth 설정 저장·복원 유지(300)', s37.getState().settings.homeNavWidth === 300 && s37p.getState().settings.homeNavWidth === 300);
+  } catch (e) {
+    check('시나리오 37 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

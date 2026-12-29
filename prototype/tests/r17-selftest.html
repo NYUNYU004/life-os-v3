@@ -183,6 +183,11 @@ async function runPc() {
   const cySpread = Math.max.apply(null, cys) - Math.min.apply(null, cys);
   add('A2 P2.7 날짜(캘린더 아이콘)·입력창·추가·되돌리기·다시 실행·검색 세로 중심선 정렬 · 날짜 줄바꿈 없음',
     cySpread <= 3 && !!$('#topbar-date .tb-date-ico svg') && $('#topbar-date-text').textContent.trim().length > 0 && rectIn($('#topbar-date-text')).h <= 24, `cySpread=${cySpread.toFixed(1)}`);
+  // r18: 날짜 '글자·아이콘 자체'의 세로 중심이 입력창·버튼과 같은 선인지 직접 측정(블록 내부 위쪽 쏠림 회귀 방지)
+  const dateInnerCy = [centerY($('#topbar-date-text')), centerY($('#topbar-date .tb-date-ico svg'))];
+  const dateAlignSpread = Math.max(Math.abs(dateInnerCy[0] - centerY($('#nlp-form'))), Math.abs(dateInnerCy[1] - centerY($('#nlp-form'))), Math.abs(dateInnerCy[0] - centerY($('#btn-undo'))));
+  add('A2b r18 상단 날짜 글자·아이콘 자체가 입력창·되돌리기 버튼과 세로 중앙 정렬(±2px)',
+    dateAlignSpread <= 2 && ['inline-flex', 'flex'].includes(W(iframe).getComputedStyle($('#topbar-date')).display), `spread=${dateAlignSpread.toFixed(1)} textCy=${dateInnerCy[0].toFixed(1)} formCy=${centerY($('#nlp-form')).toFixed(1)} disp=${W(iframe).getComputedStyle($('#topbar-date')).display}`);
   add('A3 P2.8 로고 = 하나의 홈 이동 버튼(심볼+워드마크) · 중복 로고 없음', !!$('#brand-home') && $('#brand-home .brand-logo') && $('#brand-home .brand-name').textContent.trim() === 'P.Plan' && $$('.topbar .brand').length === 1 && !$('#canvas-nav .tv-nav-logo') && W(iframe).getComputedStyle($('#brand-home')).cursor === 'pointer');
   // 캔버스에서 상태 만들어 로고 클릭 → 홈, 상태 유지
   api().setPcView('canvas'); await sleep(700);
@@ -652,17 +657,215 @@ async function runPc() {
   add('G12 P5.14 빈 보관함 문구 = "보관된 프로젝트 없음"', ($('#hn-archive') ? $('#hn-archive').textContent.trim() : '') === '보관된 프로젝트 없음' || ($('#hn-archive') && $('#hn-archive').textContent.includes('보관된 프로젝트 없음')), $('#hn-archive') ? $('#hn-archive').textContent.trim() : '');
   $('#home-nav [data-hm-nav="archive"]').click(); await sleep(200);
 
+  /* ---------- K. r18 홈 오른쪽 레일 · 왼쪽 내비 너비 조절 · 집중 도구/캘린더 · 연필/휴지통 · 메모 보기 ---------- */
+  api().setPcView('today'); await sleep(700);
+  {
+    const railR = $('#hm-rail-resizer');
+    const cal0 = wEl(iframe, 'calendar'), foc0 = wEl(iframe, 'focus');
+    const calW0 = rectIn(cal0).w, kpiR0 = rectIn($('#today-kpis')), unR0 = rectIn(wEl(iframe, 'unscheduled'));
+    const cvRect = rectIn($('#hm-canvas'));
+    add('K1 r18 홈 오른쪽 레일 기본 폭 300px · 리사이저 표시 · 캘린더·집중 도구가 메인 그리드 오른쪽에 고정폭 · 레일 오른쪽 끝 = 캔버스 끝(내비 폭 저장값 반영)',
+      Math.abs(calW0 - 300) <= 1.5 && Math.abs(rectIn(foc0).w - 300) <= 1.5 && !!railR && !railR.hidden && cal0.getBoundingClientRect().left >= unR0.right + 10 && Math.abs(kpiR0.right - unR0.right) <= 2 && Math.abs(rectIn(cal0).right - cvRect.right) <= 1.5 && rectIn(cal0).right <= 1440 - 4,
+      `calW=${calW0.toFixed(1)} focusW=${rectIn(foc0).w.toFixed(1)} railHidden=${railR ? railR.hidden : 'none'} kpiRight=${kpiR0.right.toFixed(1)} unRight=${unR0.right.toFixed(1)} calRight=${rectIn(cal0).right.toFixed(1)} canvasRight=${cvRect.right.toFixed(1)}`);
+    // 리사이저 드래그 → 레일 확대 + 왼쪽 메인 그리드 즉시 재계산
+    const rr = railR.getBoundingClientRect();
+    dragPath(iframe, railR, rr.left + rr.width / 2, rr.top + 200, rr.left + rr.width / 2 - 90, rr.top + 200, {}, 8);
+    await sleep(600);
+    const cal1 = wEl(iframe, 'calendar'), calW1 = rectIn(cal1).w;
+    const kpiR1 = rectIn($('#today-kpis')), unR1 = rectIn(wEl(iframe, 'unscheduled'));
+    const railW1 = S().settings.homeWorkspace.railWidth;
+    add('K2 r18 레일 핸들 좌우 드래그 → 너비 저장(≈390) · 캘린더·집중 도구 확대 · 진행률/미정 오른쪽 끝 동일 · 화면 안',
+      calW1 >= calW0 + 70 && calW1 <= 420 && railW1 >= 360 && railW1 <= 420 && Math.abs(kpiR1.right - unR1.right) <= 2 && rectIn(cal1).right <= 1440 - 4 && S().settings.homeWorkspace.railWidth === Math.round(calW1),
+      `calW ${calW0.toFixed(0)}->${calW1.toFixed(0)} setting=${railW1} kpiRight=${kpiR1.right.toFixed(0)} unRight=${unR1.right.toFixed(0)}`);
+    // 최대/최소 클램프
+    const rr2 = railR.getBoundingClientRect();
+    dragPath(iframe, railR, rr2.left + 8, rr2.top + 200, rr2.left - 500, rr2.top + 200, {}, 5); await sleep(500);
+    const wMax = S().settings.homeWorkspace.railWidth;
+    const rr3 = railR.getBoundingClientRect();
+    dragPath(iframe, railR, rr3.left + 8, rr3.top + 200, rr3.left + 700, rr3.top + 200, {}, 5); await sleep(500);
+    const wMin = S().settings.homeWorkspace.railWidth;
+    add('K3 r18 레일 너비 240~480 범위로 제한', wMax === 480 && wMin === 240, `max=${wMax} min=${wMin}`);
+    // 240px·480px에서 캘린더 7열·집중 도구 입력창이 깨지거나 넘치지 않음
+    async function railFit(w) {
+      api().store.setHomeRailWidth(w); await sleep(500);
+      const cal = wEl(iframe, 'calendar'), foc = wEl(iframe, 'focus');
+      const grid = cal.querySelector('.tw-cal-grid');
+      const cr = cal.getBoundingClientRect();
+      const cellsOk = Array.from(cal.querySelectorAll('.tw-cal-day')).every((c) => { const r = c.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1 && r.width >= 22 && r.height >= 26; });
+      const wds = cal.querySelectorAll('.tw-cal-wd').length;
+      const inp = foc.querySelector('[data-tw-custom-input]');
+      const presets = Array.from(foc.querySelectorAll('.tw-preset')).map((b) => b.getBoundingClientRect());
+      const fr = foc.getBoundingClientRect();
+      const fit = grid.scrollWidth <= grid.clientWidth + 1 && cellsOk && wds === 7 && cal.scrollWidth <= cal.clientWidth + 2 && rectIn(cal).w === w && rectIn(foc).w === w && inp && inp.getBoundingClientRect().width <= 80 && presets.length === 4 && presets.every((r) => r.width >= 40 && r.right <= fr.right - 4 && r.left >= fr.left + 4) && foc.scrollWidth <= foc.clientWidth + 2;
+      return { fit, detail: `w=${w} calW=${rectIn(cal).w.toFixed(0)} grid=${grid.scrollWidth}/${grid.clientWidth} cells=${cellsOk} inputW=${inp ? inp.getBoundingClientRect().width.toFixed(0) : 'x'} preset0=${presets[0] ? presets[0].width.toFixed(0) : 'x'}` };
+    }
+    const fit240 = await railFit(240);
+    const fit480 = await railFit(480);
+    add('K4 r18 레일 240px·480px에서도 캘린더 7열(숫자·도트)·프리셋 4개·직접 입력창 컴팩트 유지(넘침 없음)', fit240.fit && fit480.fit, `${fit240.detail} | ${fit480.detail}`);
+    // 키보드(←/→) · 더블클릭 초기화
+    railR.focus();
+    railR.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(350);
+    const wKey = S().settings.homeWorkspace.railWidth;
+    railR.dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true })); await sleep(400);
+    const wReset = S().settings.homeWorkspace.railWidth;
+    add('K5 r18 리사이저 키보드 →/← 16px 조절 · 더블클릭 → 기본 300px 복원', wKey === 464 && wReset === 300, `key=${wKey} reset=${wReset}`);
+    add('K6 r18 집중 도구 디자인: 탭 글자 선택 배경 없음(user-select none) · 컴팩트 탭 2등분 · 직접 입력 58px · 버튼 높이 38',
+      (() => { const f = wEl(iframe, 'focus'); const tab = f.querySelector('.tw-tab'); const tabs = f.querySelector('.tw-tabs'); const inp = f.querySelector('[data-tw-custom-input]'); const btn = f.querySelector('.tw-btn-main'); const cs = W(iframe).getComputedStyle(tab); return cs.userSelect === 'none' && rectIn(tabs).w >= 250 && rectIn(tabs).w <= 285 && Math.abs(rectIn(inp).w - 58) <= 1 && Math.abs(rectIn(btn).h - 38) <= 1; })(),
+      (() => { const f = wEl(iframe, 'focus'); return `tabUS=${W(iframe).getComputedStyle(f.querySelector('.tw-tab')).userSelect} inpW=${rectIn(f.querySelector('[data-tw-custom-input]')).w.toFixed(0)}`; })());
+    // 스톱워치 모드 여백 없음
+    const focusW2 = wEl(iframe, 'focus');
+    const hTimer = rectIn(focusW2).h;
+    focusW2.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(500);
+    const f3 = wEl(iframe, 'focus');
+    const stEl = f3.querySelector('[data-tw-pane="stopwatch"] [data-tw-state]');
+    const gapBottom = rectIn(f3).bottom - rectIn(stEl).bottom;
+    add('K7 r18 스톱워치 모드: 카드 높이 자연 축소 · 아래 빈 여백 과하지 않음(≤32px)', rectIn(f3).h <= hTimer - 30 && gapBottom <= 32, `h ${hTimer.toFixed(0)}->${rectIn(f3).h.toFixed(0)} bottomGap=${gapBottom.toFixed(0)}`);
+    f3.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(350);
+
+    // 홈 목록 행 연필 → 인라인 제목 수정 · 휴지통 → 삭제 + 되돌리기
+    const tmpHi = store.addItem({ title: '홈 연필 테스트', dueAt: today, category: 'life' }).id;
+    await sleep(500);
+    const rowHi = $(`.hm-item[data-hm-item="${tmpHi}"]`, D(iframe));
+    const editHi = rowHi && rowHi.querySelector('.hm-item-edit');
+    const delHi = rowHi && rowHi.querySelector('.hm-item-del');
+    const opHi = editHi ? W(iframe).getComputedStyle(editHi).opacity : 'x';
+    if (editHi) editHi.click();
+    await sleep(250);
+    const renameInp = $(`.hm-item-rename[data-hm-rename="${tmpHi}"]`, D(iframe));
+    let renamedOk = false, delOk = false, undoOk = false;
+    if (renameInp) { renamedOk = D(iframe).activeElement === renameInp; renameInp.value = '홈 연필 수정됨'; renameInp.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(450); renamedOk = renamedOk && S().items[tmpHi] && S().items[tmpHi].title === '홈 연필 수정됨'; }
+    await sleep(200);
+    const rowHi2 = $(`.hm-item[data-hm-item="${tmpHi}"]`, D(iframe));
+    const delHi2 = rowHi2 && rowHi2.querySelector('.hm-item-del');
+    if (delHi2) delHi2.click();
+    await sleep(450);
+    delOk = !S().items[tmpHi];
+    const undoBtn = $('#toast-action', D(iframe)) || $('.toast-action', D(iframe)) || $('.toast .t-act', D(iframe));
+    if (undoBtn) { undoBtn.click(); await sleep(400); undoOk = !!S().items[tmpHi]; }
+    add('K8 r18 홈 목록 행: 평소 아이콘 숨김 · 연필 클릭 → 인라인 제목 입력(포커스) → Enter 저장 · 휴지통 → 삭제 + 되돌리기',
+      !!rowHi && !!editHi && !!delHi && opHi === '0' && renamedOk && delOk && undoOk,
+      `op=${opHi} rename=${renamedOk} del=${delOk} undo=${undoOk}`);
+
+    // 홈 왼쪽 내비 너비 조절
+    const navEl = $('#home-nav'), navR = $('#hm-nav-resizer');
+    const navW0 = navEl.getBoundingClientRect().width;
+    const nr = navR.getBoundingClientRect();
+    const calBeforeNav = rectIn(wEl(iframe, 'calendar'));
+    const kpiBeforeNav = rectIn($('#today-kpis'));
+    const calRBeforeNav = rectIn(wEl(iframe, 'calendar'));
+    dragPath(iframe, navR, nr.left + nr.width / 2, nr.top + 150, nr.left + nr.width / 2 + 64, nr.top + 150, {}, 8);
+    await sleep(600);
+    const navW1 = navEl.getBoundingClientRect().width;
+    const navSet = S().settings.homeNavWidth;
+    const calAfterNav = rectIn(wEl(iframe, 'calendar'));
+    const kpiAfterNav = rectIn($('#today-kpis'));
+    const navGrow = navW1 - navW0;
+    add('K9 r18 홈 왼쪽 내비 핸들 드래그 → 너비 ≈296 저장 · 메인 그리드·진행률은 축소 재계산(오른쪽 레일은 화면 오른쪽 고정) · 겹침/잘림 없음',
+      navGrow >= 45 && navGrow <= 85 && Math.abs(navSet - Math.round(navW1)) <= 1 && Math.abs(calAfterNav.w - 300) <= 1.5 && calAfterNav.right <= 1436 && Math.abs(calAfterNav.right - calRBeforeNav.right) <= 2 && Math.abs(kpiAfterNav.w - (kpiBeforeNav.w - navGrow)) <= 6 && kpiAfterNav.right <= calAfterNav.left - 10 && kpiAfterNav.left > kpiBeforeNav.left + 40,
+      `nav ${navW0.toFixed(0)}->${navW1.toFixed(0)} set=${navSet} kpiW ${kpiBeforeNav.w.toFixed(0)}->${kpiAfterNav.w.toFixed(0)} calLeft=${calAfterNav.left.toFixed(0)} calW=${calAfterNav.w.toFixed(0)}`);
+    navR.dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true })); await sleep(450);
+    add('K10 r18 내비 리사이저 더블클릭 → 기본 232px 복원 · 200~480 범위 저장값', Math.abs(navEl.getBoundingClientRect().width - 232) <= 1 && S().settings.homeNavWidth === 232, `navW=${navEl.getBoundingClientRect().width.toFixed(0)} set=${S().settings.homeNavWidth}`);
+
+    // 메모 보기 전환: 홈(기본 목록형) ↔ 카드형
+    store.addItem({ title: '보기전환 메모', memo: '한줄 요약 내용입니다', type: 'note', category: 'idea', noteColor: 'steel' });
+    store.addItem({ title: '체크 메모', memo: '- [x] 우유\n- [ ] 빵', type: 'note', category: 'idea', noteColor: 'amber' });
+    await sleep(250);
+    $('#home-nav [data-hm-nav="notes"]').click(); await sleep(450);
+    const notesPanel = $('#hn-notes');
+    const forceList = notesPanel && notesPanel.querySelector('[data-memo-act="view"][data-view="list"]');
+    if (forceList && !forceList.classList.contains('is-active')) { forceList.click(); await sleep(350); }
+    const listRows = notesPanel ? notesPanel.querySelectorAll('.memo-row').length : 0;
+    const rowH = listRows ? rectIn(notesPanel.querySelector('.memo-row')).h : 0;
+    const listHasCard = notesPanel && !!notesPanel.querySelector('.memo-postit');
+    const toCard = notesPanel && notesPanel.querySelector('[data-memo-act="view"][data-view="card"]');
+    if (toCard) toCard.click(); await sleep(400);
+    const cardCards = notesPanel ? notesPanel.querySelectorAll('.memo-postit').length : 0;
+    const cardRows = notesPanel ? notesPanel.querySelectorAll('.memo-row').length : 0;
+    const toList = notesPanel && notesPanel.querySelector('[data-memo-act="view"][data-view="list"]');
+    if (toList) toList.click(); await sleep(400);
+    const backRows = notesPanel ? notesPanel.querySelectorAll('.memo-row').length : 0;
+    add('K11 r18 메모 보기 2모드가 확실히 다름: 홈 기본 목록형(높이≤44 행, 카드 없음) ↔ 카드형(본문/체크 전체 카드, 행 없음) 전환·복귀',
+      listRows >= 2 && rowH >= 34 && rowH <= 44 && !listHasCard && cardCards >= 2 && cardRows === 0 && backRows === listRows && (notesPanel.querySelectorAll('.memo-row-badge').length >= 0),
+      `rows=${listRows} rowH=${rowH.toFixed(0)} cardCards=${cardCards} cardRows=${cardRows} back=${backRows}`);
+    $('#home-nav [data-hm-nav="notes"]').click(); await sleep(200);
+
+    // 이전 미완료 클릭 → 펼침 + 앰버 글로우(3초)
+    const odBtn = $('#today-kpis [data-hm-kpi="overdue"]');
+    if (odBtn) odBtn.click();
+    await sleep(250);
+    const prevB = $('.hm-w-today .hm-prev-block', D(iframe));
+    const glowNow = prevB && prevB.classList.contains('is-glow');
+    const glowDur = prevB ? W(iframe).getComputedStyle(prevB).animationDuration : '';
+    await sleep(1500);
+    const glowStill = $('.hm-w-today .hm-prev-block', D(iframe)).classList.contains('is-glow');
+    add('K12 r18 이전 미완료 클릭 → 펼침 + 앰버 글로우 · 지속 3초(1.75초 시점에도 유지)', !!prevB && !!prevB.querySelector('.hm-prev-list') && glowNow && glowStill && glowDur === '3s', `cls=${prevB ? prevB.className : 'none'} dur=${glowDur} still=${glowStill}`);
+    const hmFlashDur = (() => { const tw = wEl(iframe, 'scheduled'); tw.classList.add('hm-flash'); const d2 = W(iframe).getComputedStyle(tw).animationDuration; tw.classList.remove('hm-flash'); return d2; })();
+    add('K13 r18 통계 클릭 위젯 하이라이트(hm-flash) 애니메이션 3초', hmFlashDur === '3s', `dur=${hmFlashDur}`);
+
+    // 설정 팝업: 홈 내비 설정 버튼 옆에 열리고 바깥 클릭·ESC로 닫힘
+    const setBtnH = $('#home-nav [data-hm-nav="settings"]');
+    if (setBtnH) setBtnH.click(); await sleep(300);
+    const sp1 = $('#settings-popup');
+    const spR1 = rectIn(sp1); const setBtnR = rectIn(setBtnH);
+    const spOpen1 = !sp1.hidden && W(iframe).getComputedStyle(sp1).display !== 'none' && spR1.w >= 300 && spR1.h >= 200 && spR1.left >= setBtnR.right && spR1.left <= setBtnR.right + 30 && spR1.top >= 0 && spR1.bottom <= 902;
+    const spTxt = sp1.textContent || '';
+    const spHas = /글자 크기|모바일 390px|초기화|JSON/.test(spTxt);
+    $('.hm-main').dispatchEvent(new (W(iframe).MouseEvent)('click', { bubbles: true, cancelable: true })); await sleep(250);
+    const spClosed = sp1.hidden;
+    if (setBtnH) setBtnH.click(); await sleep(250);
+    D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true })); await sleep(250);
+    const spEsc = sp1.hidden;
+    add('K14 r18 홈 내비 설정 클릭 → 설정 팝업이 메뉴 옆에 뜨고(내용 표시) · 바깥 클릭·ESC로 닫힘', spOpen1 && spHas && spClosed && spEsc, `open=${spOpen1} has=${spHas} closed=${spClosed} esc=${spEsc} rect=${spR1.left.toFixed(0)},${spR1.top.toFixed(0)} ${spR1.w.toFixed(0)}x${spR1.h.toFixed(0)}`);
+
+    // 캠버스 왼쪽 목록: 모든 행에 연필+휴지통 · 인라인 수정 · 삭제/되돌리기 · 캠버스 설정 팝업
+    api().setPcView('canvas'); await sleep(600);
+    click('#cv-nav-list'); await sleep(500);
+    const tmpL = store.addItem({ title: '목록 연필 테스트', dueAt: today, category: 'life' }).id;
+    await sleep(500);
+    const rowL = $(`#left-scroll .row[data-item-id="${tmpL}"]`, D(iframe));
+    const eL = rowL && rowL.querySelector('.row-edit'); const dL = rowL && rowL.querySelector('.row-del');
+    const opL = eL ? W(iframe).getComputedStyle(eL).opacity : 'x';
+    const tf = $('#left-scroll'); const tfR = rectIn(tf || D(iframe).body);
+    let lRen = false, lDel = false, lUndo = false;
+    if (eL) eL.click(); await sleep(300);
+    const rInp = $(`#left-scroll [data-rename-input="${tmpL}"]`, D(iframe));
+    if (rInp) { lRen = D(iframe).activeElement === rInp; rInp.value = '목록 연필 수정됨'; rInp.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(450); lRen = lRen && S().items[tmpL] && S().items[tmpL].title === '목록 연필 수정됨'; }
+    await sleep(200);
+    const rowL2 = $(`#left-scroll .row[data-item-id="${tmpL}"]`, D(iframe));
+    const dL2 = rowL2 && rowL2.querySelector('.row-del');
+    if (dL2) dL2.click(); await sleep(450);
+    lDel = !S().items[tmpL];
+    const ub2 = $('.toast .toast-action', D(iframe));
+    if (ub2) { ub2.click(); await sleep(400); lUndo = !!S().items[tmpL]; }
+    add('K15 r18 캠버스 왼쪽 목록 행(프로젝트별 기본 보기 포함): 연필+휴지통 나란히 · 평소 숨김 · 연필→제목 수정 · 휴지통→삭제+되돌리기',
+      !!rowL && !!eL && !!dL && opL === '0' && lRen && lDel && lUndo,
+      `op=${opL} ren=${lRen} del=${lDel} undo=${lUndo}`);
+    store.deleteItems([tmpL], { label: '정리' });
+    const btnC = $('#canvas-nav [data-tvnav="settings"]');
+    if (btnC) btnC.click(); await sleep(300);
+    const sp2 = $('#settings-popup'); const spR2 = rectIn(sp2); const btnR2 = rectIn($('#canvas-nav [data-tvnav="settings"]'));
+    const spOpen2 = !sp2.hidden && spR2.w >= 300 && spR2.left >= btnR2.right && spR2.left <= btnR2.right + 30;
+    D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true })); await sleep(200);
+    add('K16 r18 캠버스 내비 설정 클릭 → 메뉴 옆 설정 팝업 · ESC 닫힘', spOpen2 && sp2.hidden, `open=${spOpen2} left=${spR2.left.toFixed(0)} btnRight=${btnR2.right.toFixed(0)}`);
+    click('#cv-nav-list'); await sleep(400);
+    api().setPcView('today'); await sleep(500);
+  }
+
   /* ---------- H. 새로고침 저장 유지 ---------- */
+  api().setPcView('today'); await sleep(400);
+  store.setHomeRailWidth(336);
+  store.setSetting('homeNavWidth', 260);
+  await sleep(500);
   api().setPcView('canvas'); await sleep(500);
-  const savedSnap = { note: Object.values(S().items).filter((i) => i.type === 'note').length, zoom: S().canvas.view.zoom, dockCollapsed: S().canvas.workspace.dock.right.collapsed, listW: S().settings.canvasListWidth };
+  const savedSnap = { note: Object.values(S().items).filter((i) => i.type === 'note').length, zoom: S().canvas.view.zoom, dockCollapsed: S().canvas.workspace.dock.right.collapsed, listW: S().settings.canvasListWidth, railW: S().settings.homeWorkspace.railWidth, navW: S().settings.homeNavWidth };
   iframe.src = '../index.html?r17reload=1&cb=' + Date.now();
   await waitStableApi(iframe, 95000);
   W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   await sleep(900);
   const S2 = S();
-  add('H1 새로고침 후 메모·배율·도킹 접힘·패널 너비 저장 상태 유지',
-    Object.values(S2.items).filter((i) => i.type === 'note').length === savedSnap.note && Math.abs(S2.canvas.view.zoom - savedSnap.zoom) < 0.001 && S2.canvas.workspace.dock.right.collapsed === savedSnap.dockCollapsed && S2.settings.canvasListWidth === savedSnap.listW,
-    JSON.stringify({ notes: savedSnap.note, zoom: savedSnap.zoom, collapsed: savedSnap.dockCollapsed, listW: savedSnap.listW }));
+  add('H1 새로고침 후 메모·배율·도킹 접힘·패널 너비·레일/내비 너비 저장 상태 유지',
+    Object.values(S2.items).filter((i) => i.type === 'note').length === savedSnap.note && Math.abs(S2.canvas.view.zoom - savedSnap.zoom) < 0.001 && S2.canvas.workspace.dock.right.collapsed === savedSnap.dockCollapsed && S2.settings.canvasListWidth === savedSnap.listW && S2.settings.homeWorkspace.railWidth === savedSnap.railW && S2.settings.homeNavWidth === savedSnap.navW,
+    JSON.stringify({ notes: savedSnap.note, zoom: savedSnap.zoom, collapsed: savedSnap.dockCollapsed, listW: savedSnap.listW, railW: savedSnap.railW, navW: savedSnap.navW }));
   add('H2 브라우저 콘솔 오류 없음(PC)', errs.length === 0, errs.slice(0, 3).join(' | '));
 }
 

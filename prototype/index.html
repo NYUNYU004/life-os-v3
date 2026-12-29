@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261229g" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261229j" />
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
@@ -216,6 +216,9 @@
               </div>
             </aside>
 
+            <!-- r18: 홈 왼쪽 내비게이션 너비 조절 핸들(200~480px) -->
+            <div id="hm-nav-resizer" class="hm-nav-resizer" role="separator" aria-orientation="vertical" aria-label="홈 왼쪽 내비게이션 너비 조절" aria-valuemin="200" aria-valuemax="480" aria-valuenow="232" tabindex="0" title="드래그해서 왼쪽 내비게이션 너비 조절 · 더블클릭하면 기본값"></div>
+
             <!-- 중앙: 12열 반응형 동적 벤토 그리드 (고정 카드: 요약·확인 필요 + 자유 위젯 6개) -->
             <section class="hm-main" aria-label="홈 작업 공간">
               <h1 id="today-date" class="hm-date-hidden" aria-live="polite" hidden></h1>
@@ -227,6 +230,8 @@
                       <div id="hm-placeholder" class="hm-placeholder" aria-hidden="true" hidden></div>
                     </div>
                   </div>
+                  <!-- r18: 홈 오른쪽 레일(캘린더 · 집중 도구) 좌우 너비 조절 핸들(240~480px) -->
+                  <div id="hm-rail-resizer" class="hm-rail-resizer" role="separator" aria-orientation="vertical" aria-label="캘린더 · 집중 도구 영역 너비 조절" aria-valuemin="240" aria-valuemax="480" aria-valuenow="300" tabindex="0" title="드래그해서 캘린더 · 집중 도구 영역 너비 조절 · 더블클릭하면 기본값" hidden><span id="hm-rail-badge" class="hm-rail-badge" hidden></span></div>
                   <div id="hm-dock-bottom-resizer" class="hm-dock-resizer hm-dock-resizer-bottom" role="separator" aria-orientation="horizontal" title="드래그해서 하단 도킹 영역 높이 조절" hidden></div>
                   <div id="hm-dock-bottom" class="hm-dock hm-dock-bottom" aria-label="하단 도킹 패널" hidden></div>
                   <div id="hm-dock-preview" class="hm-dock-preview" aria-hidden="true" hidden></div>
@@ -576,6 +581,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261229g"></script>
+    <script type="module" src="./src/app.js?v=r17-20261229j"></script>
   </body>
 </html>

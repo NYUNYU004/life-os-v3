@@ -15,12 +15,20 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229g';
+} from './store.js?v=r17-20261229j';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
   WS_WIDGET_TITLE,
   HOME_WIDGET_DEFAULT,
+  HOME_RAIL_DEFAULT,
+  HOME_RAIL_MIN,
+  HOME_RAIL_MAX,
+  HOME_NAV_DEFAULT,
+  HOME_NAV_MIN,
+  HOME_NAV_MAX,
+  clampHomeRailWidth,
+  clampHomeNavWidth,
   normalizeHomeWorkspace,
   defaultHomeWorkspace,
   packHomeBento,
@@ -32,12 +40,18 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229g';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r17-20261229g';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229g';
+} from './workspace.js?v=r17-20261229j';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r17-20261229j';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229j';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
+const RAIL_ACTIVE_MIN_CANVAS = 900; // 이 폭 이상에서만 고정폭 오른쪽 레일 + 드래그 핸들 활성(좁으면 기존 비례 배치)
+const RAIL_MIN_LEFT = 560; // 레일을 최대로 넓혀도 왼쪽 메인 그리드에 남겨둘 최소 폭
+const GLOW_MS = 3000; // r18: 통계 클릭·이전 미완료 등 일시 하이라이트 유지 시간(2.8~3.2초)
+function trashIcon() {
+  return '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/></svg>';
+}
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -73,6 +87,10 @@ export function createHome(props) {
   const store = props.store;
   const ui = props.ui || {};
   const root = document.getElementById('today-view');
+  const navEl = document.getElementById('home-nav');
+  const navResizer = document.getElementById('hm-nav-resizer');
+  const railResizer = document.getElementById('hm-rail-resizer');
+  const railBadge = document.getElementById('hm-rail-badge');
   const layerEl = document.getElementById('today-cards');
   const canvasEl = document.getElementById('hm-canvas');
   const scrollEl = document.getElementById('hm-scrollarea');
@@ -95,14 +113,19 @@ export function createHome(props) {
 
   const memoPanel = navNotesEl ? createMemoPanel(navNotesEl, {
     store,
+    surface: 'home',
     ui: { toast: ui.toast, canvasDropTarget: null, onMemoDrop: null, onLocateMemo: ui.onLocateMemo },
   }) : null;
 
   let model = null;
   let hmQuick = null;
   let hmPrevOpen = false;
+  let prevGlowTimer = null;
+  let hmRename = null; // { id, input, original, closed }
   let drag = null;
   let dockDrag = null;
+  let railDrag = null; // r18: 오른쪽 레일 너비 드래그
+  let navDrag = null; // r18: 왼쪽 내비게이션 너비 드래그
   let menuKey = null;
   let longPressTimer = null;
   let longPressFired = false;
@@ -335,13 +358,73 @@ export function createHome(props) {
     const done = it.status === 'done';
     const due = effectiveDueAt(it);
     const dateHtml = o.showDate && due ? `<span class="hm-item-date" title="원래 마감일 ${esc(due)}">${esc(shortDate(due))}</span>` : '';
+    // r18: 연필 = 이 자리에서 제목 바로 수정, 휴지통 = 삭제(되돌리기 토스트). 평소 숨김 → 행 호버·포커스 시 표시
+    const titleHtml = hmRename && hmRename.id === it.id
+      ? `<input type="text" class="hm-item-rename" data-hm-rename="${esc(it.id)}" value="${esc(it.title)}" aria-label="제목 수정" autocomplete="off" />`
+      : `<button type="button" class="hm-item-title" data-hm-act="title" data-id="${esc(it.id)}" title="${esc(it.title)} — 완료 전환">${esc(it.title)}</button>`;
     return `<li class="hm-item${done ? ' is-done' : ''}" data-hm-item="${esc(it.id)}">
       <button type="button" class="hm-check${done ? ' is-on' : ''}" data-hm-act="check" data-id="${esc(it.id)}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>
-      <button type="button" class="hm-item-title" data-hm-act="title" data-id="${esc(it.id)}" title="${esc(it.title)} — 완료 전환">${esc(it.title)}</button>
+      ${titleHtml}
       ${it.important ? `<span class="hm-star" title="중요" aria-label="중요">${IC.star}</span>` : ''}
       ${dateHtml}
-      <button type="button" class="hm-item-edit" data-hm-act="edit" data-id="${esc(it.id)}" title="상세 편집" aria-label="상세 편집">${IC.edit}</button>
+      <span class="hm-item-acts">
+        <button type="button" class="hm-item-edit" data-hm-act="rename" data-id="${esc(it.id)}" title="제목 수정" aria-label="제목 수정">${IC.edit}</button>
+        <button type="button" class="hm-item-del" data-hm-act="delete" data-id="${esc(it.id)}" title="삭제" aria-label="삭제">${trashIcon()}</button>
+      </span>
     </li>`;
+  }
+
+  /* ---------- r18: 홈 목록 행 제목 인라인 수정 · 삭제 ---------- */
+  function attachHmRename(inp, id) {
+    let closed = false;
+    const finish = (save) => {
+      if (closed) return;
+      closed = true;
+      if (hmRename && hmRename.id === id) hmRename = null;
+      const it = store.getState().items[id];
+      const val = String(inp.value || '').trim();
+      if (save && it && val && val !== it.title) {
+        store.updateItem(id, { title: val }, { label: '제목 수정' });
+        if (ui.toast) ui.toast('제목을 수정했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      } else {
+        render();
+      }
+    };
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
+    inp.addEventListener('click', (e) => e.stopPropagation());
+  }
+  function startHomeRename(id) {
+    const it = store.getState().items[id];
+    if (!it) return;
+    const row = root.querySelector(`.hm-item[data-hm-item="${id}"]`);
+    const titleBtn = row && row.querySelector('.hm-item-title');
+    if (!row || !titleBtn) return;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'hm-item-rename';
+    inp.value = it.title;
+    inp.setAttribute('data-hm-rename', id);
+    inp.setAttribute('aria-label', '제목 수정');
+    inp.setAttribute('autocomplete', 'off');
+    titleBtn.replaceWith(inp);
+    hmRename = { id, input: inp };
+    attachHmRename(inp, id);
+    inp.focus();
+    if (inp.select) inp.select();
+  }
+  function deleteHomeItem(id) {
+    const st = store.getState();
+    const it = st.items[id];
+    if (!it) return;
+    if (hmRename && hmRename.id === id) hmRename = null;
+    const kids = getChildrenIds(st, id);
+    store.deleteItems([id], { label: '삭제', withDescendants: kids.length > 0 });
+    const msg = kids.length ? `‘${it.title}’ 및 하위 ${kids.length}개를 삭제했어요.` : `‘${it.title}’을(를) 삭제했어요.`;
+    if (ui.toast) ui.toast(msg, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
   }
   function shortDate(d) {
     const p = String(d || '').split('-').map(Number);
@@ -461,14 +544,74 @@ export function createHome(props) {
   }
 
   /* ----------------------- 벤토 레이아웃 계산·적용 ------------------------ */
-  function gridMetrics() {
+  /* r18: 넓은 화면에서는 오른쪽 마지막 3열을 고정 px 폭 레일(기본 300 · 240~480)로 두고
+   *      왼쪽 9열(요약·확인 필요·오늘·예정·미정·프로젝트)이 남은 가용 폭을 나눠 쓴다. */
+  function railSetting(ws) {
+    return clampHomeRailWidth(ws && ws.railWidth != null ? ws.railWidth : HOME_RAIL_DEFAULT);
+  }
+  function gridMetrics(ws, railOverride) {
     const width = Math.max(320, canvasEl.clientWidth || layerEl.clientWidth || 900);
     const cols = bentoColumnsFor(width);
-    const colW = (width - GAP * (cols - 1)) / cols;
-    return { width, cols, colW };
+    let colW = (width - GAP * (cols - 1)) / cols;
+    let xs = null;
+    let railActive = false;
+    let railW = 0;
+    let railMax = HOME_RAIL_MAX;
+    if (cols >= 12 && width >= RAIL_ACTIVE_MIN_CANVAS) {
+      railActive = true;
+      const leftCols = cols - 3;
+      railMax = Math.max(HOME_RAIL_MIN, Math.min(HOME_RAIL_MAX, width - GAP - RAIL_MIN_LEFT));
+      const want = clampHomeRailWidth(railOverride != null ? railOverride : railSetting(ws));
+      railW = Math.max(HOME_RAIL_MIN, Math.min(railMax, want));
+      const leftW = Math.max(220, width - GAP - railW);
+      colW = (leftW - GAP * (leftCols - 1)) / leftCols;
+      const railColW = (railW - GAP * 2) / 3;
+      xs = [0];
+      for (let c = 1; c <= cols; c += 1) {
+        xs.push(c <= leftCols ? xs[c - 1] + colW + GAP : xs[c - 1] + railColW + GAP);
+      }
+    }
+    return { width, cols, colW, railActive, railW, railMax, xs };
   }
-  function spanWidth(span, metrics) {
+  function spanWidth(span, metrics, col) {
+    if (metrics && metrics.xs) {
+      const c0 = Math.max(0, Math.min(metrics.cols, col || 0));
+      const c1 = Math.max(0, Math.min(metrics.cols, c0 + span));
+      return Math.round(metrics.xs[c1] - GAP - metrics.xs[c0]);
+    }
     return Math.round(span * metrics.colW + (span - 1) * GAP);
+  }
+  /** r18: 포인터 x → 열 인덱스(고정폭 레일이 있으면 비균등 xs 기준으로 가장 가까운 열) */
+  function colAtX(px, metrics, span) {
+    if (metrics && metrics.xs) {
+      const maxCol = Math.max(0, metrics.cols - span);
+      let best = 0;
+      let bestD = Infinity;
+      for (let c = 0; c <= maxCol; c += 1) {
+        const d = Math.abs(metrics.xs[c] - px);
+        if (d < bestD) { bestD = d; best = c; }
+      }
+      return best;
+    }
+    return bentoColAt(px, metrics.width, metrics.cols, span, GAP);
+  }
+  function updateRailHandle(metrics, ws) {
+    if (!railResizer) return;
+    const inRail = HOME_WIDGET_KEYS.some((k) => {
+      if (k !== 'calendar' && k !== 'focus') return false;
+      const w = ws && ws.widgets && ws.widgets[k];
+      if (!w || w.present === false || w.docked) return false;
+      return (w.col + w.span) > 9; // 오른쪽 레일 열(9~11)에 걸쳐 있으면 표시
+    });
+    const show = !!(metrics && metrics.railActive && inRail);
+    railResizer.hidden = !show;
+    if (!show) return;
+    const leftW = metrics.xs[9] - GAP;
+    railResizer.style.left = `${2 + leftW + GAP / 2}px`;
+    railResizer.setAttribute('aria-valuemin', String(HOME_RAIL_MIN));
+    railResizer.setAttribute('aria-valuemax', String(Math.round(metrics.railMax || HOME_RAIL_MAX)));
+    railResizer.setAttribute('aria-valuenow', String(Math.round(metrics.railW)));
+    railResizer.setAttribute('aria-valuetext', `${Math.round(metrics.railW)}px`);
   }
   function baseSpan(span, cols) {
     if (cols >= 12) return span;
@@ -479,8 +622,8 @@ export function createHome(props) {
     return Math.max(0, Math.min(11, Math.round(col * 12 / cols)));
   }
 
-  function computeLayout(ws, overrides, measure) {
-    const metrics = gridMetrics();
+  function computeLayout(ws, overrides, measure, metricsOpt) {
+    const metrics = metricsOpt || gridMetrics(ws);
     const { cols, width } = metrics;
     const fixedSpan = cols >= 12 ? 9 : cols;
     const items = [];
@@ -515,7 +658,7 @@ export function createHome(props) {
       { key: 'kpi', col: 0, span: fixedSpan, h: measure('kpi'), y: 0, order: -2 },
       { key: 'alert', col: 0, span: fixedSpan, h: measure('alert'), y: 0, order: -1 },
     ];
-    const res = packHomeBento(items, { cols, width, gap: GAP, fixed });
+    const res = packHomeBento(items, { cols, width, gap: GAP, fixed, railWidth: metrics.railActive ? metrics.railW : undefined });
     return { metrics, res };
   }
 
@@ -555,8 +698,8 @@ export function createHome(props) {
     return out;
   }
 
-  function doLayout(ws) {
-    const metrics = gridMetrics();
+  function doLayout(ws, railOverride) {
+    const metrics = gridMetrics(ws, railOverride);
     // 먼저 폭을 지정해야 높이 측정이 정확하다
     for (const key of HOME_WIDGET_KEYS) {
       const w = ws.widgets[key];
@@ -564,15 +707,16 @@ export function createHome(props) {
       const el = layerEl.querySelector(`.hm-widget[data-hm-widget="${key}"]`);
       if (!el) continue;
       const rSpan = responsiveSpan(w.span, metrics.cols);
-      setPxStyle(el, 'width', spanWidth(rSpan, metrics));
+      const rCol = responsiveCol(w.col, w.span, metrics.cols);
+      setPxStyle(el, 'width', spanWidth(rSpan, metrics, rCol));
     }
-    setPxStyle(kpiEl, 'width', spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics));
-    setPxStyle(alertCardEl, 'width', spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics));
+    setPxStyle(kpiEl, 'width', spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics, 0));
+    setPxStyle(alertCardEl, 'width', spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics, 0));
     let layout = null;
     let prevSig = '';
     for (let pass = 0; pass < 3; pass += 1) {
       const mm = measureMap();
-      layout = computeLayout(ws, null, (k) => mm[k] || 120);
+      layout = computeLayout(ws, null, (k) => mm[k] || 120, metrics);
       const sig = JSON.stringify(Object.fromEntries(Object.entries(layout.res.positions).map(([k, p]) => [k, [p.x, p.y, p.w, p.h]])));
       if (sig === prevSig) break;
       prevSig = sig;
@@ -580,6 +724,7 @@ export function createHome(props) {
     }
     curLayout = layout;
     measuredHeights = measureMap();
+    updateRailHandle(metrics, ws);
     return layout;
   }
 
@@ -607,10 +752,10 @@ export function createHome(props) {
   }
 
   function scheduleRelayout() {
-    if (relayoutRaf || drag || dockDrag) return;
+    if (relayoutRaf || drag || dockDrag || railDrag || navDrag) return;
     const run = () => {
       relayoutRaf = 0;
-      if (drag || dockDrag) return;
+      if (drag || dockDrag || railDrag || navDrag) return;
       if (!layerEl || !layerEl.clientWidth) return;
       if (!heightsChanged(measureMap())) return;
       const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
@@ -630,7 +775,7 @@ export function createHome(props) {
 
   if (typeof ResizeObserver === 'function') {
     layoutObserver = new ResizeObserver((entries) => {
-      if (drag || dockDrag) return;
+      if (drag || dockDrag || railDrag || navDrag) return;
       const heights = {};
       for (const en of entries) {
         const el = en.target;
@@ -673,7 +818,8 @@ export function createHome(props) {
   }
 
   function renderWidgets(ws) {
-    if (drag) return;
+    if (drag || railDrag || navDrag) return;
+    hmRename = null;
     layerEl.querySelectorAll('.hm-widget').forEach((n) => n.remove());
     if (!kpiEl.parentNode) layerEl.appendChild(kpiEl);
     if (!alertCardEl.parentNode) layerEl.appendChild(alertCardEl);
@@ -723,9 +869,10 @@ export function createHome(props) {
   /* ------------------------------ 렌더 진입점 ----------------------------- */
   function render() {
     if (!root) return;
-    if (drag) return;
+    if (drag || railDrag || navDrag) return;
     const st = store.getState();
     const today = store.today();
+    applyNavWidth(st);
     model = buildModel(st, today);
     const ws = normalizeHomeWorkspace(st.settings.homeWorkspace);
     renderKpis(model);
@@ -769,7 +916,142 @@ export function createHome(props) {
     el.classList.remove('hm-flash');
     void el.offsetWidth;
     el.classList.add('hm-flash');
-    setTimeout(() => el.classList.remove('hm-flash'), 1100);
+    setTimeout(() => el.classList.remove('hm-flash'), GLOW_MS);
+  }
+  /* r18: '이전 미완료' 통계 클릭 → 펼쳐진 이전 미완료 블록에 앰버 글로우(약 3초 유지) */
+  function glowPrevBlock() {
+    const block = root.querySelector('.hm-w-today .hm-prev-block');
+    if (!block) return;
+    block.classList.remove('is-glow');
+    void block.offsetWidth;
+    block.classList.add('is-glow');
+    if (prevGlowTimer) clearTimeout(prevGlowTimer);
+    prevGlowTimer = setTimeout(() => {
+      prevGlowTimer = null;
+      const cur = root.querySelector('.hm-w-today .hm-prev-block');
+      if (cur) cur.classList.remove('is-glow');
+    }, GLOW_MS);
+  }
+
+  /* -------------------- r18: 홈 왼쪽 내비 너비(200~480) -------------------- */
+  function navWidthOf(st) {
+    const raw = st && st.settings ? st.settings.homeNavWidth : null;
+    if (raw == null) return HOME_NAV_DEFAULT;
+    return clampHomeNavWidth(raw);
+  }
+  function applyNavWidth(st) {
+    if (!navEl) return;
+    // 1180px 이하(아이패드·좁은 창)에서는 CSS 반응형 내비 폭(198/188/64px)을 그대로 쓴다
+    const narrow = typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 1180;
+    const w = navWidthOf(st);
+    const nextW = narrow ? '' : `${w}px`;
+    // r17 .hm-nav width transition(200ms) 때문에 바로 이어지는 doLayout 이 옛 폭을 읽지 않도록,
+    // 폭이 실제로 바뀌는 순간에만 전환을 잠시 끄고(레이아웃 강제 후) 되돌린다.
+    const changed = (navEl.style.width || '') !== nextW;
+    if (changed) navEl.style.transition = 'none';
+    if (narrow) {
+      navEl.style.width = '';
+      navEl.style.flexBasis = '';
+      if (navResizer) navResizer.hidden = true;
+    } else {
+      navEl.style.width = nextW;
+      navEl.style.flexBasis = nextW;
+      if (navResizer) {
+        navResizer.hidden = false;
+        navResizer.setAttribute('aria-valuenow', String(w));
+        navResizer.setAttribute('aria-valuetext', `${w}px`);
+      }
+    }
+    if (changed) {
+      void navEl.offsetWidth;
+      navEl.style.transition = '';
+    }
+  }
+  /* r18: 오른쪽 레일 너비 드래그(240~480) */
+  function showRailBadge(w) {
+    if (!railBadge) return;
+    railBadge.hidden = false;
+    railBadge.textContent = `${Math.round(w)}px`;
+  }
+  function onRailPointerDown(e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    if (!curLayout || !curLayout.metrics || !curLayout.metrics.railActive) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const m = curLayout.metrics;
+    railDrag = { pointerId: e.pointerId, startX: e.clientX, startW: m.railW, w: m.railW, max: m.railMax || HOME_RAIL_MAX, moved: false };
+    if (railResizer) railResizer.classList.add('is-active');
+    if (document.body && document.body.classList) document.body.classList.add('hm-rail-resizing');
+    try { railResizer.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    showRailBadge(m.railW);
+  }
+  function onRailDragMove(e) {
+    const d = railDrag;
+    if (!d || (d.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== d.pointerId)) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) < 2) return;
+    d.moved = true;
+    const w = Math.max(HOME_RAIL_MIN, Math.min(d.max, Math.round(d.startW - dx)));
+    if (w === d.w) return;
+    d.w = w;
+    const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
+    doLayout(ws, w);
+    showRailBadge(w);
+  }
+  function finishRailDrag(e) {
+    const d = railDrag;
+    if (!d || (d.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== d.pointerId)) return;
+    railDrag = null;
+    if (railResizer) railResizer.classList.remove('is-active');
+    if (document.body && document.body.classList) document.body.classList.remove('hm-rail-resizing');
+    if (railBadge) railBadge.hidden = true;
+    if (d.moved && d.w !== d.startW) {
+      store.setHomeRailWidth(d.w, { label: '홈 오른쪽 영역 너비 조절' });
+    } else {
+      const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
+      doLayout(ws);
+    }
+  }
+  /* r18: 왼쪽 내비게이션 너비 드래그(200~480) */
+  function onNavPointerDown(e) {
+    if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+    if (!navEl) return;
+    if (typeof window !== 'undefined' && window.innerWidth && window.innerWidth <= 1180) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const st = store.getState();
+    navDrag = { pointerId: e.pointerId, startX: e.clientX, startW: navWidthOf(st), w: navWidthOf(st), moved: false };
+    if (navResizer) navResizer.classList.add('is-active');
+    if (document.body && document.body.classList) document.body.classList.add('hm-nav-resizing');
+    try { navResizer.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+  }
+  function onNavDragMove(e) {
+    const d = navDrag;
+    if (!d || (d.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== d.pointerId)) return;
+    const dx = e.clientX - d.startX;
+    if (!d.moved && Math.abs(dx) < 2) return;
+    d.moved = true;
+    const w = Math.max(HOME_NAV_MIN, Math.min(HOME_NAV_MAX, Math.round(d.startW + dx)));
+    if (w === d.w) return;
+    d.w = w;
+    navEl.style.width = `${w}px`;
+    navEl.style.flexBasis = `${w}px`;
+    if (navResizer) { navResizer.setAttribute('aria-valuenow', String(w)); navResizer.setAttribute('aria-valuetext', `${w}px`); }
+    const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
+    doLayout(ws);
+  }
+  function finishNavDrag(e) {
+    const d = navDrag;
+    if (!d || (d.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== d.pointerId)) return;
+    navDrag = null;
+    if (navResizer) navResizer.classList.remove('is-active');
+    if (document.body && document.body.classList) document.body.classList.remove('hm-nav-resizing');
+    if (d.moved && d.w !== d.startW) {
+      store.setSetting('homeNavWidth', d.w);
+      if (ui.toast) ui.toast(`왼쪽 내비 너비를 ${d.w}px로 조절했어요.`, 'success', { actionLabel: '기본값', onAction: () => { store.setSetting('homeNavWidth', HOME_NAV_DEFAULT); } });
+    } else {
+      applyNavWidth(store.getState());
+    }
   }
 
   /* --------------------------- 위젯 메뉴(더보기/우클릭) -------------------- */
@@ -876,7 +1158,7 @@ export function createHome(props) {
     if (!w || w.locked || w.docked) return;
     const pos = curLayout && curLayout.res.positions[key];
     if (!pos) return;
-    const metrics = gridMetrics();
+    const metrics = gridMetrics(ws);
     drag = {
       type: 'move', key, el: wEl, pointerId: e.pointerId,
       startX: e.clientX, startY: e.clientY, moved: false,
@@ -890,10 +1172,12 @@ export function createHome(props) {
   function buildPreview(d, overrides) {
     const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
     const mm = measureMap();
-    return computeLayout(ws, overrides, (k) => mm[k] || 120);
+    return computeLayout(ws, overrides, (k) => mm[k] || 120, d.metrics);
   }
 
   function onWindowPointerMove(e) {
+    if (railDrag) { onRailDragMove(e); return; }
+    if (navDrag) { onNavDragMove(e); return; }
     if (dockDrag) { onDockResizeMove(e); return; }
     if (!drag) return;
     if (drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
@@ -924,9 +1208,9 @@ export function createHome(props) {
       hideDockPreview();
 
       const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
-      const { cols, width } = d.metrics;
+      const { cols } = d.metrics;
       const span = responsiveSpan(ws.widgets[d.key].span, cols);
-      const col = bentoColAt(nx, width, cols, span, GAP);
+      const col = colAtX(nx, d.metrics, span);
       // 삽입 순서: 현재 레이아웃의 다른 카드 중심선과 포인터 y 비교
       const others = HOME_WIDGET_KEYS.filter((k) => k !== d.key && ws.widgets[k] && ws.widgets[k].present !== false && !ws.widgets[k].docked)
         .sort((a, b) => ws.widgets[a].order - ws.widgets[b].order);
@@ -961,9 +1245,22 @@ export function createHome(props) {
       let rCol = d.startPos.rCol;
       let h = d.startH;
       if (d.dir === 'e' || d.dir === 'se') {
-        const rawSpan = Math.round((d.startPos.w + dx + GAP) / (colW + GAP));
         const minRs = Math.max(1, Math.round(responsiveSpan(widgetMinSpan(d.key), cols)));
-        rSpan = Math.max(minRs, Math.min(cols - rCol, rawSpan));
+        if (d.metrics.xs) {
+          // r18: 고정폭 레일이 있으면 실제 열 경계(xs)에 가장 가까운 span 선택
+          const xs = d.metrics.xs;
+          const targetRight = d.startPos.x + d.startPos.w + dx;
+          let newSpan = rSpan;
+          let bestD = Infinity;
+          for (let s = 1; s <= cols - rCol; s += 1) {
+            const dist = Math.abs((xs[rCol + s] - GAP) - targetRight);
+            if (dist < bestD) { bestD = dist; newSpan = s; }
+          }
+          rSpan = Math.max(minRs, Math.min(cols - rCol, newSpan));
+        } else {
+          const rawSpan = Math.round((d.startPos.w + dx + GAP) / (colW + GAP));
+          rSpan = Math.max(minRs, Math.min(cols - rCol, rawSpan));
+        }
       }
       if (d.dir === 's' || d.dir === 'se') {
         h = Math.max(widgetMinH(d.key), Math.round(d.startH + dy));
@@ -987,6 +1284,8 @@ export function createHome(props) {
   }
 
   function onWindowPointerUp(e) {
+    if (railDrag) { finishRailDrag(e); return; }
+    if (navDrag) { finishNavDrag(e); return; }
     if (dockDrag) { finishDockResize(e); return; }
     if (!drag) return;
     if (drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
@@ -1041,7 +1340,7 @@ export function createHome(props) {
     drag = {
       type: 'resize', key, el: wEl, dir: handle.dataset.hmResize,
       startX: e.clientX, startY: e.clientY, moved: false,
-      metrics: gridMetrics(),
+      metrics: gridMetrics(ws),
       startPos: { x: pos.x, y: pos.y, w: pos.w, h: pos.h, rCol: pos.col, rSpan: pos.span },
       startH: pos.h,
       pointerId: e.pointerId,
@@ -1148,6 +1447,8 @@ export function createHome(props) {
       return;
     }
     if (act === 'edit') { if (id && ui.openInlineEditor) ui.openInlineEditor(id, 'today'); return; }
+    if (act === 'rename') { if (id) startHomeRename(id); return; }
+    if (act === 'delete') { if (id) deleteHomeItem(id); return; }
     if (act === 'lock') {
       const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
       const w = ws.widgets[key];
@@ -1358,7 +1659,7 @@ export function createHome(props) {
       if (k === 'today') flashWidget('today');
       else if (k === 'scheduled') flashWidget('scheduled');
       else if (k === 'projects') flashWidget('projects');
-      else if (k === 'overdue') { hmPrevOpen = true; flashWidget('today'); render(); }
+      else if (k === 'overdue') { hmPrevOpen = true; flashWidget('today'); render(); glowPrevBlock(); }
       return;
     }
     const nav = t.closest('[data-hm-nav]');
@@ -1381,7 +1682,7 @@ export function createHome(props) {
         return;
       }
       if (kind === 'alerts') { e.stopPropagation(); e.preventDefault(); if (ui.openBell) ui.openBell(nav); return; }
-      if (kind === 'settings') { if (ui.openSettings) ui.openSettings(); return; }
+      if (kind === 'settings') { e.preventDefault(); e.stopPropagation(); if (ui.openSettings) ui.openSettings(nav); return; }
       return;
     }
     const actEl = t.closest('[data-hm-act]');
@@ -1389,6 +1690,20 @@ export function createHome(props) {
   });
 
   root.addEventListener('dblclick', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#hm-rail-resizer')) {
+      e.preventDefault();
+      e.stopPropagation();
+      store.setHomeRailWidth(HOME_RAIL_DEFAULT, { label: '홈 오른쪽 영역 너비 기본값' });
+      if (ui.toast) ui.toast(`오른쪽 영역 너비를 기본값(${HOME_RAIL_DEFAULT}px)으로 되돌렸어요.`);
+      return;
+    }
+    if (e.target && e.target.closest && e.target.closest('#hm-nav-resizer')) {
+      e.preventDefault();
+      e.stopPropagation();
+      store.setSetting('homeNavWidth', HOME_NAV_DEFAULT);
+      if (ui.toast) ui.toast(`왼쪽 내비 너비를 기본값(${HOME_NAV_DEFAULT}px)으로 되돌렸어요.`);
+      return;
+    }
     const sHandle = e.target && e.target.closest ? e.target.closest('.hm-resize-handle[data-hm-resize="s"], .hm-resize-corner') : null;
     if (!sHandle) return;
     const wEl = sHandle.closest('.hm-widget');
@@ -1485,6 +1800,8 @@ export function createHome(props) {
   // 위젯 헤더 드래그·리사이즈 시작
   root.addEventListener('pointerdown', (e) => {
     if (longPressFired) { longPressFired = false; return; }
+    if (e.target && e.target.closest && e.target.closest('#hm-rail-resizer')) { onRailPointerDown(e); return; }
+    if (e.target && e.target.closest && e.target.closest('#hm-nav-resizer')) { onNavPointerDown(e); return; }
     if (e.target.closest && e.target.closest('#hn-notes')) return;
     const handle = e.target && e.target.closest ? e.target.closest('[data-hm-resize]') : null;
     if (handle) { onResizePointerDown(e); return; }
@@ -1511,6 +1828,37 @@ export function createHome(props) {
   }
   if (dockRightResizer) dockRightResizer.addEventListener('pointerdown', (e) => onDockOverallResizerDown(e, 'right'));
   if (dockBottomResizer) dockBottomResizer.addEventListener('pointerdown', (e) => onDockOverallResizerDown(e, 'bottom'));
+  // r18: 레일·내비게이션 리사이저 키보드 조절(←/→ 16px, Home/End 최소·최대)
+  if (railResizer) {
+    railResizer.addEventListener('keydown', (e) => {
+      if (!curLayout || !curLayout.metrics || !curLayout.metrics.railActive) return;
+      const cur = curLayout.metrics.railW;
+      const max = curLayout.metrics.railMax || HOME_RAIL_MAX;
+      let next = null;
+      if (e.key === 'ArrowLeft') next = cur + 16;
+      else if (e.key === 'ArrowRight') next = cur - 16;
+      else if (e.key === 'Home') next = HOME_RAIL_MIN;
+      else if (e.key === 'End') next = max;
+      if (next == null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      store.setHomeRailWidth(Math.max(HOME_RAIL_MIN, Math.min(max, next)), { label: '홈 오른쪽 영역 너비 조절' });
+    });
+  }
+  if (navResizer) {
+    navResizer.addEventListener('keydown', (e) => {
+      const cur = navWidthOf(store.getState());
+      let next = null;
+      if (e.key === 'ArrowRight') next = cur + 16;
+      else if (e.key === 'ArrowLeft') next = cur - 16;
+      else if (e.key === 'Home') next = HOME_NAV_MIN;
+      else if (e.key === 'End') next = HOME_NAV_MAX;
+      if (next == null) return;
+      e.preventDefault();
+      e.stopPropagation();
+      store.setSetting('homeNavWidth', Math.max(HOME_NAV_MIN, Math.min(HOME_NAV_MAX, next)));
+    });
+  }
   window.addEventListener('pointermove', onWindowPointerMove);
   window.addEventListener('pointerup', onWindowPointerUp);
   window.addEventListener('pointercancel', onWindowPointerUp);
@@ -1538,12 +1886,15 @@ export function createHome(props) {
   window.addEventListener('resize', () => {
     if (typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => {
-        if (drag) return;
+        if (drag || railDrag || navDrag) return;
+        applyNavWidth(store.getState());
         const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
         doLayout(ws);
       });
     }
   });
+
+  applyNavWidth(store.getState());
 
   return {
     render,

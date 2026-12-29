@@ -1600,3 +1600,38 @@ python3 verification/run_dom_smoke.py
 
 ### 36.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)
+
+## 37. r18 — 홈 오른쪽 레일/왼쪽 내비 너비 조절 · 집중 도구·캘린더 정돈 · 목록 연필+휴지통 · 메모 보기 2모드 · 상단 날짜 정렬 · 글로우 3초 · 설정 팝업 (2026-12-29)
+
+### 37.1 제보와 원인
+- **"배치 너무 넓고 디자인도 구리고 이상한데. 집중도구랑 캘린더 좌우 넓이 조절할수있게해"**: 홈 벤토는 12열 균등 분배만 있어 와이드 모니터에서 오른쪽 `캘린더`·`집중 도구`가 450~550px 까지 퍼졌고 조절 수단이 없었다. 고정폭 레일을 마지막 3열에 두고 경계선 드래그(240~480px, 기본 300px)로 조절하도록 변경.
+- **집중 도구 "타이머" 탭 글자 안쪽 사각형 겹침**: 활성 탭 라벨 일부가 드래그로 1글자 선택된 상태로 남아 전역 `::selection { background: rgba(196,216,107,.3) }` 이 그려진 것. `.tw-focus` 에 `user-select:none` + 투명 `::selection` 적용.
+- **직접 입력 `25` 막대 · 프리셋/버튼/여백**: `.tw-custom-input` 이 `flex:1` 로 가로를 다 먹고 있었다. 58px 컴팩트 입력 + `분` + `적용` 중앙 정렬, 프리셋 4열 그리드(30px), 버튼 높이 38px, 컨테이너 쿼리(`@container`)로 240~480px 폭에 맞춰 배율 조정. 스톱워치 모드의 빈 하단 여백도 함께 정리.
+- **"상단 날짜 배치 이상하잖아"**: `body:is(.canvas-mode,.today-mode) .topbar > #topbar-date { display:block !important; height:42px }` 가 r17 의 `inline-flex` 정렬을 덮어 내부 글자·아이콘이 위쪽에 붙었다. r18 에서 `display:inline-flex !important; align-items:center` 로 복원(글자·아이콘 중심 = 입력창 중심, ±0px).
+- **"할일 목록에 연필 아이콘 눌러도 수정이 안되네" / "연필 수정과 휴지통 삭제 아이콘 같이 넣어서 그 근처 커서 다가가면 보이게하자"**: 프로젝트별 기본 보기의 압축 행(`compact:true`)에는 `.row-edit` 자체가 렌더되지 않았고, 홈 목록 연필(`data-hm-act="edit"`)은 `openInlineEditor` 로 상세 패널을 열었지만 문서 클릭 핸들러가 `[data-hm-act="edit"]` 를 예외에 두지 않아 같은 클릭에 즉시 닫혔다. 목록 모든 행과 홈 목록 행에 연필+휴지통을 나란히 두고(평소 `opacity:0`, 행 호버·포커스 시 표시, 터치 기기에선 상시), 연필 → 그 자리 인라인 제목 수정, 휴지통 → 삭제(하위 있으면 함께) + 되돌리기 토스트.
+- **"홈에 네비게이션 창 가로 넓이 조절이 안되네. 조절 되게. 메모기능 있으니까"**: 홈 왼쪽 내비(`#home-nav`)는 고정 `flex:0 0 232px` 였다. 내비 오른쪽 경계에 드래그 핸들(`#hm-nav-resizer`, 200~480px, 기본 232, `settings.homeNavWidth` 저장)을 추가. 1180px 이하(태블릿·좁은 창)에서는 기존 CSS 반응형 폭(198/188/64px)을 유지.
+- **"메모 보기 기능이 두가지 있는데 둘다 똑같이 보여서 의미 없는듯"**: 메모 패널에는 보기 전환이 아예 없었고 홈 사이드바와 캔버스 패널이 같은 포스트잇 카드만 그렸다. 보기 토글(목록형/카드형) 추가 — 홈 기본=목록형(색 점+제목+배치됨 뱃지+1줄 요약, 38~40px 행, 클릭 시 그 메모만 펼쳐 편집), 캔버스 기본=카드형(본문·체크리스트 전체, 색상 강조). surface 별 `localStorage pplan:memo-view:*` 로 유지.
+- **"이전 미완료 누르면 미완료 내역 펼치기만 할게 아니라 거기도 글로우 표시해줘" / "글로우 표시들이 너무 빠르게 끝남"**: 이전 미완료 통계 클릭 시 `.hm-prev-block.is-glow` 앰버 글로우(3초) 추가. 통계 클릭 위젯 하이라이트(`hm-flash`) 1.1s→3s, 메모 위치 찾기(`sticky-locate-flash`) 1.3s→3s, Focus Navigation 글로우(노드·포스트잇·연결선·하위 항목, `focusState` 유지 시간 1020ms→3000ms, 프로젝트 펄스 800ms→3000ms), 캔버스 위젯 아이템 글로우(`ws-focus-glow` 1.3s→3s, 해제 타이머 1400→3000ms, `ws-row-glow`).
+- **"근데 설정도 눌러도 아무것도 안뜨는데 저건 뭔기능이야"**: 홈 내비 설정 버튼은 클릭 핸들러가 `#settings-btn`(숨김)을 클릭했지만 이벤트가 document 까지 올라가 `document` 클릭 핸들러(`.settings-wrap` 바깥 클릭 시 닫기)가 바로 닫아버렸다. `openSettingsPopup(anchor)`/`toggleSettingsPopup(anchor)` 로 통합 — 홈·캔버스 내비 설정 버튼 옆에 설정 팝업(모바일 390px 보기·삭제 전 확인 모달·글자 크기·알림 수신 방식·데모/초기화·JSON·동기화 설정)을 앵커해 열고(`is-anchored` + CSS 변수), 바깥 클릭·ESC 로 닫힘.
+
+### 37.2 수정 파일
+- `prototype/src/workspace.js` — `HOME_RAIL_SPAN/DEFAULT(300)/MIN(240)/MAX(480)`, `HOME_NAV_DEFAULT(232)/MIN(200)/MAX(480)`, `clampHomeRailWidth/clampHomeNavWidth`, `defaultHomeWorkspace().railWidth`, `normalizeHomeWorkspace` 보정, `packHomeBento(items, { railWidth })` — 고정폭 레일(마지막 3열 px 고정, 왼쪽 열 균등 분배, 비균등 `xs` 반환). `railWidth` 미지정 시 기존 균등 배치 그대로.
+- `prototype/src/store.js` — `setHomeRailWidth(width, {label,history})` (240~480 보정, Undo 가능). `setSetting('homeNavWidth')`.
+- `prototype/src/home.js` — `gridMetrics(ws, railOverride)` (`railActive`: 12열 & 캔버스 ≥900px, 동적 `railMax` 로 왼쪽 최소 560px 보호), `spanWidth(span, metrics, col)`, `colAtX`, `updateRailHandle`(리사이저 위치·aria, `col+span>9` 인 위젯이 있으면 표시), `doLayout(ws, railOverride)`, 드래그 이동/리사이즈의 열 계산을 `xs` 기반으로 변경, 레일 드래그(`onRailPointerDown/Move/Finish`, `#hm-rail-resizer`, 너비 배지, 키보드 ←/→ ±16·Home/End, 더블클릭 300), 내비 드래그(`onNavPointerDown/Move/Finish`, `#hm-nav-resizer`, `applyNavWidth` — `.hm-nav` 200ms transition 중 옛 폭을 읽지 않도록 순간적으로 transition off 후 강제 레이아웃, 1180px 이하 반응형 유지, 더블클릭 232), 홈 행 연필 인라인 수정(`startHomeRename`/`hm-item-rename`, Enter 저장·Esc 취소·blur 저장)과 휴지통(`deleteHomeItem`, 되돌리기 토스트), 이전 미완료 글로우(`glowPrevBlock`), `flashWidget` 유지 3000ms(`GLOW_MS`).
+- `prototype/src/app.js` — 왼쪽 목록 모든 행에 연필+휴지통(`.row-acts`, `data-row-del`), `deleteItemFromList`(하위 포함 삭제+되돌리기), 문서 클릭 예외에 홈 연필/휴지통 추가, `openSettingsPopup/toggleSettingsPopup` + `handleTvNav(kind, anchor)`, 캔버스/홈 메모 패널에 `surface` 전달.
+- `prototype/src/memo-panel.js` — 보기 토글(`data-memo-act="view"`, `state.view`, `state.openId`), `rowHtml`(목록형), 카드형 `postitHtml` 유지(목록형에서 펼친 카드는 접기 시 행으로 복귀), shapeSig 에 view/openId/expanded 포함.
+- `prototype/src/canvas.js` — 글로우 유지 시간 3초(`stickyHighlightTimer`, `focusWidgetItems`, `scheduleFade` 3000ms / reduced-motion 1500ms).
+- `prototype/styles.css` — r18 블록 추가(약 460줄): 상단 날짜 `inline-flex !important`, `.hm-nav-resizer`/`.hm-rail-resizer`/`.hm-rail-badge`, 집중 도구 컴팩트 CSS + `@container (min-width:380px)/(max-width:268px)` 캘린더·집중 도구 배율, `.row-edit/.row-del`·`.hm-item-edit/.hm-item-del` 호버 표시, `.hm-item-rename`, 메모 보기 토글·`.memo-row`(38px), 글로우 3초 keyframes, `.hm-prev-block.is-glow` 앰버 글로우, `.settings-popup.is-anchored`.
+- `prototype/index.html` — `#hm-nav-resizer`, `#hm-rail-resizer`(+`#hm-rail-badge`).
+- 자산 버전 `r17-20261229j` (index.html·src/*.js 전부).
+- 테스트: `verification/logic_tests.js` 시나리오 37(12항목 — 상수·clamp·normalize·packHomeBento 300/460/240/no-rail·setHomeRailWidth 저장/Undo/reset·homeNavWidth), `verification/run_static_checks.py` r18 16항목, `prototype/tests/r17-selftest.html` A2b + K1~K16 (레일 폭/드래그/클램프/240·480 fit/키보드·더블클릭, 집중 도구 탭 user-select·입력 58px·스톱워치 여백, 홈 연필/휴지통/되돌리기, 내비 드래그·복원, 메모 보기 2모드, 이전 미완료 앰버 글로우 유지, hm-flash 3s, 설정 팝업 홈/캔버스 앵커·바깥 클릭·ESC, 캔버스 목록 연필/휴지통).
+
+### 37.3 검증
+- `python3 verification/run_logic_tests.py`: **727 / 727 통과**
+- `python3 verification/run_static_checks.py`: **406 / 406 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- 실브라우저 `r17-selftest.html` (프리뷰 `daily-memo/p35`): **통과 103 · 실패 0** (PC 1440×900 · iPad 1024×768 · 모바일 390×844, 콘솔 오류 0)
+- 스크린샷(실브라우저 1920×945): `browser/r18-home-1920-fixed-*.png`(오른쪽 레일 300px 정렬·집중 도구 컴팩트), `browser/r18-stopwatch-1920-*.png`(스톱워치 여백 제거), `browser/r18-settings-popup-*.png`(내비 설정 옆 설정 팝업)
+
+### 37.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

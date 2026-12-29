@@ -9917,3 +9917,462 @@ html, body { max-width: 100%; }
   .tw-focus .tw-pane-timer .tw-time-lg { font-size: 36px; }
   .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 42px; }
 }
+
+/* ============================================================================
+   r18 — 홈 오른쪽 레일 너비 조절 · 왼쪽 내비 너비 조절 · 집중 도구/캘린더 정돈
+     · 목록 행 연필+휴지통 · 메모 보기 전환 · 상단 날짜 정렬 · 글로우 3초
+   ========================================================================== */
+
+/* ---------- 상단 날짜: 입력창·버튼과 같은 세로 중심선 (display:block !important 가 flex 정렬을 무력화하던 문제) ---------- */
+body:is(.canvas-mode, .today-mode) .topbar > #topbar-date {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  align-self: center;
+  gap: 6px;
+  height: 42px;
+  padding: 0 10px;
+  margin-top: 0;
+  margin-bottom: 0;
+  line-height: 1;
+  box-sizing: border-box;
+}
+body:is(.canvas-mode, .today-mode) .topbar #topbar-date .tb-date-ico {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  height: 16px;
+  line-height: 0;
+}
+body:is(.canvas-mode, .today-mode) .topbar #topbar-date .tb-date-ico svg { display: block; }
+body:is(.canvas-mode, .today-mode) .topbar #topbar-date .tb-date-text {
+  display: inline-block;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* ---------- 홈 왼쪽 내비게이션 너비 조절 핸들(200~480px) ---------- */
+.hm-nav-resizer {
+  position: relative;
+  flex: 0 0 8px;
+  width: 8px;
+  margin: 0 -4px;
+  align-self: stretch;
+  z-index: 16;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  outline: none;
+}
+.hm-nav-resizer[hidden] { display: none !important; }
+.hm-nav-resizer::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: transparent;
+  transition: background 140ms ease, width 140ms ease, margin 140ms ease;
+}
+.hm-nav-resizer::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 40px;
+  margin: -20px 0 0 -2px;
+  border-radius: 999px;
+  background: #3B4654;
+  box-shadow: 0 0 0 1px #232A33;
+  opacity: 0;
+  transition: opacity 140ms ease, background 140ms ease, height 140ms ease, margin 140ms ease;
+}
+.hm-nav-resizer:hover::before,
+.hm-nav-resizer:focus-visible::before,
+.hm-nav-resizer.is-active::before { background: rgba(213, 248, 120, 0.6); width: 2px; margin-left: -1px; }
+.hm-nav-resizer:hover::after,
+.hm-nav-resizer:focus-visible::after,
+.hm-nav-resizer.is-active::after { opacity: 1; background: #D5F878; height: 56px; margin-top: -28px; }
+.hm-nav-resizer:focus-visible { outline: 2px solid rgba(213, 248, 120, 0.7); outline-offset: -2px; border-radius: 8px; }
+body.hm-nav-resizing { user-select: none; -webkit-user-select: none; cursor: col-resize; }
+body.hm-nav-resizing .hm-nav { transition: none !important; }
+body.hm-nav-resizing .hm-widget { transition: none !important; }
+
+/* ---------- 홈 오른쪽 레일(캘린더 · 집중 도구) 너비 조절 핸들(240~480px) ---------- */
+.hm-rail-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 16px;
+  margin-left: -8px;
+  z-index: 8;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+  outline: none;
+}
+.hm-rail-resizer[hidden] { display: none !important; }
+.hm-rail-resizer::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 1px;
+  margin-left: -0.5px;
+  background: #262E38;
+  border-radius: 1px;
+  transition: background 140ms ease, width 140ms ease, margin 140ms ease;
+}
+.hm-rail-resizer::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 40px;
+  margin: -20px 0 0 -2px;
+  border-radius: 999px;
+  background: #3B4654;
+  box-shadow: 0 0 0 1px #232A33;
+  transition: background 140ms ease, height 140ms ease, margin 140ms ease;
+}
+.hm-rail-resizer:hover::before,
+.hm-rail-resizer:focus-visible::before,
+.hm-rail-resizer.is-active::before { background: rgba(213, 248, 120, 0.65); width: 2px; margin-left: -1px; }
+.hm-rail-resizer:hover::after,
+.hm-rail-resizer:focus-visible::after,
+.hm-rail-resizer.is-active::after { background: #D5F878; height: 56px; margin-top: -28px; }
+.hm-rail-resizer:focus-visible { outline: 2px solid rgba(213, 248, 120, 0.7); outline-offset: -2px; border-radius: 8px; }
+.hm-rail-badge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, calc(-50% - 52px));
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #151A20;
+  border: 1px solid #D5F878;
+  color: #D5F878;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+.hm-rail-badge[hidden] { display: none !important; }
+body.hm-rail-resizing { user-select: none; -webkit-user-select: none; cursor: col-resize; }
+body.hm-rail-resizing .hm-widget { transition: none !important; }
+body.hm-rail-resizing .hm-widget:hover { transform: none; }
+
+/* ---------- 집중 도구: 300px 레일 기준 컴팩트 정돈 ---------- */
+.tw-focus { gap: 10px; user-select: none; -webkit-user-select: none; }
+.tw-focus ::selection { background: transparent; color: inherit; }
+.tw-focus-top { display: flex; align-items: center; gap: 6px; }
+.tw-focus .tw-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  width: 100%;
+  padding: 3px;
+  border-radius: 10px;
+  background: #12161C;
+  border: 1px solid #2C3440;
+  box-sizing: border-box;
+}
+.tw-focus .tw-tab {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #94A0B0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tw-focus .tw-tab:hover { color: #F1F3F5; }
+.tw-focus .tw-tab.is-active { background: #262E38; border-color: rgba(213, 248, 120, 0.28); color: #D5F878; }
+.tw-focus .tw-tab:focus-visible { outline: 2px solid rgba(213, 248, 120, 0.7); outline-offset: 1px; }
+.tw-focus .tw-pane {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  width: 100%;
+}
+.tw-focus .tw-pane[hidden] { display: none !important; }
+.tw-focus .tw-time {
+  display: block;
+  min-height: 1.05em;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.tw-focus .tw-pane-timer .tw-time-lg { font-size: 42px; }
+.tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 46px; }
+.tw-focus .tw-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; width: 100%; }
+.tw-focus .tw-preset {
+  height: 30px;
+  padding: 0;
+  border-radius: 8px;
+  border: 1px solid #303945;
+  background: #232A33;
+  color: #CBD3DE;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tw-focus .tw-preset:hover { border-color: #4A5665; color: #F1F3F5; }
+.tw-focus .tw-preset.is-active { background: rgba(213, 248, 120, 0.14); border-color: #D5F878; color: #D5F878; }
+.tw-focus .tw-preset:focus-visible { outline: 2px solid rgba(213, 248, 120, 0.7); outline-offset: 1px; }
+/* 직접 입력: 막대처럼 늘어나지 않고 [ 숫자 ] 분 [적용] 만 컴팩트하게 가운데 정렬 */
+.tw-focus .tw-custom { display: flex; align-items: center; justify-content: center; gap: 5px; width: auto; margin: 0 auto; }
+.tw-focus .tw-custom-input {
+  flex: 0 0 auto;
+  width: 58px;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px;
+  text-align: center;
+  background: #12161C;
+  border: 1px solid #303945;
+  border-radius: 8px;
+  color: #F1F3F5;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.tw-focus .tw-custom-input::-webkit-outer-spin-button,
+.tw-focus .tw-custom-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.tw-focus .tw-custom-input:focus { border-color: #D5F878; }
+.tw-focus .tw-custom-unit { font-size: 12px; font-weight: 600; color: #A6AFBD; flex-shrink: 0; }
+.tw-focus .tw-custom-apply {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #D5F878;
+  background: #D5F878;
+  color: #151A0C;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.tw-focus .tw-custom-apply:hover { background: #E2FF97; }
+.tw-focus .tw-custom-apply:focus-visible { outline: 2px solid rgba(213, 248, 120, 0.7); outline-offset: 2px; }
+.tw-focus .tw-controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 1px; }
+.tw-focus .tw-btn-main {
+  width: auto;
+  min-width: 96px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.tw-focus .tw-btn-ghost {
+  width: auto;
+  min-width: 86px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid #303945;
+  background: #232A33;
+  color: #A6AFBD;
+}
+.tw-focus .tw-btn-main svg { width: 15px; height: 15px; }
+.tw-focus .tw-btn-ghost svg { width: 14px; height: 14px; }
+.tw-focus .tw-btn-label { white-space: nowrap; line-height: 1; }
+.tw-focus .tw-state { min-height: 14px; line-height: 14px; font-size: 11.5px; font-weight: 600; color: #A6AFBD; }
+
+/* 추후 캘린더·집중 도구 컨테이너 폭(240~480px)에 따른 미세 조정 */
+@container (min-width: 380px) {
+  .tw-focus .tw-pane-timer .tw-time-lg { font-size: 50px; }
+  .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 54px; }
+  .tw-focus .tw-preset { height: 32px; font-size: 12.5px; }
+  .hm-w-calendar .tw-cal-day { height: 40px; }
+  .hm-w-calendar .tw-cal-num { font-size: 13px; }
+}
+@container (max-width: 268px) {
+  .tw-focus .tw-pane-timer .tw-time-lg { font-size: 36px; }
+  .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 40px; }
+  .tw-focus .tw-tab { font-size: 11.5px; padding: 0 4px; }
+  .tw-focus .tw-preset { font-size: 11.5px; height: 28px; }
+  .tw-focus .tw-btn-main { min-width: 82px; padding: 0 10px; font-size: 12.5px; }
+  .tw-focus .tw-btn-ghost { min-width: 74px; padding: 0 9px; font-size: 12px; }
+  .tw-focus .tw-pane { gap: 7px; }
+  .hm-w-calendar .tw-cal-day { height: 30px; border-radius: 6px; }
+  .hm-w-calendar .tw-cal-num { font-size: 11px; }
+  .hm-w-calendar .tw-cal-wd { font-size: 9.5px; padding: 1px 0 2px; }
+  .hm-w-calendar .tw-cal-month { font-size: 12px; }
+  .hm-w-calendar .tw-cal-head { gap: 2px; }
+  .hm-w-calendar .tw-cal-nav .tw-icon-btn { min-width: 18px; padding: 0 3px; }
+}
+
+/* ---------- 목록 행 연필 + 휴지통 (평소 숨김 → 행 호버·포커스에서 표시) ---------- */
+.row .row-acts { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
+.row .row-edit, .row .row-del {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; padding: 0; border-radius: 6px;
+  border: 1px solid transparent; background: transparent;
+  color: #8E97A5; font-size: 12.5px; line-height: 1; cursor: pointer; flex-shrink: 0;
+  opacity: 0; pointer-events: none;
+  transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.row .row-edit:hover { background: rgba(213, 248, 120, 0.14); border-color: rgba(213, 248, 120, 0.45); color: #D5F878; }
+.row .row-del { color: #8E97A5; }
+.row .row-del:hover { background: rgba(255, 140, 140, 0.12); border-color: rgba(255, 140, 140, 0.45); color: #FF9A9A; }
+.row:hover .row-edit, .row:hover .row-del,
+.row:focus-within .row-edit, .row:focus-within .row-del,
+.row .row-edit:focus-visible, .row .row-del:focus-visible { opacity: 1; pointer-events: auto; }
+.row.is-done:hover .row-edit, .row.is-done:hover .row-del { opacity: 0.85; }
+@media (hover: none), (pointer: coarse) {
+  .row .row-edit, .row .row-del { opacity: 0.62; pointer-events: auto; }
+}
+
+/* 홈 목록 행 연필 + 휴지통 */
+.hm-item-acts { display: inline-flex; align-items: center; gap: 1px; flex-shrink: 0; }
+.hm-item-edit, .hm-item-del {
+  flex-shrink: 0; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: #8E97A5;
+  opacity: 0; pointer-events: none; cursor: pointer; padding: 0;
+  transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.hm-item-edit:hover { background: rgba(213, 248, 120, 0.14); border-color: rgba(213, 248, 120, 0.45); color: #D5F878; }
+.hm-item-del:hover { background: rgba(255, 140, 140, 0.12); border-color: rgba(255, 140, 140, 0.45); color: #FF9A9A; }
+.hm-item:hover .hm-item-edit, .hm-item:hover .hm-item-del,
+.hm-item:focus-within .hm-item-edit, .hm-item:focus-within .hm-item-del,
+.hm-item-edit:focus-visible, .hm-item-del:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: none), (pointer: coarse) {
+  .hm-item-edit, .hm-item-del { opacity: 0.62; pointer-events: auto; }
+}
+.hm-item-rename {
+  flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 7px; border-radius: 6px;
+  border: 1px solid #D5F878; background: #12161C; color: #F1F3F5;
+  font-size: 13.5px; font-weight: 500; outline: none; font-family: inherit;
+}
+
+/* ---------- 메모 보기 전환: 목록형(컴팩트) vs 카드형(상세) ---------- */
+.memo-add { flex-wrap: wrap; gap: 5px; }
+.memo-view-toggle {
+  display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px;
+  background: #1B2028; border: 1px solid #303945;
+}
+.memo-view-btn {
+  width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 6px; background: transparent; color: #8C96A5; cursor: pointer; padding: 0;
+}
+.memo-view-btn:hover { color: #F1F3F5; }
+.memo-view-btn.is-active { background: #263847; color: #DCE9F6; }
+.memo-view-btn:focus-visible { outline: 2px solid #8FB8E0; outline-offset: 1px; }
+.memo-list-list { gap: 5px; }
+.memo-row {
+  display: flex; align-items: stretch; min-height: 38px; border-radius: 9px;
+  border: 1px solid #2C3E4E; background: #1A222C; overflow: hidden;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.memo-row:hover { border-color: #4C6A86; background: #1E2833; }
+.memo-row.is-placed { border-color: #3E5B75; }
+.memo-row-grip {
+  display: inline-flex; align-items: center; justify-content: center; width: 20px; flex: 0 0 20px;
+  color: rgba(226, 237, 248, 0.4); cursor: grab; touch-action: none;
+}
+.memo-row-grip:hover { color: rgba(226, 237, 248, 0.9); }
+.memo-row-open {
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px;
+  text-align: left; border: 0; background: transparent; padding: 3px 8px 3px 0; color: inherit; cursor: pointer;
+}
+.memo-row-dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: #8FB8E0; }
+.memo-row[data-color="amber"] .memo-row-dot { background: #FFB77A; }
+.memo-row[data-color="rose"] .memo-row-dot { background: #F09AA9; }
+.memo-row[data-color="sage"] .memo-row-dot { background: #9ED3A8; }
+.memo-row[data-color="charcoal"] .memo-row-dot { background: #A6AFBD; }
+.memo-row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.memo-row-line { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.memo-row-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; line-height: 1.25; font-weight: 750; color: #F1F3F5; }
+.memo-row-badge {
+  display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0;
+  font-size: 9.5px; font-weight: 800; color: #CFE1F2; background: rgba(143, 184, 224, 0.16);
+  border: 1px solid #3E5B75; border-radius: 999px; padding: 0 5px; line-height: 14px;
+}
+.memo-row-badge svg { width: 9px; height: 9px; }
+.memo-row-sum { font-size: 11px; line-height: 1.25; color: #8C96A5; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.memo-row-meta { flex-shrink: 0; font-size: 10.5px; font-weight: 700; color: #8FB8E0; font-variant-numeric: tabular-nums; }
+.memo-row-chev { flex-shrink: 0; display: inline-flex; color: #5C6675; }
+.memo-list-list .memo-postit.is-open-card { box-shadow: 0 0 0 1px #8FB8E0, 0 6px 16px rgba(0, 0, 0, 0.28); }
+
+/* ---------- 글로우·하이라이트 지속 시간 확대 (약 3초) ---------- */
+.hm-widget.hm-flash { animation: hmFlash 3s ease; }
+@keyframes hmFlash {
+  0% { box-shadow: 0 0 0 0 rgba(213, 248, 120, 0); }
+  8% { box-shadow: 0 0 0 2px rgba(213, 248, 120, 0.75), 0 0 22px rgba(213, 248, 120, 0.28); }
+  78% { box-shadow: 0 0 0 2px rgba(213, 248, 120, 0.55), 0 0 16px rgba(213, 248, 120, 0.18); }
+  100% { box-shadow: 0 0 0 0 rgba(213, 248, 120, 0); }
+}
+.sticky.sticky-locate-flash { animation: stickyLocateFlash 3s ease; }
+@keyframes stickyLocateFlash {
+  0% { box-shadow: 0 0 0 0 rgba(213, 248, 120, 0); }
+  8% { box-shadow: 0 0 0 3px rgba(213, 248, 120, 0.85), 0 0 26px rgba(213, 248, 120, 0.45); }
+  78% { box-shadow: 0 0 0 3px rgba(213, 248, 120, 0.65), 0 0 20px rgba(213, 248, 120, 0.32); }
+  100% { box-shadow: 0 0 0 0 rgba(213, 248, 120, 0); }
+}
+.ws-widget.ws-focus-glow { animation: wsFocusGlow 3s ease-out; }
+@keyframes wsFocusGlow {
+  0% { box-shadow: 0 0 0 2px rgba(213, 248, 120, 0.9), 0 12px 30px rgba(0, 0, 0, 0.36); }
+  10% { box-shadow: 0 0 0 2px rgba(213, 248, 120, 0.9), 0 12px 30px rgba(0, 0, 0, 0.36); }
+  78% { box-shadow: 0 0 0 2px rgba(213, 248, 120, 0.6), 0 10px 26px rgba(0, 0, 0, 0.32); }
+  100% { box-shadow: 0 0 0 0 rgba(213, 248, 120, 0); }
+}
+.ws-item.ws-row-glow { background: rgba(213, 248, 120, 0.16); box-shadow: inset 2px 0 0 #D5F878; border-radius: 6px; transition: background 200ms ease; }
+
+/* 이전 미완료 펼침 시 앰버 글로우 */
+.hm-prev-block.is-glow { animation: hmPrevGlow 3s ease; border-radius: 10px; }
+.hm-prev-block.is-glow .hm-prev-toggle { color: #FFB77A; }
+.hm-prev-block.is-glow .hm-prev-list .hm-item { background: rgba(255, 183, 122, 0.08); border-radius: 8px; }
+@keyframes hmPrevGlow {
+  0% { box-shadow: 0 0 0 0 rgba(255, 183, 122, 0); background: rgba(255, 183, 122, 0); }
+  8% { box-shadow: 0 0 0 1.5px rgba(255, 183, 122, 0.8), 0 0 20px rgba(255, 183, 122, 0.32); background: rgba(255, 183, 122, 0.12); }
+  78% { box-shadow: 0 0 0 1.5px rgba(255, 183, 122, 0.6), 0 0 16px rgba(255, 183, 122, 0.22); background: rgba(255, 183, 122, 0.1); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 183, 122, 0); background: rgba(255, 183, 122, 0); }
+}
+
+/* ---------- 설정 팝업: 왼쪽 내비 설정 버튼 옆에 열기 ---------- */
+.settings-popup.is-anchored:not(.mobile-sheet) {
+  left: var(--settings-left, auto) !important;
+  top: var(--settings-top, calc(var(--topbar-h, 64px) + 6px)) !important;
+  right: auto !important;
+  z-index: 950 !important;
+}
+

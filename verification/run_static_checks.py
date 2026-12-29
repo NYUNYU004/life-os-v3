@@ -993,6 +993,24 @@ def main():
           "캔버스 메모 삭제 → 사이드바 목록 즉시 제거" in dom_smoke_src and "runStickyAction" in dom_smoke_src)
     check("r17b r17 셀프테스트: 헤더 휴지통·우클릭 메뉴·Delete 키 삭제 → 사이드바 즉시 제거 검증",
           all(k in r17_selftest for k in ["E13a", "E13b", "E13c", "E13d", "E13e"]))
+    # ---------- r18: 홈 오른쪽 레일/왼쪽 내비 너비 조절 · 집중 도구 정돈 · 목록 연필+휴지통 · 메모 보기 · 날짜 정렬 · 글로우 3초 ----------
+    for label, need in [
+        ("홈 왼쪽 내비 리사이저(#hm-nav-resizer)", 'id="hm-nav-resizer"'),
+        ("홈 오른쪽 레일 리사이저(#hm-rail-resizer)", 'id="hm-rail-resizer"'),
+        ("레일 너비 배지(#hm-rail-badge)", 'id="hm-rail-badge"'),
+    ]:
+        check(f"r18 index.html 요소: {label}", need in html)
+    check("r18 workspace.js 레일·내비 상수 및 보정 함수", all(k in ws_js for k in ["HOME_RAIL_DEFAULT = 300", "HOME_RAIL_MIN = 240", "HOME_RAIL_MAX = 480", "HOME_NAV_DEFAULT = 232", "HOME_NAV_MIN = 200", "HOME_NAV_MAX = 480", "clampHomeRailWidth", "clampHomeNavWidth", "railWidth"]))
+    check("r18 packHomeBento 고정폭 레일 지원(railWidth 옵션·마지막 3열 고정폭·xs 매핑)", "railWidth" in ws_js and "HOME_RAIL_SPAN" in ws_js and "useRail" in ws_js)
+    check("r18 store.setHomeRailWidth 저장·Undo", "setHomeRailWidth" in store_js and "clampHomeRailWidth" in store_js)
+    check("r18 home.js 레일/내비 드래그·키보드·저장 연동", all(k in home_js for k in ["hm-rail-resizer", "hm-nav-resizer", "setHomeRailWidth", "homeNavWidth", "onRailPointerDown", "onNavPointerDown", "applyNavWidth", "updateRailHandle", "colAtX", "RAIL_ACTIVE_MIN_CANVAS"]))
+    check("r18 홈 목록 인라인 제목 수정·삭제(연필+휴지통)", all(k in home_js for k in ["startHomeRename", "deleteHomeItem", 'data-hm-act="rename"', 'data-hm-act="delete"', "hm-item-rename", "hm-item-del"]))
+    check("r18 왼쪽 목록 연필+휴지통(모든 행) · 삭제 동작", all(k in app_js for k in ['data-row-del', "deleteItemFromList", "row-acts", "startRowRename"]))
+    check("r18 메모 보기 전환(목록형/카드형) · surface 별 기본값", all(k in memo_js for k in ["memo-view-toggle", "memo-row", 'data-memo-act="view"', "memo-list-", "openId", "pplan:memo-view:", "rowHtml"]))
+    check("r18 CSS: 레일/내비 리사이저 · 집중 도구 컴팩트 · 탭 선택 배경 제거", all(k in css for k in [".hm-rail-resizer", ".hm-nav-resizer", ".hm-rail-badge", ".tw-focus ::selection", ".tw-focus .tw-custom-input", ".memo-view-toggle", ".memo-row", ".hm-item-rename"]))
+    check("r18 CSS: 상단 날짜 inline-flex !important 정렬", re.search(r"\.topbar > #topbar-date \{\s*display: inline-flex !important", css) is not None and ".tb-date-text" in css)
+    check("r18 글로우 3초: hm-flash·sticky-locate-flash·wsFocusGlow·이전 미완료 앰버 글로우", all(k in css for k in ["hmFlash 3s", "stickyLocateFlash 3s", "wsFocusGlow 3s", ".hm-prev-block.is-glow", "hmPrevGlow 3s"]) and "}, 3000);" in read(os.path.join(SRC, "canvas.js")) and "GLOW_MS = 3000" in home_js)
+    check("r18 설정 팝업: 홈·캠버스 내비 설정 버튼 → 메뉴 옆 팝업(앵커) · 바깥 클릭/ESC 닫힘", all(k in app_js for k in ["openSettingsPopup", "toggleSettingsPopup", "is-anchored", "fromSettingsTrigger"]) and ".settings-popup.is-anchored" in css and "ui.openSettings(nav)" in home_js)
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

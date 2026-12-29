@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229g';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229g';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229j';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229j';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -4706,6 +4706,19 @@ export function createStore(options) {
           return s.settings.homeWorkspace.dock[side];
         },
         { label: o.label || '홈 도킹 패널 크기 변경', history: o.history }
+      );
+    },
+    /** r18: 홈 오른쪽 레일(캘린더·집중 도구) 너비 저장 — 240~480px, 새로고침·기기 동기화 유지 */
+    setHomeRailWidth(width, opts) {
+      const o = opts || {};
+      return commit(
+        (s) => {
+          const ws = normalizeHomeWorkspace(s.settings.homeWorkspace);
+          ws.railWidth = clampHomeRailWidth(width);
+          s.settings.homeWorkspace = normalizeHomeWorkspace(ws);
+          return s.settings.homeWorkspace.railWidth;
+        },
+        { label: o.label || '홈 오른쪽 영역 너비 조절', history: o.history }
       );
     },
     /** r15: 홈 위젯 배치를 기본으로 복원(작업 데이터·캔버스 배치는 유지) */

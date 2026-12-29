@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229g';
+} from './store.js?v=r17-20261229j';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -53,9 +53,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r17-20261229g';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229g';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229g';
+} from './workspace.js?v=r17-20261229j';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229j';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229j';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -4651,7 +4651,7 @@ export function createCanvasController({ store, root, ui }) {
       setTimeout(() => {
         elW.classList.remove('ws-focus-glow');
         if (row) row.classList.remove('ws-row-glow');
-      }, 1400);
+      }, 3000);
       selection.nodes.clear();
       selection.edges.clear();
       selection.stickies.clear();
@@ -6657,7 +6657,7 @@ export function createCanvasController({ store, root, ui }) {
     };
     if (o.glowOnly) {
       // 프로젝트 클릭 순간 강조 — 카메라 이동 없이 하위·연결선·부착 포스트잇만 일시적으로 글로우
-      scheduleFade(reduce ? 300 : 800);
+      scheduleFade(reduce ? 1500 : 3000);
       return true;
     }
     // 카메라: 대상 + 부착 포스트잇 외곽에 맞춤(과도하게 낮은 줌 금지 · 최대 100%)
@@ -6684,7 +6684,7 @@ export function createCanvasController({ store, root, ui }) {
       const panX = (vr.width - bw * zoom) / 2 - minX * zoom;
       const panY = (vr.height - bh * zoom) / 2 - minY * zoom;
       animateCamera({ zoom, panX, panY }, reduce ? 0 : 420);
-      scheduleFade(reduce ? 700 : 1020);
+      scheduleFade(reduce ? 1500 : 3000);
     }
     return true;
   }
@@ -8452,7 +8452,7 @@ export function createCanvasController({ store, root, ui }) {
         stickyHighlightTimer = null;
         stickyHighlightId = null;
         renderStickies();
-      }, 1400);
+      }, 3000);
       return true;
     },
     copySelection,
