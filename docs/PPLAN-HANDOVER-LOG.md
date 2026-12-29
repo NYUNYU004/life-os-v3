@@ -1795,4 +1795,7 @@ python3 verification/run_dom_smoke.py
 - 대비 실측(신규 색): 다크 제목 14.55:1 · 입력 13.00 · 플레이스홀더 5.79 · 배지 10.51 · 포인트 #D4F875 13.47 · 날짜 9.20 · 확인필요 10.05 · 버튼 잉크 14.75 · footer 6.71 / 라이트 제목 17.85 · 프로젝트 배지 6.52 · 날짜 배지 6.16 · 확인필요 4.51 · 버튼 잉크 #14260A on #65A30D 5.18 · footer 4.55.
 
 ### 42.4 배포
-- (배포 후 기록)
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — main 푸시 후 Pages 빌드 `built`.
+- 배포 커밋: **`05ca04e`** (`r23: Ctrl+F/Cmd+F 어디서든 자연어 빠른 입력 모달 · 날짜/프로젝트 미리보기 배지 · 자산 버전 r17-20261229r`) — `main` 푸시 완료.
+- 라이브 버전 `r17-20261229r` 확인. **SHA-256 로컬=라이브 일치 17 / 17**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r23-selftest.html` (해시 목록 `/workspace/downloads/r23-live-sha256.txt`).
+- 운영 라이브 실브라우저(`verification/r23_live_report.json`): `tests/r23-selftest.html` **42 / 42 통과**, 콘솔 오류 0 · 실키보드 `Control+f` → 모달 표시(640×111 @ 400,126) · 포커스 `quick-input` · 검색 숨김 · 미리보기 `디자인 수정 | 할 일 | 업무 | 3일 뒤 마감 · 1/1` → Enter → `예정 1 01 금 디자인 수정` · 라이트 패널 `rgb(255,255,255)`·버튼 `rgb(101,163,13)`·잉크 `rgb(20,38,10)` · 캔버스 Ctrl+F `빠른입력 미정테스트` → 캔버스 `미정 1 빠른입력 미정테스트` · Ctrl+K 검색 열림 유지 · 콘솔 오류 0. 라이브 캡처 `browser/r23-LIVE-home-dark-modal.png`, `r23-LIVE-home-dark-after-add.png`, `r23-LIVE-home-light-modal.png`, `r23-LIVE-canvas-after-add.png`.

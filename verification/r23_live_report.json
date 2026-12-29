@@ -1,0 +1,54 @@
+{
+  "live_selftest": {
+    "passed": 42,
+    "failed": 0,
+    "total": 42,
+    "page_errors": [],
+    "failed_names": []
+  },
+  "live_version": [
+    "r17-20261229r"
+  ],
+  "live_open": {
+    "visible": true,
+    "active": "quick-input",
+    "panel": {
+      "x": 400,
+      "y": 126,
+      "w": 640,
+      "h": 111
+    },
+    "searchHidden": true
+  },
+  "live_preview": "디자인 수정 | 할 일 | 업무 | 3일 뒤 마감 · 1/1",
+  "live_after_enter": {
+    "hidden": true,
+    "item": {
+      "title": "디자인 수정",
+      "dueAt": "2027-01-01",
+      "type": "task",
+      "source": "nlp"
+    },
+    "scheduled": "예정 1 01 금 디자인 수정"
+  },
+  "live_light": {
+    "panel": "rgb(255, 255, 255)",
+    "submit": "rgb(101, 163, 13)",
+    "submitInk": "rgb(20, 38, 10)",
+    "preview": "프로젝트 감마 새 작업 | 할 일 | 프로젝트 · 프로젝트 감마 | 비슷한 항목 있음 · 확인 후 추가 | 날짜 미정"
+  },
+  "live_canvas": {
+    "hidden": true,
+    "item": {
+      "title": "빠른입력 미정테스트",
+      "dueAt": null,
+      "scheduledAt": null
+    },
+    "canvasUnscheduled": "미정 1 빠른입력 미정테스트 ✎ ＋ 빠른 추가"
+  },
+  "live_ctrl_k": {
+    "searchOpen": true,
+    "qiHidden": true
+  },
+  "live_errors": []
+}
