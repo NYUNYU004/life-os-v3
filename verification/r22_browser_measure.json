@@ -1,0 +1,46 @@
+{
+  "topbar_dark": {
+    "rect": [
+      1430,
+      9,
+      108,
+      38
+    ],
+    "text": "완료 비우기",
+    "title": "체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지",
+    "bg": "rgb(36, 42, 50)",
+    "color": "rgb(201, 209, 220)",
+    "border": "rgb(45, 52, 62)"
+  },
+  "after_clear": {
+    "status": {
+      "d1": "archived",
+      "d2": "archived",
+      "c1": "archived",
+      "c2": "todo",
+      "p": "todo",
+      "p2": "done"
+    },
+    "toast": "완료 항목 4개를 비웠어요.되돌리기 (Ctrl+Z)✕",
+    "hist": [
+      "완료 항목 비우기"
+    ]
+  },
+  "settings_popup": {
+    "box": {
+      "x": 229,
+      "y": 312,
+      "width": 380,
+      "height": 620.875
+    }
+  },
+  "nlp_canvas": {
+    "has": true,
+    "text": "미정3 ✓ 비울 완료 미정작업 ✎ 남길 미완료 작업 ✎ 테스트아무말 ✎ ＋ 빠른 추가"
+  },
+  "nlp_home": {
+    "has": true,
+    "text": " 미정 3 ✓ 비울 완료 미정작업 남길 미완료 작업 테스트아무말 ＋ 빠른 추가 "
+  },
+  "page_errors": []
+}

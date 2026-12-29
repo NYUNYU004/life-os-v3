@@ -264,7 +264,7 @@
         await sleep(320);
 
         // ---------- 7. 모바일 홈 벤토 + 하단 탭(오늘/목록/캔버스) ----------
-        doc.querySelector('#toggle-mobile').click();
+        store.setSetting('mobilePreview', true);
         await sleep(300);
         const mframe = doc.querySelector('#mobile-frame');
         add('모바일 390px 보기: 프레임 390px · 2×2 KPI 4개', doc.body.classList.contains('mobile-mode') && Math.round(mframe.getBoundingClientRect().width) === 390 && doc.querySelectorAll('#mobile-frame .m-kpis .m-kpi').length === 4);
@@ -327,7 +327,7 @@
         await sleep(120);
 
         // ---------- 정리: 모바일 해제 · 시드 복원 · 카드 순서 기본값 ----------
-        doc.querySelector('#toggle-mobile').click();
+        store.setSetting('mobilePreview', false);
         await sleep(200);
         win.localStorage.removeItem('pplan:bento-order');
         store.resetTo(api.seedInitialState);

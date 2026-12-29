@@ -1721,3 +1721,38 @@ python3 verification/run_dom_smoke.py
 
 ### 40.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — main `01d4089` 푸시 후 라이브 SHA-256 일치 확인(index.html·styles.css·src/*.js 14개 전부 MATCH), 라이브 버전 `r17-20261229p`
+
+## 41. r22 — 상단 [ ✓ 완료 비우기 ] · 설정 팝업 슬림화 · 자연어 알 수 없는 텍스트 → 홈 미정 누락 수정 (2026-12-29)
+
+### 41.1 요청과 원인
+- **상단 [ ✓ 완료 비우기 ]**: 상단 바 우측 `[ ↶ ] [ ↷ ] [ 🔍 ]` 옆에 얇은 세로 구분선(1px)을 두고 같은 높이·모서리·테두리의 차분한 필 버튼을 추가. 누르면 현재 체크(완료)된 할 일만 한 번에 정리(목록·캔버스에서 사라짐, 미완료·프로젝트 노드는 유지), 실수 대비 `되돌리기(Ctrl+Z)` 토스트 + store Undo 스택 1단계.
+- **설정(⚙) 팝업 슬림화**: 실사용자에게 불필요한 개발·디버그 항목 제거 — 부하 테스트 프리셋(50/100개 데모), 모바일 390px 보기 토글, 기본 예시 데이터로 되돌리기, 위치만 정렬 버튼, 하단 IndexedDB·규칙 기반 시뮬레이션 기술 문구. 핵심 항목(삭제 전 확인 모달·화면 테마·글자 크기·알림 수신 방식·초기화 3버튼·백업/복원·동기화 설정)만 유지.
+- **홈 자연어 → 미정 누락 (#7417)**: `store.addItem` 의 NLP 경로가 제목에 프로젝트 이름이 없을 때 `settings.pcActiveProject`(마지막으로 클릭/선택한 프로젝트)로 임의 소속시켰다. 캔버스에는 프로젝트 하위 노드로 보이지만, 홈 `미정` 카드·좌측 목록은 프로젝트 소속 항목을 제외하므로 홈 `미정`에만 안 보였다(로컬 실브라우저에서 프로젝트 클릭 후 `ㅁㄴㅇㄹ` 입력 → 부모 엣지 `PPLAN 출시 준비 → ㅁㄴㅇㄹ` 생성, 홈 미정 0건으로 재현).
+
+### 41.2 수정 파일과 구현
+- `prototype/index.html` — `.topbar-right` 의 `#search-open` 오른쪽에 `.topbar-done-sep` + `#btn-clear-done`(`✓ 완료 비우기`, 툴팁 `체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지`) 추가. 설정 팝업을 핵심 항목만 남긴 슬림 구성으로 교체(제거: `#toggle-mobile`·`#load-50`·`#load-100`·`#reset-default`·`#btn-layout-reset`·하단 기술 문구).
+- `prototype/src/store.js` — `archiveCompletedTasks(meta)`: `status==='done'` 인 일반 작업(`type==='task'`, 프로젝트 `category==='project'` 제외)을 보관(`archived`) 처리하는 커밋 1회(=Undo 1단계). 보관되는 상위 아래의 살아있는 하위는 `parent_child` 연결을 끊어 고립 방지, 상위 진행률 재계산. `addItem` NLP 경로에서 `pcActiveProject` 폴백 제거 — 제목에 프로젝트 이름을 **명시한** 경우(`explicit.length === 1`)만 프로젝트 하위로 연결하고, 그 외에는 날짜 없는 일반 `task`(`dueDate/scheduledAt: null`)로 저장.
+- `prototype/src/app.js` — `#btn-clear-done` 클릭 → `store.archiveCompletedTasks({label:'완료 항목 비우기'})` → 결과 토스트(`완료 항목 N개를 비웠어요.`, `되돌리기 (Ctrl+Z)` 버튼, 6초 표시, 클릭 시 `store.undo()` + 재렌더). 설정 팝업 제거 항목의 이벤트·참조 정리(`toggleMobile`·`loadPreset`·`reset-default`·`btn-layout-reset`·미사용 `seedPresetState` import).
+- `prototype/src/canvas.js` — `isRenderedNode` 에서 보관·취소된 일반 작업 노드를 숨김, `renderEdges` 표시 루프에 `isRenderedNode` 검사 추가(보관된 노드로 이어지던 연결선도 미표시 · Undo 시 함께 복원).
+- `prototype/styles.css` — r22 블록: `.topbar-done-sep`(1px×22px, #2D343E), `.done-clear-btn`(38px·radius 8px·#242A32/#2D343E/#C9D1DC, 호버 라임), 라이트 테마(흰 배경·#E2E8F0·#475569) 대응, 1200px 이하 여백 보정.
+- `prototype/index.html`·`src/*.js` — 자산 버전 `r17-20261229q`.
+- `prototype/tests/r22-selftest.html`(신규) — A~J 20검사: 버튼 배치/구분선/높이·모서리·테두리·툴팁, 라이트 대응, 완료만 archived·프로젝트/미완료/메모 유지, Undo 1단계 라벨, 되돌리기 토스트, 홈·캔버스 즉시 제거, 캔버스 노드·연결선 숨김, 토스트 되돌리기·Ctrl+Z 복원, 설정 팝업 슬림 내용·제거 항목 부재, 프로젝트 선택 상태에서 자연어 `테스트아무말` → 프로젝트 미소속 일반 task + 캔버스 미정 위젯·홈 미정 카드 동시 표시.
+- `prototype/tests/r10-scenarios.html` — 제거된 `#btn-layout-reset`·`#reset-default` 기대값을 새 슬림 설정(홈/캔버스 배치 초기화 + 전체 데이터 초기화) 기준으로 갱신. `bento-selftest.html`·`browser-selftest.html`·`p5-selftest.html` 의 `#toggle-mobile` 클릭을 `store.setSetting('mobilePreview', …)` 로 대체.
+- `verification/logic_tests.js` — 시나리오 39 (11항목): 프로젝트 선택 중 알 수 없는 자연어 미소속·홈 undated 포함·캔버스 노드 생성, 프로젝트 이름 명시 시 하위 연결 유지, `archiveCompletedTasks` 개수/상태/진행률/연결 정리·Undo·Redo·빈 동작 검증.
+- `verification/run_static_checks.py` — 설정 프리셋·모바일 토글 등 제거 검사를 r22 슬림·완료 비우기·자연어 수정 검사로 교체.
+
+### 41.3 검증
+- `python3 verification/run_logic_tests.py`: **753 / 753 통과**
+- `python3 verification/run_static_checks.py`: **440 / 440 통과**, WCAG 대비 **90 / 90**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- 실브라우저 `prototype/tests/r22-selftest.html` (로컬 Headless Chromium 1920×1000): **20 / 20 통과**(총계 포함 21/21), 콘솔 오류 0
+  - 완료된 일반 할 일 4개(d1 미정·d2 오늘·c1 프로젝트 하위·p2c 완료 프로젝트 작업)만 archived. 미완료 작업·프로젝트(진행 중/완료)·메모는 유지. Undo 스택 1단계 라벨 `완료 항목 비우기`.
+  - 토스트 `완료 항목 4개를 비웠어요. · 되돌리기 (Ctrl+Z)` 클릭 복구, 다시 비운 뒤 Ctrl+Z 복구 모두 통과. 캔버스에서 보관된 하위 노드·연결선 미표시, 프로젝트 노드·미완료 하위 노드 유지.
+  - 설정 팝업: 유지 항목 10개 존재, 제거 항목·기술 문구 0건, 팝업 높이 **621px**(1440×900 기준 화면 안에 온전히 표시).
+  - 프로젝트 노드 클릭(`pcActiveProject` 설정) 후 자연어 `테스트아무말` → 부모 엣지 0 · `task` · `dueAt/scheduledAt: null`, 캔버스 미정 위젯과 홈 미정 카드 양쪽에 즉시 표시.
+- 회귀: `r21-selftest.html` **10 / 10**, `r20-selftest.html` **25 / 25**, `r17-selftest.html` **124 / 124** 통과, 콘솔 오류 0
+- 상단바 실측(`verification/r22_browser_measure.json`, 1920×945): 버튼 108×38px, 안쪽 여백 포함 우측 정렬, 구분선 1px, 다크 `bg rgb(36,42,50) / border rgb(45,52,62) / color rgb(201,209,220)`. 1440·1280·1100·1024px 모두 가로 넘침 없음.
+- 캡처(`read_file` 확인): `browser/r22-topbar-dark.png`·`r22-topbar-dark-crop.png`(구분선·같은 톤 확인), `r22-topbar-light.png`·`r22-topbar-light-crop.png`, `r22-settings-slim.png`, `r22-home-before-clear.png`, `r22-home-after-clear-toast.png`, `r22-canvas-after-clear.png`, `r22-canvas-nlp-unscheduled.png`, `r22-home-nlp-unscheduled.png`, `r22-home-nlp-unscheduled-card.png`.
+
+### 41.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

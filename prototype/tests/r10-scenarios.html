@@ -271,17 +271,11 @@ async function run() {
   // ---- 16. 설정 → 캔버스 초기화: 위치만 정렬 vs 데이터 전체 삭제 구분 ----
   {
     const s3 = api().store;
-    // 16-1 위치만 정렬(데이터 유지)
+    // 16-1 r22: 설정 팝업 슬림화 — 홈/캔버스 배치 초기화 + 전체 데이터 초기화 3버튼만 유지(위치만 정렬·기본 예시 복원 제거)
     const itemsBefore = Object.keys(s3.getState().items).length;
     click('#settings-btn');
     await sleep(60);
-    add('16. 설정 메뉴에 레이아웃 초기화(배치만)·전체 데이터 초기화 버튼 구분', !!$('#btn-workspace-reset') && !!$('#btn-layout-reset') && !!$('#btn-clear-canvas') && !!$('#reset-default') && /레이아웃 초기화/.test($('#btn-workspace-reset').textContent) && /전체 데이터 초기화/.test($('#btn-clear-canvas').textContent));
-    const n0 = Object.values(s3.getState().canvas.nodes)[0];
-    s3.moveNodes([{ nodeId: n0.id, x: n0.x + 500, y: n0.y + 300 }], {});
-    await sleep(40);
-    click('#btn-layout-reset');
-    await sleep(120);
-    add('16. 위치만 정렬: 데이터 유지 + 노드가 다시 정돈됨', Object.keys(s3.getState().items).length === itemsBefore && (s3.getState().canvas.nodes[n0.id].x !== n0.x + 500 || s3.getState().canvas.nodes[n0.id].y !== n0.y + 300));
+    add('16. 설정 메뉴에 홈/캔버스 배치 초기화·전체 데이터 초기화 버튼 구분(개발용 버튼 제거)', !!$('#today-layout-reset') && !!$('#btn-workspace-reset') && !!$('#btn-clear-canvas') && !$('#btn-layout-reset') && !$('#reset-default') && /레이아웃 초기화/.test($('#btn-workspace-reset').textContent) && /전체 데이터 초기화/.test($('#btn-clear-canvas').textContent));
     // 16-2 전체 비우기: 삭제 범위 안내 + 명시적 확인 모달
     s3.setSetting('uiFontScale', 1.15);
     s3.setSetting('notifyMode', 'push');

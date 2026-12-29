@@ -14,7 +14,6 @@ import {
   computeBranchNodePosition,
   createIndexedDbAdapter,
   seedInitialState,
-  seedPresetState,
   getChildrenIds,
   getParentIds,
   getProgress,
@@ -64,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229p';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229p';
+} from './store.js?v=r17-20261229q';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229q';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -73,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229p';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229p';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229p';
-import { createMobileView } from './mobile.js?v=r17-20261229p';
-import { createHome } from './home.js?v=r17-20261229p';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229p';
+} from './sync.js?v=r17-20261229q';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229q';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229q';
+import { createMobileView } from './mobile.js?v=r17-20261229q';
+import { createHome } from './home.js?v=r17-20261229q';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229q';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -4555,7 +4554,6 @@ document.addEventListener('click', (e) => {
 
 const settingsBtn = $('#settings-btn');
 const settingsPopup = $('#settings-popup');
-const toggleMobile = $('#toggle-mobile');
 const toggleDeleteConfirm = $('#toggle-delete-confirm');
 const settingNotifyMode = $('#setting-notify-mode');
 
@@ -4575,7 +4573,6 @@ function setDeleteConfirmEnabled(on) {
   }
 }
 function syncSettingsControls() {
-  toggleMobile.checked = !!store.getState().settings.mobilePreview;
   if (toggleDeleteConfirm) toggleDeleteConfirm.checked = deleteConfirmEnabled();
   if (settingNotifyMode) settingNotifyMode.value = store.getState().settings.notifyMode === 'push' ? 'push' : 'inapp';
   applyUiFontScaleButtons();
@@ -4589,11 +4586,6 @@ settingsBtn.addEventListener('click', (e) => {
 });
 settingsPopup.addEventListener('click', (e) => e.stopPropagation());
 
-toggleMobile.addEventListener('change', () => {
-  store.setSetting('mobilePreview', toggleMobile.checked);
-  if (toggleMobile.checked) toast('모바일 390px 보기로 전환했습니다. 상단 설정(⚙)에서 PC 보기로 되돌릴 수 있어요.');
-  else toast('PC 보기로 전환했습니다.');
-});
 if (toggleDeleteConfirm) {
   toggleDeleteConfirm.addEventListener('change', () => {
     setDeleteConfirmEnabled(toggleDeleteConfirm.checked);
@@ -4608,49 +4600,10 @@ if (settingNotifyMode) {
   });
 }
 
-function loadPreset(count) {
-  openConfirm({
-    title: `${count}개 부하 테스트 프리셋을 불러올까요?`,
-    message: `현재 데이터(항목 ${Object.keys(store.getState().items).length}개)가 결정적으로 생성된 ${count}개 데모로 교체됩니다.\n교체 후에도 Ctrl+Z(실행 취소)로 되돌릴 수 있고, '초기화'로 기본 데이터로 돌아갈 수 있습니다.`,
-    confirmLabel: `${count}개 불러오기`,
-    onConfirm: () => {
-      const st = store.getState();
-      const keep = { mobilePreview: st.settings.mobilePreview, leftWidthPct: st.settings.leftWidthPct, leftCollapsed: st.settings.leftCollapsed };
-      const preset = seedPresetState(count, () => new Date());
-      preset.settings = Object.assign({}, preset.settings, keep, { activeFilter: null });
-      store.replaceState(preset, { label: `${count}개 데모 불러오기` });
-      settingsPopup.hidden = true;
-      toast(`${count}개 데모를 불러왔어요 — 목록·캔버스 가독성을 확인해 보세요.`, 'success', { actionLabel: '실행 취소', onAction: () => store.undo() });
-    },
-  });
-}
-$('#load-50').addEventListener('click', () => loadPreset(50));
-$('#load-100').addEventListener('click', () => loadPreset(100));
-$('#reset-default').addEventListener('click', () => {
-  openConfirm({
-    title: '기본 예시 데이터로 되돌릴까요?',
-    message: '모든 항목·연결·캔버스 위치·질문·메모가 기본 예시 데이터 상태로 되돌아갑니다. 저장된 IndexedDB 데이터도 덮어씁니다. (직후 Ctrl+Z 로 되돌릴 수 있음)',
-    confirmLabel: '되돌리기',
-    danger: true,
-    onConfirm: () => {
-      store.resetTo(seedInitialState);
-      settingsPopup.hidden = true;
-      toast('기본 예시 데이터로 되돌렸어요.', 'success');
-    },
-  });
-});
+/* r22: 설정 팝업 슬림화 — 개발용 부하 테스트 프리셋·모바일 390px 미리보기 토글·기본 예시 데이터 복원은
+   실사용자 화면에서 제거했다(핵심 설정만 유지). */
 
-/* 16절 캔버스 초기화 — ① 위치만 정렬(데이터 유지) / ② 데이터 전체 삭제(빈 캔버스)를 명확히 구분 */
-const layoutResetBtn = $('#btn-layout-reset');
-if (layoutResetBtn) {
-  layoutResetBtn.addEventListener('click', () => {
-    settingsPopup.hidden = true;
-    if (store.getState().settings.pcView !== 'canvas') store.setSetting('pcView', 'canvas');
-    canvas.render();
-    const res = canvas.runAutoArrange({});
-    if (res && !Object.keys(res.moved || {}).length) toast('이미 정리되어 있어요. 잠금된 노드는 움직이지 않습니다.');
-  });
-}
+/* 16절 캔버스 초기화 — 레이아웃 초기화(데이터 유지) / 데이터 전체 삭제(빈 캔버스)를 명확히 구분 */
 // r12: 레이아웃 초기화 — 위젯·도킹·캔버스 배치만 기본값으로(작업 데이터·완료·계층 보존)
 const workspaceResetBtn = $('#btn-workspace-reset');
 if (workspaceResetBtn) {
@@ -5052,6 +5005,30 @@ $('#btn-undo').addEventListener('click', () => {
 $('#btn-redo').addEventListener('click', () => {
   if (store.redo()) toast('다시 실행했어요.');
 });
+// r22: 상단 [ ✓ 완료 비우기 ] — 체크(완료)된 할 일만 한 번에 보관·숨김(프로젝트·미완료 유지). Undo 1단계 + 되돌리기 토스트
+const clearDoneBtn = $('#btn-clear-done');
+if (clearDoneBtn) {
+  clearDoneBtn.addEventListener('click', () => {
+    const res = store.archiveCompletedTasks({ label: '완료 항목 비우기' });
+    if (!res || !res.count) {
+      toast('비울 완료 항목이 없어요.');
+      return;
+    }
+    renderAll();
+    canvas.render();
+    toast(`완료 항목 ${res.count}개를 비웠어요.`, 'success', {
+      actionLabel: '되돌리기 (Ctrl+Z)',
+      duration: 6000,
+      onAction: () => {
+        if (store.undo()) {
+          renderAll();
+          canvas.render();
+          toast('완료 항목 비우기를 되돌렸어요.');
+        }
+      },
+    });
+  });
+}
 $('#zoom-out').addEventListener('click', () => canvas.zoomBy(1 / 1.15));
 $('#zoom-in').addEventListener('click', () => canvas.zoomBy(1.15));
 $('#zoom-fit').addEventListener('click', () => canvas.fitView());

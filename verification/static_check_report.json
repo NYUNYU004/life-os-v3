@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 17:43:43",
-  "total": 438,
+  "generatedAt": "2026-12-29 18:11:18",
+  "total": 440,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229p",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229q",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229p",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229q",
       "ok": true,
       "detail": ""
     },
@@ -149,7 +149,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (129개 참조)",
+      "name": "DOM id 존재: app.js (125개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -249,22 +249,32 @@
       "detail": ""
     },
     {
-      "name": "설정: 50개 프리셋 버튼",
+      "name": "r22 설정 슬림화: 부하 테스트 프리셋·모바일 390px 토글·기본 예시 복원·기술 문구 제거",
+      "ok": true,
+      "detail": "제거 대상 잔존한"
+    },
+    {
+      "name": "r22 설정 유지 항목: 삭제 전 확인·테마·글자 크기·알림 방식·초기화 3버튼·백업/동기화",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "설정: 100개 프리셋 버튼",
+      "name": "r22 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 툴팁",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "설정: 초기화 버튼",
+      "name": "r22 완료 비우기 동작: store.archiveCompletedTasks(1커밋 Undo) + Ctrl+Z 되돌리기 토스트",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "설정: PC/모바일 미리보기 토글",
+      "name": "r22 자연어 미정 수정: 선택 프로젝트(pcActiveProject)로 임의 소속하지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r22 스타일·실브라우저 셀프테스트 파일 존재 (.done-clear-btn · .topbar-done-sep · tests/r22-selftest.html)",
       "ok": true,
       "detail": ""
     },
@@ -1781,7 +1791,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229p'}"
+      "detail": "{'r17-20261229q'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",

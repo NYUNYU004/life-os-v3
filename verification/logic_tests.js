@@ -2861,5 +2861,66 @@
     check('시나리오 38 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('39', '[39] r22 완료 비우기(archiveCompletedTasks) · 자연어 임의 텍스트 → 홈 미정 누락 수정');
+  try {
+    // 39-1~3: 프로젝트 선택 상태에서도 알 수 없는 자연어는 프로젝트에 붙지 않고 일반 '미정' 할 일로 저장
+    var s39 = freshEmpty();
+    var P39 = s39.addItem({ title: '프로젝트 알파', category: 'project' });
+    var P39c = s39.addSubtask(P39.id, '기존 하위');
+    s39.setSetting('pcActiveProject', P39.id);
+    var res39 = applyParsedInput(s39, 'ㅁㄴㅇㄹ', NOW);
+    var add39 = (res39.actions || []).filter(function (a) { return a.type === 'add' && a.ok; })[0];
+    var item39 = add39 ? s39.getState().items[add39.itemId] : null;
+    check('39-1 프로젝트 선택 중 알 수 없는 자연어 → task · 날짜 없음 · 프로젝트에 붙지 않음', !!item39 && item39.type === 'task' && !item39.dueAt && !item39.scheduledAt && !s39.getState().edges.some(function (e) { return e.type === 'parent_child' && e.to === item39.id; }), item39 ? JSON.stringify({ type: item39.type, due: item39.dueAt, edges: s39.getState().edges.length }) : 'no item');
+    var model39 = buildUnifiedLeftModel(s39.getState(), '2026-12-24');
+    check('39-2 알 수 없는 자연어 항목이 홈 미정(undated) 목록에 즉시 포함', !!item39 && model39.undated.some(function (i) { return i.id === item39.id; }) && !model39.projects.some(function (p) { return p.children.some(function (c) { return c.item.id === item39.id; }); }));
+    check('39-3 캔버스 노드도 함께 생성(캔버스 위젯·홈 미정 양쪽 표시 기반)', !!item39 && Object.values(s39.getState().canvas.nodes).some(function (n) { return n.itemId === item39.id; }));
+    // 39-4: 프로젝트 이름을 명시한 자연어는 기존처럼 프로젝트 하위로 연결
+    var ni39 = s39.addItem({ title: '프로젝트 알파 보고서', type: 'task' }, { source: 'nlp' });
+    check('39-4 프로젝트 이름을 제목에 명시하면 기존처럼 해당 프로젝트 하위로 연결', !!ni39 && s39.getState().edges.some(function (e) { return e.type === 'parent_child' && e.from === P39.id && e.to === ni39.id; }));
+
+    // 39-5~: archiveCompletedTasks — 완료된 일반 작업만 보관, 프로젝트·미완료·메모 유지, Undo 1단계
+    var s39c = freshEmpty();
+    var proj = s39c.addItem({ title: '프로젝트 베타', category: 'project' });
+    var doneChild = s39c.addSubtask(proj.id, '완료된 하위').item;
+    var todoChild = s39c.addSubtask(proj.id, '남은 하위').item;
+    var doneIndep = s39c.addItem({ title: '완료된 독립 작업', category: 'life', dueAt: '2026-12-25' });
+    var todoIndep = s39c.addItem({ title: '미완료 독립 작업', category: 'life' });
+    var doneParent = s39c.addItem({ title: '완료 부모', category: 'life' });
+    var parentChild = s39c.addSubtask(doneParent.id, '살아있는 자식').item;
+    var noteItem = s39c.addItem({ title: '메모 항목', type: 'note', category: 'idea' });
+    var doneProj = s39c.addItem({ title: '완료 프로젝트', category: 'project' });
+    var doneProjChild = s39c.addSubtask(doneProj.id, '프로젝트 작업').item;
+    s39c.toggleDone(doneChild.id);
+    s39c.toggleDone(doneIndep.id);
+    s39c.toggleDone(doneParent.id);
+    s39c.toggleDone(doneProj.id);
+    s39c.toggleDone(parentChild.id); // 부모는 done, 자식은 todo 상태로 남김
+    s39c.updateItem(noteItem.id, { status: 'done' });
+    // 완료 상태가 아닌 항목을 하나 더: 프로젝트 내 완료 하위도 정리 대상
+    var before39 = s39c.getState();
+    var doneIds = Object.values(before39.items).filter(function (i) { return i.type === 'task' && i.status === 'done' && i.category !== 'project'; }).map(function (i) { return i.id; });
+    var histBefore39 = s39c.historyLabels().past.length;
+    var r39 = s39c.archiveCompletedTasks({ label: '완료 항목 비우기' });
+    var st39 = s39c.getState();
+    check('39-5 archiveCompletedTasks: 완료된 일반 작업 개수만큼 보관(count) · Undo 1단계 추가', r39.changed === true && r39.count === doneIds.length && doneIds.length >= 3 && s39c.historyLabels().past.length === histBefore39 + 1 && s39c.historyLabels().past[s39c.historyLabels().past.length - 1] === '완료 항목 비우기', JSON.stringify({ count: r39.count, doneIds: doneIds.length, hist: s39c.historyLabels().past.slice(-2) }));
+    check('39-6 체크된 작업은 모두 archived — 프로젝트·메모·미완료는 그대로', doneIds.every(function (id) { return st39.items[id].status === 'archived' && !!st39.items[id].archivedAt; }) && st39.items[proj.id].status !== 'archived' && st39.items[todoChild.id].status === 'todo' && st39.items[todoIndep.id].status === 'todo' && st39.items[noteItem.id].status === 'done' && st39.items[doneProj.id].status !== 'archived');
+    var model39c = buildUnifiedLeftModel(st39, '2026-12-24');
+    check('39-7 보관된 완료 작업은 홈 목록(미정·예정)과 프로젝트 진행에서 사라짐 · 프로젝트 노드는 유지', !model39c.undated.some(function (i) { return i.id === doneIndep.id; }) && !model39c.upcoming.some(function (i) { return i.id === doneIndep.id; }) && model39c.projects.some(function (p) { return p.item.id === proj.id; }) && model39c.undated.some(function (i) { return i.id === todoIndep.id; }));
+    check('39-8 보관된 완료 상위 아래 살아있는 자식은 parent_child 연결이 끊겨 고립되지 않음', !st39.edges.some(function (e) { return e.type === 'parent_child' && e.from === doneParent.id && e.to === parentChild.id; }));
+    var undone39 = s39c.undo();
+    var st39u = s39c.getState();
+    check('39-9 Undo 1단계로 완료 작업 상태·연결 전부 복원', undone39 === true && doneIds.every(function (id) { return st39u.items[id].status === 'done'; }) && st39u.edges.some(function (e) { return e.type === 'parent_child' && e.from === doneParent.id && e.to === parentChild.id; }));
+    s39c.redo();
+    check('39-10 Redo 로 다시 보관 상태', doneIds.every(function (id) { return s39c.getState().items[id].status === 'archived'; }));
+    var empty39 = freshEmpty();
+    var h39 = empty39.historyLabels().past.length;
+    var r39e = empty39.archiveCompletedTasks();
+    check('39-11 완료 항목이 없으면 변경·Undo 기록 없음', r39e.count === 0 && r39e.changed === false && empty39.historyLabels().past.length === h39);
+  } catch (e) {
+    check('시나리오 39 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

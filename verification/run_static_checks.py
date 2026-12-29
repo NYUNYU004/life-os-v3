@@ -171,10 +171,14 @@ def main():
     check("엣지 메뉴(#edge-menu)", 'id="edge-menu"' in html)
     check("미니맵(#minimap-canvas)", 'id="minimap-canvas"' in html)
     check("통합 검색 오버레이(#search-overlay)", 'id="search-overlay"' in html)
-    check("설정: 50개 프리셋 버튼", 'id="load-50"' in html and "loadPreset(50)" in read(os.path.join(SRC, "app.js")))
-    check("설정: 100개 프리셋 버튼", 'id="load-100"' in html and "loadPreset(100)" in read(os.path.join(SRC, "app.js")))
-    check("설정: 초기화 버튼", 'id="reset-default"' in html)
-    check("설정: PC/모바일 미리보기 토글", 'id="toggle-mobile"' in html)
+    # r22: 설정 팝업 슬림화 — 개발/디버그 항목 제거 · 실사용 핵심 항목만 유지
+    sp_html = html[html.index('id="settings-popup"'):html.index('id="search-overlay"')] if 'id="settings-popup"' in html and 'id="search-overlay"' in html else ''
+    check("r22 설정 슬림화: 부하 테스트 프리셋·모바일 390px 토글·기본 예시 복원·기술 문구 제거", bool(sp_html) and all(x not in sp_html for x in ['id="load-50"', 'id="load-100"', 'id="toggle-mobile"', 'id="reset-default"', 'id="btn-layout-reset"', 'life-os-v3-db', '규칙 기반 시뮬레이션', 'IndexedDB']) and all(x not in html for x in ['id="load-50"', 'id="load-100"', 'id="toggle-mobile"', 'id="reset-default"', 'id="btn-layout-reset"']), "제거 대상 잔존한" if sp_html else "설정 팝업 마크업 없음")
+    check("r22 설정 유지 항목: 삭제 전 확인·테마·글자 크기·알림 방식·초기화 3버튼·백업/동기화", all(x in html for x in ['id="toggle-delete-confirm"', 'id="setting-theme"', 'id="setting-font-scale"', 'id="setting-notify-mode"', 'id="today-layout-reset"', 'id="btn-workspace-reset"', 'id="btn-clear-canvas"', 'id="btn-export-json"', 'id="btn-import-json"', 'id="settings-open-sync"']))
+    check("r22 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 툴팁", 'id="btn-clear-done"' in html and 'class="tb-btn done-clear-btn"' in html and 'topbar-done-sep' in html and '체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지' in html and '완료 비우기' in html)
+    check("r22 완료 비우기 동작: store.archiveCompletedTasks(1커밋 Undo) + Ctrl+Z 되돌리기 토스트", 'archiveCompletedTasks' in read(os.path.join(SRC, "store.js")) and 'archiveCompletedTasks' in read(os.path.join(SRC, "app.js")) and '되돌리기 (Ctrl+Z)' in read(os.path.join(SRC, "app.js")))
+    check("r22 자연어 미정 수정: 선택 프로젝트(pcActiveProject)로 임의 소속하지 않음", 's.settings.pcActiveProject' not in read(os.path.join(SRC, "store.js")) or 'const active=explicit.length===1?explicit[0]:null;' in read(os.path.join(SRC, "store.js")))
+    check("r22 스타일·실브라우저 셀프테스트 파일 존재 (.done-clear-btn · .topbar-done-sep · tests/r22-selftest.html)", '.done-clear-btn' in css and '.topbar-done-sep' in css and os.path.isfile(os.path.join(PROTO, "tests", "r22-selftest.html")))
     check("P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['data-mode="1h"', 'data-mode="3h"', 'data-mode="tomorrow"', "snoozeQuestion(qid, 'custom'"]))
     check("P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)", 'id="setting-notify-mode"' in html and 'value="inapp"' in html and 'value="push"' in html and 'value="email"' not in html and "notifyMode" in read(os.path.join(SRC, "app.js")))
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)

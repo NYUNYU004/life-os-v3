@@ -610,7 +610,7 @@
           add('L9 다가오는 일정·장보기 ＋ 추가 → 날짜 없으면 장보기로 들어가 카드 즉시 표시', !!addedShop && doc.querySelector('.bento-upcoming').innerText.includes('우유 사기'));
           store.undo();
           await sleep(100);
-          doc.querySelector('#toggle-mobile').click();
+          store.setSetting('mobilePreview', true);
           await sleep(320);
           const mQuickBtns = ['focus', 'projects', 'upcoming'].map((k) => !!doc.querySelector(`#mobile-frame .m-bento-card[data-bento="${k}"] [data-m-bento-quick-add="${k}"]`));
           add('L10 모바일 오늘 탭 세 카드에도 ＋ 추가 버튼', mQuickBtns.every(Boolean), mQuickBtns.join(','));
@@ -624,7 +624,7 @@
           add('L11 모바일 장보기 ＋ 추가 → 계란 사기 생성 · 카드 표시', Object.values(store.getState().items).some((i) => i.title === '계란 사기' && i.category === 'shopping') && doc.querySelector('#mobile-frame .m-bento-card[data-bento="upcoming"]').innerText.includes('계란 사기'));
           store.undo();
           await sleep(120);
-          doc.querySelector('#toggle-mobile').click();
+          store.setSetting('mobilePreview', false);
           await sleep(280);
         } catch (e) {
           add('L 예외 없음', false, e && e.message);

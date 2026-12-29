@@ -272,8 +272,7 @@
         add('좌측 리스트 펼치기', !doc.querySelector('#left-panel').classList.contains('collapsed'));
 
         // 11. 모바일 390px
-        const tgl = doc.querySelector('#toggle-mobile');
-        tgl.click();
+        store.setSetting('mobilePreview', true);
         await sleep(150);
         add('모바일 390px 보기 전환', doc.body.classList.contains('mobile-mode') && !doc.querySelector('#mobile-view').hidden);
         add('모바일 프레임 390px 폭', Math.round(doc.querySelector('.mobile-frame').getBoundingClientRect().width) === 390, doc.querySelector('.mobile-frame').getBoundingClientRect().width + 'px');
@@ -302,8 +301,7 @@
         add('P2v3 모바일: 선택 항목 체크 → 완료(제자리 is-done)', store.getState().items[optItem.id].status === 'done' && !!doc.querySelector(`#mobile-frame #m-sec-notes .m-row.is-done[data-m-item="${optItem.id}"]`));
         store.deleteItems([optItem.id]);
         await sleep(120);
-        const tgl2 = doc.querySelector('#toggle-mobile');
-        tgl2.click();
+        store.setSetting('mobilePreview', false);
         await sleep(120);
         add('PC 보기로 복귀', !doc.body.classList.contains('mobile-mode'));
 

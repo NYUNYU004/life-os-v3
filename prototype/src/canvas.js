@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229p';
+} from './store.js?v=r17-20261229q';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261229p';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229p';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229p';
+} from './workspace.js?v=r17-20261229q';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229q';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229q';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -2312,6 +2312,8 @@ export function createCanvasController({ store, root, ui }) {
       const fromN = s.canvas.nodes[fromNode];
       const toN = s.canvas.nodes[toNode];
       if (isHiddenByGroup(fromN) || isHiddenByGroup(toN)) continue;
+      // r22: 보관·취소 등으로 캔버스에서 숨긴 노드로 이어지는 연결선은 그리지 않는다
+      if (!isRenderedNode(s, fromN) || !isRenderedNode(s, toN)) continue;
       const a = getNodeRect(fromNode);
       const b = getNodeRect(toNode);
       if (!a || !b) continue;
@@ -3217,6 +3219,8 @@ export function createCanvasController({ store, root, ui }) {
     if (!node) return false;
     const it = s.items[node.itemId];
     if (!it) return false;
+    // r22: 보관(archived)·취소된 일반 작업 노드는 캔버스에서도 숨긴다(완료 비우기 후 캔버스에서 사라짐 · Undo 로 복원).
+    if ((it.status === 'archived' || it.status === 'cancelled') && !isProjectItem(it)) return false;
     if (canvasAreaOfItem(s, node.itemId, store.today()) === 'projects') return true;
     // r12: 캔버스에 직접 만든 일반 작업 노드(canvasCard)는 노드로 표시하고, 나머지 독립 작업은 위젯에서 표시한다
     if (node.canvasCard && it.type === 'task' && !isProjectItem(it)) return true;

@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229p';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229p';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229q';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229q';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -3529,7 +3529,9 @@ export function createStore(options) {
           if (m.source === 'nlp') {
             const roots=Object.values(s.items).filter(i=>i.id!==it.id && i.type==='task' && getChildrenIds(s,i.id).length && !getParentIds(s,i.id).length && i.status!=='archived');
             const explicit=roots.filter(i=>it.title.includes(i.title));
-            const active=explicit.length===1?explicit[0]:s.items[s.settings.pcActiveProject];
+            // r22: 날짜·프로젝트 매칭이 안 된 자연어 입력은 현재 선택된 프로젝트(settings.pcActiveProject)에
+            // 몰래 붙이지 않는다 — 일반 '미정' 할 일(task, 날짜 없음)로 저장되어 홈 미정 카드·캔버스 위젯 양쪽에 나온다.
+            const active=explicit.length===1?explicit[0]:null;
             const parent=active && active.type==='task' && active.status!=='archived' && active.id!==it.id ? active : null;
             if(parent) rawEdge(s,parent.id,it.id,'parent_child');
             const pn=parent && Object.values(s.canvas.nodes).find(n=>n.itemId===parent.id);
@@ -4806,6 +4808,46 @@ export function createStore(options) {
     },
 
     /* ---------- r15: 프로젝트 보관함 · 100% 완료 1회 연출 표시 ---------- */
+    /**
+     * r22: 체크(완료)된 할 일을 한 번에 비운다 — status==='done' 인 일반 작업(프로젝트 제외)을
+     * 보관(archived) 처리해 목록·홈 위젯·캔버스 위젯·캔버스 노드에서 사라지게 한다.
+     * 미완료 할 일·프로젝트·메모는 그대로 유지하며, 커밋 1회(=Undo 1단계)로 되돌릴 수 있다.
+     */
+    archiveCompletedTasks(meta) {
+      const targets = Object.values(state.items)
+        .filter((it) => it && it.type === 'task' && it.status === 'done' && !isProjectItem(it))
+        .map((it) => it.id);
+      if (!targets.length) return { count: 0, changed: false };
+      const targetSet = new Set(targets);
+      let count = 0;
+      commit(
+        (s) => {
+          const nowIso = clock().toISOString();
+          // 보관되는 상위 아래의 살아있는 하위 작업이 고립되지 않도록, 남는 하위와의 parent_child 연결은 끊어 독립시킨다.
+          const detach = new Set();
+          for (const e of s.edges) {
+            if (e.type !== 'parent_child' || !targetSet.has(e.from) || targetSet.has(e.to)) continue;
+            const child = s.items[e.to];
+            if (child && child.status !== 'archived' && child.status !== 'cancelled') detach.add(e.id);
+          }
+          if (detach.size) s.edges = s.edges.filter((e) => !detach.has(e.id));
+          const parentIds = new Set();
+          for (const id of targets) {
+            const it = s.items[id];
+            if (!it || it.type !== 'task' || it.status !== 'done' || isProjectItem(it)) continue;
+            for (const pid of getParentIds(s, id)) parentIds.add(pid);
+            it.status = 'archived';
+            it.archivedAt = nowIso;
+            it.updatedAt = nowIso;
+            count += 1;
+          }
+          for (const pid of parentIds) recomputeAncestorsFrom(pid);
+          return count;
+        },
+        { label: (meta && meta.label) || '완료 항목 비우기' }
+      );
+      return { count, changed: count > 0 };
+    },
     archiveItem(id, meta) {
       return commit(
         (s) => {
