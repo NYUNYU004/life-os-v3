@@ -5,7 +5,19 @@
  */
 
 export const WS_WIDGET_KEYS = ['today', 'scheduled', 'unscheduled'];
-export const WS_WIDGET_TITLE = { today: '오늘', scheduled: '예정', unscheduled: '미정' };
+/** r15: 캔버스에 추가로 표시할 수 있는 홈 위젯(캘린더·타이머·스톱워치) — 명시적으로 추가된 것만 캔버스 워크스페이스에 존재한다. */
+export const WS_EXTRA_WIDGET_KEYS = ['calendar', 'timer', 'stopwatch'];
+/** r15: 홈 화면의 7개 자유 위젯(고정 영역 제외) */
+export const HOME_WIDGET_KEYS = ['today', 'scheduled', 'unscheduled', 'projects', 'calendar', 'timer', 'stopwatch'];
+export const WS_WIDGET_TITLE = {
+  today: '오늘',
+  scheduled: '예정',
+  unscheduled: '미정',
+  projects: '진행 중 프로젝트',
+  calendar: '캘린더',
+  timer: '포커스 타이머',
+  stopwatch: '스톱워치',
+};
 export const WS_WIDGET_AREA = { today: 'today', scheduled: 'upcoming', unscheduled: 'undated' };
 export const WS_AREA_WIDGET = { today: 'today', upcoming: 'scheduled', undated: 'unscheduled' };
 
@@ -22,6 +34,24 @@ export const WS_WIDGET_DEFAULT = {
   dockMin: 200,
 };
 
+/** r15 홈 위젯 기본 크기(최소 크기 포함) — 홈 전용 레이아웃이며 캔버스 기본값과 독립적이다. */
+export const HOME_WIDGET_DEFAULT = {
+  today: { w: 368, h: 260, minW: 260, minH: 120 },
+  scheduled: { w: 368, h: 260, minW: 260, minH: 120 },
+  unscheduled: { w: 368, h: 200, minW: 260, minH: 110 },
+  projects: { w: 752, h: 180, minW: 300, minH: 110 },
+  calendar: { w: 360, h: 340, minW: 280, minH: 220 },
+  timer: { w: 300, h: 190, minW: 220, minH: 140 },
+  stopwatch: { w: 300, h: 190, minW: 220, minH: 140 },
+  gap: 16,
+  snapPx: 10,
+  dockZone: 72,
+  dockRightSize: 320,
+  dockBottomSize: 240,
+  dockPanelMin: 96,
+  dockMin: 200,
+};
+
 export const WS_DOCK_SIDES = ['right', 'bottom'];
 
 function finiteOr(v, fallback) {
@@ -34,14 +64,21 @@ function clampNum(v, lo, hi) {
 }
 
 /** 위젯 하나의 기본 상태. 최초 가로 배치(72/388/704)는 canvas.js 가 프로젝트 영역 아래에 맞춰 계산한다. */
-export function defaultWidget(id) {
-  const idx = Math.max(0, WS_WIDGET_KEYS.indexOf(id));
-  const w = WS_WIDGET_DEFAULT.w;
+export function defaultWidget(id, opts) {
+  const o = opts || {};
+  const keys = Array.isArray(o.keys) ? o.keys : WS_WIDGET_KEYS;
+  const defs = o.defaults || null;
+  const d = defs && defs[id] ? defs[id] : null;
+  const cfg = o.defaults || WS_WIDGET_DEFAULT;
+  const gap = Number.isFinite(Number(cfg.gap)) ? Number(cfg.gap) : WS_WIDGET_DEFAULT.gap;
+  const idx = Math.max(0, keys.indexOf(id));
+  const w = d ? d.w : WS_WIDGET_DEFAULT.w;
+  const h = d && d.h != null ? d.h : 300;
   return {
-    x: 72 + idx * (w + WS_WIDGET_DEFAULT.gap),
+    x: Math.round(72 + idx * (w + gap)),
     y: 520,
     w,
-    h: 300,
+    h,
     autoH: true,
     collapsed: false,
     locked: false,
@@ -49,34 +86,57 @@ export function defaultWidget(id) {
     dockSide: null,
     dockOrder: 0,
     dockSize: 0,
+    present: true,
   };
 }
 
-export function defaultWorkspaceState() {
+export function defaultWorkspaceState(keys, defaults) {
+  const keyList = Array.isArray(keys) ? keys : WS_WIDGET_KEYS;
+  const defs = defaults || null;
   const widgets = {};
-  for (const k of WS_WIDGET_KEYS) widgets[k] = defaultWidget(k);
+  for (const k of keyList) widgets[k] = defaultWidget(k, { keys: keyList, defaults: defs });
+  const dockCfg = defs || WS_WIDGET_DEFAULT;
   return {
     widgets,
     dock: {
-      right: { size: WS_WIDGET_DEFAULT.dockRightSize, order: [], tree: null },
-      bottom: { size: WS_WIDGET_DEFAULT.dockBottomSize, order: [], tree: null },
+      right: { size: Number.isFinite(Number(dockCfg.dockRightSize)) ? Number(dockCfg.dockRightSize) : WS_WIDGET_DEFAULT.dockRightSize, order: [], tree: null },
+      bottom: { size: Number.isFinite(Number(dockCfg.dockBottomSize)) ? Number(dockCfg.dockBottomSize) : WS_WIDGET_DEFAULT.dockBottomSize, order: [], tree: null },
     },
     placed: false,
   };
 }
 
-/** 저장본·레거시 데이터 정규화(누락 필드는 기본값, 기존 값은 최대한 보존). */
-export function normalizeWorkspace(raw) {
-  const base = defaultWorkspaceState();
-  if (!raw || typeof raw !== 'object') return base;
-  const srcWidgets = raw.widgets && typeof raw.widgets === 'object' ? raw.widgets : {};
-  for (const k of WS_WIDGET_KEYS) {
+/**
+ * 저장본·레거시 데이터 정규화(누락 필드는 기본값, 기존 값은 최대한 보존).
+ *  - options.keys: 정규화할 위젯 키 목록(홈은 HOME_WIDGET_KEYS 7개)
+ *  - options.defaults: 키별 기본 크기·최소 크기·도크 크기(홈은 HOME_WIDGET_DEFAULT)
+ *  - options 생략 시 캔버스: 기본 3개 + 저장본에 실제로 추가된 확장 위젯(캘린더·타이머·스톱워치)
+ */
+export function normalizeWorkspace(raw, options) {
+  const o = Array.isArray(options) ? { keys: options } : (options || {});
+  const rawOk = raw && typeof raw === 'object' ? raw : null;
+  const srcWidgets0 = rawOk && rawOk.widgets && typeof rawOk.widgets === 'object' ? rawOk.widgets : {};
+  let keyList;
+  if (Array.isArray(o.keys)) keyList = o.keys.slice();
+  else {
+    const presentExtras = WS_EXTRA_WIDGET_KEYS.filter((k) => srcWidgets0[k] && typeof srcWidgets0[k] === 'object' && srcWidgets0[k].present !== undefined);
+    keyList = WS_WIDGET_KEYS.concat(presentExtras);
+  }
+  const defs = o.defaults || null;
+  const dockCfg = defs || WS_WIDGET_DEFAULT;
+  const base = defaultWorkspaceState(keyList, defs);
+  if (!rawOk) return base;
+  const srcWidgets = srcWidgets0;
+  for (const k of keyList) {
     const d = base.widgets[k];
     const src = srcWidgets[k] && typeof srcWidgets[k] === 'object' ? srcWidgets[k] : {};
+    const keyDef = defs && defs[k] ? defs[k] : null;
+    const minW = keyDef && keyDef.minW != null ? keyDef.minW : WS_WIDGET_DEFAULT.minW;
+    const minH = keyDef && keyDef.minH != null ? keyDef.minH : WS_WIDGET_DEFAULT.minH;
     d.x = Math.round(finiteOr(src.x, d.x));
     d.y = Math.round(finiteOr(src.y, d.y));
-    d.w = Math.round(clampNum(finiteOr(src.w, d.w), WS_WIDGET_DEFAULT.minW, 2000));
-    d.h = Math.round(clampNum(finiteOr(src.h, d.h), WS_WIDGET_DEFAULT.minH, 3000));
+    d.w = Math.round(clampNum(finiteOr(src.w, d.w), minW, 2400));
+    d.h = Math.round(clampNum(finiteOr(src.h, d.h), minH, 3000));
     d.autoH = src.autoH !== false;
     d.collapsed = src.collapsed === true;
     d.locked = src.locked === true;
@@ -86,15 +146,19 @@ export function normalizeWorkspace(raw) {
     d.dockSize = Math.max(0, Math.round(finiteOr(src.dockSize, 0)));
     if (d.dockSize > 0) d.dockSize = Math.max(WS_WIDGET_DEFAULT.dockPanelMin, d.dockSize);
     if (!d.docked) d.dockSide = null;
+    d.present = src.present !== false;
+    if (!d.present) { d.docked = false; d.dockSide = null; }
   }
-  const srcDock = raw.dock && typeof raw.dock === 'object' ? raw.dock : {};
+  const srcDock = rawOk.dock && typeof rawOk.dock === 'object' ? rawOk.dock : {};
   for (const side of WS_DOCK_SIDES) {
     const sd = srcDock[side] && typeof srcDock[side] === 'object' ? srcDock[side] : {};
-    const fallbackSize = side === 'right' ? WS_WIDGET_DEFAULT.dockRightSize : WS_WIDGET_DEFAULT.dockBottomSize;
-    base.dock[side].size = Math.round(clampNum(finiteOr(sd.size, fallbackSize), WS_WIDGET_DEFAULT.dockMin, 2000));
-    const rawOrder = Array.isArray(sd.order) ? sd.order.filter((k, i, a) => WS_WIDGET_KEYS.indexOf(k) !== -1 && a.indexOf(k) === i) : [];
+    const fallbackSize = side === 'right'
+      ? (Number.isFinite(Number(dockCfg.dockRightSize)) ? Number(dockCfg.dockRightSize) : WS_WIDGET_DEFAULT.dockRightSize)
+      : (Number.isFinite(Number(dockCfg.dockBottomSize)) ? Number(dockCfg.dockBottomSize) : WS_WIDGET_DEFAULT.dockBottomSize);
+    base.dock[side].size = Math.round(clampNum(finiteOr(sd.size, fallbackSize), WS_WIDGET_DEFAULT.dockMin, 2400));
+    const rawOrder = Array.isArray(sd.order) ? sd.order.filter((k, i, a) => keyList.indexOf(k) !== -1 && a.indexOf(k) === i) : [];
     // 실제 도킹 상태와 순서 배열을 일치시킨다(도킹된 위젯은 빠짐없이, 도킹 안 된 위젯은 제외).
-    const dockedHere = WS_WIDGET_KEYS.filter((k) => base.widgets[k].docked && base.widgets[k].dockSide === side);
+    const dockedHere = keyList.filter((k) => base.widgets[k] && base.widgets[k].docked && base.widgets[k].dockSide === side);
     const order = rawOrder.filter((k) => dockedHere.indexOf(k) !== -1);
     for (const k of dockedHere) if (order.indexOf(k) === -1) order.push(k);
     // dockOrder 힌트가 있으면 그 순서를 우선 적용
@@ -105,7 +169,7 @@ export function normalizeWorkspace(raw) {
     base.dock[side].order = dockLeaves(tree);
     base.dock[side].order.forEach((k, i) => { base.widgets[k].dockOrder = i; });
   }
-  base.placed = !!raw.placed;
+  base.placed = !!rawOk.placed;
   return base;
 }
 
@@ -113,6 +177,21 @@ export function normalizeWorkspace(raw) {
 export function workspaceOf(state) {
   const ws = state && state.canvas && state.canvas.workspace;
   return normalizeWorkspace(ws);
+}
+
+/** r15: 홈 화면 워크스페이스(7개 위젯 · 캔버스와 독립 저장). */
+export function homeWorkspaceOf(state) {
+  const ws = state && state.settings && state.settings.homeWorkspace;
+  return normalizeWorkspace(ws, { keys: HOME_WIDGET_KEYS, defaults: HOME_WIDGET_DEFAULT });
+}
+
+export function widgetMinWidth(id, defaults) {
+  const d = defaults && defaults[id];
+  return d && d.minW != null ? d.minW : WS_WIDGET_DEFAULT.minW;
+}
+export function widgetMinHeight(id, defaults) {
+  const d = defaults && defaults[id];
+  return d && d.minH != null ? d.minH : WS_WIDGET_DEFAULT.minH;
 }
 
 export function widgetElementRect(widget, w, h) {

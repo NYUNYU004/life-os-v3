@@ -93,6 +93,14 @@
         this.children.unshift(c);
         return c;
       },
+      prepend: function (c) {
+        this.children.unshift(c);
+        if (c) c.parentElement = this;
+        return c;
+      },
+      append: function () {
+        for (var i = 0; i < arguments.length; i++) this.appendChild(arguments[i]);
+      },
       remove: function () {
         if (this.parentElement && this.parentElement.children) {
           var i = this.parentElement.children.indexOf(this);

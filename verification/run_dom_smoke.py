@@ -570,10 +570,20 @@ SMOKE_STEPS = r"""
 
 def main():
     quickjs = ensure_quickjs()
-    names = ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "mobile.js", "sync.js", "app.js"]
+    names = ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "timewidgets.js", "home.js", "mobile.js", "sync.js", "app.js"]
     parts = [open(os.path.join(HERE, "dom_stub.js"), encoding="utf-8").read()]
     for n in names:
         code = strip_module(open(os.path.join(SRC, n), encoding="utf-8").read())
+        if n == "timewidgets.js":
+            # 단일 스코프 합치기라 home.js/app.js 와 겹치는 이름을 접두어로 분리
+            code = re.sub(r"\bIC\b", "TW_IC", code)
+        if n == "home.js":
+            code = re.sub(r"\bIC\b", "HM_IC", code)
+            code = re.sub(r"\besc\b", "escHome", code)
+            code = re.sub(r"\bsvg\b", "svgHome", code)
+            code = re.sub(r"\bGAP\b", "HM_GAP", code)
+            code = re.sub(r"\bSNAP_PX\b", "HM_SNAP_PX", code)
+            code = re.sub(r"\bDOCK_ZONE\b", "HM_DOCK_ZONE", code)
         if n == "mobile.js":
             # 단일 스코프로 합치기 때문에 app.js 의 `const esc` 와 충돌 → mobile 의 헬퍼만 이름 변경
             code = re.sub(r"\bfunction esc\(", "function escMobile(", code)

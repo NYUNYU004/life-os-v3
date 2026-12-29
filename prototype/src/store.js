@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates } from './question-generator.js?v=r14-20261229';
-import { WS_WIDGET_KEYS, WS_WIDGET_DEFAULT, defaultWorkspaceState, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r14-20261229';
+import { generateLocalQuestionCandidates } from './question-generator.js?v=r15-20261229';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultWidget, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r15-20261229';
 
 export { generateLocalQuestionCandidates };
 export const VERSION = 3;
@@ -88,7 +88,61 @@ export const DEFAULT_CANVAS_FILTER = {
   importantOnly: false,
   overdueOnly: false,
 };
-export const SYNCED_SETTING_KEYS = ['uiFontScale', 'doneDisplay', 'canvasFilter', 'todayLayout', 'detailPanelWidth'];
+export const SYNCED_SETTING_KEYS = ['uiFontScale', 'doneDisplay', 'canvasFilter', 'todayLayout', 'homeWorkspace', 'detailPanelWidth'];
+
+/** r15: 캔버스에 추가 가능한 홈 위젯(캘린더·타이머·스톱워치) 기본 크기 */
+export const CANVAS_EXTRA_WIDGET_DEFAULT = {
+  calendar: { w: 320, h: 300, minW: 260, minH: 220 },
+  timer: { w: 280, h: 190, minW: 220, minH: 140 },
+  stopwatch: { w: 280, h: 190, minW: 220, minH: 140 },
+  dockRightSize: 300,
+  dockBottomSize: 220,
+  gap: 16,
+};
+
+/** r15: 홈 워크스페이스 정규화(7개 위젯 · 캔버스와 독립) */
+export function normalizeHomeWorkspace(raw) {
+  return normalizeWorkspace(raw, { keys: HOME_WIDGET_KEYS, defaults: HOME_WIDGET_DEFAULT });
+}
+
+function WS_WIDGET_TITLE_FOR(key) {
+  return WS_WIDGET_TITLE[key] || key;
+}
+
+/** 위젯 하나의 상태 변경(자유 이동·크기·도킹·잠금·접기)을 워크스페이스에 반영한다. */
+function applyWidgetState(ws, widgetId, patch, o) {
+  const opt = o || {};
+  const prev = ws.widgets[widgetId];
+  if (!prev) return ws;
+  const cur = Object.assign({}, prev, patch || {});
+  if (cur.docked && !cur.dockSide) cur.docked = false;
+  if (!cur.docked) cur.dockSide = null;
+  ws.widgets[widgetId] = cur;
+  for (const side of ['right', 'bottom']) {
+    const ord = ws.dock[side].order.filter((k) => k !== widgetId);
+    if (cur.docked && cur.dockSide === side) {
+      const idx = Math.max(0, Math.min(ord.length, Math.round(Number.isFinite(Number(cur.dockOrder)) ? Number(cur.dockOrder) : ord.length)));
+      ord.splice(idx, 0, widgetId);
+    }
+    let tree = ws.dock[side].tree;
+    const moved = opt.dockTarget || prev.docked !== cur.docked || prev.dockSide !== cur.dockSide || prev.dockOrder !== cur.dockOrder;
+    if (moved) {
+      const remaining = ord.filter((k) => k !== widgetId);
+      tree = pruneDockTree(tree, remaining);
+      if (cur.docked && cur.dockSide === side) {
+        if (opt.dockTarget) tree = insertDockTree(tree, widgetId, opt.dockTarget.anchor, opt.dockTarget.edge || (side === 'right' ? 'bottom' : 'right'));
+        else { tree = null; for (const k of ord) tree = insertDockTree(tree, k, null, side === 'right' ? 'bottom' : 'right'); }
+      }
+    }
+    ws.dock[side].tree = tree;
+    ws.dock[side].order = dockLeaves(tree);
+    ws.dock[side].order.forEach((k, i) => { if (ws.widgets[k]) ws.widgets[k].dockOrder = i; });
+  }
+  if (opt.placed !== false && Object.keys(patch || {}).some((k) => ['x', 'y', 'w', 'h', 'docked', 'dockSide', 'dockOrder', 'dockSize'].includes(k))) {
+    ws.placed = true;
+  }
+  return ws;
+}
 
 export function normalizeUiFontScale(v) {
   const n = Number(v);
@@ -249,6 +303,7 @@ export function createEmptyState() {
       doneDisplay: 'dim', // show | dim(기본) | hide
       canvasFilter: Object.assign({}, DEFAULT_CANVAS_FILTER),
       todayLayout: {}, // 위젯 위치·크기 { key: { xPct, y, wPct, h, autoH } }
+      homeWorkspace: defaultWorkspaceState(HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT), // r15: 홈 자유 위젯 배치(7개) — 캔버스 workspace 와 독립
       detailPanelWidth: 380,
       leftCollapsedProjects: {}, // 좌측 프로젝트 접기 상태 { itemId: true }
       pcView: 'canvas',
@@ -2791,6 +2846,7 @@ export function createStore(options) {
     state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
     state.settings.canvasFilter = normalizeCanvasFilter(state.settings.canvasFilter);
     state.settings.todayLayout = normalizeTodayLayout(state.settings.todayLayout);
+    state.settings.homeWorkspace = normalizeHomeWorkspace(state.settings.homeWorkspace);
     if (!Number.isFinite(Number(state.settings.detailPanelWidth))) state.settings.detailPanelWidth = def.detailPanelWidth;
     if (!state.settings.leftCollapsedProjects || typeof state.settings.leftCollapsedProjects !== 'object') state.settings.leftCollapsedProjects = {};
     if (!state.canvas) state.canvas = createEmptyState().canvas;
@@ -2814,6 +2870,7 @@ export function createStore(options) {
       questions: state.questions,
       stickies: state.stickies || {},
       todayLayout: (state.settings && state.settings.todayLayout) || {},
+      homeWorkspace: (state.settings && state.settings.homeWorkspace) || null,
     });
   }
   function applySnapshot(snap) {
@@ -2824,6 +2881,9 @@ export function createStore(options) {
     state.stickies = snap.stickies || {};
     if (state.settings && Object.prototype.hasOwnProperty.call(snap, 'todayLayout')) {
       state.settings.todayLayout = clone(snap.todayLayout || {});
+    }
+    if (state.settings && Object.prototype.hasOwnProperty.call(snap, 'homeWorkspace')) {
+      state.settings.homeWorkspace = normalizeHomeWorkspace(clone(snap.homeWorkspace));
     }
   }
   function pushHistory(label) {
@@ -3127,6 +3187,7 @@ export function createStore(options) {
       merged.settings.pcShowDone = merged.settings.doneDisplay !== 'hide';
       merged.settings.canvasFilter = normalizeCanvasFilter(merged.settings.canvasFilter);
       merged.settings.todayLayout = normalizeTodayLayout(merged.settings.todayLayout);
+      merged.settings.homeWorkspace = normalizeHomeWorkspace(merged.settings.homeWorkspace);
       if (!Number.isFinite(Number(merged.settings.detailPanelWidth))) merged.settings.detailPanelWidth = def.detailPanelWidth;
       if (!merged.settings.leftCollapsedProjects || typeof merged.settings.leftCollapsedProjects !== 'object') merged.settings.leftCollapsedProjects = {};
       state = merged;
@@ -4219,40 +4280,13 @@ export function createStore(options) {
     /* ---------- r12: PC 커스텀 워크스페이스(오늘·예정·미정 위젯·도킹) ---------- */
     setWidgetState(widgetId, patch, opts) {
       const o = opts || {};
-      if (!WS_WIDGET_KEYS.includes(widgetId)) return null;
+      const wsNow = normalizeWorkspace(state.canvas.workspace);
+      const known = WS_WIDGET_KEYS.includes(widgetId) || (WS_EXTRA_WIDGET_KEYS.includes(widgetId) && !!wsNow.widgets[widgetId]);
+      if (!known) return null;
       if (o.checkpoint) checkpoint(o.label || '위젯 이동');
       return commit(
         (s) => {
-          const ws = normalizeWorkspace(s.canvas.workspace);
-          const prev = ws.widgets[widgetId];
-          const cur = Object.assign({}, prev, patch || {});
-          // 도킹 상태 정리: 도크에 들어가면 해당 방향 순서 배열에만 한 번만 존재하게 한다
-          if (cur.docked && !cur.dockSide) cur.docked = false;
-          if (!cur.docked) cur.dockSide = null;
-          ws.widgets[widgetId] = cur;
-          for (const side of ['right', 'bottom']) {
-            const ord = ws.dock[side].order.filter((k) => k !== widgetId);
-            if (cur.docked && cur.dockSide === side) {
-              const idx = Math.max(0, Math.min(ord.length, Math.round(Number.isFinite(Number(cur.dockOrder)) ? Number(cur.dockOrder) : ord.length)));
-              ord.splice(idx, 0, widgetId);
-            }
-            let tree = ws.dock[side].tree;
-            const moved = o.dockTarget || prev.docked !== cur.docked || prev.dockSide !== cur.dockSide || prev.dockOrder !== cur.dockOrder;
-            if (moved) {
-              const remaining = ord.filter(k=>k!==widgetId);
-              tree = pruneDockTree(tree, remaining);
-              if (cur.docked && cur.dockSide===side) {
-                if (o.dockTarget) tree = insertDockTree(tree,widgetId,o.dockTarget.anchor,o.dockTarget.edge || (side==='right'?'bottom':'right'));
-                else { tree = null; for (const k of ord) tree = insertDockTree(tree,k,null,side==='right'?'bottom':'right'); }
-              }
-            }
-            ws.dock[side].tree = tree;
-            ws.dock[side].order = dockLeaves(tree);
-            ws.dock[side].order.forEach((k, i) => { if (ws.widgets[k]) ws.widgets[k].dockOrder = i; });
-          }
-          if (o.placed !== false && Object.keys(patch || {}).some((k) => ['x', 'y', 'w', 'h', 'docked', 'dockSide', 'dockOrder', 'dockSize'].includes(k))) {
-            ws.placed = true;
-          }
+          const ws = applyWidgetState(normalizeWorkspace(s.canvas.workspace), widgetId, patch, o);
           s.canvas.workspace = normalizeWorkspace(ws);
           return s.canvas.workspace.widgets[widgetId];
         },
@@ -4270,7 +4304,7 @@ export function createStore(options) {
             ws.dock[side].size = Math.round(Math.max(min, Math.min(2000, Number(patch.size) || ws.dock[side].size)));
           }
           if (patch && Array.isArray(patch.order)) {
-            const want = patch.order.filter((k, i, a) => WS_WIDGET_KEYS.includes(k) && a.indexOf(k) === i && ws.widgets[k] && ws.widgets[k].docked && ws.widgets[k].dockSide === side);
+            const want = patch.order.filter((k, i, a) => !!ws.widgets[k] && a.indexOf(k) === i && ws.widgets[k].docked && ws.widgets[k].dockSide === side);
             for (const k of ws.dock[side].order) if (want.indexOf(k) === -1) want.push(k);
             ws.dock[side].order = want;
             ws.dock[side].tree = null;
@@ -4288,11 +4322,184 @@ export function createStore(options) {
       const o = opts || {};
       return commit(
         (s) => {
-          s.canvas.workspace = defaultWorkspaceState();
+          const prevWs = normalizeWorkspace(s.canvas.workspace);
+          const fresh = defaultWorkspaceState();
+          // r15: 캔버스에 추가해 둔 홈 위젯(캘린더·타이머·스톱워치)은 유지하되 자유 위치로 되돌린다
+          for (const k of WS_EXTRA_WIDGET_KEYS) {
+            if (prevWs.widgets[k] && prevWs.widgets[k].present) {
+              fresh.widgets[k] = Object.assign({}, prevWs.widgets[k], { docked: false, dockSide: null, dockOrder: 0, dockSize: 0, present: true });
+            }
+          }
+          s.canvas.workspace = normalizeWorkspace(fresh);
           s.canvas.view = { zoom: 1, panX: 24, panY: 16 };
           return s.canvas.workspace;
         },
         { label: o.label || '레이아웃 초기화' }
+      );
+    },
+
+    /* ---------- r15: 홈 자유 위젯 워크스페이스(캔버스와 독립 저장) ---------- */
+    setHomeWidgetState(widgetId, patch, opts) {
+      const o = opts || {};
+      if (!HOME_WIDGET_KEYS.includes(widgetId)) return null;
+      if (o.checkpoint) checkpoint(o.label || '홈 위젯 이동');
+      return commit(
+        (s) => {
+          const ws = applyWidgetState(normalizeHomeWorkspace(s.settings.homeWorkspace), widgetId, patch, o);
+          s.settings.homeWorkspace = normalizeHomeWorkspace(ws);
+          return s.settings.homeWorkspace.widgets[widgetId];
+        },
+        { label: o.label || '홈 위젯 배치 변경', history: o.history }
+      );
+    },
+    /** 여러 홈 위젯 위치·크기를 한 커밋(Undo 1단계)으로 저장 */
+    setHomeWidgetPositions(map, opts) {
+      const o = opts || {};
+      return commit(
+        (s) => {
+          let ws = normalizeHomeWorkspace(s.settings.homeWorkspace);
+          for (const id of Object.keys(map || {})) {
+            if (!HOME_WIDGET_KEYS.includes(id) || !ws.widgets[id]) continue;
+            ws = applyWidgetState(ws, id, map[id], {});
+          }
+          ws.placed = true;
+          s.settings.homeWorkspace = normalizeHomeWorkspace(ws);
+          return s.settings.homeWorkspace;
+        },
+        { label: o.label || '홈 위젯 배치 변경', history: o.history }
+      );
+    },
+    setHomeDockState(side, patch, opts) {
+      const o = opts || {};
+      if (side !== 'right' && side !== 'bottom') return null;
+      return commit(
+        (s) => {
+          const ws = normalizeHomeWorkspace(s.settings.homeWorkspace);
+          if (patch && patch.size != null) {
+            ws.dock[side].size = Math.round(Math.max(WS_WIDGET_DEFAULT.dockMin, Math.min(2400, Number(patch.size) || ws.dock[side].size)));
+          }
+          if (patch && patch.order) {
+            const want = patch.order.filter((k, i, a) => !!ws.widgets[k] && a.indexOf(k) === i);
+            for (const k of ws.dock[side].order) if (want.indexOf(k) === -1) want.push(k);
+            ws.dock[side].order = want;
+            ws.dock[side].tree = null;
+            want.forEach((k, i) => { ws.widgets[k].dockOrder = i; });
+          }
+          if (patch && patch.tree) ws.dock[side].tree = patch.tree;
+          s.settings.homeWorkspace = normalizeHomeWorkspace(ws);
+          return s.settings.homeWorkspace.dock[side];
+        },
+        { label: o.label || '홈 도킹 패널 크기 변경', history: o.history }
+      );
+    },
+    /** r15: 홈 위젯 배치를 기본으로 복원(작업 데이터·캔버스 배치는 유지) */
+    resetHomeLayout(opts) {
+      const o = opts || {};
+      return commit(
+        (s) => {
+          s.settings.homeWorkspace = defaultWorkspaceState(HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT);
+          return s.settings.homeWorkspace;
+        },
+        { label: o.label || '홈 위젯 배치 초기화' }
+      );
+    },
+
+    /* ---------- r15: 홈 위젯을 노드 캔버스에도 표시(캘린더·타이머·스톱워치) ---------- */
+    showWidgetOnCanvas(key, opts) {
+      const o = opts || {};
+      if (!WS_EXTRA_WIDGET_KEYS.includes(key)) return null;
+      return commit(
+        (s) => {
+          const ws = normalizeWorkspace(s.canvas.workspace);
+          if (ws.widgets[key]) {
+            ws.widgets[key].present = true;
+            ws.widgets[key].docked = false;
+            ws.widgets[key].dockSide = null;
+            ws.placed = true;
+          } else {
+            const def = defaultWidget(key, { keys: HOME_WIDGET_KEYS, defaults: CANVAS_EXTRA_WIDGET_DEFAULT });
+            const idx = WS_EXTRA_WIDGET_KEYS.indexOf(key);
+            let maxBottom = 440;
+            for (const k of WS_WIDGET_KEYS) {
+              const w = ws.widgets[k];
+              if (w) maxBottom = Math.max(maxBottom, w.y + Math.max(w.h || 0, 120));
+            }
+            def.x = 72 + idx * (def.w + WS_WIDGET_DEFAULT.gap);
+            def.y = Math.round(maxBottom + 56);
+            def.present = true;
+            ws.widgets[key] = def;
+            ws.placed = true;
+          }
+          s.canvas.workspace = normalizeWorkspace(ws);
+          return s.canvas.workspace.widgets[key];
+        },
+        { label: o.label || `${WS_WIDGET_TITLE_FOR(key)} 캔버스에 표시` }
+      );
+    },
+    hideWidgetFromCanvas(key, opts) {
+      const o = opts || {};
+      if (!WS_EXTRA_WIDGET_KEYS.includes(key)) return null;
+      return commit(
+        (s) => {
+          const ws = normalizeWorkspace(s.canvas.workspace);
+          if (!ws.widgets[key]) return null;
+          for (const side of ['right', 'bottom']) {
+            ws.dock[side].tree = pruneDockTree(ws.dock[side].tree, ws.dock[side].order.filter((k) => k !== key));
+            ws.dock[side].order = dockLeaves(ws.dock[side].tree);
+          }
+          ws.widgets[key] = Object.assign({}, ws.widgets[key], { present: false, docked: false, dockSide: null });
+          s.canvas.workspace = normalizeWorkspace(ws);
+          return s.canvas.workspace.widgets[key];
+        },
+        { label: o.label || `${WS_WIDGET_TITLE_FOR(key)} 캔버스에서 숨기기` }
+      );
+    },
+
+    /* ---------- r15: 프로젝트 보관함 · 100% 완료 1회 연출 표시 ---------- */
+    archiveItem(id, meta) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return null;
+          it.status = 'archived';
+          it.archivedAt = clock().toISOString();
+          it.updatedAt = it.archivedAt;
+          return it;
+        },
+        { label: (meta && meta.label) || '보관함으로 이동' }
+      );
+    },
+    restoreArchivedItem(id, meta) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return null;
+          let status = 'todo';
+          if (isProjectItem(it)) {
+            const pr = getProjectProgress(s, id);
+            if (pr && pr.hasChildren && pr.total > 0 && pr.done === pr.total) status = 'done';
+          }
+          it.status = status;
+          it.autoDone = status === 'done';
+          it.completedAt = status === 'done' ? (it.completedAt || clock().toISOString()) : null;
+          it.archivedAt = null;
+          it.updatedAt = clock().toISOString();
+          return it;
+        },
+        { label: (meta && meta.label) || '보관함에서 복원' }
+      );
+    },
+    /** r15: 프로젝트 100% 완료 연출을 이미 보여줬다고 표시(새로고침·화면 이동 시 반복 방지) */
+    markProjectCelebrated(id) {
+      return commit(
+        (s) => {
+          const it = s.items[id];
+          if (!it) return null;
+          it.celebrated = true;
+          it.celebratedAt = clock().toISOString();
+          return it;
+        },
+        { label: '프로젝트 완료 확인', history: false }
       );
     },
     setConnectType(type) {
