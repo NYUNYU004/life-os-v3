@@ -900,12 +900,12 @@ async function runPc() {
     const htmlEl = D(iframe).documentElement;
     const csLight = W(iframe).getComputedStyle(D(iframe).body);
     const csVar = W(iframe).getComputedStyle(htmlEl);
-    add('L2 라이트 테마 클릭 → html[data-theme=light] · settings.theme=light · 배경 에어리 오프화이트(#F7F8FA) · 포인트 #2563EB',
-      S().settings.theme === 'light' && htmlEl.dataset.theme === 'light' && (csLight.backgroundColor === 'rgb(247, 248, 250)' || csLight.backgroundColor === 'rgb(241, 244, 248)') && csVar.getPropertyValue('--accent').trim() === '#2563EB',
+    add('L2 라이트 테마 클릭 → html[data-theme=light] · settings.theme=light · 배경 #E9EEF5(캔버스)/#EDF2F7 · 포인트 #2563EB',
+      S().settings.theme === 'light' && htmlEl.dataset.theme === 'light' && (csLight.backgroundColor === 'rgb(233, 238, 245)' || csLight.backgroundColor === 'rgb(237, 242, 247)') && csVar.getPropertyValue('--accent').trim() === '#2563EB',
       `theme=${S().settings.theme} ds=${htmlEl.dataset.theme} bg=${csLight.backgroundColor} accent=${csVar.getPropertyValue('--accent').trim()}`);
     // 캔버스 은은한 도트 그리드
     const cvBg = W(iframe).getComputedStyle($('#canvas-viewport')).backgroundImage;
-    add('L3 캔버스 라이트 도트 그리드(#CBD5E1) · 캔버스 배경 #F7F8FA', cvBg.includes('rgb(203, 213, 225)') && W(iframe).getComputedStyle($('#canvas-viewport')).backgroundColor === 'rgb(247, 248, 250)', cvBg.slice(0, 90));
+    add('L3 캔버스 라이트 도트 그리드(#CBD5E1) · 캔버스 배경 #E9EEF5', cvBg.includes('rgb(203, 213, 225)') && W(iframe).getComputedStyle($('#canvas-viewport')).backgroundColor === 'rgb(233, 238, 245)', cvBg.slice(0, 90));
     // 설정 팝업 라이트 가독성
     const spNow = $('#settings-popup');
     const spBg = W(iframe).getComputedStyle(spNow).backgroundColor;

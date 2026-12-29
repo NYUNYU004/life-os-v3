@@ -2,7 +2,9 @@
   <title>P.Plan</title>
   <rect width="64" height="64" rx="13" fill="#111111"/>
   <g transform="translate(14.67 9.45) scale(0.07805)">
-    <path fill="#D4F354" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/>
-    <circle cx="267" cy="516" r="62" fill="#D4F354"/>
+    <path fill="#2563EB" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/>
+    <circle cx="183" cy="85.5" r="27" fill="#FFFFFF"/>
+    <circle cx="318" cy="85.5" r="27" fill="#FFFFFF"/>
+    <circle cx="267" cy="516" r="62" fill="#2563EB"/>
   </g>
 </svg>

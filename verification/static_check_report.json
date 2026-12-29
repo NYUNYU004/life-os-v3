@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 23:39:25",
-  "total": 507,
+  "generatedAt": "2026-12-30 00:33:51",
+  "total": 552,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229v",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229w",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229v",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229w",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r27 자산 버전 r17-20261229v 일관성(index.html + src 10개 · 이전 q·r·s·t·u 잔존 0)",
+      "name": "r28 자산 버전 r17-20261229w 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -1649,9 +1649,9 @@
       "detail": "#60A5FA on #161B24"
     },
     {
-      "name": "WCAG 대비 r27 라이트 본문 #0F172A / 페이지 #F7F8FA: 16.8:1 (≥4.5)",
+      "name": "WCAG 대비 r28 라이트 본문 #0F172A / 페이지 #EDF2F7: 15.85:1 (≥4.5)",
       "ok": true,
-      "detail": "#0F172A on #F7F8FA"
+      "detail": "#0F172A on #EDF2F7"
     },
     {
       "name": "WCAG 대비 r27 라이트 본문 #0F172A / 카드 #FFFFFF: 17.85:1 (≥4.5)",
@@ -1669,9 +1669,9 @@
       "detail": "#5B6A80 on #FFFFFF"
     },
     {
-      "name": "WCAG 대비 r27 라이트 보조2 #5B6A80 / 페이지 #F7F8FA: 5.18:1 (≥4.5)",
+      "name": "WCAG 대비 r28 라이트 보조2 #5B6A80 / 페이지 #EDF2F7: 4.87:1 (≥4.5)",
       "ok": true,
-      "detail": "#5B6A80 on #F7F8FA"
+      "detail": "#5B6A80 on #EDF2F4"
     },
     {
       "name": "WCAG 대비 r27 라이트 보조2 #5B6A80 / 소프트 #F1F4F8: 4.99:1 (≥4.5)",
@@ -1714,19 +1714,19 @@
       "detail": "#2563EB on #FFFFFF"
     },
     {
-      "name": "WCAG 대비 r27 라이트 라임 아님--링크 #2563EB / #F7F8FA: 4.86:1 (≥4.5)",
+      "name": "WCAG 대비 r28 라이트 링크 #2563EB / #EDF2F7: 4.59:1 (≥4.5)",
       "ok": true,
-      "detail": "#2563EB on #F7F8FA"
+      "detail": "#2563EB on #EDF2F7"
     },
     {
-      "name": "WCAG 대비 r27 라이트 노드 경계 #7C8CA3 / #F7F8FA: 3.22:1 (≥3.0)",
+      "name": "WCAG 대비 r28 라이트 노드 경계(카드) #CBD5E1 / 캔버스 #E9EEF5: 1.27:1 (≥1.2)",
       "ok": true,
-      "detail": "#7C8CA3 on #F7F8FA"
+      "detail": "#CBD5E1 on #E9EEF5"
     },
     {
-      "name": "WCAG 대비 r27 라이트 노드 경계 #7C8CA3 / #FFFFFF: 3.42:1 (≥3.0)",
+      "name": "WCAG 대비 r28 라이트 노드 경계 #60A5FA / #EFF6FF(프로젝트 노드): 2.34:1 (≥1.2)",
       "ok": true,
-      "detail": "#7C8CA3 on #FFFFFF"
+      "detail": "#60A5FA on #EFF6FF"
     },
     {
       "name": "WCAG 대비 r27 라이트 체크리스트 바 #2563EB / #CBD5E1: 3.48:1 (≥3.0)",
@@ -1779,9 +1779,9 @@
       "detail": "#1D4ED8 on #E0F2FE"
     },
     {
-      "name": "WCAG 대비 r27 라이트 도트 그리드 #CBD5E1 / 캔버스 #F7F8FA: 1.4:1 (≥1.2)",
+      "name": "WCAG 대비 r28 라이트 도트 그리드 #CBD5E1 / 캔버스 #E9EEF5: 1.27:1 (≥1.2)",
       "ok": true,
-      "detail": "#CBD5E1 on #F7F8FA"
+      "detail": "#CBD5E1 on #E9EEF5"
     },
     {
       "name": "WCAG 대비 r27 다크 qi 제목·입력 글씨 #F3F6FA / 패널 #161B24: 15.93:1 (≥4.5)",
@@ -1862,6 +1862,186 @@
       "name": "WCAG 대비 r27 라이트 qi footer #5B6A80 / #F1F4F8: 4.99:1 (≥4.5)",
       "ok": true,
       "detail": "#5B6A80 on #F1F4F8"
+    },
+    {
+      "name": "WCAG 대비 r28 히어로 흰 글씨 #FFFFFF / 플랫 애저 블루 #2563EB: 5.17:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #2563EB"
+    },
+    {
+      "name": "WCAG 대비 r28 히어로 흰 글씨 #FFFFFF / 혼합 상단 배너 #1D4ED8: 6.7:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #1D4ED8"
+    },
+    {
+      "name": "WCAG 대비 r28 히어로 흰 글씨 #FFFFFF / 혼합 배너 내 #BFDBFE(보조): 5.17:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #2563EB"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 배너 본문 #0F172A / 아이스 블루 #EFF6FF: 16.4:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #EFF6FF"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 배너 보조 #334155 / #EFF6FF: 9.51:1 (≥4.5)",
+      "ok": true,
+      "detail": "#334155 on #EFF6FF"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 배너 힌트 #475569 / #EFF6FF: 6.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #EFF6FF"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 태그 #1E40AF / #DBEAFE: 7.15:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1E40AF on #DBEAFE"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 주요 버튼 #FFFFFF / #2563EB: 5.17:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #2563EB"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 다크 본문 #F3F6FA / #141D2E: 15.56:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F6FA on #141D2E"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 다크 태그 #93C5FD / #1B2C47: 7.77:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #1B2C47"
+    },
+    {
+      "name": "WCAG 대비 r28 알림 다크 힌트 #94A3B8 / #141D2E: 6.58:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #141D2E"
+    },
+    {
+      "name": "WCAG 대비 r28 프로젝트 카드 제목 #F3F6FA / #161B24: 15.93:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F6FA on #161B24"
+    },
+    {
+      "name": "WCAG 대비 r28 프로젝트 카드 내부 #F3F6FA / #1C2330: 14.54:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F6FA on #1C2330"
+    },
+    {
+      "name": "WCAG 대비 r28 프로젝트 카드 포인트 #60A5FA / #1C2330: 6.2:1 (≥4.5)",
+      "ok": true,
+      "detail": "#60A5FA on #1C2330"
+    },
+    {
+      "name": "WCAG 대비 r28 프로젝트 카드 메타 #94A3B8 / #1C2330: 6.15:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #1C2330"
+    },
+    {
+      "name": "WCAG 대비 r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F3F6FA: 16.47:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F6FA on #0F172A"
+    },
+    {
+      "name": "WCAG 대비 r28 연한 라임 포스트잇 글씨 #1A2E05 / #F5FFC7: 13.93:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1A2E05 on #F5FFC7"
+    },
+    {
+      "name": "WCAG 대비 r28 연한 라임 포스트잇 플레이스홀더 #4D5E2A / #F5FFC7: 6.78:1 (≥4.5)",
+      "ok": true,
+      "detail": "#4D5E2A on #F5FFC7"
+    },
+    {
+      "name": "WCAG 대비 r28 연한 라임 포스트잇 테두리 #6E8F24 / #F5FFC7: 3.56:1 (≥3.0)",
+      "ok": true,
+      "detail": "#6E8F24 on #F5FFC7"
+    },
+    {
+      "name": "WCAG 대비 r28 연한 라임 메모 위 링크 #1D4ED8 / #F5FFC7: 6.39:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #F5FFC7"
+    },
+    {
+      "name": "WCAG 대비 r28 라이트 내비 항목 #475569 / #F8FAFC: 7.24:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #F8FAFC"
+    },
+    {
+      "name": "WCAG 대비 r28 라이트 내비 활성 #FFFFFF / #2563EB: 5.17:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #2563EB"
+    },
+    {
+      "name": "WCAG 대비 r28 혼합 내비 항목 #94A3B8 / #0F172A: 6.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #0F172A"
+    },
+    {
+      "name": "WCAG 대비 r28 혼합 내비 활성 #FFFFFF / #2563EB: 5.17:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #2563EB"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 노드 제목 #0F172A / #FFFFFF: 17.85:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 노드 보조 #334155 / #FFFFFF: 10.35:1 (≥4.5)",
+      "ok": true,
+      "detail": "#334155 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 라이트 프로젝트 노드 제목 #0F172A / #EFF6FF: 16.4:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #EFF6FF"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 라이트 프로젝트 포인트 #1D4ED8 / #EFF6FF: 6.16:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #EFF6FF"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 혼합 프로젝트 노드 제목 #F3F6FA / #161B24: 15.93:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F6FA on #161B24"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 연결선 #475569 / 캔버스 #E9EEF5: 6.5:1 (≥3.0)",
+      "ok": true,
+      "detail": "#475569 on #E9EEF5"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 연결선(부모-자식) #3B82F6 / 캔버스 #E9EEF5: 3.15:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #E9EEF5"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 일반 노드 경계 #CBD5E1 / 캔버스 #E9EEF5: 1.27:1 (≥1.2)",
+      "ok": true,
+      "detail": "#CBD5E1 on #E9EEF5"
+    },
+    {
+      "name": "WCAG 대비 r28 캔버스 프로젝트 노드 경계 #60A5FA / 캔버스 #E9EEF5: 2.18:1 (≥1.2)",
+      "ok": true,
+      "detail": "#60A5FA on #E9EEF5"
+    },
+    {
+      "name": "WCAG 대비 r28 라이트 위젯 헤더 제목 #0F172A / #F8FAFC: 17.06:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #F8FAFC"
+    },
+    {
+      "name": "WCAG 대비 r28 라이트 위젯 헤더 아이콘 #1D4ED8 / #F8FAFC: 6.41:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #F8FAFC"
+    },
+    {
+      "name": "WCAG 대비 r28 라이트 카드 테두리 #DCE4F0 / #FFFFFF: 1.28:1 (≥1.1)",
+      "ok": true,
+      "detail": "#DCE4F0 on #FFFFFF"
     },
     {
       "name": "r12 파일 존재: prototype/src/workspace.js",
@@ -2046,7 +2226,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229v'}"
+      "detail": "{'r17-20261229w'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2394,7 +2574,7 @@
       "detail": ""
     },
     {
-      "name": "r27 CSS: 라이트 테마 토큰(에어리 오프화이트 #F7F8FA · 순백 카드 #FFFFFF · 잉크 블랙 #0F172A · 애저 블루 #2563EB/#1D4ED8/#EFF6FF/#93C5FD) 존재",
+      "name": "r28 CSS: 라이트 테마 토큰(페이지 #EDF2F7 · 캔버스 #E9EEF5 · 순백 카드 #FFFFFF · 잉크 #0F172A · 라인 #DCE4F0 · 애저 블루 #2563EB/#1D4ED8/#EFF6FF/#93C5FD) 존재",
       "ok": true,
       "detail": ""
     },
@@ -2464,7 +2644,7 @@
       "detail": ""
     },
     {
-      "name": "r27 CSS 라이트 토큰: 에어리 오프화이트(#F7F8FA/#FFFFFF/#E2E8F0/#0F172A/#334155/#5B6A80/#2563EB/#1D4ED8/#EFF6FF/#93C5FD)",
+      "name": "r28 CSS 라이트 토큰: 페이지 #EDF2F7 · 캔버스 #E9EEF5 · 카드 #FFFFFF · 라인 #DCE4F0 · 잉크 #0F172A/#334155/#5B6A80 · 애저 블루 #2563EB/#1D4ED8/#EFF6FF/#93C5FD",
       "ok": true,
       "detail": ""
     },
@@ -2499,32 +2679,27 @@
       "detail": ""
     },
     {
-      "name": "r27 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229v",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229w",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r27 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유",
+      "name": "r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r27 hybrid CSS: 좌측 내비(홈·캔버스 레일) 딥 다크 #111622/#262F3F · 활성 rgba(59,130,246,0.14)/#60A5FA",
+      "name": "r28 hybrid CSS: 좌측 내비(홈·캔버스 레일) 딥 네이비 #0F172A · 솔리드 #2563EB 활성 탭(흰 글씨) · 상단 플랫 #1D4ED8 배너",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r27 hybrid CSS: 상단 바 전체는 라이트 유지(자연어 입력창 다크 오버라이드 없음) · 딥 다크 카드 3종은 class 기반(위치/열 아님)",
+      "name": "r28 hybrid CSS: 캘린더·집중 도구는 라이트 공유 화이트 카드(딥 다크 오버라이드 제거) · 홈 프로젝트 카드 class 기반 딥 네이비",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r27 hybrid CSS: 캘린더/집중 도구 내부 딥 다크 — 오늘 #2563EB/#FFFFFF · 아크 #60A5FA · 트랙 #262F3F · 시작 버튼 #2563EB/#FFFFFF",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "r27 알림 배너: 라이트·혼합 소프트 연노랑(#FFF8EB · #F5DFB0 · #0F172A · 필수 태그 #FDE68A/#713F12) · 다크 웜 앰버 틴트(#241E14 · #5E4A2A · #FCD34D)",
+      "name": "r28 알림 배너: 라이트·혼합 소프트 아이스 블루(#EFF6FF · #BFDBFE · #0F172A · 태그 #DBEAFE/#1E40AF) · 다크 딥 네이비 틴트(#141D2E · #2B4066 · #93C5FD 태그)",
       "ok": true,
       "detail": ""
     },
@@ -2535,6 +2710,56 @@
     },
     {
       "name": "r27 테스트: 기존 회귀(r17~r26) 색상 기대값 새 팔레트 반영 · 로직 시나리오 28 연한 라임",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 히어로: '오늘 진행률' 플랫 애저 블루 #2563EB(그라데이션 0) + 흰 글씨/흰 링 — 다크·라이트·혼합 공통",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS KPI: '이전 미완료' 등 주황/갈색 강조 → 애저 블루(#60A5FA 다크 · #2563EB 라이트/혼합)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 화이트·혼합: 두꺼운 그림자 제거 · 1px #DCE4F0 · 초미세 그림자(0 1px 2px rgba(15,23,42,0.04)) · 위젯 헤더 #F8FAFC",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 라이트 내비: 배경 #F8FAFC · 활성 탭 솔리드 #2563EB + 흰 글씨 · 활성 아닌 항목 #475569",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 혼합 프로젝트 카드(라이트·혼합 공통 딥 네이비 #0F172A / 헤드 #161B24 / 카드 #1C2330 · 흰 글씨)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 캔버스 시인성: 바탕 #E9EEF5 · 도트 #CBD5E1 · 할 일 노드 #FFFFFF + 1.5px #CBD5E1 · 라이트 프로젝트 노드 #EFF6FF + 1.5px #60A5FA · 혼합 프로젝트 노드 딥 다크",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 연결선: 라이트·혼합 #475569 / parent_child #3B82F6 · 2px · 캔버스 '예정' 위젯 올리브 테두리(#6E8F24) 잔재 0 (#DCE4F0)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 CSS 다크 메모 목록 카드 ↔ 캔버스 포스트잇 연한 라임(#F5FFC7 · #1A2E05 · #6E8F24) · 캔버스 포스트잇 플레이스홀더 #4D5E2A",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 로고·파비콘: 애저 블루 #2563EB + 흰 눈 두 개(cx=183/318, cy=85.5) · 라임 #D4F354 잔존 0 (pplan-icon.svg·favicon.svg)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r28 실브라우저 셀프테스트 파일 존재 — 3모드 히어로·알림·프로젝트·로고·메모·그림자·캔버스·혼합 배너",
       "ok": true,
       "detail": ""
     }
@@ -3216,10 +3441,10 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 본문 #0F172A / 페이지 #F7F8FA",
+      "label": "r28 라이트 본문 #0F172A / 페이지 #EDF2F7",
       "fg": "#0F172A",
-      "bg": "#F7F8FA",
-      "ratio": 16.8,
+      "bg": "#EDF2F7",
+      "ratio": 15.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3252,10 +3477,10 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 보조2 #5B6A80 / 페이지 #F7F8FA",
+      "label": "r28 라이트 보조2 #5B6A80 / 페이지 #EDF2F7",
       "fg": "#5B6A80",
-      "bg": "#F7F8FA",
-      "ratio": 5.18,
+      "bg": "#EDF2F4",
+      "ratio": 4.87,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3333,29 +3558,29 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 라임 아님--링크 #2563EB / #F7F8FA",
+      "label": "r28 라이트 링크 #2563EB / #EDF2F7",
       "fg": "#2563EB",
-      "bg": "#F7F8FA",
-      "ratio": 4.86,
+      "bg": "#EDF2F7",
+      "ratio": 4.59,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 라이트 노드 경계 #7C8CA3 / #F7F8FA",
-      "fg": "#7C8CA3",
-      "bg": "#F7F8FA",
-      "ratio": 3.22,
-      "min": 3.0,
+      "label": "r28 라이트 노드 경계(카드) #CBD5E1 / 캔버스 #E9EEF5",
+      "fg": "#CBD5E1",
+      "bg": "#E9EEF5",
+      "ratio": 1.27,
+      "min": 1.2,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "r27 라이트 노드 경계 #7C8CA3 / #FFFFFF",
-      "fg": "#7C8CA3",
-      "bg": "#FFFFFF",
-      "ratio": 3.42,
-      "min": 3.0,
+      "label": "r28 라이트 노드 경계 #60A5FA / #EFF6FF(프로젝트 노드)",
+      "fg": "#60A5FA",
+      "bg": "#EFF6FF",
+      "ratio": 2.34,
+      "min": 1.2,
       "kind": "ui",
       "ok": true
     },
@@ -3450,10 +3675,10 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 도트 그리드 #CBD5E1 / 캔버스 #F7F8FA",
+      "label": "r28 라이트 도트 그리드 #CBD5E1 / 캔버스 #E9EEF5",
       "fg": "#CBD5E1",
-      "bg": "#F7F8FA",
-      "ratio": 1.4,
+      "bg": "#E9EEF5",
+      "ratio": 1.27,
       "min": 1.2,
       "kind": "ui",
       "ok": true
@@ -3600,6 +3825,330 @@
       "ratio": 4.99,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 히어로 흰 글씨 #FFFFFF / 플랫 애저 블루 #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 히어로 흰 글씨 #FFFFFF / 혼합 상단 배너 #1D4ED8",
+      "fg": "#FFFFFF",
+      "bg": "#1D4ED8",
+      "ratio": 6.7,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 히어로 흰 글씨 #FFFFFF / 혼합 배너 내 #BFDBFE(보조)",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 배너 본문 #0F172A / 아이스 블루 #EFF6FF",
+      "fg": "#0F172A",
+      "bg": "#EFF6FF",
+      "ratio": 16.4,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 배너 보조 #334155 / #EFF6FF",
+      "fg": "#334155",
+      "bg": "#EFF6FF",
+      "ratio": 9.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 배너 힌트 #475569 / #EFF6FF",
+      "fg": "#475569",
+      "bg": "#EFF6FF",
+      "ratio": 6.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 태그 #1E40AF / #DBEAFE",
+      "fg": "#1E40AF",
+      "bg": "#DBEAFE",
+      "ratio": 7.15,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 주요 버튼 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 다크 본문 #F3F6FA / #141D2E",
+      "fg": "#F3F6FA",
+      "bg": "#141D2E",
+      "ratio": 15.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 다크 태그 #93C5FD / #1B2C47",
+      "fg": "#93C5FD",
+      "bg": "#1B2C47",
+      "ratio": 7.77,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 다크 힌트 #94A3B8 / #141D2E",
+      "fg": "#94A3B8",
+      "bg": "#141D2E",
+      "ratio": 6.58,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 제목 #F3F6FA / #161B24",
+      "fg": "#F3F6FA",
+      "bg": "#161B24",
+      "ratio": 15.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 내부 #F3F6FA / #1C2330",
+      "fg": "#F3F6FA",
+      "bg": "#1C2330",
+      "ratio": 14.54,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 포인트 #60A5FA / #1C2330",
+      "fg": "#60A5FA",
+      "bg": "#1C2330",
+      "ratio": 6.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 메타 #94A3B8 / #1C2330",
+      "fg": "#94A3B8",
+      "bg": "#1C2330",
+      "ratio": 6.15,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F3F6FA",
+      "fg": "#F3F6FA",
+      "bg": "#0F172A",
+      "ratio": 16.47,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 포스트잇 글씨 #1A2E05 / #F5FFC7",
+      "fg": "#1A2E05",
+      "bg": "#F5FFC7",
+      "ratio": 13.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 포스트잇 플레이스홀더 #4D5E2A / #F5FFC7",
+      "fg": "#4D5E2A",
+      "bg": "#F5FFC7",
+      "ratio": 6.78,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 포스트잇 테두리 #6E8F24 / #F5FFC7",
+      "fg": "#6E8F24",
+      "bg": "#F5FFC7",
+      "ratio": 3.56,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 메모 위 링크 #1D4ED8 / #F5FFC7",
+      "fg": "#1D4ED8",
+      "bg": "#F5FFC7",
+      "ratio": 6.39,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 내비 항목 #475569 / #F8FAFC",
+      "fg": "#475569",
+      "bg": "#F8FAFC",
+      "ratio": 7.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 내비 활성 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 혼합 내비 항목 #94A3B8 / #0F172A",
+      "fg": "#94A3B8",
+      "bg": "#0F172A",
+      "ratio": 6.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 혼합 내비 활성 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 노드 제목 #0F172A / #FFFFFF",
+      "fg": "#0F172A",
+      "bg": "#FFFFFF",
+      "ratio": 17.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 노드 보조 #334155 / #FFFFFF",
+      "fg": "#334155",
+      "bg": "#FFFFFF",
+      "ratio": 10.35,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 라이트 프로젝트 노드 제목 #0F172A / #EFF6FF",
+      "fg": "#0F172A",
+      "bg": "#EFF6FF",
+      "ratio": 16.4,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 라이트 프로젝트 포인트 #1D4ED8 / #EFF6FF",
+      "fg": "#1D4ED8",
+      "bg": "#EFF6FF",
+      "ratio": 6.16,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 혼합 프로젝트 노드 제목 #F3F6FA / #161B24",
+      "fg": "#F3F6FA",
+      "bg": "#161B24",
+      "ratio": 15.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 연결선 #475569 / 캔버스 #E9EEF5",
+      "fg": "#475569",
+      "bg": "#E9EEF5",
+      "ratio": 6.5,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 연결선(부모-자식) #3B82F6 / 캔버스 #E9EEF5",
+      "fg": "#3B82F6",
+      "bg": "#E9EEF5",
+      "ratio": 3.15,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 일반 노드 경계 #CBD5E1 / 캔버스 #E9EEF5",
+      "fg": "#CBD5E1",
+      "bg": "#E9EEF5",
+      "ratio": 1.27,
+      "min": 1.2,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 프로젝트 노드 경계 #60A5FA / 캔버스 #E9EEF5",
+      "fg": "#60A5FA",
+      "bg": "#E9EEF5",
+      "ratio": 2.18,
+      "min": 1.2,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 위젯 헤더 제목 #0F172A / #F8FAFC",
+      "fg": "#0F172A",
+      "bg": "#F8FAFC",
+      "ratio": 17.06,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 위젯 헤더 아이콘 #1D4ED8 / #F8FAFC",
+      "fg": "#1D4ED8",
+      "bg": "#F8FAFC",
+      "ratio": 6.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 카드 테두리 #DCE4F0 / #FFFFFF",
+      "fg": "#DCE4F0",
+      "bg": "#FFFFFF",
+      "ratio": 1.28,
+      "min": 1.1,
+      "kind": "ui",
       "ok": true
     }
   ]

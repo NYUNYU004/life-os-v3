@@ -17,7 +17,7 @@
     {
       "name": "B1 레이아웃 초기화(resetWorkspaceLayout) 전후 — 프로젝트·할 일·메모·포스트잇·연결선·노드 개수/ID 100% 유지",
       "ok": true,
-      "detail": "{\"before\":{\"items\":8,\"projects\":2,\"tasks\":4,\"notes\":1,\"events\":1,\"edges\":2,\"nodes\":6,\"stickies\":3,\"ids\":\"itm_my8t8znf_akilrnh,itm_my8t8zo5_92aq62j,itm_my8t8zov_6kvsdjm,itm_my8t8zpc_cu6oaho,itm_my8t8zpu_5a4gagq,itm_my8t8zqi_7fsz5cs,itm_my8t8zr5_bcgsyiv,itm_my8t8zsi_emyofoy\"},\"after\":{\"items\":8,\"projects\":2,\"tasks\":4,\"notes\":1,\"events\":1,\"edges\":2,\"nodes\":6,\"stickies\":3,\"ids\":\"itm_my8t8znf_akilrnh,itm_my8t8zo5_92aq62j,itm_my8t8zov_6kvsdjm,itm_my8t8zpc_cu6oaho,itm_my8t8zpu_5a4gagq,itm_my8t8zqi_7fsz5cs,itm_my8t8zr5_bcgsyiv,itm_my8t8zsi_emyofoy\"}}"
+      "detail": "{\"before\":{\"items\":8,\"projects\":2,\"tasks\":4,\"notes\":1,\"events\":1,\"edges\":2,\"nodes\":6,\"stickies\":3,\"ids\":\"itm_my8veflr_fe6o13h,itm_my8vefmg_7gg4sxj,itm_my8vefn8_de3nvqm,itm_my8vefnr_g4nwvfo,itm_my8vefoc_4it2drq,itm_my8vefoy_bd87p6s,itm_my8vefpq_9nc6o7v,itm_my8vefr7_bbnqlly\"},\"after\":{\"items\":8,\"projects\":2,\"tasks\":4,\"notes\":1,\"events\":1,\"edges\":2,\"nodes\":6,\"stickies\":3,\"ids\":\"itm_my8veflr_fe6o13h,itm_my8vefmg_7gg4sxj,itm_my8vefn8_de3nvqm,itm_my8vefnr_g4nwvfo,itm_my8vefoc_4it2drq,itm_my8vefoy_bd87p6s,itm_my8vefpq_9nc6o7v,itm_my8vefr7_bbnqlly\"}}"
     },
     {
       "name": "B2 레이아웃 초기화 후 — 위젯 위치/도크/줌/접기(영역·노드)만 기본값으로 초기화",
@@ -77,7 +77,7 @@
     {
       "name": "F1 홈 좌측 내비 버튼 클릭 한 번 → 즉시 라이트 모드(settings.theme=light · html[data-theme=light] · 배경 에어리 오프화이트 · 라벨/툴팁 \"혼합 모드\" · 반원 아이콘 표시)",
       "ok": true,
-      "detail": "{\"theme\":\"light\",\"attr\":\"light\",\"bg\":\"rgb(247, 248, 250)\",\"label\":\"혼합 모드\",\"title\":\"혼합 모드로 전환\",\"sun\":\"none\",\"moon\":\"none\",\"hyb\":\"block\"} before=block/none/라이트 모드"
+      "detail": "{\"theme\":\"light\",\"attr\":\"light\",\"bg\":\"rgb(237, 242, 247)\",\"label\":\"혼합 모드\",\"title\":\"혼합 모드로 전환\",\"sun\":\"none\",\"moon\":\"none\",\"hyb\":\"block\"} before=block/none/라이트 모드"
     },
     {
       "name": "F2 홈 버튼 2클릭(혼합→다크) 복귀 · 캔버스 64px 레일에서도 테마 버튼 표시(라벨 숨김·아이콘만, 44×44) + 클릭 한 번으로 라이트 전환",
@@ -100,9 +100,9 @@
       "detail": "alertH=232 below=4 minGap=16 overlaps=0"
     },
     {
-      "name": "G4 라이트 모드 2안 — 소프트 연노랑 카드(#FFF8EB)·짙은 제목/질문 글씨·애저 블루 주요 버튼(#2563EB/#FFFFFF) 대비 유지",
+      "name": "G4 라이트 모드 2안 — 소프트 아이스 블루 카드(#EFF6FF/#BFDBFE)·짙은 제목/질문 글씨·애저 블루 주요 버튼(#2563EB/#FFFFFF) 대비 유지",
       "ok": true,
-      "detail": "{\"cardBg\":\"rgb(255, 248, 235)\",\"leftBg\":\"rgba(0, 0, 0, 0)\",\"title\":\"rgb(15, 23, 42)\",\"qColor\":\"rgb(51, 65, 85)\",\"border\":\"rgb(240, 221, 176)\",\"primaryBg\":\"rgb(37, 99, 235)\",\"primaryInk\":\"rgb(255, 255, 255)\"}"
+      "detail": "{\"cardBg\":\"rgb(239, 246, 255)\",\"leftBg\":\"rgba(0, 0, 0, 0)\",\"title\":\"rgb(15, 23, 42)\",\"qColor\":\"rgb(51, 65, 85)\",\"border\":\"rgb(191, 219, 254)\",\"primaryBg\":\"rgb(37, 99, 235)\",\"primaryInk\":\"rgb(255, 255, 255)\"}"
     },
     {
       "name": "G5 좌측 내비 알림 창 — 각 알림 카드가 2안 좌우 2단 분할 카드(좌: D-DAY·필수 확인 + 전체 제목·질문 / 우: 오늘로 확정·내일로 마감 미루기·이번 주말 + 나중에)",

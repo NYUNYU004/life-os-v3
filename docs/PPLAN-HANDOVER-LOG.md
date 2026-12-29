@@ -1961,3 +1961,38 @@ python3 verification/run_dom_smoke.py
 
 #### 46.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 빌드 확인, 라이브 버전 `r17-20261229v`, SHA-256 로컬=라이브 일치(`verification/r27_live_report.json`).
+
+---
+
+### 47. r28 — v29 블루 히어로 · 2축 블루/모노톤 · 로고/파비콘 통일 · 다크 메모 포스트잇 통일 · 화이트·혼합 그림자 제거 · 라이트/혼합 캔버스 시인성 · 혼합 B안(상단 블루 배너)
+
+#### 47.1 요청 (제뉴님 확정 — `#8234` `#8219` `#8224` `#8278` `#8229` + `#8370` `#8381` `#8392` `#8409`)
+- 기준 시안: `downloads/pplan-v29-boltshift-hero.png` (블루 히어로 · 2축 블루/모노톤 · 딥 네이비 프로젝트).
+- **`오늘 진행률` 블루 히어로**: 홈 상단 KPI 왼쪽 블록을 애저 블루 서피스 + 흰 글씨 + 흰 진행률 링으로(3모드 공통). `#8409` 피드백("그라데이션 좀 촌스러운데")으로 **그라데이션 없이 플랫 `#2563EB`**.
+- **잡색 정리**: 알림 배너 → 소프트 아이스 블루(라이트·혼합 `#EFF6FF`/`#BFDBFE`/`#0F172A`/태그 `#DBEAFE`·`#1E40AF`), 다크 `#141D2E`/`#2B4066`/태그 `#93C5FD`. KPI `이전 미완료`·알림 글로우 등 주황/갈색 → 애저 블루(`#2563EB`/`#60A5FA`).
+- **진행 중 프로젝트**: 라이트·혼합 모두 딥 네이비 앵커(`#0F172A` 본체 · `#161B24` 헤드 · `#1C2330` 카드 · 흰 글씨 · `#60A5FA` 포인트).
+- **로고·파비콘 `#8234`**: `assets/pplan-icon.svg` · `favicon.svg` → 애저 블루 `#2563EB` + 흰 눈 두 개(라임 `#D4F354` 제거).
+- **다크 메모 `#8219`**: 다크 좌측 `메모` 목록(`.memo-postit`·`.memo-row`)을 캔버스 포스트잇과 같은 연한 라임(`#F5FFC7`/`#1A2E05`/`#6E8F24`). 캔버스 포스트잇 플레이스홀더 `#4D5E2A`(opacity 1).
+- **그림자 제거 `#8224` `#8278`**: 화이트·혼합 상단 바·카드의 두꺼운 그림자 제거 → `1px #DCE4F0` + `0 1px 2px rgba(15,23,42,0.04)`. 라이트 배경 `#EDF2F7`, 내비 `#F8FAFC`, 활성 탭 솔리드 `#2563EB` + 흰 글씨. (`#8392`로 아이스블루/라벤더/민트 파스텔 헤더는 **제외** — 깔끔한 화이트 카드 헤더 `#F8FAFC`.)
+- **캔버스 시인성 `#8229`**: 라이트·혼합 바탕 `#E9EEF5` + 도트 `#CBD5E1`, 할 일 노드 `#FFFFFF` + `1.5px #CBD5E1`, 라이트 프로젝트 노드 `#EFF6FF` + `1.5px #60A5FA`, 혼합 프로젝트 노드 딥 다크(`#161B24` · `1.5px #3B82F6`), 연결선 `#475569`/`#3B82F6` 2px, 캔버스 `예정` 위젯의 올리브 테두리(`#6E8F24`) 잔재 제거.
+- **혼합 모드 = B안(`downloads/pplan-v30-b-gojob.png`, `#8381`)**: 상단 바 전체 **플랫 `#1D4ED8` 배너**(`#8409`로 그라데이션 제거) + 흰 자연어 입력창 `#FFFFFF` + 흰색 날짜/버튼. 로고는 흰 라운드 칩 위에 올려 가독성 확보. 좌측 내비 딥 네이비 `#0F172A` + 솔리드 `#2563EB` 활성 탭. 메인 카드(오늘·예정·미정·캘린더·집중 도구)는 쿨 슬레이트 `#F1F5F9` 위 **화이트 카드**(기존 r27 혼합 딥 다크 카드 오버라이드 제거) + 딥 네이비 프로젝트 카드. 캔버스도 상단 블루 배너 + 64px 딥 네이비 레일 + 딥 다크 프로젝트 노드.
+
+#### 47.2 변경 파일
+- `prototype/assets/pplan-icon.svg` · `prototype/favicon.svg` — P·점 `#2563EB`, 눈 두 개(183/318, 85.5, r27) `#FFFFFF` 원 추가. `#D4F354` 제거.
+- `prototype/styles.css`
+  - 라이트 토큰(`html:is(light, hybrid)`): `--bg #EDF2F7` · `--canvas #E9EEF5` · `--line #DCE4F0` · `--node-border #CBD5E1` · `--cv-bg #E9EEF5` · `--cv-border #DCE4F0` · `--bento-bg #EDF2F7` · `--bento-line #DCE4F0`; body/canvas-viewport 배경 수정.
+  - r27 혼합 블록 재작성(내비 `#0F172A` + 활성 `#2563EB/#FFFFFF`, 캘린더·집중 도구 딥 다크 오버라이드 제거) + r27 소프트 연노랑 알림 배너 블록을 **아이스 블루(라이트·혼합) / 딥 네이비 틴트(다크)** 블록으로 교체.
+  - 글우우 색 정리: `notifBreathAmber`·`notifIconAmber`·`navBreathAmber` 키프레임, `.hm-alert-card.is-glow-required`, 네비 알림 배지·글로우를 애저 블루로. `.hm-alert-tag.is-required` 기본값도 `#1B2C47/#93C5FD`.
+  - 캔버스 위젯 라이트 헤더 규칙의 `.ws-w-scheduled` `border-color: #6E8F24` → `#DCE4F0`(올리브 잔재 제거).
+  - 파일 끝 **r28 블록** 추가: 히어로 플랫 `#2563EB`(공통 + `:is(light,hybrid)`), KPI `is-amber` `#60A5FA/#2563EB`, 라이트 내비(`#F8FAFC` + 활성 솔리드 `#2563EB/#FFFFFF` + 비활성 `#475569`), 혼합 상단 `#1D4ED8` 배너(브랜드 흰 글씨·로고 흰 칩·흰 자연어 입력창·흰 날짜/버튼·`body.canvas-mode` 보정), 혼합 바탕 `#F1F5F9`, 화이트·혼합 카드 플랫(그림자 0 1px 2px · 테두리 `#DCE4F0` · 헤더 `#F8FAFC`), 라이트·혼합 딥 네이비 프로젝트 카드, 캔버스(`#E9EEF5`·도트 `#CBD5E1`·노드·엣지·위젯 화이트/헤더 `#F8FAFC`·올리브 0), 혼합 캔버스 프로젝트 노드 딥 다크(`body.canvas-mode` 포함), 다크 메모 `.memo-postit`/`.memo-row` 연한 라임 + 내부 잉크색, 포스트잇 플레이스홀더 `#4D5E2A`.
+  - 자산 버전 `r17-20261229v` → **`r17-20261229w`** (`index.html` + `src/*.js`).
+- `prototype/tests/r28-selftest.html`(신규) — A~H 29검사: 히어로 플랫/흰 글씨·링, KPI 이전 미완료 블루, 알림 배너 아이스 블루/딥 네이비 틴트, 라이트 배경·내비·프로젝트·그림자·헤더, 혼합 B안(배너·로고 칩·흰 입력창·내비·화이트 카드), 캔버스(라이트/혼합 노드·엣지·위젯·올리브 0), 로고/파비콘 SVG, 다크 메모 포스트잇·플레이스홀더, 3모드 대비 전수(48조합 ≥4.5), 3단 테마 값.
+- `prototype/tests/{r17,r24,r27}-selftest.html` — 바뀐 색·배경 기대값 갱신(r17 L2/L3, r24 F1/G4, r27 A3/B1/B3/C1~C6/D1/D2/I1).
+- `verification/run_static_checks.py` — 자산 버전 w·라이트 토큰 갱신, r27 혼합·알림 기대값 r28 기준으로 교체, **r28 정적 검사 14개** 추가(히어로·KPI·그림자·라이트 내비·프로젝트 카드·캔버스·연결선/올리브 0·메모 포스트잇/플레이스홀더·로고/파비콘·r28 selftest), 대비 쌍 118 → **154**.
+
+#### 47.3 검증 (로컬 Headless Chromium · PC 1440×900)
+- `run_logic_tests.py`: **766 / 766** · `run_static_checks.py`: **552 / 552**, WCAG 대비 **154 / 154** · `run_dom_smoke.py`: **54 / 54**.
+- 실브라우저 `tests/r28-selftest.html`: **29 / 29** (페이지 오류 0, `verification/r28_browser_report.json`).
+- `tests/r27-selftest.html`: **29 / 29**. 회귀: `r17` 124/124 · `r20` 25/25 · `r21` 10/10 · `r22` 21/21 · `r23` 42/42 · `r24` 23/23 · `r25` 24/24 · `r26` 31/31 (오류 0).
+- 실브라우저 WCAG 텍스트 대비 자동 감사(다크·라이트·혼합 × 홈/알림 펼침 2안/설정/캔버스 = 12화면): **위반 0건**.
+- 캡처(`read_file` 확인): `browser/r28-dark-home.png`, `r28-light-home.png`, `r28-hybrid-home.png`, `r28-dark-canvas.png`, `r28-light-canvas.png`, `r28-hybrid-canvas.png`, `r28-dark-canvas-nodes.png`, `r28-light-canvas-nodes.png`, `r28-hybrid-canvas-nodes.png`, `r28-dark-home-navnotes.png`, `r28-light-home-navnotes.png`, `r28-dark-canvas-memo.png`, `r28-light-canvas-memo.png`.

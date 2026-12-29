@@ -1,0 +1,152 @@
+{
+  "results": [
+    {
+      "name": "A1 다크 히어로: '오늘 진행률' 플랫 #2563EB(그라데이션 없음 backgroundImage=none) + 흰 글씨/흰 링 + 대비 ≥4.5",
+      "ok": true,
+      "detail": "bg=rgb(37, 99, 235) img=none title=rgb(255, 255, 255) r=5.17"
+    },
+    {
+      "name": "A2 다크 KPI '이전 미완료' 강조 = 애저 블루 #60A5FA (주황 #FFB77A 아님)",
+      "ok": true,
+      "detail": "amber=rgb(96, 165, 250)"
+    },
+    {
+      "name": "A3 다크 알림 배너 딥 네이비 틴트: bg #141D2E · border #2B4066 · 태그 #93C5FD · 본문 대비 ≥4.5",
+      "ok": true,
+      "detail": "bg=rgb(20, 29, 46) border=rgb(43, 64, 102) tag=rgb(147, 197, 253) r=15.56"
+    },
+    {
+      "name": "A4 다크 차트/집중 도구 등 기존 다크 톤 유지(#161B24 카드 · #60A5FA 아크) · 캘린더 오늘 #2563EB",
+      "ok": true,
+      "detail": "today=rgb(22, 27, 36)"
+    },
+    {
+      "name": "B1 라이트 배경 #EDF2F7 · 좌측 내비 #F8FAFC · 활성 탭 솔리드 #2563EB + 흰 글씨(대비 ≥4.5)",
+      "ok": true,
+      "detail": "body=rgb(237, 242, 247) nav=rgb(248, 250, 252) active=rgb(37, 99, 235) r=5.17"
+    },
+    {
+      "name": "B2 라이트 히어로: 플랫 #2563EB(그라데이션 없음) + 흰 글씨/흰 링 + 대비 ≥4.5",
+      "ok": true,
+      "detail": "bg=rgb(37, 99, 235) img=none"
+    },
+    {
+      "name": "B3 라이트 KPI '이전 미완료' = 애저 블루 #2563EB",
+      "ok": true,
+      "detail": "amber=rgb(37, 99, 235)"
+    },
+    {
+      "name": "B4 라이트 알림 배너 소프트 아이스 블루: bg #EFF6FF · border #BFDBFE · 글씨 #0F172A · 태그 #DBEAFE/#1E40AF (대비 ≥4.5)",
+      "ok": true,
+      "detail": "bg=rgb(239, 246, 255) border=rgb(191, 219, 254) tag=rgb(219, 234, 254) r=16.40"
+    },
+    {
+      "name": "B5 라이트 진행 중 프로젝트 = 딥 네이비 앵커(#0F172A 본체 · #161B24 헤드 · #1C2330 카드 · 흰 글씨 · #60A5FA 포인트)",
+      "ok": true,
+      "detail": "proj=rgb(15, 23, 42) name=rgb(243, 246, 250)"
+    },
+    {
+      "name": "B6 라이트 카드: 두꺼운 그림자 제거 · 1px #DCE4F0 테두리 · 초미세 그림자(0 1px 2px rgba(15,23,42,0.04)) · 헤더 #F8FAFC",
+      "ok": true,
+      "detail": "shadow=rgba(15, 23, 42, 0.04) 0px 1px 2px 0px border=rgb(220, 228, 240) head=rgb(248, 250, 252)"
+    },
+    {
+      "name": "B7 라이트 캘린더·집중 도구는 화이트 카드(#FFFFFF · #DCE4F0) · 파스텔 헤더 없음",
+      "ok": true,
+      "detail": "cal=rgb(255, 255, 255) head=rgb(248, 250, 252)"
+    },
+    {
+      "name": "C1 혼합(B안) 상단 바: 플랫 #1D4ED8 배너(그라데이션 없음) · 브랜드 흰 글씨 · 로고 흰 칩 · 흰 자연어 입력창(#FFFFFF/#0F172A) · 날짜/버튼 흰색",
+      "ok": true,
+      "detail": "topbar=rgb(29, 78, 216) img=none logo=rgb(255, 255, 255) nlp=rgb(255, 255, 255) date=rgb(255, 255, 255)"
+    },
+    {
+      "name": "C2 혼합 좌측 내비 딥 네이비 #0F172A · 활성 탭 솔리드 #2563EB + 흰 글씨(대비 ≥4.5)",
+      "ok": true,
+      "detail": "nav=rgb(15, 23, 42) active=rgb(37, 99, 235)"
+    },
+    {
+      "name": "C3 혼합 메인: 바탕 #F1F5F9 · 오늘·예정·미정·캘린더·집중 도구 흰 카드 + 1px #DCE4F0 · 알림 배너 아이스 블루 · 프로젝트 딥 네이비 #0F172A",
+      "ok": true,
+      "detail": "body=rgb(241, 245, 249) today=rgb(255, 255, 255) cal=rgb(255, 255, 255) proj=rgb(15, 23, 42)"
+    },
+    {
+      "name": "C4 혼합 프로젝트 카드 흰 글씨·#60A5FA 포인트(딥 네이비 위 대비 ≥4.5)",
+      "ok": true,
+      "detail": "name=14.54 meta=6.15"
+    },
+    {
+      "name": "D1 라이트 캔버스: 바탕 #E9EEF5 · 도트 #CBD5E1 · 할 일 노드 #FFFFFF + 1.5px #CBD5E1 · 프로젝트 노드 #EFF6FF + 1.5px #60A5FA",
+      "ok": true,
+      "detail": "cv=rgb(233, 238, 245) dots=radial-gradient(circle, rgb(203, 213, 225) 1px, rgba(0, 0, 0 task=rgb(255, 255, 255)/rgb(203, 213, 225) proj=rgb(239, 246, 255)/rgb(96, 165, 250)"
+    },
+    {
+      "name": "D2 라이트 캔버스 연결선: parent_child #3B82F6 · 2px (선명)",
+      "ok": true,
+      "detail": "stroke=rgb(59, 130, 246) w=2px"
+    },
+    {
+      "name": "D3 라이트 캔버스 위젯: 화이트 카드 + 1px #DCE4F0 + 헤더 #F8FAFC · '예정' 위젯 올리브 테두리(#6E8F24) 잔재 0",
+      "ok": true,
+      "detail": "schedBg=rgb(255, 255, 255) schedBorder=rgb(220, 228, 240) head=rgb(248, 250, 252)"
+    },
+    {
+      "name": "D4 혼합 캔버스: 바탕 #E9EEF5 · 64px 레일 딥 네이비 #0F172A + 활성 #2563EB · 상단 블루 배너 #1D4ED8",
+      "ok": true,
+      "detail": "cv=rgb(233, 238, 245) rail=rgb(15, 23, 42) topbar=rgb(29, 78, 216)"
+    },
+    {
+      "name": "D5 혼합 캔버스 프로젝트 노드 딥 다크(#161B24 · 1.5px #3B82F6 · 흰 제목) · 할 일 노드는 화이트 + 1.5px #CBD5E1 · 위젯 화이트",
+      "ok": true,
+      "detail": "proj=rgb(22, 27, 36)/rgb(59, 130, 246) task=rgb(255, 255, 255)/rgb(203, 213, 225)"
+    },
+    {
+      "name": "D6 혼합 캔버스 연결선 #3B82F6 · 2px · 할 일 노드 제목 대비 ≥4.5",
+      "ok": true,
+      "detail": "stroke=rgb(59, 130, 246) w=2px r=17.85"
+    },
+    {
+      "name": "E1 pplan-icon.svg: 애저 블루 #2563EB + 흰 눈 두 개 · 라임 #D4F354 없음",
+      "ok": true,
+      "detail": "blue ok"
+    },
+    {
+      "name": "E2 favicon.svg: 애저 블루 #2563EB + 흰 눈 두 개 · 라임 #D4F354 없음",
+      "ok": true,
+      "detail": "blue ok"
+    },
+    {
+      "name": "E3 다크 메모 카드(.memo-postit) = 캔버스 포스트잇 연한 라임(#F5FFC7 · #1A2E05 · #6E8F24) · 제목/글씨 대비 ≥4.5",
+      "ok": true,
+      "detail": "bg=rgb(245, 255, 199) color=rgb(26, 46, 5) border=rgb(110, 143, 36) title=rgb(26, 46, 5) body=rgb(26, 46, 5) r=13.93"
+    },
+    {
+      "name": "E4 캔버스 #F5FFC7 포스트잇 플레이스홀더(#4D5E2A 이상 진한 색 · opacity 1) — 잘 읽힘(대비 ≥4.5)",
+      "ok": true,
+      "detail": "ph=rgb(77, 94, 42)/1 ::placeholder=rgb(77, 94, 42) r=6.78"
+    },
+    {
+      "name": "F1 다크·라이트·혼합 주요 텍스트 48개 조합 WCAG AA(≥4.5:1) 전수 통과 · 히어로 그라데이션 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G1 테마 3값(dark→light→hybrid) 저장·복원 회귀",
+      "ok": true,
+      "detail": "dark,dark,light,light,hybrid,hybrid"
+    },
+    {
+      "name": "H1 페이지 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계 — 통과 28 · 실패 0",
+      "ok": true,
+      "detail": "passed=28 failed=0"
+    }
+  ],
+  "page_errors": [],
+  "passed": 29,
+  "failed": 0
+}

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29 23:39:25",
+  "generatedAt": "2026-12-30 00:33:51",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -677,10 +677,10 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 본문 #0F172A / 페이지 #F7F8FA",
+      "label": "r28 라이트 본문 #0F172A / 페이지 #EDF2F7",
       "fg": "#0F172A",
-      "bg": "#F7F8FA",
-      "ratio": 16.8,
+      "bg": "#EDF2F7",
+      "ratio": 15.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -713,10 +713,10 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 보조2 #5B6A80 / 페이지 #F7F8FA",
+      "label": "r28 라이트 보조2 #5B6A80 / 페이지 #EDF2F7",
       "fg": "#5B6A80",
-      "bg": "#F7F8FA",
-      "ratio": 5.18,
+      "bg": "#EDF2F4",
+      "ratio": 4.87,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -794,29 +794,29 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 라임 아님--링크 #2563EB / #F7F8FA",
+      "label": "r28 라이트 링크 #2563EB / #EDF2F7",
       "fg": "#2563EB",
-      "bg": "#F7F8FA",
-      "ratio": 4.86,
+      "bg": "#EDF2F7",
+      "ratio": 4.59,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 라이트 노드 경계 #7C8CA3 / #F7F8FA",
-      "fg": "#7C8CA3",
-      "bg": "#F7F8FA",
-      "ratio": 3.22,
-      "min": 3.0,
+      "label": "r28 라이트 노드 경계(카드) #CBD5E1 / 캔버스 #E9EEF5",
+      "fg": "#CBD5E1",
+      "bg": "#E9EEF5",
+      "ratio": 1.27,
+      "min": 1.2,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "r27 라이트 노드 경계 #7C8CA3 / #FFFFFF",
-      "fg": "#7C8CA3",
-      "bg": "#FFFFFF",
-      "ratio": 3.42,
-      "min": 3.0,
+      "label": "r28 라이트 노드 경계 #60A5FA / #EFF6FF(프로젝트 노드)",
+      "fg": "#60A5FA",
+      "bg": "#EFF6FF",
+      "ratio": 2.34,
+      "min": 1.2,
       "kind": "ui",
       "ok": true
     },
@@ -911,10 +911,10 @@
       "ok": true
     },
     {
-      "label": "r27 라이트 도트 그리드 #CBD5E1 / 캔버스 #F7F8FA",
+      "label": "r28 라이트 도트 그리드 #CBD5E1 / 캔버스 #E9EEF5",
       "fg": "#CBD5E1",
-      "bg": "#F7F8FA",
-      "ratio": 1.4,
+      "bg": "#E9EEF5",
+      "ratio": 1.27,
       "min": 1.2,
       "kind": "ui",
       "ok": true
@@ -1061,6 +1061,330 @@
       "ratio": 4.99,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 히어로 흰 글씨 #FFFFFF / 플랫 애저 블루 #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 히어로 흰 글씨 #FFFFFF / 혼합 상단 배너 #1D4ED8",
+      "fg": "#FFFFFF",
+      "bg": "#1D4ED8",
+      "ratio": 6.7,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 히어로 흰 글씨 #FFFFFF / 혼합 배너 내 #BFDBFE(보조)",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 배너 본문 #0F172A / 아이스 블루 #EFF6FF",
+      "fg": "#0F172A",
+      "bg": "#EFF6FF",
+      "ratio": 16.4,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 배너 보조 #334155 / #EFF6FF",
+      "fg": "#334155",
+      "bg": "#EFF6FF",
+      "ratio": 9.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 배너 힌트 #475569 / #EFF6FF",
+      "fg": "#475569",
+      "bg": "#EFF6FF",
+      "ratio": 6.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 태그 #1E40AF / #DBEAFE",
+      "fg": "#1E40AF",
+      "bg": "#DBEAFE",
+      "ratio": 7.15,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 주요 버튼 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 다크 본문 #F3F6FA / #141D2E",
+      "fg": "#F3F6FA",
+      "bg": "#141D2E",
+      "ratio": 15.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 다크 태그 #93C5FD / #1B2C47",
+      "fg": "#93C5FD",
+      "bg": "#1B2C47",
+      "ratio": 7.77,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 알림 다크 힌트 #94A3B8 / #141D2E",
+      "fg": "#94A3B8",
+      "bg": "#141D2E",
+      "ratio": 6.58,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 제목 #F3F6FA / #161B24",
+      "fg": "#F3F6FA",
+      "bg": "#161B24",
+      "ratio": 15.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 내부 #F3F6FA / #1C2330",
+      "fg": "#F3F6FA",
+      "bg": "#1C2330",
+      "ratio": 14.54,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 포인트 #60A5FA / #1C2330",
+      "fg": "#60A5FA",
+      "bg": "#1C2330",
+      "ratio": 6.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드 메타 #94A3B8 / #1C2330",
+      "fg": "#94A3B8",
+      "bg": "#1C2330",
+      "ratio": 6.15,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F3F6FA",
+      "fg": "#F3F6FA",
+      "bg": "#0F172A",
+      "ratio": 16.47,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 포스트잇 글씨 #1A2E05 / #F5FFC7",
+      "fg": "#1A2E05",
+      "bg": "#F5FFC7",
+      "ratio": 13.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 포스트잇 플레이스홀더 #4D5E2A / #F5FFC7",
+      "fg": "#4D5E2A",
+      "bg": "#F5FFC7",
+      "ratio": 6.78,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 포스트잇 테두리 #6E8F24 / #F5FFC7",
+      "fg": "#6E8F24",
+      "bg": "#F5FFC7",
+      "ratio": 3.56,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 연한 라임 메모 위 링크 #1D4ED8 / #F5FFC7",
+      "fg": "#1D4ED8",
+      "bg": "#F5FFC7",
+      "ratio": 6.39,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 내비 항목 #475569 / #F8FAFC",
+      "fg": "#475569",
+      "bg": "#F8FAFC",
+      "ratio": 7.24,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 내비 활성 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 혼합 내비 항목 #94A3B8 / #0F172A",
+      "fg": "#94A3B8",
+      "bg": "#0F172A",
+      "ratio": 6.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 혼합 내비 활성 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 노드 제목 #0F172A / #FFFFFF",
+      "fg": "#0F172A",
+      "bg": "#FFFFFF",
+      "ratio": 17.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 노드 보조 #334155 / #FFFFFF",
+      "fg": "#334155",
+      "bg": "#FFFFFF",
+      "ratio": 10.35,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 라이트 프로젝트 노드 제목 #0F172A / #EFF6FF",
+      "fg": "#0F172A",
+      "bg": "#EFF6FF",
+      "ratio": 16.4,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 라이트 프로젝트 포인트 #1D4ED8 / #EFF6FF",
+      "fg": "#1D4ED8",
+      "bg": "#EFF6FF",
+      "ratio": 6.16,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 혼합 프로젝트 노드 제목 #F3F6FA / #161B24",
+      "fg": "#F3F6FA",
+      "bg": "#161B24",
+      "ratio": 15.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 연결선 #475569 / 캔버스 #E9EEF5",
+      "fg": "#475569",
+      "bg": "#E9EEF5",
+      "ratio": 6.5,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 연결선(부모-자식) #3B82F6 / 캔버스 #E9EEF5",
+      "fg": "#3B82F6",
+      "bg": "#E9EEF5",
+      "ratio": 3.15,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 일반 노드 경계 #CBD5E1 / 캔버스 #E9EEF5",
+      "fg": "#CBD5E1",
+      "bg": "#E9EEF5",
+      "ratio": 1.27,
+      "min": 1.2,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 캔버스 프로젝트 노드 경계 #60A5FA / 캔버스 #E9EEF5",
+      "fg": "#60A5FA",
+      "bg": "#E9EEF5",
+      "ratio": 2.18,
+      "min": 1.2,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 위젯 헤더 제목 #0F172A / #F8FAFC",
+      "fg": "#0F172A",
+      "bg": "#F8FAFC",
+      "ratio": 17.06,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 위젯 헤더 아이콘 #1D4ED8 / #F8FAFC",
+      "fg": "#1D4ED8",
+      "bg": "#F8FAFC",
+      "ratio": 6.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r28 라이트 카드 테두리 #DCE4F0 / #FFFFFF",
+      "fg": "#DCE4F0",
+      "bg": "#FFFFFF",
+      "ratio": 1.28,
+      "min": 1.1,
+      "kind": "ui",
       "ok": true
     }
   ]

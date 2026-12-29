@@ -282,7 +282,7 @@ async function run() {
     sun: W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-sun')).display, moon: W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-moon')).display,
     hyb: W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-hybrid')).display };
   add('F1 홈 좌측 내비 버튼 클릭 한 번 → 즉시 라이트 모드(settings.theme=light · html[data-theme=light] · 배경 에어리 오프화이트 · 라벨/툴팁 "혼합 모드" · 반원 아이콘 표시)',
-    lightState.theme === 'light' && lightState.attr === 'light' && (lightState.bg === 'rgb(247, 248, 250)' || lightState.bg === 'rgb(241, 244, 248)') &&
+    lightState.theme === 'light' && lightState.attr === 'light' && (lightState.bg === 'rgb(237, 242, 247)' || lightState.bg === 'rgb(233, 238, 245)') &&
     lightState.label === '혼합 모드' && /혼합 모드로 전환/.test(lightState.title) && lightState.hyb !== 'none' && lightState.moon === 'none' && lightState.sun === 'none' &&
     hSunBefore !== 'none' && hMoonBefore === 'none' && hLabelBefore === '라이트 모드',
     JSON.stringify(lightState) + ` before=${hSunBefore}/${hMoonBefore}/${hLabelBefore}`);
@@ -371,8 +371,8 @@ async function run() {
   // 라이트 모드 2안
   store.setTheme('light'); await sleep(550);
   const lightSplit = { cardBg: cs('#today-alert', 'backgroundColor'), leftBg: cs('#today-alert .hm-alert-left', 'backgroundColor'), title: cs('#today-alert .hm-alert-left .tv-q-task', 'color'), qColor: cs('#today-alert .hm-alert-left .tv-q-text', 'color'), border: cs('#today-alert .hm-alert-left', 'borderRightColor'), primaryBg: cs('#today-alert .hm-alert-right .tv-q-primary', 'backgroundColor'), primaryInk: cs('#today-alert .hm-alert-right .tv-q-primary', 'color') };
-  add('G4 라이트 모드 2안 — 소프트 연노랑 카드(#FFF8EB)·짙은 제목/질문 글씨·애저 블루 주요 버튼(#2563EB/#FFFFFF) 대비 유지',
-    lightSplit.cardBg === 'rgb(255, 248, 235)' && lightSplit.title === 'rgb(15, 23, 42)' && lightSplit.qColor === 'rgb(51, 65, 85)' && lightSplit.primaryBg === 'rgb(37, 99, 235)' && lightSplit.primaryInk === 'rgb(255, 255, 255)',
+  add('G4 라이트 모드 2안 — 소프트 아이스 블루 카드(#EFF6FF/#BFDBFE)·짙은 제목/질문 글씨·애저 블루 주요 버튼(#2563EB/#FFFFFF) 대비 유지',
+    lightSplit.cardBg === 'rgb(239, 246, 255)' && lightSplit.title === 'rgb(15, 23, 42)' && lightSplit.qColor === 'rgb(51, 65, 85)' && lightSplit.primaryBg === 'rgb(37, 99, 235)' && lightSplit.primaryInk === 'rgb(255, 255, 255)',
     JSON.stringify(lightSplit));
   store.setTheme('dark'); await sleep(450);
   // 접기 → 알림창 2안
