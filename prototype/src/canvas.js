@@ -38,7 +38,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r16-20261229b';
+} from './store.js?v=r16-20261229c';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -51,9 +51,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r16-20261229b';
-import { parseExternalTextLines } from './nlp.js?v=r16-20261229b';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r16-20261229b';
+} from './workspace.js?v=r16-20261229c';
+import { parseExternalTextLines } from './nlp.js?v=r16-20261229c';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r16-20261229c';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3471,7 +3471,12 @@ export function createCanvasController({ store, root, ui }) {
     const s = state();
     const today = store.today();
     const ws = workspaceOf(s);
-    const model = buildUnifiedLeftModel(s, today);
+    const modelAll = buildUnifiedLeftModel(s, today);
+    // r16: 메모(체크리스트)는 할 일 개수·진행률 집계에서 제외한다(홈 위젯과 동일 규칙)
+    const noNotes = (arr) => (arr || []).filter((it) => it && it.type !== 'note');
+    const model = Object.assign({}, modelAll, {
+      today: noNotes(modelAll.today), overdue: noNotes(modelAll.overdue), upcoming: noNotes(modelAll.upcoming), undated: noNotes(modelAll.undated),
+    });
     const defaults = wsDefaults(s);
     const dockEls = { right: dockRightEl, bottom: dockBottomEl };
     const dockResizers = { right: dockRightResizer, bottom: dockBottomResizer };
