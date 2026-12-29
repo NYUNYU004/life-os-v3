@@ -1920,3 +1920,13 @@ python3 verification/run_dom_smoke.py
   - 헤더 `+` 클릭 → 인라인 입력 → 미정 작업 생성·홈 반영 OK, 상단 자연어 입력 `자연어로 추가한 미정 항목` → 홈 미정 반영 OK (PC·iPad 모두).
 - 회귀: `r17` **124/124**, `r20` **25/25**, `r21` **10/10**, `r22` **21/21**, `r23` **42/42**, `r24` **23/23**, `r25` **24/24** 통과, 콘솔 오류 0 (`verification/*_browser_report_r26.json`).
 - 캡처(`read_file` 확인): `browser/r26-pc-home-14items.png`, `browser/r26-pc-home-unsched-card.png`, `browser/r26-pc-canvas-after-click.png`, `browser/r26-pc-canvas-unsched-scrolled.png`, `browser/r26-pc-home-light.png`, `browser/r26-ipad-home-14items.png`, `browser/r26-ipad-home-unsched-card.png`, `browser/r26-ipad-canvas-after-click.png`, `browser/r26-ipad-canvas-unsched-scrolled.png`, `browser/r26-ipad-home-light.png`.
+
+### 45.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 빌드 `built`.
+- 배포 커밋: **`59a5383`** (`r26: 홈 미정 위젯 하단 '캔버스에서 정리 →' 교체 · 긴 목록 스크롤(버튼 하단 고정) · 캔버스 미정 위젯 포커스 · 자산 버전 r17-20261229u`) — `main` 푸시 완료.
+- 라이브 버전 `r17-20261229u` 확인. **SHA-256 로컬=라이브 일치 19 / 19**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r26-selftest.html`·`tests/r22-selftest.html`·`tests/r15-selftest.html` (기록 `/workspace/downloads/r26-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r26_live_report.json`):
+  - `tests/r26-selftest.html` **31 / 31 통과**, 콘솔·페이지 오류 0.
+  - PC 1440×900: 홈 미정 14개 → 버튼 `캔버스에서 정리 →` 245×36 `top 545 bottom 581`(위젯 `bottom 595`) · hit-test `hm-unsched-goto` · 목록 스크롤 `220/530 (max-height 220px)` · 헤더 `+`·상단 자연어 입력 유지 · 기존 `.hm-quick-add` 없음 → 클릭 → `pcView=canvas`·`canvas-mode` · 캔버스 미정 위젯 `L796 T549 R1136 B892 (340×343)` 화면 안 · `ws-focus-glow`·`ws-row-glow 14`·빠른 편집 바 숨김·목록 `228/573`·`scrollTop 0` · 하단 `＋ 빠른 추가` 유지 · 데이터(items/edges/nodes/stickies/homeWorkspace/canvas.workspace) 불변·히스토리 `21→21` · 콘솔 오류 0.
+  - iPad 1024×768: 홈 미정 14개 → 버튼 166×36 `top 527 bottom 563`(위젯 `bottom 575`) · hit-test `hm-unsched-goto` · 목록 스크롤 `220/567` → 클릭 → 캔버스 미정 위젯 `L84 T420 R424 B763 (340×343)` 화면 안 · `ws-focus-glow`·`ws-row-glow 14`·목록 `228/573`·`scrollTop 0` · 데이터 불변·히스토리 `21→21` · 콘솔 오류 0.
+- 라이브 캡처(`read_file` 확인): `browser/r26-LIVE-pc-home-14items.png`, `browser/r26-LIVE-pc-canvas-after-click.png`, `browser/r26-LIVE-ipad-home-14items.png`, `browser/r26-LIVE-ipad-canvas-after-click.png`.
