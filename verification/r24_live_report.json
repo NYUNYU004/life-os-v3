@@ -1,0 +1,105 @@
+{
+  "live_selftest": {
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "page_errors": [],
+    "failed_names": []
+  },
+  "live_version": [
+    "r17-20261229s"
+  ],
+  "live_compact": {
+    "compact": true,
+    "h": 54,
+    "primary": "오늘로 확정",
+    "second": "내일로 마감 미루기",
+    "pos": "1 / 1"
+  },
+  "live_split": {
+    "grid": "425px 425px",
+    "tag": "● D-DAY · 필수 확인",
+    "title": "프로토타입 버그 수정",
+    "q": "오늘 마감인 중요한 작업이에요. 지금 처리할까요?",
+    "btns": [
+      "오늘로 확정",
+      "내일로 마감 미루기",
+      "이번 주말"
+    ],
+    "foot": [
+      "직접 입력",
+      "나중에"
+    ],
+    "alertH": 232,
+    "minGap": 16,
+    "overlaps": 0
+  },
+  "live_light_split": {
+    "theme": "light",
+    "cardBg": "rgb(255, 255, 255)",
+    "titleColor": "rgb(15, 23, 42)",
+    "primaryBg": "rgb(101, 163, 13)",
+    "primaryInk": "rgb(20, 38, 10)"
+  },
+  "live_popup_light": {
+    "grid": "282px 282px",
+    "tag": "● D-DAY · 필수 확인",
+    "title": "프로토타입 버그 수정",
+    "q": "오늘 마감인 중요한 작업이에요. 지금 처리할까요?",
+    "btns": [
+      "오늘로 확정",
+      "내일로 마감 미루기",
+      "이번 주말"
+    ],
+    "foot": [
+      "나중에"
+    ]
+  },
+  "live_settings": {
+    "buttons": [
+      "btn-reset-tasks",
+      "btn-reset-data",
+      "btn-reset-all",
+      "btn-export-json",
+      "btn-import-json",
+      "settings-open-sync"
+    ],
+    "themeBlock": false
+  },
+  "live_after_tasks_reset": {
+    "projects": 2,
+    "tasks": 0,
+    "notes": 1,
+    "stickies": 2,
+    "edges": 0,
+    "items": 3
+  },
+  "live_after_undo": {
+    "projects": 2,
+    "tasks": 5,
+    "notes": 1,
+    "stickies": 2,
+    "edges": 3,
+    "items": 8
+  },
+  "live_home_toggle": {
+    "theme": "light",
+    "attr": "light",
+    "label": "다크 모드",
+    "moon": "block",
+    "sun": "none"
+  },
+  "live_canvas_rail": {
+    "w": 44,
+    "h": 44,
+    "labelDisplay": "none",
+    "sun": "block",
+    "aria": "라이트 모드로 전환"
+  },
+  "live_canvas_toggle": {
+    "theme": "light",
+    "attr": "light",
+    "moon": "block"
+  },
+  "live_errors": []
+}
