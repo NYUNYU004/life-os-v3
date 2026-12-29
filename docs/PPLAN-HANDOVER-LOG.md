@@ -1756,3 +1756,6 @@ python3 verification/run_dom_smoke.py
 
 ### 41.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)
+- 배포 커밋: **`1ab2b88`** (`r22: 상단 [완료 비우기] 버튼 · 설정 팝업 슬림화 · 자연어 알 수 없는 텍스트 홈 미정 누락 수정 · 자산 버전 r17-20261229q`) — `main` 푸시 완료, Pages 빌드 `built`.
+- 라이브 버전 `r17-20261229q` 확인. **SHA-256 로컬=라이브 일치 17 / 17**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r22-selftest.html` (해시 목록 `/workspace/downloads/r22-live-sha256.txt`).
+- 운영 라이브 실브라우저(`verification/r22_live_report.json`): `tests/r22-selftest.html` **21 / 21 통과**, 콘솔 오류 0 · 버튼 108×38px 라이브 표시 · 설정 슬림 확인 · 프로젝트 선택 후 자연어 `테스트아무말` → 홈 미정·캔버스 미정 동시 표시 `true`. 라이브 캡처 `browser/r22-LIVE-topbar.png`, `r22-LIVE-home-nlp.png`.

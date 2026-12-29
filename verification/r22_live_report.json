@@ -1,0 +1,22 @@
+{
+  "selftest_live": {
+    "passed": 21,
+    "failed": 0,
+    "total": 21,
+    "failed_items": []
+  },
+  "live": {
+    "asset": "https://nyunyu004.github.io/life-os-v3/prototype/src/app.js?v=r17-20261229q",
+    "btn": {
+      "w": 108,
+      "h": 38,
+      "text": "완료 비우기",
+      "title": "체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지",
+      "visible": true
+    },
+    "settings_removed": true
+  },
+  "live_nlp_home": true,
+  "live_nlp_canvas": true,
+  "page_errors": []
+}
