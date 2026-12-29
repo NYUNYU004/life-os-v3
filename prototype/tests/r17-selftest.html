@@ -356,7 +356,9 @@ async function runPc() {
 
   /* ---------- E. P0.1 메모 ↔ 포스트잇 단일 원본 ---------- */
   api().setPcView('canvas'); await sleep(800);
-  // 캔버스 왼쪽 메모 패널 열기
+  // 캔버스 왼쪽 메모 패널 열기 — 이전 실행에서 저장된 패널 상태(canvasMemoOpen/canvasListOpen)와 무관하게 항상 '열림'으로 시작
+  if (store.getState().settings.canvasMemoOpen) { store.setSetting('canvasMemoOpen', false); await sleep(150); }
+  if (store.getState().settings.canvasListOpen) { store.setSetting('canvasListOpen', false); await sleep(150); }
   click('#cv-nav-memo'); await sleep(500);
   const memoBody = $('#cv-memo-body');
   add('E1 캔버스 메모 패널 열림(스틸블루 포스트잇)', !$('#cv-memo-panel').hidden && !!memoBody && memoBody.querySelectorAll('.memo-postit').length === 0, JSON.stringify({ hidden: $('#cv-memo-panel').hidden, body: !!memoBody, count: memoBody ? memoBody.querySelectorAll('.memo-postit').length : -1 }));
