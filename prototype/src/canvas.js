@@ -55,7 +55,7 @@ import {
   defaultWidgetCoords,
 } from './workspace.js?v=r17-20261229n';
 import { parseExternalTextLines } from './nlp.js?v=r17-20261229n';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229n';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r19-focus-height-20261229';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -4209,7 +4209,7 @@ export function createCanvasController({ store, root, ui }) {
     if (edge === 'e' || edge === 'se') w = Math.max(minW, w + snap.dw);
     if (edge === 'w') { const adj = snap.dx; const nx = x + adj; const nw = w - adj; if (nw >= minW) { x = nx; w = nw; } }
     if (edge === 's' || edge === 'se') h = Math.max(minH, h + snap.dh);
-    d.cur = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), manualH: edge === 's' || edge === 'se' };
+    d.cur = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), manualH: (edge === 's' || edge === 'se') && Math.abs(dy * zoom) >= 4 };
     d.el.style.left = d.cur.x + 'px';
     d.el.style.top = d.cur.y + 'px';
     d.el.style.width = d.cur.w + 'px';

@@ -9888,6 +9888,9 @@ body.canvas-mode .cv-dock-bottom.is-dock-collapsed .ws-widget.is-docked { width:
 .hm-dock-bottom .hm-widget { align-self: flex-start; }
 .hm-dock .hm-widget.is-collapsed .hm-w-body { display: none; }
 .hm-dock .hm-w-body { transition: height 180ms ease; }
+/* 집중 도구는 분할 셀이 남는 높이를 가져도 카드 자체는 콘텐츠 높이를 따른다. */
+.hm-dock .hm-w-focus.is-autoh { align-self: flex-start; flex: 0 0 auto; }
+.hm-dock-right .hm-w-focus.is-autoh { width: 100% !important; }
 
 /* ---------- P4.13 왼쪽 목록·메모 패널 ---------- */
 body.canvas-mode .left-panel { flex: 0 0 auto; width: auto; min-width: 240px; max-width: 520px; }

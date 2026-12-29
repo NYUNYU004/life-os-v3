@@ -41,7 +41,7 @@ import {
   pruneDockTree,
   dockLeaves,
 } from './workspace.js?v=r17-20261229n';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r17-20261229n';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r19-focus-height-20261229';
 import { createMemoPanel } from './memo-panel.js?v=r17-20261229n';
 
 const GAP = HOME_GRID_GAP;
@@ -1268,7 +1268,7 @@ export function createHome(props) {
       const overrides = { [d.key]: { rCol: rCol, rSpan: rSpan, measuredH: h } };
       // 패커는 col/span(12열 기준) 대신 rCol/rSpan을 쓴다
       const layout = buildPreview(d, overrides);
-      d.resizePreview = { rSpan, rCol, h, span: baseSpan(rSpan, cols), col: baseCol(rCol, cols) };
+      d.resizePreview = { rSpan, rCol, h, span: baseSpan(rSpan, cols), col: baseCol(rCol, cols), heightChanged: (d.dir === 's' || d.dir === 'se') && Math.abs(dy) >= 4 };
       applyPositions(layout);
       d.el.classList.add('is-dragging');
       d.el.style.left = `${layout.res.positions[d.key].x}px`;
@@ -1318,7 +1318,9 @@ export function createHome(props) {
     if (d.type === 'resize') {
       if (!d.resizePreview) { render(); return; }
       const p = d.resizePreview;
-      store.setHomeWidgetState(d.key, { col: p.col, span: p.span, h: p.h > 0 ? p.h : 0, autoH: !(p.h > 0) }, { label: '홈 위젯 크기 변경' });
+      const patch = { col: p.col, span: p.span };
+      if (p.heightChanged) Object.assign(patch, { h: p.h, autoH: false });
+      store.setHomeWidgetState(d.key, patch, { label: '홈 위젯 크기 변경' });
       return;
     }
   }
@@ -1911,3 +1913,4 @@ export function createHome(props) {
     memoPanel,
   };
 }
+

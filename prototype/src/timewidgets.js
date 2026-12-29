@@ -344,7 +344,7 @@ export function twFocusHtml() {
         <button type="button" class="tw-tab${focusTab === 'stopwatch' ? ' is-active' : ''}" data-tw-act="tab" data-tab="stopwatch" role="tab" aria-selected="${focusTab === 'stopwatch'}">스톱워치</button>
       </div>
     </div>
-    <div class="tw-pane tw-pane-timer" data-tw-pane="timer">
+    <div class="tw-pane tw-pane-timer" data-tw-pane="timer"${focusTab === 'timer' ? '' : ' hidden'}>
       <div class="tw-ring-wrap">
         <svg class="tw-ring" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <circle class="tw-ring-track" cx="60" cy="60" r="52" />
@@ -368,7 +368,7 @@ export function twFocusHtml() {
         <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${tLabel}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}"><span class="tw-btn-label" data-tw-toggle-label>${tLabel}</span></button>
       </div>
     </div>
-    <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
+    <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch"${focusTab === 'stopwatch' ? '' : ' hidden'}>
       <span class="tw-time tw-time-lg" data-tw-time="stopwatch" role="timer" aria-label="경과 시간">${twFmtStopwatch(swElapsed)}</span>
       <span class="tw-state" data-tw-state aria-live="polite">${stopwatch.running ? '측정 중…' : swElapsed > 0 ? '일시정지' : '경과 시간'}</span>
       <div class="tw-controls">
@@ -618,3 +618,4 @@ export function twReloadFromStorage() {
   updateAll();
   if (timer.running || stopwatch.running) ensureTicker();
 }
+
