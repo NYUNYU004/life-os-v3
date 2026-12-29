@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r16-20261229';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r16-20261229b';
 
 export const TIMER_PRESETS = [15, 25, 45, 50];
 export const TIMER_KEY = 'pplan:focus-timer';
