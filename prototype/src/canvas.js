@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229o';
+} from './store.js?v=r17-20261229p';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261229o';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229o';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229o';
+} from './workspace.js?v=r17-20261229p';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229p';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229p';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3184,21 +3184,25 @@ export function createCanvasController({ store, root, ui }) {
   let wsDrag = null; // {widgetId, pointerId, startX, startY, moved, widgetStarts, nodeStarts, stickyStarts, ...}
   let wsResize = null; // {widgetId, dir, pointerId, startX, startY, rect, ...}
 
-  // r20: 집중 도구 탭 전환 직전 — 사용자가 높이를 직접 키운 게 아닌 수동 높이면 자동 높이로 풀어 스톱워치 등에서 자연 축소되게 한다
+  // r21: 집중 도구 탭 전환·미니 전환 직전 — 저장된 수동 높이(autoH:false·h)가 얼마든 무시하고
+  // 무조건 자동 높이로 풀어 현재 모드(타이머/스톱워치/미니)의 실제 내용 높이에 딱 맞게 축소·조정한다.
   function unfreezeFocusCanvasHeight() {
     const ws = workspaceOf(state());
     const w = ws.widgets.focus;
-    if (!w || w.autoH !== false || !(w.h > 0)) return;
-    const elF = document.querySelector('.ws-widget[data-widget-id="focus"]');
-    const body = elF && elF.querySelector('.ws-w-body');
-    if (!elF || !body) return;
-    const natural = elF.offsetHeight - body.clientHeight + body.scrollHeight;
-    if (w.h <= natural + 6) {
+    if (!w) return;
+    if (w.autoH === false) {
       store.setWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
+    }
+    const elF = document.querySelector('.ws-widget[data-widget-id="focus"]');
+    if (elF) {
+      if (elF.style.height) elF.style.height = '';
+      elF.classList.remove('is-manualh');
+      elF.classList.add('is-autoh');
     }
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('pplan:focus-tab-before', unfreezeFocusCanvasHeight);
+    document.addEventListener('pplan:focus-height-reset', unfreezeFocusCanvasHeight);
   }
   let wsItemDrag = null; // {widgetId, itemId, pointerId, startX, startY, active, ghost, targetKind, targetId}
   let wsDockResize = null; // {side, pointerId, startX, startY, startSize}

@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229o';
+} from './store.js?v=r17-20261229p';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +40,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229o';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229o';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229o';
+} from './workspace.js?v=r17-20261229p';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229p';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229p';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -149,20 +149,27 @@ export function createHome(props) {
     onLayoutChange: scheduleRelayout,
   });
 
-  // r20: 집중 도구 탭 전환 직전 — 사용자가 높이를 직접 키운 게 아닌 수동 높이면 자동 높이로 풀어 스톱워치 등에서 자연 축소되게 한다
+  // r21: 집중 도구 탭 전환·미니 전환 직전 — 기존 기기에 저장된 수동 높이(h>0·autoH:false)가 얼마든 무시하고
+  // 무조건 자동 높이로 풀어 현재 모드(타이머/스톱워치/미니)의 실제 내용 높이에 딱 맞게 축소·조정한다.
+  // (r20은 저장 높이가 현재 내용보다 크지 않을 때만 풀어서, 큰 수동 높이가 남은 기기에서 아래 빈 공간이 그대로 남았다)
   function unfreezeFocusHomeHeight() {
     const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
     const w = ws.widgets.focus;
-    if (!w || w.autoH !== false || !(w.h > 0)) return;
-    const el = layerEl.querySelector('.hm-widget[data-hm-widget="focus"]');
-    const body = el && el.querySelector('.hm-w-body');
-    if (!el || !body) return;
-    const natural = el.offsetHeight - body.clientHeight + body.scrollHeight;
-    if (w.h <= natural + 6) {
+    if (!w) return;
+    if (w.h > 0 || w.autoH === false) {
       store.setHomeWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
     }
+    // 스토어 반영·재렌더 타이밍과 별개로 현재 DOM에 고정된 높이도 즉시 풀어 둔다
+    const el = layerEl.querySelector('.hm-widget[data-hm-widget="focus"]');
+    if (el) {
+      if (el.style.height) el.style.height = '';
+      el.classList.remove('is-manualh');
+      el.classList.add('is-autoh');
+    }
+    scheduleRelayout();
   }
   document.addEventListener('pplan:focus-tab-before', unfreezeFocusHomeHeight);
+  document.addEventListener('pplan:focus-height-reset', unfreezeFocusHomeHeight);
 
   const kpiEl = document.createElement('section');
   kpiEl.id = 'today-kpis';

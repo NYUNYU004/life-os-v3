@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r21 — 집중 도구 저장 높이 무시·자동 축소 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 400px minmax(1100px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  iframe.ipad { width: 1024px; height: 768px; }
+  iframe.mob { width: 390px; height: 844px; }
+  .hidden-frame { position: absolute; left: -9999px; top: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r21 — 집중 도구 저장 높이 무시 · 자동 축소 (PC 1440×900)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<iframe id="ipad" class="ipad hidden-frame" title="iPad"></iframe>
+<iframe id="mob" class="mob hidden-frame" title="모바일"></iframe>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+const ipadFrame = document.getElementById('ipad');
+const mobFrame = document.getElementById('mob');
+let passed = 0, failed = 0;
+const results = [];
+window.__r16results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 12000)) return resolve(false);
+      setTimeout(loop, 50);
+    })();
+  });
+}
+const W = (fr) => fr.contentWindow;
+const D = (fr) => fr.contentDocument;
+const win = () => W(iframe);
+const doc = () => D(iframe);
+const api = (fr) => W(fr || iframe) && W(fr || iframe).__lifeOS;
+const $ = (sel, fr) => (fr || doc()).querySelector(sel);
+const $$ = (sel, fr) => Array.from((fr || doc()).querySelectorAll(sel));
+const S = (fr) => api(fr).store.getState();
+const HW = (fr) => api(fr).store.getState().settings.homeWorkspace;
+const CVW = (fr) => api(fr).store.getState().canvas.workspace;
+function click(selOrEl, fr) { const el = typeof selOrEl === 'string' ? $(selOrEl, fr) : selOrEl; if (!el) return false; el.click(); return true; }
+function submit(form, fr) { if (!form) return false; form.dispatchEvent(new (W(fr || iframe).Event)('submit', { bubbles: true, cancelable: true })); return true; }
+function fire(el, type, fr, detail) { if (!el) return; el.dispatchEvent(new (W(fr || iframe).CustomEvent)(type, { bubbles: true, cancelable: true, detail: detail || null })); }
+function ev(fr, type, x, y, opts) {
+  return new (W(fr).PointerEvent)(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 77, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }, opts || {}));
+}
+function dragPath(fr, el, fromX, fromY, toX, toY, opts, steps) {
+  const o = opts || {};
+  el.dispatchEvent(ev(fr, o.downType || 'pointerdown', fromX, fromY, o));
+  const n = steps || 6;
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n;
+    W(fr).dispatchEvent(ev(fr, 'pointermove', fromX + (toX - fromX) * t, fromY + (toY - fromY) * t, o));
+  }
+  W(fr).dispatchEvent(ev(fr, 'pointerup', toX, toY, o));
+}
+function addDays(dateStr, n) {
+  const p = String(dateStr).split('-').map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2] + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function dow(dateStr) { const p = dateStr.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]).getDay(); }
+function weekEnd(dateStr) { const d = dow(dateStr); const diff = d === 0 ? 0 : 7 - d; return addDays(dateStr, diff); }
+function upcomingWd(dateStr, target) { const d = dow(dateStr); const diff = (target - d + 7) % 7; return addDays(dateStr, diff); }
+function wEl(fr, key) { return $(`.hm-layer [data-hm-widget="${key}"], .hm-dock [data-hm-widget="${key}"]`, D(fr)); }
+function cardRect(fr, sel) { const el = typeof sel === 'string' ? $(sel, D(fr)) : sel; if (!el) return null; const r = el.getBoundingClientRect(); return { el, x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0, w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }
+function overlaps(a, b, gap) { const g = gap || 0; return a.left < b.right + g && a.right + g > b.left && a.top < b.bottom + g && a.bottom + g > b.top; }
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 30000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.home) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+function setupData(store, fr) {
+  store.clearAllData();
+  store.resetHomeLayout();
+  store.resetWorkspaceLayout();
+  const today = store.today();
+  const Dd = (n) => addDays(today, n);
+  const pA = store.addItem({ title: '프로젝트A', category: 'project', type: 'task', dueAt: Dd(3) }).id;
+  store.placeOnCanvas(pA, 100, 100);
+  const a1 = store.addSubtask(pA, 'A 하위1', { dueAt: today }).item.id;
+  const a2 = store.addSubtask(pA, 'A 하위2', { dueAt: Dd(2) }).item.id;
+  store.placeOnCanvas(a1, 520, 100);
+  store.placeOnCanvas(a2, 520, 230);
+  const t1 = store.addItem({ title: '오늘 할 일 1', dueAt: today, category: 'life' }).id;
+  const t2 = store.addItem({ title: '오늘 할 일 2', dueAt: today, category: 'life' }).id;
+  const y1 = store.addItem({ title: '어제 미완료', dueAt: Dd(-1), category: 'work' }).id;
+  const y2 = store.addItem({ title: '어제 완료', dueAt: Dd(-1), category: 'work' }).id;
+  store.toggleDone(y2);
+  const s1 = store.addItem({ title: '예정 A', dueAt: Dd(1), category: 'life' }).id;
+  const s2 = store.addItem({ title: '예정 B', dueAt: Dd(1), category: 'life' }).id;
+  const s3 = store.addItem({ title: '예정 C', dueAt: Dd(3), category: 'life' }).id;
+  const u1 = store.addItem({ title: '미정 일', category: 'life' }).id;
+  store.addQuestion({ text: '‘어제 미완료’ 마감이 지났는데 오늘 처리할까요?', linkedItemId: y1, choices: ['오늘 하기로 옮기기', '내일로 마감 미루기'], priority: 100, category: 'required' });
+  store.addQuestion({ text: '‘미정 일’ 언제 할까요?', linkedItemId: u1, choices: ['오늘 시작', '내일 시작'], priority: 70, category: 'decision' });
+  store.addQuestion({ text: '이 프로젝트를 구체화해볼까요?', linkedItemId: pA, choices: ['좋아요', '그대로 두기'], priority: 30, category: 'suggestion' });
+  return { pA, a1, a2, t1, t2, y1, y2, s1, s2, s3, u1, today, Dd };
+}
+
+
+function rectIn(el) { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }
+function cssColor(c) { return String(c || '').replace(/\s+/g, ''); }
+function dragMid(fr, el, x0, y0, x1, y1, steps, midFn) {
+  el.dispatchEvent(ev(fr, 'pointerdown', x0, y0));
+  const n = steps || 8;
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n;
+    W(fr).dispatchEvent(ev(fr, 'pointermove', x0 + (x1 - x0) * t, y0 + (y1 - y0) * t));
+    if (i === Math.ceil(n / 2) && midFn) midFn();
+  }
+  W(fr).dispatchEvent(ev(fr, 'pointerup', x1, y1));
+}
+function rectCenter(el) { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+
+function gapOf(el) {
+  const ctl = el.querySelector('.tw-pane:not([hidden]) .tw-controls');
+  return ctl ? rectIn(el).bottom - rectIn(ctl).bottom : 999;
+}
+async function runPc() {
+  const errs = [];
+  iframe.src = '../index.html?r21test=1&cb=' + Date.now();
+  await waitStableApi(iframe, 95000);
+  W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const store = api().store;
+  store.setTheme('dark');
+  if (store.getState().settings.mobilePreview) store.setSetting('mobilePreview', false);
+  await sleep(250);
+  setupData(store, iframe);
+  try { W(iframe).localStorage.removeItem('pplan:focus-mini'); } catch (e) { /* 무시 */ }
+  api().setPcView('today');
+  await sleep(800);
+  await waitFor(() => $$('.hm-layer .hm-widget').length === 6, 12000);
+  await sleep(900);
+  const HW = () => store.getState().settings.homeWorkspace;
+  const CVW = () => store.getState().canvas.workspace;
+  const focusW = () => wEl(iframe, 'focus');
+
+  /* ---------- 1. 홈: 저장된 큰 수동 높이(h=520, autoH:false)에서 스톱워치 탭 ---------- */
+  let fw = focusW();
+  store.setHomeWidgetState('focus', { h: 520, autoH: false }, { label: 'test manual big' }); await sleep(700);
+  fw = focusW();
+  const before = { h: rectIn(fw).h, manual: fw.classList.contains('is-manualh'), stH: HW().widgets.focus.h, stAuto: HW().widgets.focus.autoH };
+  fw.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(800);
+  fw = focusW();
+  const hSw = rectIn(fw).h, gapSw = gapOf(fw);
+  add('R1 홈: 저장된 수동 높이 520px(autoH:false)에서 스톱워치 탭 → 무조건 autoH로 축소 · 빈 여백 없음(하단 14~18px)',
+    before.manual && before.stH === 520 && before.stAuto === false && HW().widgets.focus.autoH === true && HW().widgets.focus.h === 0 && fw.classList.contains('is-autoh') && hSw >= 235 && hSw <= 270 && gapSw >= 12 && gapSw <= 18,
+    `before h=${before.h.toFixed(0)} manual=${before.manual} st.h=${before.stH} -> h=${hSw.toFixed(1)} gap=${gapSw.toFixed(1)} autoH=${HW().widgets.focus.autoH} st.h=${HW().widgets.focus.h}`);
+
+  /* ---------- 2. 스톱워치 시작 → 일시정지 후에도 높이 유지 ---------- */
+  fw = focusW();
+  fw.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]').click(); await sleep(1400);
+  fw = focusW();
+  const hRun = rectIn(fw).h;
+  const labelRun = fw.querySelector('[data-tw-pane="stopwatch"] [data-tw-toggle-label]').textContent.trim();
+  fw.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]').click(); await sleep(900);
+  fw = focusW();
+  const hPause = rectIn(fw).h, gapPause = gapOf(fw);
+  const stateTxt = fw.querySelector('[data-tw-pane="stopwatch"] [data-tw-state]').textContent.trim();
+  const swTxt = fw.querySelector('[data-tw-time="stopwatch"]').textContent.trim();
+  add('R2 스톱워치 시작 → 일시정지 후에도 높이 ≤270 유지 · 하단 여백 14~18px · 상태 "일시정지" · 경과 "00:0x"',
+    hRun <= 270 && hPause <= 270 && Math.abs(hRun - hPause) <= 2 && gapPause >= 12 && gapPause <= 18 && stateTxt === '일시정지' && /^00:0[0-9]$/.test(swTxt) && labelRun === '일시정지',
+    `h run=${hRun.toFixed(1)} pause=${hPause.toFixed(1)} gap=${gapPause.toFixed(1)} state=${stateTxt} time=${swTxt} labelRun=${labelRun}`);
+
+  /* ---------- 3. 타이머 탭 복귀 → 자연 확대 ---------- */
+  fw.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(700);
+  fw = focusW();
+  const hTimerBack = rectIn(fw).h;
+  add('R3 타이머 탭으로 복귀 시 카드 높이 자연 확대(≈405) · autoH 유지', hTimerBack >= 380 && hTimerBack <= 430 && HW().widgets.focus.autoH === true && fw.classList.contains('is-autoh'), `h=${hTimerBack.toFixed(1)} autoH=${HW().widgets.focus.autoH}`);
+
+  /* ---------- 4. 수동 높이 상태에서 미니 모드 토글(숫자 클릭) → 미니 높이로 축소 ---------- */
+  fw = focusW();
+  fw.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(700);
+  store.setHomeWidgetState('focus', { h: 520, autoH: false }, { label: 'test manual big 2' }); await sleep(700);
+  fw = focusW();
+  const manBeforeMini = fw.classList.contains('is-manualh') && HW().widgets.focus.h === 520 && HW().widgets.focus.autoH === false;
+  fw.querySelector('[data-tw-time="stopwatch"]').click(); await sleep(800);
+  fw = focusW();
+  const hMini = rectIn(fw).h, miniCls = fw.classList.contains('is-mini');
+  add('R4 홈: 수동 높이(520px) 상태에서 스톱워치 숫자 클릭 → 미니 모드 · 무조건 autoH로 미니 높이(≤110)까지 축소',
+    manBeforeMini && miniCls && HW().widgets.focus.autoH === true && HW().widgets.focus.h === 0 && hMini <= 110 && hMini >= 40,
+    `manualBefore=${manBeforeMini} mini=${miniCls} h=${hMini.toFixed(1)} autoH=${HW().widgets.focus.autoH} st.h=${HW().widgets.focus.h}`);
+
+  /* ---------- 5. 미니 → 전체 복귀 ---------- */
+  fw.querySelector('[data-tw-time="stopwatch"]').click(); await sleep(800);
+  fw = focusW();
+  const hBackFull = rectIn(fw).h, gapBack = gapOf(fw);
+  add('R5 미니에서 숫자 다시 클릭 → 전체 카드 복귀(스톱워치 높이 ≈251 · 하단 여백 14~18px)',
+    !fw.classList.contains('is-mini') && hBackFull >= 235 && hBackFull <= 270 && gapBack >= 12 && gapBack <= 18,
+    `h=${hBackFull.toFixed(1)} gap=${gapBack.toFixed(1)}`);
+
+  /* ---------- 6. 캔버스: 저장된 수동 높이에서 스톱워치 탭 ---------- */
+  api().setPcView('canvas'); await sleep(900);
+  store.showWidgetOnCanvas('focus'); await sleep(900);
+  const cf = () => $('#widget-layer .ws-widget[data-widget-id="focus"]', D(iframe));
+  let cw = cf();
+  if (!cw) store.showWidgetOnCanvas('focus');
+  await sleep(400);
+  cw = cf();
+  if (!cw.querySelector('.tw-tab[data-tab="timer"].is-active')) { cw.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(600); }
+  store.setWidgetState('focus', { docked: false, dockSide: null, x: 120, y: 140, w: 280, h: 520, autoH: false }, { label: 'test manual big' }); await sleep(800);
+  cw = cf();
+  const cBefore = { h: rectIn(cw).h, manual: cw.classList.contains('is-manualh'), stAuto: CVW().widgets.focus.autoH };
+  cw.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(800);
+  cw = cf();
+  const cH = rectIn(cw).h, cGap = gapOf(cw);
+  add('R6 캔버스: 수동 높이 520px(autoH:false)에서 스톱워치 탭 → autoH로 축소 · 빈 여백 없음',
+    cBefore.manual && cBefore.stAuto === false && CVW().widgets.focus.autoH === true && cw.classList.contains('is-autoh') && cH >= 210 && cH <= 270 && cGap <= 24,
+    `before h=${cBefore.h.toFixed(0)} manual=${cBefore.manual} -> h=${cH.toFixed(1)} gap=${cGap.toFixed(1)} autoH=${CVW().widgets.focus.autoH}`);
+
+  /* ---------- 7. 캔버스: 수동 높이 상태에서 미니 토글 → 축소 ---------- */
+  store.setWidgetState('focus', { h: 520, autoH: false }, { label: 'test manual big 2' }); await sleep(800);
+  cw = cf();
+  const cMan2 = cw.classList.contains('is-manualh') && CVW().widgets.focus.autoH === false;
+  cw.querySelector('[data-tw-time="stopwatch"]').click(); await sleep(800);
+  cw = cf();
+  const cHmini = rectIn(cw).h;
+  const cMiniOk = cw.classList.contains('is-mini') && CVW().widgets.focus.autoH === true && CVW().widgets.focus.h <= 96 && cHmini <= 120 && cHmini >= 40;
+  add('R7 캔버스: 수동 높이 상태에서 미니 토글 → autoH로 미니 높이(≤120) 축소', cMan2 && cMiniOk, `manualBefore=${cMan2} mini=${cw.classList.contains('is-mini')} h=${cHmini.toFixed(1)} autoH=${CVW().widgets.focus.autoH} st.h=${CVW().widgets.focus.h}`);
+  cw.querySelector('[data-tw-time="stopwatch"]').click(); await sleep(700);
+
+  /* ---------- 8. 캔버스 도킹: 수동 높이에서 탭 전환 → autoH ---------- */
+  store.setWidgetState('focus', { docked: true, dockSide: 'right', dockSize: 0, collapsed: false, h: 520, autoH: false }, { dockTarget: { side: 'right', anchor: null, edge: 'bottom' }, label: 'test dock' }); await sleep(800);
+  const dockR = $('#dock-right', D(iframe));
+  let dFocus = dockR ? dockR.querySelector('.ws-widget[data-widget-id="focus"]') : null;
+  if (dFocus) {
+    if (!dFocus.querySelector('.tw-tab[data-tab="timer"].is-active')) { dFocus.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(600); }
+    dFocus = dockR.querySelector('.ws-widget[data-widget-id="focus"]');
+    const dH1 = rectIn(dFocus).h;
+    dFocus.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(800);
+    dFocus = dockR.querySelector('.ws-widget[data-widget-id="focus"]');
+    const dH2 = rectIn(dFocus).h;
+    add('R8 캔버스 도킹 집중 도구: 수동 높이 520px에서 스톱워치 탭 → autoH로 축소', CVW().widgets.focus.autoH === true && dH2 <= dH1 - 25 && dFocus.classList.contains('is-autoh'), `h ${dH1.toFixed(0)}->${dH2.toFixed(0)} autoH=${CVW().widgets.focus.autoH} docked=${dFocus.classList.contains('is-docked')}`);
+  } else add('R8 캔버스 도킹 집중 도구: 수동 높이 520px에서 스톱워치 탭 → autoH로 축소', false, 'dock focus 없음');
+
+  add('R9 PC 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r21 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r21done = true;
+})();
+</script>
+</body>
+</html>

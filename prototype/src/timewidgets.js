@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229o';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229p';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -38,12 +38,23 @@ export function syncFocusModeDom() {
   });
 }
 export function twToggleFocusMini(force) {
+  // r21: 미니 모드 전환 직전 — 탭 전환과 마찬가지로 저장된 수동 높이를 무조건 자동 높이로 풀어 내용에 맞게 축소/확대한다
+  dispatchFocusHeightReset('mini');
   focusMini = force === undefined ? !focusMini : !!force;
   saveFocusMini();
   updateAll();
   syncFocusModeDom();
   notifyLayoutChange();
   return focusMini;
+}
+
+/** r21: 집중 도구 높이 자동 맞춤 알림 — 호스트(홈·캔버스)가 저장된 수동 높이(h/autoH:false)를 무시하고 autoH로 되돌린다 */
+function dispatchFocusHeightReset(reason, detail) {
+  try {
+    if (typeof document !== 'undefined' && document.dispatchEvent && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+      document.dispatchEvent(new window.CustomEvent('pplan:focus-height-reset', { detail: Object.assign({ reason: reason || 'tab' }, detail || {}) }));
+    }
+  } catch (e) { /* 무시 */ }
 }
 
 function notifyLayoutChange() {
@@ -547,12 +558,14 @@ export function initTimeWidgets(opts) {
     if (act === 'tab') {
       const nextTab = actEl.dataset.tab === 'stopwatch' ? 'stopwatch' : 'timer';
       if (nextTab !== focusTab) {
-        // r20: 탭을 바꾸기 전에 호스트(홈·캔버스)가 '높이를 내용보다 키운 게 아닌 수동 높이'를 자동 높이로 되돌릴 수 있게 알린다
+        // r20: 탭을 바꾸기 전에 호스트(홈·캔버스)가 수동 높이를 자동 높이로 되돌릴 수 있게 알린다
         try {
           if (typeof document !== 'undefined' && document.dispatchEvent && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
             document.dispatchEvent(new window.CustomEvent('pplan:focus-tab-before', { detail: { from: focusTab, to: nextTab } }));
           }
         } catch (e) { /* 무시 */ }
+        // r21: 저장된 수동 높이는 얼마든 무조건 autoH로 되돌린다(높이 조건 없음)
+        dispatchFocusHeightReset('tab', { from: focusTab, to: nextTab });
         focusTab = nextTab;
       }
       updateAll();

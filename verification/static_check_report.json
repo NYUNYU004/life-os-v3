@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29 17:21:46",
+  "generatedAt": "2026-12-29 17:43:43",
   "total": 438,
   "failed": 0,
   "checks": [
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229o",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229p",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229o",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229p",
       "ok": true,
       "detail": ""
     },
@@ -1781,7 +1781,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229o'}"
+      "detail": "{'r17-20261229p'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",

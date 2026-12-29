@@ -1692,3 +1692,31 @@ python3 verification/run_dom_smoke.py
 
 ### 39.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)
+
+## 40. r21 — 집중 도구 저장 높이 무시 · 무조건 자동 축소 (2026-12-29)
+
+### 40.1 요청과 원인
+- 사용자 제보: 홈 "집중 도구"를 스톱워치(00:02 · 일시정지 · 초기화 | 재개)로 바꿨는데 카드 아래 빈 공간이 그대로 남음("스톱워치 홈에서 사이즈 안바뀐다니까/?? 아래 빈공간 잇짢아").
+- 원인: r20의 `pplan:focus-tab-before` 해제 로직이 `w.h <= natural + 6`(저장 높이가 현재 내용 높이보다 크지 않을 때만) 조건이라, 기존 기기에 저장된 수동 높이(`h > 0`, `autoH:false`)가 타이머 내용 높이(≈405px)보다 큰 경우(예: 520px) 조건에 걸리지 않아 그대로 고정됐다. 카드가 405px에 머문 채 스톱워치 내용(251px)과의 차이 170px가 아래 빈 공간으로 남았다. (로컬 실브라우저에서 `h=520 → 스톱워치 전환 후 h=405, gap=170.4px` 로 재현)
+- 또한 미니 모드(숫자 클릭) 전환에도 같은 해제가 없어 수동 높이가 남았다.
+
+### 40.2 수정 파일과 구현
+- `prototype/src/timewidgets.js` — `dispatchFocusHeightReset(reason)` 추가(`pplan:focus-height-reset` CustomEvent). 탭 전환 시 기존 `pplan:focus-tab-before`와 함께, `twToggleFocusMini()`(숫자 클릭/Enter·Space) 전환 직전에도 발행.
+- `prototype/src/home.js` — `unfreezeFocusHomeHeight`에서 높이 비교 조건 제거: `focus` 위젯에 `h > 0 || autoH === false`가 있으면 **무조건** `{ h: 0, autoH: true }`로 저장하고, 현재 DOM의 인라인 `height`·`is-manualh` 클래스도 즉시 해제 후 `scheduleRelayout()`. `pplan:focus-tab-before`·`pplan:focus-height-reset` 둘 다 수신.
+- `prototype/src/canvas.js` — `unfreezeFocusCanvasHeight`도 조건 없이 `autoH === false`면 `{ h: 0, autoH: true }`로 저장하고 DOM 고정 높이(`style.height`·`is-manualh`) 즉시 해제. 두 이벤트 모두 수신(자유 위젯·도킹 모두).
+- `prototype/index.html`·`src/*.js` — 자산 버전 `r17-20261229o` → `r17-20261229p`.
+- `prototype/tests/r21-selftest.html` — R1~R9(저장 수동 높이 520px에서 스톱워치 탭 축소·하단 여백, 시작→일시정지 유지, 타이머 복귀, 수동 높이에서 미니 토글, 미니 복귀, 캔버스 자유·미니·도킹).
+
+### 40.3 검증 (로컬 Headless Chromium 1920×945 실브라우저 + 수치·캡처)
+- `python3 verification/run_logic_tests.py`: **742 / 742 통과** · `run_static_checks.py`: **438 / 438 통과**(WCAG 90/90) · `run_dom_smoke.py`: **54 / 54 통과**
+- `r21-selftest.html` 실브라우저: **9 / 9 통과**(총계 포함 10/10), 콘솔 오류 0
+  - 홈: 저장 수동 높이 520px·autoH:false → 스톱워치 탭 클릭 후 **405px → 250.6px**(하단 여백 **16.0px**), `autoH:true`, `h:0`
+  - 스톱워치 시작 → 일시정지(00:01, "일시정지") 후에도 250.6px 유지 · 하단 여백 16.0px
+  - 타이머 복귀 405px · 수동 높이 520px에서 미니 토글 → **66.7px** · 미니 복귀 250.6px
+  - 캔버스 자유 위젯 520px → 스톱워치 255.6px(여백 15px) · 수동 높이에서 미니 66.7px · 도킹 403px → 249px
+- `r20-selftest.html` 회귀 **25 / 25** · `r17-selftest.html` 회귀 **124 / 124** 통과, 콘솔 오류 0
+- 실마우스 실측(`verification/r21_browser_measure.json`): 수동 높이 520px 저장 상태 → 스톱워치 탭 250.6px(여백 16px) → 시작 2초 뒤 일시정지(00:02 · 일시정지 · 초기화 | 재개) 250.6px(여백 16px) → 미니 66.7px → 타이머 복귀 405px
+- 캡처: `browser/r21-home-stopwatch-shrunk.png`, `r21-home-stopwatch-paused.png`, `r21-home-stopwatch-mini.png`, `r21-home-timer-restored.png`
+
+### 40.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

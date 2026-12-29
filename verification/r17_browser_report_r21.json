@@ -1,0 +1,629 @@
+{
+  "title": "PASS 0 124",
+  "passed": 124,
+  "failed": 0,
+  "total": 124,
+  "results": [
+    {
+      "name": "A1 P2.7 자연어 입력창 확대(높이 40~44 · 글자 14~16 · PC 폭 700~1000) · 기능명 라벨 표시",
+      "ok": true,
+      "detail": "h=42.0 w=1000.0 font=15px"
+    },
+    {
+      "name": "A2 P2.7 날짜(캘린더 아이콘)·입력창·추가·되돌리기·다시 실행·검색 세로 중심선 정렬 · 날짜 줄바꿈 없음",
+      "ok": true,
+      "detail": "cySpread=0.0"
+    },
+    {
+      "name": "A2b r18 상단 날짜 글자·아이콘 자체가 입력창·되돌리기 버튼과 세로 중앙 정렬(±2px)",
+      "ok": true,
+      "detail": "spread=0.0 textCy=27.5 formCy=27.5 disp=flex"
+    },
+    {
+      "name": "A3 P2.8 로고 = 하나의 홈 이동 버튼(심볼+워드마크) · 중복 로고 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "A4 P2.8 캔버스에서 로고 클릭 → 홈 이동 · 노드 좌표·배율·도킹·위젯 배치 유지(새로고침 없음)",
+      "ok": true,
+      "detail": "home=true zoom=1.25"
+    },
+    {
+      "name": "A5 P2.8 홈에서 로고 클릭 → 페이지 이동 없이 최상단으로 부드럽게 복귀",
+      "ok": true,
+      "detail": "scrollTop=0"
+    },
+    {
+      "name": "B1 P2.9 진행률 대시보드: 원형 72~80px · 진행률 숫자 22~26px · 통계 숫자 26~30px · 제목 14~15px · 높이 110~125px",
+      "ok": true,
+      "detail": "ring=76 num=22px stat=28px h=114"
+    },
+    {
+      "name": "B2 P2.9 진행률 30% 영역 + 균등 4열 통계(세로 구분선) · 칩/아이콘 박스 나열 제거 · 라벨 오늘/예정/프로젝트/이전 미완료",
+      "ok": true,
+      "detail": "오늘,예정,프로젝트,이전 미완료"
+    },
+    {
+      "name": "B3 P2.9 진행률·확인 필요 오른쪽 끝 = 미정 카드 오른쪽 끝",
+      "ok": true,
+      "detail": "1104.0 / 1104.0"
+    },
+    {
+      "name": "B4 이전 미완료 0건 아니면 앰버 강조 · 클릭 시 오늘 위젯 이전 미완료 펼침",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B5 통계 클릭 → 관련 작업 목록 하이라이트/이동",
+      "ok": true,
+      "detail": "prev-list"
+    },
+    {
+      "name": "B6 P5.14 홈 가로 오버플로 없음 · 오른쪽 캘린더·집중 도구 화면 안(잘림 없음)",
+      "ok": true,
+      "detail": "scroll=1440/1440 calRight=1420 focusRight=1420"
+    },
+    {
+      "name": "C1 P3.10 필수 확인 알림 → 홈 알림 영역·알림 메뉴에 앰버 글로우(결정 필요 클래스 아님)",
+      "ok": true,
+      "detail": "hm-card hm-alert-card is-glow-required"
+    },
+    {
+      "name": "C2 P0.4 왼쪽 알림 메뉴 클릭 → 알림함 팝업이 메뉴 옆에 표시",
+      "ok": true,
+      "detail": "pop=(229,74) navRight=219"
+    },
+    {
+      "name": "C3 알림함을 열어보는 것만으로 글로우가 끝나지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "C4 P0.4 팝업 바깥 클릭·ESC 닫기",
+      "ok": true,
+      "detail": "opened=true hidden=true"
+    },
+    {
+      "name": "C5 P0.4 홈 확인 필요 영역 클릭 → 해당 질문과 답변 선택지 표시",
+      "ok": true,
+      "detail": "오늘로 확정,내일로 마감 미루기,완료로 표시"
+    },
+    {
+      "name": "C6 이전·다음 화살표로 질문 이동",
+      "ok": true,
+      "detail": "\"마감이 1일 지났는데, 오늘 처리할까요?\" -> \"‘어제 미완료’ 마감이 지났는데 오늘 처리할까요?\""
+    },
+    {
+      "name": "C7 P0.4 답변 완료 → 상태 갱신(확인 필요 감소) 후 다음 질문 표시",
+      "ok": true,
+      "detail": "due 3->2 next=\"‘어제 미완료’ 마감이 지났는데 오늘 처리할까요?\""
+    },
+    {
+      "name": "C8 P0.4·P3.10 모든 답변 완료 → 확인 완료 표시 · 글로우 종료 · 영역 높이 축소",
+      "ok": true,
+      "detail": "due=0 cls=hm-card hm-alert-card is-slim done=true"
+    },
+    {
+      "name": "C8b 결정 필요 알림만 남으면 라임 글로우(is-glow-decision)로 전환",
+      "ok": true,
+      "detail": "hm-card hm-alert-card is-glow-decision"
+    },
+    {
+      "name": "C9 왼쪽 알림 메뉴 클릭 → 알림함 열림(팝업이 열린 상태로 유지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "D1 r19 타이머(1안 링 + 2안 통합 바): 원형 SVG 링(트랙·라임 아크)+링 안 시간·상태 → 프리셋 10/30/60 + 직접 입력이 한 통합 바 → 초기화/시작",
+      "ok": true,
+      "detail": "kids=tw-ring-wrap | tw-bar | tw-controls presets=10분,30분,60분"
+    },
+    {
+      "name": "D1b r19 통합 바 직접 입력 적용 버튼은 차분한 다크 아웃라인(형광 연두 아님) · 하단 초기화|시작 50:50 균등 너비",
+      "ok": true,
+      "detail": "applyBorder=rgb(48,57,69) applyBg=rgb(29,35,44) resetW=133.0 toggleW=131.0"
+    },
+    {
+      "name": "D1c r19 타이머 실행 중 남은 비율만큼 링 아크가 줄어든다(1분 타이머 1.4초 진행 → dashoffset 증가)",
+      "ok": true,
+      "detail": "offset 0.0 -> 7.7"
+    },
+    {
+      "name": "D2 r19 스톱워치: 프리셋·직접 입력·원형 링 없이 큰 숫자 + 상태 + 50:50 초기화/시작 · 높이 자연 축소",
+      "ok": true,
+      "detail": "h 405 -> 251"
+    },
+    {
+      "name": "D3 P1.5 실행 중 숫자 라임(#D4F875) · 탭 전환에도 각 측정 상태 유지",
+      "ok": true,
+      "detail": "sw=00:01->00:02 color=rgb(212, 248, 117) tColor=rgb(212, 248, 117)"
+    },
+    {
+      "name": "D3b r19 스톱워치 하단 초기화|시작/일시정지 50:50 균등 너비(타이머와 동일 비율)",
+      "ok": true,
+      "detail": "resetW=133.0 toggleW=131.0"
+    },
+    {
+      "name": "D4 P1.5 일시정지 상태 숫자 기본 흰색",
+      "ok": true,
+      "detail": "rgb(241, 243, 245)"
+    },
+    {
+      "name": "D5 P1.5 직접 입력 후 적용/Enter 로 시간 설정",
+      "ok": true,
+      "detail": "30:00"
+    },
+    {
+      "name": "D6 P1.6 캘린더: 일정 개수 숫자 뱃지 제거 → 도트 표시 · 일정 있는 날 도트 있음",
+      "ok": true,
+      "detail": "dots=4"
+    },
+    {
+      "name": "D7 P1.6 오늘 = 라임 배경 · 오늘 외 선택 날짜 = 테두리 구분(배경 아님) · 둘 구분",
+      "ok": true,
+      "detail": "todayBg=rgb(213, 248, 120) selBorder=rgb(213, 248, 120) selBg=rgba(0, 0, 0, 0)"
+    },
+    {
+      "name": "D8 P1.6 선택 시 일정 개수·상세 목록 표시",
+      "ok": true,
+      "detail": "일정 2개"
+    },
+    {
+      "name": "D9 P1.6 7열 캘린더 전체 표시 · 날짜 숫자/도트 겹침·잘림 없음",
+      "ok": true,
+      "detail": "inside=true"
+    },
+    {
+      "name": "D10 P1.6 오늘을 선택하면 오늘+선택 두 상태 모두 표시(라임 배경 + 선택 링)",
+      "ok": true,
+      "detail": "tw-cal-day is-today is-selected is-today-selected has-due"
+    },
+    {
+      "name": "D11 P1.6 공통 위젯 헤더: 헤더/본문 배경 차이 완화(구분선 제거) · 반복 자물쇠 버튼 없음 · 접기·더보기 중심",
+      "ok": true,
+      "detail": "border=0px"
+    },
+    {
+      "name": "E1 캔버스 메모 패널 열림(스틸블루 포스트잇)",
+      "ok": true,
+      "detail": "{\"hidden\":false,\"body\":true,\"count\":0}"
+    },
+    {
+      "name": "E2b 메모 카드에 제목 입력칸이 없고 본문 입력칸에 바로 포커스(바로 적기)",
+      "ok": true,
+      "detail": "hasTitleInp=false body=true active=true"
+    },
+    {
+      "name": "E2 사이드바 메모 본문 작성 → 저장 · 제목은 본문 첫 줄에서 자동 파생",
+      "ok": true,
+      "detail": "{\"t\":\"오후 3시 회의 준비\",\"m\":\"오후 3시 회의 준비\"}"
+    },
+    {
+      "name": "E2c 본문 타이핑 중 자동 저장이 포커스를 빼앗지 않음(입력 요소·커서 유지)",
+      "ok": true,
+      "detail": "same=true active=true memo=오후 3시 회의 준비 2"
+    },
+    {
+      "name": "E3 메모를 캔버스로 드래그 → 같은 ID·같은 원본으로 포스트잇 배치(사본 생성 없음)",
+      "ok": true,
+      "detail": "stickies=1 fromNote=true"
+    },
+    {
+      "name": "E4 이미 배치된 메모를 다시 드래그 → 새 포스트잇 생기지 않고 기존 포스트잇 이동",
+      "ok": true,
+      "detail": "count=1 (382,325)->(451,392)"
+    },
+    {
+      "name": "E5 이미 배치된 메모: 배치 상태·위치 아이콘 표시",
+      "ok": true,
+      "detail": " 오후 3시 회의 준비 2 캔버스 배치됨위치 보기 → 오후 3시 회의 준비 2 "
+    },
+    {
+      "name": "E6 위치 아이콘 클릭 → 해당 포스트잇으로 이동 + 짧은 하이라이트",
+      "ok": true,
+      "detail": "centered=true flash=true"
+    },
+    {
+      "name": "E7 사이드바에서 수정 → 캔버스 포스트잇 즉시 동기화",
+      "ok": true,
+      "detail": "오후 4시로 변경"
+    },
+    {
+      "name": "E8 캔버스 포스트잇에서 수정 → 사이드바 원본 메모 즉시 동기화",
+      "ok": true,
+      "detail": "캔버스에서 고친 내용"
+    },
+    {
+      "name": "E9 체크리스트 메모 → 포스트잇에 같은 항목(2개) 표시",
+      "ok": true,
+      "detail": "2"
+    },
+    {
+      "name": "E10 포스트잇에서 체크 → 원본 메모 체크리스트에 반영",
+      "ok": true,
+      "detail": "- [x] 장보기 / - [ ] 청소"
+    },
+    {
+      "name": "E11 체크리스트 항목을 작업으로 전환 → 체크리스트에서 제거 · 고유 ID 작업 1개 + 노드 1개",
+      "ok": true,
+      "detail": "task=itm_my8gmzka_ysqy713 nodes=1 memo=\"- [ ] 청소\""
+    },
+    {
+      "name": "E12 배치 해제: 캔버스 포스트잇만 제거 · 사이드바 원본 메모 유지",
+      "ok": true,
+      "detail": "ungockBtn=true"
+    },
+    {
+      "name": "E13 메모 삭제: 원본 메모와 캔버스 포스트잇 모두 제거",
+      "ok": true,
+      "detail": "del=true"
+    },
+    {
+      "name": "E14 삭제 되돌리기(Ctrl+Z) → 메모 원본 복구",
+      "ok": true,
+      "detail": "true"
+    },
+    {
+      "name": "E13a 포스트잇 우상단 휴지통 버튼: \"메모 삭제 · 목록에서도 함께 삭제\" 안내",
+      "ok": true,
+      "detail": "메모 삭제 — 메모 목록에서도 함께 사라져요"
+    },
+    {
+      "name": "E13b 헤더 휴지통 클릭 → 원본 메모·캔버스 포스트잇 제거 · 사이드바 목록에서 즉시 사라짐",
+      "ok": true,
+      "detail": "item=false sticky=false side=false"
+    },
+    {
+      "name": "E13c 포스트잇 우클릭 → 더보기 메뉴 열림 · \"캔버스에서 빼기(목록 유지)\" vs \"메모 삭제(목록에서도 함께 삭제)\" 라벨 분리",
+      "ok": true,
+      "detail": " 색상 소속 변경 복제 캔버스에서 빼기메모 목록에는 그대로 유지 메모 삭제메모 목록에서도 함께 삭제 "
+    },
+    {
+      "name": "E13d 우클릭 메뉴의 메모 삭제 → 원본·포스트잇 제거 · 사이드바 목록 즉시 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "E13e 포스트잇 선택 후 Delete 키 → 원본 메모·포스트잇 제거 · 사이드바 목록 즉시 사라짐",
+      "ok": true,
+      "detail": "sel=true item=false side=false"
+    },
+    {
+      "name": "E15 명시적 복제 메뉴 → 새 고유 ID 메모 + 포스트잇 1개 추가",
+      "ok": true,
+      "detail": "1->2"
+    },
+    {
+      "name": "E16 캘린더·집중 도구·오늘·예정·미정 위젯은 반복 배치로 중복 생성되지 않음(항상 1개)",
+      "ok": true,
+      "detail": "calBefore=0 cal=1"
+    },
+    {
+      "name": "F1 P0.2 자동 정렬: 노드 겹침 없음 · 잠금 요소 유지 · 작업 데이터 변경 없음",
+      "ok": true,
+      "detail": "overlaps=0"
+    },
+    {
+      "name": "F2 P0.2 소속 포스트잇은 부모 노드 바로 옆/위/아래 가까이로 이동(멀리 떨어진 메모 방치 금지)",
+      "ok": true,
+      "detail": "sticky=(108,325,220x140) parent=(108,151,340x124) att=true rel=0,174 lock0=520,100"
+    },
+    {
+      "name": "F3 P0.2 독립 포스트잇은 프로젝트 주변 가까운 빈 공간에 배치(하단 일괄 나열 아님 · 겹침 없음)",
+      "ok": true,
+      "detail": "sticky=(1080,312) gapX=56 gapY=0 contentBottom=715"
+    },
+    {
+      "name": "F4 P0.2 자동 줌: 극단적 축소 없음(읽을 수 있는 배율 ≥ 80%) · 소수 항목은 화면에 정리",
+      "ok": true,
+      "detail": "zoom=0.826"
+    },
+    {
+      "name": "F5 P0.2 프로젝트 0개 상태에서도 자동 정렬 정상(독립 작업·독립 포스트잇 정렬 · 예외 없음)",
+      "ok": true,
+      "detail": "sticky=344,72"
+    },
+    {
+      "name": "F6 P0.3 캔버스 25/50/100/150/200% 배율에서 화면 고정 위젯 숫자 깨짐 없음 · 글자 크기·위젯 크기 일정",
+      "ok": true,
+      "detail": "[[0.25,true,\"30:00\",38,280],[0.5,true,\"30:00\",38,280],[1,true,\"30:00\",38,280],[1.5,true,\"30:00\",38,280],[2,true,\"30:00\",38,280]]"
+    },
+    {
+      "name": "F7 P0.3 화면 고정 위젯은 캔버스 배율 transform 이 적용되지 않는 별도 레이어",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F8 P4.11 도트 그리드: 배율 25%↔200%에서도 간격 14~44px 유지(너무 촘촘/사라짐 없음)",
+      "ok": true,
+      "detail": "14/44"
+    },
+    {
+      "name": "F9 P4.11 100% 배율 복귀 버튼(#zoom-label) 정상",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "F10 P4.11 기본 노드: 프로젝트 너비 320~360 · 작업 240~280 · 제목 17~18 / 15~16px",
+      "ok": true,
+      "detail": "proj 340/17.5 task 264/16"
+    },
+    {
+      "name": "G1 P4.12 도킹 메뉴: 위젯 헤더에 반복 도킹 드롭다운 없음 · 더보기 메뉴에 잠금·도킹·배율 연동",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G2 P4.12 오른쪽 도킹: 여러 위젯 도킹 · 헤더 드롭다운 없음 · 내용 높이만큼(빈 위젯은 최소 높이)",
+      "ok": true,
+      "detail": "widgets=2"
+    },
+    {
+      "name": "G3 P4.12 빈 위젯(예정)은 최소 높이 · 내용 있는 오늘 위젯보다 작음(강제 동일 높이 아님)",
+      "ok": true,
+      "detail": "scheduled=105 today=222"
+    },
+    {
+      "name": "G4 P4.12 접힌 위젯은 헤더 높이만 차지",
+      "ok": true,
+      "detail": "54"
+    },
+    {
+      "name": "G5 P4.12 도킹 경계선 드래그로 너비 조절",
+      "ok": true,
+      "detail": "300 -> 350"
+    },
+    {
+      "name": "G6 P4.12 전체 도킹 영역 접기·펼치기(헤더만 · 순서/개별 접힘 유지)",
+      "ok": true,
+      "detail": "h=2"
+    },
+    {
+      "name": "G7 P4.12 메뉴로 도킹 해제 → 자유 위젯으로 복귀",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G8 P4.12 잠금 상태 위젯: 헤더에 자물쇠 표시 · 잠금 설정 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G9 P4.13 캔버스 목록 패널 기본 너비 280~300px · 메모 패널과 전환",
+      "ok": true,
+      "detail": "w=296"
+    },
+    {
+      "name": "G10 P4.13 경계선 드래그로 패널 너비 조절 · 저장 · 배율 초기화 없음",
+      "ok": true,
+      "detail": "w 296->356 setting=356"
+    },
+    {
+      "name": "G11 P4.13 패널 닫기 → 캔버스 가용 공간 재계산(빈 공간 없음) · 배율 유지",
+      "ok": true,
+      "detail": "vp 724->1020"
+    },
+    {
+      "name": "G12 P5.14 빈 보관함 문구 = \"보관된 프로젝트 없음\"",
+      "ok": true,
+      "detail": "보관된 프로젝트 없음"
+    },
+    {
+      "name": "K1 r18 홈 오른쪽 레일 기본 폭 300px · 리사이저 표시 · 캘린더·집중 도구가 메인 그리드 오른쪽에 고정폭 · 레일 오른쪽 끝 = 캔버스 끝(내비 폭 저장값 반영)",
+      "ok": true,
+      "detail": "calW=300.0 focusW=300.0 railHidden=false kpiRight=1104.0 unRight=1104.0 calRight=1420.0 canvasRight=1420.0"
+    },
+    {
+      "name": "K2 r18 레일 핸들 좌우 드래그 → 너비 저장(≈390) · 캘린더·집중 도구 확대 · 진행률/미정 오른쪽 끝 동일 · 화면 안",
+      "ok": true,
+      "detail": "calW 300->390 setting=390 kpiRight=1014 unRight=1014"
+    },
+    {
+      "name": "K3 r18 레일 너비 240~480 범위로 제한",
+      "ok": true,
+      "detail": "max=480 min=240"
+    },
+    {
+      "name": "K4 r19 레일 240px·480px에서도 캘린더 7열(숫자·도트)·프리셋 3개(10/30/60)+직접 입력 통합 바 유지(넘침 없음)",
+      "ok": true,
+      "detail": "w=240 calW=240 grid=212/212 cells=true inputW=45 preset0=36 | w=480 calW=480 grid=452/452 cells=true inputW=212 preset0=51"
+    },
+    {
+      "name": "K5 r18 리사이저 키보드 →/← 16px 조절 · 더블클릭 → 기본 300px 복원",
+      "ok": true,
+      "detail": "key=464 reset=300"
+    },
+    {
+      "name": "K6 r19 집중 도구 디자인: 탭 글자 선택 배경 없음 · 컴팩트 탭 2등분 · 통합 바(프리셋+직접 입력 한 줄) · 하단 50:50 버튼",
+      "ok": true,
+      "detail": "tabUS=none bar=true btnH=40"
+    },
+    {
+      "name": "K7 r19 스톱워치 모드: 프리셋 바 없음 → 카드 높이 자연 축소 · 아래 빈 여백 과하지 않음(≤32px)",
+      "ok": true,
+      "detail": "h 405->251 bottomGap=16"
+    },
+    {
+      "name": "K8 r18 홈 목록 행: 평소 아이콘 숨김 · 연필 클릭 → 인라인 제목 입력(포커스) → Enter 저장 · 휴지통 → 삭제 + 되돌리기",
+      "ok": true,
+      "detail": "op=0 rename=true del=true undo=true"
+    },
+    {
+      "name": "K9 r18 홈 왼쪽 내비 핸들 드래그 → 너비 ≈296 저장 · 메인 그리드·진행률은 축소 재계산(오른쪽 레일은 화면 오른쪽 고정) · 겹침/잘림 없음",
+      "ok": true,
+      "detail": "nav 232->296 set=296 kpiW 852->788 calLeft=1120 calW=300"
+    },
+    {
+      "name": "K10 r18 내비 리사이저 더블클릭 → 기본 232px 복원 · 200~480 범위 저장값",
+      "ok": true,
+      "detail": "navW=232 set=232"
+    },
+    {
+      "name": "K11 r18 메모 보기 2모드가 확실히 다름: 홈 기본 목록형(높이≤44 행, 카드 없음) ↔ 카드형(본문/체크 전체 카드, 행 없음) 전환·복귀",
+      "ok": true,
+      "detail": "rows=2 rowH=38 cardCards=2 cardRows=0 back=2"
+    },
+    {
+      "name": "K12 r18 이전 미완료 클릭 → 펼침 + 앰버 글로우 · 지속 3초(1.75초 시점에도 유지)",
+      "ok": true,
+      "detail": "cls=hm-prev-block is-glow dur=3s still=true"
+    },
+    {
+      "name": "K13 r18 통계 클릭 위젯 하이라이트(hm-flash) 애니메이션 3초",
+      "ok": true,
+      "detail": "dur=3s"
+    },
+    {
+      "name": "K14 r18 홈 내비 설정 클릭 → 설정 팝업이 메뉴 옆에 뜨고(내용 표시) · 바깥 클릭·ESC로 닫힘",
+      "ok": true,
+      "detail": "open=true has=true closed=true esc=true rect=229,70 380x818"
+    },
+    {
+      "name": "K15 r18 캠버스 왼쪽 목록 행(프로젝트별 기본 보기 포함): 연필+휴지통 나란히 · 평소 숨김 · 연필→제목 수정 · 휴지통→삭제+되돌리기",
+      "ok": true,
+      "detail": "op=0 ren=true del=true undo=true"
+    },
+    {
+      "name": "K16 r18 캠버스 내비 설정 클릭 → 메뉴 옆 설정 팝업 · ESC 닫힘",
+      "ok": true,
+      "detail": "open=true left=64 btnRight=54"
+    },
+    {
+      "name": "L1 설정 팝업에 화면 테마(다크/라이트) 컨트롤 존재",
+      "ok": true,
+      "detail": "btns=true/true"
+    },
+    {
+      "name": "L2 라이트 테마 클릭 → html[data-theme=light] · settings.theme=light · 배경 쿨 미스트(#F1F5F9) · 포인트 #65A30D",
+      "ok": true,
+      "detail": "theme=light ds=light bg=rgb(238, 242, 246) accent=#65A30D"
+    },
+    {
+      "name": "L3 캔버스 라이트 도트 그리드(#CBD5E1) · 캔버스 배경 #EEF2F6",
+      "ok": true,
+      "detail": "radial-gradient(circle, rgb(203, 213, 225) 1px, rgba(0, 0, 0, 0) 1px), radial-gradient(cir"
+    },
+    {
+      "name": "L4 설정 팝업 라이트: 흰 배경 + 딥 슬레이트 글씨",
+      "ok": true,
+      "detail": "bg=rgb(255, 255, 255) fg=rgb(15, 23, 42)"
+    },
+    {
+      "name": "L5 새 포스트잇: 제목 입력칸·레거시 제목 없음 · 생성 즉시 본문 textarea 포커스",
+      "ok": true,
+      "detail": "hasEl=true ta=true active=true"
+    },
+    {
+      "name": "L6 포스트잇에 바로 입력 → 원본 메모 memo 저장 · title=첫 줄 파생",
+      "ok": true,
+      "detail": "{\"t\":\"첫 줄 내용\",\"m\":\"첫 줄 내용\\n둘째 줄 메모\"}"
+    },
+    {
+      "name": "L7 사이드바 메모 목록 요약 제목 = 본문 첫 줄(단일 원본 동기화)",
+      "ok": true,
+      "detail": "첫 줄 내용"
+    },
+    {
+      "name": "L8 내용 없는 메모 요약 제목 = 제목 없는 메모",
+      "ok": true,
+      "detail": "제목 없는 메모"
+    },
+    {
+      "name": "L9 포스트잇 본체 클릭 → 제목칸 없이 본문 입력칸으로 즉시 포커스",
+      "ok": true,
+      "detail": "active=true"
+    },
+    {
+      "name": "L10 체크리스트 메모 포스트잇: 별도 제목 없이 항목 목록만 표시",
+      "ok": true,
+      "detail": "items=2"
+    },
+    {
+      "name": "L11 체크리스트 포스트잇 클릭 → 새 항목 입력칸이 열리고 바로 입력 가능",
+      "ok": true,
+      "detail": "input=true active=true"
+    },
+    {
+      "name": "L12 체크리스트 항목 Enter 추가 → 원본 메모 반영",
+      "ok": true,
+      "detail": "- [ ] 장보기 / - [ ] 청소 / - [ ] 설거지"
+    },
+    {
+      "name": "L13 포스트잇 헤더: ↳ 부모노드 연결 표시 + 접기/더보기/삭제 버튼만 유지",
+      "ok": true,
+      "detail": "tab=\"↳ 프로젝트A\""
+    },
+    {
+      "name": "L14 라이트 모드 포스트잇: 밝은 배경 + 짙은 글씨(#17324A 계열)",
+      "ok": true,
+      "detail": "bg=rgb(232, 241, 250) fg=rgb(23, 50, 74)"
+    },
+    {
+      "name": "L15 다크 버튼 → 기본 다크 테마 복귀(html data-theme 제거 · 배경 #111111)",
+      "ok": true,
+      "detail": "theme=dark ds=none"
+    },
+    {
+      "name": "H1 새로고침 후 메모·배율·도킹 접힘·패널 너비·레일/내비 너비 저장 상태 유지",
+      "ok": true,
+      "detail": "{\"notes\":1,\"zoom\":1,\"collapsed\":false,\"listW\":356,\"railW\":336,\"navW\":260}"
+    },
+    {
+      "name": "H2 새로고침 후 라이트 테마 유지(settings.theme=light · html data-theme=light)",
+      "ok": true,
+      "detail": "theme=light ds=light"
+    },
+    {
+      "name": "H3 브라우저 콘솔 오류 없음(PC)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "I1 iPad 1024×768: 6위젯 렌더 · 가로 넘침 없음 · 진행률=미정 끝 · 캘린더·집중 도구 화면 안",
+      "ok": true,
+      "detail": "scroll=1024 kpiRight=807 unRight=807 calRight=1011 focusRight=1011"
+    },
+    {
+      "name": "I2 iPad 터치 드래그로 벤토 위젯 이동·저장",
+      "ok": true,
+      "detail": "1->3"
+    },
+    {
+      "name": "I3 iPad 캔버스: 50% 배율에서도 화면 고정 위젯 크기·숫자 유지(컴포넌트 재생성 없음)",
+      "ok": true,
+      "detail": "280->280 same=true"
+    },
+    {
+      "name": "I4 iPad 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "M1 모바일 390×844: 모바일 뷰 표시 · 가로 넘침 없음",
+      "ok": true,
+      "detail": "mobile=true scroll=390"
+    },
+    {
+      "name": "M2 모바일 기존 기능(목록·체크 UI) 렌더",
+      "ok": true,
+      "detail": "3"
+    },
+    {
+      "name": "M3 모바일 라이트 모드: KPI 카드 흰 배경 · 카드 제목 딥 슬레이트 글씨(가독성)",
+      "ok": true,
+      "detail": "bg=rgb(255, 255, 255) fg=rgb(15, 23, 42) ds=light"
+    },
+    {
+      "name": "M4 모바일 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 123 · 실패 0"
+    }
+  ],
+  "errors": []
+}
