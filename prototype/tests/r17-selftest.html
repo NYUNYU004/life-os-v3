@@ -163,6 +163,9 @@ async function runPc() {
   W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
   const store = api().store;
+  store.setTheme('dark'); // r19: 테마 테스트(라이트)가 남긴 상태와 무관하게 다크 기준으로 시작
+  if (store.getState().settings.mobilePreview) store.setSetting('mobilePreview', false); // 이전 수동 모바일 보기 상태 초기화
+  await sleep(220);
   let data = setupData(store, iframe);
   api().setPcView('today');
   await sleep(600);
@@ -293,16 +296,46 @@ async function runPc() {
   const focusW = wEl(iframe, 'focus');
   const timerPane = focusW.querySelector('[data-tw-pane="timer"]');
   const timerKids = Array.from(timerPane.children).map((c) => c.className);
-  add('D1 P1.5 타이머: 숫자 먼저 → 프리셋 15/25/45/50 → 직접 입력 → 초기화/시작 상시 노출 · 설정 아이콘/숨은 설정 패널 없음',
-    timerKids[0].includes('tw-time') && !!timerPane.querySelector('.tw-presets') && $$('.tw-presets .tw-preset', D(iframe)).filter((b) => focusW.contains(b)).map((b) => b.textContent.trim()).join(',') === '15분,25분,45분,50분' &&
-    !!timerPane.querySelector('[data-tw-custom-input]') && !focusW.querySelector('.tw-gear') && !focusW.querySelector('[data-tw-settings]') && !!timerPane.querySelector('[data-tw-act="reset"]') && !!timerPane.querySelector('[data-tw-act="toggle"]'),
-    timerKids.join(' | '));
+  const barEl = timerPane.querySelector('.tw-bar');
+  const presetsTxt = $$('.tw-presets .tw-preset', D(iframe)).filter((b) => focusW.contains(b)).map((b) => b.textContent.trim()).join(',');
+  add('D1 r19 타이머(1안 링 + 2안 통합 바): 원형 SVG 링(트랙·라임 아크)+링 안 시간·상태 → 프리셋 10/30/60 + 직접 입력이 한 통합 바 → 초기화/시작',
+    !!timerPane.querySelector('.tw-ring-track') && !!timerPane.querySelector('.tw-ring-arc') && !!timerPane.querySelector('.tw-ring-center [data-tw-time="timer"]') && !!timerPane.querySelector('.tw-ring-center [data-tw-state]') &&
+    presetsTxt === '10분,30분,60분' && !!barEl && !!barEl.querySelector('.tw-presets') && !!barEl.querySelector('[data-tw-custom-input]') && !!timerPane.querySelector('[data-tw-act="reset"]') && !!timerPane.querySelector('[data-tw-act="toggle"]') &&
+    !focusW.querySelector('.tw-gear') && !focusW.querySelector('[data-tw-settings]'),
+    `kids=${timerKids.join(' | ')} presets=${presetsTxt}`);
+  // 통합 바: 차분한 아웃라인 적용 버튼(형광 라임 아님) · 50:50 버튼 · 링 아크가 실행 중 줄어든다
+  const applyBtn = barEl ? barEl.querySelector('.tw-custom-apply') : null;
+  const applyBorder = applyBtn ? cssColor(W(iframe).getComputedStyle(applyBtn).borderColor) : '';
+  const applyBg = applyBtn ? cssColor(W(iframe).getComputedStyle(applyBtn).backgroundColor) : '';
+  const resetBtn = timerPane.querySelector('[data-tw-act="reset"]');
+  const toggleBtn = timerPane.querySelector('[data-tw-act="toggle"]');
+  const rw = rectIn(resetBtn).w, twr = rectIn(toggleBtn).w;
+  add('D1b r19 통합 바 직접 입력 적용 버튼은 차분한 다크 아웃라인(형광 연두 아님) · 하단 초기화|시작 50:50 균등 너비',
+    !!applyBtn && applyBorder === 'rgb(48,57,69)' && applyBg !== 'rgb(212,248,117)' && Math.abs(rw - twr) <= 3 && rectIn(toggleBtn).h >= 36,
+    `applyBorder=${applyBorder} applyBg=${applyBg} resetW=${rw.toFixed(1)} toggleW=${twr.toFixed(1)}`);
+  // 1분으로 설정해 실제 진행에 따른 링 아크 감소를 확인
+  const ciArc = timerPane.querySelector('[data-tw-custom-input]');
+  ciArc.value = '1';
+  timerPane.querySelector('[data-tw-form="timer"]').dispatchEvent(new (W(iframe).Event)('submit', { bubbles: true, cancelable: true }));
+  await sleep(250);
+  const arcOff0 = parseFloat(timerPane.querySelector('.tw-ring-arc').style.strokeDashoffset || '0');
+  timerPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(1400);
+  const arcOff1 = parseFloat(timerPane.querySelector('.tw-ring-arc').style.strokeDashoffset || '0');
+  timerPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(150);
+  timerPane.querySelector('[data-tw-act="reset"]').click(); await sleep(150);
+  // 원래 30분으로 복원
+  const ciArc2 = timerPane.querySelector('[data-tw-custom-input]');
+  ciArc2.value = '30';
+  timerPane.querySelector('[data-tw-form="timer"]').dispatchEvent(new (W(iframe).Event)('submit', { bubbles: true, cancelable: true }));
+  await sleep(200);
+  add('D1c r19 타이머 실행 중 남은 비율만큼 링 아크가 줄어든다(1분 타이머 1.4초 진행 → dashoffset 증가)', arcOff1 > arcOff0 + 1 && arcOff1 < 2 * Math.PI * 52, `offset ${arcOff0.toFixed(1)} -> ${arcOff1.toFixed(1)}`);
   const focusH0 = rectIn(focusW).h;
   focusW.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(350);
   const swPane = focusW.querySelector('[data-tw-pane="stopwatch"]');
   const focusH1 = rectIn(focusW).h;
-  add('D2 P1.5 스톱워치: 프리셋·직접 입력·설정 UI 완전 제거 · 경과 시간+초기화/시작만 · 위젯 높이 자연 축소',
-    !swPane.hidden && !swPane.querySelector('.tw-preset') && !swPane.querySelector('[data-tw-custom-input]') && !focusW.querySelector('.tw-gear') && !!swPane.querySelector('[data-tw-time="stopwatch"]') && focusH1 < focusH0 - 20,
+  add('D2 r19 스톱워치: 프리셋·직접 입력·원형 링 없이 큰 숫자 + 상태 + 50:50 초기화/시작 · 높이 자연 축소',
+    !swPane.hidden && !swPane.querySelector('.tw-preset') && !swPane.querySelector('[data-tw-custom-input]') && !swPane.querySelector('.tw-ring') && !focusW.querySelector('.tw-gear') && !!swPane.querySelector('[data-tw-time="stopwatch"]') &&
+    !!swPane.querySelector('[data-tw-state]') && !!swPane.querySelector('[data-tw-act="reset"]') && !!swPane.querySelector('[data-tw-act="toggle"]') && focusH1 < focusH0 - 20,
     `h ${focusH0.toFixed(0)} -> ${focusH1.toFixed(0)}`);
   // 시작 → 라임, 탭 전환해도 상태 유지
   swPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(1200);
@@ -313,7 +346,11 @@ async function runPc() {
   const tRunColor = W(iframe).getComputedStyle(focusW.querySelector('[data-tw-time="timer"]')).color;
   focusW.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(250);
   const swTime2 = focusW.querySelector('[data-tw-time="stopwatch"]').textContent.trim();
-  add('D3 P1.5 실행 중 숫자 라임 · 탭 전환에도 각 측정 상태 유지', cssColor(swRunColor) === cssColor('rgb(213, 248, 120)') && cssColor(tRunColor) === cssColor('rgb(213, 248, 120)') && swTime2 !== '00:00' && swTime2 >= swTime1, `sw=${swTime1}->${swTime2} color=${swRunColor}`);
+  add('D3 P1.5 실행 중 숫자 라임(#D4F875) · 탭 전환에도 각 측정 상태 유지', cssColor(swRunColor) === cssColor('rgb(212, 248, 117)') && cssColor(tRunColor) === cssColor('rgb(212, 248, 117)') && swTime2 !== '00:00' && swTime2 >= swTime1, `sw=${swTime1}->${swTime2} color=${swRunColor} tColor=${tRunColor}`);
+  // r19: 스톱워치 50:50 버튼 비율(타이머와 동일)
+  const swRB = rectIn(focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="reset"]')).w;
+  const swTB = rectIn(focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]')).w;
+  add('D3b r19 스톱워치 하단 초기화|시작/일시정지 50:50 균등 너비(타이머와 동일 비율)', Math.abs(swRB - swTB) <= 3 && swTB > 60, `resetW=${swRB.toFixed(1)} toggleW=${swTB.toFixed(1)}`);
   // 일시정지 → 흰색
   focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]').click(); await sleep(250);
   const swPauseColor = W(iframe).getComputedStyle(focusW.querySelector('[data-tw-time="stopwatch"]')).color;
@@ -371,24 +408,21 @@ async function runPc() {
   memoBody.querySelector('[data-memo-act="add"]').click(); await sleep(300);
   const noteCard = memoBody.querySelector('.memo-postit');
   const noteId = noteCard.dataset.memoId;
-  const titleInp = noteCard.querySelector('[data-memo-field="title"]');
-  // r17b: 제목 입력을 누를 때 드래그 핸들러가 포커스를 가로채지 않는다
-  const titlePe = new (W(iframe).PointerEvent)('pointerdown', { bubbles: true, cancelable: true, pointerId: 98, pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
-  titleInp.dispatchEvent(titlePe);
-  add('E2b 메모 제목 입력을 눌러도 드래그로 가로채지 않음(제목 입력 포커스 가능)', !titlePe.defaultPrevented, `prevented=${titlePe.defaultPrevented}`);
-  fireInput(iframe, titleInp, '회의 메모');
+  // r19: 메모 카드에 별도 제목 입력칸이 없고, 새 메모는 본문 입력칸에 바로 포커스된다
+  const hasTitleInp = !!noteCard.querySelector('[data-memo-field="title"]');
   const bodyTa = noteCard.querySelector('textarea.memo-body');
+  add('E2b 메모 카드에 제목 입력칸이 없고 본문 입력칸에 바로 포커스(바로 적기)', !hasTitleInp && !!bodyTa && D(iframe).activeElement === bodyTa, `hasTitleInp=${hasTitleInp} body=${!!bodyTa} active=${D(iframe).activeElement === bodyTa}`);
   fireInput(iframe, bodyTa, '오후 3시 회의 준비');
   flushMemo(iframe, bodyTa); await sleep(400);
-  add('E2 사이드바 메모 작성(제목·내용) → 저장', S().items[noteId] && S().items[noteId].title === '회의 메모' && S().items[noteId].memo === '오후 3시 회의 준비', JSON.stringify({ t: S().items[noteId].title, m: S().items[noteId].memo }));
+  add('E2 사이드바 메모 본문 작성 → 저장 · 제목은 본문 첫 줄에서 자동 파생', S().items[noteId] && S().items[noteId].memo === '오후 3시 회의 준비' && S().items[noteId].title === '오후 3시 회의 준비', JSON.stringify({ t: S().items[noteId].title, m: S().items[noteId].memo }));
   // r17b: 타이핑 중 자동 저장(500ms)으로 상태가 바뀌어도 전체 재렌더로 포커스를 빼앗지 않는다
-  const titleFocus = memoBody.querySelector(`[data-memo-id="${noteId}"] [data-memo-field="title"]`);
-  if (titleFocus && titleFocus.focus) titleFocus.focus();
-  fireInput(iframe, titleFocus, '회의 메모 2');
+  const bodyFocus = memoBody.querySelector(`[data-memo-id="${noteId}"] textarea.memo-body`);
+  if (bodyFocus && bodyFocus.focus) bodyFocus.focus();
+  fireInput(iframe, bodyFocus, '오후 3시 회의 준비 2');
   await sleep(850);
-  const titleAfterSave = memoBody.querySelector(`[data-memo-id="${noteId}"] [data-memo-field="title"]`);
-  add('E2c 제목 타이핑 중 자동 저장이 포커스를 빼앗지 않음(입력 요소·커서 유지)', titleAfterSave === titleFocus && D(iframe).activeElement === titleFocus && S().items[noteId].title === '회의 메모 2', `same=${titleAfterSave === titleFocus} active=${D(iframe).activeElement === titleFocus} title=${S().items[noteId].title}`);
-  if (titleFocus && titleFocus.blur) titleFocus.blur();
+  const bodyAfterSave = memoBody.querySelector(`[data-memo-id="${noteId}"] textarea.memo-body`);
+  add('E2c 본문 타이핑 중 자동 저장이 포커스를 빼앗지 않음(입력 요소·커서 유지)', bodyAfterSave === bodyFocus && D(iframe).activeElement === bodyFocus && S().items[noteId].memo === '오후 3시 회의 준비 2', `same=${bodyAfterSave === bodyFocus} active=${D(iframe).activeElement === bodyFocus} memo=${S().items[noteId].memo}`);
+  if (bodyFocus && bodyFocus.blur) bodyFocus.blur();
   await sleep(150);
   const stCountBefore = Object.keys(S().stickies).length;
   // 메모 카드를 캔버스 뷰포트 중앙으로 드래그
@@ -696,12 +730,13 @@ async function runPc() {
       const inp = foc.querySelector('[data-tw-custom-input]');
       const presets = Array.from(foc.querySelectorAll('.tw-preset')).map((b) => b.getBoundingClientRect());
       const fr = foc.getBoundingClientRect();
-      const fit = grid.scrollWidth <= grid.clientWidth + 1 && cellsOk && wds === 7 && cal.scrollWidth <= cal.clientWidth + 2 && rectIn(cal).w === w && rectIn(foc).w === w && inp && inp.getBoundingClientRect().width <= 80 && presets.length === 4 && presets.every((r) => r.width >= 40 && r.right <= fr.right - 4 && r.left >= fr.left + 4) && foc.scrollWidth <= foc.clientWidth + 2;
+      const ir = inp ? inp.getBoundingClientRect() : null;
+      const fit = grid.scrollWidth <= grid.clientWidth + 1 && cellsOk && wds === 7 && cal.scrollWidth <= cal.clientWidth + 2 && rectIn(cal).w === w && rectIn(foc).w === w && !!ir && ir.width >= 30 && ir.right <= fr.right - 4 && presets.length === 3 && presets.every((r) => r.width >= 30 && r.right <= fr.right - 4 && r.left >= fr.left + 4) && foc.scrollWidth <= foc.clientWidth + 2;
       return { fit, detail: `w=${w} calW=${rectIn(cal).w.toFixed(0)} grid=${grid.scrollWidth}/${grid.clientWidth} cells=${cellsOk} inputW=${inp ? inp.getBoundingClientRect().width.toFixed(0) : 'x'} preset0=${presets[0] ? presets[0].width.toFixed(0) : 'x'}` };
     }
     const fit240 = await railFit(240);
     const fit480 = await railFit(480);
-    add('K4 r18 레일 240px·480px에서도 캘린더 7열(숫자·도트)·프리셋 4개·직접 입력창 컴팩트 유지(넘침 없음)', fit240.fit && fit480.fit, `${fit240.detail} | ${fit480.detail}`);
+    add('K4 r19 레일 240px·480px에서도 캘린더 7열(숫자·도트)·프리셋 3개(10/30/60)+직접 입력 통합 바 유지(넘침 없음)', fit240.fit && fit480.fit, `${fit240.detail} | ${fit480.detail}`);
     // 키보드(←/→) · 더블클릭 초기화
     railR.focus();
     railR.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(350);
@@ -709,17 +744,18 @@ async function runPc() {
     railR.dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true })); await sleep(400);
     const wReset = S().settings.homeWorkspace.railWidth;
     add('K5 r18 리사이저 키보드 →/← 16px 조절 · 더블클릭 → 기본 300px 복원', wKey === 464 && wReset === 300, `key=${wKey} reset=${wReset}`);
-    add('K6 r18 집중 도구 디자인: 탭 글자 선택 배경 없음(user-select none) · 컴팩트 탭 2등분 · 직접 입력 58px · 버튼 높이 38',
-      (() => { const f = wEl(iframe, 'focus'); const tab = f.querySelector('.tw-tab'); const tabs = f.querySelector('.tw-tabs'); const inp = f.querySelector('[data-tw-custom-input]'); const btn = f.querySelector('.tw-btn-main'); const cs = W(iframe).getComputedStyle(tab); return cs.userSelect === 'none' && rectIn(tabs).w >= 250 && rectIn(tabs).w <= 285 && Math.abs(rectIn(inp).w - 58) <= 1 && Math.abs(rectIn(btn).h - 38) <= 1; })(),
-      (() => { const f = wEl(iframe, 'focus'); return `tabUS=${W(iframe).getComputedStyle(f.querySelector('.tw-tab')).userSelect} inpW=${rectIn(f.querySelector('[data-tw-custom-input]')).w.toFixed(0)}`; })());
+    add('K6 r19 집중 도구 디자인: 탭 글자 선택 배경 없음 · 컴팩트 탭 2등분 · 통합 바(프리셋+직접 입력 한 줄) · 하단 50:50 버튼',
+      (() => { const f = wEl(iframe, 'focus'); const tab = f.querySelector('.tw-tab'); const tabs = f.querySelector('.tw-tabs'); const bar = f.querySelector('.tw-bar'); const inp = f.querySelector('[data-tw-custom-input]'); const b1 = f.querySelector('[data-tw-act="reset"]'); const b2 = f.querySelector('.tw-btn-main'); const cs = W(iframe).getComputedStyle(tab);
+        return cs.userSelect === 'none' && rectIn(tabs).w >= 250 && rectIn(tabs).w <= 285 && !!bar && bar.contains(f.querySelector('.tw-presets')) && bar.contains(inp) && Math.abs(rectIn(b1).w - rectIn(b2).w) <= 3 && rectIn(b2).h >= 38; })(),
+      (() => { const f = wEl(iframe, 'focus'); return `tabUS=${W(iframe).getComputedStyle(f.querySelector('.tw-tab')).userSelect} bar=${!!f.querySelector('.tw-bar')} btnH=${rectIn(f.querySelector('.tw-btn-main')).h.toFixed(0)}`; })());
     // 스톱워치 모드 여백 없음
     const focusW2 = wEl(iframe, 'focus');
     const hTimer = rectIn(focusW2).h;
     focusW2.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(500);
     const f3 = wEl(iframe, 'focus');
-    const stEl = f3.querySelector('[data-tw-pane="stopwatch"] [data-tw-state]');
-    const gapBottom = rectIn(f3).bottom - rectIn(stEl).bottom;
-    add('K7 r18 스톱워치 모드: 카드 높이 자연 축소 · 아래 빈 여백 과하지 않음(≤32px)', rectIn(f3).h <= hTimer - 30 && gapBottom <= 32, `h ${hTimer.toFixed(0)}->${rectIn(f3).h.toFixed(0)} bottomGap=${gapBottom.toFixed(0)}`);
+    const swCtrls = f3.querySelector('[data-tw-pane="stopwatch"] .tw-controls');
+    const gapBottom = rectIn(f3).bottom - rectIn(swCtrls).bottom;
+    add('K7 r19 스톱워치 모드: 프리셋 바 없음 → 카드 높이 자연 축소 · 아래 빈 여백 과하지 않음(≤32px)', rectIn(f3).h <= hTimer - 25 && gapBottom <= 32, `h ${hTimer.toFixed(0)}->${rectIn(f3).h.toFixed(0)} bottomGap=${gapBottom.toFixed(0)}`);
     f3.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(350);
 
     // 홈 목록 행 연필 → 인라인 제목 수정 · 휴지통 → 삭제 + 되돌리기
@@ -851,6 +887,107 @@ async function runPc() {
     api().setPcView('today'); await sleep(500);
   }
 
+  /* ---------- L. r19 라이트 테마 & 제목 없는 포스트잇 ---------- */
+  try {
+    api().setPcView('canvas'); await sleep(500);
+    store.resetTo(W(iframe).__lifeOS.seedInitialState); await sleep(400);
+    data = setupData(store, iframe); await sleep(300);
+    api().setPcView('canvas'); await sleep(600);
+    // 설정 팝업의 테마 컨트롤
+    click('#canvas-nav [data-tvnav="settings"]'); await sleep(300);
+    const themeGrp = $('#setting-theme');
+    const darkBtn = themeGrp && themeGrp.querySelector('[data-theme-opt="dark"]');
+    const lightBtn = themeGrp && themeGrp.querySelector('[data-theme-opt="light"]');
+    add('L1 설정 팝업에 화면 테마(다크/라이트) 컨트롤 존재', !!themeGrp && !!darkBtn && !!lightBtn && /화면 테마/.test($('#settings-popup').textContent), `btns=${!!darkBtn}/${!!lightBtn}`);
+    if (lightBtn) lightBtn.click(); await sleep(450);
+    const htmlEl = D(iframe).documentElement;
+    const csLight = W(iframe).getComputedStyle(D(iframe).body);
+    const csVar = W(iframe).getComputedStyle(htmlEl);
+    add('L2 라이트 테마 클릭 → html[data-theme=light] · settings.theme=light · 배경 쿨 미스트(#F1F5F9) · 포인트 #65A30D',
+      S().settings.theme === 'light' && htmlEl.dataset.theme === 'light' && (csLight.backgroundColor === 'rgb(238, 242, 246)' || csLight.backgroundColor === 'rgb(241, 245, 249)') && csVar.getPropertyValue('--accent').trim() === '#65A30D',
+      `theme=${S().settings.theme} ds=${htmlEl.dataset.theme} bg=${csLight.backgroundColor} accent=${csVar.getPropertyValue('--accent').trim()}`);
+    // 캔버스 은은한 도트 그리드
+    const cvBg = W(iframe).getComputedStyle($('#canvas-viewport')).backgroundImage;
+    add('L3 캔버스 라이트 도트 그리드(#CBD5E1) · 캔버스 배경 #EEF2F6', cvBg.includes('rgb(203, 213, 225)') && W(iframe).getComputedStyle($('#canvas-viewport')).backgroundColor === 'rgb(238, 242, 246)', cvBg.slice(0, 90));
+    // 설정 팝업 라이트 가독성
+    const spNow = $('#settings-popup');
+    const spBg = W(iframe).getComputedStyle(spNow).backgroundColor;
+    const spCol = W(iframe).getComputedStyle(spNow).color;
+    add('L4 설정 팝업 라이트: 흰 배경 + 딥 슬레이트 글씨', spBg === 'rgb(255, 255, 255)' && spCol === 'rgb(15, 23, 42)', `bg=${spBg} fg=${spCol}`);
+    D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true })); await sleep(250);
+    // 포스트잇 생성 → 제목 입력칸 없이 본문 입력칸에 바로 포커스
+    const stBefore = Object.keys(S().stickies).length;
+    click('#btn-add-sticky'); await sleep(500);
+    const newSt = Object.values(S().stickies).sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+    const stEl = newSt ? $(`.sticky[data-sticky-id="${newSt.id}"]`, D(iframe)) : null;
+    const taNew = stEl ? stEl.querySelector('.sticky-note-text') : null;
+    add('L5 새 포스트잇: 제목 입력칸·레거시 제목 없음 · 생성 즉시 본문 textarea 포커스',
+      !!newSt && Object.keys(S().stickies).length === stBefore + 1 && !!stEl && !stEl.querySelector('.sticky-title-input') && !stEl.querySelector('.sticky-legacy-title, [data-sticky-title]') && !!taNew && D(iframe).activeElement === taNew,
+      `hasEl=${!!stEl} ta=${!!taNew} active=${taNew ? D(iframe).activeElement === taNew : false}`);
+    // 바로 타이핑 → 원본 메모 memo·title 파생
+    if (taNew) { taNew.value = '첫 줄 내용\n둘째 줄 메모'; taNew.dispatchEvent(new (W(iframe).Event)('input', { bubbles: true })); }
+    await sleep(700);
+    const newNote = newSt ? S().items[newSt.id] : null;
+    add('L6 포스트잇에 바로 입력 → 원본 메모 memo 저장 · title=첫 줄 파생', !!newNote && newNote.memo === '첫 줄 내용\n둘째 줄 메모' && newNote.title === '첫 줄 내용', JSON.stringify({ t: newNote && newNote.title, m: newNote && newNote.memo }));
+    // 사이드바 메모 패널: 목록형 요약 제목 = 본문 첫 줄
+    click('#cv-nav-memo'); await sleep(450);
+    const memoBodyL = $('#cv-memo-body');
+    const listBtn = memoBodyL.querySelector('[data-memo-act="view"][data-view="list"]');
+    if (listBtn) listBtn.click(); await sleep(350);
+    const rowNew = memoBodyL.querySelector(`[data-memo-id="${newSt.id}"]`);
+    const rowTitle = rowNew ? rowNew.querySelector('.memo-row-title') : null;
+    add('L7 사이드바 메모 목록 요약 제목 = 본문 첫 줄(단일 원본 동기화)', !!rowTitle && rowTitle.textContent === '첫 줄 내용' && rowNew.querySelector('.memo-row-sum') && rowNew.querySelector('.memo-row-sum').textContent.includes('둘째 줄'), rowTitle ? rowTitle.textContent : 'none');
+    // 빈 메모 → '제목 없는 메모'
+    memoBodyL.querySelector('[data-memo-act="add"]').click(); await sleep(400);
+    const latestNote = Object.values(S().items).filter((i) => i.type === 'note').sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))[0];
+    const rowEmpty = latestNote ? memoBodyL.querySelector(`[data-memo-id="${latestNote.id}"] .memo-row-title, [data-memo-id="${latestNote.id}"] .memo-card-title`) : null;
+    add('L8 내용 없는 메모 요약 제목 = 제목 없는 메모', !!rowEmpty && rowEmpty.textContent === '제목 없는 메모', rowEmpty ? rowEmpty.textContent : 'none');
+    if (latestNote) { store.deleteItem(latestNote.id, { label: '정리' }); await sleep(250); }
+    // 포스트잇 본체 클릭 → 바로 본문 입력(포커스 이동)
+    if (taNew) taNew.blur();
+    await sleep(100);
+    const stEl2 = $(`.sticky[data-sticky-id="${newSt.id}"]`, D(iframe));
+    const stBody2 = stEl2 && stEl2.querySelector('.sticky-body');
+    if (stBody2) stBody2.dispatchEvent(new (W(iframe).MouseEvent)('click', { bubbles: true, cancelable: true }));
+    await sleep(250);
+    const taFocus2 = $(`.sticky[data-sticky-id="${newSt.id}"] .sticky-note-text`, D(iframe));
+    add('L9 포스트잇 본체 클릭 → 제목칸 없이 본문 입력칸으로 즉시 포커스', !!taFocus2 && D(iframe).activeElement === taFocus2, `active=${D(iframe).activeElement === taFocus2}`);
+    // 체크리스트 포스트잇: 클릭 → 새 항목 입력칸 열림
+    store.updateItem(newSt.id, { memo: '- [ ] 장보기\n- [ ] 청소' }); await sleep(500);
+    const stEl3 = $(`.sticky[data-sticky-id="${newSt.id}"]`, D(iframe));
+    add('L10 체크리스트 메모 포스트잇: 별도 제목 없이 항목 목록만 표시', !!stEl3 && !stEl3.querySelector('.sticky-title-input, .sticky-legacy-title') && stEl3.querySelectorAll('.sticky-item').length === 2, `items=${stEl3 ? stEl3.querySelectorAll('.sticky-item').length : -1}`);
+    if (stEl3) stEl3.querySelector('.sticky-body').dispatchEvent(new (W(iframe).MouseEvent)('click', { bubbles: true, cancelable: true }));
+    await sleep(300);
+    const draftInp = $(`.sticky[data-sticky-id="${newSt.id}"] .sticky-item-input`, D(iframe));
+    add('L11 체크리스트 포스트잇 클릭 → 새 항목 입력칸이 열리고 바로 입력 가능', !!draftInp && D(iframe).activeElement === draftInp, `input=${!!draftInp} active=${draftInp ? D(iframe).activeElement === draftInp : false}`);
+    if (draftInp) { draftInp.value = '설거지'; draftInp.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true })); }
+    await sleep(400);
+    add('L12 체크리스트 항목 Enter 추가 → 원본 메모 반영', String(S().items[newSt.id].memo).includes('설거지'), String(S().items[newSt.id].memo).replace(/\n/g, ' / '));
+    // 포스트잇 헤더: ↳ 부모노드 표시·접기/더보기/삭제만 유지(제목 없음) + 라이트 포스트잇 가독성
+    const node0 = Object.values(S().canvas.nodes)[0];
+    store.updateSticky(newSt.id, { attachedNodeId: node0.id }); await sleep(400);
+    const stEl4 = $(`.sticky[data-sticky-id="${newSt.id}"]`, D(iframe));
+    const tabTxt = stEl4 ? (stEl4.querySelector('.sticky-tab') || {}).textContent || '' : '';
+    const headOk = !!stEl4 && tabTxt.startsWith('↳ ') && !!stEl4.querySelector('.sticky-collapse-btn') && !!stEl4.querySelector('.sticky-more') && !!stEl4.querySelector('.sticky-del-btn') && !stEl4.querySelector('input.sticky-title-input');
+    add('L13 포스트잇 헤더: ↳ 부모노드 연결 표시 + 접기/더보기/삭제 버튼만 유지', headOk, `tab="${tabTxt}"`);
+    const stBgLight = stEl4 ? W(iframe).getComputedStyle(stEl4).backgroundColor : '';
+    const stColLight = stEl4 ? W(iframe).getComputedStyle(stEl4).color : '';
+    add('L14 라이트 모드 포스트잇: 밝은 배경 + 짙은 글씨(#17324A 계열)', stBgLight === 'rgb(232, 241, 250)' && stColLight === 'rgb(23, 50, 74)', `bg=${stBgLight} fg=${stColLight}`);
+    // 다크로 되돌렸다가 다시 라이트 (H 새로고침 유지 검증용)
+    click('#canvas-nav [data-tvnav="settings"]'); await sleep(250);
+    const dBtn2 = $('#setting-theme [data-theme-opt="dark"]');
+    if (dBtn2) dBtn2.click(); await sleep(350);
+    const darkBg = W(iframe).getComputedStyle(D(iframe).body).backgroundColor;
+    const darkOk = S().settings.theme === 'dark' && !D(iframe).documentElement.dataset.theme && (darkBg === 'rgb(17, 17, 17)' || darkBg === 'rgb(17, 20, 25)');
+    add('L15 다크 버튼 → 기본 다크 테마 복귀(html data-theme 제거 · 배경 #111111)', darkOk, `theme=${S().settings.theme} ds=${D(iframe).documentElement.dataset.theme || 'none'}`);
+    const lBtn2 = $('#setting-theme [data-theme-opt="light"]');
+    if (lBtn2) lBtn2.click(); await sleep(350);
+    D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true })); await sleep(150);
+    api().setPcView('canvas'); await sleep(400);
+  } catch (e) {
+    add('L r19 시나리오 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   /* ---------- H. 새로고침 저장 유지 ---------- */
   api().setPcView('today'); await sleep(400);
   store.setHomeRailWidth(336);
@@ -866,7 +1003,8 @@ async function runPc() {
   add('H1 새로고침 후 메모·배율·도킹 접힘·패널 너비·레일/내비 너비 저장 상태 유지',
     Object.values(S2.items).filter((i) => i.type === 'note').length === savedSnap.note && Math.abs(S2.canvas.view.zoom - savedSnap.zoom) < 0.001 && S2.canvas.workspace.dock.right.collapsed === savedSnap.dockCollapsed && S2.settings.canvasListWidth === savedSnap.listW && S2.settings.homeWorkspace.railWidth === savedSnap.railW && S2.settings.homeNavWidth === savedSnap.navW,
     JSON.stringify({ notes: savedSnap.note, zoom: savedSnap.zoom, collapsed: savedSnap.dockCollapsed, listW: savedSnap.listW, railW: savedSnap.railW, navW: savedSnap.navW }));
-  add('H2 브라우저 콘솔 오류 없음(PC)', errs.length === 0, errs.slice(0, 3).join(' | '));
+  add('H2 새로고침 후 라이트 테마 유지(settings.theme=light · html data-theme=light)', S2.settings.theme === 'light' && D(iframe).documentElement.dataset.theme === 'light', `theme=${S2.settings.theme} ds=${D(iframe).documentElement.dataset.theme || 'none'}`);
+  add('H3 브라우저 콘솔 오류 없음(PC)', errs.length === 0, errs.slice(0, 3).join(' | '));
 }
 
 function canvasAll() { return Object.values(S().stickies || {}); }
@@ -922,7 +1060,13 @@ async function runMob() {
   const mobileVisible = !$('#mobile-view', docM).hidden;
   add('M1 모바일 390×844: 모바일 뷰 표시 · 가로 넘침 없음', mobileVisible && docM.documentElement.scrollWidth <= 392, `mobile=${mobileVisible} scroll=${docM.documentElement.scrollWidth}`);
   add('M2 모바일 기존 기능(목록·체크 UI) 렌더', !!$('#mobile-frame', docM) && $('#mobile-frame', docM).children.length > 0, String($('#mobile-frame', docM).children.length));
-  add('M3 모바일 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+  // r19: 모바일 라이트 모드 — KPI 카드 흰색 · 본문 짙은 글씨
+  api(mobFrame).store.setTheme('light'); await sleep(500);
+  const mKpi = $('.m-kpi', docM); const mTitle = $('.m-focus-title, .m-bento-title', docM);
+  const mkBg = mKpi ? W(mobFrame).getComputedStyle(mKpi).backgroundColor : '';
+  const mkCol = mTitle ? W(mobFrame).getComputedStyle(mTitle).color : '';
+  add('M3 모바일 라이트 모드: KPI 카드 흰 배경 · 카드 제목 딥 슬레이트 글씨(가독성)', docM.documentElement.dataset.theme === 'light' && mkBg === 'rgb(255, 255, 255)' && mkCol === 'rgb(15, 23, 42)', `bg=${mkBg} fg=${mkCol} ds=${docM.documentElement.dataset.theme}`);
+  add('M4 모바일 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
 }
 
 (async function main() {

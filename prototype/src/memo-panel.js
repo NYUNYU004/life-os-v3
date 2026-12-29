@@ -6,7 +6,7 @@
  *  - 메모 전체를 캔버스로 끌어다 놓으면 포스트잇으로 배치, 체크리스트 항목은 작업 노드로 전환
  *  - 메모는 type:'note' 데이터(items)이며 진행률·할 일·기한 초과·알림 집계에서 제외된다.
  */
-import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229j';
+import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229n';
 
 const COLORS = ['steel', 'amber', 'rose', 'sage', 'charcoal'];
 const NOTE_COLOR = {
@@ -81,8 +81,18 @@ export function createMemoPanel(container, opts) {
       .sort((a, b) => String(b.updatedAt || b.createdAt || '').localeCompare(String(a.updatedAt || a.createdAt || '')) || String(a.title).localeCompare(String(b.title)));
   }
 
+  /* r19: 제목 없는 메모 — 본문 첫 줄을 요약 제목으로 파생한다(없으면 레거시 제목 → '제목 없는 메모'). */
   function noteTitle(n) {
-    return n.title && n.title !== '제목 없음' ? n.title : '';
+    if (!n) return '';
+    const rows = parseLines(n.memo);
+    const first = rows.find((r) => String(r.text || '').trim());
+    if (first) return String(first.text).trim().slice(0, 60);
+    const t = String(n.title || '').trim();
+    if (t && t !== '제목 없음' && t !== '메모' && t !== '체크리스트') return t;
+    return '';
+  }
+  function noteHeading(n) {
+    return noteTitle(n) || '제목 없는 메모';
   }
   function isPlaced(n) {
     return isNoteSticky(store.getState(), n.id);
@@ -97,13 +107,13 @@ export function createMemoPanel(container, opts) {
       </div>`).join('');
   }
 
-  /** r18: 목록형(컴팩트) 행 — 제목 + 배치 뱃지 + 1줄 요약, 높이 40px */
+  /** r18: 목록형(컴팩트) 행 — 본문 첫 줄(요약 제목) + 배치 뱃지 + 다음 줄 요약, 높이 40px */
   function rowHtml(n) {
     const color = COLORS.includes(n.noteColor) ? n.noteColor : 'steel';
     const rows = parseLines(n.memo);
     const check = isChecklistMemo(n.memo);
     const placed = isPlaced(n);
-    const title = noteTitle(n) || (check ? '체크리스트' : '메모');
+    const title = noteHeading(n);
     let sum;
     let meta = '';
     if (check) {
@@ -113,7 +123,8 @@ export function createMemoPanel(container, opts) {
       meta = `${done}/${items.length}`;
       sum = items.length ? (next ? next.text : '모두 완료') : '항목 없음';
     } else {
-      sum = String(n.memo || '').replace(/\s+/g, ' ').trim() || '내용 없음';
+      const lines = rows.map((r) => String(r.text || '').trim()).filter(Boolean);
+      sum = lines.slice(1).join(' ').replace(/\s+/g, ' ').trim() || (lines.length ? '한 줄 메모' : '내용 없음');
     }
     return `<article class="memo-row${placed ? ' is-placed' : ''}${check ? ' is-checklist' : ''}" data-memo-id="${esc(n.id)}" data-color="${color}" style="--memo-bg:${NOTE_COLOR[color]}" data-memo-row="1">
       <span class="memo-row-grip" data-memo-drag="note" title="끌어서 캔버스에 포스트잇으로 배치" aria-hidden="true">${IC.grip}</span>
@@ -141,7 +152,7 @@ export function createMemoPanel(container, opts) {
     return `<article class="memo-postit${collapsed ? ' is-collapsed' : ''}${check ? ' is-checklist' : ''}${placed ? ' is-placed' : ''}${listOpen ? ' is-open-card' : ''}" data-memo-id="${esc(n.id)}" data-color="${color}" style="--memo-bg:${NOTE_COLOR[color]}">
       <div class="memo-postit-top" data-memo-drag="note" title="끌어서 캔버스에 포스트잇으로 배치">
         <span class="memo-grip" aria-hidden="true">${IC.grip}</span>
-        <input type="text" class="memo-title" data-memo-field="title" value="${esc(noteTitle(n))}" placeholder="${check ? '체크리스트' : '메모'}" aria-label="메모 제목" autocomplete="off" />
+        <span class="memo-card-title${noteTitle(n) ? '' : ' is-empty'}" title="${esc(noteHeading(n))}">${esc(noteHeading(n))}</span>
         <span class="memo-ics">
           ${placed ? `<button type="button" class="memo-ic memo-locate" data-memo-act="locate" title="캔버스에 배치됨 — 눌러서 위치 보기" aria-label="캔버스에서 위치 보기">${IC.pin}</button>` : ''}
           <button type="button" class="memo-ic" data-memo-act="mode" title="${check ? '텍스트 메모로 전환' : '체크리스트로 전환'}" aria-label="${check ? '텍스트 메모로 전환' : '체크리스트로 전환'}">${check ? IC.text : IC.checklist}</button>
@@ -301,7 +312,7 @@ export function createMemoPanel(container, opts) {
       state.openId = created.id; // 목록형에서도 새 메모는 바로 펼쳐 편집
       render(true);
       const card = container.querySelector(`[data-memo-id="${created.id}"]`);
-      const focusEl = card && (card.querySelector('[data-memo-field="title"]') || card.querySelector('textarea'));
+      const focusEl = card && (card.querySelector('textarea.memo-body') || card.querySelector('.memo-chk-text, .memo-chk-new'));
       if (focusEl && focusEl.focus) { focusEl.focus(); if (focusEl.select) focusEl.select(); }
       if (ui.toast) ui.toast('새 메모를 추가했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); render(true); } });
     }
@@ -349,7 +360,7 @@ export function createMemoPanel(container, opts) {
       const n = findNote(d.noteId);
       const ghost = document.createElement('div');
       ghost.className = 'memo-drag-ghost';
-      const title = n ? noteTitle(n) || '메모' : '메모';
+      const title = n ? noteHeading(n) : '제목 없는 메모';
       let label = title;
       if (d.kind === 'item' && n) {
         const row = parseLines(n.memo)[d.lineIdx];
@@ -407,7 +418,7 @@ export function createMemoPanel(container, opts) {
       state.openId = id;
       state.expanded.add(id);
       render(true);
-      const opened = container.querySelector(`[data-memo-id="${id}"] textarea, [data-memo-id="${id}"] .memo-title`);
+      const opened = container.querySelector(`[data-memo-id="${id}"] textarea.memo-body, [data-memo-id="${id}"] .memo-chk-text, [data-memo-id="${id}"] .memo-chk-new`);
       if (opened && opened.focus) opened.focus();
       return;
     }
@@ -446,7 +457,7 @@ export function createMemoPanel(container, opts) {
       state.expanded.delete(id);
       if (state.openId === id) state.openId = null;
       render(true);
-      if (ui.toast) ui.toast(`메모 ‘${noteTitle(n) || '메모'}’을(를) 삭제했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); render(true); } });
+      if (ui.toast) ui.toast(`메모 ‘${noteHeading(n)}’을(를) 삭제했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); render(true); } });
       return;
     }
     if (act === 'check') {
@@ -468,8 +479,7 @@ export function createMemoPanel(container, opts) {
     const id = card.dataset.memoId;
     const field = t.dataset.memoField;
     if (!field) return;
-    if (field === 'title') scheduleSave(id, { title: t.value });
-    else if (field === 'memo') { scheduleSave(id, { memo: t.value }); autoGrow(t); }
+    if (field === 'memo') { scheduleSave(id, { memo: t.value }); autoGrow(t); }
     else if (field === 'line') {
       const idx = Number(t.dataset.line);
       updateLine(id, idx, t.value);

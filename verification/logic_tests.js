@@ -2806,5 +2806,60 @@
     check('시나리오 37 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('38', '[38] r19 라이트 테마 설정 · 제목 없는 메모(본문 첫 줄 = 제목 파생 · 단일 원본 유지)');
+  try {
+    check('38-1 normalizeTheme: 기본/미지정 dark · light 허용 · 기타 값은 dark', normalizeTheme(undefined) === 'dark' && normalizeTheme('') === 'dark' && normalizeTheme('light') === 'light' && normalizeTheme('dark') === 'dark' && normalizeTheme('blue') === 'dark');
+    check('38-2 createEmptyState().settings.theme 기본값 dark', createEmptyState().settings.theme === 'dark');
+    var s38 = freshEmpty();
+    var t38a = s38.setTheme('light');
+    check('38-3 setTheme(light): 반환·저장 · 상태 settings.theme light', t38a === 'light' && s38.getState().settings.theme === 'light');
+    var s38b = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: clone(s38.getState()) });
+    s38b.loadState(JSON.parse(JSON.stringify(s38.getState())));
+    check('38-4 loadState: 저장된 theme light 복원 유지', s38b.getState().settings.theme === 'light');
+    var old38 = JSON.parse(JSON.stringify(s38.getState()));
+    delete old38.settings.theme;
+    var s38c = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: old38 });
+    s38c.loadState(old38);
+    check('38-5 theme 없는 이전 저장본 → 기본 dark 로 보정', s38c.getState().settings.theme === 'dark');
+    s38.setTheme('nonsense');
+    check('38-6 알 수 없는 테마 값 → dark 로 보정', s38.getState().settings.theme === 'dark');
+
+    check('38-7 noteTitleFromMemo: 첫 줄 · 체크리스트 기호 제거 · 빈 본문 폴백',
+      noteTitleFromMemo('  첫 줄 제목  \n둘째 줄', '') === '첫 줄 제목' &&
+      noteTitleFromMemo('- [ ] 장보기\n- [x] 청소', '') === '장보기' &&
+      noteTitleFromMemo('\n  \n- [x] 완료 항목', '') === '완료 항목' &&
+      noteTitleFromMemo('', '레거시 제목') === '레거시 제목' &&
+      noteTitleFromMemo('', '메모') === '제목 없는 메모' &&
+      noteTitleFromMemo('   ', '제목 없음') === '제목 없는 메모');
+
+    var n38 = s38.addItem({ title: '메모', type: 'note', memo: '', category: 'idea' }).id;
+    s38.updateItem(n38, { memo: '사과 사기\n우유 사기' }, { label: '메모 편집' });
+    check('38-8 본문 입력 → 메모 title 이 첫 줄로 자동 파생(사이드바/홈/검색 제목 일치)', s38.getState().items[n38].title === '사과 사기');
+    s38.updateItem(n38, { memo: '- [ ] 장보기\n- [ ] 청소' }, { label: '메모 편집' });
+    check('38-9 체크리스트 본문 → title 자동 파생(체크리스트 기호 제거)', s38.getState().items[n38].title === '장보기');
+    s38.updateItem(n38, { title: '직접 제목', memo: '- [ ] 장보기' }, { label: '메모 편집' });
+    check('38-10 title 을 함께 넘긴 패치는 덮어쓰지 않음', s38.getState().items[n38].title === '직접 제목');
+
+    var n38b = s38.addItem({ title: '메모', type: 'note', memo: '', category: 'idea' }).id;
+    s38.placeNoteOnCanvas(n38b, { x: 100, y: 120 });
+    var add38 = s38.addStickyItem(n38b, '첫 체크 항목');
+    check('38-11 포스트잇 체크리스트 항목 추가 → 원본 메모 memo·title 동기화', add38.ok && s38.getState().items[n38b].memo === '- [ ] 첫 체크 항목' && s38.getState().items[n38b].title === '첫 체크 항목');
+    s38.updateStickyItem(n38b, 'ln-0', { done: true });
+    check('38-12 체크 완료 후에도 title 은 첫 줄 유지', s38.getState().items[n38b].title === '첫 체크 항목' && s38.getState().items[n38b].memo === '- [x] 첫 체크 항목');
+    var view38 = stickyNoteView(s38.getState(), n38b);
+    check('38-13 stickyNoteView: fromNote 단일 원본(본문·체크리스트·색은 메모 항목에서 읽음)', view38 && view38.fromNote === true && view38.isChecklist === true && view38.items.length === 1 && view38.items[0].title === '첫 체크 항목' && view38.items[0].done === true && view38.textMemo === '');
+    s38.removeStickyItem(n38b, 'ln-0');
+    check('38-14 마지막 항목 삭제 → 원본 memo 비고 title 은 빈 값으로 남지 않음(문자열 유지)', s38.getState().items[n38b].memo === '' && typeof s38.getState().items[n38b].title === 'string' && s38.getState().items[n38b].title.length > 0);
+    var s38d = freshEmpty();
+    var n38d = s38d.addItem({ title: '레거시 제목', type: 'note', memo: '', category: 'idea' }).id;
+    s38d.placeNoteOnCanvas(n38d, { x: 40, y: 40 });
+    s38d.addStickyItem(n38d, '항목 하나');
+    check('38-15 빈 본문 + 레거시 제목이 있으면 항목 추가 시 title 은 첫 항목으로 파생', s38d.getState().items[n38d].title === '항목 하나');
+  } catch (e) {
+    check('시나리오 38 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

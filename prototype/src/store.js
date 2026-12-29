@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229j';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229j';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229n';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229n';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -149,6 +149,9 @@ export function normalizeUiFontScale(v) {
 }
 export function normalizeDoneDisplay(v) {
   return DONE_DISPLAY_MODES[v] ? v : 'dim';
+}
+export function normalizeTheme(v) {
+  return v === 'light' ? 'light' : 'dark';
 }
 export function normalizeCanvasFilter(raw) {
   const base = Object.assign({}, DEFAULT_CANVAS_FILTER);
@@ -299,6 +302,7 @@ export function createEmptyState() {
       notifyMode: 'inapp', // 알림 수신 방식: inapp | push (이메일은 초기 버전 제외)
       /* 2차 추가 — 사용자별 UI 설정(동기화 대상) */
       uiFontScale: 1, // 0.9 | 1 | 1.15 | 1.3
+      theme: 'dark', // r19: 'dark'(기본) | 'light' (쿨 미스트 & 라임 슬레이트)
       doneDisplay: 'dim', // show | dim(기본) | hide
       canvasFilter: Object.assign({}, DEFAULT_CANVAS_FILTER),
       todayLayout: {}, // 위젯 위치·크기 { key: { xPct, y, wPct, h, autoH } }
@@ -391,6 +395,20 @@ export function noteLineIdxOf(itemId) {
 }
 export function noteFormatCheckLine(text, done) {
   return `- [${done ? 'x' : ' '}] ${String(text == null ? '' : text)}`;
+}
+/** r19: 제목 없는 메모 — 본문 첫 줄을 제목으로 파생한다(줄 앞 체크리스트 기호는 제거). */
+export function noteTitleFromMemo(memo, fallback) {
+  const lines = String(memo == null ? '' : memo)
+    .split('\n')
+    .map((l) => l.trim().replace(/^-\s*\[( |x|X)\]\s?/, '').trim())
+    .filter(Boolean);
+  if (lines.length) return lines[0].slice(0, 80);
+  const fb = String(fallback == null ? '' : fallback).trim();
+  if (fb && fb !== '제목 없음' && fb !== '제목 없는 메모' && fb !== '메모' && fb !== '체크리스트') return fb;
+  return '제목 없는 메모';
+}
+function applyNoteTitleFromMemo(it) {
+  if (it && it.type === 'note') it.title = noteTitleFromMemo(it.memo, it.title);
 }
 export function isNoteSticky(state, stickyId) {
   const st = state && state.stickies ? state.stickies[stickyId] : null;
@@ -3091,6 +3109,7 @@ export function createStore(options) {
     if (!state.settings) state.settings = {};
     for (const k of Object.keys(def)) if (!(k in state.settings)) state.settings[k] = clone(def[k]);
     state.settings.uiFontScale = normalizeUiFontScale(state.settings.uiFontScale);
+    state.settings.theme = normalizeTheme(state.settings.theme);
     state.settings.doneDisplay = normalizeDoneDisplay(state.settings.doneDisplay);
     state.settings.pcShowDone = state.settings.doneDisplay !== 'hide';
     state.settings.canvasFilter = normalizeCanvasFilter(state.settings.canvasFilter);
@@ -3433,6 +3452,7 @@ export function createStore(options) {
       if (!merged.settings) merged.settings = createEmptyState().settings;
       const def = createEmptyState().settings;
       merged.settings.uiFontScale = normalizeUiFontScale(merged.settings.uiFontScale);
+      merged.settings.theme = normalizeTheme(merged.settings.theme);
       merged.settings.doneDisplay = normalizeDoneDisplay(merged.settings.doneDisplay);
       merged.settings.pcShowDone = merged.settings.doneDisplay !== 'hide';
       merged.settings.canvasFilter = normalizeCanvasFilter(merged.settings.canvasFilter);
@@ -3529,6 +3549,7 @@ export function createStore(options) {
           const it = s.items[id];
           if (!it) return null;
           Object.assign(it, patch, { updatedAt: clock().toISOString() });
+          if (it.type === 'note' && 'memo' in patch && !('title' in patch)) applyNoteTitleFromMemo(it);
           return it;
         },
         { label: (meta && meta.label) || '항목 수정' }
@@ -3615,7 +3636,7 @@ export function createStore(options) {
           if (!it) return null;
           const nowIso = clock().toISOString();
           if ('title' in clean) it.title = clean.title;
-          if ('memo' in clean) it.memo = clean.memo;
+          if ('memo' in clean) { it.memo = clean.memo; if (it.type === 'note' && !('title' in clean)) applyNoteTitleFromMemo(it); }
           if ('category' in clean) it.category = clean.category;
           if ('important' in clean) it.important = clean.important;
           if ('priority' in clean) it.priority = clean.priority;
@@ -4868,6 +4889,14 @@ export function createStore(options) {
       persist();
       return state.settings.uiFontScale;
     },
+    /** r19: 테마 전환 — 'dark'(기본) | 'light' */
+    setTheme(theme) {
+      state.settings.theme = normalizeTheme(theme);
+      markEdited();
+      emit();
+      persist();
+      return state.settings.theme;
+    },
     /** 11절 완료 작업 표시 설정 — 모두 보기(show) / 흐리게(dim, 기본) / 숨기기(hide) */
     setDoneDisplay(mode) {
       state.settings.doneDisplay = normalizeDoneDisplay(mode);
@@ -5423,6 +5452,7 @@ export function createStore(options) {
             if (ls.length === 1 && ls[0].trim() === '') ls = [];
             ls.splice(at, 0, noteFormatCheckLine(t, !!o.done));
             it.memo = ls.join('\n');
+            applyNoteTitleFromMemo(it);
             it.updatedAt = clock().toISOString();
             return it;
           },
@@ -5469,6 +5499,7 @@ export function createStore(options) {
             if (!ls[idx] || !NOTE_CHECK_RE.test(ls[idx])) return null;
             ls[idx] = noteFormatCheckLine(text, done);
             it.memo = ls.join('\n');
+            applyNoteTitleFromMemo(it);
             it.updatedAt = clock().toISOString();
             return { id: itemId, title: text, done };
           },
@@ -5524,6 +5555,7 @@ export function createStore(options) {
             if (!ls[idx] || !NOTE_CHECK_RE.test(ls[idx])) return false;
             ls.splice(idx, 1);
             it.memo = ls.join('\n');
+            applyNoteTitleFromMemo(it);
             it.updatedAt = clock().toISOString();
             return true;
           },
@@ -5568,6 +5600,7 @@ export function createStore(options) {
             const texts = next.map((i) => ls[i]);
             cur.forEach((lineIdx, k) => { ls[lineIdx] = texts[k]; });
             it.memo = ls.join('\n');
+            applyNoteTitleFromMemo(it);
             it.updatedAt = clock().toISOString();
           },
           { label: '포스트잇 항목 순서 변경' }
@@ -5627,6 +5660,7 @@ export function createStore(options) {
             if (!ls[idx] || !NOTE_CHECK_RE.test(ls[idx])) return { ok: false, reason: '항목을 찾을 수 없습니다.' };
             ls.splice(idx, 1);
             itNote.memo = ls.join('\n');
+            applyNoteTitleFromMemo(itNote);
             itNote.updatedAt = clock().toISOString();
             const task = blankItem({ source: 'memo', category: 'life', title: titleText, type: 'task' }, clock);
             if (wasDone) { task.status = 'done'; task.completedAt = clock().toISOString(); }
@@ -5738,6 +5772,7 @@ export function createStore(options) {
             if (beforeIdx >= 0 && beforeIdx <= ls.length) ls.splice(beforeIdx, 0, line);
             else ls.push(line);
             itNote.memo = ls.join('\n');
+            applyNoteTitleFromMemo(itNote);
             itNote.updatedAt = clock().toISOString();
             for (const pid of parents) recomputeAncestorsFrom(pid);
             const at = beforeIdx >= 0 && beforeIdx <= ls.length - 1 ? beforeIdx : ls.length - 1;

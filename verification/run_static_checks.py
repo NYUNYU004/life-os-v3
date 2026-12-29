@@ -789,7 +789,8 @@ def main():
     check("4차 문서/핸드오버 기록", "4차" in handover_md)
 
     # ---------- 6. contrast ----------
-    tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", css))
+    dark_css = css[:css.index('/* ===== r19 LIGHT THEME')] if '/* ===== r19 LIGHT THEME' in css else css
+    tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", dark_css))
     pairs = [
         ("본문 text / bg", "--text", "--bg", "text", 4.5),
         ("text / panel", "--text", "--panel", "text", 4.5),
@@ -863,6 +864,25 @@ def main():
         ("4차 영역 제목 기한 초과 #E07A7A / canvas", "#E07A7A", "#111111", "text", 4.5),
         ("4차 좌측 작업 제목 #E8E8E8 / panel", "#E8E8E8", "#171717", "text", 4.5),
         ("4차 좌측 프로젝트 제목 #C4D86B / panel", "#C4D86B", "#171717", "text", 4.5),
+        # ---------- r19 라이트 테마 (쿨 미스트 & 라임 슬레이트) ----------
+        ("r19 라이트 본문 #0F172A / 페이지 #F1F5F9", "#0F172A", "#F1F5F9", "text", 4.5),
+        ("r19 라이트 본문 #0F172A / 카드 #FFFFFF", "#0F172A", "#FFFFFF", "text", 4.5),
+        ("r19 라이트 보조 #475569 / 카드 #FFFFFF", "#475569", "#FFFFFF", "text", 4.5),
+        ("r19 라이트 보조 #475569 / 페이지 #F1F5F9", "#475569", "#F1F5F9", "text", 4.5),
+        ("r19 라이트 희미 #64748B / 카드 #FFFFFF", "#64748B", "#FFFFFF", "text", 4.5),
+        ("r19 라이트 포인트 글씨 #3F6212 / 카드 #FFFFFF", "#3F6212", "#FFFFFF", "text", 4.5),
+        ("r19 라이트 포인트 글씨 #3F6212 / 소프트 라임 #ECFCCB", "#3F6212", "#ECFCCB", "text", 4.5),
+        ("r19 라이트 라임 버튼 잉크 #14260A / #84CC16", "#14260A", "#84CC16", "text", 4.5),
+        ("r19 라이트 라임 버튼 잉크 #14260A / #65A30D", "#14260A", "#65A30D", "text", 4.5),
+        ("r19 라이트 앰버 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
+        ("r19 라이트 레드 #B91C1C / #FEE2E2", "#B91C1C", "#FEE2E2", "text", 4.5),
+        ("r19 라이트 예정 헤더 #1E40AF / #E0F2FE", "#1E40AF", "#E0F2FE", "text", 4.5),
+        ("r19 라이트 포스트잇 스틸 #17324A / #E8F1FA", "#17324A", "#E8F1FA", "text", 4.5),
+        ("r19 라이트 포스트잇 앰버 #4A3410 / #FFF4D6", "#4A3410", "#FFF4D6", "text", 4.5),
+        ("r19 라이트 포스트잇 로즈 #4A1F31 / #FCE9F0", "#4A1F31", "#FCE9F0", "text", 4.5),
+        ("r19 라이트 포스트잇 세이지 #1F3D2C / #E8F5EC", "#1F3D2C", "#E8F5EC", "text", 4.5),
+        ("r19 라이트 포스트잇 차콜 #1E293B / #F1F5F9", "#1E293B", "#F1F5F9", "text", 4.5),
+        ("r19 라이트 도트 그리드 #CBD5E1 / 캔버스 #EEF2F6", "#CBD5E1", "#EEF2F6", "ui", 1.2),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -959,7 +979,7 @@ def main():
     check("r16 자동 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외·최소 55%", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "Math.max(ZOOM_MIN, 0.55)" in canvas_js)
     check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
     check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
-    check("r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["TIMER_PRESETS = [15, 25, 45, 50]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "tw-presets", "tw-custom-input", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
+    check("r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["TIMER_PRESETS = [10, 30, 60]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "tw-presets", "tw-custom-input", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
     check("r17 캘린더: 숫자 뱃지 제거 → 도트 · 오늘(라임 배경)/선택(테두리) 구분 · 선택 날짜에 개수·목록·추가", all(k in tw_js for k in ["calendarByDate", "tw-cal-dot", "is-today-selected", "calSelected", "tw-cal-add", "data-tw-cal", "tw-cal-sel-count"]) and "tw-cal-badge" not in tw_js)
     check("r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API", all(k in store_js for k in ["homeWorkspace", "setHomeWidgetState", "setHomeWidgetPositions", "setHomeDockState", "resetHomeLayout", "showWidgetOnCanvas", "hideWidgetFromCanvas", "archiveItem", "restoreArchivedItem", "markProjectCelebrated", "HOME_WIDGET_KEYS"]))
     check("r15 app.js createHome 연결(renderToday 위임)", "createHome" in app_js and "homeController.render()" in app_js and "home: homeController" in app_js)
@@ -983,10 +1003,10 @@ def main():
     check("r17b 노드+메모 다중 선택 삭제(Delete) 시 선택된 메모 포스트잇도 함께 제거",
           all(k in canvas_js for k in ["itemIds.concat(noteStickyIds)", "noteStickyIds", "legacyStickyIds"]))
     check("r17b 스타일: 헤더 휴지통(.sticky-del-btn) · 메뉴 두 줄 설명(.sm-text small)", ".sticky-del-btn" in css and ".sm-text small" in css)
-    check("r17b 메모 패널 제목 입력 포커스 가로채기 방지(드래그 핸들러가 input·button 무시)",
-          "input, textarea, select, button, a" in memo_js and "E2b 메모 제목 입력을 눌러도 드래그로 가로채지 않음" in r17_selftest)
-    check("r17b 메모 패널 타이핑 중 자동 저장 재렌더에도 포커스 유지(구조 시그니처 shapeSigOf)",
-          "shapeSigOf" in memo_js and "editing && shapeSig === lastShapeSig" in memo_js and "E2c 제목 타이핑 중 자동 저장" in r17_selftest)
+    check("r19 메모·포스트잇 제목 입력칸 제거(본문 첫 줄 자동 파생 · 드래그 핸들러는 입력·버튼 무시)",
+          "input, textarea, select, button, a" in memo_js and "E2b 메모 카드에 제목 입력칸이 없고" in r17_selftest and 'data-memo-field="title"' not in memo_js and "sticky-title-input" not in canvas_js and "stickyTitleEdit" not in canvas_js)
+    check("r17b/r19 메모 패널 타이핑 중 자동 저장 재렌더에도 포커스 유지(구조 시그니처 shapeSigOf)",
+          "shapeSigOf" in memo_js and "editing && shapeSig === lastShapeSig" in memo_js and "E2c 본문 타이핑 중 자동 저장" in r17_selftest)
     check("r17b 로직 테스트: 메모 삭제/배치 해제/Undo/부착 메모/레거시 포스트잇 시나리오 36",
           all(k in read(os.path.join(HERE, "logic_tests.js")) for k in ["36-1", "36-2", "36-3", "36-4", "36-5", "36-6", "36-7"]))
     check("r17b DOM 스모크: 캔버스 메모 삭제 → 사이드바 목록 즉시 제거 스텝",
@@ -1011,6 +1031,50 @@ def main():
     check("r18 CSS: 상단 날짜 inline-flex !important 정렬", re.search(r"\.topbar > #topbar-date \{\s*display: inline-flex !important", css) is not None and ".tb-date-text" in css)
     check("r18 글로우 3초: hm-flash·sticky-locate-flash·wsFocusGlow·이전 미완료 앰버 글로우", all(k in css for k in ["hmFlash 3s", "stickyLocateFlash 3s", "wsFocusGlow 3s", ".hm-prev-block.is-glow", "hmPrevGlow 3s"]) and "}, 3000);" in read(os.path.join(SRC, "canvas.js")) and "GLOW_MS = 3000" in home_js)
     check("r18 설정 팝업: 홈·캠버스 내비 설정 버튼 → 메뉴 옆 팝업(앵커) · 바깥 클릭/ESC 닫힘", all(k in app_js for k in ["openSettingsPopup", "toggleSettingsPopup", "is-anchored", "fromSettingsTrigger"]) and ".settings-popup.is-anchored" in css and "ui.openSettings(nav)" in home_js)
+
+    # ---------- r19: 라이트 테마(쿨 미스트 & 라임 슬레이트 + 도트 그리드) · 제목 없는 포스트잇 ----------
+    light_block = css[css.index('html[data-theme="light"]'):] if 'html[data-theme="light"]' in css else ''
+    logic_src = read(os.path.join(HERE, "logic_tests.js"))
+    check("r19 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 설정 테마 컨트롤",
+          'content="dark light"' in html and "pplan:theme" in html and 'id="setting-theme"' in html and 'data-theme-opt="dark"' in html and 'data-theme-opt="light"' in html)
+    check("r19 CSS: 라이트 테마 토큰(쿨 슬레이트 미스트 #F1F5F9/#EEF2F6 · 순백 카드 #FFFFFF · 딥 슬레이트 #0F172A · 라임 #65A30D/#84CC16/#ECFCCB) 존재",
+          all(t in light_block for t in ["#F1F5F9", "#EEF2F6", "#FFFFFF", "#0F172A", "#475569", "#65A30D", "#84CC16", "#ECFCCB", "#3F6212"]) and
+          all(t in light_block for t in ["--bg: #F1F5F9", "--canvas: #EEF2F6", "--text: #0F172A", "--accent: #65A30D", "--on-accent: #10200A"]))
+    check("r19 CSS: 캔버스 라이트 도트 그리드 #CBD5E1 · 포스트잇 5색 라이트 팔레트 · 메모 색 라이트 팔레트",
+          "radial-gradient(circle, #CBD5E1 1px" in light_block and
+          all(f'.sticky[data-color="{c}"]' in light_block for c in ["steel", "amber", "rose", "sage", "charcoal"]) and
+          all(f'.memo-postit[data-color="{c}"]' in light_block for c in ["steel", "amber", "rose", "sage", "charcoal"]))
+    check("r19 CSS: 라이트 오버라이드 블록(생성 규칙 + 모바일 --bento-* 토큰 + 위젯 헤더/캘린더 오늘/주요 라임 버튼)",
+          light_block.count('html[data-theme="light"]') > 400 and "--bento-card: #FFFFFF" in light_block and
+          "panel-accent: #3F6212" in light_block and ".tw-cal-day.is-today" in light_block and ".tb-btn.tb-primary" in light_block and ".theme-group" in css)
+    check("r19 store.js: settings.theme 기본 dark · normalizeTheme · setTheme · loadState/ensureUiSettings 보정",
+          "theme: 'dark'" in store_js and "export function normalizeTheme" in store_js and "setTheme(theme)" in store_js and
+          "state.settings.theme = normalizeTheme(state.settings.theme)" in store_js and "merged.settings.theme = normalizeTheme(merged.settings.theme)" in store_js)
+    check("r19 app.js: applyUiTheme/setThemeFromUi · 새로고침 유지(localStorage 미러) · renderAll/동기화 컨트롤 반영",
+          all(k in app_js for k in ["applyUiTheme", "setThemeFromUi", "button[data-theme-opt]", "pplan:theme", "applyUiTheme();", "applyUiThemeButtons();"]))
+    check("r19 제목 없는 메모: noteTitleFromMemo(체크리스트 기호 제거) · 메모 수정 시 title 자동 파생",
+          "export function noteTitleFromMemo" in store_js and "applyNoteTitleFromMemo" in store_js and "noteTitleFromMemo(it.memo, it.title)" in store_js)
+    check("r19 캔버스 포스트잇: 제목 입력칸 제거 · 본문 textarea/체크리스트만 · 클릭 시 즉시 본문 포커스(focusStickyBody) · 헤더 탭/접기/더보기/삭제 유지",
+          "sticky-title-input" not in canvas_js and "stickyTitleEdit" not in canvas_js and "focusStickyBody" in canvas_js and
+          "sticky-note-text" in canvas_js and "바로 적어보세요" in canvas_js and "sticky-collapse-btn" in canvas_js and "sticky-del-btn" in canvas_js and "sticky-tab" in canvas_js)
+    check("r19 사이드바 메모: 카드 제목 입력칸 제거 · 목록 요약 제목 = 본문 첫 줄 · 빈 메모 '제목 없는 메모'",
+          'data-memo-field="title"' not in memo_js and "function noteHeading" in memo_js and "제목 없는 메모" in memo_js and
+          "memo-card-title" in memo_js and "rowHtml" in memo_js)
+    check("r19 테스트: 로직 시나리오 38(15항목) · 셀프테스트 L1~L15/H2/M3 존재",
+          all(f"38-{i}" in logic_src for i in range(1, 16)) and all(k in r17_selftest for k in ["L1", "L5", "L6", "L7", "L8", "L9", "L11", "L13", "L14", "L15", "H2", "M3"]))
+    tw_js = read(os.path.join(SRC, "timewidgets.js"))
+    check("r19 집중 도구 타이머: 확정 프리셋 10/30/60 · 원형 SVG 링(트랙·아크·남은 비율) · 링 안 시간+상태",
+          "TIMER_PRESETS = [10, 30, 60]" in tw_js and "tw-ring-track" in tw_js and "tw-ring-arc" in tw_js and "strokeDashoffset" in tw_js and
+          "tw-ring-center" in tw_js and "function timerStateText" in tw_js and "남은 시간" in tw_js and "집중 중…" in tw_js and "일시정지" in tw_js and "timerDefault" in tw_js and "minutes: 30" in tw_js)
+    check("r19 집중 도구 타이머: 통합 가로 바(프리셋 3개+직접 입력+차분한 아웃라인 적용) · 하단 50:50 초기화|시작",
+          "tw-bar" in tw_js and 'class="tw-custom-apply"' in tw_js and "tw-controls" in tw_js and "tw-btn-ghost" in tw_js and "tw-btn-main" in tw_js)
+    _sw_seg = tw_js.split('<div class="tw-pane tw-pane-stopwatch"')[1].split("</div>`;")[0] if '<div class="tw-pane tw-pane-stopwatch"' in tw_js else ""
+    check("r19 집중 도구 스톱워치: 원형 링 없이 큰 숫자(tabular-nums)+상태+50:50 초기화|시작/일시정지",
+          bool(_sw_seg) and "tw-ring" not in _sw_seg and 'data-tw-time="stopwatch"' in _sw_seg and 'data-tw-state' in _sw_seg and "tw-controls" in _sw_seg and "tw-btn-ghost" in _sw_seg and "tw-btn-main" in _sw_seg)
+    check("r19 CSS: 링 트랙 #2A313B / 아크 #D4F875 · 라이트 트랙 #E2E8F0 / 아크 #65A30D · 통합 바·50:50 버튼·차분한 적용 버튼 스타일",
+          all(k in css for k in [".tw-focus .tw-ring-track { fill: none; stroke: #2A313B", ".tw-focus .tw-ring-arc { fill: none; stroke: #D4F875",
+          ".tw-focus .tw-bar {", ".tw-focus .tw-preset { height: 30px; min-width: 44px", ".tw-focus .tw-bar .tw-custom-apply { height: 30px", "flex: 1 1 0; width: auto; min-width: 0; height: 40px",
+          'html[data-theme="light"] .tw-focus .tw-ring-track { stroke: #E2E8F0; }', 'html[data-theme="light"] .tw-focus .tw-ring-arc { stroke: #65A30D; }']))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

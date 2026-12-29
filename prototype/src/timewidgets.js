@@ -5,9 +5,9 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229j';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229n';
 
-export const TIMER_PRESETS = [15, 25, 45, 50];
+export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
 export const STOPWATCH_KEY = 'pplan:stopwatch';
 
@@ -39,14 +39,14 @@ const IC = {
 
 /* ------------------------------- 타이머 상태 ------------------------------- */
 function timerDefault() {
-  return { minutes: 25, remainingMs: 25 * 60000, endAt: null, running: false, completedAt: null };
+  return { minutes: 30, remainingMs: 30 * 60000, endAt: null, running: false, completedAt: null };
 }
 function loadTimer() {
   try {
     const raw = window.localStorage.getItem(TIMER_KEY);
     if (!raw) return timerDefault();
     const p = JSON.parse(raw);
-    const minutes = Math.min(180, Math.max(1, Math.round(Number(p.minutes) || 25)));
+    const minutes = Math.min(180, Math.max(1, Math.round(Number(p.minutes) || 30)));
     const duration = minutes * 60000;
     const remainingMs = Number.isFinite(Number(p.remainingMs)) ? Math.min(duration, Math.max(0, Number(p.remainingMs))) : duration;
     const running = !!p.running && Number.isFinite(Number(p.endAt));
@@ -67,7 +67,7 @@ export function twTimerRemainingMs() {
 }
 export function twTimerState() { return Object.assign({}, timer); }
 export function twSetTimerMinutes(min) {
-  const m = Math.min(180, Math.max(1, Math.round(Number(min) || 25)));
+  const m = Math.min(180, Math.max(1, Math.round(Number(min) || 30)));
   timer.minutes = m;
   twResetTimer();
 }
@@ -175,6 +175,15 @@ export function twFmtStopwatch(ms) {
   return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }
 
+/** r19: 링 안 상태 텍스트 — 남은 시간 / 집중 중… / 일시정지 / 완료 */
+function timerStateText() {
+  const rem = twTimerRemainingMs();
+  if (!timer.running && rem <= 0) return `${timer.minutes}분 완료!`;
+  if (timer.running) return '집중 중…';
+  if (rem < timer.minutes * 60000) return '일시정지';
+  return '남은 시간';
+}
+
 function unlockAudio() {
   try {
     const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -221,7 +230,9 @@ function updateAll() {
   const tRem = twTimerRemainingMs();
   const tDone = !timer.running && tRem <= 0;
   document.querySelectorAll('[data-tw-time="timer"]').forEach((el) => {
-    el.textContent = twFmtTimer(tRem);
+    const txt = twFmtTimer(tRem);
+    el.textContent = txt;
+    el.classList.toggle('is-long', txt.length >= 6 && !!(el.closest && el.closest('.tw-ring-center')));
   });
   document.querySelectorAll('.tw-timer').forEach((root) => {
     root.classList.toggle('is-running', !!timer.running);
@@ -235,7 +246,7 @@ function updateAll() {
     }
     const state = root.querySelector('[data-tw-state]');
     if (state) {
-      state.textContent = tDone ? `${timer.minutes}분 완료!` : timer.running ? '집중 중…' : tRem < timer.minutes * 60000 ? '일시정지됨' : `준비됨 · ${timer.minutes}분`;
+      state.textContent = timerStateText();
     }
     root.querySelectorAll('.tw-preset').forEach((b) => {
       const on = Number(b.dataset.min) === timer.minutes;
@@ -259,12 +270,21 @@ function updateAll() {
     const tToggle = root.querySelector('[data-tw-pane="timer"] [data-tw-act="toggle"]');
     if (tToggle) {
       const tProg = tRem > 0 && tRem < timer.minutes * 60000;
-      tToggle.innerHTML = `${timer.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(timer.running, tProg)}</span>`;
+      tToggle.innerHTML = `<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(timer.running, tProg)}</span>`;
       tToggle.setAttribute('aria-label', toggleLabel(timer.running, tProg));
       tToggle.setAttribute('aria-pressed', timer.running ? 'true' : 'false');
     }
     const tState = root.querySelector('[data-tw-pane="timer"] [data-tw-state]');
-    if (tState) tState.textContent = tDone ? `${timer.minutes}분 완료!` : timer.running ? '집중 중…' : tRem < timer.minutes * 60000 ? '일시정지됨' : `준비됨 · ${timer.minutes}분`;
+    if (tState) tState.textContent = timerStateText();
+    // r19: 원형 프로그레스 링 — 남은 비율에 따라 라임 아크가 줄어든다
+    const arc = root.querySelector('[data-tw-pane="timer"] .tw-ring-arc');
+    if (arc) {
+      const total = Math.max(1000, timer.minutes * 60000);
+      const frac = Math.min(1, Math.max(0, tRem / total));
+      const C = 2 * Math.PI * 52;
+      arc.style.strokeDasharray = C.toFixed(2);
+      arc.style.strokeDashoffset = (C * (1 - frac)).toFixed(2);
+    }
     root.querySelectorAll('.tw-preset').forEach((b) => {
       const on = Number(b.dataset.min) === timer.minutes;
       b.classList.toggle('is-active', on);
@@ -275,12 +295,12 @@ function updateAll() {
     const sToggle = root.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]');
     if (sToggle) {
       const sLabel = toggleLabel(stopwatch.running, elapsed > 0);
-      sToggle.innerHTML = `${stopwatch.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${sLabel}</span>`;
+      sToggle.innerHTML = `<span class="tw-btn-label" data-tw-toggle-label>${sLabel}</span>`;
       sToggle.setAttribute('aria-label', sLabel);
       sToggle.setAttribute('aria-pressed', stopwatch.running ? 'true' : 'false');
     }
     const sState = root.querySelector('[data-tw-pane="stopwatch"] [data-tw-state]');
-    if (sState) sState.textContent = stopwatch.running ? '측정 중…' : elapsed > 0 ? '일시정지됨' : '준비됨';
+    if (sState) sState.textContent = stopwatch.running ? '측정 중…' : elapsed > 0 ? '일시정지' : '경과 시간';
     root.classList.toggle('is-timer-running', !!timer.running);
     root.classList.toggle('is-stopwatch-running', !!stopwatch.running);
   });
@@ -294,7 +314,7 @@ function updateAll() {
       toggle.setAttribute('aria-pressed', stopwatch.running ? 'true' : 'false');
     }
     const state = root.querySelector('[data-tw-state]');
-    if (state) state.textContent = stopwatch.running ? '측정 중…' : elapsed > 0 ? '일시정지됨' : '준비됨';
+    if (state) state.textContent = stopwatch.running ? '측정 중…' : elapsed > 0 ? '일시정지' : '경과 시간';
   });
 }
 
@@ -311,6 +331,12 @@ export function twFocusHtml() {
   const tRem = twTimerRemainingMs();
   const tProgress = tRem < timer.minutes * 60000;
   const swElapsed = twStopwatchElapsedMs();
+  const ringC = 2 * Math.PI * 52;
+  const total = Math.max(1000, timer.minutes * 60000);
+  const frac = Math.min(1, Math.max(0, tRem / total));
+  const ringOffset = (ringC * (1 - frac)).toFixed(2);
+  const tLabel = toggleLabel(timer.running, tProgress);
+  const sLabel = toggleLabel(stopwatch.running, swElapsed > 0);
   return `<div class="tw tw-focus" data-tw="focus" data-tab="${focusTab}">
     <div class="tw-focus-top">
       <div class="tw-tabs" role="tablist" aria-label="집중 도구 모드">
@@ -319,26 +345,36 @@ export function twFocusHtml() {
       </div>
     </div>
     <div class="tw-pane tw-pane-timer" data-tw-pane="timer">
-      <span class="tw-time tw-time-lg" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(tRem)}</span>
-      <div class="tw-presets" role="group" aria-label="프리셋">${focusPresetsHtml()}</div>
-      <form class="tw-custom" data-tw-form="timer" autocomplete="off">
-        <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" placeholder="직접 입력" aria-label="직접 분 입력" />
-        <span class="tw-custom-unit">분</span>
-        <button type="submit" class="tw-custom-apply">적용</button>
-      </form>
-      <div class="tw-controls">
-        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}<span class="tw-btn-label">초기화</span></button>
-        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${timer.running ? '일시정지' : tProgress ? '재개' : '시작'}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}">${timer.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(timer.running, tProgress)}</span></button>
+      <div class="tw-ring-wrap">
+        <svg class="tw-ring" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+          <circle class="tw-ring-track" cx="60" cy="60" r="52" />
+          <circle class="tw-ring-arc" cx="60" cy="60" r="52" style="stroke-dasharray:${ringC.toFixed(2)};stroke-dashoffset:${ringOffset}" />
+        </svg>
+        <div class="tw-ring-center">
+          <span class="tw-time tw-time-lg${twFmtTimer(tRem).length >= 6 ? ' is-long' : ''}" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(tRem)}</span>
+          <span class="tw-state" data-tw-state aria-live="polite">${timerStateText()}</span>
+        </div>
       </div>
-      <span class="tw-state" data-tw-state aria-live="polite"></span>
+      <div class="tw-bar">
+        <div class="tw-presets" role="group" aria-label="프리셋">${focusPresetsHtml()}</div>
+        <form class="tw-custom" data-tw-form="timer" autocomplete="off">
+          <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" placeholder="직접 입력" aria-label="직접 분 입력" />
+          <span class="tw-custom-unit">분</span>
+          <button type="submit" class="tw-custom-apply" aria-label="적용" title="분 직접 입력 적용 (Enter)">적용</button>
+        </form>
+      </div>
+      <div class="tw-controls">
+        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화"><span class="tw-btn-label">초기화</span></button>
+        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${tLabel}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}"><span class="tw-btn-label" data-tw-toggle-label>${tLabel}</span></button>
+      </div>
     </div>
     <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
       <span class="tw-time tw-time-lg" data-tw-time="stopwatch" role="timer" aria-label="경과 시간">${twFmtStopwatch(swElapsed)}</span>
+      <span class="tw-state" data-tw-state aria-live="polite">${stopwatch.running ? '측정 중…' : swElapsed > 0 ? '일시정지' : '경과 시간'}</span>
       <div class="tw-controls">
-        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}<span class="tw-btn-label">초기화</span></button>
-        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${stopwatch.running ? '일시정지' : swElapsed > 0 ? '재개' : '시작'}" title="시작 / 일시정지" aria-pressed="${stopwatch.running ? 'true' : 'false'}">${stopwatch.running ? IC.pause : IC.play}<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(stopwatch.running, swElapsed > 0)}</span></button>
+        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화"><span class="tw-btn-label">초기화</span></button>
+        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${sLabel}" title="시작 / 일시정지" aria-pressed="${stopwatch.running ? 'true' : 'false'}"><span class="tw-btn-label" data-tw-toggle-label>${sLabel}</span></button>
       </div>
-      <span class="tw-state" data-tw-state aria-live="polite"></span>
     </div>
   </div>`;
 }

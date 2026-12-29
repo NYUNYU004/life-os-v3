@@ -54,6 +54,7 @@ import {
   notificationChoices,
   diffDays,
   normalizeUiFontScale,
+  normalizeTheme,
   normalizeCanvasFilter,
   normalizeTodayLayout,
   DEFAULT_CANVAS_FILTER,
@@ -63,8 +64,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229j';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229j';
+} from './store.js?v=r17-20261229n';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229n';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +73,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229j';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229j';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229j';
-import { createMobileView } from './mobile.js?v=r17-20261229j';
-import { createHome } from './home.js?v=r17-20261229j';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229j';
+} from './sync.js?v=r17-20261229n';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229n';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229n';
+import { createMobileView } from './mobile.js?v=r17-20261229n';
+import { createHome } from './home.js?v=r17-20261229n';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229n';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -1695,6 +1696,43 @@ function setUiFontScaleFromUi(scale) {
   // 글자 크기 변경으로 노드·위젯 크기가 달라지므로 다시 측정·렌더
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { canvas.render(); if (pcView() === 'today') renderToday(); });
   else { canvas.render(); if (pcView() === 'today') renderToday(); }
+}
+
+/* r19: 화면 테마(다크 기본 / 라이트 '쿨 미스트 & 라임 슬레이트') — settings.theme 에 저장하고 새로고침 유지 */
+function applyUiThemeButtons(themeArg) {
+  const theme = normalizeTheme(themeArg !== undefined ? themeArg : store.getState().settings.theme);
+  document.querySelectorAll('button[data-theme-opt]').forEach((b) => {
+    const on = b.dataset.themeOpt === theme;
+    b.classList.toggle('is-active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function applyUiTheme() {
+  const theme = normalizeTheme(store.getState().settings.theme);
+  const root = document.documentElement;
+  if (theme === 'light') root.dataset.theme = 'light';
+  else delete root.dataset.theme;
+  if (root.style && root.style.setProperty) root.style.colorScheme = theme;
+  try { if (window.localStorage) window.localStorage.setItem('pplan:theme', theme); } catch (e) { /* 저장 접근 불가 무시 */ }
+  applyUiThemeButtons(theme);
+}
+function setThemeFromUi(theme) {
+  const next = store.setTheme(theme);
+  applyUiTheme();
+  toast(`화면 테마 → ${next === 'light' ? '라이트 (쿨 미스트 & 라임)' : '다크 (기본)'}`);
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { canvas.render(); if (pcView() === 'today') renderToday(); });
+  else { canvas.render(); if (pcView() === 'today') renderToday(); }
+}
+{
+  const themeGroup = document.getElementById('setting-theme');
+  if (themeGroup) {
+    themeGroup.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('button[data-theme-opt]') : null;
+      if (!btn) return;
+      e.preventDefault();
+      setThemeFromUi(btn.dataset.themeOpt);
+    });
+  }
 }
 document.addEventListener('click', (e) => {
   const btn = e.target && e.target.closest ? e.target.closest('button[data-ui-scale]') : null;
@@ -4541,6 +4579,7 @@ function syncSettingsControls() {
   if (toggleDeleteConfirm) toggleDeleteConfirm.checked = deleteConfirmEnabled();
   if (settingNotifyMode) settingNotifyMode.value = store.getState().settings.notifyMode === 'push' ? 'push' : 'inapp';
   applyUiFontScaleButtons();
+  applyUiThemeButtons();
 }
 
 settingsBtn.addEventListener('click', (e) => {
@@ -5190,6 +5229,7 @@ function renderAll() {
   $('#btn-undo').disabled = !store.canUndo();
   $('#btn-redo').disabled = !store.canRedo();
   applyUiFontScale();
+  applyUiTheme();
   applyLayout();
   renderSummary();
   renderCanvasFilterUi();

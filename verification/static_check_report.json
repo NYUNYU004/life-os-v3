@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 16:17:04",
-  "total": 406,
+  "generatedAt": "2026-12-29 16:57:23",
+  "total": 438,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229j",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229n",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229j",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229n",
       "ok": true,
       "detail": ""
     },
@@ -1514,6 +1514,96 @@
       "detail": "#C4D86B on #171717"
     },
     {
+      "name": "WCAG 대비 r19 라이트 본문 #0F172A / 페이지 #F1F5F9: 16.3:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #F1F5F9"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 본문 #0F172A / 카드 #FFFFFF: 17.85:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 보조 #475569 / 카드 #FFFFFF: 7.58:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 보조 #475569 / 페이지 #F1F5F9: 6.92:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #F1F5F9"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 희미 #64748B / 카드 #FFFFFF: 4.76:1 (≥4.5)",
+      "ok": true,
+      "detail": "#64748B on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포인트 글씨 #3F6212 / 카드 #FFFFFF: 7.08:1 (≥4.5)",
+      "ok": true,
+      "detail": "#3F6212 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포인트 글씨 #3F6212 / 소프트 라임 #ECFCCB: 6.52:1 (≥4.5)",
+      "ok": true,
+      "detail": "#3F6212 on #ECFCCB"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 라임 버튼 잉크 #14260A / #84CC16: 8.11:1 (≥4.5)",
+      "ok": true,
+      "detail": "#14260A on #84CC16"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 라임 버튼 잉크 #14260A / #65A30D: 5.18:1 (≥4.5)",
+      "ok": true,
+      "detail": "#14260A on #65A30D"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 앰버 #B45309 / #FEF3C7: 4.51:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B45309 on #FEF3C7"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 레드 #B91C1C / #FEE2E2: 5.3:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B91C1C on #FEE2E2"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 예정 헤더 #1E40AF / #E0F2FE: 7.6:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1E40AF on #E0F2FE"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포스트잇 스틸 #17324A / #E8F1FA: 11.56:1 (≥4.5)",
+      "ok": true,
+      "detail": "#17324A on #E8F1FA"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포스트잇 앰버 #4A3410 / #FFF4D6: 10.71:1 (≥4.5)",
+      "ok": true,
+      "detail": "#4A3410 on #FFF4D6"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포스트잇 로즈 #4A1F31 / #FCE9F0: 11.79:1 (≥4.5)",
+      "ok": true,
+      "detail": "#4A1F31 on #FCE9F0"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포스트잇 세이지 #1F3D2C / #E8F5EC: 10.61:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1F3D2C on #E8F5EC"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 포스트잇 차콜 #1E293B / #F1F5F9: 13.35:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1E293B on #F1F5F9"
+    },
+    {
+      "name": "WCAG 대비 r19 라이트 도트 그리드 #CBD5E1 / 캔버스 #EEF2F6: 1.32:1 (≥1.2)",
+      "ok": true,
+      "detail": "#CBD5E1 on #EEF2F6"
+    },
+    {
       "name": "r12 파일 존재: prototype/src/workspace.js",
       "ok": true,
       "detail": ""
@@ -1691,7 +1781,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229j'}"
+      "detail": "{'r17-20261229n'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -1939,12 +2029,12 @@
       "detail": ""
     },
     {
-      "name": "r17b 메모 패널 제목 입력 포커스 가로채기 방지(드래그 핸들러가 input·button 무시)",
+      "name": "r19 메모·포스트잇 제목 입력칸 제거(본문 첫 줄 자동 파생 · 드래그 핸들러는 입력·버튼 무시)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r17b 메모 패널 타이핑 중 자동 저장 재렌더에도 포커스 유지(구조 시그니처 shapeSigOf)",
+      "name": "r17b/r19 메모 패널 타이핑 중 자동 저장 재렌더에도 포커스 유지(구조 시그니처 shapeSigOf)",
       "ok": true,
       "detail": ""
     },
@@ -2030,6 +2120,76 @@
     },
     {
       "name": "r18 설정 팝업: 홈·캠버스 내비 설정 버튼 → 메뉴 옆 팝업(앵커) · 바깥 클릭/ESC 닫힘",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 설정 테마 컨트롤",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 CSS: 라이트 테마 토큰(쿨 슬레이트 미스트 #F1F5F9/#EEF2F6 · 순백 카드 #FFFFFF · 딥 슬레이트 #0F172A · 라임 #65A30D/#84CC16/#ECFCCB) 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 CSS: 캔버스 라이트 도트 그리드 #CBD5E1 · 포스트잇 5색 라이트 팔레트 · 메모 색 라이트 팔레트",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 CSS: 라이트 오버라이드 블록(생성 규칙 + 모바일 --bento-* 토큰 + 위젯 헤더/캘린더 오늘/주요 라임 버튼)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 store.js: settings.theme 기본 dark · normalizeTheme · setTheme · loadState/ensureUiSettings 보정",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 app.js: applyUiTheme/setThemeFromUi · 새로고침 유지(localStorage 미러) · renderAll/동기화 컨트롤 반영",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 제목 없는 메모: noteTitleFromMemo(체크리스트 기호 제거) · 메모 수정 시 title 자동 파생",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 캔버스 포스트잇: 제목 입력칸 제거 · 본문 textarea/체크리스트만 · 클릭 시 즉시 본문 포커스(focusStickyBody) · 헤더 탭/접기/더보기/삭제 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 사이드바 메모: 카드 제목 입력칸 제거 · 목록 요약 제목 = 본문 첫 줄 · 빈 메모 '제목 없는 메모'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 테스트: 로직 시나리오 38(15항목) · 셀프테스트 L1~L15/H2/M3 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 집중 도구 타이머: 확정 프리셋 10/30/60 · 원형 SVG 링(트랙·아크·남은 비율) · 링 안 시간+상태",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 집중 도구 타이머: 통합 가로 바(프리셋 3개+직접 입력+차분한 아웃라인 적용) · 하단 50:50 초기화|시작",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 집중 도구 스톱워치: 원형 링 없이 큰 숫자(tabular-nums)+상태+50:50 초기화|시작/일시정지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r19 CSS: 링 트랙 #2A313B / 아크 #D4F875 · 라이트 트랙 #E2E8F0 / 아크 #65A30D · 통합 바·50:50 버튼·차분한 적용 버튼 스타일",
       "ok": true,
       "detail": ""
     }
@@ -2681,6 +2841,168 @@
       "ratio": 11.42,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 본문 #0F172A / 페이지 #F1F5F9",
+      "fg": "#0F172A",
+      "bg": "#F1F5F9",
+      "ratio": 16.3,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 본문 #0F172A / 카드 #FFFFFF",
+      "fg": "#0F172A",
+      "bg": "#FFFFFF",
+      "ratio": 17.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 보조 #475569 / 카드 #FFFFFF",
+      "fg": "#475569",
+      "bg": "#FFFFFF",
+      "ratio": 7.58,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 보조 #475569 / 페이지 #F1F5F9",
+      "fg": "#475569",
+      "bg": "#F1F5F9",
+      "ratio": 6.92,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 희미 #64748B / 카드 #FFFFFF",
+      "fg": "#64748B",
+      "bg": "#FFFFFF",
+      "ratio": 4.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포인트 글씨 #3F6212 / 카드 #FFFFFF",
+      "fg": "#3F6212",
+      "bg": "#FFFFFF",
+      "ratio": 7.08,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포인트 글씨 #3F6212 / 소프트 라임 #ECFCCB",
+      "fg": "#3F6212",
+      "bg": "#ECFCCB",
+      "ratio": 6.52,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 라임 버튼 잉크 #14260A / #84CC16",
+      "fg": "#14260A",
+      "bg": "#84CC16",
+      "ratio": 8.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 라임 버튼 잉크 #14260A / #65A30D",
+      "fg": "#14260A",
+      "bg": "#65A30D",
+      "ratio": 5.18,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 앰버 #B45309 / #FEF3C7",
+      "fg": "#B45309",
+      "bg": "#FEF3C7",
+      "ratio": 4.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 레드 #B91C1C / #FEE2E2",
+      "fg": "#B91C1C",
+      "bg": "#FEE2E2",
+      "ratio": 5.3,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 예정 헤더 #1E40AF / #E0F2FE",
+      "fg": "#1E40AF",
+      "bg": "#E0F2FE",
+      "ratio": 7.6,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 스틸 #17324A / #E8F1FA",
+      "fg": "#17324A",
+      "bg": "#E8F1FA",
+      "ratio": 11.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 앰버 #4A3410 / #FFF4D6",
+      "fg": "#4A3410",
+      "bg": "#FFF4D6",
+      "ratio": 10.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 로즈 #4A1F31 / #FCE9F0",
+      "fg": "#4A1F31",
+      "bg": "#FCE9F0",
+      "ratio": 11.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 세이지 #1F3D2C / #E8F5EC",
+      "fg": "#1F3D2C",
+      "bg": "#E8F5EC",
+      "ratio": 10.61,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 차콜 #1E293B / #F1F5F9",
+      "fg": "#1E293B",
+      "bg": "#F1F5F9",
+      "ratio": 13.35,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 도트 그리드 #CBD5E1 / 캔버스 #EEF2F6",
+      "fg": "#CBD5E1",
+      "bg": "#EEF2F6",
+      "ratio": 1.32,
+      "min": 1.2,
+      "kind": "ui",
       "ok": true
     }
   ]

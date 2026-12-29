@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229j';
+} from './store.js?v=r17-20261229n';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -53,9 +53,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r17-20261229j';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229j';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229j';
+} from './workspace.js?v=r17-20261229n';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229n';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229n';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -189,9 +189,9 @@ export function createCanvasController({ store, root, ui }) {
   let stickyResize = null; // {stickyId, dir, pointerId, startX, startY, zoom, rect, el, moved}
   let stickyItemDrag = null; // {stickyId, itemId, pointerId, startX, startY, active, mode, beforeItemId, targetStickyId}
   let stickyEdit = null; // {stickyId, itemId|null, afterItemId} — 체크리스트 항목/새 항목 입력
-  let stickyTitleEdit = null; // stickyId — 제목 입력
   let stickyMenuId = null; // 더보기 메뉴가 열린 stickyId
   let noteTextFocus = null; // r17: 새 메모 포스트잇을 만들면 텍스트 입력칸에 바로 포커스
+  let stickyDragMovedAt = 0; // r19: 포스트잇을 실제로 드래그한 직후에는 클릭 포커스 이동을 하지 않는다
   let stickyHighlightId = null; // r17: 메모 위치 아이콘으로 찾아왔을 때 짧은 하이라이트
   let stickyHighlightTimer = null;
   let noteTextTimer = null;
@@ -893,14 +893,6 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function stickyFocus() {
-    if (stickyTitleEdit) {
-      const inp = stickyLayer.querySelector('.sticky-title-input');
-      if (inp) {
-        inp.focus();
-        if (inp.select) inp.select();
-      }
-      return;
-    }
     if (stickyEdit) {
       const inp = stickyLayer.querySelector('.sticky-item-input');
       if (inp) inp.focus();
@@ -1015,7 +1007,7 @@ export function createCanvasController({ store, root, ui }) {
         continue;
       }
       const color = STICKY_COLORS[view.color] || STICKY_COLORS.steel;
-      const elSt = el('div', cls, { 'data-sticky-id': st.id, 'data-color': view.color, 'data-from-note': view.fromNote ? '1' : '0', tabindex: '0', role: 'group', 'aria-label': `${view.title || '메모'} 메모` });
+      const elSt = el('div', cls, { 'data-sticky-id': st.id, 'data-color': view.color, 'data-from-note': view.fromNote ? '1' : '0', tabindex: '0', role: 'group', 'aria-label': `${view.title || '제목 없는 메모'} 메모` });
       elSt.style.setProperty('--sticky-bg', color.bg);
       elSt.style.setProperty('--sticky-border', color.border);
       elSt.style.setProperty('--sticky-text', color.text);
@@ -1076,21 +1068,17 @@ export function createCanvasController({ store, root, ui }) {
         }
         elSt.appendChild(cbody);
       } else {
-        // ---- 펼친 상태: 별도 제목 없이 바로 내용(기존 제목 데이터는 본문에 보존) ----
+        // ---- r19: 제목 입력칸 없이 바로 본문(텍스트/체크리스트)만 — 클릭하면 즉시 입력 ----
         const body = el('div', 'sticky-body');
-        if (stickyTitleEdit === st.id) {
-          const tinp = el('input', 'sticky-title-input', { type: 'text', value: view.title || '', placeholder: '내용', 'aria-label': '메모 내용' });
-          tinp.dataset.stickyTitleInput = '1';
-          tinp.dataset.stickyId = st.id;
-          body.appendChild(tinp);
-        } else if (view.title) {
-          const lg = el('button', 'sticky-legacy-title', { type: 'button', 'data-sticky-title': st.id, title: '두 번 클릭해서 수정' });
+        if (!view.fromNote && view.title) {
+          // 레거시(승격 전) 포스트잇 제목은 읽기 전용 캡션으로만 표시
+          const lg = el('span', 'sticky-legacy-title', { title: '기존 포스트잇 제목' });
           lg.textContent = view.title;
           body.appendChild(lg);
         }
         if (view.fromNote && !view.isChecklist) {
-          // r17: 텍스트 메모 — 메모 항목의 memo 를 그대로 편집(사이드바와 즉시 동기화)
-          const ta = el('textarea', 'sticky-note-text', { rows: '4', placeholder: '내용을 입력하세요', 'aria-label': '메모 내용' });
+          // r17/r19: 텍스트 메모 — 제목 없이 메모 항목의 memo 를 그대로 편집(사이드바와 즉시 동기화)
+          const ta = el('textarea', 'sticky-note-text', { rows: '4', placeholder: '바로 적어보세요…', 'aria-label': '메모 내용' });
           ta.dataset.stickyNoteText = st.id;
           ta.value = view.textMemo || '';
           body.appendChild(ta);
@@ -1108,7 +1096,7 @@ export function createCanvasController({ store, root, ui }) {
           if (draftHere && !draftPlaced) list.appendChild(stickyDraftRow(st));
           if (!items.length && !draftHere && !view.title) {
             const ph = el('button', 'sticky-placeholder', { type: 'button', 'data-sticky-add': st.id });
-            ph.textContent = '내용을 입력하세요';
+            ph.textContent = '바로 적어보세요…';
             list.appendChild(ph);
           }
           body.appendChild(list);
@@ -1137,7 +1125,10 @@ export function createCanvasController({ store, root, ui }) {
       const fid = noteTextFocus;
       noteTextFocus = null;
       const ta = stickyLayer.querySelector(`.sticky-note-text[data-sticky-note-text="${fid}"]`);
-      if (ta && ta.focus) ta.focus();
+      if (ta && ta.focus) {
+        ta.focus();
+        try { const len = String(ta.value || '').length; if (ta.setSelectionRange) ta.setSelectionRange(len, len); } catch (e) { /* 무시 */ }
+      }
     }
     if (stickyHighlightId) {
       const hel = stickyLayer.querySelector(`.sticky[data-sticky-id="${stickyHighlightId}"]`);
@@ -1466,6 +1457,7 @@ export function createCanvasController({ store, root, ui }) {
     if (!stickyDrag) return;
     const d = stickyDrag;
     stickyDrag = null;
+    if (d.moved) stickyDragMovedAt = Date.now();
     releasePointer(viewport, e && e.pointerId !== undefined ? e.pointerId : d.pointerId);
     clearStickyAttachMarks();
     clearStickyAttachPreview();
@@ -5270,7 +5262,7 @@ export function createCanvasController({ store, root, ui }) {
 
     const target = e.target;
     stickyPointerDownInside = !!(target && target.closest && target.closest('.sticky'));
-    if (!stickyPointerDownInside && (stickyEdit || stickyTitleEdit)) commitPendingStickyEdits();
+    if (!stickyPointerDownInside && stickyEdit) commitPendingStickyEdits();
 
     // 4차: 캔버스 영역 헤더 드래그(소속 노드 일괄 이동)·영역별 + 추가 폼 — 일반 노드/백그라운드 처리보다 먼저
     if (target.closest('.area-add-form')) return;
@@ -5360,7 +5352,7 @@ export function createCanvasController({ store, root, ui }) {
       if (target.closest('input, textarea, select')) return; // 입력 커서·선택은 브라우저 기본 동작
       if (isInteractive(target)) return; // 버튼은 click 핸들러에서
       if (stickyEl.dataset.stickyId) {
-        if (stickyEdit || stickyTitleEdit) commitPendingStickyEdits();
+        if (stickyEdit) commitPendingStickyEdits();
         e.stopPropagation();
         const sid0 = stickyEl.dataset.stickyId;
         const additiveS = e.shiftKey || e.ctrlKey || e.metaKey || multiSelectMode;
@@ -6890,7 +6882,7 @@ export function createCanvasController({ store, root, ui }) {
   /* ---- 8절 생성 공통 — 즉시 제목 입력 + 취소 시 임시 노드·연결 미생성 ---- */
   function beginCreatedNodeTitle(nodeId, chain) {
     // 포스트잇 입력 중이었다면 먼저 저장해 포커스가 뺏기지 않게 한다(새 노드 제목 입력 보호)
-    if (stickyEdit || stickyTitleEdit) commitPendingStickyEdits();
+    if (stickyEdit) commitPendingStickyEdits();
     editing = { nodeId, kind: 'title', chain: !!chain, createdNew: true };
     render();
   }
@@ -7574,17 +7566,10 @@ export function createCanvasController({ store, root, ui }) {
   /* ------------------------------ sticky events --------------------------- */
 
   function commitPendingStickyEdits() {
-    const titleInp = stickyLayer.querySelector('.sticky-title-input');
     const itemInp = stickyLayer.querySelector('.sticky-item-input');
-    if (!titleInp && !itemInp) return;
+    if (!itemInp) return;
     suppressStickyBlur = true;
     try {
-      if (titleInp) {
-        const sid = titleInp.dataset.stickyId;
-        const st = state().stickies[sid];
-        stickyTitleEdit = null;
-        if (st && (st.title || '') !== titleInp.value) store.updateSticky(sid, { title: titleInp.value }, { label: '포스트잇 제목 수정' });
-      }
       if (itemInp) {
         const sid = itemInp.dataset.stickyId;
         const itemId = itemInp.dataset.itemId || null;
@@ -7654,7 +7639,7 @@ export function createCanvasController({ store, root, ui }) {
     e.stopPropagation();
     const stickyId = stickyEl.dataset.stickyId;
     if (!stickyId || !state().stickies[stickyId]) return;
-    if (stickyLayer.querySelector('.sticky-item-input, .sticky-title-input')) commitPendingStickyEdits();
+    if (stickyLayer.querySelector('.sticky-item-input')) commitPendingStickyEdits();
     if (!selection.stickies.has(stickyId)) selectSticky(stickyId, false);
     stickyMenuId = stickyId;
     stickyMenuSub = null;
@@ -7677,7 +7662,7 @@ export function createCanvasController({ store, root, ui }) {
     const delBtn = t.closest('[data-sticky-item-del]');
     const headDelBtn = t.closest('[data-sticky-del]');
     // 편집 중인 입력이 있으면 먼저 저장(클릭한 버튼의 dataset 은 미리 잡아 둔 참조로 계속 처리)
-    if (stickyLayer.querySelector('.sticky-item-input, .sticky-title-input')) commitPendingStickyEdits();
+    if (stickyLayer.querySelector('.sticky-item-input')) commitPendingStickyEdits();
     if (moreBtn || collapseBtn || colorBtn || actBtn || reparentBtn || addBtn || checkBtn || delBtn || headDelBtn) e.stopPropagation();
     if (headDelBtn) {
       runStickyAction(stickyId, 'delete');
@@ -7722,7 +7707,6 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (addBtn) {
-      stickyTitleEdit = null;
       stickyEdit = { stickyId, itemId: null, insertBeforeId: null };
       renderStickies();
       return;
@@ -7738,6 +7722,34 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (stickyMenuId === stickyId) {
       stickyMenuId = null;
+      renderStickies();
+      return;
+    }
+    // r19: 제목 없이 바로 본문 입력 — 포스트잇 본체 클릭 시 텍스트/체크리스트 입력칸으로 즉시 포커스
+    const isControl = !!(moreBtn || collapseBtn || colorBtn || actBtn || reparentBtn || addBtn || checkBtn || delBtn || headDelBtn || t.closest('button, input, textarea, select, .sticky-menu, .sticky-resize, .sticky-head, .sticky-item-text'));
+    if (!isControl && !(stickyDragMovedAt && Date.now() - stickyDragMovedAt < 300)) focusStickyBody(stickyId);
+  }
+
+  /** r19: 포스트잇 클릭 → 바로 본문 입력(텍스트는 textarea 끝으로, 체크리스트는 새 항목 입력칸 열기) */
+  function focusStickyBody(stickyId) {
+    const st = state().stickies[stickyId];
+    if (!st) return;
+    if (st.collapsed) {
+      store.toggleStickyCollapsed(stickyId);
+      renderStickies();
+    }
+    const elNow = stickyLayer.querySelector(`.sticky[data-sticky-id="${stickyId}"]`);
+    if (!elNow) return;
+    const ta = elNow.querySelector('.sticky-note-text');
+    if (ta) {
+      if (ta.focus) ta.focus();
+      try { const len = String(ta.value || '').length; if (ta.setSelectionRange) ta.setSelectionRange(len, len); } catch (e) { /* 무시 */ }
+      return;
+    }
+    const editInp = elNow.querySelector('.sticky-item-input');
+    if (editInp) { if (editInp.focus) editInp.focus(); return; }
+    if (elNow.querySelector('.sticky-list')) {
+      stickyEdit = { stickyId, itemId: null, insertBeforeId: null };
       renderStickies();
     }
   }
@@ -7755,19 +7767,10 @@ export function createCanvasController({ store, root, ui }) {
     const stickyEl = t.closest('.sticky');
     if (!stickyEl) return;
     const stickyId = stickyEl.dataset.stickyId;
-    if (t.closest('.sticky-legacy-title, .sticky-title')) {
-      e.preventDefault();
-      e.stopPropagation();
-      stickyEdit = null;
-      stickyTitleEdit = stickyId;
-      renderStickies();
-      return;
-    }
     const itemBtn = t.closest('[data-sticky-item-text]');
     if (itemBtn) {
       e.preventDefault();
       e.stopPropagation();
-      stickyTitleEdit = null;
       stickyEdit = { stickyId, itemId: itemBtn.dataset.stickyItemText, insertBeforeId: null };
       renderStickies();
     }
@@ -7776,14 +7779,13 @@ export function createCanvasController({ store, root, ui }) {
   function onStickyKeyDown(e) {
     const t = e.target;
     if (!t || !t.closest) return;
-    const inp = t.closest('.sticky-item-input, .sticky-title-input');
+    const inp = t.closest('.sticky-item-input');
     if (!inp) return;
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
       suppressStickyBlur = true;
       stickyEdit = null;
-      stickyTitleEdit = null;
       try {
         renderStickies();
       } finally {
@@ -7794,10 +7796,6 @@ export function createCanvasController({ store, root, ui }) {
     if (e.key === 'Enter') {
       e.preventDefault();
       e.stopPropagation();
-      if (inp.dataset.stickyTitleInput) {
-        commitPendingStickyEdits();
-        return;
-      }
       const stickyId = inp.dataset.stickyId;
       const itemId = inp.dataset.itemId || null;
       const val = String(inp.value || '').trim();
@@ -7835,14 +7833,14 @@ export function createCanvasController({ store, root, ui }) {
 
   function onStickyFocusOut(e) {
     if (suppressStickyBlur) return;
-    const inp = e.target && e.target.closest ? e.target.closest('.sticky-item-input, .sticky-title-input') : null;
+    const inp = e.target && e.target.closest ? e.target.closest('.sticky-item-input') : null;
     if (!inp) return;
     if (stickyPointerDownInside) return;
     // Enter 연속 입력으로 새 입력칸이 포커스를 받은 직후에는 닫지 않는다
     const run = () => {
       if (suppressStickyBlur) return;
       const active = typeof document !== 'undefined' ? document.activeElement : null;
-      if (active && active.closest && active.closest('.sticky-item-input, .sticky-title-input')) return;
+      if (active && active.closest && active.closest('.sticky-item-input')) return;
       if (inp.isConnected === false) return;
       commitPendingStickyEdits();
     };
@@ -8263,7 +8261,6 @@ export function createCanvasController({ store, root, ui }) {
       selection.edges.clear();
       selection.stickies.clear();
       selection.stickies.add(st.id);
-      stickyTitleEdit = null;
       stickyEdit = null;
       noteTextFocus = st.id;
       render();
@@ -8523,10 +8520,14 @@ export function createCanvasController({ store, root, ui }) {
           finishStickyResize(e, true);
           return true;
         }
-        if (stickyEdit || stickyTitleEdit) {
+        if (stickyEdit) {
           stickyEdit = null;
-          stickyTitleEdit = null;
           renderStickies();
+          return true;
+        }
+        const aeEsc = typeof document !== 'undefined' ? document.activeElement : null;
+        if (aeEsc && aeEsc.closest && aeEsc.closest('.sticky-note-text')) {
+          aeEsc.blur();
           return true;
         }
         if (stickyMenuId || stickyMenuSub) {

@@ -1635,3 +1635,32 @@ python3 verification/run_dom_smoke.py
 
 ### 37.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)
+
+## 38. r19 — 라이트 모드(쿨 미스트 & 라임 슬레이트 + 도트 그리드) · 제목 없는 포스트잇 · 집중 도구 링 프로그레스형 (2026-12-29)
+
+### 38.1 요청과 확정 사항
+- **라이트 모드**: 사용자가 시안 5종 중 **2안 '쿨 미스트 & 라임 슬레이트'**를 최종 선택하고 **5안의 은은한 도트 그리드**를 조합, 포인트 색은 "그냥 연두가 낫다"로 확정. `⚙️ 설정` 팝업에 `다크 / 라이트` 전환을 추가하고 `settings.theme`(기본 `dark`)에 저장·새로고침 유지.
+- **제목 없는 포스트잇**: "포스트잇은 제목 없이 갈거야. 그냥 바로바로 적을 수 있게" — 캔버스 포스트잇의 별도 제목 입력칸을 없애고 생성/클릭 즉시 본문(텍스트/체크리스트) 입력. P0.1 단일 원본(사이드바 메모 ↔ 캔버스 포스트잇) 유지, 사이드바 목록 요약 제목은 본문 첫 줄(비어 있으면 `제목 없는 메모`), 헤더는 `↳ 부모노드` 표시 + 접기/더보기/삭제만 유지.
+- **집중 도구 리디자인(추가 지시)**: 1안 '링 프로그레스형'(원형 남은 시간 링 + 차분한 적용 버튼) + 2안 '통합 컨트롤 바' 조합. 프리셋은 **`10분 · 30분 · 60분`** + 직접 입력(분)을 **한 줄 통합 바**에, 하단은 50:50 `초기화 | 시작/일시정지`. 스톱워치는 **원형 링 없이** 큰 숫자 + 상태 라벨 + 타이머와 같은 50:50 버튼만 둔 컴팩트 높이로 확정("스톱워치는 원형 링 필요 없잖아").
+
+### 38.2 수정 파일과 구현
+- `prototype/index.html` — `<meta name="color-scheme" content="dark light">`, 페인트 전 깜빡임 방지용 초기 테마 스크립트(`localStorage pplan:theme`), 설정 팝업에 `#setting-theme`(다크/라이트 버튼 `data-theme-opt`). 자산 버전 `r17-20261229n`.
+- `prototype/src/store.js` — `normalizeTheme`(dark|light), `settings.theme: 'dark'` 기본값, `ensureUiSettings`/`loadState` 보정, `store.setTheme(theme)`(emit·persist). `noteTitleFromMemo(memo, fallback)`(줄 앞 체크리스트 기호 제거·첫 줄 80자·빈 본문은 레거시 제목 또는 `제목 없는 메모`) + `applyNoteTitleFromMemo` 를 메모 수정 경로(updateItem·updateItemProperties·포스트잇 항목 추가/수정/삭제/재정렬/작업 전환)에 연결 → 메모 본문 첫 줄이 항상 title 로 파생되어 사이드바·홈 내비·검색·모바일 제목이 일치.
+- `prototype/src/app.js` — `applyUiTheme()`(html[data-theme=light] 설정·`pplan:theme` 미러·colorScheme·버튼 aria-pressed), `setThemeFromUi(theme)`(토스트 + 캔버스/홈 재렌더), `#setting-theme` 클릭 처리, `renderAll`/`syncSettingsControls` 반영.
+- `prototype/src/canvas.js` — `stickyTitleEdit`·`.sticky-title-input`·제목 편집 경로 제거. 본문은 텍스트 textarea(`.sticky-note-text`) 또는 체크리스트 항목만, 레거시(승격 전) 제목은 읽기 전용 캡션. `focusStickyBody(stickyId)` 추가 — 포스트잇 본체 클릭 시 텍스트는 textarea 끝으로 포커스, 체크리스트는 빈 항목 입력칸을 열고, 접힌 메모는 펼친 뒤 포커스(드래그 직후 300ms 는 제외). 새 포스트잇 `createStickyAt` 는 textarea 캐럿 끝으로 즉시 포커스.
+- `prototype/src/memo-panel.js` — 메모 카드 제목 입력 제거(`.memo-card-title` 요약 표시), `noteTitle`/`noteHeading` 이 본문 첫 줄을 요약 제목으로 파생(빈 본문 → `제목 없는 메모`), 새 메모/열기 포커스는 본문 입력칸, `data-memo-field="title"` 저장 경로 제거.
+- `prototype/src/timewidgets.js` — `TIMER_PRESETS = [10, 30, 60]`, 기본 30분. 타이머: 원형 SVG 링(r=52, dasharray/dashoffset 은 남은 비율) + 링 중앙 `MM:SS`·`남은 시간/집중 중…/일시정지/완료` + 통합 바(`.tw-bar`: 프리셋 3개+직접 입력+`적용`) + 50:50 버튼. 스톱워치: 링 없이 큰 숫자(`tabular-nums`)+상태+50:50 버튼. `updateAll` 에서 링 아크·`is-long`(1시간 이상 폰트 축소)·라벨 갱신(버튼 텍스트만), `twFocusHtml` 재구성.
+- `prototype/styles.css` — ① r19 라이트 오버라이드 블록(약 6천 줄): 다크 CSS 리터럴 색상을 속성별로 변환한 `html[data-theme="light"] …` 규칙 + 라이트 토큰(`--bg #F1F5F9`, `--canvas #EEF2F6`, 카드 `#FFFFFF`, 본문 `#0F172A`, 보조 `#475569/#64748B`, `--accent #65A30D`, `--on-accent #10200A`, `--accent-soft #ECFCCB`, `--accent-text #3F6212`, 모바일 `--bento-*`), 캔버스 도트 그리드 `#CBD5E1`, 포스트잇 5색/메모 5색 라이트 팔레트, 위젯 헤더(오늘 `#ECFCCB`·예정 `#E0F2FE`·미정 `#F1F5F9`), 연결선 `#65A30D`, 캘린더 오늘 잉크 `#14260A`, 주요 라임 버튼 잉크 `#14260A`, 설정 팝업 `#0F172A`, 스크롤바. ② r19 집중 도구 링/통합 바/50:50 버튼 CSS + 컨테이너 쿼리(240/380px) + 라이트 모드 링(`#E2E8F0` 트랙·`#65A30D` 아크) 규칙.
+- `prototype/tests/r17-selftest.html` — E2b/E2c 를 제목 입력칸 없음·본문 포커스 기준으로 갱신, D1/D1b/D1c/D2/D3/D3b/D4/D5(링·통합 바·차분한 적용 버튼·50:50·아크 감소·스톱워치 링 없음/비율), K4/K6/K7(레일 240/480 통합 바 3프리셋·50:50·스톱워치 링 없음), **L1~L15**(테마 컨트롤·라이트 토큰·도트 그리드·설정 팝업·제목 없는 포스트잇 생성/즉시 입력/목록 요약/빈 메모 `제목 없는 메모`/클릭 포커스/체크리스트 새 항목/헤더 ↳+버튼/라이트 포스트잇/다크 복귀), H2(새로고침 후 라이트 유지), M3(모바일 라이트 가독성).
+- `verification/logic_tests.js` 시나리오 38(15항목: 테마 기본/정규화/저장·복원/이전 저장본 보정, noteTitleFromMemo, 메모 수정 title 파생, 체크리스트 동기화, stickyNoteView 단일 원본), `verification/run_static_checks.py` r19 12항목 + 라이트 대비 18쌍(총 대비 90쌍), 기존 r17b/r18 검사 문구 갱신.
+
+### 38.3 검증
+- `python3 verification/run_logic_tests.py`: **742 / 742 통과**
+- `python3 verification/run_static_checks.py`: **438 / 438 통과**, WCAG 대비 **90 / 90**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- 실브라우저 `r17-selftest.html` (프리뷰 `daily-memo/p36`): **통과 124 · 실패 0** (PC 1440×900 · iPad 1024×768 · 모바일 390×844, 콘솔 오류 0)
+- 라이트 실브라우저 DOM 대비 감사(홈·캔버스·설정 팝업): 가독성 위반 0 · 어두운 면 0
+- 스크린샷: `browser/r19-home-light-timer-*.png`, `browser/r19-home-light-stopwatch-*.png`, `browser/r19-home-dark-timer-*.png`, `browser/r19-canvas-light-sticky-*.png`, `browser/r19-mobile-light-*.png`, `browser/r19-settings-light-*.png`
+
+### 38.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

@@ -3,10 +3,13 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261229j" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261229n" />
+    <script>
+      try { if (window.localStorage && localStorage.getItem('pplan:theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
+    </script>
     <link rel="preload" href="./assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
   </head>
   <body>
@@ -109,6 +112,12 @@
                 <input type="checkbox" id="toggle-delete-confirm" />
                 <span>삭제 전 확인 모달</span>
               </label>
+              <div class="setting-divider"></div>
+              <div class="setting-label">화면 테마</div>
+              <div id="setting-theme" class="font-scale-group theme-group" role="group" aria-label="화면 테마">
+                <button type="button" class="font-scale-btn theme-btn" data-theme-opt="dark" aria-pressed="true">🌙 다크<small>기본</small></button>
+                <button type="button" class="font-scale-btn theme-btn" data-theme-opt="light" aria-pressed="false">☀️ 라이트<small>쿨 미스트</small></button>
+              </div>
               <div class="setting-divider"></div>
               <div class="setting-label">글자 크기 (화면·노드·위젯·패널 전체)</div>
               <div id="setting-font-scale" class="font-scale-group" role="group" aria-label="인터페이스 글자 크기">
@@ -581,6 +590,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261229j"></script>
+    <script type="module" src="./src/app.js?v=r17-20261229n"></script>
   </body>
 </html>

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29 16:17:04",
+  "generatedAt": "2026-12-29 16:57:23",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -647,6 +647,168 @@
       "ratio": 11.42,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 본문 #0F172A / 페이지 #F1F5F9",
+      "fg": "#0F172A",
+      "bg": "#F1F5F9",
+      "ratio": 16.3,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 본문 #0F172A / 카드 #FFFFFF",
+      "fg": "#0F172A",
+      "bg": "#FFFFFF",
+      "ratio": 17.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 보조 #475569 / 카드 #FFFFFF",
+      "fg": "#475569",
+      "bg": "#FFFFFF",
+      "ratio": 7.58,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 보조 #475569 / 페이지 #F1F5F9",
+      "fg": "#475569",
+      "bg": "#F1F5F9",
+      "ratio": 6.92,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 희미 #64748B / 카드 #FFFFFF",
+      "fg": "#64748B",
+      "bg": "#FFFFFF",
+      "ratio": 4.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포인트 글씨 #3F6212 / 카드 #FFFFFF",
+      "fg": "#3F6212",
+      "bg": "#FFFFFF",
+      "ratio": 7.08,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포인트 글씨 #3F6212 / 소프트 라임 #ECFCCB",
+      "fg": "#3F6212",
+      "bg": "#ECFCCB",
+      "ratio": 6.52,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 라임 버튼 잉크 #14260A / #84CC16",
+      "fg": "#14260A",
+      "bg": "#84CC16",
+      "ratio": 8.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 라임 버튼 잉크 #14260A / #65A30D",
+      "fg": "#14260A",
+      "bg": "#65A30D",
+      "ratio": 5.18,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 앰버 #B45309 / #FEF3C7",
+      "fg": "#B45309",
+      "bg": "#FEF3C7",
+      "ratio": 4.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 레드 #B91C1C / #FEE2E2",
+      "fg": "#B91C1C",
+      "bg": "#FEE2E2",
+      "ratio": 5.3,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 예정 헤더 #1E40AF / #E0F2FE",
+      "fg": "#1E40AF",
+      "bg": "#E0F2FE",
+      "ratio": 7.6,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 스틸 #17324A / #E8F1FA",
+      "fg": "#17324A",
+      "bg": "#E8F1FA",
+      "ratio": 11.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 앰버 #4A3410 / #FFF4D6",
+      "fg": "#4A3410",
+      "bg": "#FFF4D6",
+      "ratio": 10.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 로즈 #4A1F31 / #FCE9F0",
+      "fg": "#4A1F31",
+      "bg": "#FCE9F0",
+      "ratio": 11.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 세이지 #1F3D2C / #E8F5EC",
+      "fg": "#1F3D2C",
+      "bg": "#E8F5EC",
+      "ratio": 10.61,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 포스트잇 차콜 #1E293B / #F1F5F9",
+      "fg": "#1E293B",
+      "bg": "#F1F5F9",
+      "ratio": 13.35,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r19 라이트 도트 그리드 #CBD5E1 / 캔버스 #EEF2F6",
+      "fg": "#CBD5E1",
+      "bg": "#EEF2F6",
+      "ratio": 1.32,
+      "min": 1.2,
+      "kind": "ui",
       "ok": true
     }
   ]
