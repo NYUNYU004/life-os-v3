@@ -1,29 +1,29 @@
 {
-  "generatedAt": "2026-12-29 10:38:30",
+  "generatedAt": "2026-12-29 11:38:01",
   "pairs": [
     {
       "label": "본문 text / bg",
-      "fg": "#F5F6F8",
-      "bg": "#101114",
-      "ratio": 17.46,
+      "fg": "#F1F3F5",
+      "bg": "#12161C",
+      "ratio": 16.31,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / panel",
-      "fg": "#F5F6F8",
-      "bg": "#171A20",
-      "ratio": 16.12,
+      "fg": "#F1F3F5",
+      "bg": "#1B2028",
+      "ratio": 14.7,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / node",
-      "fg": "#F5F6F8",
+      "fg": "#F1F3F5",
       "bg": "#22252A",
-      "ratio": 14.22,
+      "ratio": 13.82,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -31,8 +31,8 @@
     {
       "label": "text-2 / panel",
       "fg": "#D6DCE4",
-      "bg": "#171A20",
-      "ratio": 12.63,
+      "bg": "#1B2028",
+      "ratio": 11.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -57,36 +57,36 @@
     },
     {
       "label": "muted / panel",
-      "fg": "#B3BAC5",
-      "bg": "#171A20",
-      "ratio": 8.92,
+      "fg": "#A6AFBD",
+      "bg": "#1B2028",
+      "ratio": 7.39,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "muted / top",
-      "fg": "#B3BAC5",
+      "fg": "#A6AFBD",
       "bg": "#16191E",
-      "ratio": 9.02,
+      "ratio": 7.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "muted / node",
-      "fg": "#B3BAC5",
+      "fg": "#A6AFBD",
       "bg": "#22252A",
-      "ratio": 7.87,
+      "ratio": 6.95,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "muted / canvas",
-      "fg": "#B3BAC5",
+      "fg": "#A6AFBD",
       "bg": "#111419",
-      "ratio": 9.44,
+      "ratio": 8.34,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -94,8 +94,8 @@
     {
       "label": "faint / panel",
       "fg": "#8c8c8c",
-      "bg": "#171A20",
-      "ratio": 5.18,
+      "bg": "#1B2028",
+      "ratio": 4.86,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -112,8 +112,8 @@
     {
       "label": "accent-text / panel",
       "fg": "#D2EC75",
-      "bg": "#171A20",
-      "ratio": 13.27,
+      "bg": "#1B2028",
+      "ratio": 12.46,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -184,8 +184,8 @@
     {
       "label": "urgent / panel",
       "fg": "#E08A8A",
-      "bg": "#171A20",
-      "ratio": 6.78,
+      "bg": "#1B2028",
+      "ratio": 6.37,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -210,9 +210,9 @@
     },
     {
       "label": "text / fill (버튼)",
-      "fg": "#F5F6F8",
+      "fg": "#F1F3F5",
       "bg": "#2c2c2c",
-      "ratio": 12.91,
+      "ratio": 12.55,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -247,8 +247,8 @@
     {
       "label": "control / panel (체크박스 경계)",
       "fg": "#8a8a8a",
-      "bg": "#171A20",
-      "ratio": 5.05,
+      "bg": "#1B2028",
+      "ratio": 4.74,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -256,8 +256,8 @@
     {
       "label": "accent / panel (선택 경계)",
       "fg": "#D2EC75",
-      "bg": "#171A20",
-      "ratio": 13.27,
+      "bg": "#1B2028",
+      "ratio": 12.46,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -426,9 +426,9 @@
     },
     {
       "label": "P4 보기 스위치 비활성 muted / panel-2",
-      "fg": "#B3BAC5",
+      "fg": "#A6AFBD",
       "bg": "#22252A",
-      "ratio": 7.87,
+      "ratio": 6.95,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -444,18 +444,18 @@
     },
     {
       "label": "2차 오늘 위젯 본문 text / widget(#1A1A1A)",
-      "fg": "#F5F6F8",
+      "fg": "#F1F3F5",
       "bg": "#1A1A1A",
-      "ratio": 16.1,
+      "ratio": 15.65,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "2차 오늘 위젯 보조 muted / widget(#1A1A1A)",
-      "fg": "#B3BAC5",
+      "fg": "#A6AFBD",
       "bg": "#1A1A1A",
-      "ratio": 8.91,
+      "ratio": 7.86,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -480,18 +480,18 @@
     },
     {
       "label": "2차 선택지 text / #2C2C2C",
-      "fg": "#F5F6F8",
+      "fg": "#F1F3F5",
       "bg": "#2C2C2C",
-      "ratio": 12.91,
+      "ratio": 12.55,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "2차 저장 상태 muted / top",
-      "fg": "#B3BAC5",
+      "fg": "#A6AFBD",
       "bg": "#16191E",
-      "ratio": 9.02,
+      "ratio": 7.96,
       "min": 4.5,
       "kind": "text",
       "ok": true

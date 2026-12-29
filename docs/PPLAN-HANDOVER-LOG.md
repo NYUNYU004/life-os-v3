@@ -1481,3 +1481,39 @@ python3 verification/run_dom_smoke.py
 
 ### 32.4 배포
 - GitHub Pages 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인·스크린샷 `read_file` 확인)
+
+## 33. r16 — PC·태블릿 통합 UX/UI 개선 및 기능 안정화 (2026-12-29)
+
+명세: `P.Plan PC·태블릿 통합 UX/UI 개선 및 기능 안정화` (P0~P5, 0~18절). 기준 `origin/main` `90a5899`(R15) 위에서 구현, 기존 데이터·설정 보존 마이그레이션 포함.
+
+### 33.1 구현 요약
+| 절 | 구현 |
+|---|---|
+| 1 자연어 | `nlp.js` `parseWhen` 재작성 — 이번 주 내로/안에/까지→이번 주 일요일, `까지`=마감·`부터`=시작, 명시 연도·M월 D일 연도 넘김 보정, 다음/이번 주 요일, 다음 달/이번 달/월말/올해 안에, N일·N주·N개월 뒤, 반복(매주/매월/매일 → `recurrence`), `오늘(?!의|날)`·`연말정산` 오인 금지. 날짜 없는 입력은 미정. 등록 직후 `#nlp-result` 스트립(제목·날짜/분류·수정·되돌리기, 12초) |
+| 2 분류·완료 | 프로젝트 소속과 날짜 독립(기존 단일 마감일 유지). 완료된 지난 작업은 이전 미완료·기한 초과 집계 제외, 이전 미완료에 원래 마감일 작게 표시. 진행률은 말단 작업만 집계(중복 없음) |
+| 3 자동 정렬 | `store.computeAutoLayout` 프로젝트 없이 독립 작업·독립 포스트잇 정렬, 잠금 요소 회피, 프로젝트 그룹 간격 ≥240px. `canvas.runAutoArrange` 화면 고정 위젯도 뷰포트 아래 줄 맞춤, 잠금/도킹 유지, `fitView` 이상치 제외·최소 55% |
+| 4 캔버스 위젯 | `#widget-layer`(뷰포트 고정)와 `#widget-world-layer`(배율 연동) 분리. 위젯 우클릭으로 `zoomLinked` 전환. 위젯 내부 작업 드래그(기존 로직) 유지 |
+| 5 도킹 | R14/R15 다중 도킹(오른쪽·하단, 분할 트리, 경계선·크기 리사이저, 도킹 해제 크기 유지) 유지, 홈·캔버스 공용 |
+| 6 공통 내비·상단 | 상단 중복 보기 스위치·요약 스트립·캔버스 레일 중복 로고 제거. 캔버스 레일에 작업 목록/메모 보조 패널 아이콘 추가(캔버스 아이콘과 동시 활성, 전환 시 배율·좌표 유지) |
+| 7~9 홈 벤토 | 12열(좁은 폭 6열) 동적 벤토 그리드(`workspace.packHomeBento`·`home.js`) — 16px 간격, 이동/크기 조절 시 주변 카드 자동 재배치·드롭 미리보기(`#hm-placeholder`)·빈 공간 압축·잠금 유지·겹침/이탈 방지·자동 저장·`홈 위젯 배치 초기화(기본 벤토)`. 기본 레이아웃: 요약/확인 필요 9열(오른쪽 끝=미정 끝), 캘린더 우상단 3열·집중 도구 그 아래, 진행 중 프로젝트 9열 아래. 카테고리 배지 제거·중요 별·제목 줄바꿈 |
+| 10 캘린더 | 기본 접힘, 일정 있는 날 개수(칸 아래 숫자 배지), 선택 시 목록·추가, 우클릭/더보기 캔버스 표시. 예정 위젯과 역할 분리 |
+| 11 집중 도구 | 타이머·스톱워치를 `집중 도구` 단일 위젯으로 통합. 탭 전환에도 각각의 실행 상태·시간 유지, 프리셋 15·25·45·50분+직접 입력(톱니바퀴 설정), localStorage로 홈↔캔버스·새로고침 공유, 우클릭 캔버스 표시 |
+| 12 프로젝트 | 소형 카드 flex 가로 배치+줄바꿈, 클릭 시 캔버스 이동+약 1초 하이라이트, 100% 완료 컨페티+보관 팝업 1회(celebrated), 보관함 복구 |
+| 13~15 알림 | `question-generator.js` `category`(required=필수 확인 앰버 `#FFB77A` / decision=결정 필요 라임 `#D5F878` / suggestion=제안 스틸블루). 날짜 없음·중요도 미설정·하위 없음·단순 추천만으로 확인 필요 생성 금지, 삭제·보관 항목 알림 제거, dedupe로 반복 방지. `store.buildNotificationModel` `suggestions` 분리(확인 필요 개수 제외, 알림함 아래 섹션). 홈 확인 필요 얇은 고정 영역 |
+| 16 메모 | `memo-panel.js` 신규 — 스틸블루 `#263847` 디지털 포스트잇, 카드 내부 직접 입력·자동 저장(500ms), 아이콘 텍스트/체크리스트 모드·색상·접기·삭제(Undo), 캔버스 드래그(전체→포스트잇, 체크리스트 항목→작업 노드, 노드 위 드롭→소속). 메모는 진행률·할 일·기한 초과·알림 집계 제외 |
+| 17~18 디자인·모션 | 다크 팔레트 `#12161C/#1B2028/#232A33/#303945/#F1F3F5/#A6AFBD/#D5F878/#263847/#FFB77A`, 선형 아이콘, 내비 150~200ms·본문 150ms 페이드·벤토 200ms·hover 2px 상승, 3D 회전/지속 글로우 없음 |
+
+### 33.2 변경 파일
+- 신규: `prototype/src/memo-panel.js`, `prototype/tests/r16-selftest.html`
+- 수정: `prototype/src/{nlp,question-generator,store,workspace,timewidgets,home,canvas,app}.js`, `prototype/index.html`, `prototype/styles.css`(r16 블록), `verification/{logic_tests.js,run_static_checks.py,run_dom_smoke.py}`, r11~r12 import/버전 문자열 `r16-20261229`
+- 데이터: `settings.homeWorkspace` `gridVersion:2`(레거시 r15 자유좌표는 도킹/접기/잠금 승계 후 기본 벤토로 1회 이전), 캔버스 `fixedVersion:2`(기존 배치는 1회 기본 화면좌표로), `canvas.workspace.widgets.focus`(timer/stopwatch 저장본 승계), `items.noteColor`, `questions.category`
+
+### 33.3 검증
+- `python3 verification/run_logic_tests.py`: **708 / 708 통과** (694 → 708, r16 시나리오 35 확장)
+- `python3 verification/run_static_checks.py`: **381 / 381 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**
+- 실브라우저 `r16-selftest.html` (프리뷰 `daily-memo/p34`): **82 / 82 통과** — PC 1440×900 · iPad 1024×768(터치 드래그) · 모바일 390×844, 콘솔 오류 0. 항목별: 벤토 정렬/드래그/리사이즈/잠금/Undo, 위젯 내용(오늘·이전 미완료·예정·미정·캘린더·집중 도구), NLP 날짜·반복·오인 금지·확인 스트립, 캔버스 화면 고정/배율 연동/도킹/자동 정렬, 내비 보조 패널, 메모 포스트잇·드래그 전환, 알림 3종·제안 제외·반복 방지, 100% 연출 1회·보관함 복원, 새로고침 유지.
+- 미검증(수동): 캔버스 위젯 행에서 프로젝트 노드로의 실제 포인터 드래그(`wsItemDrag` 코드 경로는 미변경, 로직 테스트 `moveSubtask` 등만 검증), 위젯 다중 선택 Shift 드래그는 r16에서 기능 제거.
+
+### 33.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치·PC/iPad/모바일 스크린샷 확인)

@@ -62,8 +62,8 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r15-20261229';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r15-20261229';
+} from './store.js?v=r16-20261229';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r16-20261229';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,11 +71,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r15-20261229';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r15-20261229';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r15-20261229';
-import { createMobileView } from './mobile.js?v=r15-20261229';
-import { createHome } from './home.js?v=r15-20261229';
+} from './sync.js?v=r16-20261229';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r16-20261229';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r16-20261229';
+import { createMobileView } from './mobile.js?v=r16-20261229';
+import { createHome } from './home.js?v=r16-20261229';
+import { createMemoPanel } from './memo-panel.js?v=r16-20261229';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -321,8 +322,104 @@ homeController = createHome({
     createStickyFromNote,
     openBell: () => { const b = document.getElementById('bell-btn'); if (b) b.click(); },
     openSettings: () => { const b = document.getElementById('settings-btn'); if (b) b.click(); },
+    canvasDropTarget: null,
+    onMemoDrop: () => {},
   },
 });
+
+/* r16: 캔버스 메모 패널 — 스틸블루 포스트잇, 캔버스로 끌어 포스트잇 배치·체크리스트 항목 작업 전환·노드 소속 */
+const cvMemoPanelEl = $('#cv-memo-panel');
+const cvMemoBodyEl = $('#cv-memo-body');
+const cvMemoCloseBtn = $('#cv-memo-close');
+
+function noteLines(memo) {
+  return String(memo || '').split('\n');
+}
+function removeNoteChecklistLine(noteId, lineIdx) {
+  const n = store.getState().items[noteId];
+  if (!n) return;
+  const lines = noteLines(n.memo);
+  if (lineIdx < 0 || lineIdx >= lines.length) return;
+  lines.splice(lineIdx, 1);
+  store.updateItem(noteId, { memo: lines.join('\n') }, { label: '메모 항목을 작업으로 전환' });
+}
+function handleMemoDropToCanvas(info) {
+  if (!info || !info.target) return;
+  const t = info.target;
+  if (info.kind === 'note') {
+    const st = canvas.createStickyAt(info.clientX, info.clientY);
+    if (!st) return;
+    const n = info.note || store.getState().items[info.noteId];
+    if (n) {
+      const patch = { title: n.title && n.title !== '제목 없음' ? n.title : '' };
+      if (n.noteColor) patch.color = n.noteColor;
+      store.updateSticky(st.id, patch, { label: '메모를 포스트잇으로' });
+      const rows = noteLines(n.memo).map((line) => /^\s*- \[( |x|X)\] ?(.*)$/.exec(line)).filter(Boolean);
+      if (rows.length && store.addStickyItem) {
+        store.beginBatch('메모를 포스트잇으로');
+        rows.forEach((m) => {
+          const added = store.addStickyItem(st.id, m[2]);
+          if (added && m[1].toLowerCase() === 'x' && store.updateStickyItem) {
+            const cur = store.getState().stickies[st.id];
+            const last = cur && cur.items && cur.items[cur.items.length - 1];
+            if (last) store.updateStickyItem(st.id, last.id, { done: true, label: '메모 체크 반영' });
+          }
+        });
+        store.endBatch();
+      }
+    }
+    if (t.kind === 'node' && t.nodeId) {
+      store.updateSticky(st.id, { attachedNodeId: t.nodeId }, { label: '포스트잇을 노드에 소속' });
+      if (toast) toast(`‘${info.note && info.note.title ? info.note.title : '메모'}’을(를) 노드에 소속된 포스트잇으로 붙였어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+    } else if (toast) {
+      toast(`‘${info.note && info.note.title ? info.note.title : '메모'}’을(를) 캔버스 포스트잇으로 배치했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
+    }
+    canvas.render();
+    return;
+  }
+  if (info.kind === 'item') {
+    const text = String(info.text || '').trim();
+    if (!text) return;
+    const created = store.addItem({ title: text, type: 'task', category: 'life', source: 'memo', memo: '', important: false }, { source: 'memo', label: '메모 항목을 작업으로 전환' });
+    if (!created) return;
+    // 드롭한 화면 좌표에 작업 노드 배치
+    if (canvas.placeItemAtScreen) canvas.placeItemAtScreen(created.id, info.clientX, info.clientY);
+    else if (canvas.createNodeAt) canvas.createNodeAt(info.clientX, info.clientY, { title: text, chain: false, label: '메모 항목을 작업으로' });
+    removeNoteChecklistLine(info.noteId, info.lineIdx);
+    canvas.render();
+    if (toast) toast(`체크리스트 항목을 작업 노드로 전환했어요${t.kind === 'node' ? ' · 노드 옆에 배치' : ''}.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
+  }
+}
+
+const canvasMemoPanel = cvMemoBodyEl ? createMemoPanel(cvMemoBodyEl, {
+  store,
+  ui: {
+    toast,
+    canvasDropTarget: { visible: () => document.body.classList.contains('canvas-mode') },
+    onMemoDrop: handleMemoDropToCanvas,
+  },
+}) : null;
+
+if (cvMemoCloseBtn) cvMemoCloseBtn.addEventListener('click', () => {
+  if (store.getState().settings.canvasMemoOpen) store.setSetting('canvasMemoOpen', false);
+  else applyLayout();
+});
+
+function setCanvasPanel(which) {
+  // 목록·메모 보조 패널은 서로 전환된다(캔버스 배율·좌표는 그대로 유지)
+  const cur = store.getState().settings;
+  if (which === 'list') {
+    const next = !(cur.canvasListOpen && !cur.canvasMemoOpen);
+    store.setSetting('canvasListOpen', next);
+    if (next) store.setSetting('canvasMemoOpen', false);
+  } else if (which === 'memo') {
+    const next = !(cur.canvasMemoOpen && !cur.canvasListOpen);
+    store.setSetting('canvasMemoOpen', next);
+    if (next) store.setSetting('canvasListOpen', false);
+  }
+  applyLayout();
+  if (which === 'memo' && store.getState().settings.canvasMemoOpen && canvasMemoPanel) canvasMemoPanel.render(true);
+}
 
 function setMobileTab(tab) {
   const t = tab === 'canvas' ? 'canvas' : tab === 'list' ? 'list' : 'today';
@@ -361,6 +458,60 @@ function openMobileCanvasItem(itemId) {
 const nlpForm = $('#nlp-form');
 const nlpInput = $('#nlp-input');
 
+const nlpResultEl = $('#nlp-result');
+let nlpResultTimer = null;
+function hideNlpResult() {
+  if (nlpResultEl) nlpResultEl.hidden = true;
+  if (nlpResultTimer) { clearTimeout(nlpResultTimer); nlpResultTimer = null; }
+}
+function showNlpResult(res) {
+  if (!nlpResultEl) return;
+  const add = (res.actions || []).find((a) => a.type === 'add' && a.ok && a.itemId);
+  if (!add) { hideNlpResult(); return; }
+  const it = store.getState().items[add.itemId];
+  if (!it) { hideNlpResult(); return; }
+  const today = store.today();
+  let when;
+  let cls;
+  if (it.type === 'note') { when = '메모'; cls = 'note'; }
+  else if (it.dueAt) {
+    const d = it.dueAt;
+    when = d === today ? `오늘 · ${d}` : `${d} 마감`;
+    cls = d < today ? 'overdue' : d === today ? 'today' : 'scheduled';
+  } else if (it.scheduledAt) { when = `${it.scheduledAt} 시작`; cls = 'scheduled'; }
+  else { when = '날짜 미정'; cls = 'unscheduled'; }
+  const rec = it.recurrence ? ` · ${it.recurrence === 'weekly' ? '매주' : it.recurrence === 'monthly' ? '매월' : '매일'} 반복` : '';
+  nlpResultEl.innerHTML = `<span class="nlp-res-tag">방금 등록</span>
+    <b class="nlp-res-title">${esc(it.title)}</b>
+    <span class="nlp-res-when is-${cls}">${esc(when)}${esc(rec)}</span>
+    <span class="nlp-res-actions">
+      <button type="button" class="nlp-res-btn" data-nlp-res="edit" data-id="${esc(it.id)}">수정</button>
+      <button type="button" class="nlp-res-btn" data-nlp-res="undo" data-id="${esc(it.id)}">되돌리기</button>
+      <button type="button" class="nlp-res-close" data-nlp-res="close" aria-label="닫기">✕</button>
+    </span>`;
+  nlpResultEl.hidden = false;
+  if (nlpResultTimer) clearTimeout(nlpResultTimer);
+  nlpResultTimer = setTimeout(() => { nlpResultEl.hidden = true; }, 12000);
+}
+if (nlpResultEl) {
+  nlpResultEl.addEventListener('click', (e) => {
+    const btn = e.target && e.target.closest ? e.target.closest('[data-nlp-res]') : null;
+    if (!btn) return;
+    const kind = btn.dataset.nlpRes;
+    if (kind === 'close') { hideNlpResult(); return; }
+    if (kind === 'edit') {
+      hideNlpResult();
+      openInlineEditor(btn.dataset.id, 'today');
+      return;
+    }
+    if (kind === 'undo') {
+      hideNlpResult();
+      store.undo();
+      toast('방금 등록을 되돌렸어요.', 'success');
+    }
+  });
+}
+
 function handleNlpText(text) {
   const t = String(text || '').trim();
   if (!t) return;
@@ -369,6 +520,8 @@ function handleNlpText(text) {
   const pastAfter = store.historyLabels().past.length;
   const didMutate = pastAfter > pastBefore;
   nlpInput.value = '';
+  if (!res.pendingConfirm.length && didMutate) showNlpResult(res);
+  else hideNlpResult();
   if (res.pendingConfirm.length) {
     toast(`확인 필요: ${res.summary || '입력을 확인해 주세요'}`, 'warn');
     pendingQueue = res.pendingConfirm.slice();
@@ -1651,6 +1804,7 @@ if (typeof window !== 'undefined') {
 const summaryStrip = $('#summary-strip');
 
 function renderSummary() {
+  if (!summaryStrip) return;
   const st = store.getState();
   const m=pcExecutionModel(st,store.today());
   $('#sum-today').textContent=String(m.today.length);
@@ -1672,7 +1826,7 @@ function renderSummary() {
   });
 }
 
-summaryStrip.addEventListener('click', (e) => {
+if (summaryStrip) summaryStrip.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-summary]');
   if (!btn) return;
   const kind = btn.dataset.summary;
@@ -1871,11 +2025,14 @@ function notifCardHtml(entry, opts) {
   const text = entry.text || q.text || '';
   const choices = (entry.choices || notificationChoices(q)).slice(0, 3);
   const primary = entry.primary || bentoQuestionPrimary({ choices });
+  const cat = entry.category || (q.dedupeKey && String(q.dedupeKey).startsWith('stale-') ? 'suggestion' : q.dedupeKey && String(q.dedupeKey).startsWith('overdue:') ? 'required' : 'decision');
+  const catLabel = entry.categoryLabel || (cat === 'required' ? '필수 확인' : cat === 'suggestion' ? '제안' : '결정 필요');
+  const catTag = `<span class="notif-cat is-${cat}">${esc(catLabel)}</span>`;
   if (o.history) {
     const statusLabel = NOTIF_STATUS_LABEL[entry.status] || entry.status || '';
     const when = entry.snoozeUntil ? ` · ${fmtDateTime(entry.snoozeUntil)}` : '';
-    return `<div class="notif-card notif-card-history" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || '')}">
-      <div class="notif-task-row"><span class="notif-task">${esc(itemTitle || '알림')}</span><span class="notif-status ${esc(entry.status || '')}">${esc(statusLabel)}${esc(when)}</span></div>
+    return `<div class="notif-card notif-card-history is-${cat}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || '')}" data-cat="${cat}">
+      <div class="notif-task-row">${catTag}<span class="notif-task">${esc(itemTitle || '알림')}</span><span class="notif-status ${esc(entry.status || '')}">${esc(statusLabel)}${esc(when)}</span></div>
       <p class="notif-question">${esc(text)}</p>
       ${entry.answer ? `<p class="notif-answer">답변: ${esc(entry.answer)}</p>` : ''}
       <div class="notif-foot">
@@ -1897,8 +2054,8 @@ function notifCardHtml(entry, opts) {
   const taskHtml = entry.itemId
     ? `<button type="button" class="notif-task notif-task-link" data-notif-item="${esc(entry.itemId)}" title="노드 캔버스에서 ‘${esc(itemTitle || '')}’ 찾아가기">${esc(itemTitle || '알림')}</button>`
     : `<span class="notif-task">${esc(itemTitle || '알림')}</span>`;
-  return `<div class="notif-card${entry.due === false ? ' is-notdue' : ''}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || 'open')}">
-    <div class="notif-task-row">${taskHtml}</div>
+  return `<div class="notif-card is-${cat}${entry.due === false ? ' is-notdue' : ''}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || 'open')}" data-cat="${cat}">
+    <div class="notif-task-row">${catTag}${taskHtml}</div>
     <p class="notif-question">${esc(text)}</p>
     ${choices.length ? `<div class="notif-choices">${btns}</div>` : ''}
     ${choices.length === 0 ? `<form class="notif-free" data-nq-free="${esc(qid)}"><input type="text" class="notif-free-input" data-nq-free-input placeholder="답변을 입력하세요" aria-label="직접 답변" /><button type="submit" class="notif-btn">답변</button></form>` : ''}
@@ -2865,26 +3022,34 @@ function renderTvNotes() {
 function handleTvNav(kind) {
   if (kind === 'home') { setPcView('today'); return; }
   if (kind === 'canvas') { setPcView('canvas'); return; }
+  if (kind === 'list' || kind === 'memo') { setCanvasPanel(kind); return; }
   if (kind === 'projects') {
-    store.setSetting('pcView', 'canvas');
+    if (pcView() !== 'canvas') store.setSetting('pcView', 'canvas');
     store.setSetting('activeFilter', null);
     if (store.getState().settings.leftCollapsed) store.setSetting('leftCollapsed', false);
     switchLeftTab('project');
-    if (!store.getState().settings.canvasListOpen) store.setSetting('canvasListOpen', true);
+    store.setSetting('canvasListOpen', true);
+    store.setSetting('canvasMemoOpen', false);
     return;
   }
   if (kind === 'tasks') {
-    store.setSetting('pcView', 'canvas');
+    if (pcView() !== 'canvas') store.setSetting('pcView', 'canvas');
     store.setSetting('activeFilter', null);
     if (store.getState().settings.leftCollapsed) store.setSetting('leftCollapsed', false);
     switchLeftTab('time');
-    if (!store.getState().settings.canvasListOpen) store.setSetting('canvasListOpen', true);
+    store.setSetting('canvasListOpen', true);
+    store.setSetting('canvasMemoOpen', false);
     return;
   }
   if (kind === 'notes') {
-    // r15: 메모는 홈 좌측 내비게이션의 메모 메뉴 아래에서 펼쳐 작성한다(화면 이동 없음)
-    setPcView('today');
+    // r16: 캔버스 내비의 메모 아이콘은 캔버스 메모 패널을 열고 닫는다(캔버스 배율·좌표 유지)
+    if (pcView() === 'canvas') { setCanvasPanel('memo'); return; }
     if (homeController && homeController.openNav) homeController.openNav('notes');
+    return;
+  }
+  if (kind === 'archive') {
+    if (pcView() !== 'today') setPcView('today');
+    if (homeController && homeController.openNav) homeController.openNav('archive');
     return;
   }
   if (kind === 'alerts') { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
@@ -3349,8 +3514,10 @@ todayViewEl.addEventListener('click', (e) => {
   else if (kind === 'toggle-overdue') { todayPrevOpen = !todayPrevOpen; renderToday(); }
 });
 
-$('#view-today').addEventListener('click', () => setPcView('today'));
-$('#view-canvas').addEventListener('click', () => setPcView('canvas'));
+const viewTodayBtn = $('#view-today');
+if (viewTodayBtn) viewTodayBtn.addEventListener('click', () => setPcView('today'));
+const viewCanvasBtn = $('#view-canvas');
+if (viewCanvasBtn) viewCanvasBtn.addEventListener('click', () => setPcView('canvas'));
 
 todayViewEl.addEventListener('submit', (e) => {
   // ---- r11 헤더 빠른 추가 / 미니 캘린더 날짜 추가 / 오늘의 메모 추가 / 포커스 타이머 시간 설정 ----
@@ -3873,11 +4040,32 @@ function applyLayout() {
   document.body.classList.toggle('today-mode', todayActive);
   document.body.classList.toggle('canvas-mode', canvasActive);
   if (workspaceEl) workspaceEl.classList.toggle('has-list-open', canvasActive && !!st.settings.canvasListOpen);
+  if (workspaceEl) workspaceEl.classList.toggle('has-memo-open', canvasActive && !!st.settings.canvasMemoOpen);
+  if (cvMemoPanelEl) cvMemoPanelEl.hidden = !(canvasActive && !!st.settings.canvasMemoOpen);
   const listBtn = $('#btn-canvas-list');
   if (listBtn) {
     listBtn.classList.toggle('active', !!(canvasActive && st.settings.canvasListOpen));
     listBtn.setAttribute('aria-expanded', String(!!(canvasActive && st.settings.canvasListOpen)));
   }
+  const cvListBtn = $('#cv-nav-list');
+  const cvMemoBtn = $('#cv-nav-memo');
+  if (cvListBtn) {
+    const on = !!(canvasActive && st.settings.canvasListOpen);
+    cvListBtn.classList.toggle('is-active', on);
+    cvListBtn.setAttribute('aria-pressed', String(on));
+  }
+  if (cvMemoBtn) {
+    const on = !!(canvasActive && st.settings.canvasMemoOpen);
+    cvMemoBtn.classList.toggle('is-active', on);
+    cvMemoBtn.setAttribute('aria-pressed', String(on));
+  }
+  const cvCanvasNav = document.querySelector('#canvas-nav [data-tvnav="canvas"]');
+  if (cvCanvasNav) {
+    cvCanvasNav.classList.toggle('is-active', !!canvasActive);
+    if (canvasActive) cvCanvasNav.setAttribute('aria-current', 'page');
+    else cvCanvasNav.removeAttribute('aria-current');
+  }
+  if (canvasActive && st.settings.canvasMemoOpen && canvasMemoPanel) canvasMemoPanel.render();
   if (appShellEl) appShellEl.dataset.pcView = view;
   if (todayViewEl) {
     todayViewEl.classList.toggle('is-active', todayActive);
@@ -3908,10 +4096,7 @@ leftCollapseBtn.addEventListener('click', () => {
 leftExpandBtn.addEventListener('click', () => store.setSetting('leftCollapsed', false));
 const canvasListBtn = $('#btn-canvas-list');
 if (canvasListBtn) {
-  canvasListBtn.addEventListener('click', () => {
-    const cur = !!store.getState().settings.canvasListOpen;
-    store.setSetting('canvasListOpen', !cur);
-  });
+  canvasListBtn.addEventListener('click', () => setCanvasPanel('list'));
 }
 const canvasNavEl = $('#canvas-nav');
 if (canvasNavEl) {
@@ -3992,14 +4177,18 @@ function updateBell() {
   }
   if (qdueCount) qdueCount.textContent = String(n);
   if (qboxCount) qboxCount.textContent = String(notif.counts.total);
+  const cvCount = document.getElementById('cv-nav-alert-count');
+  if (cvCount) { cvCount.hidden = n === 0; cvCount.textContent = String(n); }
 }
 
 /* P5: 통합 알림함 — 확인 필요 / 전체 알림 두 탭 · 카드는 아닐함 공용 모델(notifCardHtml)로 그린다 */
 function renderQuestionPopup() {
   const model = getNotificationModel();
   questionPopup.querySelectorAll('.popup-tab').forEach((t) => t.classList.toggle('active', t.dataset.qtab === questionTab));
-  questionNow.innerHTML = model.due.length
-    ? model.due.map((entry) => notifCardHtml(entry, {})).join('')
+  const dueCards = model.due.map((entry) => notifCardHtml(entry, {})).join('');
+  const sugCards = (model.suggestions || []).map((entry) => notifCardHtml(entry, {})).join('');
+  questionNow.innerHTML = (model.due.length || (model.suggestions || []).length)
+    ? `${dueCards}${model.suggestions && model.suggestions.length ? `<div class="notif-sec-label">제안 <small>· 확인 필요 개수에 포함되지 않아요</small></div>${sugCards}` : ''}`
     : '<div class="notif-empty">확인할 알림이 없어요</div>';
   questionBox.innerHTML = model.all.length
     ? model.all.map((entry) => notifCardHtml(entry, { history: true })).join('')

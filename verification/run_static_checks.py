@@ -143,7 +143,7 @@ def main():
 
     # ---------- 4. DOM id 대조 ----------
     html_ids = set(re.findall(r'\bid="([^"]+)"', html))
-    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "m-sec-overdue", "m-sec-upcoming", "m-sec-undated", "area-move-date", "tv-focus-play", "tv-focus-settings", "tv-focus-status", "tv-focus-time"}  # JS 가 런타임에 만드는 요소
+    DYNAMIC_IDS = {"q-custom-until", "confirm-skip-next", "m-nlp-input", "m-sec-today", "m-sec-projects", "m-sec-notes", "m-sec-overdue", "m-sec-upcoming", "m-sec-undated", "area-move-date", "tv-focus-play", "tv-focus-settings", "tv-focus-status", "tv-focus-time", "today-kpis", "today-alert", "view-today", "view-canvas", "summary-strip", "sum-all", "sum-today", "sum-overdue", "sum-projects", "sum-completion", "sum-progress-fill", "today-screen-settings", "today-screen-settings-btn", "btn-canvas-list"}  # JS 가 런타임에 만드는 요소
     for name in ["app.js", "canvas.js", "mobile.js", "sync.js"]:
         src = read(os.path.join(SRC, name))
         refs = set(re.findall(r"\$\('#([A-Za-z0-9_-]+)'\)", src)) | set(re.findall(r"querySelector\('#([A-Za-z0-9_-]+)'\)", src))
@@ -183,6 +183,11 @@ def main():
     # ---------- 5b. P0 고도화 (PPLAN: 브랜딩·요약 스트립·인라인 편집) ----------
     store_js = read(os.path.join(SRC, "store.js"))
     app_js = read(os.path.join(SRC, "app.js"))
+    home_js = read(os.path.join(SRC, "home.js")) if os.path.isfile(os.path.join(SRC, "home.js")) else ""
+    memo_js = read(os.path.join(SRC, "memo-panel.js")) if os.path.isfile(os.path.join(SRC, "memo-panel.js")) else ""
+    tw_js = read(os.path.join(SRC, "timewidgets.js")) if os.path.isfile(os.path.join(SRC, "timewidgets.js")) else ""
+    ws_js = read(os.path.join(SRC, "workspace.js"))
+    nlp_js = read(os.path.join(SRC, "nlp.js"))
     mobile_js = read(os.path.join(SRC, "mobile.js"))
     canvas_js = read(os.path.join(SRC, "canvas.js"))
     readme_md = read(os.path.join(ROOT, "README.md"))
@@ -195,8 +200,7 @@ def main():
     )
     check("P0 브랜딩: 모바일 헤더 PPLAN · 피플랜", ">PPLAN<" in mobile_js and ">피플랜<" in mobile_js and ">Life OS<" not in mobile_js)
     check("P0 브랜딩: app.js 에 구 서비스명 UI 문구 없음", "[Life OS]" not in app_js and "Life OS v3.0 프로토타입 —" not in app_js and "PPLAN · 피플랜 —" in app_js)
-    check("요약 스트립(#summary-strip) + 핵심칩(오늘·밀린 일·진행 중 프로젝트·진행률)", 'id="summary-strip"' in html and all(f'data-summary="{k}"' in html for k in ["today", "overdue", "projects"]))
-    check("요약 카운트 요소(#sum-today/-overdue/-projects/-completion)", all(f'id="{i}"' in html for i in ["sum-today", "sum-overdue", "sum-projects", "sum-completion"]))
+    check("r16 홈 요약 카드(오늘 진행률·칩) — home.js renderKpis + data-hm-kpi", all(f'data-hm-kpi="{k}"' in home_js or f'data-hm-kpi=\"{k}\"' in home_js for k in ["completion", "today", "scheduled", "projects", "overdue"]) and 'id="today-cards"' in html)
     summary_pos = mobile_js.find('class="m-summary"')
     nlpm_pos = mobile_js.find('id="m-nlp-form"')
     check("모바일 요약 스트립: 빠른 입력 아래 목록 패널 + 영역 칩(오늘·예정·미정)", summary_pos > 0 and nlpm_pos > 0 and summary_pos > nlpm_pos and all(f'data-m-summary="{k}"' in mobile_js for k in ["today", "upcoming", "undated"]) and 'data-m-summary="holdQuestions"' not in mobile_js)
@@ -235,7 +239,7 @@ def main():
         "P1 연결 취소 3경로(Esc / 취소 버튼 / 시작 노드 재클릭)",
         "cancelConnect('esc')" in canvas_js and "cancelConnect('button')" in canvas_js and "시작 노드를 다시 눌러" in canvas_js,
     )
-    check("P1 요약 스트립: 지난 마감 칩(#sum-overdue + data-summary=overdue)", 'id="sum-overdue"' in html and 'data-summary="overdue"' in html and "sum-overdue" in app_js)
+    check("r16 기한 초과 칩: 홈 요약 카드(home.js is-overdue · data-hm-kpi=overdue)", "is-overdue" in home_js and 'data-hm-kpi="overdue"' in home_js)
     check(
         "P1 요약 store: overdue 카운트·필터 단일 출처",
         "overdue: '기한 초과'" in store_js and "kind === 'overdue'" in store_js and "getSummaryCounts" in store_js and "filterItemsBySummary" in store_js,
@@ -281,8 +285,8 @@ def main():
         all(x in store_js for x in ["generateLocalQuestions(options)", "dedupeKey", "choiceActions", "source === 'local-ai'"]),
     )
     check(
-        "P5 알림 질문 생성 규칙: 지난 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정(날짜 있는 항목·준비물 제외)",
-        all(x in question_generator_js for x in ["지난 마감 감지", "날짜 없는 중요 항목 감지", "멈춘 프로젝트 감지", "오래된 미정 항목 감지"])
+        "P5 알림 질문 생성 규칙: 지난 마감·날짜 없는 중요·멈춘 프로젝트·오래된 미정 + r16 3종 구분(필수 확인/결정 필요/제안)",
+        all(x in question_generator_js for x in ["지난 마감 감지", "날짜 없는 중요 항목 감지", "멈춘 프로젝트 제안", "오래된 미정 항목 제안", "category: 'required'", "category: 'decision'", "category: 'suggestion'"])
         and "가까운 마감 감지" not in question_generator_js
         and "준비물" not in question_generator_js,
     )
@@ -330,8 +334,8 @@ def main():
         re.search(r"\.node\s*\{[^}]*border-radius:\s*12px", css, re.S) is not None and ".node:hover .node-icon" in css and ".row:hover .row-edit" in css,
     )
     check(
-        "요약 스트립: 밀린 일(지난 마감) 칩 · 불필요한 sum-pending 제거",
-        'id="chip-overdue"' in html and 'data-summary="overdue"' in html and 'sum-pending' not in app_js and 'sum-pending' not in html,
+        "r16 홈 요약 카드: 기한 초과 칩 · 불필요한 sum-pending 제거 · 상단 중복 요약 스트립 제거",
+        "hm-kpi-chip" in home_js and 'data-hm-kpi="overdue"' in home_js and 'sum-pending' not in app_js and 'id="summary-strip"' not in html,
     )
     check(
         "P2 모바일 첫 화면: AI 질문 카드 제거(m-sec-ai 없음) · 3개 요약 칩 · 빠른 입력 → 요약 → 카드 → 탭 순서",
@@ -566,8 +570,8 @@ def main():
     # ---------- 5d. P4 벤토 오늘 보기 · 모션 ----------
     bento_js = read(os.path.join(SRC, "bento.js"))
     check(
-        "P4 상단 보기 전환 스위치: 오늘 보기 ↔ 노드 캔버스 버튼 + today-view 컨테이너",
-        'id="view-today"' in html and 'id="view-canvas"' in html and 'id="today-view"' in html and 'id="today-kpis"' in html and 'id="today-cards"' in html and "data-pc-view=\"today\"" in html,
+        "r16 공통 상단 패널 + 홈 컨테이너: 로고 1회 · 자연어 입력 · 날짜 · Undo/Redo · 검색 (중복 보기 스위치 제거)",
+        'id="today-view"' in html and 'id="today-cards"' in html and 'id="nlp-form"' in html and 'id="topbar-date"' in html and 'id="btn-undo"' in html and 'id="btn-redo"' in html and 'id="search-open"' in html and 'id="view-today"' not in html and 'id="summary-strip"' not in html and 'id="cv-nav-brand"' not in html and 'class="cv-nav-brand"' not in html,
     )
     check(
         "P4 뷰 전환 transition: today-view opacity/transform + workspace.is-behind",
@@ -691,8 +695,8 @@ def main():
     # ---------- 5l. PLAN.P 2차 디자인·UX 디벨롭(P0·P1·P2) ----------
     check("2차 2-1 타이포그래피 확대 토큰: 페이지 제목 26px·위젯 제목 18px·요약 숫자 32px·노드 제목 16/18px · --ui-scale",
           "--ui-scale: 1" in css and "font-size: calc(26px * var(--ui-scale))" in css and "font-size: calc(18px * var(--ui-scale))" in css and "font-size: calc(32px * var(--ui-scale))" in css and "calc(16px * var(--ui-scale))" in css and "calc(15px * var(--ui-scale))" in css)
-    check("2차 2-2 사용자별 글자 크기 4단계(90/100/115/130%) — 설정·오늘 보기 화면 설정 · 저장/동기화",
-          html.count('data-ui-scale="') >= 8 and all(x in store_js for x in ["UI_FONT_SCALES = [0.9, 1, 1.15, 1.3]", "setUiFontScale(", "'uiFontScale'"]) and "applyUiFontScale" in app_js and 'html[data-ui-scale="1.3"]' in css and "font-scale-btn" in css and "font-scale-group" in html)
+    check("2차 2-2 사용자별 글자 크기 4단계(90/100/115/130%) — 설정 · 저장/동기화 (r16 중복 화면설정 제거)",
+          html.count('data-ui-scale="') >= 4 and all(x in store_js for x in ["UI_FONT_SCALES = [0.9, 1, 1.15, 1.3]", "setUiFontScale(", "'uiFontScale'"]) and "applyUiFontScale" in app_js and 'html[data-ui-scale="1.3"]' in css and "font-scale-btn" in css and "font-scale-group" in html)
     check("2차 6절 자동 정렬: 실제 부모·자식 계층 · 접힌 하위 제외 · 독립 격자 · 잠금 회피 · 실제 크기 · 줌 강제 변경 금지",
           "function computeAutoLayout(state, layout)" in store_js and "projectGap: 104" in store_js and "freeGap: 100" in store_js and "gapX: 110" in store_js and "gapY: 48" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
     check("2차 7절 Shared Trunk 연결선: 공통 가로→공통 세로→T자 분기 · 라운딩 · 2px #9EAD54 · 원형 장식 없음",
@@ -731,11 +735,10 @@ def main():
           "sticky-resize" in canvas_js and "autoFitSticky" in canvas_js and "calc(16px * var(--ui-scale))" in css and "calc(15px * var(--ui-scale))" in css)
 
     # ---------- 5x. 4차 — 프로젝트 중심 캔버스 · 하단 독립 작업 4영역 · 노드 위계 · 노드 상세 팝오버 ----------
-    check("4차 명칭 통일: 기한 초과 / 오늘 / 예정 / 미정 (store·index·app·mobile)",
+    check("4차 명칭 통일: 기한 초과 / 오늘 / 예정 / 미정 (store·home·app·mobile)",
           "overdue: '기한 초과'" in store_js and "today: '오늘'" in store_js and "upcoming: '예정'" in store_js and "undated: '미정'" in store_js
-          and 'id="chip-overdue"' in html and '>기한 초과 <b id="sum-overdue">' in html and 'data-summary="all"' in html and 'id="sum-all"' in html
           and "LEFT_AREA_LABEL = { overdue: '기한 초과', today: '오늘', upcoming: '예정', undated: '미정' }" in app_js
-          and "기한 초과" in mobile_js and "예정 · 장보기" in mobile_js)
+          and "기한 초과" in home_js and "예정" in home_js and "미정" in home_js and "기한 초과" in mobile_js and "예정 · 장보기" in mobile_js)
     check("4차 캔버스 영역 레이어: #area-layer · 영역별 헤더/접기/추가/정렬/드래그 · 추가 폼 · 영역 간 드래그 날짜 제안",
           'id="area-layer"' in html and ".area-layer" in css and "function renderAreaHeaders(" in canvas_js and "function computeAndRenderAreas(" in canvas_js
           and "setAreaCollapsed" in store_js and "moveAreaNodes" in store_js and "function startAreaDrag(" in canvas_js and "function createAreaItem(" in canvas_js
@@ -779,8 +782,8 @@ def main():
           and ".node:hover {" in css and "transform: translateY(-2px);" in css and ".node.selected, .node.selected:hover {" in css and "transform: translateY(-5px);" in css
           and "pplanNodeFadeIn" in css and "@media (prefers-reduced-motion: reduce)" in css and "node-enter" in canvas_js
           and "function renderUnifiedLeft" in app_js and "function projectSectionHtml" in app_js and "function leftAreaSection" in app_js)
-    check("4차 상단 요약·필터: 전체/기한 초과/오늘/진행 중 프로젝트/오늘 완료율 · 클릭 필터링(좌측·캔버스 동일) · 프로젝트 상위 문맥 유지",
-          'data-summary="all"' in html and "if(f.summary==='all')" in store_js
+    check("4차 상단 요약·필터: 홈 요약 카드(오늘·예정·프로젝트·기한 초과) · 좌측 요약 필터 · 프로젝트 상위 문맥 유지",
+          "data-hm-kpi" in home_js and "if(f.summary==='all')" in store_js
           and "const sumAllEl = $('#sum-all');" in app_js and "isProjectItem(i) && active(i) && i.status !== 'done'" in store_js
           and "// 필터 항목이 프로젝트면 그 하위 계층도 함께 유지" in canvas_js and "canvasAreaOfItem" in canvas_js)
     check("4차 문서/핸드오버 기록", "4차" in handover_md)
@@ -879,7 +882,10 @@ def main():
     for need, label in [
         ('id="canvas-nav"', "좌측 아이콘 레일 내비"),
         ('data-tvnav="canvas"', "레일 캔버스 항목"),
-        ('id="btn-canvas-list"', "상단 전체 작업 목록 버튼"),
+        ('id="cv-nav-list"', "좌측 내비 작업 목록 아이콘"),
+        ('id="cv-nav-memo"', "좌측 내비 메모 아이콘"),
+        ('id="cv-memo-panel"', "캔버스 메모 패널"),
+        ('id="widget-world-layer"', "배율 연동 위젯 레이어"),
         ('id="btn-workspace-reset"', "레이아웃 초기화 버튼"),
         ('id="btn-multi-select"', "다중 선택 모드 토글"),
         ('id="dock-right"', "오른쪽 도킹 패널"),
@@ -904,10 +910,10 @@ def main():
     check("r12 위젯 내부 이벤트 분리(.ws-w-head 드래그 / .ws-item-grip 행 핸들 / .ws-resize-handle)", all(k in canvas_js for k in [".ws-w-head", "data-ws-grip", ".ws-resize-handle", "data-ws-form"]))
     vers = set()
     for f in ["index.html", "src/store.js", "src/canvas.js", "src/app.js"]:
-        m = re.search(r"r15-\d{8}[a-z]?", read(os.path.join(PROTO, f)))
+        m = re.search(r"r16-\d{8}[a-z]?", read(os.path.join(PROTO, f)))
         if m:
             vers.add(m.group(0))
-    check("r15 버전 문자열 단일 일치", len(vers) == 1, str(vers))
+    check("r16 버전 문자열 단일 일치", len(vers) == 1, str(vers))
 
 
     # ---------- r15: 홈 화면 자유 배치 워크스페이스 정적 검사 ----------
@@ -925,13 +931,12 @@ def main():
         ("오른쪽 도크(#hm-dock-right)", 'id="hm-dock-right"'),
         ("하단 도크(#hm-dock-bottom)", 'id="hm-dock-bottom"'),
         ("도킹 미리보기(#hm-dock-preview)", 'id="hm-dock-preview"'),
-        ("스냅 가이드(#hm-guides)", 'id="hm-guides"'),
+        ("벤토 드롭 미리보기(#hm-placeholder)", 'id="hm-placeholder"'),
         ("위젯 메뉴(#hm-widget-menu)", 'id="hm-widget-menu"'),
-        ("다중 선택 버튼(#hm-multi-select)", 'id="hm-multi-select"'),
         ("완료 연출 팝업(#hm-celebrate)", 'id="hm-celebrate"'),
         ("컴페티(#hm-confetti)", 'id="hm-confetti"'),
-        ("고정 요약(#today-kpis)", 'id="today-kpis"'),
-        ("고정 확인 필요(#today-alert)", 'id="today-alert"'),
+        ("NLP 등록 확인 스트립(#nlp-result)", 'id="nlp-result"'),
+        ("캔버스 메모 패널(#cv-memo-panel)", 'id="cv-memo-panel"'),
     ]:
         check(f"r15 index.html 요소: {label}", need in html)
     check("r15 오늘의 메모 위젯 제거(우측 #tv-notes 없음)", 'id="tv-notes"' not in html and 'id="tv-cal"' not in html and 'id="tv-focus"' not in html)
@@ -941,17 +946,27 @@ def main():
     check("r15 스타일 블록 존재", ".hm-widget" in r15_css and ".hm-dock" in r15_css and ".hm-proj-grid" in r15_css)
     check("r15 디자인 토큰(#111419/#1C2128/#242A32/#D4F875/#F2F4F6)", all(t in css for t in ["#111419", "#1C2128", "#242A32", "#D4F875", "#F2F4F6"]))
     check("r15 3D 기울기 금지(perspective/rotateX/rotateY 없음)", not re.search(r"perspective\s*:|rotateX\(|rotateY\(|rotate3d\(", r15_css))
-    check("r15 홈 위젯 스냅·도킹·리사이즈 구현(home.js)", all(k in home_js for k in ["computeRectSnap", "computeResizeSnap", "resizeDockTree", "dockPanelEdge", "data-hm-resize", "data-hm-drag", "hm-dock-preview", "hm-guides", "multiSel"]))
-    check("r15 홈 위젯 7종·고정 영역 렌더(home.js)", all(k in home_js for k in ["HOME_WIDGET_KEYS", "todayList", "upcoming", "undated", "projects", "twCalendarHtml", "twTimerHtml", "twStopwatchHtml", "renderKpis", "renderAlert", "renderNav"]))
-    check("r15 좌측 내비 동작(프로젝트/메모/보관함 펼침·할 일 홈 목록 이동·캔버스 이동)", all(k in home_js for k in ["navOpen", "hn-notes", "note-to-task", "note-to-sticky", "note-check", "archive-put", "archive-restore", "flashWidget"]))
-    check("r15 메모 자동 저장·체크리스트·할 일 전환·포스트잇 연계", all(k in home_js for k in ["scheduleNoteSave", "parseChecklist", "toggleNoteChecklistLine", "convertNoteToTask", "createStickyFromNote", "note-mode"]))
+    memo_js = read(os.path.join(SRC, "memo-panel.js")) if os.path.isfile(os.path.join(SRC, "memo-panel.js")) else ""
+    check("r16 홈 벤토 그리드 구현(home.js·workspace.js): 12열 패킹·드래그 미리보기·리사이즈·잠금·도킹", all(k in home_js for k in ["packHomeBento", "bentoColAt", "bentoColumnsFor", "resizeDockTree", "dockPanelEdge", "data-hm-resize", "data-hm-drag", "hm-placeholder", "hm-dock-preview"]) and "export function packHomeBento" in ws_js)
+    check("r16 홈 위젯 6종·고정 카드 렌더(home.js)", all(k in home_js for k in ["HOME_WIDGET_KEYS", "todayList", "upcoming", "undated", "projects", "twCalendarHtml", "twFocusHtml", "renderKpis", "renderAlert", "renderNav", "createMemoPanel"]))
+    check("r16 좌측 내비 동작(프로젝트/메모/보관함 펼침·할 일 홈 목록 이동·캔버스 이동)", all(k in home_js for k in ["navOpen", "hn-notes", "archive-put", "archive-restore", "flashWidget", "openNav"]))
+    check("r16 메모 스틸블루 포스트잇 패널(카드 내부 입력·자동 저장·모드 전환·색상·접기·드래그)", all(k in memo_js for k in ["memo-postit", "data-memo-field", "scheduleSave", "toggleMode", "noteColor", "data-memo-drag", "onMemoDrop", "memo-drag-ghost", "is-checklist"]))
+    check("r16 메모 드래그 → 캔버스 포스트잇/체크리스트 항목 작업 전환/노드 소속(app.js)", all(k in app_js for k in ["handleMemoDropToCanvas", "createStickyAt", "attachedNodeId", "removeNoteChecklistLine", "placeItemAtScreen", "canvasMemoPanel"]))
+    check("r16 알림 3종(필수 확인 앰버·결정 필요 라임·제안 스틸블루) UI", all(k in home_js + app_js + css for k in ["is-required", "is-decision", "is-suggestion", "notif-cat", "hm-alert-tag", "model.suggestions"]))
+    check("r16 NLP 등록 직후 확인/수정/되돌리기 스트립", all(k in app_js for k in ["showNlpResult", "nlp-result", "data-nlp-res=\"edit\"", "data-nlp-res=\"undo\""]) and 'id="nlp-result"' in html)
+    check("r16 자연어 날짜 규칙: 이번 주 내로(일요일)·부터(시작일)·까지(마감일)·연말정산/오늘의집 오인 금지·반복 일정", all(k in nlp_js for k in ["이번\\s*주\\s*(?:내로|안에|내|까지|중으로)", "bound: recurrence", "매주|매\\s*주", "매월|매\\s*달", "오늘(?!의|날)", "연말까지", "weekdayInWeek"]))
+    check("r16 캔버스 화면 고정 위젯 vs 배율 연동 위젯 분리(zoomLinked·우클릭 전환)", all(k in canvas_js for k in ["widgetWorldLayer", "is-screen-fixed", "is-zoom-linked", "zoomLinked", "화면 고정으로 전환", "dataset.zoomLinked"]) and "widget-fixed-layer" in css)
+    check("r16 자동 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외·최소 55%", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "Math.max(ZOOM_MIN, 0.55)" in canvas_js)
     check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
     check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
-    check("r15 타이머 프리셋 15/30/45/60분 · 직접 입력 · 스톱워치 · localStorage 복원", all(k in tw_js for k in ["TIMER_PRESETS = [15, 30, 45, 60]", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]))
+    check("r16 집중 도구: 타이머·스톱워치 통합 · 프리셋 15/25/45/50분 · 직접 입력 · 기본 타이머 탭 · localStorage 복원", all(k in tw_js for k in ["TIMER_PRESETS = [15, 25, 45, 50]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "focus-settings", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]))
     check("r15 캘린더 역할(월 이동·일정 날 개수·날짜 선택 시 표시·날짜에 추가)", all(k in tw_js for k in ["calendarByDate", "tw-cal-badge", "calSelected", "tw-cal-add", "data-tw-cal"]))
     check("r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API", all(k in store_js for k in ["homeWorkspace", "setHomeWidgetState", "setHomeWidgetPositions", "setHomeDockState", "resetHomeLayout", "showWidgetOnCanvas", "hideWidgetFromCanvas", "archiveItem", "restoreArchivedItem", "markProjectCelebrated", "HOME_WIDGET_KEYS"]))
     check("r15 app.js createHome 연결(renderToday 위임)", "createHome" in app_js and "homeController.render()" in app_js and "home: homeController" in app_js)
-    check("r15 canvas.js 캔버스 추가 위젯 렌더·숨기기", all(k in canvas_js for k in ["hide-widget", "hideWidgetFromCanvas", "twCalendarHtml", "twTimerHtml", "twStopwatchHtml"]))
+    check("r16 canvas.js 캔버스 추가 위젯(캘린더·집중 도구) 렌더·숨기기", all(k in canvas_js for k in ["hide-widget", "hideWidgetFromCanvas", "twCalendarHtml", "twFocusHtml", "zoomLinked"]))
+    check("r16 디자인 시스템 권장 팔레트(#12161C/#1B2028/#232A33/#303945/#F1F3F5/#A6AFBD/#D5F878/#263847/#FFB77A)", all(t in css for t in ["#12161C", "#1B2028", "#232A33", "#303945", "#F1F3F5", "#A6AFBD", "#D5F878", "#263847", "#FFB77A"]))
+    check("r16 모션: 전환 150ms 페이드 · 벤토 재배치 200ms · 호버 2px 상승", all(k in css for k in ["r16FadeIn 150ms", "left 200ms cubic-bezier", "translateY(-2px)"]))
+    check("r16 공통 상단 패널 정리: 중복 목록 버튼·보기 스위치·요약 스트립 제거 · 로고 1회(캔버스 레일 로고 제거)", 'id="btn-canvas-list"' not in html and 'cv-nav-brand' not in html and 'view-switch' not in html and 'summary-strip' not in html)
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

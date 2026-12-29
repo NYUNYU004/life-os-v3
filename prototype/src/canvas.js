@@ -38,7 +38,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r15-20261229';
+} from './store.js?v=r16-20261229';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -51,9 +51,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r15-20261229';
-import { parseExternalTextLines } from './nlp.js?v=r15-20261229';
-import { twCalendarHtml, twTimerHtml, twStopwatchHtml, twRefreshCalendars } from './timewidgets.js?v=r15-20261229';
+} from './workspace.js?v=r16-20261229';
+import { parseExternalTextLines } from './nlp.js?v=r16-20261229';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r16-20261229';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -151,7 +151,8 @@ export function createCanvasController({ store, root, ui }) {
   const stickyLinkLayer = root.querySelector('#sticky-link-layer');
   const tempLayer = root.querySelector('#temp-layer');
   const areaLayer = root.querySelector('#area-layer');
-  const widgetLayer = root.querySelector('#widget-layer');
+  const widgetLayer = root.querySelector('#widget-layer'); // r16: 화면 고정(fixed) 위젯 레이어 (뷰포트 오버레이)
+  const widgetWorldLayer = root.querySelector('#widget-world-layer'); // r16: 캔버스 배율 연동(zoom-linked) 위젯 레이어 (월드 내부)
   const dockRightEl = root.querySelector('#dock-right');
   const dockBottomEl = root.querySelector('#dock-bottom');
   const dockRightResizer = root.querySelector('#dock-right-resizer');
@@ -1319,7 +1320,7 @@ export function createCanvasController({ store, root, ui }) {
         const ww = ws0.widgets[wid];
         if (!ww || ww.docked || ww.locked) continue;
         const ee = wsEffectiveWidget(wid, ws0, defs0);
-        const elW = widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${wid}"]`);
+        const elW = findWidgetEl(wid);
         widgetStarts.set(wid, { x: ee.x, y: ee.y, w: ee.w, h: elW ? elW.offsetHeight : ww.h });
       }
       for (const sid of selection.stickies) {
@@ -1409,7 +1410,7 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (stickyDrag.widgetStarts && stickyDrag.widgetStarts.size) {
       for (const [wid, wst] of stickyDrag.widgetStarts) {
-        const elW = widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${wid}"]`);
+        const elW = findWidgetEl(wid);
         if (elW) { elW.style.left = wst.x + ddx + 'px'; elW.style.top = wst.y + ddy + 'px'; elW.classList.add('dragging'); }
       }
     }
@@ -3185,14 +3186,37 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function wsDefaults(s) {
-    return defaultWidgetCoords(projectBoundsBottom(s));
+    // r16: 캔버스 위젯은 기본이 '화면 고정' 이므로 기본 좌표도 뷰포트(화면) 기준으로 잡는다
+    const vp = viewport && viewport.getBoundingClientRect ? viewport.getBoundingClientRect() : { width: 1000, height: 700 };
+    const vw = Math.max(320, vp.width || 1000), vh = Math.max(240, vp.height || 700);
+    const allKeys = WS_WIDGET_KEYS.concat(WS_EXTRA_WIDGET_KEYS);
+    const out = {};
+    let x = 20;
+    let y = Math.max(72, vh - 340);
+    for (const id of allKeys) {
+      const ww = id === 'calendar' ? 320 : id === 'focus' ? 280 : (wsWidgetWidthFor(id));
+      if (x > 20 && x + ww > vw - 12) { x = 20; y += 236; }
+      out[id] = { x: Math.round(x), y: Math.round(y) };
+      x += ww + 16;
+    }
+    return out;
   }
+  function wsWidgetWidthFor(id) { return workspaceOf(state()).widgets[id] ? workspaceOf(state()).widgets[id].w : 340; }
 
   function wsEffectiveWidget(id, ws, defaults) {
     const w = ws.widgets[id];
+    if (w.zoomLinked) {
+      // 배율 연동 위젯은 월드 좌표 — 레거시 기본 좌표(프로젝트 아래)를 쓴다
+      if (ws.placed && ws.fixedVersion === 2 && Number.isFinite(Number(w.x)) && Number.isFinite(Number(w.y))) return Object.assign({}, w);
+      const d = defaultWidgetCoords(projectBoundsBottom(state()))[id] || { x: w.x, y: w.y };
+      return Object.assign({}, w, { x: d.x, y: d.y });
+    }
     if (ws.placed) return Object.assign({}, w);
     const d = (defaults && defaults[id]) || { x: w.x, y: w.y };
     return Object.assign({}, w, { x: d.x, y: d.y });
+  }
+  function findWidgetEl(id) {
+    return root.querySelector(`.ws-widget[data-widget-id="${id}"]`);
   }
 
   function wsElRectInWorld(elW) {
@@ -3205,25 +3229,37 @@ export function createCanvasController({ store, root, ui }) {
     };
   }
 
-  function wsFreeRects(excludeIds) {
+  function wsFreeRects(excludeIds, opts) {
+    const o = opts || {};
     const out = [];
-    if (!widgetLayer) return out;
-    const list = widgetLayer.querySelectorAll ? widgetLayer.querySelectorAll('.ws-widget') : [];
+    const ws = workspaceOf(state());
+    const list = root.querySelectorAll ? root.querySelectorAll('.ws-widget') : [];
     for (let i = 0; i < list.length; i += 1) {
       const elW = list[i];
       const id = elW.dataset.widgetId;
       if (!id || (excludeIds && excludeIds.has(id))) continue;
-      const r = wsElRectInWorld(elW);
+      const ww = ws.widgets[id];
+      if (!ww || ww.docked || ww.present === false) continue;
+      const linked = !!ww.zoomLinked;
+      if (o.fixedSpace != null && linked === !!o.fixedSpace) continue; // 반대 공간은 제외
+      const r = linked
+        ? { x: parseFloat(elW.style.left) || 0, y: parseFloat(elW.style.top) || 0, w: elW.offsetWidth || ww.w, h: elW.offsetHeight || ww.h }
+        : { x: parseFloat(elW.style.left) || 0, y: parseFloat(elW.style.top) || 0, w: elW.offsetWidth || ww.w, h: elW.offsetHeight || ww.h };
       if (r) out.push(Object.assign({ id: 'ws:' + id }, r));
     }
     return out;
   }
 
   /** 스냅 대상이 되는 모든 자유 요소의 월드 사각형(프로젝트/작업 노드 · 포스트잇 · 자유 위젯) */
-  function wsSnapTargets(exclude) {
+  function wsSnapTargets(exclude, fixedSpace) {
     const s = state();
     const ex = exclude || {};
     const out = [];
+    if (fixedSpace) {
+      // 화면 고정 위젯은 같은 화면-고정 공간의 위젯끼리만 자석 정렬한다(월드 노드·포스트잇과 무관)
+      out.push.apply(out, wsFreeRects(ex.widgets, { fixedSpace: true }));
+      return out;
+    }
     for (const n of Object.values(s.canvas.nodes)) {
       if (!isRenderedNode(s, n) || isHiddenByGroup(n)) continue;
       if (ex.nodes && ex.nodes.has(n.id)) continue;
@@ -3237,7 +3273,7 @@ export function createCanvasController({ store, root, ui }) {
       const sz = stickySizes.get(st.id) || { w: st.w, h: st.h };
       out.push({ x: st.x, y: st.y, w: sz.w, h: sz.h });
     }
-    out.push.apply(out, wsFreeRects(ex.widgets));
+    out.push.apply(out, wsFreeRects(ex.widgets, { fixedSpace: false }));
     return out;
   }
 
@@ -3335,8 +3371,7 @@ export function createCanvasController({ store, root, ui }) {
       if (isExtra) {
         const extBody = el('div', 'ws-w-body ws-w-body-extra');
         if (key === 'calendar') extBody.innerHTML = `<div class="tw tw-cal" data-tw-cal>${twCalendarHtml()}</div>`;
-        else if (key === 'timer') extBody.innerHTML = twTimerHtml();
-        else extBody.innerHTML = twStopwatchHtml();
+        else extBody.innerHTML = twFocusHtml();
         elW.appendChild(extBody);
       } else {
       // 오늘: 완료 진행률 바 + 완료 수
@@ -3458,6 +3493,7 @@ export function createCanvasController({ store, root, ui }) {
       elD.innerHTML = '';
     }
     widgetLayer.innerHTML = '';
+    if (widgetWorldLayer) widgetWorldLayer.innerHTML = '';
     const dockPanels = {};
     for (const key of Object.keys(ws.widgets)) {
       const w = ws.widgets[key];
@@ -3466,10 +3502,26 @@ export function createCanvasController({ store, root, ui }) {
       const elW = buildWidgetEl(key, eff, ws, model, today);
       if (w.docked && dockEls[w.dockSide]) {
         elW.classList.add('is-docked');
+        elW.dataset.docked = '1';
         dockPanels[key] = elW;
-      } else {
+      } else if (w.zoomLinked) {
+        elW.classList.add('is-zoom-linked');
+        elW.dataset.zoomLinked = '1';
         elW.style.left = eff.x + 'px';
         elW.style.top = eff.y + 'px';
+        elW.style.width = eff.w + 'px';
+        if (!w.collapsed && !w.autoH) elW.style.height = Math.max(WS_WIDGET_DEFAULT.minH, w.h) + 'px';
+        (widgetWorldLayer || widgetLayer).appendChild(elW);
+      } else {
+        // r16 기본: 화면 고정 — 캔버스 배율/팬과 무관하게 뷰포트 기준 좌표로 표시한다
+        const vpr = viewport.getBoundingClientRect();
+        const vw = vpr.width || 1000, vh = vpr.height || 700;
+        const cx = Math.max(0, Math.min(Math.max(0, vw - 80), eff.x));
+        const cy = Math.max(0, Math.min(Math.max(0, vh - 48), eff.y));
+        elW.classList.add('is-screen-fixed');
+        elW.dataset.zoomLinked = '0';
+        elW.style.left = cx + 'px';
+        elW.style.top = cy + 'px';
         elW.style.width = eff.w + 'px';
         if (!w.collapsed && !w.autoH) elW.style.height = Math.max(WS_WIDGET_DEFAULT.minH, w.h) + 'px';
         widgetLayer.appendChild(elW);
@@ -3738,8 +3790,8 @@ export function createCanvasController({ store, root, ui }) {
       const ww = ws.widgets[id];
       if (!ww || ww.docked || ww.locked) continue;
       const ee = wsEffectiveWidget(id, ws, defaults);
-      const elW = widgetLayer.querySelector(`.ws-widget[data-widget-id="${id}"]`);
-      widgetStarts.set(id, { x: ee.x, y: ee.y, w: ee.w, h: elW ? elW.offsetHeight : ww.h, el: elW });
+      const elW = findWidgetEl(id);
+      widgetStarts.set(id, { x: ee.x, y: ee.y, w: ee.w, h: elW ? elW.offsetHeight : ww.h, el: elW, zoomLinked: !!ww.zoomLinked });
     }
     if (!widgetStarts.size) return;
     const multi = selected && (selection.nodes.size || selection.stickies.size || selection.widgets.size > 1);
@@ -3780,6 +3832,7 @@ export function createCanvasController({ store, root, ui }) {
       dockPreview: null,
       lastDx: 0,
       lastDy: 0,
+      zoomLinked: !!w.zoomLinked,
       originDock: null,
     };
     const gr=wsEl.getBoundingClientRect();
@@ -3803,7 +3856,7 @@ export function createCanvasController({ store, root, ui }) {
         gh.style.position = 'fixed';
         gh.style.pointerEvents = 'none';
         gh.style.zIndex = '1200';
-        const scale=d.docked?1:currentView().zoom;
+        const scale=d.docked?1:(d.zoomLinked?currentView().zoom:1);
         gh.style.width = d.ghostW/scale + 'px';
         gh.style.height = d.ghostH/scale + 'px';
         gh.style.transformOrigin='top left'; gh.style.transform='scale('+scale+')';
@@ -3826,18 +3879,20 @@ export function createCanvasController({ store, root, ui }) {
       if(d.docked) return;
     }
     const v = currentView();
-    const rawDx = (e.clientX - d.startX) / v.zoom;
-    const rawDy = (e.clientY - d.startY) / v.zoom;
+    const fixedSpace = !d.zoomLinked && !d.nodeStarts.size && !d.stickyStarts.size;
+    const spaceScale = d.zoomLinked ? v.zoom : 1;
+    const rawDx = (e.clientX - d.startX) / spaceScale;
+    const rawDy = (e.clientY - d.startY) / spaceScale;
     const exclude = { nodes: d.dragNodes, stickies: new Set(d.stickyStarts.keys()), widgets: new Set(d.widgetStarts.keys()) };
-    const targets = wsSnapTargets(exclude);
-    const snapped = computeRectSnap({ x: d.rect0.x + rawDx, y: d.rect0.y + rawDy, w: d.rect0.w, h: d.rect0.h }, targets, { threshold: WS_WIDGET_DEFAULT.snapPx / v.zoom, gap: WS_WIDGET_DEFAULT.gap });
+    const targets = wsSnapTargets(exclude, fixedSpace);
+    const snapped = computeRectSnap({ x: d.rect0.x + rawDx, y: d.rect0.y + rawDy, w: d.rect0.w, h: d.rect0.h }, targets, { threshold: WS_WIDGET_DEFAULT.snapPx / spaceScale, gap: WS_WIDGET_DEFAULT.gap });
     const dx = Math.round(rawDx + snapped.dx);
     const dy = Math.round(rawDy + snapped.dy);
     d.lastDx = dx;
     d.lastDy = dy;
     showGuides(snapped.vx, snapped.hy);
     for (const [id, st] of d.widgetStarts) {
-      const elW = st.el || (widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${id}"]`));
+      const elW = st.el || findWidgetEl(id);
       if (elW && !single) {
         elW.style.left = st.x + dx + 'px';
         elW.style.top = st.y + dy + 'px';
@@ -3858,8 +3913,8 @@ export function createCanvasController({ store, root, ui }) {
       if (stEl) { stEl.style.left = st.x + dx + 'px'; stEl.style.top = st.y + dy + 'px'; stEl.classList.add('dragging'); }
     }
     if(single&&d.ghostEl&&!d.dockPreview) {
-      d.ghostEl.style.left=(e.clientX-d.grabDX+snapped.dx*v.zoom)+'px';
-      d.ghostEl.style.top=(e.clientY-d.grabDY+snapped.dy*v.zoom)+'px';
+      d.ghostEl.style.left=(e.clientX-d.grabDX+snapped.dx*spaceScale)+'px';
+      d.ghostEl.style.top=(e.clientY-d.grabDY+snapped.dy*spaceScale)+'px';
     }
     if(!single) hideDockPreview();
   }
@@ -3869,7 +3924,7 @@ export function createCanvasController({ store, root, ui }) {
     hideDockPreview();
     nodeLayer.querySelectorAll('.node.dragging').forEach((n) => n.classList.remove('dragging'));
     stickyLayer.querySelectorAll('.sticky.dragging').forEach((n) => n.classList.remove('dragging'));
-    widgetLayer.querySelectorAll('.ws-widget.dragging').forEach((n) => n.classList.remove('dragging'));
+    root.querySelectorAll('.ws-widget.dragging').forEach((n) => n.classList.remove('dragging'));
   }
 
   function finishWidgetDrag(e, cancelled) {
@@ -3899,8 +3954,9 @@ export function createCanvasController({ store, root, ui }) {
       const zone = dockZoneAt(e.clientX,e.clientY,key);
       if (inside && !zone) {
         const v = currentView();
-        const wx = Math.round((e.clientX - d.grabDX - vpRect.left - v.panX) / v.zoom);
-        const wy = Math.round((e.clientY - d.grabDY - vpRect.top - v.panY) / v.zoom);
+        const linked = !!(workspaceOf(state()).widgets[key] && workspaceOf(state()).widgets[key].zoomLinked);
+        const wx = linked ? Math.round((e.clientX - d.grabDX - vpRect.left - v.panX) / v.zoom) : Math.max(0, Math.round(e.clientX - d.grabDX - vpRect.left));
+        const wy = linked ? Math.round((e.clientY - d.grabDY - vpRect.top - v.panY) / v.zoom) : Math.max(0, Math.round(e.clientY - d.grabDY - vpRect.top));
         store.setWidgetState(key, { docked: false, dockSide: null, x: wx, y: wy }, { label: `${label} 패널 도킹 해제` });
         selection.widgets.clear();
         selection.widgets.add(key);
@@ -3966,6 +4022,7 @@ export function createCanvasController({ store, root, ui }) {
       startX: e.clientX,
       startY: e.clientY,
       zoom: currentView().zoom,
+      zoomLinked: !!w.zoomLinked,
       rect: { x: eff.x, y: eff.y, w: wEl.offsetWidth || eff.w, h: wEl.offsetHeight || w.h },
       autoH: w.autoH,
       el: wEl,
@@ -3978,7 +4035,7 @@ export function createCanvasController({ store, root, ui }) {
   function updateWidgetResize(e) {
     const d = wsResize;
     if (!d || e.pointerId !== d.pointerId) return;
-    const zoom = d.zoom || 1;
+    const zoom = d.zoomLinked ? (d.zoom || 1) : 1;
     const dx = (e.clientX - d.startX) / zoom;
     const dy = (e.clientY - d.startY) / zoom;
     const minW = WS_WIDGET_DEFAULT.minW;
@@ -3991,7 +4048,7 @@ export function createCanvasController({ store, root, ui }) {
     else if (dir === 'se') { w = Math.max(minW, d.rect.w + dx); h = Math.max(minH, d.rect.h + dy); }
     // 스냅(이웃 모서리·중심선·같은 너비/높이·16px 간격)
     const exclude = { nodes: new Set(), stickies: new Set(), widgets: new Set([d.widgetId]) };
-    const targets = wsSnapTargets(exclude);
+    const targets = d.zoomLinked ? wsSnapTargets(exclude, false) : wsSnapTargets(exclude, true);
     const edge = dir === 'e' ? 'e' : dir === 'w' ? 'w' : dir === 's' ? 's' : 'se';
     const snap = computeResizeSnap({ x, y, w, h }, edge, targets, { threshold: WS_WIDGET_DEFAULT.snapPx / zoom, gap: WS_WIDGET_DEFAULT.gap });
     if (edge === 'e' || edge === 'se') w = Math.max(minW, w + snap.dw);
@@ -4572,7 +4629,7 @@ export function createCanvasController({ store, root, ui }) {
         const ww = ws0.widgets[wid];
         if (!ww || ww.docked || ww.locked) continue;
         const ee = wsEffectiveWidget(wid, ws0, defs);
-        const elW = widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${wid}"]`);
+        const elW = findWidgetEl(wid);
         widgetStarts.set(wid, { x: ee.x, y: ee.y, w: ee.w, h: elW ? elW.offsetHeight : ww.h, el: elW });
       }
     }
@@ -4620,7 +4677,7 @@ export function createCanvasController({ store, root, ui }) {
       }
     }
     for (const [wid, wst] of d.widgetStarts || new Map()) {
-      const elW = wst.el || (widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${wid}"]`));
+      const elW = wst.el || findWidgetEl(wid);
       if (elW) { elW.style.left = wst.x + 'px'; elW.style.top = wst.y + 'px'; elW.classList.remove('dragging'); }
     }
     for (const [sid, sst] of d.stickyStarts || new Map()) {
@@ -5456,7 +5513,7 @@ export function createCanvasController({ store, root, ui }) {
       }
       // 함께 선택된 위젯·포스트잇도 같은 델타로 미리보기 이동
       for (const [wid, wst] of drag.widgetStarts || new Map()) {
-        const elW = wst.el || (widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${wid}"]`));
+        const elW = wst.el || findWidgetEl(wid);
         if (elW) { elW.style.left = wst.x + dxs + 'px'; elW.style.top = wst.y + dys + 'px'; elW.classList.add('dragging'); }
       }
       for (const [sid, sst] of drag.stickyStarts || new Map()) {
@@ -6752,6 +6809,33 @@ export function createCanvasController({ store, root, ui }) {
     }
     const t = e.target;
     if (!t || !t.closest) return;
+    // r16: 캔버스 위젯 우클릭 → 화면 고정 ↔ 캔버스 배율 연동 전환
+    const wElCtx = t.closest('.ws-widget');
+    if (wElCtx && wElCtx.dataset.widgetId) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const wid = wElCtx.dataset.widgetId;
+      const wsNow = workspaceOf(state());
+      const ww = wsNow.widgets[wid];
+      if (!ww) return;
+      const next = !ww.zoomLinked;
+      const curEl = findWidgetEl(wid);
+      const v = currentView();
+      let patch;
+      if (next) {
+        // 화면 좌표 → 월드 좌표로 변환해 옮긴다
+        const vpr = viewport.getBoundingClientRect();
+        const lx = parseFloat(curEl && curEl.style.left) || 0;
+        const ly = parseFloat(curEl && curEl.style.top) || 0;
+        patch = { zoomLinked: true, x: Math.round((lx - v.panX) / v.zoom), y: Math.round((ly - v.panY) / v.zoom) };
+      } else {
+        const vpr = viewport.getBoundingClientRect();
+        const vw = vpr.width || 1000, vh = vpr.height || 700;
+        patch = { zoomLinked: false, x: Math.max(0, Math.min(vw - 80, Math.round(ww.x * v.zoom + v.panX))), y: Math.max(0, Math.min(vh - 48, Math.round(ww.y * v.zoom + v.panY))) };
+      }
+      store.setWidgetState(wid, patch, { label: next ? '캔버스 배율 연동 켜기' : '화면 고정으로 전환' });
+      if (ui && ui.toast) ui.toast(next ? `‘${WS_WIDGET_TITLE[wid] || wid}’ 위젯을 캔버스 배율에 연동했어요.` : `‘${WS_WIDGET_TITLE[wid] || wid}’ 위젯을 화면에 고정했어요.`);
+      return;
+    }
     if (t.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty, .connect-guide, #edge-menu, #node-quickbar, #snap-guides, input, textarea, select')) return;
     const onNode = !!t.closest('.node');
     if (!onNode && !isEmptyCanvasTarget(t)) return;
@@ -7066,28 +7150,36 @@ export function createCanvasController({ store, root, ui }) {
       const sz = stickySizes.get(st.id) || { w: st.w, h: st.h };
       rects.push({ x: st.x, y: st.y, w: sz.w, h: sz.h });
     }
-    for (const wr of wsFreeRects()) rects.push({ x: wr.x, y: wr.y, w: wr.w, h: wr.h });
+    // 화면 고정 위젯은 캔버스 배율과 무관하므로 전체 화면 맞춤 대상에서 제외한다
+    for (const wr of wsFreeRects(null, { fixedSpace: false })) rects.push({ x: wr.x, y: wr.y, w: wr.w, h: wr.h });
     return rects;
   }
 
   function fitView() {
-    const rects = visibleRects().slice();
-    if (!rects.length) {
+    const all = visibleRects().slice();
+    if (!all.length) {
       store.setView({ zoom: 1, panX: 24, panY: 16 });
       return;
     }
-    const minX = Math.min(...rects.map((r) => r.x));
-    const minY = Math.min(...rects.map((r) => r.y));
-    const maxX = Math.max(...rects.map((r) => r.x + r.w));
-    const maxY = Math.max(...rects.map((r) => r.y + r.h));
     const r = viewport.getBoundingClientRect();
+    // 멀리 떨어진 포스트잇 하나 때문에 전체가 극단적으로 축소되지 않도록 중심 군집 밖의 이상치를 제외한다
+    const med = (arr) => { const s = arr.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)] || 0; };
+    const cx0 = med(all.map((q) => q.x + q.w / 2));
+    const cy0 = med(all.map((q) => q.y + q.h / 2));
+    const limX = Math.max((r.width || 1000) * 3, 2200), limY = Math.max((r.height || 700) * 3, 1800);
+    let rects = all.filter((q) => Math.abs(q.x + q.w / 2 - cx0) <= limX && Math.abs(q.y + q.h / 2 - cy0) <= limY);
+    if (!rects.length) rects = all;
+    const minX = Math.min(...rects.map((q) => q.x));
+    const minY = Math.min(...rects.map((q) => q.y));
+    const maxX = Math.max(...rects.map((q) => q.x + q.w));
+    const maxY = Math.max(...rects.map((q) => q.y + q.h));
     const pad = 40;
     const topPad = 16; // 도구바가 뷰포트 밖에 있으므로 별도 여백만 유지
     const bw = Math.max(1, maxX - minX);
     const bh = Math.max(1, maxY - minY);
     const availH = Math.max(120, r.height - pad * 2 - topPad);
-    // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 (100%로 강제 확대하지 않음)
-    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1);
+    // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 · 읽을 수 있는 최소 배율(55%) 아래로는 내리지 않는다
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), Math.max(ZOOM_MIN, 0.55), 1);
     const panX = (r.width - bw * zoom) / 2 - minX * zoom;
     const panY = topPad + pad + Math.max(0, (availH - bh * zoom) / 2) - minY * zoom;
     store.setView({ zoom, panX, panY });
@@ -7947,26 +8039,62 @@ export function createCanvasController({ store, root, ui }) {
     /** 8-4절 노드 외부 + 버튼 — 비겹침 위치에 하위 작업 생성 + 자동 연결 + 즉시 제목 입력 */
     createChildAt,
 
-    /** 자동 정렬 (줌 배율은 바꾸지 않는다 — 6-6절) — r12: 도킹 제외 · 잠금 유지 · 위젯 위치 존중 */
+    /**
+     * 자동 정렬 r16 — 프로젝트 계층 · 독립 작업(오늘/예정/미정) · 독립 포스트잇 · 화면 고정 위젯까지 정렬.
+     *  - 잠긴 요소·도킹된 위젯은 그대로 두고, 사용자가 정한 위젯 크기를 유지한다.
+     *  - 배율은 무조건 축소하지 않는다(현재 배율 유지 · 55% 미만이면 읽을 수 있게 복구).
+     */
     runAutoArrange(opts) {
       const s0 = state();
       const ws0 = workspaceOf(s0);
       const defs0 = wsDefaults(s0);
-      const widgetsOpt = [];
+      const linkedWidgets = [];
+      const fixedWidgets = [];
+      const freeFixed = [];
+      const vpr = viewport.getBoundingClientRect();
+      const vw = vpr.width || 1000, vh = vpr.height || 700;
+      const orderKeys = WS_WIDGET_KEYS.concat(WS_EXTRA_WIDGET_KEYS);
       for (const id of Object.keys(ws0.widgets)) {
         const w0 = ws0.widgets[id];
         if (!w0 || w0.docked || w0.present === false) continue;
         const eff0 = wsEffectiveWidget(id, ws0, defs0);
-        const elW = widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${id}"]`);
-        widgetsOpt.push({ id, x: eff0.x, y: eff0.y, w: elW ? elW.offsetWidth : w0.w, h: elW ? elW.offsetHeight : w0.h, locked: !!w0.locked, docked: false });
+        const elW = findWidgetEl(id);
+        const ww = elW ? elW.offsetWidth : w0.w, hh = elW ? elW.offsetHeight : w0.h;
+        if (w0.zoomLinked) { linkedWidgets.push({ id, x: eff0.x, y: eff0.y, w: ww, h: hh, locked: !!w0.locked, docked: false }); continue; }
+        if (w0.locked) { fixedWidgets.push({ id, x: eff0.x, y: eff0.y, w: ww, h: hh }); continue; }
+        freeFixed.push({ id, x: eff0.x, y: eff0.y, w: ww, h: hh });
       }
-      const extraObstacles = widgetsOpt.map((w) => ({ id: 'ws:' + w.id, x: w.x, y: w.y, w: w.w, h: w.h }));
+      // 화면 고정 위젯: 뷰포트 아래쪽부터 줄 맞춤(빈 공간 자동 정리 · 겹침 방지 · 잠긴 위젯 고정)
+      freeFixed.sort((a, b) => orderKeys.indexOf(a.id) - orderKeys.indexOf(b.id));
+      const occupied = fixedWidgets.map((w) => Object.assign({}, w));
+      const fixedPos = {};
+      let cursorX = 16, rowBottom = vh - 16, rowH = 0;
+      for (const w of freeFixed) {
+        let x = cursorX;
+        let y = rowBottom - w.h;
+        if (x > 16 && x + w.w > vw - 16) { rowBottom = rowBottom - rowH - 16; rowH = 0; x = 16; y = rowBottom - w.h; }
+        for (let guard = 0; guard < 24; guard += 1) {
+          const hit = occupied.find((p) => x < p.x + p.w + 16 && x + w.w + 16 > p.x && y < p.y + p.h + 16 && y + w.h + 16 > p.y);
+          if (!hit) break;
+          rowBottom = Math.min(...occupied.filter((p) => x < p.x + p.w + 16 && x + w.w + 16 > p.x).map((p) => p.y)) - 16;
+          y = rowBottom - w.h;
+          if (y < 8) { x = Math.max(16, x + w.w + 16); y = Math.max(8, vh - w.h - 16); rowBottom = y + w.h; break; }
+        }
+        y = Math.max(8, y);
+        fixedPos[w.id] = { x: Math.round(x), y: Math.round(y) };
+        occupied.push({ id: w.id, x, y, w: w.w, h: w.h });
+        cursorX = x + w.w + 16;
+        rowH = Math.max(rowH, w.h);
+      }
+      for (const w of fixedWidgets) fixedPos[w.id] = { x: Math.round(w.x), y: Math.round(w.y) };
+      const extraObstacles = linkedWidgets.map((w) => ({ id: 'ws:' + w.id, x: w.x, y: w.y, w: w.w, h: w.h }));
       const res = animateArrange(Object.assign({
         sizes: Object.fromEntries(sizes),
         stickySizes: Object.fromEntries(stickySizes),
-        widgets: widgetsOpt,
+        widgets: linkedWidgets,
         extraObstacles,
-        skipIndependent: true,
+        fixedWidgets: fixedPos,
+        skipIndependent: false,
       }, opts || {}));
       if (res) {
         if (ui && ui.toast) {
@@ -7981,6 +8109,7 @@ export function createCanvasController({ store, root, ui }) {
           });
         }
       }
+      if (currentView().zoom < 0.55) setZoom(0.55);
       return res;
     },
 

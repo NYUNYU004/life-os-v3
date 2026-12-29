@@ -5,9 +5,9 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r15-20261229';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r16-20261229';
 
-export const TIMER_PRESETS = [15, 30, 45, 60];
+export const TIMER_PRESETS = [15, 25, 45, 50];
 export const TIMER_KEY = 'pplan:focus-timer';
 export const STOPWATCH_KEY = 'pplan:stopwatch';
 
@@ -17,6 +17,7 @@ let bound = false;
 let calView = null; // { y, m }
 let calSelected = null; // null = 날짜 미선택(기본: 상세 목록 접힘)
 let tickHandle = null;
+let focusTab = 'timer'; // 집중 도구 기본 탭: 타이머
 let audioCtx = null;
 
 /* ---------------------------- 아이콘(선형 통일) ---------------------------- */
@@ -32,14 +33,14 @@ const IC = {
 
 /* ------------------------------- 타이머 상태 ------------------------------- */
 function timerDefault() {
-  return { minutes: 30, remainingMs: 30 * 60000, endAt: null, running: false, completedAt: null };
+  return { minutes: 25, remainingMs: 25 * 60000, endAt: null, running: false, completedAt: null };
 }
 function loadTimer() {
   try {
     const raw = window.localStorage.getItem(TIMER_KEY);
     if (!raw) return timerDefault();
     const p = JSON.parse(raw);
-    const minutes = Math.min(180, Math.max(1, Math.round(Number(p.minutes) || 30)));
+    const minutes = Math.min(180, Math.max(1, Math.round(Number(p.minutes) || 25)));
     const duration = minutes * 60000;
     const remainingMs = Number.isFinite(Number(p.remainingMs)) ? Math.min(duration, Math.max(0, Number(p.remainingMs))) : duration;
     const running = !!p.running && Number.isFinite(Number(p.endAt));
@@ -60,7 +61,7 @@ export function twTimerRemainingMs() {
 }
 export function twTimerState() { return Object.assign({}, timer); }
 export function twSetTimerMinutes(min) {
-  const m = Math.min(180, Math.max(1, Math.round(Number(min) || 30)));
+  const m = Math.min(180, Math.max(1, Math.round(Number(min) || 25)));
   timer.minutes = m;
   twResetTimer();
 }
@@ -101,7 +102,7 @@ function completeTimer() {
   updateAll();
   if (wasRunning) {
     beep();
-    if (uiRef && uiRef.toast) uiRef.toast(`포커스 타이머 완료 — ${timer.minutes}분을 채웠어요!`, 'success');
+    if (uiRef && uiRef.toast) uiRef.toast(`집중 도구 타이머 완료 — ${timer.minutes}분을 채웠어요!`, 'success');
     if (typeof document !== 'undefined' && document.querySelectorAll) {
       document.querySelectorAll('.tw-timer').forEach((el) => {
         const host = el.closest('.hm-widget, .ws-widget') || el;
@@ -241,6 +242,40 @@ function updateAll() {
 
   const elapsed = twStopwatchElapsedMs();
   document.querySelectorAll('[data-tw-time="stopwatch"]').forEach((el) => { el.textContent = twFmtStopwatch(elapsed); });
+  document.querySelectorAll('.tw-focus').forEach((root) => {
+    root.dataset.tab = focusTab;
+    root.querySelectorAll('.tw-tab').forEach((b) => {
+      const on = b.dataset.tab === focusTab;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    root.querySelectorAll('[data-tw-pane]').forEach((pane) => { pane.hidden = pane.dataset.twPane !== focusTab; });
+    const tToggle = root.querySelector('[data-tw-pane="timer"] [data-tw-act="toggle"]');
+    if (tToggle) {
+      tToggle.innerHTML = timer.running ? IC.pause : IC.play;
+      tToggle.setAttribute('aria-label', timer.running ? '일시정지' : '시작');
+      tToggle.setAttribute('aria-pressed', timer.running ? 'true' : 'false');
+    }
+    const tState = root.querySelector('[data-tw-pane="timer"] [data-tw-state]');
+    if (tState) tState.textContent = tDone ? `${timer.minutes}분 완료!` : timer.running ? '집중 중…' : tRem < timer.minutes * 60000 ? '일시정지됨' : `준비됨 · ${timer.minutes}분`;
+    root.querySelectorAll('.tw-preset').forEach((b) => {
+      const on = Number(b.dataset.min) === timer.minutes;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    const inp = root.querySelector('[data-tw-custom-input]');
+    if (inp && document.activeElement !== inp) inp.value = String(timer.minutes);
+    const sToggle = root.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]');
+    if (sToggle) {
+      sToggle.innerHTML = stopwatch.running ? IC.pause : IC.play;
+      sToggle.setAttribute('aria-label', stopwatch.running ? '일시정지' : '시작');
+      sToggle.setAttribute('aria-pressed', stopwatch.running ? 'true' : 'false');
+    }
+    const sState = root.querySelector('[data-tw-pane="stopwatch"] [data-tw-state]');
+    if (sState) sState.textContent = stopwatch.running ? '측정 중…' : elapsed > 0 ? '일시정지됨' : '준비됨';
+    root.classList.toggle('is-timer-running', !!timer.running);
+    root.classList.toggle('is-stopwatch-running', !!stopwatch.running);
+  });
   document.querySelectorAll('.tw-stopwatch').forEach((root) => {
     root.classList.toggle('is-running', !!stopwatch.running);
     root.classList.toggle('is-paused', !stopwatch.running && elapsed > 0);
@@ -289,6 +324,45 @@ export function twStopwatchHtml() {
     <div class="tw-controls">
       <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
       <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="시작" title="시작 / 일시정지" aria-pressed="false">${IC.play}</button>
+    </div>
+  </div>`;
+}
+
+/** r16: 집중 도구 — 타이머·스톱워치를 하나의 위젯으로 통합(기본 탭: 타이머, 톱니바퀴 메뉴에서 15·25·45·50분/직접 입력) */
+export function twFocusHtml() {
+  const presets = TIMER_PRESETS.map((m) => `<button type="button" class="tw-preset${timer.minutes === m ? ' is-active' : ''}" data-tw-act="preset" data-min="${m}" aria-pressed="${timer.minutes === m}">${m}분</button>`).join('');
+  return `<div class="tw tw-focus" data-tw="focus" data-tab="${focusTab}">
+    <div class="tw-focus-top">
+      <div class="tw-tabs" role="tablist" aria-label="집중 도구 모드">
+        <button type="button" class="tw-tab${focusTab === 'timer' ? ' is-active' : ''}" data-tw-act="tab" data-tab="timer" role="tab" aria-selected="${focusTab === 'timer'}">타이머</button>
+        <button type="button" class="tw-tab${focusTab === 'stopwatch' ? ' is-active' : ''}" data-tw-act="tab" data-tab="stopwatch" role="tab" aria-selected="${focusTab === 'stopwatch'}">스톱워치</button>
+      </div>
+      <button type="button" class="tw-gear" data-tw-act="focus-settings" aria-label="타이머 설정" title="타이머 설정" aria-expanded="false">${IC.gear}</button>
+    </div>
+    <div class="tw-settings tw-focus-settings" data-tw-settings hidden>
+      <div class="tw-settings-label">집중 시간</div>
+      <div class="tw-presets" role="group" aria-label="프리셋">${presets}</div>
+      <form class="tw-custom" data-tw-form="timer" autocomplete="off">
+        <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" aria-label="직접 분 입력" />
+        <span class="tw-custom-unit">분</span>
+        <button type="submit" class="tw-custom-apply">적용</button>
+      </form>
+    </div>
+    <div class="tw-pane" data-tw-pane="timer">
+      <span class="tw-time tw-time-lg" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(twTimerRemainingMs())}</span>
+      <div class="tw-controls">
+        <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
+        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${timer.running ? '일시정지' : '시작'}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}">${timer.running ? IC.pause : IC.play}</button>
+      </div>
+      <span class="tw-state" data-tw-state aria-live="polite"></span>
+    </div>
+    <div class="tw-pane" data-tw-pane="stopwatch" hidden>
+      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" role="timer" aria-label="경과 시간">${twFmtStopwatch(twStopwatchElapsedMs())}</span>
+      <div class="tw-controls">
+        <button type="button" class="tw-btn tw-btn-ghost" data-tw-act="reset" aria-label="초기화" title="초기화">${IC.reset}</button>
+        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${stopwatch.running ? '일시정지' : '시작'}" title="시작 / 일시정지" aria-pressed="${stopwatch.running ? 'true' : 'false'}">${stopwatch.running ? IC.pause : IC.play}</button>
+      </div>
+      <span class="tw-state" data-tw-state aria-live="polite"></span>
     </div>
   </div>`;
 }
@@ -398,17 +472,22 @@ export function initTimeWidgets(opts) {
     e.preventDefault();
     e.stopPropagation();
     if (act === 'toggle') {
-      if (twRoot && twRoot.classList.contains('tw-timer')) twToggleTimer();
-      else if (twRoot && twRoot.classList.contains('tw-stopwatch')) twToggleStopwatch();
+      if (actEl.closest('[data-tw-pane="stopwatch"]') || (twRoot && twRoot.classList.contains('tw-stopwatch'))) twToggleStopwatch();
+      else twToggleTimer();
       return;
     }
     if (act === 'reset') {
-      if (twRoot && twRoot.classList.contains('tw-timer')) twResetTimer();
-      else if (twRoot && twRoot.classList.contains('tw-stopwatch')) twResetStopwatch();
+      if (actEl.closest('[data-tw-pane="stopwatch"]') || (twRoot && twRoot.classList.contains('tw-stopwatch'))) twResetStopwatch();
+      else twResetTimer();
       return;
     }
-    if (act === 'timer-settings') {
-      const root = actEl.closest('.tw-timer');
+    if (act === 'tab') {
+      focusTab = actEl.dataset.tab === 'stopwatch' ? 'stopwatch' : 'timer';
+      updateAll();
+      return;
+    }
+    if (act === 'timer-settings' || act === 'focus-settings') {
+      const root = actEl.closest('.tw-timer, .tw-focus');
       const panel = root && root.querySelector('[data-tw-settings]');
       if (!panel) return;
       panel.hidden = !panel.hidden;
@@ -421,10 +500,10 @@ export function initTimeWidgets(opts) {
     }
     if (act === 'preset') {
       twSetTimerMinutes(Number(actEl.dataset.min));
-      const root = actEl.closest('.tw-timer');
+      const root = actEl.closest('.tw-timer, .tw-focus');
       const panel = root && root.querySelector('[data-tw-settings]');
       if (panel) panel.hidden = true;
-      const btn = root && root.querySelector('[data-tw-act="timer-settings"]');
+      const btn = root && root.querySelector('[data-tw-act="timer-settings"], [data-tw-act="focus-settings"]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
       return;
     }
@@ -475,12 +554,12 @@ export function initTimeWidgets(opts) {
         return;
       }
       twSetTimerMinutes(val);
-      const root = form.closest('.tw-timer');
+      const root = form.closest('.tw-timer, .tw-focus');
       const panel = root && root.querySelector('[data-tw-settings]');
       if (panel) panel.hidden = true;
-      const btn = root && root.querySelector('[data-tw-act="timer-settings"]');
+      const btn = root && root.querySelector('[data-tw-act="timer-settings"], [data-tw-act="focus-settings"]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
-      if (uiRef && uiRef.toast) uiRef.toast(`포커스 타이머를 ${timer.minutes}분으로 설정했어요.`);
+      if (uiRef && uiRef.toast) uiRef.toast(`집중 도구 타이머를 ${timer.minutes}분으로 설정했어요.`);
       return;
     }
     if (form.dataset.twCalAdd) {

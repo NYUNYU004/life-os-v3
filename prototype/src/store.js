@@ -10,10 +10,10 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates } from './question-generator.js?v=r15-20261229';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultWidget, normalizeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r15-20261229';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r16-20261229';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r16-20261229';
 
-export { generateLocalQuestionCandidates };
+export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
 export const STORAGE_KEY = 'life-os-v3';
 export const DB_NAME = 'life-os-v3-db';
@@ -90,19 +90,18 @@ export const DEFAULT_CANVAS_FILTER = {
 };
 export const SYNCED_SETTING_KEYS = ['uiFontScale', 'doneDisplay', 'canvasFilter', 'todayLayout', 'homeWorkspace', 'detailPanelWidth'];
 
-/** r15: 캔버스에 추가 가능한 홈 위젯(캘린더·타이머·스톱워치) 기본 크기 */
+/** r16: 캔버스에 추가 가능한 홈 위젯(캘린더·집중 도구) 기본 크기 — 화면 고정 위젯 기준 */
 export const CANVAS_EXTRA_WIDGET_DEFAULT = {
   calendar: { w: 320, h: 300, minW: 260, minH: 220 },
-  timer: { w: 280, h: 190, minW: 220, minH: 140 },
-  stopwatch: { w: 280, h: 190, minW: 220, minH: 140 },
+  focus: { w: 280, h: 210, minW: 220, minH: 170 },
   dockRightSize: 300,
   dockBottomSize: 220,
   gap: 16,
 };
 
-/** r15: 홈 워크스페이스 정규화(7개 위젯 · 캔버스와 독립) */
-export function normalizeHomeWorkspace(raw) {
-  return normalizeWorkspace(raw, { keys: HOME_WIDGET_KEYS, defaults: HOME_WIDGET_DEFAULT });
+/** r16: 홈 워크스페이스 정규화(6개 위젯 · 벤토 그리드 · 캔버스와 독립) */
+export function normalizeHome(raw) {
+  return normalizeHomeWorkspace(raw);
 }
 
 function WS_WIDGET_TITLE_FOR(key) {
@@ -138,7 +137,7 @@ function applyWidgetState(ws, widgetId, patch, o) {
     ws.dock[side].order = dockLeaves(tree);
     ws.dock[side].order.forEach((k, i) => { if (ws.widgets[k]) ws.widgets[k].dockOrder = i; });
   }
-  if (opt.placed !== false && Object.keys(patch || {}).some((k) => ['x', 'y', 'w', 'h', 'docked', 'dockSide', 'dockOrder', 'dockSize'].includes(k))) {
+  if (opt.placed !== false && Object.keys(patch || {}).some((k) => ['x', 'y', 'w', 'h', 'col', 'span', 'order', 'docked', 'dockSide', 'dockOrder', 'dockSize'].includes(k))) {
     ws.placed = true;
   }
   return ws;
@@ -303,11 +302,12 @@ export function createEmptyState() {
       doneDisplay: 'dim', // show | dim(기본) | hide
       canvasFilter: Object.assign({}, DEFAULT_CANVAS_FILTER),
       todayLayout: {}, // 위젯 위치·크기 { key: { xPct, y, wPct, h, autoH } }
-      homeWorkspace: defaultWorkspaceState(HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT), // r15: 홈 자유 위젯 배치(7개) — 캔버스 workspace 와 독립
+      homeWorkspace: defaultHomeWorkspace(), // r16: 홈 벤토 그리드 위젯 배치(6개) — 캔버스 workspace 와 독립
       detailPanelWidth: 380,
       leftCollapsedProjects: {}, // 좌측 프로젝트 접기 상태 { itemId: true }
       pcView: 'canvas',
-      canvasListOpen: false, // r12: 캔버스 전체 작업 목록 패널(기본 숨김 · 상단 목록 버튼으로 열기)
+      canvasListOpen: false, // r12: 캔버스 전체 작업 목록 패널(기본 숨김 · 좌측 내비 목록 아이콘으로 열기)
+      canvasMemoOpen: false, // r16: 캔버스 메모 패널(좌측 내비 메모 아이콘 · 목록과 서로 전환)
     },
     meta: { createdAt: new Date().toISOString(), updatedAt: null, seed: null }, // updatedAt: 마지막 로컬 편집 시각(동기화 LWW 기준)
   };
@@ -609,6 +609,7 @@ function addQuestion(state, q) {
       dedupeKey: null,
       reason: null,
       priority: null,
+      category: null, // required(필수 확인) | decision(결정 필요) | suggestion(제안)
       choiceActions: {},
     },
     q
@@ -828,7 +829,7 @@ export function getSummaryCounts(state, todayStr) {
   const leafActive = tasks.filter((i) => !hasChildren(i) && !isProjectItem(i) && (i.status === 'todo' || i.status === 'optional'));
   const pending = leafActive.length;
   const optionalTasks = leafActive.filter((i) => i.status === 'optional').length;
-  const questions = (state.questions || []).filter((q) => q.status === 'open' || q.status === 'snoozed').length;
+  const questions = (state.questions || []).filter((q) => (q.status === 'open' || q.status === 'snoozed') && questionCategoryOf(q) !== 'suggestion').length;
   return { today: todayCount, overdue, dueSoon, projects, pending, questions, holdQuestions: optionalTasks + questions };
 }
 
@@ -1212,39 +1213,73 @@ function isQuestionDueAt(q, nowMs) {
  *  - all: 전체 알림(확인 필요 → 나중에 → 답변함 → 보관함 → 숨김)
  *  - 각 항목: { id, question, itemId, itemTitle, text, choices(≤3), primary, due, status, answer, snoozeUntil }
  */
+export const NOTIF_CATEGORY_LABEL = {
+  required: { label: '필수 확인', key: 'required' },
+  decision: { label: '결정 필요', key: 'decision' },
+  suggestion: { label: '제안', key: 'suggestion' },
+};
+
+/**
+ * 통합 알림함 모델 — 상단 알림 팝오버와 홈 '확인 필요' 영역이 함께 쓰는 단일 출처.
+ *  - 알림을 세 종류로 구분: A. 필수 확인(required · 앰버) / B. 결정 필요(decision · 라임) / C. 제안(suggestion · 스틸블루)
+ *  - due: 지금 처리가 필요한 A·B만(확인 필요 개수 = A+B, C 제안은 제외)
+ *  - suggestions: 지금 볼 수 있는 C 제안(무시해도 작업 진행에 영향 없음)
+ *  - all: 전체 알림(처리 필요 → 나중에 → 응답 → 보관 → 숨김)
+ *  - 삭제·보관·취소된 항목이나 이미 완료된 작업에 연결된 질문은 노출하지 않는다.
+ */
 export function buildNotificationModel(state, todayStr, nowDate) {
   void todayStr;
   const nowMs = nowDate ? new Date(nowDate).getTime() : Date.now();
   const items = (state && state.items) || {};
-  const all = ((state && state.questions) || []).map((q) => {
+  const all = [];
+  for (const q of (state && state.questions) || []) {
     const linked = q.linkedItemId && items[q.linkedItemId] ? items[q.linkedItemId] : null;
+    // 연결된 항목이 삭제·보관·취소됐거나 이미 완료됐으면 더 이상 확인을 요청하지 않는다(이력도 숨긴다)
+    if (q.linkedItemId) {
+      if (!linked) continue;
+      if (linked.status === 'archived' || linked.status === 'cancelled') continue;
+      if (linked.status === 'done' && (q.status === 'open' || q.status === 'snoozed')) continue;
+    }
+    const category = questionCategoryOf(q);
     const choices = notificationChoices(q);
     const primary = bentoQuestionPrimary({ choices });
-    return {
+    all.push({
       id: q.id,
       question: q,
+      category,
+      categoryLabel: NOTIF_CATEGORY_LABEL[category].label,
       itemId: linked ? linked.id : null,
       itemTitle: linked ? linked.title : null,
       text: String(q.text || '').trim(),
+      hint: String(q.hint || '').trim(),
       choices,
       primary,
       due: isQuestionDueAt(q, nowMs),
       status: q.status || 'open',
       answer: q.answer || null,
       snoozeUntil: q.snoozeUntil || null,
-    };
-  });
-  const due = all
-    .filter((x) => x.due)
-    .sort((a, b) => (b.question.priority || 0) - (a.question.priority || 0) || String(a.question.createdAt || '').localeCompare(String(b.question.createdAt || '')));
+    });
+  }
+  const catRank = { required: 0, decision: 1, suggestion: 2 };
+  const sortDue = (a, b) => (catRank[a.category] - catRank[b.category]) || (b.question.priority || 0) - (a.question.priority || 0) || String(a.question.createdAt || '').localeCompare(String(b.question.createdAt || ''));
+  const dueAll = all.filter((x) => x.due).sort(sortDue);
+  const due = dueAll.filter((x) => x.category !== 'suggestion');
+  const suggestions = dueAll.filter((x) => x.category === 'suggestion');
+  const counts = {
+    due: due.length,
+    required: due.filter((x) => x.category === 'required').length,
+    decision: due.filter((x) => x.category === 'decision').length,
+    suggestions: suggestions.length,
+    total: all.length,
+  };
   const statusOrder = { open: 0, snoozed: 1, answered: 2, archived: 3, dismissed: 4 };
   const list = all.slice().sort((a, b) => {
     if (a.due !== b.due) return a.due ? -1 : 1;
     const so = (statusOrder[a.status] ?? 9) - (statusOrder[b.status] ?? 9);
     if (so) return so;
-    return (b.question.priority || 0) - (a.question.priority || 0) || String(a.question.createdAt || '').localeCompare(String(b.question.createdAt || ''));
+    return sortDue(a, b);
   });
-  return { due, all: list, counts: { due: due.length, total: all.length } };
+  return { due, suggestions, all: list, counts };
 }
 
 /**
@@ -1944,7 +1979,7 @@ export function computeAutoLayout(state, layout) {
       if (!attachedByNode.has(st.attachedNodeId)) attachedByNode.set(st.attachedNodeId, []);
       attachedByNode.get(st.attachedNodeId).push({ id: st.id, rx: Math.round(rx), ry: Math.round(ry), w: sz.w, h: sz.h });
     } else if (!st.attachedNodeId) {
-      independentStickyRects.push({ id: st.id, x: st.x, y: st.y, w: sz.w, h: sz.h, sticky: true });
+      independentStickyRects.push({ id: st.id, x: st.x, y: st.y, w: sz.w, h: sz.h, sticky: true, locked: st.locked === true });
     }
   }
   const attachedFor = (n) => attachedByNode.get(n.id) || [];
@@ -2206,12 +2241,14 @@ export function computeAutoLayout(state, layout) {
       }
     } else {
       dx = L.originX;
-      dy = flowBottom == null ? L.originY + L.headH + L.headGap : flowBottom + Math.max(L.projectGap, 96);
+      // r16: 프로젝트 그룹끼리 충분한 간격(≥240px)을 확보해 연결선·영역이 겹치지 않게 한다
+      const groupGap = Math.max(L.projectGap, 240);
+      dy = flowBottom == null ? L.originY + L.headH + L.headGap : flowBottom + groupGap;
       for (let tries = 0; tries < nodes.length * 4 + 16; tries += 1) {
         const rects = movableRectsAt(dx, dy);
         let low = 0;
         // 이전 프로젝트 그룹과는 240px 이상
-        for (const r of rects) for (const o of placedRects) if (hitGap(r, o, L.projectGap)) low = Math.max(low, o.y + o.h + L.projectGap - r.y);
+        for (const r of rects) for (const o of placedRects) if (hitGap(r, o, groupGap)) low = Math.max(low, o.y + o.h + groupGap - r.y);
         // 고정 장애물(잠금 노드·독립 포스트잇)과는 80px 여유
         for (const r of rects) for (const o of obstacles) if (hitGap(r, o, Math.max(L.gapY, 40))) low = Math.max(low, o.y + o.h + Math.max(L.gapY, 40) - r.y);
         if (low <= 0) break;
@@ -2312,6 +2349,42 @@ export function computeAutoLayout(state, layout) {
     cursorX += blockW + L.colGap;
   }
 
+  // ---- 4-b) 독립 포스트잇 정렬: 모든 요소 아래의 사용 가능한 빈 공간에 줄 맞춤(잠긴 포스트잇은 유지) ----
+  const movedStickies = {};
+  const freeStickies = independentStickyRects.filter((r) => !r.locked);
+  if (freeStickies.length) {
+    let maxBottom = 0;
+    for (const r of placedRects) maxBottom = Math.max(maxBottom, r.y + r.h);
+    for (const r of obstacles) maxBottom = Math.max(maxBottom, r.y + r.h);
+    for (const r of independentStickyRects) if (r.locked) maxBottom = Math.max(maxBottom, r.y + r.h);
+    let sx = L.originX;
+    let sy = Math.round(maxBottom + 40);
+    let rowH = 0;
+    const rowLimit = Math.max(L.gridMinWidth || 1280, L.nodeW * 3);
+    freeStickies.sort((a, b) => String(a.id).localeCompare(String(b.id)));
+    for (const st of freeStickies) {
+      if (sx > L.originX && sx + st.w > L.originX + rowLimit) { sx = L.originX; sy += rowH + 16; rowH = 0; }
+      let y = sy;
+      for (let guard = 0; guard < 80; guard += 1) {
+        const r = { x: sx, y, w: st.w, h: st.h };
+        let low = null;
+        for (const o of placedRects.concat(obstacles)) {
+          if (hitGap(r, o, 16)) low = low == null ? o.y + o.h + 16 : Math.max(low, o.y + o.h + 16);
+        }
+        for (const o of independentStickyRects) {
+          if (!o.locked) continue;
+          if (hitGap(r, o, 16)) low = low == null ? o.y + o.h + 16 : Math.max(low, o.y + o.h + 16);
+        }
+        if (low == null) break;
+        y = low;
+      }
+      if (Math.abs(st.x - sx) > 1 || Math.abs(st.y - y) > 1) movedStickies[st.id] = { x: Math.round(sx), y: Math.round(y) };
+      placedRects.push({ x: sx, y, w: st.w, h: st.h, id: st.id });
+      sx += st.w + 16;
+      rowH = Math.max(rowH, st.h);
+    }
+  }
+
   // ---- 5) 영역 헤더 위치(저장용) ----
   const areas = {
     projects: { x: L.originX, y: L.originY, w: Math.max(L.nodeW, maxProjectRight - L.originX, 0), count: model.projects.length, show: true },
@@ -2320,7 +2393,7 @@ export function computeAutoLayout(state, layout) {
     areas[cat] = Object.assign({}, areaColumns[cat], { count: canvasAreaItems(model, cat).length, show: true });
   }
 
-  return { moved, skipped, columns: maxDepth + 1, areas, areaColumns, indepTop };
+  return { moved, movedStickies, skipped, columns: maxDepth + 1, areas, areaColumns, indepTop };
 }
 
 
@@ -4017,6 +4090,15 @@ export function createStore(options) {
               total.moved[nid] = pos;
               changed += 1;
             }
+            for (const [sid, pos] of Object.entries(res.movedStickies || {})) {
+              const st = s.stickies[sid];
+              if (!st) continue;
+              if (st.x === pos.x && st.y === pos.y) continue;
+              st.x = pos.x;
+              st.y = pos.y;
+              total.stickies[sid] = pos;
+              changed += 1;
+            }
             if (res.areas) {
               if (!s.canvas.areas) s.canvas.areas = { collapsed: {}, positions: {} };
               s.canvas.areas.positions = res.areas;
@@ -4098,6 +4180,23 @@ export function createStore(options) {
               });
             }
             if (!changed) break;
+          }
+          // r16: 화면 고정 위젯 정렬 결과(뷰포트 좌표)를 한 커밋 안에서 함께 저장한다
+          if (lay.fixedWidgets && typeof lay.fixedWidgets === 'object') {
+            let wsFw = normalizeWorkspace(s.canvas.workspace);
+            for (const [id, pos] of Object.entries(lay.fixedWidgets)) {
+              const ww = wsFw.widgets[id];
+              if (!ww || ww.docked || ww.zoomLinked || ww.locked) continue;
+              if (!pos || !Number.isFinite(Number(pos.x)) || !Number.isFinite(Number(pos.y))) continue;
+              const nx = Math.round(Number(pos.x)), ny = Math.round(Number(pos.y));
+              if (ww.x === nx && ww.y === ny) continue;
+              ww.x = nx;
+              ww.y = ny;
+              wsFw.placed = true;
+              total.widgets[id] = { x: nx, y: ny };
+            }
+            s.canvas.workspace = normalizeWorkspace(wsFw);
+            s.canvas.workspace.placed = true;
           }
           return total;
         },
@@ -4397,7 +4496,7 @@ export function createStore(options) {
       const o = opts || {};
       return commit(
         (s) => {
-          s.settings.homeWorkspace = defaultWorkspaceState(HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT);
+          s.settings.homeWorkspace = defaultHomeWorkspace();
           return s.settings.homeWorkspace;
         },
         { label: o.label || '홈 위젯 배치 초기화' }
@@ -4417,7 +4516,7 @@ export function createStore(options) {
             ws.widgets[key].dockSide = null;
             ws.placed = true;
           } else {
-            const def = defaultWidget(key, { keys: HOME_WIDGET_KEYS, defaults: CANVAS_EXTRA_WIDGET_DEFAULT });
+            const def = defaultWidget(key, { keys: WS_WIDGET_KEYS.concat(WS_EXTRA_WIDGET_KEYS), defaults: Object.assign({}, WS_WIDGET_DEFAULT, CANVAS_EXTRA_WIDGET_DEFAULT) });
             const idx = WS_EXTRA_WIDGET_KEYS.indexOf(key);
             let maxBottom = 440;
             for (const k of WS_WIDGET_KEYS) {

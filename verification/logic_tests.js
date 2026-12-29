@@ -215,7 +215,7 @@
     var home = items5.filter(function (i) { return i.title === '홈택스 확인'; })[0];
     var rice = items5.filter(function (i) { return i.title === '쌀 사기'; })[0];
     var map = items5.filter(function (i) { return i.title === '온누리맵 지도 오류'; })[0];
-    check('홈택스 확인 생성 + 담주 → 실행 예정일 2026-12-28', !!home && home.scheduledAt === '2026-12-28' && home.dueAt === null, home ? JSON.stringify(home) : 'missing');
+    check('홈택스 확인 생성 + 담주 → 마감일 2026-12-28(단일 마감일 · 시작일 아님)', !!home && home.dueAt === '2026-12-28' && home.scheduledAt === null, home ? JSON.stringify(home) : 'missing');
     check('쌀 떨어짐 → 장보기 "쌀 사기"', !!rice && rice.category === 'shopping', rice ? JSON.stringify(rice) : 'missing');
     check('온누리맵 지도 오류 → 비급함(important=false) + 메모', !!map && map.important === false && /급하지 않음/.test(map.memo), map ? JSON.stringify(map) : 'missing');
     check('원문 보존(rawText)', home && home.rawText && home.rawText.indexOf('홈택스') !== -1 && rice.rawText.indexOf('쌀 떨어짐') !== -1);
@@ -1433,7 +1433,8 @@
     var notif26 = buildNotificationModel(s26n.getState(), t26, NOW);
     eq('26-9 시드 확인 필요 2건 · 전체 2건', notif26.counts.due + '/' + notif26.counts.total, '2/2');
     check('26-10 알림 항목에 작업명(itemTitle) · 짧은 질문 · 선택지 최대 3개', notif26.due.every(function (e) { return !!e.itemTitle && typeof e.text === 'string' && e.text.length > 0 && e.choices.length >= 1 && e.choices.length <= 3; }));
-    var longQ26 = s26n.addQuestion({ text: '선택지가 많은 질문?', choices: ['첫째', '둘째', '셋째', '넷째', '다섯째'], linkedItemId: ev26.id });
+    var qLink26 = s26n.addItem({ title: '선택지 연결 작업', dueAt: t26 });
+    var longQ26 = s26n.addQuestion({ text: '선택지가 많은 질문?', choices: ['첫째', '둘째', '셋째', '넷째', '다섯째'], linkedItemId: qLink26.id });
     var notif26b = buildNotificationModel(s26n.getState(), t26, NOW);
     var longE26 = notif26b.due.filter(function (e) { return e.id === longQ26.id; })[0];
     check('26-11 주요 답변 선택지는 최대 3개로 제한', !!longE26 && longE26.choices.length === 3 && longE26.choices.join(',') === '첫째,둘째,셋째');
@@ -1469,7 +1470,7 @@
     check('27-2 빠른 추가도 NLP 규칙대로 캔버스 노드 자동 배치', !!itFocus27 && Object.values(s27.getState().canvas.nodes).some(function (n) { return n.itemId === itFocus27.id; }));
     var qDate27 = applyQuickAddInput(s27, 'focus', '내일 병원 예약', NOW);
     var itDate27 = qDate27.items[0];
-    check('27-3 자연어로 다른 날짜를 적으면 그 해석 우선(scheduledAt 내일 · dueAt 없음)', !!itDate27 && itDate27.scheduledAt === '2026-12-25' && itDate27.dueAt === null, itDate27 ? JSON.stringify({ s: itDate27.scheduledAt, d: itDate27.dueAt }) : 'none');
+    check('27-3 자연어로 다른 날짜를 적으면 그 해석 우선(마감일 내일 · 시작일 없음)', !!itDate27 && itDate27.dueAt === '2026-12-25' && itDate27.scheduledAt === null, itDate27 ? JSON.stringify({ s: itDate27.scheduledAt, d: itDate27.dueAt }) : 'none');
     var qProj27 = applyQuickAddInput(s27, 'projects', '마케팅 캠페인 기획', NOW);
     var itProj27 = qProj27.items[0];
     var bm27 = buildBentoModel(s27.getState(), t27, NOW);
@@ -1636,7 +1637,7 @@
     check('28-40 moveNodes(다중 드래그)도 부착 포스트잇 이동', s6.getState().stickies[sA.id].x === 610 && s6.getState().stickies[sA.id].y === 160);
     s6.removeNodesFromCanvas([nP6.id]);
     check('28-41 부모 노드 제거/삭제 시 포스트잇은 삭제하지 않고 독립 포스트잇으로 보존', !!s6.getState().stickies[sA.id] && s6.getState().stickies[sA.id].attachedNodeId === null);
-    eq('28-42 독립 포스트잇은 자동 정렬 대상 아님(위치 그대로)', (function () { s6.autoArrange(); return s6.getState().stickies[sB.id].x + ',' + s6.getState().stickies[sB.id].y; })(), '40,40');
+    check('28-42 독립 포스트잇도 자동 정렬로 빈 공간에 정렬된다(r16)', (function () { s6.autoArrange(); var q = s6.getState().stickies[sB.id]; return (q.x + ',' + q.y) !== '40,40'; })());
     s6.resizeSticky(sA.id, { w: 50, h: 20 });
     check('28-43 리사이즈 최소 크기 보장(180×120)', s6.getState().stickies[sA.id].w === 180 && s6.getState().stickies[sA.id].h === 120);
     s6.resizeSticky(sA.id, { w: 360, h: 280, x: 100, y: 80 });
@@ -1699,10 +1700,10 @@
     // 부착 포스트잇은 부모와 상대 위치 유지 + 함께 이동 / 독립 포스트잇은 제자리
     var stAfterAtt = sL.getState().stickies[stAtt.id], stAfterInd = sL.getState().stickies[stInd.id];
     check('28-54 부착 포스트잇: 부모 노드와 상대 위치 유지하며 함께 이동', stAfterAtt.x === nodesL[nA].x + 336 && stAfterAtt.y === nodesL[nA].y + 0, JSON.stringify({ sticky: [stAfterAtt.x, stAfterAtt.y], node: [nodesL[nA].x, nodesL[nA].y] }));
-    check('28-55 독립 포스트잇은 자동 정렬에서 제외(위치 유지)', stAfterInd.x === 60 && stAfterInd.y === 500);
+    check('28-55 독립 포스트잇은 자동 정렬로 노드 아래 빈 공간에 정렬(겹침 없음)', !(stAfterInd.x === 60 && stAfterInd.y === 500) && stAfterInd.y >= Math.max(rA.y + rA.h, rA1.y + rA1.h, rA2.y + rA2.h, rB.y + rB.h, rB1.y + rB1.h, rI.y + rI.h, rI2.y + rI2.h) - 0.01);
     var attRect = { x: stAfterAtt.x, y: stAfterAtt.y, w: 240, h: 180 };
     check('28-56 자동 정렬 결과 일반 노드가 부착 포스트잇 외곽과 겹치지 않음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, attRect, 0); }), JSON.stringify(attRect));
-    check('28-57 독립 포스트잇 외곽과도 일반 노드 겹침 없음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, { x: 60, y: 500, w: 240, h: 150 }, 0); }));
+    check('28-57 독립 포스트잇 외곽과도 일반 노드 겹침 없음', [rA, rA1, rA2, rB, rB1, rI, rI2].every(function (r) { return !hitL(r, { x: stAfterInd.x, y: stAfterInd.y, w: 240, h: 150 }, 0); }));
     // 결정적: 반복 클릭해도 배치 동일
     var snap1 = JSON.stringify(Object.keys(nodesL).sort().map(function (id) { return [id, nodesL[id].x, nodesL[id].y]; }));
     sL.autoArrange({ sizes: sizesL, stickySizes: stickySizesL });
@@ -2422,7 +2423,7 @@
     // 34-2 레거시/손상 데이터 정규화
     var wsn = normalizeWorkspace({ widgets: { today: { x: 'abc', y: 40, w: 50, h: -10, collapsed: 'yes' }, bogus: { x: 1 } }, dock: { right: { size: 1 }, bottom: null }, placed: 1 });
     check('34-2 정규화: 잘못된 값은 안전한 기본값으로(최소 너비 240 유지 · 알 수 없는 위젯 제거 · 도크 최소 크기 보장)',
-      wsn.widgets.today.x === 72 && wsn.widgets.today.w === 240 && wsn.widgets.today.h >= 96 && wsn.widgets.today.collapsed === false && !wsn.widgets.bogus && wsn.dock.right.size >= 200 && wsn.placed === true,
+      wsn.widgets.today.x === 72 && wsn.widgets.today.w === 240 && wsn.widgets.today.h >= 96 && wsn.widgets.today.collapsed === false && !wsn.widgets.bogus && wsn.dock.right.size >= 200 && wsn.fixedVersion === 2 && wsn.placed === false,
       JSON.stringify(wsn.widgets.today));
     check('34-2 정규화: null/undefined → 기본 상태', normalizeWorkspace(null).placed === false && normalizeWorkspace(undefined).widgets.scheduled.w === 340);
 
@@ -2512,96 +2513,188 @@
 
 
   /* ====================================================================== */
-  section('35', '[35] r15 홈 자유 워크스페이스 — 7위젯 기본값·캔버스와 독립 저장·도킹/초기화·캔버스 추가 위젯·보관함·완료 연출 1회');
+  section('35', '[35] r16 홈 벤토 그리드 · 집중 도구 통합 · 3종 알림 · NLP 날짜 정확도 · 완료 집계');
   try {
     var hw0 = normalizeHomeWorkspace(null);
-    check('35-1 홈 기본 상태: 7개 위젯(오늘·예정·미정·프로젝트·캘린더·타이머·스톱워치) · placed=false · 키별 기본 크기',
-      HOME_WIDGET_KEYS.length === 7 && HOME_WIDGET_KEYS.every(function (k) { return !!hw0.widgets[k] && hw0.widgets[k].present === true; }) && hw0.placed === false &&
-      hw0.widgets.today.w === HOME_WIDGET_DEFAULT.today.w && hw0.widgets.projects.w === HOME_WIDGET_DEFAULT.projects.w && hw0.widgets.calendar.w === HOME_WIDGET_DEFAULT.calendar.w && hw0.widgets.timer.w === HOME_WIDGET_DEFAULT.timer.w,
+    check('35-1 홈 기본 상태: 6개 위젯(오늘·예정·미정·프로젝트·캘린더·집중 도구) · 12열 벤토 · placed=false',
+      HOME_WIDGET_KEYS.length === 6 && HOME_WIDGET_KEYS.join(',') === 'today,scheduled,unscheduled,projects,calendar,focus' &&
+      HOME_WIDGET_KEYS.every(function (k) { return !!hw0.widgets[k] && hw0.widgets[k].present === true; }) && hw0.placed === false &&
+      hw0.widgets.today.col === 0 && hw0.widgets.today.span === 3 && hw0.widgets.calendar.col === 9 && hw0.widgets.calendar.span === 3 && hw0.widgets.focus.col === 9,
       JSON.stringify(Object.keys(hw0.widgets)));
-    check('35-2 홈 최소 크기 보장(캘린더 280·타이머 220·프로젝트 300)',
-      normalizeHomeWorkspace({ widgets: { calendar: { w: 50 }, timer: { w: 10 }, projects: { w: 20 } } }).widgets.calendar.w === 280 &&
-      normalizeHomeWorkspace({ widgets: { timer: { w: 10 } } }).widgets.timer.w === 220 &&
-      normalizeHomeWorkspace({ widgets: { projects: { w: 20 } } }).widgets.projects.w === 300);
+    var hwBad = normalizeHomeWorkspace({ gridVersion: 2, widgets: { calendar: { span: 0, col: 11 }, today: { span: 99 }, projects: { order: -5 } } });
+    check('35-2 홈 벤토 정규화: 최소 span·열 경계 보정 · 레거시(r15)는 기본 벤토로 1회 이전(도킹 유지)',
+      hwBad.widgets.calendar.span >= 2 && hwBad.widgets.calendar.col <= 12 - hwBad.widgets.calendar.span && hwBad.widgets.today.span <= 12 && hwBad.widgets.projects.order >= 0 &&
+      normalizeHomeWorkspace({ widgets: { today: { x: 120, y: 400, w: 400 }, calendar: { docked: true, dockSide: 'right' } } }).widgets.today.col === 0 &&
+      normalizeHomeWorkspace({ widgets: { calendar: { docked: true, dockSide: 'right' } } }).widgets.calendar.docked === true);
 
     var s35 = freshEmpty();
     var st35a = s35.getState();
-    check('35-3 새 상태: 홈 워크스페이스 7개 · 캔버스 워크스페이스 3개(서로 독립)',
-      Object.keys(st35a.settings.homeWorkspace.widgets).length === 7 && Object.keys(st35a.canvas.workspace.widgets).length === 3 && !!WS_EXTRA_WIDGET_KEYS && WS_EXTRA_WIDGET_KEYS.length === 3);
+    check('35-3 새 상태: 홈 워크스페이스 6개 · 캔버스 워크스페이스 3개(서로 독립) · 캔버스 추가 위젯(캘린더·집중 도구)',
+      Object.keys(st35a.settings.homeWorkspace.widgets).length === 6 && Object.keys(st35a.canvas.workspace.widgets).length === 3 && WS_EXTRA_WIDGET_KEYS.join(',') === 'calendar,focus');
     var canvasBefore = JSON.stringify(st35a.canvas.workspace);
-    s35.setHomeWidgetState('today', { x: 120, y: 80, w: 400, locked: true }, { label: '홈 이동' });
+    s35.setHomeWidgetState('today', { col: 2, span: 4, order: 1, locked: true }, { label: '홈 이동' });
     var st35b = s35.getState();
     check('35-4 setHomeWidgetState: 홈 위젯만 저장 · 잠금 · placed=true · 캔버스 워크스페이스 불변',
-      st35b.settings.homeWorkspace.widgets.today.x === 120 && st35b.settings.homeWorkspace.widgets.today.y === 80 && st35b.settings.homeWorkspace.widgets.today.w === 400 &&
+      st35b.settings.homeWorkspace.widgets.today.col === 2 && st35b.settings.homeWorkspace.widgets.today.span === 4 && st35b.settings.homeWorkspace.widgets.today.order <= 2 &&
       st35b.settings.homeWorkspace.widgets.today.locked === true && st35b.settings.homeWorkspace.placed === true && JSON.stringify(st35b.canvas.workspace) === canvasBefore);
-    s35.setHomeWidgetPositions({ today: { x: 10, y: 20 }, calendar: { x: 30, y: 40, w: 360 } }, { label: '홈 여러 위젯 이동' });
+    s35.setHomeWidgetPositions({ today: { col: 1, span: 5, order: 0 }, calendar: { col: 8, span: 4, order: 2 } }, { label: '홈 여러 위젯 이동' });
     var st35c = s35.getState();
     check('35-5 setHomeWidgetPositions: 여러 위젯 한 커밋 · Undo 1단계로 복원',
-      st35c.settings.homeWorkspace.widgets.today.x === 10 && st35c.settings.homeWorkspace.widgets.calendar.x === 30 && st35c.settings.homeWorkspace.widgets.calendar.w === 360 && s35.undo() && s35.getState().settings.homeWorkspace.widgets.today.x === 120);
-    s35.setHomeWidgetState('timer', { docked: true, dockSide: 'right' }, { dockTarget: { side: 'right', anchor: null, edge: 'bottom' } });
-    s35.setHomeWidgetState('calendar', { docked: true, dockSide: 'right' }, { dockTarget: { side: 'right', anchor: 'timer', edge: 'bottom' } });
+      st35c.settings.homeWorkspace.widgets.today.col === 1 && st35c.settings.homeWorkspace.widgets.today.span === 5 && st35c.settings.homeWorkspace.widgets.calendar.col === 8 && s35.undo() && s35.getState().settings.homeWorkspace.widgets.today.col === 2);
+    s35.setHomeWidgetState('focus', { docked: true, dockSide: 'right' }, { dockTarget: { side: 'right', anchor: null, edge: 'bottom' } });
+    s35.setHomeWidgetState('calendar', { docked: true, dockSide: 'right' }, { dockTarget: { side: 'right', anchor: 'focus', edge: 'bottom' } });
     var st35d = s35.getState();
     check('35-6 홈 도킹: 오른쪽 패널 2개 · 순서 · 분할 트리(경계선 크기 조절 기반) 저장',
-      JSON.stringify(st35d.settings.homeWorkspace.dock.right.order) === JSON.stringify(['timer', 'calendar']) && !!st35d.settings.homeWorkspace.dock.right.tree);
-    s35.setHomeDockState('right', { tree: { axis: 'y', ratio: 0.4, a: 'timer', b: 'calendar' } });
+      JSON.stringify(st35d.settings.homeWorkspace.dock.right.order) === JSON.stringify(['focus', 'calendar']) && !!st35d.settings.homeWorkspace.dock.right.tree);
+    s35.setHomeDockState('right', { tree: { axis: 'y', ratio: 0.4, a: 'focus', b: 'calendar' } });
     check('35-7 setHomeDockState: 분할 비율 저장', s35.getState().settings.homeWorkspace.dock.right.tree.ratio === 0.4);
     s35.setHomeDockState('bottom', { size: 260 });
     check('35-8 setHomeDockState: 하단 도크 크기 저장', s35.getState().settings.homeWorkspace.dock.bottom.size === 260);
 
-    // 캔버스 추가 위젯(캘린더·타이머·스톱워치)
+    // 캔버스 추가 위젯(캘린더·집중 도구)
     s35.showWidgetOnCanvas('calendar');
     var st35e = s35.getState();
-    check('35-9 showWidgetOnCanvas: 캔버스 워크스페이스에 캘린더 추가(present) · 홈 배치는 그대로',
-      !!st35e.canvas.workspace.widgets.calendar && st35e.canvas.workspace.widgets.calendar.present === true && st35e.settings.homeWorkspace.widgets.calendar.docked === true && Object.keys(st35e.settings.homeWorkspace.widgets).length === 7);
-    s35.showWidgetOnCanvas('timer'); s35.showWidgetOnCanvas('stopwatch');
-    s35.setWidgetState('calendar', { x: 500, y: 600, locked: true });
-    check('35-10 캔버스 추가 위젯도 R14 setWidgetState(이동·잠금)로 관리',
-      s35.getState().canvas.workspace.widgets.calendar.x === 500 && s35.getState().canvas.workspace.widgets.calendar.locked === true && s35.getState().canvas.workspace.widgets.timer.present === true);
-    s35.hideWidgetFromCanvas('timer');
+    check('35-9 showWidgetOnCanvas: 캔버스 워크스페이스에 캘린더 추가(present) · 화면 고정 기본 · 홈 배치는 그대로',
+      !!st35e.canvas.workspace.widgets.calendar && st35e.canvas.workspace.widgets.calendar.present === true && st35e.canvas.workspace.widgets.calendar.zoomLinked === false &&
+      st35e.settings.homeWorkspace.widgets.calendar.docked === true && Object.keys(st35e.settings.homeWorkspace.widgets).length === 6);
+    s35.showWidgetOnCanvas('focus');
+    s35.setWidgetState('calendar', { x: 500, y: 600, locked: true, zoomLinked: true });
+    check('35-10 캔버스 추가 위젯도 setWidgetState(이동·잠금·배율 연동 토글)로 관리',
+      s35.getState().canvas.workspace.widgets.calendar.x === 500 && s35.getState().canvas.workspace.widgets.calendar.locked === true && s35.getState().canvas.workspace.widgets.calendar.zoomLinked === true && s35.getState().canvas.workspace.widgets.focus.present === true);
+    s35.hideWidgetFromCanvas('focus');
     check('35-11 hideWidgetFromCanvas: 캔버스에서 숨김(present=false) · 홈에는 유지 · 데이터 무관',
-      s35.getState().canvas.workspace.widgets.timer.present === false && Object.keys(s35.getState().settings.homeWorkspace.widgets).length === 7);
+      s35.getState().canvas.workspace.widgets.focus.present === false && Object.keys(s35.getState().settings.homeWorkspace.widgets).length === 6);
     s35.resetWorkspaceLayout();
     check('35-12 캔버스 레이아웃 초기화: 추가된 위젯(캘린더 등)은 유지 · 자유 배치로 복귀 · 홈 배치는 불변',
       s35.getState().canvas.workspace.placed === false && s35.getState().canvas.workspace.widgets.calendar.present === true && s35.getState().canvas.workspace.widgets.calendar.docked === false &&
       s35.getState().settings.homeWorkspace.dock.right.tree.ratio === 0.4);
+
+    // 벤토 패킹 — 12열 · 잠금 고정 · 겹침 없음 · 빈 공간 압축
+    var pack = packHomeBento([
+      { key: 'today', col: 0, span: 3, order: 2, measuredH: 180 },
+      { key: 'scheduled', col: 3, span: 3, order: 3, measuredH: 220 },
+      { key: 'unscheduled', col: 6, span: 3, order: 4, measuredH: 140 },
+      { key: 'calendar', col: 9, span: 3, order: 5, measuredH: 300 },
+      { key: 'focus', col: 9, span: 3, order: 6, measuredH: 200 },
+      { key: 'projects', col: 0, span: 9, order: 7, measuredH: 160 },
+    ], { cols: 12, width: 1216, gap: 16, fixed: [{ key: 'kpi', col: 0, span: 9, h: 80, y: 0 }, { key: 'alert', col: 0, span: 9, h: 46, y: 0 }] });
+    var pk = pack.positions;
+    check('35-13 벤토 기본 배치: 요약·알림(cols 0~8) 오른쪽 끝 = 미정 카드 오른쪽 끝 · 캘린더 오른쪽 상단 · 집중 도구는 캘린더 아래',
+      pk.kpi.x === 0 && pk.alert.x === 0 && (pk.kpi.x + pk.kpi.w) === (pk.unscheduled.x + pk.unscheduled.w) && pk.calendar.x > pk.unscheduled.x && pk.calendar.y === 0 && pk.focus.x === pk.calendar.x && pk.focus.y >= pk.calendar.y + pk.calendar.h + 16);
+    check('35-14 벤토 압축: 오늘·예정·미정 같은 줄 · 프로젝트는 그 아래 · 겹침 없음(간격 16px)',
+      pk.today.y === pk.scheduled.y && pk.scheduled.y === pk.unscheduled.y && pk.projects.y >= Math.max(pk.today.y + pk.today.h, pk.scheduled.y + pk.scheduled.h, pk.unscheduled.y + pk.unscheduled.h) + 16 &&
+      Object.keys(pk).every(function (a, i, arr) { return arr.every(function (b, j) { if (i === j) return true; var A = pk[a], B = pk[b]; return !(A.x < B.x + B.w + 16 && A.x + A.w + 16 > B.x && A.y < B.y + B.h + 16 && A.y + A.h + 16 > B.y); }); }));
+    var packLocked = packHomeBento([
+      { key: 'today', col: 0, span: 3, order: 0, measuredH: 200, locked: true, x: 10, y: 500 },
+      { key: 'scheduled', col: 0, span: 3, order: 1, measuredH: 200 },
+    ], { cols: 12, width: 1216, gap: 16, fixed: [] });
+    check('35-15 벤토 잠금 위젯 위치 유지 · 다른 카드는 잠긴 위젯과 겹치지 않게 재배치', packLocked.positions.today.x === 10 && packLocked.positions.today.y === 500 && (packLocked.positions.scheduled.y + 200 <= 500 || packLocked.positions.scheduled.y >= 500 + 200 + 16));
+
+    // NLP 날짜 해석 — 이번주내로(일요일) · 다음 주 금요일 · 연도 넘김 · 미정 · 단어 오인 금지 · 반복
+    var T35 = '2026-12-29';
+    var pA = parseKoreanInput('이번주내로 연말정산 알아보기', { today: T35 }).intents[0];
+    check('35-16 자연어: "이번주내로 연말정산 알아보기" → 제목 보존 · 마감 2027-01-03(일) · 예정 분류(오늘 아님)',
+      pA.title === '연말정산 알아보기' && pA.dueAt === '2027-01-03' && pA.scheduledAt === null && pA.dueAt !== T35);
+    var pB = parseKoreanInput('이번 주 금요일까지 디자인 수정', { today: T35 }).intents[0];
+    check('35-17 자연어: "이번 주 금요일까지" → 2027-01-01 마감 · 제목 "디자인 수정"', pB.dueAt === '2027-01-01' && pB.title === '디자인 수정');
+    var pC = parseKoreanInput('금요일부터 운동', { today: T35 }).intents[0];
+    check('35-18 자연어: "금요일부터"는 시작일(마감일 아님)', pC.scheduledAt === '2027-01-01' && pC.dueAt === null && pC.title === '운동');
+    var pD = parseKoreanInput('오늘의집 쿠폰 확인', { today: T35 }).intents[0];
+    var pE = parseKoreanInput('연말정산 서류 챙기기', { today: T35 }).intents[0];
+    check('35-19 자연어: 오늘의집·연말정산은 날짜로 오인하지 않고 날짜가 없으면 미정', pD.dueAt === null && pD.scheduledAt === null && pD.title === '오늘의집 쿠폰 확인' && pE.dueAt === null && pE.title === '연말정산 서류 챙기기');
+    var pF = parseKoreanInput('담주 월요일 회의', { today: T35 }).intents[0];
+    var pG = parseKoreanInput('1월 3일 여행 준비', { today: T35 }).intents[0];
+    var pH = parseKoreanInput('이번 달 안에 정리', { today: T35 }).intents[0];
+    check('35-20 자연어: 다음 주 월요일(2027-01-04) · 1월 3일(연도 넘김 2027-01-03) · 이번 달 안에(2026-12-31)',
+      pF.dueAt === '2027-01-04' && pG.dueAt === '2027-01-03' && pH.dueAt === '2026-12-31');
+    var pI = parseKoreanInput('매주 월요일 청소', { today: T35 }).intents[0];
+    var pJ = parseKoreanInput('매월 15일 카드값', { today: T35 }).intents[0];
+    check('35-21 자연어: 반복 일정(매주 월요일·매월 15일) 반복 주기와 다음 날짜 해석', pI.recurrence === 'weekly' && pI.dueAt === '2027-01-04' && pI.title === '청소' && pJ.recurrence === 'monthly' && pJ.dueAt === '2027-01-15' && pJ.title === '카드값');
+
+    // 반복 일정 중복 생성 금지 + 완료된 지난 작업 기한 초과 제외(전날 2개 중 1개 완료)
+    var s35r = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
+    var repRes = applyQuickAddInput(s35r, 'undated', '매주 월요일 청소', new Date('2026-12-29T09:00:00'));
+    var repId = repRes.items[0].id;
+    s35r.toggleDone(repId);
+    var next1 = Object.values(s35r.getState().items).filter(function (i) { return i.seriesId === repId && i.id !== repId; });
+    s35r.toggleDone(repId); // 완료 취소 후 다시 완료해도 다음 회차 중복 생성 금지
+    var next2 = Object.values(s35r.getState().items).filter(function (i) { return i.seriesId === repId && i.id !== repId; });
+    check('35-22 반복 일정 완료 시 다음 회차 1개만 생성(중복 없음)', next1.length === 1 && next2.length === 1, 'n=' + next1.length + '/' + next2.length);
+
+    var s35c2 = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
+    var dPrev = '2026-12-28';
+    var prevA = s35c2.addItem({ title: '전날 작업 A', dueAt: dPrev });
+    var prevB = s35c2.addItem({ title: '전날 작업 B', dueAt: dPrev });
+    s35c2.toggleDone(prevA.id);
+    var lmPrev = buildUnifiedLeftModel(s35c2.getState(), '2026-12-29');
+    var mBentoPrev = buildBentoModel(s35c2.getState(), '2026-12-29', '2026-12-29T09:00:00');
+    check('35-23 전날 작업 2개 중 1개 완료 → 이전 미완료 1 · 기한 초과 1 · 완료된 작업은 기한 초과 제외',
+      lmPrev.overdue.length === 2 && lmPrev.overdue.filter(function (i) { return i.status !== 'done'; }).length === 1 &&
+      mBentoPrev.kpi.overdue === 1 && mBentoPrev.focus.filter(function (r) { return r.kind === 'overdue' && r.item.status !== 'done'; }).length === 1);
+
+    // 알림 3종 — 필수 확인(앰버) · 결정 필요(라임) · 제안(스틸블루, 확인 필요 개수 제외)
+    var s35n = createStore({ now: function () { return new Date('2026-12-29T09:00:00'); }, adapter: createMemoryAdapter(), initial: createEmptyState() });
+    var overN = s35n.addItem({ title: '지난 마감 작업', dueAt: '2026-12-27' });
+    var impN = s35n.addItem({ title: '중요 미정 작업', important: true });
+    var plainN = s35n.addItem({ title: '그냥 날짜 없는 작업' });
+    var noChN = s35n.addItem({ title: '하위 없는 프로젝트', category: 'project' });
+    s35n.generateLocalQuestions({ maxActive: 8 });
+    var notifN = buildNotificationModel(s35n.getState(), '2026-12-29', '2026-12-29T09:00:00');
+    var catsN = notifN.due.map(function (e) { return e.category; });
+    check('35-24 알림 3종 구분: 지난 마감=필수 확인 · 중요한 미정=결정 필요 · 날짜 없음/하위 없음만으로는 확인 필요 없음',
+      catsN.indexOf('required') !== -1 && catsN.indexOf('decision') !== -1 && notifN.due.every(function (e) { return e.category === 'required' || e.category === 'decision'; }) &&
+      notifN.due.every(function (e) { return e.itemId !== plainN.id && e.itemId !== noChN.id; }));
+    var suggQ = s35n.addQuestion({ text: '제안입니다', category: 'suggestion', linkedItemId: impN.id, status: 'open' });
+    var notifN2 = buildNotificationModel(s35n.getState(), '2026-12-29', '2026-12-29T09:00:00');
+    check('35-25 제안(C)은 확인 필요 개수에서 제외되고 suggestions 에만 포함', notifN2.counts.due === notifN.due.length && notifN2.suggestions.some(function (e) { return e.id === suggQ.id; }) && notifN2.due.every(function (e) { return e.id !== suggQ.id; }));
+    s35n.archiveItem(overN.id);
+    var notifN3 = buildNotificationModel(s35n.getState(), '2026-12-29', '2026-12-29T09:00:00');
+    check('35-26 보관·삭제된 항목의 알림은 제거', notifN3.due.every(function (e) { return e.itemId !== overN.id; }));
 
     // 홈 위젯 배치 초기화 + 데이터 보존 + Undo
     var P35 = s35.addItem({ title: '홈프로젝트', category: 'project' }).id;
     var C35a = s35.addSubtask(P35, '하위A', { dueAt: '2026-12-29' }).item.id;
     var C35b = s35.addSubtask(P35, '하위B', {}).item.id;
     s35.toggleDone(C35a); s35.toggleDone(C35b);
-    check('35-13 프로젝트 자동 완료(100%) · 외부 채점 가중치 없음(말단 done/total)', s35.getState().items[P35].status === 'done' && getProjectProgress(s35.getState(), P35).pct === 100);
+    check('35-27 프로젝트 자동 완료(100%) · 외부 채점 가중치 없음(말단 done/total)', s35.getState().items[P35].status === 'done' && getProjectProgress(s35.getState(), P35).pct === 100);
     s35.markProjectCelebrated(P35);
-    check('35-14 markProjectCelebrated: 1회 연출 기록(celebrated) 저장', s35.getState().items[P35].celebrated === true);
+    check('35-28 markProjectCelebrated: 1회 연출 기록(celebrated) 저장', s35.getState().items[P35].celebrated === true);
     s35.archiveItem(P35);
-    check('35-15 archiveItem: 보관 상태(archived) · archivedAt 기록', s35.getState().items[P35].status === 'archived' && !!s35.getState().items[P35].archivedAt);
-    check('35-16 보관된 프로젝트는 활성 프로젝트 목록에서 제외(보관함에서만)', buildUnifiedLeftModel(s35.getState(), '2026-12-29').projects.every(function (p) { return p.item.id !== P35; }));
+    check('35-29 archiveItem: 보관 상태(archived) · archivedAt 기록', s35.getState().items[P35].status === 'archived' && !!s35.getState().items[P35].archivedAt);
+    check('35-30 보관된 프로젝트는 활성 프로젝트 목록에서 제외(보관함에서만)', buildUnifiedLeftModel(s35.getState(), '2026-12-29').projects.every(function (p) { return p.item.id !== P35; }));
     s35.restoreArchivedItem(P35);
-    check('35-17 restoreArchivedItem: 100% 완료 프로젝트는 완료 상태로 복원 · autoDone · archivedAt 제거',
+    check('35-31 restoreArchivedItem: 100% 완료 프로젝트는 완료 상태로 복원 · autoDone · archivedAt 제거',
       s35.getState().items[P35].status === 'done' && s35.getState().items[P35].autoDone === true && s35.getState().items[P35].archivedAt === null);
     s35.resetHomeLayout();
     var st35f = s35.getState();
-    check('35-18 resetHomeLayout: 홈 7위젯 기본값 복원(placed=false) · 작업·캔버스 배치·캘린더 추가 위젯 보존',
-      st35f.settings.homeWorkspace.placed === false && Object.keys(st35f.settings.homeWorkspace.widgets).length === 7 && st35f.settings.homeWorkspace.widgets.today.docked === false &&
+    check('35-32 resetHomeLayout: 홈 6위젯 기본 벤토 복원(placed=false) · 작업·캔버스 배치·캘린더 추가 위젯 보존',
+      st35f.settings.homeWorkspace.placed === false && Object.keys(st35f.settings.homeWorkspace.widgets).length === 6 && st35f.settings.homeWorkspace.widgets.today.docked === false && st35f.settings.homeWorkspace.widgets.today.col === 0 &&
       Object.keys(st35f.items).length === 3 && st35f.canvas.workspace.widgets.calendar.present === true);
 
     // 저장본 복원(홈 배치 유지) · 레거시(홈 워크스페이스 없음) → 기본값 + 데이터 보존
-    s35.setHomeWidgetState('today', { x: 33, y: 44 });
+    s35.setHomeWidgetState('today', { col: 1, span: 4, order: 0 });
     var mem35 = createMemoryAdapter();
     var s35p = createStore({ now: nowFn, adapter: mem35, initial: clone(s35.getState()) });
     var saved35 = JSON.parse(JSON.stringify(s35p.getState()));
-    var s35r = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
-    s35r.loadState(saved35);
-    check('35-19 저장·복원: 홈 위젯 위치·도킹/추가 위젯 상태 유지', s35r.getState().settings.homeWorkspace.widgets.today.x === 33 && s35r.getState().settings.homeWorkspace.widgets.today.y === 44 && s35r.getState().canvas.workspace.widgets.calendar.present === true);
+    var s35q = createStore({ now: nowFn, adapter: createMemoryAdapter(), initial: createEmptyState() });
+    s35q.loadState(saved35);
+    check('35-33 저장·복원: 홈 벤토 위치·도킹/추가 위젯 상태 유지', s35q.getState().settings.homeWorkspace.widgets.today.col === 1 && s35q.getState().settings.homeWorkspace.widgets.today.span === 4 && s35q.getState().canvas.workspace.widgets.calendar.present === true);
     var legacy35 = JSON.parse(JSON.stringify(saved35));
     delete legacy35.settings.homeWorkspace;
-    s35r.loadState(legacy35);
-    check('35-20 레거시(홈 워크스페이스 없음) 로드: 7위젯 기본 배치 자동 생성 · 기존 작업 데이터 보존',
-      Object.keys(s35r.getState().settings.homeWorkspace.widgets).length === 7 && s35r.getState().settings.homeWorkspace.placed === false && Object.keys(s35r.getState().items).length === 3);
+    s35q.loadState(legacy35);
+    check('35-34 레거시(홈 워크스페이스 없음) 로드: 6위젯 기본 배치 자동 생성 · 기존 작업 데이터 보존',
+      Object.keys(s35q.getState().settings.homeWorkspace.widgets).length === 6 && s35q.getState().settings.homeWorkspace.placed === false && Object.keys(s35q.getState().items).length === 3);
 
-    // 홈·캔버스 완료 데이터 동기화 — 단일 itemId
-    s35r.toggleDone(C35b);
-    check('35-21 홈·캔버스 공용 데이터: 완료 전환 즉시 같은 itemId 상태 반영', s35r.getState().items[C35b].status !== 'done' && s35r.getState().items[C35a].status === 'done');
+    // 홈·캔버스 완료 데이터 동기화 — 단일 itemId (+ 메모는 집계 제외)
+    s35q.toggleDone(C35b);
+    s35q.addItem({ title: '메모 집계 제외', type: 'note', memo: '- [ ] 메모 체크' });
+    var pmNote = pcExecutionModel(s35q.getState(), '2026-12-29');
+    var notifNote = buildNotificationModel(s35q.getState(), '2026-12-29', '2026-12-29T09:00:00');
+    var sumNote = getSummaryCounts(s35q.getState(), '2026-12-29');
+    check('35-35 홈·캔버스 공용 데이터: 완료 전환 즉시 같은 itemId 상태 반영 · 메모(체크리스트)는 진행률·할 일·알림 집계 제외',
+      s35q.getState().items[C35b].status !== 'done' && s35q.getState().items[C35a].status === 'done' &&
+      [].concat(pmNote.today, pmNote.overdue, pmNote.upcoming, pmNote.undated).every(function (i) { return i.type !== 'note'; }) &&
+      notifNote.all.every(function (e) { return e.itemTitle !== '메모 집계 제외'; }) && sumNote.today === 0 && sumNote.overdue === 0);
   } catch (e) {
     check('시나리오 35 예외 없음', false, e && e.stack ? e.stack : e);
   }

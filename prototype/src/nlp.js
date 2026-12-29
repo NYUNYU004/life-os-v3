@@ -19,7 +19,7 @@ import {
   uid,
   EDGE_TYPES,
   getProgress,
-} from './store.js?v=r15-20261229';
+} from './store.js?v=r16-20261229';
 
 export const NLP_ENGINE = 'rule-based-simulation';
 export const NLP_NOTICE = '규칙 기반 시뮬레이션(실제 LLM 아님) — 정규식·사전으로만 해석합니다.';
@@ -54,76 +54,128 @@ export function splitClauses(sentence) {
 
 const WEEKDAYS = { 월: 1, 화: 2, 수: 3, 목: 4, 금: 5, 토: 6, 일: 0 };
 
+function daysInMonth(y, m) {
+  return new Date(y, m, 0).getDate();
+}
+
+function upcomingWeekday(today, target) {
+  const base = parseDateStr(today) || new Date();
+  const diff = (target - base.getDay() + 7) % 7;
+  return addDaysStr(today, diff);
+}
+
+function weekdayInWeek(today, weekOffset, target) {
+  const mon = addDaysStr(mondayOf(today), weekOffset * 7);
+  const off = target === 0 ? 6 : target - 1; // 월요일=0 … 일요일=6
+  return addDaysStr(mon, off);
+}
+
+function dateInMonth(today, monthOffset, day) {
+  const base = parseDateStr(today) || new Date();
+  const d = new Date(base.getFullYear(), base.getMonth() + monthOffset, 1);
+  const dd = Math.min(Math.max(1, day), daysInMonth(d.getFullYear(), d.getMonth() + 1));
+  d.setDate(dd);
+  return toDateStr(d);
+}
+
+function nextMonthlyDay(today, day) {
+  const thisMonth = dateInMonth(today, 0, day);
+  if (thisMonth >= today) return thisMonth;
+  return dateInMonth(today, 1, day);
+}
+
+function monthDayWithRollover(today, m, d) {
+  const base = parseDateStr(today) || new Date();
+  const y = base.getFullYear();
+  const mk = (yy) => `${yy}-${String(m).padStart(2, '0')}-${String(Math.min(d, daysInMonth(yy, m))).padStart(2, '0')}`;
+  let out = mk(y);
+  if (out < today) out = mk(y + 1);
+  return out;
+}
+
 /**
- * 날짜 표현 파싱 (한국어). 반환: { dateStr, matched, time, rest }
- *  - 오늘/내일/낼/모레/글피/다음 주/담주/이번 주/월말/주말/N일 뒤/N월 N일/N/M/요일
+ * 날짜 표현 파싱 (한국어, 로컬 규칙 기반 — AI 토큰 없음).
+ * 반환: { dateStr, matched, time, hasDate, bound: 'due'|'start'|null, recurrence: 'daily'|'weekly'|'monthly'|null }
+ *  - 구체적·긴 표현을 먼저 해석한다(매주 월요일 → 다음 주 월요일 → 이번 주 → 오늘 순).
+ *  - '오늘의집'·'연말정산'처럼 다른 단어의 일부인 경우 날짜로 오인하지 않는다.
+ *  - '~부터'는 시작일(bound='start'), '~까지/내로/안에/중으로'는 마감일(bound='due')로 구분한다.
  */
 export function parseWhen(text, todayStr) {
   const today = todayStr || toDateStr(new Date());
   const src = String(text || '');
   let dateStr = null;
   let matched = '';
-  const patterns = [
+  let recurrence = null;
+  let bound = null;
+
+  const rules = [
+    // 반복 일정 (가장 먼저 — '매주 월요일'을 일반 월요일로 오인하지 않는다)
+    { re: /(?:매주|매\s*주)\s*(월|화|수|목|금|토|일)\s*(?:요일|욜)/, fn: (m) => { recurrence = 'weekly'; return upcomingWeekday(today, WEEKDAYS[m[1]]); } },
+    { re: /(?:매월|매\s*달|매달)\s*(\d{1,2})\s*일/, fn: (m) => { recurrence = 'monthly'; return nextMonthlyDay(today, Number(m[1])); } },
+    { re: /매일/, fn: () => { recurrence = 'daily'; return today; } },
+    // 명시적 연도
+    { re: /(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/, fn: (m) => `${m[1]}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}` },
+    // 이번 주 내로/안에/까지 → 이번 주 마지막 날(일요일)
+    { re: /(?:이번\s*주\s*(?:내로|안에|내|까지|중으로)|이번주\s*(?:내로|안에|내|까지)|금주\s*(?:내로|안에|까지))/, fn: () => weekRange(today).end, bound: 'due' },
+    // 다음 주 + 요일 → 다음 주의 그 요일
+    { re: /(?:다음\s*주|다음주|담\s*주|담주|차주)\s*(?:에\s*)?(월|화|수|목|금|토|일)\s*(?:요일|욜)?/, fn: (m) => weekdayInWeek(today, 1, WEEKDAYS[m[1]]) },
+    { re: /(?:다음\s*주|다음주|담\s*주|담주|차주)/, fn: () => addDaysStr(mondayOf(today), 7) },
+    // 이번 주 + 요일 → 이번 주의 그 요일
+    { re: /(?:이번\s*주|이번주|금주)\s*(?:에\s*)?(월|화|수|목|금|토|일)\s*(?:요일|욜)?/, fn: (m) => weekdayInWeek(today, 0, WEEKDAYS[m[1]]) },
+    // 다음 달 / 이번 달
+    { re: /(?:다음\s*달|다음달|담\s*달|담달)\s*(\d{1,2})\s*일/, fn: (m) => dateInMonth(today, 1, Number(m[1])) },
+    { re: /(?:다음\s*달|다음달|담\s*달|담달)/, fn: () => dateInMonth(today, 1, 1) },
+    { re: /(?:이번\s*달|이번달|이번\s*월)\s*(\d{1,2})\s*일/, fn: (m) => dateInMonth(today, 0, Number(m[1])) },
+    // 이번 달 안에/까지 · 월말
+    { re: /(?:이번\s*달\s*(?:안에|내로|까지|중으로)|이번달\s*(?:안에|내로|까지)|이번\s*달까지|월말|월\s*말)/, fn: () => monthEnd(today), bound: 'due' },
+    // 올해 안에/까지 · 연말까지 ('연말정산'은 '연말까지'가 아니므로 매칭되지 않는다)
+    { re: /(?:올해\s*(?:안에|내로|까지)|올해까지|연말까지)/, fn: () => `${today.slice(0, 4)}-12-31`, bound: 'due' },
+    // 상대 날짜
+    { re: /(\d{1,2})\s*일\s*(?:뒤|후)/, fn: (m) => addDaysStr(today, Number(m[1])) },
+    { re: /(\d{1,2})\s*주\s*(?:뒤|후)/, fn: (m) => addDaysStr(today, Number(m[1]) * 7) },
+    { re: /(\d{1,2})\s*개월\s*(?:뒤|후)/, fn: (m) => dateInMonth(today, Number(m[1]), (parseDateStr(today) || new Date()).getDate()) },
+    // M월 D일 · M/D (연도 넘김 보정)
+    { re: /(\d{1,2})\s*월\s*(\d{1,2})\s*일/, fn: (m) => monthDayWithRollover(today, Number(m[1]), Number(m[2])) },
+    { re: /(?<!\d)(\d{1,2})\s*\/\s*(\d{1,2})(?!\d)/, fn: (m) => monthDayWithRollover(today, Number(m[1]), Number(m[2])) },
+    // 오늘/내일/모레/글피 — '오늘의집' 같은 단어 일부는 제외
     { re: /글피/, fn: () => addDaysStr(today, 3) },
     { re: /모레/, fn: () => addDaysStr(today, 2) },
-    { re: /내일|낼/, fn: () => addDaysStr(today, 1) },
-    { re: /오늘/, fn: () => today },
-    { re: /(?:다음\s*주|다음주|담\s*주|담주|차주)/, fn: () => addDaysStr(mondayOf(today), 7) },
-    { re: /(?:이번\s*주|이번주|금주)/, fn: () => today },
-    { re: /월말|월\s*말/, fn: () => monthEnd(today) },
+    { re: /내일/, fn: () => addDaysStr(today, 1) },
+    { re: /낼(?=$|[\s,.]|까지|은|는|에|도|부터)/, fn: () => addDaysStr(today, 1) },
+    { re: /오늘(?!의|날)/, fn: () => today },
+    // 주말
     {
       re: /주말/,
       fn: () => {
         const w = weekRange(today);
-        // 이번 주 토요일이 오늘 이후면 그 날, 아니면 다음 주 토요일
         const thisSat = addDaysStr(w.start, 5);
         return thisSat >= today ? thisSat : addDaysStr(thisSat, 7);
       },
     },
-    {
-      re: /(\d{1,2})\s*일\s*(?:뒤|후)/,
-      fn: (m) => addDaysStr(today, Number(m[1])),
-    },
-    {
-      re: /(\d{1,2})\s*주\s*(?:뒤|후)/,
-      fn: (m) => addDaysStr(today, Number(m[1]) * 7),
-    },
-    {
-      re: /(\d{1,2})\s*월\s*(\d{1,2})\s*일/,
-      fn: (m) => {
-        const y = parseDateStr(today).getFullYear();
-        let d = `${y}-${String(Number(m[1])).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
-        if (d < today) d = `${y + 1}-${String(Number(m[1])).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
-        return d;
-      },
-    },
-    {
-      re: /(\d{1,2})\s*\/\s*(\d{1,2})/,
-      fn: (m) => {
-        const y = parseDateStr(today).getFullYear();
-        let d = `${y}-${String(Number(m[1])).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
-        if (d < today) d = `${y + 1}-${String(Number(m[1])).padStart(2, '0')}-${String(Number(m[2])).padStart(2, '0')}`;
-        return d;
-      },
-    },
-    {
-      re: /(월|화|수|목|금|토|일)요일/,
-      fn: (m) => {
-        const base = parseDateStr(today);
-        const target = WEEKDAYS[m[1]];
-        const diff = (target - base.getDay() + 7) % 7;
-        return addDaysStr(today, diff);
-      },
-    },
+    // 일반 요일(요일/욜) — 오늘 포함 가장 가까운 해당 요일
+    { re: /(월|화|수|목|금|토|일)\s*(?:요일|욜)/, fn: (m) => upcomingWeekday(today, WEEKDAYS[m[1]]) },
+    // 이번 주(단독) → 이번 주 마지막 날 (오늘로 임의 지정하지 않는다)
+    { re: /(?:이번\s*주|이번주|금주)/, fn: () => weekRange(today).end },
   ];
-  for (const p of patterns) {
+
+  for (const p of rules) {
     const m = p.re.exec(src);
-    if (m) {
-      dateStr = p.fn(m);
-      matched = m[0];
-      break;
+    if (!m) continue;
+    dateStr = p.fn(m);
+    matched = m[0];
+    if (p.bound && !recurrence) bound = p.bound;
+    if (!recurrence) {
+      // 날짜 표현 뒤의 '까지/부터/중으로/내로/안에'를 같은 표현으로 묶는다
+      const restAfter = src.slice(m.index + m[0].length);
+      const after = /^(\s*)(까지(?:는|도)?|부터(?:는|도)?|중으로|내로|안에)/.exec(restAfter);
+      if (after) {
+        bound = /^부터/.test(after[2]) ? 'start' : 'due';
+        matched = src.slice(m.index, m.index + m[0].length + after[0].length);
+      }
     }
+    break;
   }
+  if (dateStr && !recurrence && !bound) bound = 'due';
 
   // 시간 표현 (알림 시점 등에 사용)
   let time = null;
@@ -139,7 +191,7 @@ export function parseWhen(text, todayStr) {
     if (hh >= 0 && hh < 24 && mm >= 0 && mm < 60) time = { hh, mm, matched: tm[0] };
   }
 
-  return { dateStr, matched, time, hasDate: !!dateStr };
+  return { dateStr, matched, time, hasDate: !!dateStr, bound: recurrence ? null : bound, recurrence };
 }
 
 function isoWithTime(dateStr, hh, mm) {
@@ -391,20 +443,27 @@ function parseClause(clause, ctx) {
   }
   title = title.replace(/^[-–•·:]\s*/, '').trim();
 
-  // 날짜 필드 분리: 마감일 / 알림 시점 / 실행 예정일
+  // 날짜 필드 분리: 시작일('~부터') / 마감일('~까지'·기본) / 알림 시점
   let scheduledAt = null;
   let dueAt = null;
   let remindAt = null;
+  let recurrence = null;
   if (w.hasDate) {
-    if (/까지|마감|기한/.test(clause)) {
-      dueAt = w.dateStr;
-      title = title.replace(/(까지|마감|기한)(?:은|는|이|을|를)?/g, '').trim();
-    } else if (/알려줘|알림|리마인드|깨워줘|알려/.test(clause)) {
+    if (/알려줘|알림|리마인드|깨워줘|알려/.test(clause)) {
       remindAt = isoWithTime(w.dateStr, w.time ? w.time.hh : 9, w.time ? w.time.mm : 0);
       title = title.replace(/(알려줘|알림|리마인드|깨워줘|알려)(?:은|는|을|를)?/g, '').trim();
-    } else {
+    } else if (w.bound === 'start' && !w.recurrence) {
+      // '금요일부터' → 시작일(마감일로 바꾸지 않는다)
       scheduledAt = w.dateStr;
+      title = title.replace(/(부터)(?:는|도)?\s*$/g, '').trim();
+    } else {
+      dueAt = w.dateStr;
+      if (/까지|마감|기한/.test(clause) && !w.matched.includes('까지')) {
+        title = title.replace(/(까지|마감|기한)(?:은|는|이|을|를)?/g, '').trim();
+      }
+      title = title.replace(/^까지(?:는|도)?\s*/, '').replace(/\s*부터(?:는|도)?\s*$/, '').trim();
     }
+    if (w.recurrence) recurrence = w.recurrence;
   }
   title = squeeze(stripTopicParticle(title.replace(/[\s,.:;~!?]+$/, '')));
 
@@ -429,6 +488,8 @@ function parseClause(clause, ctx) {
     scheduledAt,
     dueAt,
     remindAt,
+    recurrence,
+    dateBound: w.hasDate ? (w.recurrence ? 'repeat' : w.bound || 'due') : null,
     memo: memoBits.join(' '),
     raw: clause,
     needsConfirm,
@@ -517,6 +578,7 @@ export function applyParsedInput(store, text, nowDate) {
           scheduledAt: intent.scheduledAt,
           dueAt: intent.dueAt,
           remindAt: intent.remindAt,
+          recurrence: intent.recurrence || null,
           memo: intent.memo || '',
           source: 'nlp',
           rawText: intent.raw,
@@ -589,7 +651,7 @@ export function applyParsedInput(store, text, nowDate) {
   for (const a of result.actions) {
     if (a.type === 'add' && a.ok) {
       const it = store.getState().items[a.itemId];
-      const when = it.scheduledAt ? ` (${it.scheduledAt} 예정)` : it.dueAt ? ` (마감 ${it.dueAt})` : it.important ? ' (중요)' : '';
+      const when = it.dueAt ? ` · ${it.dueAt} 마감` : it.scheduledAt ? ` · ${it.scheduledAt} 시작` : ' · 날짜 미정';
       parts.push(`‘${a.title}’${when}`);
     } else if (a.type === 'complete' && a.ok) parts.push(`‘${a.title}’ 완료`);
     else if (a.type === 'reschedule' && a.ok) parts.push(`‘${a.title}’ ${a.fieldLabel} → ${a.value}`);
@@ -624,6 +686,7 @@ export function confirmPending(store, pending, choice) {
         scheduledAt: it.scheduledAt,
         dueAt: it.dueAt,
         remindAt: it.remindAt,
+        recurrence: it.recurrence || null,
         memo: it.memo || '',
         source: 'nlp',
         rawText: it.raw,
@@ -721,6 +784,7 @@ export function applyQuickAddInput(store, cardKey, text, nowDate) {
         scheduledAt: intent.scheduledAt,
         dueAt: intent.dueAt,
         remindAt: intent.remindAt,
+        recurrence: intent.recurrence || null,
         memo: intent.memo || '',
         source: 'nlp',
         rawText: intent.raw,

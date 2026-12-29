@@ -91,6 +91,25 @@ function candidate(base) {
  * 현재 상태에서 만들 수 있는 질문 후보를 우선순위순으로 반환한다.
  * 같은 항목에는 가장 중요한 질문 하나만 만든다.
  */
+export const Q_CATEGORY = { required: '필수 확인', decision: '결정 필요', suggestion: '제안' };
+
+export function questionCategoryOf(q) {
+  if (!q) return 'decision';
+  if (q.category && Q_CATEGORY[q.category]) return q.category;
+  const key = String(q.dedupeKey || '');
+  if (key.startsWith('overdue:') || key.startsWith('due-soon:')) return 'required';
+  if (key.startsWith('stale-')) return 'suggestion';
+  return 'decision';
+}
+
+/**
+ * 현재 상태에서 만들 수 있는 질문 후보를 우선순위순으로 반환한다.
+ *  - A. 필수 확인(required · 앰버): 마감이 지났거나(missed) 곧 닥치는 중요한 미해결 작업
+ *  - B. 결정 필요(decision · 라임): 사용자 판단이 있어야 진행되는 경우(중요한데 날짜가 없는 작업)
+ *  - C. 제안(suggestion · 스틸블루): 멈춘 프로젝트·오래 방치된 작업 등 — 확인 필요 개수에 포함하지 않는다
+ * 날짜 없음·중요도 미설정·하위 작업 없음·단순 추천만으로는 확인 필요 알림을 만들지 않는다.
+ * 삭제·보관·취소·완료된 작업/프로젝트에는 질문을 만들지 않는다.
+ */
 export function generateLocalQuestionCandidates(state, nowDate) {
   if (!state || !state.items) return [];
   const now = nowDate instanceof Date ? nowDate : new Date(nowDate || Date.now());
@@ -101,7 +120,9 @@ export function generateLocalQuestionCandidates(state, nowDate) {
   const candidates = [];
 
   for (const item of Object.values(state.items)) {
-    if (!item || item.type !== 'task' || item.status !== 'todo') continue;
+    if (!item || item.type !== 'task') continue;
+    // 삭제·보관·취소·완료 항목은 질문하지 않는다
+    if (item.status !== 'todo') continue;
     const title = item.title || '제목 없음';
     const childIds = children[item.id] || [];
     const descendants = descendantIds(children, item.id);
@@ -113,10 +134,11 @@ export function generateLocalQuestionCandidates(state, nowDate) {
       .pop();
     const staleDays = lastTouched ? diffDays(lastTouched, today) : null;
 
-    // 1) 지난 마감: 가장 먼저 결정해야 한다.
+    // A) 지난 마감(필수 확인)
     if (item.dueAt && item.dueAt < today) {
       const overdueDays = diffDays(item.dueAt, today);
       candidates.push(candidate({
+        category: 'required',
         text: `마감이 ${overdueDays}일 지났는데, 오늘 처리할까요?`,
         hint: `마감일 ${item.dueAt}`,
         choices: ['오늘 하기로 옮기기', '내일로 마감 미루기', '완료로 표시'],
@@ -133,15 +155,35 @@ export function generateLocalQuestionCandidates(state, nowDate) {
       continue;
     }
 
-    // 날짜가 있는 항목은 미리 답을 정해 둘 질문을 만들지 않는다(날짜 없는 항목·실제 결정만).
+    // 하위 작업으로 소속된 항목(프로젝트 하위)은 개별 질문을 만들지 않는다
     if (parentChildIds.has(item.id)) continue;
 
-    // 2) 중요한데 날짜가 없는 항목.
-    if (item.important && !dueOf(item)) {
+    // A) 마감 임박 — 중요한 작업이 오늘·내일 마감인 경우
+    if (item.important && item.dueAt && (item.dueAt === today || item.dueAt === tomorrow)) {
+      candidates.push(candidate({
+        category: 'required',
+        text: item.dueAt === today ? '오늘 마감인 중요한 작업이에요. 지금 처리할까요?' : '내일 마감인 중요한 작업이에요. 준비할까요?',
+        hint: `마감일 ${item.dueAt}`,
+        choices: ['오늘 하기로 옮기기', '내일로 마감 미루기'],
+        choiceActions: {
+          '오늘 하기로 옮기기': { type: 'schedule', date: today },
+          '내일로 마감 미루기': { type: 'reschedule-due', date: tomorrow },
+        },
+        linkedItemId: item.id,
+        dedupeKey: `due-soon:${item.id}:${item.dueAt}`,
+        reason: '마감 임박',
+        priority: 90,
+      }));
+      continue;
+    }
+
+    // B) 중요한데 날짜가 없는 항목 — 날짜를 반드시 정해야 진행된다
+    if (item.important && !dueOf(item) && !isProject) {
       const monday = nextMondayStr(today);
       candidates.push(candidate({
-        text: '날짜 없는 중요한 할 일, 언제 시작할까요?',
-        hint: '날짜가 아직 없어요.',
+        category: 'decision',
+        text: '중요한 할 일인데 날짜가 없어요. 언제 할까요?',
+        hint: '날짜를 정하면 오늘·예정에 자동으로 들어가요.',
         choices: ['오늘 시작', '내일 시작', '다음 주 월요일 시작'],
         choiceActions: {
           '오늘 시작': { type: 'schedule', date: today },
@@ -156,14 +198,15 @@ export function generateLocalQuestionCandidates(state, nowDate) {
       continue;
     }
 
-    // 3) 오랫동안 움직임이 없는 프로젝트.
+    // C) 오랫동안 움직임이 없는 프로젝트 — 제안(확인 필요 개수에 미포함)
     if (isProject && staleDays !== null && staleDays >= 7) {
       const leaves = descendants.filter((id) => !(children[id] || []).length);
       const countable = leaves.filter((id) => !['optional', 'archived', 'cancelled'].includes(state.items[id].status));
       const done = countable.filter((id) => state.items[id].status === 'done').length;
       if (countable.length && done < countable.length) {
         candidates.push(candidate({
-          text: `프로젝트가 ${staleDays}일째 멈춰 있는데, 다음 단계를 정할까요?`,
+          category: 'suggestion',
+          text: `프로젝트가 ${staleDays}일째 멈춰 있어요. 다음 단계를 정해볼까요?`,
           hint: `진행률 ${done}/${countable.length}`,
           choices: ['오늘 다음 단계 정하기', '선택으로 보류하기', '그대로 두기'],
           choiceActions: {
@@ -173,17 +216,18 @@ export function generateLocalQuestionCandidates(state, nowDate) {
           },
           linkedItemId: item.id,
           dedupeKey: `stale-project:${item.id}:${lastTouched}`,
-          reason: '멈춘 프로젝트 감지',
-          priority: 60 + Math.min(staleDays, 20),
+          reason: '멈춘 프로젝트 제안',
+          priority: 35 + Math.min(staleDays, 15),
         }));
         continue;
       }
     }
 
-    // 4) 날짜 없이 오래 방치된 일반 할 일.
+    // C) 날짜 없이 오래 방치된 일반 할 일 — 제안(확인 필요 개수에 미포함)
     if (!isProject && !dueOf(item) && staleDays !== null && staleDays >= 14) {
       candidates.push(candidate({
-        text: `${staleDays}일째 날짜 없이 남아 있는데, 어떻게 할까요?`,
+        category: 'suggestion',
+        text: `${staleDays}일째 날짜 없이 남아 있어요. 정리해볼까요?`,
         hint: '',
         choices: ['오늘 하기', '선택으로 보류하기', '보관하기'],
         choiceActions: {
@@ -193,8 +237,8 @@ export function generateLocalQuestionCandidates(state, nowDate) {
         },
         linkedItemId: item.id,
         dedupeKey: `stale-undated:${item.id}:${lastTouched}`,
-        reason: '오래된 미정 항목 감지',
-        priority: 50 + Math.min(staleDays, 20),
+        reason: '오래된 미정 항목 제안',
+        priority: 30 + Math.min(staleDays, 10),
       }));
     }
   }
