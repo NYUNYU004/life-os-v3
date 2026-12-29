@@ -1,0 +1,102 @@
+{
+  "live_selftest": {
+    "passed": 24,
+    "failed": 0,
+    "total": 24,
+    "page_errors": [],
+    "failed_names": []
+  },
+  "live_version": [
+    "r17-20261229t"
+  ],
+  "tooltip": "체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지",
+  "nav_232": {
+    "card": {
+      "w": 181,
+      "h": 145,
+      "right": 219
+    },
+    "title": {
+      "w": 143,
+      "h": 24,
+      "right": 209
+    },
+    "titleText": "제목 없는 메모",
+    "titleWs": "nowrap",
+    "ics": {
+      "w": 161,
+      "h": 25,
+      "right": 209
+    },
+    "iconCount": 5,
+    "placed": {
+      "w": 161,
+      "h": 25,
+      "right": 209
+    },
+    "placedWrap": "wrap",
+    "kids": [
+      143,
+      202
+    ],
+    "scrollW": 179,
+    "clientW": 179,
+    "overflow": "hidden",
+    "boxSizing": "border-box"
+  },
+  "nav_200": {
+    "card": {
+      "w": 149,
+      "h": 168,
+      "right": 187
+    },
+    "title": {
+      "w": 111,
+      "h": 24,
+      "right": 177
+    },
+    "ics": {
+      "w": 129,
+      "h": 25,
+      "right": 177
+    },
+    "placed": {
+      "w": 129,
+      "h": 47,
+      "right": 177
+    },
+    "kids": [
+      143,
+      103
+    ],
+    "scrollW": 147,
+    "clientW": 147
+  },
+  "after_clear": {
+    "ewrr": "archived",
+    "ec": "archived",
+    "pplan": "todo",
+    "pc": "todo",
+    "dt": "archived",
+    "tt": "todo",
+    "en": "gone",
+    "en2": "gone",
+    "rn": "todo",
+    "enSticky": false,
+    "rnSticky": false,
+    "toast": "완료 항목 5개를 비웠어요.되돌리기 (Ctrl+Z)✕",
+    "projectWidget": "\n        \n        진행 중 프로젝트\n        1\n        \n        \n          \n          \n          \n        \n      \n      \n          PPLAN0%\n          \n          0/1 완료\n        \n      \n      \n      ",
+    "histLabel": "완료 항목 비우기"
+  },
+  "after_undo": {
+    "ewrr": "done",
+    "ec": "done",
+    "dt": "done",
+    "en": "todo",
+    "en2": "todo",
+    "enSticky": true,
+    "pplan": "todo",
+    "tt": "todo"
+  },
+  "live_errors": []
+}

@@ -1871,3 +1871,10 @@ python3 verification/run_dom_smoke.py
   - 라이트 테마 제목 `rgb(15, 23, 42)`·높이 24px, 캔버스 메모 패널(300px) 제목 109×24px·scrollWidth 273 = clientWidth 273.
 - 회귀: `r17` **124/124**, `r20` **25/25**, `r21` **10/10**, `r22` **21/21**, `r23` **42/42**, `r24` **23/23** 통과, 콘솔 오류 0 (`verification/*_browser_report_r25.json`).
 - 캡처(`read_file` 확인): `browser/r25-repro-nav-notes-before-crop.png`(수정 전 세로 찌그러짐·배지 넘침), `browser/r25-nav-notes-dark-232.png`/`-crop.png`, `browser/r25-nav-notes-dark-200-crop.png`, `browser/r25-nav-notes-light-232-crop.png`, `browser/r25-home-after-clear.png`, `browser/r25-home-after-clear-nav-crop.png`, `browser/r25-canvas-after-clear.png`.
+
+### 44.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — main 푸시 후 Pages 빌드 `built`.
+- 배포 커밋: **`f98438b`** (`r25: 완료 비우기 확장(완료 프로젝트·빈 메모·빈 포스트잇) · 좌측 내비 메모 카드 2행 헤더 수정 · 자산 버전 r17-20261229t`) — `main` 푸시 완료.
+- 라이브 버전 `r17-20261229t` 확인. **SHA-256 로컬=라이브 일치 18 / 18**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r25-selftest.html`·`tests/r22-selftest.html` (기록 `/workspace/downloads/r25-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r25_live_report.json`): `tests/r25-selftest.html` **24 / 24 통과**, 콘솔 오류 0 · 툴팁 `체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지` · `#hn-notes` 제목 `제목 없는 메모` 143×24px(232px)/111×24px(200px)、아이콘 5개 2행、배지 줄 `flex-wrap: wrap`·카드 안(232px 한 줄·200px 두 줄)、`scrollWidth=clientWidth`(179/179·147/147)、`overflow: hidden`·`box-sizing: border-box` · 완료 비우기 클릭 → `Ewrr`·하위·완료 할 일 `archived`, `PPLAN`·미완료 할 일 `todo`, 빈 메모 2개 제거(`gone`)·빈 메모 포스트잇 제거, 토스트 `완료 항목 5개를 비웠어요.`+`되돌리기 (Ctrl+Z)`, 진행 중 프로젝트 위젯 `PPLAN 0% 0/1`만 표시 · `Ctrl+Z` 1회로 `Ewrr` done·빈 메모·포스트잇 복구 · 콘솔 오류 0.
+- 라이브 캡처(`read_file` 확인): `browser/r25-LIVE-nav-notes-dark-232-crop.png`, `browser/r25-LIVE-nav-notes-dark-200-crop.png`, `browser/r25-LIVE-home-after-clear.png`, `browser/r25-LIVE-home-after-clear-nav-crop.png`.
