@@ -234,6 +234,8 @@ export function packHomeBento(items, opts) {
   const colW = (width - gap * (cols - 1)) / cols;
   const placed = [];
   const positions = {};
+  // 반올림 위치 차이(±1px)로 맞닿은 이웃 카드를 충돌로 오인하지 않도록 1.5px 여유를 둔다
+  const tol = gap - 1.5;
   const xOfCol = (c) => Math.round(c * (colW + gap));
   const wOfSpan = (sp) => Math.round(sp * colW + (sp - 1) * gap);
   // 1) 고정 카드(요약·확인 필요) 먼저 — 위에서부터 차례로 쌓는다(같은 열 폭이면 아래로)
@@ -245,7 +247,7 @@ export function packHomeBento(items, opts) {
     const h = Math.max(1, Math.round(f.h || 0));
     let y = 0;
     for (let guard = 0; guard < 60; guard += 1) {
-      const hit = placed.find((p) => p.x < x + w + gap && p.x + p.w + gap > x && y < p.y + p.h + gap && y + h + gap > p.y);
+      const hit = placed.find((p) => p.x < x + w + tol && p.x + p.w + tol > x && y < p.y + p.h + tol && y + h + tol > p.y);
       if (!hit) break;
       y = hit.y + hit.h + gap;
     }
@@ -278,8 +280,8 @@ export function packHomeBento(items, opts) {
     for (let guard = 0; guard < 200; guard += 1) {
       let moved = false;
       for (const p of placed) {
-        if (p.x < x + w + gap && p.x + p.w + gap > x) {
-          if (y < p.y + p.h + gap && y + h + gap > p.y) {
+        if (p.x < x + w + tol && p.x + p.w + tol > x) {
+          if (y < p.y + p.h + tol && y + h + tol > p.y) {
             y = p.y + p.h + gap;
             moved = true;
           }

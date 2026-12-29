@@ -9582,3 +9582,20 @@ body, body.today-mode, .today-view, #app-shell { background: #12161C; color: #F1
 }
 .hm-w-calendar .tw-cal-day.is-selected .tw-cal-badge { background: #12161C; color: #D5F878; }
 .hm-w-calendar .tw-cal-wd { padding: 2px 0 3px; }
+
+/* r16 보정2: 좁은 3열 위젯(아이패드 1024 등)에서도 탭·월 이동 버튼이 줄바꿈되지 않게 */
+.tw-focus-top { flex-wrap: nowrap; }
+.tw-tabs { flex-shrink: 0; }
+.tw-tab { white-space: nowrap; padding: 0 9px; }
+.hm-w-calendar .tw-cal-head { gap: 4px; }
+.hm-w-calendar .tw-cal-month { font-size: 12.5px; white-space: nowrap; }
+.hm-w-calendar .tw-cal-nav { gap: 0; flex-shrink: 0; }
+.hm-w-calendar .tw-cal-nav .tw-icon-btn { min-width: 20px; height: 24px; padding: 0 4px; font-size: 11px; white-space: nowrap; }
+@media (max-width: 1180px) {
+  .tw-focus .tw-time-lg { font-size: 40px; }
+  .hm-w-body { padding: 9px 10px 11px; }
+  .hm-w-title { font-size: 13.5px; }
+  .hm-w-tools { gap: 1px; }
+  .hm-w-btn { width: 26px; height: 26px; }
+  .hm-w-head { padding: 8px 8px 7px 11px; }
+}
