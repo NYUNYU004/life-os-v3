@@ -179,6 +179,31 @@ def main():
     check("r22 완료 비우기 동작: store.archiveCompletedTasks(1커밋 Undo) + Ctrl+Z 되돌리기 토스트", 'archiveCompletedTasks' in read(os.path.join(SRC, "store.js")) and 'archiveCompletedTasks' in read(os.path.join(SRC, "app.js")) and '되돌리기 (Ctrl+Z)' in read(os.path.join(SRC, "app.js")))
     check("r22 자연어 미정 수정: 선택 프로젝트(pcActiveProject)로 임의 소속하지 않음", 's.settings.pcActiveProject' not in read(os.path.join(SRC, "store.js")) or 'const active=explicit.length===1?explicit[0]:null;' in read(os.path.join(SRC, "store.js")))
     check("r22 스타일·실브라우저 셀프테스트 파일 존재 (.done-clear-btn · .topbar-done-sep · tests/r22-selftest.html)", '.done-clear-btn' in css and '.topbar-done-sep' in css and os.path.isfile(os.path.join(PROTO, "tests", "r22-selftest.html")))
+    # r23: Ctrl+F / Cmd+F 어디서든 자연어 빠른 입력 모달
+    r23_app = read(os.path.join(SRC, "app.js"))
+    r23_css = css[css.find("r23: Ctrl+F / Cmd+F"):] if "r23: Ctrl+F / Cmd+F" in css else ""
+    r23_selftest = read(os.path.join(PROTO, "tests", "r23-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r23-selftest.html")) else ""
+    check("r23 빠른 입력 모달 마크업: #quick-input-overlay · form#quick-input-form.qi-panel · #quick-input · #quick-input-preview · 닫기/추가 · footer 안내(Enter/Ctrl+F/Esc)",
+          all(x in html for x in ['id="quick-input-overlay"', 'id="quick-input-form"', 'class="qi-panel"', 'id="quick-input"', 'id="quick-input-preview"', 'class="qi-submit"', 'data-qi-close', 'class="qi-foot"']) and html.index('id="quick-input-overlay"') < html.index('id="search-overlay"') and 'Ctrl' in html[html.index('id="quick-input-overlay"'):html.index('id="search-overlay"')])
+    check("r23 Ctrl+F/Cmd+F 핸들러: 입력칸 가드(inField)보다 먼저 · preventDefault · openQuickInput · 기존 Ctrl+F→검색 연결 제거 · Escape 시 모달부터 닫힘",
+          "String(e.key || '').toLowerCase() === 'f'" in r23_app and "openQuickInput();" in r23_app and
+          r23_app.index("String(e.key || '').toLowerCase() === 'f'") < r23_app.index('if (inField) return;') and
+          "e.key.toLowerCase() === 'f'" not in r23_app and "if (qiOpen) { closeQuickInput(); return; }" in r23_app and
+          "openQuickInput" in r23_app and "if (searchOverlay && !searchOverlay.hidden) closeSearch();" in r23_app)
+    check("r23 저장 경로는 상단 자연어 입력과 동일(handleNlpText → applyParsedInput → store.addItem) · 미리보기는 parseKoreanInput 부수효과 없이 날짜/프로젝트 배지 · HTML 이스케이프",
+          "parseKoreanInput" in r23_app and "function qiPreviewHtml" in r23_app and "function submitQuickInput" in r23_app and
+          "closeQuickInput({ noRestore: true });\n  handleNlpText(text);" in r23_app and "getParentIds(state, i.id)" in r23_app and "qiBadge(`프로젝트 · ${proj.title}`" in r23_app and
+          "esc(intent.title || intent.raw || '')" in r23_app and "function closeQuickInput" in r23_app and "if (e.target === qiOverlay) closeQuickInput();" in r23_app)
+    check("r23 스타일: 중앙 상단 플로팅(.qi-overlay z-index 140) · 다크 #1C2128/#242A32/#D4F875 · 라이트 테마 덮어쓰기 · [hidden] 숨김",
+          '.qi-overlay' in r23_css and 'z-index: 140' in r23_css and '#1C2128' in r23_css and '#242A32' in r23_css and '#D4F875' in r23_css and
+          'html[data-theme="light"] .qi-panel' in r23_css and '.qi-overlay[hidden] { display: none !important; }' in r23_css and
+          'padding: 14vh 16px 24px' in r23_css)
+    check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
+          bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
+    ver_r = 'r17-20261229r'
+    ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
+    check("r23 자산 버전 r17-20261229r 일관성(index.html + src 10개 · 이전 q 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) for f in ver_files))
     check("P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['data-mode="1h"', 'data-mode="3h"', 'data-mode="tomorrow"', "snoozeQuestion(qid, 'custom'"]))
     check("P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)", 'id="setting-notify-mode"' in html and 'value="inapp"' in html and 'value="push"' in html and 'value="email"' not in html and "notifyMode" in read(os.path.join(SRC, "app.js")))
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)
@@ -878,6 +903,23 @@ def main():
         ("r19 라이트 포인트 글씨 #3F6212 / 소프트 라임 #ECFCCB", "#3F6212", "#ECFCCB", "text", 4.5),
         ("r19 라이트 라임 버튼 잉크 #14260A / #84CC16", "#14260A", "#84CC16", "text", 4.5),
         ("r19 라이트 라임 버튼 잉크 #14260A / #65A30D", "#14260A", "#65A30D", "text", 4.5),
+        # r23 빠른 입력 모달(다크 #1C2128/#242A32/#D4F875 · 라이트)
+        ("r23 다크 제목·입력 글씨 #F1F3F5 / 패널 #1C2128", "#F1F3F5", "#1C2128", "text", 4.5),
+        ("r23 다크 입력 글씨 #F1F3F5 / #242A32", "#F1F3F5", "#242A32", "text", 4.5),
+        ("r23 다크 플레이스홀더 #9AA5B4 / #242A32", "#9AA5B4", "#242A32", "text", 4.5),
+        ("r23 다크 배지 #C9D1DC / #1C2128", "#C9D1DC", "#1C2128", "text", 4.5),
+        ("r23 다크 포인트 #D4F875 / #1C2128", "#D4F875", "#1C2128", "text", 4.5),
+        ("r23 다크 날짜 배지 #9CC8F0 / #1C2128", "#9CC8F0", "#1C2128", "text", 4.5),
+        ("r23 다크 확인필요 배지 #F0C674 / #1C2128", "#F0C674", "#1C2128", "text", 4.5),
+        ("r23 다크 버튼 잉크 #151A0C / #D4F875", "#151A0C", "#D4F875", "text", 4.5),
+        ("r23 다크 footer #9AA5B4 / #191E25", "#9AA5B4", "#191E25", "text", 4.5),
+        ("r23 라이트 입력 글씨 #0F172A / #F8FAFC", "#0F172A", "#F8FAFC", "text", 4.5),
+        ("r23 라이트 플레이스홀더 #64748B / #F8FAFC", "#64748B", "#F8FAFC", "text", 4.5),
+        ("r23 라이트 프로젝트 배지 #3F6212 / #ECFCCB", "#3F6212", "#ECFCCB", "text", 4.5),
+        ("r23 라이트 날짜 배지 #1D4ED8 / #EFF6FF", "#1D4ED8", "#EFF6FF", "text", 4.5),
+        ("r23 라이트 확인필요 배지 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
+        ("r23 라이트 버튼 잉크 #14260A / #65A30D", "#14260A", "#65A30D", "text", 4.5),
+        ("r23 라이트 footer #64748B / #F8FAFC", "#64748B", "#F8FAFC", "text", 4.5),
         ("r19 라이트 앰버 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
         ("r19 라이트 레드 #B91C1C / #FEE2E2", "#B91C1C", "#FEE2E2", "text", 4.5),
         ("r19 라이트 예정 헤더 #1E40AF / #E0F2FE", "#1E40AF", "#E0F2FE", "text", 4.5),

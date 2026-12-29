@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r23 — Ctrl+F 어디서든 자연어 빠른 입력 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 440px minmax(1460px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r23 — Ctrl+F / Cmd+F 어디서든 자연어 빠른 입력 (PC 1440×900)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+let passed = 0, failed = 0;
+const results = [];
+window.__r23results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 12000)) return resolve(false);
+      setTimeout(loop, 50);
+    })();
+  });
+}
+const W = (fr) => fr.contentWindow;
+const D = (fr) => fr.contentDocument;
+const win = () => W(iframe);
+const doc = () => D(iframe);
+const api = () => W(iframe).__lifeOS;
+const $ = (sel) => doc().querySelector(sel);
+const $$ = (sel) => Array.from(doc().querySelectorAll(sel));
+const S = () => api().store.getState();
+function click(selOrEl) { const el = typeof selOrEl === 'string' ? $(selOrEl) : selOrEl; if (!el) return false; el.click(); return true; }
+function rectIn(el) { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }
+function addDays(dateStr, n) {
+  const p = String(dateStr).split('-').map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2] + n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function keydownOn(target, init) {
+  const ev = new (W(iframe).KeyboardEvent)('keydown', Object.assign({ bubbles: true, cancelable: true }, init));
+  target.dispatchEvent(ev);
+  return ev.defaultPrevented;
+}
+function ctrlF(target, extra) {
+  return keydownOn(target || doc(), Object.assign({ key: 'f', code: 'KeyF', ctrlKey: true }, extra || {}));
+}
+function qiVisible() { const o = $('#quick-input-overlay'); return !!o && !o.hidden; }
+function qiSet(text) {
+  const inp = $('#quick-input');
+  if (!inp) return;
+  inp.value = text;
+  inp.dispatchEvent(new (W(iframe).Event)('input', { bubbles: true }));
+}
+function qiSubmit() {
+  const f = $('#quick-input-form');
+  if (!f) return;
+  f.dispatchEvent(new (W(iframe).Event)('submit', { bubbles: true, cancelable: true }));
+}
+function qiBadges() { return $$('#quick-input-preview .qi-badge').map((b) => b.textContent.trim()); }
+function qiTitles() { return $$('#quick-input-preview .qi-title').map((b) => b.textContent.trim()); }
+function qiRows() { return $$('#quick-input-preview .qi-row'); }
+function findItemByTitle(title) { return Object.values(S().items).find((i) => i && i.title === title); }
+function cs(sel, prop) { const el = $(sel); return el ? W(iframe).getComputedStyle(el)[prop] : null; }
+async function waitStableApi(timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 30000)) {
+    const a = W(iframe) && W(iframe).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+function setupData() {
+  const store = api().store;
+  store.clearAllData();
+  store.resetHomeLayout();
+  store.resetWorkspaceLayout();
+  const today = store.today();
+  const p = store.addItem({ title: '프로젝트 감마', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(p, 100, 120);
+  const c1 = store.addSubtask(p, '감마 하위 작업', {}).item.id;
+  store.placeOnCanvas(c1, 520, 120);
+  return { p, c1, today };
+}
+
+async function runPc() {
+  const errs = [];
+  iframe.src = '../index.html?r23test=1&cb=' + Date.now();
+  await waitStableApi(95000);
+  W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const store = api().store;
+  store.setTheme('dark');
+  if (S().settings.mobilePreview) store.setSetting('mobilePreview', false);
+  await sleep(300);
+  api().setPcView('today');
+  await sleep(800);
+  await waitFor(() => $$('.hm-layer .hm-widget').length >= 5, 12000);
+  await sleep(500);
+
+  /* ---------- A. 구조 · 초기 상태 · 기존 검색 단축키 유지 ---------- */
+  const ov = $('#quick-input-overlay');
+  const form = $('#quick-input-form');
+  const inp = $('#quick-input');
+  const prev = $('#quick-input-preview');
+  const foot = $('.qi-foot');
+  add('A1 빠른 입력 모달 마크업 존재 — #quick-input-overlay(숨김) > form.qi-panel > #quick-input + 추가 + 닫기 + #quick-input-preview + 안내 footer(Enter/Ctrl+F/Esc)',
+    !!ov && ov.hidden && !!form && form.classList.contains('qi-panel') && form.tagName === 'FORM' && !!inp && inp.type === 'text' && !!$('.qi-submit') &&
+    !!$('[data-qi-close]') && !!prev && prev.hidden && !!foot && foot.textContent.includes('Enter') && foot.textContent.includes('Ctrl') && foot.textContent.includes('Esc'),
+    ov ? `hidden=${ov.hidden} form=${form && form.tagName}` : '마크업 없음');
+  const searchBtn = $('#search-open');
+  const nlpIn = $('#nlp-input');
+  add('A2 기존 검색(버튼 · Ctrl+K) 유지 + 상단 자연어 입력에 Ctrl+F 안내 툴팁',
+    !!searchBtn && searchBtn.title === '통합 검색 (Ctrl+K)' && !!nlpIn && nlpIn.title.includes('Ctrl+F') && !!form && form.getAttribute('aria-label') === '빠른 자연어 입력',
+    `search.title=${searchBtn && searchBtn.title} nlp.title=${nlpIn && nlpIn.title}`);
+
+  /* ---------- 데이터 준비 ---------- */
+  const data = setupData();
+  const today = data.today;
+  api().setPcView('today');
+  await sleep(900);
+  await waitFor(() => $$('.hm-layer .hm-widget').length >= 5, 12000);
+  await sleep(600);
+
+  /* ---------- B. 홈에서 Ctrl+F → 모달 즉시 표시 · 포커스 · 중앙 상단 · 다크 톤 ---------- */
+  const scrollEl = $('#today-scroll');
+  let homeScrollBefore = 0;
+  if (scrollEl) { scrollEl.scrollTop = 420; homeScrollBefore = scrollEl.scrollTop; }
+  await sleep(80);
+  const preventedHome = ctrlF(doc());
+  await sleep(180);
+  add('B1 홈에서 Ctrl+F → 브라우저 기본 찾기 preventDefault · 모달 즉시 표시 · 검색 오버레이는 열리지 않음',
+    preventedHome && qiVisible() && $('#search-overlay').hidden,
+    `prevented=${preventedHome} qiVisible=${qiVisible()} searchHidden=${$('#search-overlay').hidden}`);
+  add('B2 모달이 열리면 #quick-input 에 즉시 자동 포커스',
+    doc().activeElement === inp,
+    `activeElement=${doc().activeElement && (doc().activeElement.id || doc().activeElement.tagName)}`);
+  const ovR = rectIn(ov), pR = rectIn(form);
+  add('B3 중앙 상단 플로팅 배치 — 오버레이 화면 전체 고정 · 패널 가로 중앙 · top ≈ 14vh(126px) · 홈 스크롤 위치와 무관',
+    Math.round(ovR.left) === 0 && Math.round(ovR.top) === 0 && Math.round(ovR.w) === 1440 && Math.round(ovR.h) === 900 &&
+    Math.abs((pR.left + pR.w / 2) - 720) <= 1.5 && Math.abs(pR.top - 126) <= 2 && Math.round(pR.w) === 640,
+    `overlay=${Math.round(ovR.left)},${Math.round(ovR.top)},${Math.round(ovR.w)}x${Math.round(ovR.h)} panel centerX=${(pR.left + pR.w / 2).toFixed(1)} top=${pR.top.toFixed(1)} w=${pR.w.toFixed(0)} scrollTop=${homeScrollBefore}`);
+  add('B4 다크 테마 톤(#1C2128 패널 · #242A32 입력 · #D4F875 포인트) + 검색(120) 위 z-index(140)',
+    cs('.qi-panel', 'backgroundColor') === 'rgb(28, 33, 40)' && cs('#quick-input', 'backgroundColor') === 'rgb(36, 42, 50)' &&
+    cs('.qi-submit', 'backgroundColor') === 'rgb(212, 248, 117)' && cs('#quick-input', 'borderTopColor') === 'rgb(212, 248, 117)' &&
+    Number(cs('#quick-input-overlay', 'zIndex')) === 140 && Number(cs('#search-overlay', 'zIndex')) === 120,
+    `panel=${cs('.qi-panel', 'backgroundColor')} input=${cs('#quick-input', 'backgroundColor')} submit=${cs('.qi-submit', 'backgroundColor')} focusBorder=${cs('#quick-input', 'borderTopColor')} z=${cs('#quick-input-overlay', 'zIndex')}`);
+
+  /* ---------- C. 입력 중 미리보기 파싱 배지 ---------- */
+  const countBeforePreview = Object.keys(S().items).length;
+  qiSet('금요일까지 디자인 수정');
+  await sleep(120);
+  const wd = new Date(today + 'T00:00:00').getDay();
+  const ahead = ((5 - wd) % 7 + 7) % 7; // 오늘 포함 가장 가까운 금요일
+  const due = addDays(today, ahead);
+  const rel = ahead === 0 ? '오늘 ' : ahead === 1 ? '내일 ' : ahead > 1 && ahead <= 7 ? `${ahead}일 뒤 ` : '';
+  const expDateBadge = `${rel}마감 · ${Number(due.slice(5, 7))}/${Number(due.slice(8, 10))}`;
+  add('C1 "금요일까지 디자인 수정" 미리보기 — 제목 "디자인 수정" · 할 일 · 업무 · 날짜 배지("' + expDateBadge + '") · 날짜 미정 아님',
+    qiVisible() && !prev.hidden && qiTitles().includes('디자인 수정') && qiBadges().includes('할 일') && qiBadges().includes('업무') && qiBadges().some((b) => b === expDateBadge) && !qiBadges().includes('날짜 미정') && qiRows().length === 1,
+    `titles=${JSON.stringify(qiTitles())} badges=${JSON.stringify(qiBadges())}`);
+  add('C2 미리보기는 부수효과 없음 — 입력 중에는 항목·Undo 이력이 바뀌지 않음',
+    Object.keys(S().items).length === countBeforePreview,
+    `before=${countBeforePreview} after=${Object.keys(S().items).length}`);
+  qiSet('우유 떨어짐'); await sleep(100);
+  add('C3 "우유 떨어짐" → 장보기 배지 · 제목 "우유 사기" · 날짜 미정 배지 없음',
+    qiBadges().includes('장보기') && qiTitles().includes('우유 사기') && !qiBadges().includes('날짜 미정'),
+    `titles=${JSON.stringify(qiTitles())} badges=${JSON.stringify(qiBadges())}`);
+  qiSet('프로젝트 감마 새 작업'); await sleep(100);
+  add('C4 "프로젝트 감마 새 작업" → 프로젝트 배지("프로젝트 · 프로젝트 감마") · 중복 유사 항목 확인 필요 배지 · 날짜 미정',
+    qiBadges().includes('프로젝트 · 프로젝트 감마') && qiBadges().some((b) => b.includes('확인 후 추가')) && qiBadges().includes('날짜 미정'),
+    `badges=${JSON.stringify(qiBadges())}`);
+  qiSet('메모: 아이디어 스케치'); await sleep(100);
+  add('C5 "메모: 아이디어 스케치" → 메모 배지 · 제목 "아이디어 스케치"', qiBadges().includes('메모') && qiTitles().includes('아이디어 스케치'), `titles=${JSON.stringify(qiTitles())} badges=${JSON.stringify(qiBadges())}`);
+  qiSet('그냥 적어두는 생각'); await sleep(100);
+  add('C6 "그냥 적어두는 생각" → 할 일 · 날짜 미정 배지 · 날짜 배지 없음',
+    qiBadges().includes('할 일') && qiBadges().includes('날짜 미정') && !qiBadges().some((b) => b.includes('마감')), `badges=${JSON.stringify(qiBadges())}`);
+  qiSet('<b>굵게</b>'); await sleep(100);
+  add('C7 미리보기 HTML 이스케이프 — 입력한 태그가 실제 요소로 주입되지 않음',
+    !prev.querySelector('.qi-title b') && qiTitles().some((t) => t.includes('<b>굵게</b>')) && prev.querySelectorAll('img').length === 0,
+    `titles=${JSON.stringify(qiTitles())}`);
+  qiSet(''); await sleep(80);
+  add('C8 입력을 비우면 미리보기 숨김', prev.hidden && prev.innerHTML === '', `hidden=${prev.hidden}`);
+
+  /* ---------- D. Enter(폼 제출) → 즉시 추가 + 모달 닫힘 + 날짜 항목 반영 ---------- */
+  const histBeforeD = store.historyLabels().past.length;
+  qiSet('금요일까지 디자인 수정');
+  await sleep(60);
+  qiSubmit();
+  await sleep(700);
+  const dItem = findItemByTitle('디자인 수정');
+  add('D1 Enter 제출 → 모달 즉시 닫힘 · 입력값 초기화 · 포커스 해제',
+    !qiVisible() && inp.value === '' && doc().activeElement !== inp,
+    `visible=${qiVisible()} value="${inp.value}" active=${doc().activeElement && (doc().activeElement.id || doc().activeElement.tagName)}`);
+  add('D2 날짜가 파싱된 항목이 store.addItem 경로로 저장 — 제목 "디자인 수정" · dueAt=' + due + ' · task · source nlp',
+    !!dItem && dItem.type === 'task' && dItem.dueAt === due && dItem.scheduledAt === null && dItem.source === 'nlp' && dItem.category === 'work',
+    dItem ? JSON.stringify({ type: dItem.type, dueAt: dItem.dueAt, scheduledAt: dItem.scheduledAt, source: dItem.source, category: dItem.category }) : '항목 없음');
+  add('D3 Undo 1단계("자연어 입력")로 묶여 저장 + 방금 등록 스트립 · 토스트 표시',
+    store.historyLabels().past.length === histBeforeD + 1 && store.historyLabels().past[store.historyLabels().past.length - 1] === '자연어 입력' &&
+    !$('#nlp-result').hidden && $('#nlp-result').textContent.includes('방금 등록') && $('#nlp-result').textContent.includes('디자인 수정') &&
+    !!$('.toast') && $('.toast').textContent.includes('디자인 수정'),
+    `hist=${store.historyLabels().past[histBeforeD]}..${store.historyLabels().past[store.historyLabels().past.length - 1]} nlpResult=${$('#nlp-result').hidden ? 'hidden' : 'shown'} toast=${$('.toast') ? $('.toast').textContent.replace(/\s+/g, ' ').slice(0, 80) : 'none'}`);
+  const scheduledCard = $('.hm-widget[data-hm-widget="scheduled"]');
+  const undatedCard0 = $('.hm-widget[data-hm-widget="unscheduled"]');
+  add('D4 홈 반영 — 날짜 항목은 "예정" 카드에 즉시 표시되고 "미정" 카드에는 없음',
+    !!scheduledCard && scheduledCard.textContent.includes('디자인 수정') && !!undatedCard0 && !undatedCard0.textContent.includes('디자인 수정'),
+    scheduledCard ? scheduledCard.textContent.replace(/\s+/g, ' ').slice(0, 120) : '예정 카드 없음');
+
+  /* ---------- E. 날짜 없는 항목 → 홈 미정 + 캔버스 미정 양쪽 반영 ---------- */
+  ctrlF(doc()); await sleep(120);
+  qiSet('빠른입력 미정테스트'); await sleep(80);
+  qiSubmit(); await sleep(800);
+  const eItem = findItemByTitle('빠른입력 미정테스트');
+  const undatedCard = $('.hm-widget[data-hm-widget="unscheduled"]');
+  add('E1 Ctrl+F → 날짜 없는 문장 Enter → 모달 닫힘 · 날짜 없는 일반 task 로 저장',
+    !qiVisible() && !!eItem && eItem.type === 'task' && eItem.dueAt === null && eItem.scheduledAt === null && eItem.recurrence === null,
+    eItem ? JSON.stringify({ type: eItem.type, dueAt: eItem.dueAt, scheduledAt: eItem.scheduledAt }) : '항목 없음');
+  add('E2 홈 "미정" 카드에 즉시 표시', !!undatedCard && undatedCard.textContent.includes('빠른입력 미정테스트'),
+    undatedCard ? undatedCard.textContent.replace(/\s+/g, ' ').slice(0, 120) : '미정 카드 없음');
+  api().setPcView('canvas'); await sleep(1000);
+  const cvUnsched = () => $('#widget-layer .ws-widget[data-widget-id="unscheduled"]') || $('#widget-world-layer .ws-widget[data-widget-id="unscheduled"]');
+  add('E3 캔버스 "미정" 위젯에 즉시 표시', !!cvUnsched() && cvUnsched().textContent.includes('빠른입력 미정테스트'),
+    cvUnsched() ? cvUnsched().textContent.replace(/\s+/g, ' ').slice(0, 120) : '캔버스 미정 위젯 없음');
+  add('E4 캔버스 데이터에 새 작업 노드도 즉시 생성(독립 작업은 r12 규칙대로 노드 대신 "미정" 위젯에 표시)', !!eItem && Object.values(S().canvas.nodes).some((n) => n.itemId === eItem.id), eItem ? `canvasNodeRecord=${Object.values(S().canvas.nodes).some((n) => n.itemId === eItem.id)}` : 'item 없음');
+
+  /* ---------- F. 프로젝트 이름 명시 → 프로젝트 배지 + 확인 후 하위 연결 ---------- */
+  ctrlF(doc()); await sleep(120);
+  qiSet('프로젝트 감마 새 작업'); await sleep(100);
+  const previewBadgesF = qiBadges();
+  const previewHasProject = previewBadgesF.includes('프로젝트 · 프로젝트 감마');
+  qiSubmit(); await sleep(500);
+  const confirmShown = !$('#confirm-modal').hidden;
+  const confirmTitle = $('#confirm-title') ? $('#confirm-title').textContent : '';
+  const confirmVisibleWhileQiHidden = confirmShown && !qiVisible();
+  if (confirmShown) click('#confirm-ok');
+  await sleep(700);
+  const fItem = findItemByTitle('프로젝트 감마 새 작업');
+  const fParentEdges = fItem ? S().edges.filter((e) => e.type === 'parent_child' && e.to === fItem.id && e.from === data.p) : [];
+  add('F1 프로젝트명이 제목에 명시되면 미리보기에 프로젝트 배지 표시',
+    previewHasProject, `previewBadges=${JSON.stringify(previewBadgesF)}`);
+  add('F2 Enter → 모달 먼저 닫히고 기존 중복 확인 모달이 위에 뜸(확인 후 추가)',
+    confirmVisibleWhileQiHidden && confirmTitle === '이미 비슷한 항목이 있어요', `confirmShown=${confirmShown} qiVisible=${qiVisible()} title=${confirmTitle}`);
+  add('F3 확인 클릭 → 프로젝트 하위로 저장(parent_child 연결) · 캔버스 노드로 표시',
+    !!fItem && fParentEdges.length === 1 && !!$(`.node[data-item-id="${fItem.id}"]`),
+    fItem ? `parentEdges=${fParentEdges.length} node=${!!$(`.node[data-item-id="${fItem.id}"]`)}` : '항목 없음');
+
+  /* ---------- G. Esc 닫힘 · 포커스 복원 ---------- */
+  api().setPcView('today'); await sleep(900);
+  const nlpEl = $('#nlp-input');
+  nlpEl.focus();
+  await sleep(50);
+  const focusBefore = doc().activeElement && doc().activeElement.id;
+  ctrlF(doc()); await sleep(150);
+  qiSet('닫히면 안되는 입력');
+  await sleep(60);
+  const inpFocusWhileOpen = doc().activeElement === inp;
+  const escPrevented = keydownOn($('#quick-input'), { key: 'Escape', code: 'Escape' });
+  await sleep(150);
+  add('G1 입력 중 Esc → 모달 닫힘 · 입력값 초기화 · 항목 미추가 · 이전에 포커스하던 입력칸으로 포커스 복원',
+    escPrevented && !qiVisible() && inp.value === '' && !findItemByTitle('닫히면 안되는 입력') && doc().activeElement === nlpEl &&
+    focusBefore === 'nlp-input' && inpFocusWhileOpen,
+    `prevented=${escPrevented} visible=${qiVisible()} value="${inp.value}" item=${!!findItemByTitle('닫히면 안되는 입력')} restored=${doc().activeElement && doc().activeElement.id}`);
+  ctrlF(doc()); await sleep(120);
+  inp.blur();
+  await sleep(60);
+  keydownOn(doc(), { key: 'Escape', code: 'Escape' });
+  await sleep(120);
+  add('G2 포커스가 입력칸 밖이어도 document Escape 로 모달 닫힘', !qiVisible(), `visible=${qiVisible()}`);
+
+  /* ---------- H. 바깥 클릭 닫힘(패널 내부 클릭은 유지) ---------- */
+  ctrlF(doc()); await sleep(120);
+  qiSet('바깥클릭 테스트'); await sleep(60);
+  form.dispatchEvent(new (W(iframe).MouseEvent)('click', { bubbles: true, cancelable: true }));
+  await sleep(100);
+  const remainsAfterInside = qiVisible();
+  ov.dispatchEvent(new (W(iframe).MouseEvent)('click', { bubbles: true, cancelable: true }));
+  await sleep(150);
+  add('H1 패널 내부 클릭으로는 닫히지 않고, 바깥(오버레이) 클릭 시 닫힘 · 항목 미추가',
+    remainsAfterInside && !qiVisible() && !findItemByTitle('바깥클릭 테스트'), `insideStays=${remainsAfterInside} afterOutsideVisible=${qiVisible()}`);
+  ctrlF(doc()); await sleep(120);
+  click('[data-qi-close]'); await sleep(120);
+  add('H2 닫기(✕) 버튼으로도 닫힘', !qiVisible(), `visible=${qiVisible()}`);
+
+  /* ---------- I. 입력칸 안에서도 Ctrl+F / Cmd+F ---------- */
+  nlpEl.value = '작성중인 상단 입력';
+  nlpEl.focus(); await sleep(50);
+  const pNlp = ctrlF(nlpEl); await sleep(150);
+  add('I1 상단 자연어 입력칸(#nlp-input) 안에서 Ctrl+F → preventDefault · 모달 열림 · 빠른 입력창에 포커스 · 원래 입력값 유지',
+    pNlp && qiVisible() && doc().activeElement === inp && nlpEl.value === '작성중인 상단 입력',
+    `prevented=${pNlp} visible=${qiVisible()} active=${doc().activeElement && doc().activeElement.id} nlpValue="${nlpEl.value}"`);
+  keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(100);
+
+  const ta = doc().createElement('textarea');
+  ta.id = 'r23-temp-textarea';
+  ta.style.cssText = 'position:fixed;left:10px;top:10px;width:120px;height:30px;z-index:500;';
+  doc().body.appendChild(ta);
+  ta.focus(); await sleep(40);
+  const pTa = ctrlF(ta); await sleep(120);
+  add('I2 textarea 안에서 Ctrl+F → preventDefault · 모달 열림 · 포커스 이동', pTa && qiVisible() && doc().activeElement === inp, `prevented=${pTa} visible=${qiVisible()} active=${doc().activeElement && doc().activeElement.id}`);
+  keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(80);
+  ta.remove();
+
+  const ce = doc().createElement('div');
+  ce.id = 'r23-temp-ce';
+  ce.contentEditable = 'true';
+  ce.textContent = 'contenteditable 테스트';
+  ce.style.cssText = 'position:fixed;left:10px;top:50px;width:180px;height:30px;z-index:500;';
+  doc().body.appendChild(ce);
+  ce.focus(); await sleep(40);
+  const pCe = ctrlF(ce); await sleep(120);
+  add('I3 contenteditable 안에서 Ctrl+F → preventDefault · 모달 열림 · 포커스 이동', pCe && qiVisible() && doc().activeElement === inp, `prevented=${pCe} visible=${qiVisible()} active=${doc().activeElement && doc().activeElement.id}`);
+  keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(80);
+  ce.remove();
+
+  const pMeta = ctrlF(doc(), { ctrlKey: false, metaKey: true }); await sleep(120);
+  add('I4 Cmd+F(metaKey) 도 동일하게 모달 열림 · preventDefault', pMeta && qiVisible() && doc().activeElement === inp, `prevented=${pMeta} visible=${qiVisible()}`);
+  keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(80);
+
+  /* ---------- J. 캔버스에서도 Ctrl+F · 추가 즉시 반영 ---------- */
+  api().setPcView('canvas'); await sleep(1000);
+  const vp = $('#canvas-viewport');
+  if (vp) { vp.scrollTop = 300; }
+  const pCanvas = ctrlF(doc()); await sleep(150);
+  add('J1 캔버스 화면에서 Ctrl+F → preventDefault · 모달 즉시 표시 · 입력창 포커스',
+    pCanvas && qiVisible() && doc().activeElement === inp,
+    `prevented=${pCanvas} visible=${qiVisible()} active=${doc().activeElement && doc().activeElement.id}`);
+  qiSet('캔버스에서 빠른입력'); await sleep(80);
+  qiSubmit(); await sleep(800);
+  const jItem = findItemByTitle('캔버스에서 빠른입력');
+  add('J2 캔버스에서 추가 → 모달 닫힘 · 캔버스 "미정" 위젯에 즉시 반영(노드 레코드 생성)',
+    !qiVisible() && !!jItem && !!cvUnsched() && cvUnsched().textContent.includes('캔버스에서 빠른입력') && Object.values(S().canvas.nodes).some((n) => n.itemId === jItem.id),
+    jItem ? `widget=${!!cvUnsched() && cvUnsched().textContent.includes('캔버스에서 빠른입력')} canvasNodeRecord=${Object.values(S().canvas.nodes).some((n) => n.itemId === jItem.id)}` : '항목 없음');
+
+  /* ---------- K. 검색 회귀(Ctrl+K · 검색 버튼 · 검색 위에서 Ctrl+F) ---------- */
+  keydownOn(doc(), { key: 'k', code: 'KeyK', ctrlKey: true }); await sleep(200);
+  const kOpened = !$('#search-overlay').hidden && !qiVisible();
+  keydownOn(doc(), { key: 'k', code: 'KeyK', ctrlKey: true }); await sleep(200);
+  const kClosed = $('#search-overlay').hidden;
+  add('K1 Ctrl+K 는 기존대로 통합 검색을 열고 닫음 (빠른 입력창과 분리)',
+    kOpened && kClosed, `opened=${kOpened} closed=${kClosed}`);
+  click('#search-open'); await sleep(250);
+  const sOpened = !$('#search-overlay').hidden;
+  const pOverSearch = ctrlF($('#search-input')); await sleep(200);
+  add('K2 검색 버튼으로 검색 열림 유지 · 검색 입력칸에서 Ctrl+F → 검색 닫히고 빠른 입력창이 위로 열림',
+    sOpened && pOverSearch && $('#search-overlay').hidden && qiVisible() && doc().activeElement === inp,
+    `searchOpened=${sOpened} prevented=${pOverSearch} searchHidden=${$('#search-overlay').hidden} qiVisible=${qiVisible()}`);
+  keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(100);
+
+  /* ---------- L. 라이트 테마 대응 ---------- */
+  store.setTheme('light'); await sleep(500);
+  ctrlF(doc()); await sleep(150);
+  qiSet('프로젝트 감마 새 작업'); await sleep(120);
+  add('L1 라이트 테마 — 흰 패널·연한 입력칸·라임 슬레이트 포인트(#65A30D) · 미리보기 행/배지/제목 대비',
+    cs('.qi-panel', 'backgroundColor') === 'rgb(255, 255, 255)' && cs('#quick-input', 'backgroundColor') === 'rgb(248, 250, 252)' &&
+    cs('#quick-input', 'color') === 'rgb(15, 23, 42)' && cs('.qi-submit', 'backgroundColor') === 'rgb(101, 163, 13)' && cs('.qi-submit', 'color') === 'rgb(20, 38, 10)' &&
+    cs('.qi-row', 'backgroundColor') === 'rgb(248, 250, 252)' && cs('.qi-title', 'color') === 'rgb(15, 23, 42)' && cs('.qi-badge.is-project', 'color') === 'rgb(63, 98, 18)',
+    `panel=${cs('.qi-panel', 'backgroundColor')} input=${cs('#quick-input', 'backgroundColor')} submit=${cs('.qi-submit', 'backgroundColor')} row=${cs('.qi-row', 'backgroundColor')} proj=${cs('.qi-badge.is-project', 'color')}`);
+  add('L2 라이트 테마 — 입력 포커스 테두리(#65A30D) · 오버레이 밝은 스크림', cs('#quick-input', 'borderTopColor') === 'rgb(101, 163, 13)' && cs('#quick-input-overlay', 'backgroundColor') === 'rgba(15, 23, 42, 0.28)',
+    `border=${cs('#quick-input', 'borderTopColor')} overlay=${cs('#quick-input-overlay', 'backgroundColor')}`);
+  keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(100);
+  store.setTheme('dark'); await sleep(400);
+
+  /* ---------- M. 추가 후 토스트 되돌리기(Undo) 연동 ---------- */
+  api().setPcView('today'); await sleep(800);
+  ctrlF(doc()); await sleep(120);
+  qiSet('되돌리기 테스트항목'); await sleep(80);
+  qiSubmit(); await sleep(600);
+  const mItem = findItemByTitle('되돌리기 테스트항목');
+  const toastAction = $('.toast .toast-action');
+  const toastLabel = toastAction ? toastAction.textContent : '';
+  if (toastAction) click(toastAction);
+  await sleep(700);
+  add('M1 추가 직후 토스트의 "실행 취소" 클릭 → 방금 추가한 항목이 홈·캔버스에서 즉시 사라짐(Undo 1단계)',
+    !!mItem && toastLabel === '실행 취소' && !findItemByTitle('되돌리기 테스트항목') && !Object.values(S().canvas.nodes).some((n) => n.itemId === (mItem && mItem.id)),
+    `added=${!!mItem} toastAction="${toastLabel}" afterUndo=${!!findItemByTitle('되돌리기 테스트항목')}`);
+
+  add('N1 PC 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r23 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r23done = true;
+})();
+</script>
+</body>
+</html>

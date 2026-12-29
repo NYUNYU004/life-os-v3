@@ -1759,3 +1759,40 @@ python3 verification/run_dom_smoke.py
 - 배포 커밋: **`1ab2b88`** (`r22: 상단 [완료 비우기] 버튼 · 설정 팝업 슬림화 · 자연어 알 수 없는 텍스트 홈 미정 누락 수정 · 자산 버전 r17-20261229q`) — `main` 푸시 완료, Pages 빌드 `built`.
 - 라이브 버전 `r17-20261229q` 확인. **SHA-256 로컬=라이브 일치 17 / 17**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r22-selftest.html` (해시 목록 `/workspace/downloads/r22-live-sha256.txt`).
 - 운영 라이브 실브라우저(`verification/r22_live_report.json`): `tests/r22-selftest.html` **21 / 21 통과**, 콘솔 오류 0 · 버튼 108×38px 라이브 표시 · 설정 슬림 확인 · 프로젝트 선택 후 자연어 `테스트아무말` → 홈 미정·캔버스 미정 동시 표시 `true`. 라이브 캡처 `browser/r22-LIVE-topbar.png`, `r22-LIVE-home-nlp.png`.
+
+## 42. r23 — Ctrl+F / Cmd+F 어디서든 자연어 빠른 입력 모달 (2026-12-29)
+
+### 42.1 요청과 확정 사항
+- 사용자 요청: **"컨트롤 F 누르면 자연어 입력 창 바로 떠서 어디서든 적을수있게하자"**.
+- 기존에는 `Ctrl+F` 가 통합 검색(`openSearch('')`)에 매핑되어 있었고, `input`/`textarea`/`contenteditable` 안에서는 핸들러가 조기 반환(`if (inField) return`)해 동작하지 않았다.
+- 변경: **`Ctrl+F` / `Cmd+F`** 는 브라우저 기본 찾기를 막고(`e.preventDefault()`) **어디서든 즉시 뜨는 중앙 상단 자연어 빠른 입력 모달**을 연다. 기존 검색(`#search-overlay`)은 버튼(`#search-open`)과 `Ctrl+K` 로 그대로 유지. 입력칸 안에서도 `Ctrl+F` 로 모달이 뜨며, 열린 검색 위에서 `Ctrl+F` 를 누르면 검색을 닫고 빠른 입력창을 연다.
+- 저장은 상단 `#nlp-form` 과 같은 `handleNlpText → applyParsedInput → store.addItem` 경로. r22 규칙대로 날짜·프로젝트가 없으면 홈 `미정`·캔버스 `미정` 양쪽에, 파싱되면 해당 위치에 즉시 반영.
+- `Enter`(또는 추가 버튼) → 즉시 추가 후 모달 닫힘(토스트 + `실행 취소` + 방금 등록 스트립), `Esc` · 바깥 클릭 · `✕` → 닫힘(입력값 비움, 이전 포커스 복원).
+
+### 42.2 수정 파일과 구현
+- `prototype/index.html` — 검색 오버레이 앞에 `#quick-input-overlay` > `form#quick-input-form.qi-panel` (`#quick-input`, `.qi-submit`, `[data-qi-close]`, `#quick-input-preview`, `.qi-foot` 안내: Enter/Ctrl+F/Esc) 추가. `#nlp-input` 툴팁에 `Ctrl+F` 안내. 자산 버전 `r17-20261229r`.
+- `prototype/src/app.js` — `parseKoreanInput` import, r23 빠른 입력 섹션(`openQuickInput`/`closeQuickInput`/`submitQuickInput`/`renderQuickPreview`/`qiPreviewHtml`/`qiProjectFor`/`qiDateLabel`). 전역 `keydown` 최상단(입력칸 가드보다 먼저)에 `Ctrl+F`/`Cmd+F` → `openQuickInput()`, Escape 캐스케이드 최우선에 `qiOpen` 닫기, 기존 `Ctrl+F → openSearch` 제거. 미리보기는 부수효과 없는 `parseKoreanInput` 으로 종류(할 일/장보기/메모)·프로젝트(`store.addItem` NLP 프로젝트 매칭과 동일 규칙)·날짜(오늘/내일/N일 뒤 · 마감/시작 · M/D)·반복·중요·확인 필요·날짜 미정 배지 표시, HTML 이스케이프.
+- `prototype/styles.css` — r23 블록: `.qi-overlay`(fixed, z-index 140, 14vh 중앙 상단, `[hidden]` 숨김) · `.qi-panel`(#1C2128, 640px, radius 16px) · `.qi-input`(#242A32, 포커스 #D4F875 테두리+링) · `.qi-submit`(#D4F875/#151A0C) · 미리보기 `.qi-row`/`.qi-badge` 변형(accent/project/date/important/warn/muted) · `.qi-foot`/`kbd` · 라이트 테마 덮어쓰기(흰 패널·#F8FAFC 입력·#65A30D 포인트, 버튼 잉크 #14260A — 대비 5.18:1) · 640px 이하 보정.
+- `prototype/tests/r23-selftest.html`(신규) — A~N 42검사(구조·기존 검색 유지 / 홈 Ctrl+F preventDefault·자동 포커스·중앙 상단 126px·다크 톤 / 미리보기 배지·부수효과 없음·이스케이프 / Enter 추가·Undo 1단계·홈 예정 반영 / 날짜 없는 항목 홈·캔버스 미정 / 프로젝트 배지+확인 후 하위 연결 / Esc·포커스 복원 / 바깥 클릭·✕ / nlp-input·textarea·contenteditable 안 Ctrl+F·Cmd+F / 캔버스 Ctrl+F / Ctrl+K 검색 회귀 / 라이트 테마 / 토스트 실행 취소 / 콘솔 오류 0).
+- `docs/LIFE-OS-V3-SPEC.md` — 4.1.1 빠른 입력 모달 절 추가, 4.2 제목을 `Ctrl+K / ⌕` 로 수정.
+- `verification/run_static_checks.py` — r23 정적 검사 6개 + r23 대비 쌍 16개 추가.
+
+### 42.3 검증 (로컬 Headless Chromium 1440×900 실브라우저 + 수치·캡처)
+- `python3 verification/run_logic_tests.py`: **753 / 753 통과**
+- `python3 verification/run_static_checks.py`: **462 / 462 통과**, WCAG 대비 **106 / 106**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- `prototype/tests/r23-selftest.html`: **42 / 42 통과**(총계 포함), 콘솔 오류 0
+  - 홈 Ctrl+F → `preventDefault` true, `#quick-input-overlay` 표시, `activeElement=quick-input`, 패널 640×111 @ top 126px(14vh) 가로 중앙, 검색 오버레이 숨김.
+  - 다크 실측 `panel rgb(28,33,40)` · `input rgb(36,42,50)` · `submit rgb(212,248,117)` · 포커스 테두리 `rgb(212,248,117)` · z-index 140 > 검색 120.
+  - "금요일까지 디자인 수정" 미리보기 → `디자인 수정` · `할 일` · `업무` · `3일 뒤 마감 · 1/1`(오늘 2026-12-29 기준 dueAt 2027-01-01). "우유 떨어짐" → `우유 사기`·`장보기`. "프로젝트 감마 새 작업" → `프로젝트 · 프로젝트 감마` + `비슷한 항목 있음 · 확인 후 추가` + `날짜 미정`. "메모: 아이디어 스케치" → `메모`. `<b>굵게</b>` 는 글자 그대로만 표시.
+  - Enter 제출 → 모달 닫힘·입력값 초기화, 항목 `디자인 수정`(task · dueAt 2027-01-01 · source nlp · category work), Undo 라벨 `자연어 입력`, `#nlp-result` "방금 등록", 토스트 `‘디자인 수정’ · 2027-01-01 마감` + `실행 취소`, 홈 `예정` 카드 표시 · `미정` 카드 미표시.
+  - 날짜 없는 `빠른입력 미정테스트` → task(dueAt/scheduledAt null), 홈 `미정` 카드 + 캔버스 `미정` 위젯 동시 표시, 캔버스 노드 레코드 생성.
+  - `프로젝트 감마 새 작업` → 확인 모달("이미 비슷한 항목이 있어요") 위에 뜸 → 확인 시 `parent_child` 연결 + 캔버스 노드 표시.
+  - Esc → 닫힘·입력값 비움·미추가·이전 포커스(`#nlp-input`) 복원. 바깥 클릭 닫힘·패널 내부 클릭 유지·✕ 닫힘. `#nlp-input`·`textarea`·`contenteditable` 안 Ctrl+F 및 `Cmd+F`(metaKey) 모두 열림. 캔버스 Ctrl+F 열림·추가 즉시 캔버스 `미정` 위젯 반영. `Ctrl+K` 검색 열기/닫기 유지. 라이트 테마 `panel rgb(255,255,255)` · `input rgb(248,250,252)` · `submit rgb(101,163,13)` · 보조 글씨 대비 4.5:1 이상.
+- 실키보드 실측(`verification/r23_browser_measure.json`, Playwright `keyboard.press('Control+f')`): 홈 열림·포커스 `quick-input`, Enter 추가 후 `예정` 카드 `디자인 수정` · `미정` 0건, 라이트 테마 미리보기, Esc 닫힘, 캔버스 Ctrl+F → `canvas-mode qi-open` → 추가 후 캔버스 `미정 1 빠른입력 미정테스트`, `#nlp-input` 입력 중 Ctrl+F, 바깥 클릭 닫힘 후 포커스 `nlp-input` 복원, 추가 버튼 클릭 추가, Ctrl+K 검색 열림, 콘솔 오류 0.
+- 회귀: `r22-selftest.html` **21 / 21**, `r21-selftest.html` **10 / 10**, `r20-selftest.html` **25 / 25**, `r17-selftest.html` **124 / 124** 통과, 콘솔 오류 0(`verification/r*_browser_report_r23.json`).
+- 캡처(`read_file` 확인): `browser/r23-home-dark-modal.png`·`r23-home-dark-modal-crop.png`, `r23-home-light-modal.png`·`r23-home-light-modal-crop.png`, `r23-home-dark-after-add.png`, `r23-canvas-dark-modal.png`, `r23-canvas-after-add.png`.
+- 대비 실측(신규 색): 다크 제목 14.55:1 · 입력 13.00 · 플레이스홀더 5.79 · 배지 10.51 · 포인트 #D4F875 13.47 · 날짜 9.20 · 확인필요 10.05 · 버튼 잉크 14.75 · footer 6.71 / 라이트 제목 17.85 · 프로젝트 배지 6.52 · 날짜 배지 6.16 · 확인필요 4.51 · 버튼 잉크 #14260A on #65A30D 5.18 · footer 4.55.
+
+### 42.4 배포
+- (배포 후 기록)

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 18:11:18",
-  "total": 440,
+  "generatedAt": "2026-12-29 21:01:27",
+  "total": 462,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229q",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229r",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229q",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229r",
       "ok": true,
       "detail": ""
     },
@@ -149,7 +149,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (125개 참조)",
+      "name": "DOM id 존재: app.js (129개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -275,6 +275,36 @@
     },
     {
       "name": "r22 스타일·실브라우저 셀프테스트 파일 존재 (.done-clear-btn · .topbar-done-sep · tests/r22-selftest.html)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r23 빠른 입력 모달 마크업: #quick-input-overlay · form#quick-input-form.qi-panel · #quick-input · #quick-input-preview · 닫기/추가 · footer 안내(Enter/Ctrl+F/Esc)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r23 Ctrl+F/Cmd+F 핸들러: 입력칸 가드(inField)보다 먼저 · preventDefault · openQuickInput · 기존 Ctrl+F→검색 연결 제거 · Escape 시 모달부터 닫힘",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r23 저장 경로는 상단 자연어 입력과 동일(handleNlpText → applyParsedInput → store.addItem) · 미리보기는 parseKoreanInput 부수효과 없이 날짜/프로젝트 배지 · HTML 이스케이프",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r23 스타일: 중앙 상단 플로팅(.qi-overlay z-index 140) · 다크 #1C2128/#242A32/#D4F875 · 라이트 테마 덮어쓰기 · [hidden] 숨김",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r23 자산 버전 r17-20261229r 일관성(index.html + src 10개 · 이전 q 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -1569,6 +1599,86 @@
       "detail": "#14260A on #65A30D"
     },
     {
+      "name": "WCAG 대비 r23 다크 제목·입력 글씨 #F1F3F5 / 패널 #1C2128: 14.55:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F1F3F5 on #1C2128"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 입력 글씨 #F1F3F5 / #242A32: 13.0:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F1F3F5 on #242A32"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 플레이스홀더 #9AA5B4 / #242A32: 5.79:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9AA5B4 on #242A32"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 배지 #C9D1DC / #1C2128: 10.51:1 (≥4.5)",
+      "ok": true,
+      "detail": "#C9D1DC on #1C2128"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 포인트 #D4F875 / #1C2128: 13.47:1 (≥4.5)",
+      "ok": true,
+      "detail": "#D4F875 on #1C2128"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 날짜 배지 #9CC8F0 / #1C2128: 9.2:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9CC8F0 on #1C2128"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 확인필요 배지 #F0C674 / #1C2128: 10.05:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F0C674 on #1C2128"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 버튼 잉크 #151A0C / #D4F875: 14.75:1 (≥4.5)",
+      "ok": true,
+      "detail": "#151A0C on #D4F875"
+    },
+    {
+      "name": "WCAG 대비 r23 다크 footer #9AA5B4 / #191E25: 6.71:1 (≥4.5)",
+      "ok": true,
+      "detail": "#9AA5B4 on #191E25"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 입력 글씨 #0F172A / #F8FAFC: 17.06:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #F8FAFC"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 플레이스홀더 #64748B / #F8FAFC: 4.55:1 (≥4.5)",
+      "ok": true,
+      "detail": "#64748B on #F8FAFC"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 프로젝트 배지 #3F6212 / #ECFCCB: 6.52:1 (≥4.5)",
+      "ok": true,
+      "detail": "#3F6212 on #ECFCCB"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 날짜 배지 #1D4ED8 / #EFF6FF: 6.16:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #EFF6FF"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 확인필요 배지 #B45309 / #FEF3C7: 4.51:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B45309 on #FEF3C7"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 버튼 잉크 #14260A / #65A30D: 5.18:1 (≥4.5)",
+      "ok": true,
+      "detail": "#14260A on #65A30D"
+    },
+    {
+      "name": "WCAG 대비 r23 라이트 footer #64748B / #F8FAFC: 4.55:1 (≥4.5)",
+      "ok": true,
+      "detail": "#64748B on #F8FAFC"
+    },
+    {
       "name": "WCAG 대비 r19 라이트 앰버 #B45309 / #FEF3C7: 4.51:1 (≥4.5)",
       "ok": true,
       "detail": "#B45309 on #FEF3C7"
@@ -1791,7 +1901,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229q'}"
+      "detail": "{'r17-20261229r'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2930,6 +3040,150 @@
       "fg": "#14260A",
       "bg": "#65A30D",
       "ratio": 5.18,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 제목·입력 글씨 #F1F3F5 / 패널 #1C2128",
+      "fg": "#F1F3F5",
+      "bg": "#1C2128",
+      "ratio": 14.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 입력 글씨 #F1F3F5 / #242A32",
+      "fg": "#F1F3F5",
+      "bg": "#242A32",
+      "ratio": 13.0,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 플레이스홀더 #9AA5B4 / #242A32",
+      "fg": "#9AA5B4",
+      "bg": "#242A32",
+      "ratio": 5.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 배지 #C9D1DC / #1C2128",
+      "fg": "#C9D1DC",
+      "bg": "#1C2128",
+      "ratio": 10.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 포인트 #D4F875 / #1C2128",
+      "fg": "#D4F875",
+      "bg": "#1C2128",
+      "ratio": 13.47,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 날짜 배지 #9CC8F0 / #1C2128",
+      "fg": "#9CC8F0",
+      "bg": "#1C2128",
+      "ratio": 9.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 확인필요 배지 #F0C674 / #1C2128",
+      "fg": "#F0C674",
+      "bg": "#1C2128",
+      "ratio": 10.05,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 버튼 잉크 #151A0C / #D4F875",
+      "fg": "#151A0C",
+      "bg": "#D4F875",
+      "ratio": 14.75,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 footer #9AA5B4 / #191E25",
+      "fg": "#9AA5B4",
+      "bg": "#191E25",
+      "ratio": 6.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 입력 글씨 #0F172A / #F8FAFC",
+      "fg": "#0F172A",
+      "bg": "#F8FAFC",
+      "ratio": 17.06,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 플레이스홀더 #64748B / #F8FAFC",
+      "fg": "#64748B",
+      "bg": "#F8FAFC",
+      "ratio": 4.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 프로젝트 배지 #3F6212 / #ECFCCB",
+      "fg": "#3F6212",
+      "bg": "#ECFCCB",
+      "ratio": 6.52,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 날짜 배지 #1D4ED8 / #EFF6FF",
+      "fg": "#1D4ED8",
+      "bg": "#EFF6FF",
+      "ratio": 6.16,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 확인필요 배지 #B45309 / #FEF3C7",
+      "fg": "#B45309",
+      "bg": "#FEF3C7",
+      "ratio": 4.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 버튼 잉크 #14260A / #65A30D",
+      "fg": "#14260A",
+      "bg": "#65A30D",
+      "ratio": 5.18,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 footer #64748B / #F8FAFC",
+      "fg": "#64748B",
+      "bg": "#F8FAFC",
+      "ratio": 4.55,
       "min": 4.5,
       "kind": "text",
       "ok": true

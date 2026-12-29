@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229q';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229q';
+} from './store.js?v=r17-20261229r';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229r';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229q';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r17-20261229q';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229q';
-import { createMobileView } from './mobile.js?v=r17-20261229q';
-import { createHome } from './home.js?v=r17-20261229q';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229q';
+} from './sync.js?v=r17-20261229r';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229r';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229r';
+import { createMobileView } from './mobile.js?v=r17-20261229r';
+import { createHome } from './home.js?v=r17-20261229r';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229r';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -820,6 +820,170 @@ function focusItemOnItem(itemId) {
 }
 
 $('#search-open').addEventListener('click', () => openSearch(''));
+
+/* ----------------------------------------------------------------------------
+   r23: 어디서든 자연어 빠른 입력 모달 (Ctrl+F / Cmd+F)
+   - 브라우저 기본 찾기(Ctrl+F)를 막고 홈·캔버스·도킹·입력칸 안에서도 즉시 뜬다.
+   - 저장은 상단 #nlp-form 과 같은 handleNlpText(applyParsedInput → store.addItem) 경로.
+   - 입력 중에는 parseKoreanInput(부수효과 없음)으로 날짜·프로젝트·분류 배지를 미리 보여 준다.
+   -------------------------------------------------------------------------- */
+
+const qiOverlay = $('#quick-input-overlay');
+const qiForm = $('#quick-input-form');
+const qiInput = $('#quick-input');
+const qiPreview = $('#quick-input-preview');
+let qiOpen = false;
+let qiPrevFocus = null;
+
+function qiBadge(text, cls) {
+  return `<span class="qi-badge${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
+}
+
+function qiDateLabel(dateStr, field) {
+  const diff = diffDays(store.today(), dateStr);
+  const md = shortMonthDay(dateStr);
+  let rel = '';
+  if (diff === 0) rel = '오늘 ';
+  else if (diff === 1) rel = '내일 ';
+  else if (diff === -1) rel = '어제 ';
+  else if (diff > 1 && diff <= 7) rel = `${diff}일 뒤 `;
+  const suffix = field === 'start' ? '시작' : '마감';
+  return `${rel}${suffix} · ${md}`;
+}
+
+// store.addItem 의 NLP 프로젝트 매칭과 같은 규칙: 하위가 있는 루트 작업(=프로젝트) 이름이 제목에 정확히 하나 명시될 때만
+function qiProjectFor(title) {
+  const state = store.getState();
+  const roots = Object.values(state.items).filter(
+    (i) => i && i.type === 'task' && i.status !== 'archived' && getParentIds(state, i.id).length === 0 && getChildrenIds(state, i.id).length > 0
+  );
+  const explicit = roots.filter((r) => title.includes(r.title));
+  return explicit.length === 1 ? explicit[0] : null;
+}
+
+function qiPreviewHtml(text) {
+  const state = store.getState();
+  const parsed = parseKoreanInput(text, { today: store.today(), now: new Date(), state });
+  const intents = (parsed && parsed.intents) || [];
+  return intents
+    .map((intent) => {
+      if (intent.kind === 'add') {
+        const badges = [];
+        const typeLabel = intent.itemType === 'note' ? '메모' : intent.category === 'shopping' ? '장보기' : '할 일';
+        badges.push(qiBadge(typeLabel, 'is-accent'));
+        if (intent.itemType !== 'note') {
+          const proj = qiProjectFor(String(intent.title || ''));
+          if (proj) badges.push(qiBadge(`프로젝트 · ${proj.title}`, 'is-project'));
+          else if (intent.category && intent.category !== 'life' && intent.category !== 'shopping' && CATEGORY_LABEL[intent.category]) badges.push(qiBadge(CATEGORY_LABEL[intent.category], ''));
+        }
+        if (intent.dueAt) badges.push(qiBadge(qiDateLabel(intent.dueAt, 'due'), 'is-date'));
+        if (intent.scheduledAt) badges.push(qiBadge(qiDateLabel(intent.scheduledAt, 'start'), 'is-date'));
+        if (intent.remindAt) badges.push(qiBadge(`${shortMonthDay(String(intent.remindAt).slice(0, 10))} 알림`, 'is-date'));
+        if (intent.recurrence) badges.push(qiBadge(intent.recurrence === 'weekly' ? '매주 반복' : intent.recurrence === 'monthly' ? '매월 반복' : '매일 반복', ''));
+        if (intent.important) badges.push(qiBadge('중요', 'is-important'));
+        if (intent.needsConfirm) badges.push(qiBadge(intent.confirmReason === 'duplicate' ? '비슷한 항목 있음 · 확인 후 추가' : '확인 후 추가', 'is-warn'));
+        if (!intent.dueAt && !intent.scheduledAt && !intent.remindAt && !intent.recurrence && intent.itemType !== 'note' && intent.category !== 'shopping') badges.push(qiBadge('날짜 미정', 'is-muted'));
+        return `<div class="qi-row" data-qi-kind="add"><span class="qi-title">${esc(intent.title || intent.raw || '')}</span>${badges.join('')}</div>`;
+      }
+      if (intent.kind === 'complete') {
+        return `<div class="qi-row" data-qi-kind="complete">${qiBadge('완료 처리', 'is-accent')}<span class="qi-title">${esc(intent.target || intent.raw || '')}</span></div>`;
+      }
+      if (intent.kind === 'reschedule') {
+        const when = intent.scheduledAt ? qiBadge(`${shortMonthDay(intent.scheduledAt)} ${intent.field === 'remindAt' ? '알림' : intent.field === 'dueAt' ? '마감' : '시작'}`, 'is-date') : '';
+        return `<div class="qi-row" data-qi-kind="reschedule">${qiBadge('일정 변경', 'is-accent')}<span class="qi-title">${esc(intent.target || '')}</span>${when}</div>`;
+      }
+      if (intent.kind === 'delete') {
+        return `<div class="qi-row" data-qi-kind="delete">${qiBadge('삭제 · 확인 후', 'is-warn')}<span class="qi-title">${esc(intent.target || intent.raw || '')}</span></div>`;
+      }
+      if (intent.kind === 'query') {
+        return `<div class="qi-row" data-qi-kind="query">${qiBadge('조회', 'is-accent')}<span class="qi-title">${esc(intent.label || intent.raw || '')}</span></div>`;
+      }
+      if (intent.kind === 'searchNotes') {
+        return `<div class="qi-row" data-qi-kind="searchNotes">${qiBadge('메모 검색', 'is-accent')}<span class="qi-title">${esc(intent.terms || intent.raw || '')}</span></div>`;
+      }
+      return `<div class="qi-row" data-qi-kind="unknown">${qiBadge('해석 안 됨', 'is-warn')}<span class="qi-title">${esc(intent.raw || '')}</span></div>`;
+    })
+    .join('');
+}
+
+function renderQuickPreview() {
+  if (!qiPreview || !qiInput) return;
+  const text = String(qiInput.value || '').trim();
+  if (!text) {
+    qiPreview.hidden = true;
+    qiPreview.innerHTML = '';
+    return;
+  }
+  qiPreview.innerHTML = qiPreviewHtml(text);
+  qiPreview.hidden = !qiPreview.innerHTML;
+}
+
+function openQuickInput() {
+  if (!qiOverlay || !qiInput) return;
+  if (searchOverlay && !searchOverlay.hidden) closeSearch();
+  if (!qiOpen) {
+    const ae = document.activeElement;
+    qiPrevFocus = ae && ae !== document.body && ae !== qiInput ? ae : null;
+  }
+  qiOpen = true;
+  qiOverlay.hidden = false;
+  document.body.classList.add('qi-open');
+  renderQuickPreview();
+  try { qiInput.focus({ preventScroll: true }); } catch (e) { qiInput.focus(); }
+  if (qiInput.value) qiInput.select();
+  setTimeout(() => {
+    if (qiOpen && document.activeElement !== qiInput) {
+      try { qiInput.focus({ preventScroll: true }); } catch (e) { qiInput.focus(); }
+    }
+  }, 0);
+}
+
+function closeQuickInput(opts) {
+  if (!qiOverlay) return;
+  const o = opts || {};
+  const wasOpen = qiOpen;
+  qiOpen = false;
+  qiOverlay.hidden = true;
+  document.body.classList.remove('qi-open');
+  if (qiInput) qiInput.value = '';
+  if (qiPreview) { qiPreview.hidden = true; qiPreview.innerHTML = ''; }
+  const prev = qiPrevFocus;
+  qiPrevFocus = null;
+  if (wasOpen && !o.noRestore && prev && prev.isConnected && typeof prev.focus === 'function') {
+    try { prev.focus({ preventScroll: true }); } catch (e) { try { prev.focus(); } catch (e2) { /* 무시 */ } }
+  }
+}
+
+function submitQuickInput() {
+  if (!qiInput) return;
+  const text = String(qiInput.value || '').trim();
+  if (!text) { closeQuickInput(); return; }
+  // 중복 등 확인 모달이 이 위에 뜨도록 먼저 닫고, 상단 자연어 입력과 같은 경로로 저장한다.
+  closeQuickInput({ noRestore: true });
+  handleNlpText(text);
+}
+
+if (qiForm && qiInput) {
+  qiForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    submitQuickInput();
+  });
+  qiInput.addEventListener('input', () => renderQuickPreview());
+  qiInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeQuickInput();
+    }
+  });
+}
+if (qiOverlay) {
+  qiOverlay.addEventListener('click', (e) => {
+    if (e.target === qiOverlay) closeQuickInput();
+    const closeBtn = e.target && e.target.closest ? e.target.closest('[data-qi-close]') : null;
+    if (closeBtn) closeQuickInput();
+  });
+}
 
 /* ----------------------------------------------------------------------------
    Left list rendering
@@ -5061,6 +5225,12 @@ document.addEventListener('keydown', (e) => {
   const tag = (e.target && e.target.tagName) || '';
   const inField = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable);
 
+  // r23: Ctrl+F / Cmd+F — 어디서든 자연어 빠른 입력 모달(브라우저 찾기 막음 · 입력칸 안에서도 동작)
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && String(e.key || '').toLowerCase() === 'f') {
+    e.preventDefault();
+    openQuickInput();
+    return;
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
     e.preventDefault();
     if (searchOverlay.hidden) openSearch('');
@@ -5068,6 +5238,7 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') {
+    if (qiOpen) { closeQuickInput(); return; } // r23: 빠른 입력 모달이 열려 있으면 그것부터 닫는다
     if (qPopupOpen) { closeQuestionPopup(); return; } // r17 P0.4: ESC 로 알림함 닫기
     if (settingsPopup && !settingsPopup.hidden) { settingsPopup.hidden = true; return; }
     if (todayScreenPop && !todayScreenPop.hidden) {
@@ -5126,11 +5297,6 @@ document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
     e.preventDefault();
     if (store.redo()) toast('다시 실행했어요.');
-    return;
-  }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
-    e.preventDefault();
-    openSearch('');
     return;
   }
   if (e.key === '?') {

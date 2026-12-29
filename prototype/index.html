@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261229q" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261229r" />
     <script>
       try { if (window.localStorage && localStorage.getItem('pplan:theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
     </script>
@@ -31,6 +31,7 @@
             type="text"
             placeholder="예: 금요일까지 디자인 수정"
             aria-label="자연어 통합 입력"
+            title="자연어 통합 입력 — 어디서든 Ctrl+F 로 빠른 입력"
             autocomplete="off"
           />
           <button type="submit" class="nlp-submit" title="입력 (Enter)" aria-label="입력">추가</button>
@@ -506,6 +507,25 @@
     </div>
 
     <!-- ============================ 오버레이 ============================ -->
+    <!-- r23: Ctrl+F / Cmd+F — 어디서든 자연어 빠른 입력 모달 -->
+    <div id="quick-input-overlay" class="qi-overlay" hidden>
+      <form id="quick-input-form" class="qi-panel" role="dialog" aria-modal="true" aria-label="빠른 자연어 입력" autocomplete="off" novalidate>
+        <div class="qi-head">
+          <span class="qi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span>
+          <input id="quick-input" class="qi-input" type="text" placeholder="무엇이든 적어두세요 — 예: 금요일까지 디자인 수정" aria-label="자연어 빠른 입력" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="qi-submit" title="추가 (Enter)" aria-label="빠른 입력 추가">추가</button>
+          <button type="button" class="qi-close" data-qi-close aria-label="닫기 (Esc)" title="닫기 (Esc)">✕</button>
+        </div>
+        <div id="quick-input-preview" class="qi-preview" aria-live="polite" hidden></div>
+        <div class="qi-foot">
+          <span class="qi-hint"><kbd>Enter</kbd> 바로 추가</span>
+          <span class="qi-hint">날짜·프로젝트가 없으면 <b>미정</b>에 저장</span>
+          <span class="qi-foot-spacer"></span>
+          <span class="qi-hint"><kbd>Ctrl</kbd>+<kbd>F</kbd> 어디서든 열기 · <kbd>Esc</kbd> 닫기</span>
+        </div>
+      </form>
+    </div>
+
     <!-- 통합 검색 -->
     <div id="search-overlay" class="overlay" hidden role="dialog" aria-label="통합 검색" aria-modal="true">
       <div class="search-panel">
@@ -574,6 +594,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261229q"></script>
+    <script type="module" src="./src/app.js?v=r17-20261229r"></script>
   </body>
 </html>

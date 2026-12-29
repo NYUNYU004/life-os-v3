@@ -1,0 +1,98 @@
+{
+  "home_dark_open": {
+    "hidden": false,
+    "active": "quick-input",
+    "panel": {
+      "x": 400,
+      "y": 126,
+      "w": 640,
+      "h": 111
+    },
+    "searchHidden": true
+  },
+  "home_dark_preview": {
+    "text": "디자인 수정 | 할 일 | 업무 | 3일 뒤 마감 · 1/1",
+    "badges": [
+      "할 일",
+      "업무",
+      "3일 뒤 마감 · 1/1"
+    ],
+    "panelH": 163,
+    "colors": {
+      "panel": "rgb(28, 33, 40)",
+      "input": "rgb(36, 42, 50)",
+      "submit": "rgb(212, 248, 117)",
+      "focusBorder": "rgb(212, 248, 117)"
+    }
+  },
+  "home_dark_after_enter": {
+    "overlayHidden": true,
+    "active": "BODY",
+    "item": {
+      "title": "디자인 수정",
+      "dueAt": "2027-01-01",
+      "type": "task",
+      "source": "nlp"
+    },
+    "scheduled": "예정\n1\n01\n금\n디자인 수정",
+    "unscheduled": "미정\n0\n날짜 미정 작업이 없어요.\n＋ 빠른 추가",
+    "nlpResult": "방금 등록 | 디자인 수정 | 2027-01-01 마감 | 수정 | 되돌리기 | ✕",
+    "toast": "‘디자인 수정’ · 2027-01-01 마감\n실행 취소\n✕"
+  },
+  "home_light_preview": {
+    "visible": true,
+    "active": "quick-input",
+    "text": "프로젝트 감마 새 작업 | 할 일 | 프로젝트 · 프로젝트 감마 | 비슷한 항목 있음 · 확인 후 추가 | 날짜 미정",
+    "colors": {
+      "panel": "rgb(255, 255, 255)",
+      "input": "rgb(248, 250, 252)",
+      "inputColor": "rgb(15, 23, 42)",
+      "focusBorder": "rgb(101, 163, 13)",
+      "submit": "rgb(101, 163, 13)",
+      "row": "rgb(248, 250, 252)",
+      "proj": "rgb(63, 98, 18)",
+      "overlay": "rgba(15, 23, 42, 0.28)"
+    }
+  },
+  "escfn_home_light": {
+    "hidden": true,
+    "value": "",
+    "hasItem": false
+  },
+  "canvas_dark_preview": {
+    "visible": true,
+    "active": "quick-input",
+    "text": "빠른입력 미정테스트 | 할 일 | 날짜 미정",
+    "view": "canvas-mode qi-open"
+  },
+  "canvas_dark_after_enter": {
+    "overlayHidden": true,
+    "item": {
+      "title": "빠른입력 미정테스트",
+      "dueAt": null,
+      "scheduledAt": null,
+      "type": "task"
+    },
+    "canvasUnscheduled": "미정 1 빠른입력 미정테스트 ✎ ＋ 빠른 추가"
+  },
+  "in_field_ctrl_f": {
+    "visible": true,
+    "active": "quick-input",
+    "nlpValue": "작성중 문장"
+  },
+  "outside_click_close": {
+    "hidden": true,
+    "nlpValue": "작성중 문장",
+    "active": "nlp-input"
+  },
+  "submit_button_click": {
+    "overlayHidden": true,
+    "added": true,
+    "dueAt": null
+  },
+  "ctrl_k_search": {
+    "searchOpen": true,
+    "qiHidden": true
+  },
+  "errors": []
+}

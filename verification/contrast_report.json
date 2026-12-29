@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29 18:11:18",
+  "generatedAt": "2026-12-29 21:01:27",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -726,6 +726,150 @@
       "fg": "#14260A",
       "bg": "#65A30D",
       "ratio": 5.18,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 제목·입력 글씨 #F1F3F5 / 패널 #1C2128",
+      "fg": "#F1F3F5",
+      "bg": "#1C2128",
+      "ratio": 14.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 입력 글씨 #F1F3F5 / #242A32",
+      "fg": "#F1F3F5",
+      "bg": "#242A32",
+      "ratio": 13.0,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 플레이스홀더 #9AA5B4 / #242A32",
+      "fg": "#9AA5B4",
+      "bg": "#242A32",
+      "ratio": 5.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 배지 #C9D1DC / #1C2128",
+      "fg": "#C9D1DC",
+      "bg": "#1C2128",
+      "ratio": 10.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 포인트 #D4F875 / #1C2128",
+      "fg": "#D4F875",
+      "bg": "#1C2128",
+      "ratio": 13.47,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 날짜 배지 #9CC8F0 / #1C2128",
+      "fg": "#9CC8F0",
+      "bg": "#1C2128",
+      "ratio": 9.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 확인필요 배지 #F0C674 / #1C2128",
+      "fg": "#F0C674",
+      "bg": "#1C2128",
+      "ratio": 10.05,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 버튼 잉크 #151A0C / #D4F875",
+      "fg": "#151A0C",
+      "bg": "#D4F875",
+      "ratio": 14.75,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 다크 footer #9AA5B4 / #191E25",
+      "fg": "#9AA5B4",
+      "bg": "#191E25",
+      "ratio": 6.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 입력 글씨 #0F172A / #F8FAFC",
+      "fg": "#0F172A",
+      "bg": "#F8FAFC",
+      "ratio": 17.06,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 플레이스홀더 #64748B / #F8FAFC",
+      "fg": "#64748B",
+      "bg": "#F8FAFC",
+      "ratio": 4.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 프로젝트 배지 #3F6212 / #ECFCCB",
+      "fg": "#3F6212",
+      "bg": "#ECFCCB",
+      "ratio": 6.52,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 날짜 배지 #1D4ED8 / #EFF6FF",
+      "fg": "#1D4ED8",
+      "bg": "#EFF6FF",
+      "ratio": 6.16,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 확인필요 배지 #B45309 / #FEF3C7",
+      "fg": "#B45309",
+      "bg": "#FEF3C7",
+      "ratio": 4.51,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 버튼 잉크 #14260A / #65A30D",
+      "fg": "#14260A",
+      "bg": "#65A30D",
+      "ratio": 5.18,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r23 라이트 footer #64748B / #F8FAFC",
+      "fg": "#64748B",
+      "bg": "#F8FAFC",
+      "ratio": 4.55,
       "min": 4.5,
       "kind": "text",
       "ok": true

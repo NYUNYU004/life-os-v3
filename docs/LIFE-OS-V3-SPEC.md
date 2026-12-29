@@ -98,7 +98,15 @@
 - 결과 배너로 목록에 필터가 적용될 수 있음(“이번 주에 뭐 해야 하지?” → 이번 주 필터).
 - 규칙 상세는 `IMPLEMENTATION-VS-SIMULATION.md` 3장, 데이터 규칙은 `DATA-MODEL-SYNC.md`.
 
-### 4.2 통합 검색 (`Ctrl+K` / `Ctrl+F` / `⌕`)
+### 4.1.1 어디서든 빠른 입력 모달 (`Ctrl+F` / `Cmd+F`, r23)
+
+- 홈·캔버스·도킹·스크롤 위치·입력칸(`input`/`textarea`/`contenteditable`) 안을 가리지 않고 **`Ctrl+F` / `Cmd+F`** 한 번이면 중앙 상단(14vh)에 플로팅 모달(`#quick-input-overlay` > `form#quick-input-form.qi-panel` > `#quick-input`)이 즉시 뜨고 입력창에 자동 포커스된다. 브라우저 기본 찾기는 `preventDefault()` 로 막는다.
+- 저장 경로는 4.1 과 동일(`handleNlpText` → `applyParsedInput` → `store.addItem`). 날짜·프로젝트가 없으면 r22 규칙대로 홈 `미정`·캔버스 `미정` 양쪽에, 파싱되면 해당 위치에 즉시 반영된다.
+- 입력 중에는 `parseKoreanInput`(부수효과 없음)으로 미리보기 배지(종류 · 프로젝트 · 날짜 · 반복 · 중요 · 확인 필요 · 날짜 미정)를 아래에 보여 준다. 프로젝트 배지는 `store.addItem` 의 NLP 프로젝트 매칭 규칙(하위가 있는 루트 작업 이름이 제목에 정확히 하나 명시)과 동일하다.
+- **`Enter`(또는 추가 버튼)·폼 제출** = 즉시 추가 후 모달 닫힘(중복 등 확인 모달은 모달이 닫힌 뒤 위에 뜸, 토스트 `실행 취소` + 방금 등록 스트립), **`Esc`·바깥 클릭·✕** = 닫힘(입력값 비움, 이전 포커스로 복귀).
+- 스타일: 다크 `#1C2128` 패널 · `#242A32` 입력 · `#D4F875` 포인트 / 라이트는 흰 패널 · `#F8FAFC` 입력 · `#65A30D` 포인트 · 라임 버튼 잉크 `#14260A`.
+
+### 4.2 통합 검색 (`Ctrl+K` / `⌕`)
 
 - 중앙 상단 오버레이(680px, 9vh 아래), 입력창 자동 포커스.
 - 검색 대상: 항목 `title + memo + category + rawText`, 질문 `text + hint + answer`.
