@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229n';
+} from './store.js?v=r17-20261229o';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +40,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229n';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r17-20261229n';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229n';
+} from './workspace.js?v=r17-20261229o';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229o';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229o';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -148,6 +148,21 @@ export function createHome(props) {
     ui: { toast: ui.toast, openInlineEditor: ui.openInlineEditor },
     onLayoutChange: scheduleRelayout,
   });
+
+  // r20: 집중 도구 탭 전환 직전 — 사용자가 높이를 직접 키운 게 아닌 수동 높이면 자동 높이로 풀어 스톱워치 등에서 자연 축소되게 한다
+  function unfreezeFocusHomeHeight() {
+    const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
+    const w = ws.widgets.focus;
+    if (!w || w.autoH !== false || !(w.h > 0)) return;
+    const el = layerEl.querySelector('.hm-widget[data-hm-widget="focus"]');
+    const body = el && el.querySelector('.hm-w-body');
+    if (!el || !body) return;
+    const natural = el.offsetHeight - body.clientHeight + body.scrollHeight;
+    if (w.h <= natural + 6) {
+      store.setHomeWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
+    }
+  }
+  document.addEventListener('pplan:focus-tab-before', unfreezeFocusHomeHeight);
 
   const kpiEl = document.createElement('section');
   kpiEl.id = 'today-kpis';
@@ -518,7 +533,7 @@ export function createHome(props) {
     };
     const count = countMap[key];
     const el = document.createElement('article');
-    el.className = `hm-widget hm-w-${key} hm-card${collapsed ? ' is-collapsed' : ''}${w.locked ? ' is-locked' : ''}${w.h > 0 ? ' is-manualh' : ' is-autoh'}`;
+    el.className = `hm-widget hm-w-${key} hm-card${collapsed ? ' is-collapsed' : ''}${w.locked ? ' is-locked' : ''}${w.h > 0 ? ' is-manualh' : ' is-autoh'}${key === 'focus' && twFocusMini() ? ' is-mini' : ''}`;
     el.dataset.hmWidget = key;
     el.dataset.bentoKey = key;
     el.tabIndex = 0;
@@ -608,6 +623,18 @@ export function createHome(props) {
     if (!show) return;
     const leftW = metrics.xs[9] - GAP;
     railResizer.style.left = `${2 + leftW + GAP / 2}px`;
+    // r20: 레일 리사이저 높이를 오른쪽 레일 위젯들의 현재 세로 범위로 제한 — 아래 전체 폭 카드 위를 가로지르지 않게
+    const railEls = ['calendar', 'focus'].map((k) => layerEl.querySelector(`.hm-widget[data-hm-widget="${k}"]`)).filter(Boolean);
+    if (railEls.length) {
+      const parentRect = (railResizer.offsetParent || stageEl).getBoundingClientRect();
+      let top = Infinity, bottom = -Infinity;
+      for (const el of railEls) { const r = el.getBoundingClientRect(); top = Math.min(top, r.top); bottom = Math.max(bottom, r.bottom); }
+      const topPx = Math.max(0, Math.round(top - parentRect.top));
+      const heightPx = Math.max(140, Math.round(bottom - top));
+      railResizer.style.top = `${topPx}px`;
+      railResizer.style.height = `${heightPx}px`;
+      railResizer.style.bottom = 'auto';
+    }
     railResizer.setAttribute('aria-valuemin', String(HOME_RAIL_MIN));
     railResizer.setAttribute('aria-valuemax', String(Math.round(metrics.railMax || HOME_RAIL_MAX)));
     railResizer.setAttribute('aria-valuenow', String(Math.round(metrics.railW)));
@@ -1149,9 +1176,11 @@ export function createHome(props) {
     if (!t || !t.closest) return;
     if (t.closest('button, input, select, textarea, a, form')) return;
     const head = t.closest('.hm-w-head');
-    if (!head) return;
-    const wEl = head.closest('.hm-widget');
+    // r20: 간단히(미니) 모드에서는 헤더가 숨겨지므로 숫자 영역을 잡고 드래그해도 이동할 수 있다
+    const miniHost = !head && t.closest('.hm-widget.is-mini') ? t.closest('.hm-widget') : null;
+    const wEl = head ? head.closest('.hm-widget') : miniHost;
     if (!wEl) return;
+    const fromMini = !head;
     const key = wEl.dataset.hmWidget;
     const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
     const w = ws.widgets[key];
@@ -1164,9 +1193,12 @@ export function createHome(props) {
       startX: e.clientX, startY: e.clientY, moved: false,
       startPos: { x: pos.x, y: pos.y, w: pos.w, h: pos.h, col: pos.col, span: pos.span },
       metrics, dockTarget: null, preview: null,
+      fromMini, deferCapture: fromMini,
     };
-    e.preventDefault();
-    try { wEl.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    if (!fromMini) {
+      e.preventDefault();
+      try { wEl.setPointerCapture(e.pointerId); } catch (err) { /* 무시 */ }
+    }
   }
 
   function buildPreview(d, overrides) {
@@ -1185,6 +1217,9 @@ export function createHome(props) {
     const dy = e.clientY - drag.startY;
     if (!drag.moved && Math.hypot(dx, dy) < 4) return;
     drag.moved = true;
+    // r20: 끌기 시작한 뒤에만 포인터 캡처(미니 모드 숫자 클릭이 click 으로 도달하도록) · 드래그 중 모든 이동 transition 정지(잔상 제거)
+    if (drag.deferCapture) { drag.deferCapture = false; try { drag.el.setPointerCapture(drag.pointerId); } catch (err) { /* 무시 */ } }
+    document.body.classList.add('hm-layout-dragging');
 
     if (drag.type === 'move') {
       const d = drag;
@@ -1282,6 +1317,10 @@ export function createHome(props) {
   function hidePlaceholder() {
     if (placeholderEl) placeholderEl.hidden = true;
   }
+  function clearHomeDragVisual() {
+    hidePlaceholder();
+    if (typeof document !== 'undefined' && document.body) document.body.classList.remove('hm-layout-dragging');
+  }
 
   function onWindowPointerUp(e) {
     if (railDrag) { finishRailDrag(e); return; }
@@ -1291,10 +1330,11 @@ export function createHome(props) {
     if (drag.pointerId !== undefined && e.pointerId !== undefined && e.pointerId !== drag.pointerId) return;
     const d = drag;
     drag = null;
-    hidePlaceholder();
+    clearHomeDragVisual();
     hideDockPreview();
     if (d.el) d.el.classList.remove('is-dragging', 'is-dock-hover');
-    if (!d.moved) { render(); return; }
+    // r20: 미니 모드 숫자를 그냥 클릭한 경우(이동 없음)는 재렌더하지 않고 click 이벤트가 미니 모드 토글로 전달되게 둔다
+    if (!d.moved) { if (d.fromMini) return; render(); return; }
 
     if (d.type === 'move') {
       if (d.dockTarget) {
@@ -1318,7 +1358,15 @@ export function createHome(props) {
     if (d.type === 'resize') {
       if (!d.resizePreview) { render(); return; }
       const p = d.resizePreview;
-      store.setHomeWidgetState(d.key, { col: p.col, span: p.span, h: p.h > 0 ? p.h : 0, autoH: !(p.h > 0) }, { label: '홈 위젯 크기 변경' });
+      const vertical = d.dir === 's' || d.dir === 'se';
+      if (vertical) {
+        store.setHomeWidgetState(d.key, { col: p.col, span: p.span, h: p.h > 0 ? p.h : 0, autoH: !(p.h > 0) }, { label: '홈 위젯 크기 변경' });
+      } else {
+        // r20: 너비(열)만 바꾼 경우 높이는 자동 높이를 그대로 유지한다(수동 높이 고정 방지)
+        const prevW = normalizeHomeWorkspace(store.getState().settings.homeWorkspace).widgets[d.key];
+        const keepManualH = !!(prevW && prevW.h > 0 && prevW.autoH === false);
+        store.setHomeWidgetState(d.key, { col: p.col, span: p.span, h: keepManualH ? prevW.h : 0, autoH: !keepManualH }, { label: '홈 위젯 크기 변경' });
+      }
       return;
     }
   }

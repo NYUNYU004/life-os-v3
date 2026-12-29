@@ -15200,3 +15200,125 @@ html[data-theme="light"] .tw-focus .tw-btn-main:hover { background: #A3E635; }
 
 /* 라이트 모드 설정 팝업 글씨 — 딥 슬레이트 */
 html[data-theme="light"] .settings-popup { color: #0F172A; }
+
+/* ============================================================================
+   r20 — 집중 도구 간단히(숫자 클릭 미니) 보기 · 스톱워치 높이 자동 축소 ·
+          홈 레일 리사이저 표시 정리 · 캔버스 작업 행 들여쓰기 · 드래그 잔상 제거
+   ========================================================================== */
+
+/* 1) 끌어서 이동/크기 조절 중 transition 지연 잔상 제거 */
+.hm-widget.is-dragging, .hm-widget.is-dragging:hover, .hm-widget.is-resizing,
+.hm-placeholder,
+body.hm-layout-dragging .hm-widget,
+body.hm-layout-dragging .hm-placeholder { transition: none !important; }
+.ws-widget.dragging, .ws-widget.dragging:hover, .ws-widget.resizing,
+.node.dragging, .node.dragging:hover,
+.sticky.dragging, .sticky.dragging:hover,
+.ws-item.is-dragging, .ws-item-ghost, .ws-dock-ghost,
+.sub-drag-ghost, .memo-drag-ghost { transition: none !important; }
+.hm-widget.is-dragging:hover { transform: none !important; }
+.hm-dock-preview[hidden], .cv-dock-preview[hidden], .hm-rail-badge[hidden] { display: none !important; }
+
+/* 2) 홈 레일·내비 리사이저 — 평소 숨김, 호버/포커스/드래그 중에만 은은하게 */
+.hm-rail-resizer { z-index: 12; }
+.hm-rail-resizer::before { background: transparent; }
+.hm-rail-resizer::after { opacity: 0; transition: opacity 140ms ease, background 140ms ease, height 140ms ease, margin 140ms ease; }
+.hm-rail-resizer:hover::before, .hm-rail-resizer:focus-visible::before, .hm-rail-resizer.is-active::before { background: rgba(213, 248, 120, 0.65); width: 2px; margin-left: -1px; }
+.hm-rail-resizer:hover::after, .hm-rail-resizer:focus-visible::after, .hm-rail-resizer.is-active::after { opacity: 1; background: #D5F878; height: 56px; margin-top: -28px; }
+.hm-nav-resizer::before { background: transparent; }
+html[data-theme="light"] .hm-rail-resizer::before { background: transparent; }
+html[data-theme="light"] .hm-rail-resizer::after { opacity: 0; background: #F1F5F9; }
+html[data-theme="light"] .hm-rail-resizer:hover::before, html[data-theme="light"] .hm-rail-resizer:focus-visible::before, html[data-theme="light"] .hm-rail-resizer.is-active::before { background: rgba(132, 204, 22, 0.28); }
+html[data-theme="light"] .hm-rail-resizer:hover::after, html[data-theme="light"] .hm-rail-resizer:focus-visible::after, html[data-theme="light"] .hm-rail-resizer.is-active::after { opacity: 1; background: #84CC16; }
+html[data-theme="light"] .hm-nav-resizer::before { background: transparent; }
+
+/* 3) 캔버스 위젯(오늘·예정·미정) 작업 행 — 체크박스 들여쓰기 슬림화(헤더 아이콘 시작선에 맞춤) */
+body.canvas-mode .ws-w-body,
+body.canvas-mode .ws-widget.is-docked .ws-w-body { padding-left: 14px; padding-right: 10px; }
+body.canvas-mode .ws-item,
+body.canvas-mode .ws-widget.is-docked .ws-item { position: relative; padding-left: 0; padding-right: 4px; gap: 8px; }
+body.canvas-mode .ws-item-grip,
+body.canvas-mode .ws-widget.is-docked .ws-item-grip { position: absolute; left: -12px; top: 50%; transform: translateY(-50%); width: 12px; height: 26px; margin: 0; z-index: 2; }
+body.canvas-mode .ws-item:hover .ws-item-grip,
+body.canvas-mode .ws-widget:hover .ws-item-grip,
+body.canvas-mode .ws-widget.selected .ws-item-grip { opacity: 0.95; }
+
+/* 4) 캔버스 위젯 컨테이너 쿼리 + 집중 도구 컴팩트(숫자 위주) 자동 보기 */
+.ws-widget { container-type: inline-size; }
+@container (max-width: 232px) {
+  .ws-w-head { padding: 8px 6px 7px 10px; gap: 5px; }
+  .ws-w-title { font-size: 14px; }
+  .ws-w-btn { width: 22px; height: 22px; }
+  .ws-w-ico .lu { width: 15px; height: 15px; }
+  .tw-focus .tw-focus-top,
+  .tw-focus .tw-bar,
+  .tw-focus .tw-state { display: none !important; }
+  .tw-focus .tw-pane { gap: 6px; padding: 0; }
+  .tw-focus .tw-ring-wrap { width: 112px; height: 112px; margin: 0 auto; }
+  .tw-focus .tw-ring-center { padding: 0 8px; }
+  .tw-focus .tw-ring-center .tw-time-lg { font-size: 26px; }
+  .tw-focus .tw-ring-center .tw-time-lg.is-long { font-size: 18px; }
+  .tw-focus .tw-pane-stopwatch { gap: 4px; padding: 2px 0 0; }
+  .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 40px; }
+  .tw-focus .tw-controls { gap: 6px; }
+  .tw-focus .tw-btn-ghost, .tw-focus .tw-btn-main { height: 32px; font-size: 12px; }
+}
+.tw-focus.is-compact .tw-focus-top,
+.tw-focus.is-compact .tw-bar,
+.tw-focus.is-compact .tw-state { display: none !important; }
+.tw-focus.is-compact .tw-pane { gap: 6px; padding: 0; }
+.tw-focus.is-compact .tw-ring-wrap { width: 112px; height: 112px; margin: 0 auto; }
+.tw-focus.is-compact .tw-ring-center { padding: 0 8px; }
+.tw-focus.is-compact .tw-ring-center .tw-time-lg { font-size: 26px; }
+.tw-focus.is-compact .tw-ring-center .tw-time-lg.is-long { font-size: 18px; }
+.tw-focus.is-compact .tw-pane-stopwatch { gap: 4px; padding: 2px 0 0; }
+.tw-focus.is-compact .tw-pane-stopwatch .tw-time-lg { font-size: 40px; }
+.tw-focus.is-compact .tw-controls { gap: 6px; }
+.tw-focus.is-compact .tw-btn-ghost, .tw-focus.is-compact .tw-btn-main { height: 32px; font-size: 12px; }
+
+/* 5) 집중 도구 '간단히' 미니 모드 — 카드 배경·테두리·그림자·헤더 투명/숨김, 숫자(타이머=링+숫자, 스톱워치=숫자)만 */
+.tw-focus .tw-ring-center,
+.tw-focus .tw-pane-stopwatch .tw-time { cursor: pointer; user-select: none; -webkit-user-select: none; }
+.hm-widget.is-mini,
+.ws-widget.is-mini {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+  overflow: visible;
+}
+.hm-widget.is-mini:hover, .ws-widget.is-mini:hover {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+.hm-widget.is-mini .hm-w-head, .ws-widget.is-mini .ws-w-head { display: none !important; }
+.hm-widget.is-mini .hm-w-body,
+.ws-widget.is-mini .ws-w-body,
+body.canvas-mode .ws-widget.is-mini .ws-w-body { padding: 2px 4px !important; gap: 0; }
+.hm-widget.is-mini:hover, .ws-widget.is-mini:hover,
+.hm-widget.is-mini.is-dragging, .ws-widget.is-mini.dragging {
+  outline: 1px dashed rgba(213, 248, 120, 0.36);
+  outline-offset: 5px;
+  cursor: grab;
+}
+.hm-widget.is-mini.is-dragging, .ws-widget.is-mini.dragging { cursor: grabbing; }
+.hm-widget.is-mini, .ws-widget.is-mini { user-select: none; -webkit-user-select: none; }
+.tw-focus.is-mini { gap: 0; }
+.tw-focus.is-mini .tw-focus-top,
+.tw-focus.is-mini .tw-bar,
+.tw-focus.is-mini .tw-state,
+.tw-focus.is-mini .tw-controls { display: none !important; }
+.tw-focus.is-mini .tw-pane { padding: 0; gap: 0; }
+.tw-focus.is-mini .tw-ring-wrap { width: 148px; height: 148px; margin: 0 auto; }
+.tw-focus.is-mini .tw-ring-center { padding: 0 12px; }
+.tw-focus.is-mini .tw-ring-center .tw-time-lg { font-size: 34px; }
+.tw-focus.is-mini .tw-ring-center .tw-time-lg.is-long { font-size: 24px; }
+.tw-focus.is-mini .tw-pane-stopwatch { padding: 2px 0; gap: 0; }
+.tw-focus.is-mini .tw-pane-stopwatch .tw-time-lg { font-size: 54px; }
+html[data-theme="light"] .hm-widget.is-mini,
+html[data-theme="light"] .ws-widget.is-mini { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html[data-theme="light"] .hm-widget.is-mini:hover,
+html[data-theme="light"] .ws-widget.is-mini:hover,
+html[data-theme="light"] .ws-widget.is-mini.dragging { outline-color: rgba(101, 163, 13, 0.45); }

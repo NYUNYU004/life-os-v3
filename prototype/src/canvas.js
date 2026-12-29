@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229n';
+} from './store.js?v=r17-20261229o';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -53,9 +53,10 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r17-20261229n';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229n';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars } from './timewidgets.js?v=r17-20261229n';
+  widgetMinWidth,
+} from './workspace.js?v=r17-20261229o';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229o';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229o';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3182,6 +3183,23 @@ export function createCanvasController({ store, root, ui }) {
 
   let wsDrag = null; // {widgetId, pointerId, startX, startY, moved, widgetStarts, nodeStarts, stickyStarts, ...}
   let wsResize = null; // {widgetId, dir, pointerId, startX, startY, rect, ...}
+
+  // r20: 집중 도구 탭 전환 직전 — 사용자가 높이를 직접 키운 게 아닌 수동 높이면 자동 높이로 풀어 스톱워치 등에서 자연 축소되게 한다
+  function unfreezeFocusCanvasHeight() {
+    const ws = workspaceOf(state());
+    const w = ws.widgets.focus;
+    if (!w || w.autoH !== false || !(w.h > 0)) return;
+    const elF = document.querySelector('.ws-widget[data-widget-id="focus"]');
+    const body = elF && elF.querySelector('.ws-w-body');
+    if (!elF || !body) return;
+    const natural = elF.offsetHeight - body.clientHeight + body.scrollHeight;
+    if (w.h <= natural + 6) {
+      store.setWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
+    }
+  }
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('pplan:focus-tab-before', unfreezeFocusCanvasHeight);
+  }
   let wsItemDrag = null; // {widgetId, itemId, pointerId, startX, startY, active, ghost, targetKind, targetId}
   let wsDockResize = null; // {side, pointerId, startX, startY, startSize}
   let wsSepDrag = null; // {side, beforeKey, pointerId, startX, startY, startSize, el}
@@ -3369,7 +3387,7 @@ export function createCanvasController({ store, root, ui }) {
     };
     const isExtra = WS_EXTRA_WIDGET_KEYS.includes(key);
     const count = countMap[key];
-    const elW = el('article', 'ws-widget ws-w-' + key + (collapsed ? ' is-collapsed' : '') + (w.locked ? ' is-locked' : '') + (w.autoH ? ' is-autoh' : ' is-manualh'), {
+    const elW = el('article', 'ws-widget ws-w-' + key + (collapsed ? ' is-collapsed' : '') + (w.locked ? ' is-locked' : '') + (w.autoH ? ' is-autoh' : ' is-manualh') + (key === 'focus' && twFocusMini() ? ' is-mini' : ''), {
       'data-widget-id': key,
       tabindex: '0',
       role: 'group',
@@ -3605,6 +3623,7 @@ export function createCanvasController({ store, root, ui }) {
       const panel=mountDockTree(tree,side);
       if(panel) elD.appendChild(panel);
     }
+    syncFocusModeDom();
     if (wsForm && typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(() => {
         const inp = root.querySelector(`[data-ws-input="${wsForm ? wsForm.widget : ''}"]`);
@@ -3901,7 +3920,8 @@ export function createCanvasController({ store, root, ui }) {
     if (dockPreviewEl) dockPreviewEl.hidden = true;
   }
 
-  function startWidgetDrag(e, wId, wsEl) {
+  function startWidgetDrag(e, wId, wsEl, opts) {
+    const dragOpts = opts || {};
     const ws = workspaceOf(state());
     const w = ws.widgets[wId];
     if (!w || w.locked) return;
@@ -3989,10 +4009,13 @@ export function createCanvasController({ store, root, ui }) {
       lastDy: 0,
       zoomLinked: !!w.zoomLinked,
       originDock: null,
+      fromMiniClick: !!dragOpts.fromMiniClick,
+      deferCapture: !!dragOpts.deferCapture,
     };
     const gr=wsEl.getBoundingClientRect();
     Object.assign(wsDrag,{grabDX:e.clientX-gr.left,grabDY:e.clientY-gr.top,ghostW:gr.width,ghostH:gr.height});
-    capturePointer(viewport, e.pointerId);
+    // r20: 미니 모드 숫자 클릭이 click 이벤트로 도달하도록 실제로 끌기 시작할 때까지 포인터 캐처를 미룬다
+    if (!dragOpts.deferCapture) capturePointer(viewport, e.pointerId);
   }
 
   function updateWidgetDrag(e) {
@@ -4001,8 +4024,10 @@ export function createCanvasController({ store, root, ui }) {
     const dist = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
     if (!d.moved && dist < 5) return;
     d.moved = true;
+    if (d.deferCapture) { d.deferCapture = false; capturePointer(viewport, d.pointerId); }
     const single=d.widgetStarts.size===1&&!d.nodeStarts.size&&!d.stickyStarts.size;
-    if (d.docked || single) {
+    // r20: 고스트 복제본은 '도킹된 위젯을 꺼내기' 드래그에만 사용한다 — 자유 위젯을 끌 때 원본이 잔상처럼 남지 않게 원본을 직접 움직인다
+    if (d.docked) {
       if (!d.ghostEl) {
         const elD = d.el;
         const gh = elD.cloneNode(true);
@@ -4048,7 +4073,7 @@ export function createCanvasController({ store, root, ui }) {
     showGuides(snapped.vx, snapped.hy);
     for (const [id, st] of d.widgetStarts) {
       const elW = st.el || findWidgetEl(id);
-      if (elW && !single) {
+      if (elW) {
         elW.style.left = st.x + dx + 'px';
         elW.style.top = st.y + dy + 'px';
         elW.classList.add('dragging');
@@ -4133,6 +4158,11 @@ export function createCanvasController({ store, root, ui }) {
       render();
       return;
     }
+    if (!d.moved && d.fromMiniClick && !cancelledEvt) {
+      // r20: 미니 모드 숫자를 그냥 클릭한 경우 — 재렌더하지 않고 click 이벤트가 미니 모드 토글로 전달되게 둔다
+      return;
+    }
+    if (d.moved) wsClickSuppressUntil = Date.now() + 250;
     if (cancelledEvt || !d.moved) {
       render();
       return;
@@ -4193,7 +4223,7 @@ export function createCanvasController({ store, root, ui }) {
     const zoom = d.zoomLinked ? (d.zoom || 1) : 1;
     const dx = (e.clientX - d.startX) / zoom;
     const dy = (e.clientY - d.startY) / zoom;
-    const minW = WS_WIDGET_DEFAULT.minW;
+    const minW = widgetMinWidth(d.widgetId);
     const minH = WS_WIDGET_DEFAULT.minH;
     let x = d.rect.x, y = d.rect.y, w = d.rect.w, h = d.rect.h;
     const dir = d.dir;
@@ -4217,6 +4247,7 @@ export function createCanvasController({ store, root, ui }) {
       d.el.style.height = d.cur.h + 'px';
       d.el.classList.remove('is-autoh');
       d.el.classList.add('is-manualh');
+      syncFocusModeDom();
     }
     showGuides(snap.vx, snap.hy);
   }
@@ -5312,7 +5343,20 @@ export function createCanvasController({ store, root, ui }) {
         return; // 버튼은 click 핸들러에서 처리
       }
       const headEl = target.closest('.ws-w-head');
-      if (!headEl) { e.stopPropagation(); return; }
+      if (!headEl) {
+        // r20: 간단히(미니) 모드에서는 헤더가 숨겨지므로 숫자 영역을 잡고 끌면 위젯을 이동(이동 없는 클릭은 미니 모드 토글)
+        const miniFocus = target.closest('.tw-focus') && (wsEl0.classList.contains('is-mini') || !!wsEl0.querySelector('.tw-focus.is-mini'));
+        if (miniFocus) {
+          e.stopPropagation();
+          const additiveM = !!(e.shiftKey || e.ctrlKey || e.metaKey || multiSelectMode);
+          if (!additiveM) {
+            if (!selection.widgets.has(wId0) || selection.nodes.size || selection.stickies.size || selection.widgets.size > 1) selectWidget(wId0, false);
+          } else if (!selection.widgets.has(wId0)) selectWidget(wId0, true);
+          startWidgetDrag(e, wId0, wsEl0, { deferCapture: true, fromMiniClick: true });
+          return;
+        }
+        e.stopPropagation(); return;
+      }
       e.preventDefault();
       e.stopPropagation();
       const additive0 = !!(e.shiftKey || e.ctrlKey || e.metaKey || multiSelectMode);

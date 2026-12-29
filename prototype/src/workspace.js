@@ -37,6 +37,9 @@ export const WS_WIDGET_DEFAULT = {
 export const HOME_GRID_COLS = 12;
 export const HOME_GRID_GAP = 16;
 
+/** r20: 위젯별 최소 너비 예외 — 집중 도구는 작게 줄여 숫자 위주 컴팩트 보기로 쓸 수 있게 200px 허용 */
+export const WIDGET_MIN_W_OVERRIDE = { focus: 200 };
+
 /** r18 홈 오른쪽 레일(캘린더 · 집중 도구) — 넓은 화면에서 마지막 3열을 고정 px 폭으로 잡고 좌우 드래그로 조절 */
 export const HOME_RAIL_SPAN = 3;
 export const HOME_RAIL_DEFAULT = 300;
@@ -395,7 +398,7 @@ export function normalizeWorkspace(raw, options) {
     const d = base.widgets[k];
     const src = srcWidgets[k] && typeof srcWidgets[k] === 'object' ? srcWidgets[k] : {};
     const keyDef = defs && defs[k] ? defs[k] : null;
-    const minW = keyDef && keyDef.minW != null ? keyDef.minW : WS_WIDGET_DEFAULT.minW;
+    const minW = keyDef && keyDef.minW != null ? keyDef.minW : (WIDGET_MIN_W_OVERRIDE[k] || WS_WIDGET_DEFAULT.minW);
     const minH = keyDef && keyDef.minH != null ? keyDef.minH : WS_WIDGET_DEFAULT.minH;
     d.x = Math.round(finiteOr(src.x, d.x));
     d.y = Math.round(finiteOr(src.y, d.y));
@@ -468,7 +471,7 @@ export function homeWorkspaceOf(state) {
 
 export function widgetMinWidth(id, defaults) {
   const d = defaults && defaults[id];
-  return d && d.minW != null ? d.minW : WS_WIDGET_DEFAULT.minW;
+  return d && d.minW != null ? d.minW : (WIDGET_MIN_W_OVERRIDE[id] || WS_WIDGET_DEFAULT.minW);
 }
 export function widgetMinHeight(id, defaults) {
   const d = defaults && defaults[id];

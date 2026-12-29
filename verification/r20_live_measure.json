@@ -1,0 +1,89 @@
+{
+  "home_timer_to_stopwatch": {
+    "timerH": 405,
+    "stopwatchH": 250.6,
+    "bottomGap": 16,
+    "cls": "hm-widget hm-w-focus hm-card is-autoh"
+  },
+  "stopwatch_mini": {
+    "h": 66.7,
+    "bg": "rgba(0, 0, 0, 0)",
+    "border": "rgba(0, 0, 0, 0)",
+    "shadow": "none",
+    "head": "none",
+    "mini": true
+  },
+  "back_full": {
+    "h": 250.59375,
+    "w": 300,
+    "cls": "hm-widget hm-w-focus hm-card is-autoh",
+    "top": 382,
+    "bottom": 632.59375
+  },
+  "timer_mini": {
+    "fullH": 405,
+    "miniH": 154
+  },
+  "canvas_resize": {
+    "before": {
+      "x": 364,
+      "y": 227,
+      "w": 280,
+      "h": 410,
+      "cls": "ws-widget ws-w-focus is-autoh is-screen-fixed"
+    },
+    "afterRight": {
+      "w": 340,
+      "h": 410,
+      "sw": 340,
+      "autoH": true
+    },
+    "afterBottom": {
+      "w": 340,
+      "h": 477,
+      "sh": 477,
+      "autoH": false
+    }
+  },
+  "canvas_drag": {
+    "mid": {
+      "ghosts": 0,
+      "dragging": true,
+      "opacity": "1",
+      "undock": false,
+      "trans": "0s"
+    },
+    "after": {
+      "ghosts": 0,
+      "dragging": false,
+      "left": "504px",
+      "top": "300px"
+    }
+  },
+  "canvas_mini": {
+    "mini": true,
+    "h": 154,
+    "bg": "rgba(0, 0, 0, 0)",
+    "head": "none",
+    "ring": 148
+  },
+  "canvas_compact": {
+    "w": 210,
+    "h": 251,
+    "top": "none",
+    "bar": "none",
+    "ctrl": "flex"
+  },
+  "dock_rows": {
+    "inset": 15,
+    "headPad": 14
+  },
+  "rail_resizer_rest": {
+    "beforeBg": "rgba(0, 0, 0, 0)",
+    "afterOpacity": "0",
+    "rectBottom": 778,
+    "railWidgetsBottom": 789,
+    "rectH": 706
+  },
+  "pageErrors": []
+}

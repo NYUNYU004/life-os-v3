@@ -1664,3 +1664,31 @@ python3 verification/run_dom_smoke.py
 
 ### 38.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)
+
+## 39. r20 — 집중 도구 숫자 클릭 간단히(미니) 보기 · 스톱워치 높이 자동 축소 · 캔버스 리사이즈/컴팩트 · 드래그 잔상 제거 · 도킹 행 들여쓰기 · 레일 리사이저 정리 (2026-12-29)
+
+### 39.1 요청과 확정 사항
+- **스톱워치 전환 시 카드 높이 자동 축소**: 타이머 → 스톱워치로 바꾸면 카드가 타이머 높이만큼 남아 아래가 비던 문제(홈 오른쪽 레일 · 캔버스 자유/도킹 공통). 사용자가 높이를 직접 키운 게 아닌 수동 높이도 탭 전환 시 자동 높이로 풀어 내용에 맞춘다.
+- **캔버스 집중 도구 크기 조절**: 자유/화면 고정 위젯은 좌우·하단·모서리 핸들, 도킹 상태는 도킹 경계선으로 조절(동작 확인 + 테스트 추가). 최소 너비를 200px까지 허용.
+- **간단히(미니) 보기 — 숫자 클릭 토글**: 헤더 버튼 없이 타이머 링 가운데 숫자/스톱워치 큰 숫자를 클릭하면 전환(저장 `pplan:focus-mini`). 미니 모드에서는 카드 배경·테두리·그림자·헤더를 모두 투명/숨김 처리하고 타이머는 원형 SVG 링 + 숫자만, 스톱워치는 큰 숫자만 표시. 미니 상태에서도 숫자 영역을 끌어 위치 이동 가능(호버 시 은은한 점선·grab 커서), 이동 없는 클릭은 전체 UI 복귀.
+- **작게 리사이즈하면 숫자 위주 컴팩트 자동 보기**: 컨테이너 폭 232px 이하(`@container`) 또는 수동 높이 212px 이하(`.is-compact`)에서 탭·바·상태줄을 숨기고 작은 링/숫자 + 초기화/시작 버튼만 표시(헤더는 한 줄 슬림).
+- **드래그 이동 잔상 제거**: 캔버스 자유 위젯을 끌 때 고스트 복제본을 쓰지 않고 원본이 직접 따라오게 변경(고스트는 도킹 위젯 꺼내기에만 사용). 홈·캔버스 드래그/리사이즈/미리보기 요소에 `transition: none !important`, 놓은 뒤 미리보기·드래그 클래스 정리.
+- **캔버스 도킹 위젯 작업 행 들여쓰기**: 작업 행 그립을 절대 배치 슬림 핸들로 바꿔 체크박스를 헤더 아이콘 시작선(좌측 패딩 14px)에 맞춤(기존 38px → 15px).
+- **홈 레일 리사이저**: 평소에는 선·손잡이 투명(opacity 0), 호버/포커스/드래그 중에만 표시. 높이를 오른쪽 레일 위젯(캘린더·집중 도구) 범위로 제한해 아래 전체 폭 카드 위를 가로지르지 않게 함.
+
+### 39.2 수정 파일과 구현
+- `prototype/src/timewidgets.js` — `pplan:focus-mini` 저장·`twFocusMini/twToggleFocusMini/syncFocusModeDom`, 탭 전환 직전 `pplan:focus-tab-before` 이벤트, 숫자 영역 `data-tw-act="mini-toggle"`(타이머 `.tw-ring-center`, 스톱워치 `.tw-time`, Enter/Space 키 지원).
+- `prototype/src/home.js` — 탭 전환 직전 수동 높이가 내용보다 크지 않으면 `autoH`로 되돌리는 `unfreezeFocusHomeHeight`, 너비(열)만 바꾼 리사이즈가 높이를 수동 고정하던 버그 수정, 미니 모드 드래그(헤더 대신 숫자 영역·지연 포인터 캡처), `hm-layout-dragging` 전환 정지, `updateRailHandle` 높이 제한.
+- `prototype/src/canvas.js` — `unfreezeFocusCanvasHeight`, 위젯 드래그 고스트를 도킹 전용으로 축소(자유 위젯은 원본 이동), 미니 모드 드래그+클릭 구분(`deferCapture/fromMiniClick`), `widgetMinWidth` 적용, `syncFocusModeDom` 호출.
+- `prototype/src/workspace.js` — `WIDGET_MIN_W_OVERRIDE = { focus: 200 }` 를 `normalizeWorkspace`·`widgetMinWidth` 에 반영.
+- `prototype/styles.css` — r20 블록(드래그 transition 정지, 리사이저 은닉·표시, 도킹 행 그립 절대배치·본문 좌측패딩 14px, `.ws-widget` 컨테이너 쿼리 232px 컴팩트, `.is-compact`, 투명 미니 모드 + 라이트 모드 보정).
+- `prototype/tests/r20-selftest.html` — N1~N24(탭 축소·수동 높이 해제·미니 토글/투명/드래그/복귀·레일 리사이저·캔버스 리사이즈/컴팩트/드래그/도킹/행 들여쓰기). 자산 버전 `r17-20261229o`.
+
+### 39.3 검증 (로컬 Headless Chromium 1920×945 실브라우저 + 수치·캡처)
+- `python3 verification/run_logic_tests.py`: **742 / 742 통과** · `run_static_checks.py`: **438 / 438 통과**(WCAG 90/90) · `run_dom_smoke.py`: **54 / 54 통과**
+- `r20-selftest.html` 실브라우저: **25 / 25 통과**, 콘솔 오류 0 · `r17-selftest.html` 회귀: **124 / 124 통과**, 콘솔 오류 0
+- 실클릭 실측: 홈 타이머 405px → 스톱워치 **250.6px**(-154.4, 하단 여백 16px) · 타이머 미니 154px · 스톱워치 미니 66.7px(투명 배경·헤더 숨김) · 캔버스 자유 위젯 리사이즈 280→340(너비, autoH 유지)·높이 410→477 · 미니 154px · 컴팩트(210px) 헤더 52px 한 줄 · 도킹 행 체크박스 인셋 15px(헤더 패딩 14px) · 드래그 중 `.ws-dock-ghost` 0개·opacity 1·transition 0s · 레일 리사이저 rest `::before` transparent·`::after` opacity 0.
+- 캡처: `browser/r20-home-timer-full.png`, `r20-home-stopwatch-shrunk.png`, `r20-home-timer-mini.png`, `r20-home-stopwatch-mini.png`, `r20-home-timer-mini-hover.png`, `r20-canvas-focus-timer.png`, `r20-canvas-focus-resized.png`, `r20-canvas-focus-mini.png`, `r20-canvas-focus-compact.png`, `r20-canvas-dock-rows.png`, `r20-canvas-drag-mid.png`, `r20-home-rail-resizer-rest.png`
+
+### 39.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

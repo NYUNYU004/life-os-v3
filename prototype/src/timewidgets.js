@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229n';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261229o';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -18,8 +18,33 @@ let calView = null; // { y, m }
 let calSelected = null; // null = 날짜 미선택(기본: 상세 목록 접힘)
 let tickHandle = null;
 let focusTab = 'timer'; // 집중 도구 기본 탭: 타이머
+const MINI_KEY = 'pplan:focus-mini'; // r20: 간단히(숫자 클릭 토글) 미니 모드 저장 키
+let focusMini = (() => { try { return window.localStorage.getItem(MINI_KEY) === '1'; } catch (e) { return false; } })();
+function saveFocusMini() { try { window.localStorage.setItem(MINI_KEY, focusMini ? '1' : '0'); } catch (e) { /* 저장 불가 무시 */ } }
 let audioCtx = null;
 let layoutCb = null; // 콘텐츠 높이가 바뀐 직후 호출할 재배치 콜백(홈 벤토 등)
+
+/** r20: 간단히(미니) 모드 상태 — 숫자(링 가운데 숫자/스톱워치 큰 숫자)를 클릭하면 토글 */
+export function twFocusMini() { return focusMini; }
+/** r20: 위젯 호스트(.hm-widget/.ws-widget)와 .tw-focus 에 미니·컴팩트 클래스를 반영한다 */
+export function syncFocusModeDom() {
+  if (typeof document === 'undefined' || !document.querySelectorAll) return;
+  document.querySelectorAll('.tw-focus').forEach((root) => {
+    const host = root.closest ? root.closest('.hm-widget, .ws-widget') : null;
+    if (host) host.classList.toggle('is-mini', focusMini);
+    root.classList.toggle('is-mini', focusMini);
+    const short = !focusMini && !!host && host.classList.contains('is-manualh') && host.clientHeight > 0 && host.clientHeight <= 212;
+    root.classList.toggle('is-compact', short);
+  });
+}
+export function twToggleFocusMini(force) {
+  focusMini = force === undefined ? !focusMini : !!force;
+  saveFocusMini();
+  updateAll();
+  syncFocusModeDom();
+  notifyLayoutChange();
+  return focusMini;
+}
 
 function notifyLayoutChange() {
   if (typeof layoutCb !== 'function') return;
@@ -304,6 +329,7 @@ function updateAll() {
     root.classList.toggle('is-timer-running', !!timer.running);
     root.classList.toggle('is-stopwatch-running', !!stopwatch.running);
   });
+  syncFocusModeDom();
   document.querySelectorAll('.tw-stopwatch').forEach((root) => {
     root.classList.toggle('is-running', !!stopwatch.running);
     root.classList.toggle('is-paused', !stopwatch.running && elapsed > 0);
@@ -337,7 +363,8 @@ export function twFocusHtml() {
   const ringOffset = (ringC * (1 - frac)).toFixed(2);
   const tLabel = toggleLabel(timer.running, tProgress);
   const sLabel = toggleLabel(stopwatch.running, swElapsed > 0);
-  return `<div class="tw tw-focus" data-tw="focus" data-tab="${focusTab}">
+  const miniHint = '클릭하면 간단히 보기 / 전체 보기 전환';
+  return `<div class="tw tw-focus${focusMini ? ' is-mini' : ''}" data-tw="focus" data-tab="${focusTab}">
     <div class="tw-focus-top">
       <div class="tw-tabs" role="tablist" aria-label="집중 도구 모드">
         <button type="button" class="tw-tab${focusTab === 'timer' ? ' is-active' : ''}" data-tw-act="tab" data-tab="timer" role="tab" aria-selected="${focusTab === 'timer'}">타이머</button>
@@ -350,7 +377,7 @@ export function twFocusHtml() {
           <circle class="tw-ring-track" cx="60" cy="60" r="52" />
           <circle class="tw-ring-arc" cx="60" cy="60" r="52" style="stroke-dasharray:${ringC.toFixed(2)};stroke-dashoffset:${ringOffset}" />
         </svg>
-        <div class="tw-ring-center">
+        <div class="tw-ring-center" data-tw-act="mini-toggle" title="${miniHint}" aria-label="남은 집중 시간 — ${miniHint}">
           <span class="tw-time tw-time-lg${twFmtTimer(tRem).length >= 6 ? ' is-long' : ''}" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(tRem)}</span>
           <span class="tw-state" data-tw-state aria-live="polite">${timerStateText()}</span>
         </div>
@@ -369,7 +396,7 @@ export function twFocusHtml() {
       </div>
     </div>
     <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
-      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" role="timer" aria-label="경과 시간">${twFmtStopwatch(swElapsed)}</span>
+      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" data-tw-act="mini-toggle" title="${miniHint}" role="timer" aria-label="경과 시간 — ${miniHint}">${twFmtStopwatch(swElapsed)}</span>
       <span class="tw-state" data-tw-state aria-live="polite">${stopwatch.running ? '측정 중…' : swElapsed > 0 ? '일시정지' : '경과 시간'}</span>
       <div class="tw-controls">
         <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화"><span class="tw-btn-label">초기화</span></button>
@@ -513,8 +540,21 @@ export function initTimeWidgets(opts) {
       else twResetTimer();
       return;
     }
+    if (act === 'mini-toggle') {
+      twToggleFocusMini();
+      return;
+    }
     if (act === 'tab') {
-      focusTab = actEl.dataset.tab === 'stopwatch' ? 'stopwatch' : 'timer';
+      const nextTab = actEl.dataset.tab === 'stopwatch' ? 'stopwatch' : 'timer';
+      if (nextTab !== focusTab) {
+        // r20: 탭을 바꾸기 전에 호스트(홈·캔버스)가 '높이를 내용보다 키운 게 아닌 수동 높이'를 자동 높이로 되돌릴 수 있게 알린다
+        try {
+          if (typeof document !== 'undefined' && document.dispatchEvent && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+            document.dispatchEvent(new window.CustomEvent('pplan:focus-tab-before', { detail: { from: focusTab, to: nextTab } }));
+          }
+        } catch (e) { /* 무시 */ }
+        focusTab = nextTab;
+      }
       updateAll();
       notifyLayoutChange();
       return;
@@ -557,6 +597,15 @@ export function initTimeWidgets(opts) {
       if (id && uiRef && uiRef.openInlineEditor) uiRef.openInlineEditor(id, 'today');
       return;
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const tEl = e.target && e.target.closest ? e.target.closest('[data-tw-act="mini-toggle"]') : null;
+    if (!tEl) return;
+    e.preventDefault();
+    e.stopPropagation();
+    twToggleFocusMini();
   });
 
   document.addEventListener('submit', (e) => {
