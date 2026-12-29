@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r16-20261229c';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r16-20261229d';
 
 export const TIMER_PRESETS = [15, 25, 45, 50];
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -19,6 +19,12 @@ let calSelected = null; // null = 날짜 미선택(기본: 상세 목록 접힘)
 let tickHandle = null;
 let focusTab = 'timer'; // 집중 도구 기본 탭: 타이머
 let audioCtx = null;
+let layoutCb = null; // 콘텐츠 높이가 바뀐 직후 호출할 재배치 콜백(홈 벤토 등)
+
+function notifyLayoutChange() {
+  if (typeof layoutCb !== 'function') return;
+  try { layoutCb(); } catch (e) { /* 무시 */ }
+}
 
 /* ---------------------------- 아이콘(선형 통일) ---------------------------- */
 const IC = {
@@ -451,6 +457,7 @@ export function twRefreshCalendars() {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   document.querySelectorAll('[data-tw-cal]').forEach((el) => { el.innerHTML = twCalendarHtml(); });
   updateAll();
+  notifyLayoutChange();
 }
 
 /* ------------------------------- 이벤트 연결 ------------------------------- */
@@ -461,6 +468,7 @@ function findTw(el, sel) {
 export function initTimeWidgets(opts) {
   storeRef = opts.store;
   uiRef = opts.ui || null;
+  if (opts && typeof opts.onLayoutChange === 'function') layoutCb = opts.onLayoutChange;
   if (bound || typeof document === 'undefined') return;
   bound = true;
 
@@ -484,6 +492,7 @@ export function initTimeWidgets(opts) {
     if (act === 'tab') {
       focusTab = actEl.dataset.tab === 'stopwatch' ? 'stopwatch' : 'timer';
       updateAll();
+      notifyLayoutChange();
       return;
     }
     if (act === 'timer-settings' || act === 'focus-settings') {
@@ -496,6 +505,7 @@ export function initTimeWidgets(opts) {
         const inp = panel.querySelector('[data-tw-custom-input]');
         if (inp && inp.focus) inp.focus();
       }
+      notifyLayoutChange();
       return;
     }
     if (act === 'preset') {
@@ -505,6 +515,7 @@ export function initTimeWidgets(opts) {
       if (panel) panel.hidden = true;
       const btn = root && root.querySelector('[data-tw-act="timer-settings"], [data-tw-act="focus-settings"]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
+      notifyLayoutChange();
       return;
     }
     if (act === 'cal-prev' || act === 'cal-next') {
@@ -560,6 +571,7 @@ export function initTimeWidgets(opts) {
       const btn = root && root.querySelector('[data-tw-act="timer-settings"], [data-tw-act="focus-settings"]');
       if (btn) btn.setAttribute('aria-expanded', 'false');
       if (uiRef && uiRef.toast) uiRef.toast(`집중 도구 타이머를 ${timer.minutes}분으로 설정했어요.`);
+      notifyLayoutChange();
       return;
     }
     if (form.dataset.twCalAdd) {

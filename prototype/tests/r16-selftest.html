@@ -259,6 +259,83 @@ async function runPc() {
   add('B10 날짜에 작업 추가 → 예정 위젯·데이터 즉시 동일 반영', Object.values(S().items).some((i) => i.title === '캘린더 추가 일' && i.dueAt === dPlus1) && $$('.hm-w-scheduled .hm-item-title').some((b) => b.textContent === '캘린더 추가 일'));
   $$('.hm-w-calendar .tw-cal-day').find((b) => b.dataset.date === dPlus1).click(); await sleep(120);
   add('B11 같은 날짜 재클릭 → 목록 접힘', !$('.hm-w-calendar .tw-cal-sel'));
+
+  // ---------- B-2. 동적 높이 재배치 (콘텐츠 높이 변화 직후 벤토 재패킹) ----------
+  const rectGap = (upperEl, lowerEl) => lowerEl.getBoundingClientRect().top - upperEl.getBoundingClientRect().bottom;
+  const bentoKeys = ['today', 'scheduled', 'unscheduled', 'projects', 'calendar', 'focus'];
+  const anyOverlap = () => {
+    const els = bentoKeys.map((k) => wEl(iframe, k)).filter(Boolean);
+    const rects = els.map((el) => el.getBoundingClientRect());
+    for (let i = 0; i < rects.length; i += 1) {
+      for (let j = i + 1; j < rects.length; j += 1) {
+        const a = rects[i], b = rects[j];
+        if (a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1) return `${els[i].dataset.hmWidget}~${els[j].dataset.hmWidget}`;
+      }
+    }
+    return '';
+  };
+  await sleep(450);
+  const calEl0 = wEl(iframe, 'calendar');
+  const foEl0 = wEl(iframe, 'focus');
+  const foTop0 = foEl0.getBoundingClientRect().top;
+  const calH0 = calEl0.offsetHeight;
+  add('B11-1 캘린더 접힘 기본 상태: 캘린더 아래 집중 도구 16px 간격 · 겹침 없음',
+    rectGap(calEl0, foEl0) >= 15.5 && !anyOverlap(), `gap=${rectGap(calEl0, foEl0).toFixed(1)} calH=${calH0}`);
+  $$('.hm-w-calendar .tw-cal-day').find((b) => b.dataset.date === dPlus1).click();
+  await sleep(600);
+  const calEl1 = wEl(iframe, 'calendar');
+  const foEl1 = wEl(iframe, 'focus');
+  const calRect1 = calEl1.getBoundingClientRect();
+  const foRect1 = foEl1.getBoundingClientRect();
+  const calH1 = calEl1.offsetHeight;
+  add('B11-2 캘린더 날짜 클릭으로 상세 목록 펼침 → 캘린더 하단과 집중 도구 상단이 겹치지 않고 ≥16px 간격으로 밀려남',
+    !!$('.hm-w-calendar .tw-cal-sel') && calH1 > calH0 + 40 && foRect1.top >= calRect1.bottom + 15.5 &&
+    foRect1.top > foTop0 + 30 && Math.abs(foRect1.left - calRect1.left) <= 1 && !anyOverlap(),
+    `calH ${calH0}->${calH1} focusTop ${foTop0.toFixed(0)}->${foRect1.top.toFixed(0)} gap=${(foRect1.top - calRect1.bottom).toFixed(1)} overlap=${anyOverlap() || 'none'}`);
+  add('B11-3 캘린더 펼침 후 고정 카드(요약·확인 필요)와 다른 위젯에도 겹침 없음(벤토 재패킹)',
+    (() => {
+      const fx = [$('#today-kpis', doc()).getBoundingClientRect(), $('#today-alert', doc()).getBoundingClientRect()];
+      const rects = bentoKeys.map((k) => wEl(iframe, k).getBoundingClientRect());
+      return fx.every((a) => rects.every((b) => !(a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1)));
+    })(), 'fixed-vs-widgets');
+  $$('.hm-w-calendar .tw-cal-day').find((b) => b.dataset.date === dPlus1).click();
+  await sleep(600);
+  const calEl2 = wEl(iframe, 'calendar');
+  const foEl2 = wEl(iframe, 'focus');
+  const foTop2 = foEl2.getBoundingClientRect().top;
+  add('B11-4 같은 날짜 재클릭(접힘) → 집중 도구 원래 위치 복원 · 간격 유지 · 겹침 없음',
+    !$('.hm-w-calendar .tw-cal-sel') && Math.abs(foTop2 - foTop0) <= 1.5 && rectGap(calEl2, foEl2) >= 15.5 && !anyOverlap(),
+    `focusTop ${foRect1.top.toFixed(0)}->${foTop2.toFixed(0)} (base ${foTop0.toFixed(0)}) gap=${rectGap(calEl2, foEl2).toFixed(1)}`);
+
+  // 오늘 '이전 미완료' 펼침 → 진행 중 프로젝트가 밀려남(겹침 없음)
+  const projTop0 = wEl(iframe, 'projects').getBoundingClientRect().top;
+  const todayH0 = wEl(iframe, 'today').offsetHeight;
+  $('.hm-w-today .hm-prev-toggle').click();
+  await sleep(500);
+  const todayEl1 = wEl(iframe, 'today');
+  const projEl1 = wEl(iframe, 'projects');
+  const todayH1 = todayEl1.offsetHeight;
+  add('B11-5 오늘 "이전 미완료" 펼침 → 진행 중 프로젝트가 밀려남 · 겹침 없음',
+    !!$('.hm-w-today .hm-prev-list') && todayH1 > todayH0 + 20 && projEl1.getBoundingClientRect().top >= todayEl1.getBoundingClientRect().bottom + 15.5 &&
+    projEl1.getBoundingClientRect().top > projTop0 + 10 && !anyOverlap(),
+    `todayH ${todayH0}->${todayH1} projTop ${projTop0.toFixed(0)}->${projEl1.getBoundingClientRect().top.toFixed(0)} gap=${rectGap(todayEl1, projEl1).toFixed(1)}`);
+  $('.hm-w-today .hm-prev-toggle').click();
+  await sleep(450);
+
+  // 집중 도구 설정(톱니) 열기 → 위젯 높이 증가 · 벤토 캔버스 높이도 늘어 잘리지 않음
+  const focusH0 = wEl(iframe, 'focus').offsetHeight;
+  const layerH0 = parseFloat($('#today-cards').style.height) || 0;
+  click($('.hm-w-focus .tw-gear'));
+  await sleep(500);
+  const focusH1 = wEl(iframe, 'focus').offsetHeight;
+  const layerH1 = parseFloat($('#today-cards').style.height) || 0;
+  const focusBottomInLayer = wEl(iframe, 'focus').getBoundingClientRect().bottom - $('#today-cards').getBoundingClientRect().top;
+  add('B11-6 집중 도구 설정 열기 → 위젯 높이·벤토 높이 증가 · 잘림/겹침 없음',
+    !$('.hm-w-focus [data-tw-settings]').hidden && focusH1 > focusH0 + 20 && layerH1 >= layerH0 && layerH1 >= focusBottomInLayer + 20 && !anyOverlap(),
+    `focusH ${focusH0}->${focusH1} layerH ${layerH0}->${layerH1} focusBottom=${focusBottomInLayer.toFixed(0)}`);
+  click($('.hm-w-focus .tw-gear'));
+  await sleep(450);
+
   fire(wEl(iframe, 'calendar'), 'contextmenu', iframe, { clientX: 600, clientY: 300 });
   wEl(iframe, 'calendar').dispatchEvent(new (W(iframe).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, clientX: 600, clientY: 300 }));
   await sleep(150);

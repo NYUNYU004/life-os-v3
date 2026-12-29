@@ -1517,3 +1517,31 @@ python3 verification/run_dom_smoke.py
 
 ### 33.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치·PC/iPad/모바일 스크린샷 확인)
+
+## 34. r16 fix — 홈 벤토 동적 높이 재배치 (캘린더 펼침 시 집중 도구 겹침 수정) (2026-12-29)
+
+### 34.1 문제
+- 홈 벤토 그리드에서 캘린더 날짜를 클릭해 상세 목록을 펼치면(또는 접으면) 캘린더 위젯 내용 높이만 즉시 바뀌고 `home.js`의 `doLayout()`/`packHomeBento` 재패킹이 실행되지 않아, 아래에 있던 `집중 도구` 위젯이 제자리에 남아 캘린더 하단과 겹쳤다.
+- 같은 계열로 스토어 렌더 없이 DOM만 바뀌는 높이 변화(집중 도구 설정 열기/닫기·탭 전환, 캘린더 월 이동, 위젯 내 할 일 추가 등)도 동일하게 겹칠 수 있었다.
+
+### 34.2 수정
+- `prototype/src/home.js`
+  - `scheduleRelayout()`: rAF로 한 프레임에 1회만 `doLayout()` 실행. 드래그·도크 리사이즈 중에는 건너뛰고, 실제 DOM 높이(`offsetHeight`)가 직전 레이아웃 측정값과 1px 이상 다를 때만 재패킹한다.
+  - `ResizeObserver`: 홈 벤토의 모든 카드(고정 카드 `요약`·`확인 필요` + 자유 위젯 6개)를 관찰해 콘텐츠 높이가 바뀌면 재배치를 예약. 위젯 재렌더 시 `syncLayoutObserver()`로 대상을 다시 연결한다.
+  - `applyPositions()`/`doLayout()`: 값이 같은 스타일(left/top/width/height)은 다시 쓰지 않도록 `setPxStyle()`로 비교 후 적용(불필요한 트랜지션 재시작·ResizeObserver 연쇄 방지). 레이아웃 후 `measuredHeights`에 실제 측정 높이를 저장한다.
+- `prototype/src/timewidgets.js`
+  - `initTimeWidgets({ onLayoutChange })` 콜백 추가. `twRefreshCalendars()`(날짜 선택·월 이동·오늘로·날짜에 할 일 추가)와 집중 도구 설정 토글·탭 전환·프리셋/직접 입력 적용 직후 호출해 DOM 변경과 같은 프레임에 재배치를 예약한다.
+- `prototype/tests/r16-selftest.html`: B11-1~B11-6 실브라우저 검사 6개 추가 — 캘린더 접힘 기본 16px 간격, 날짜 클릭 펼침 시 캘린더 하단 ↔ 집중 도구 상단 ≥16px 밀림·겹침 없음(고정 카드 포함), 접힘 시 원위치 복원, 오늘 `이전 미완료` 펼침 시 `진행 중 프로젝트` 밀림, 집중 도구 설정 열기 시 위젯·벤토 높이 증가·잘림 없음.
+- 자산 버전 문자열 `r16-20261229d`(캐시 즉시 갱신).
+
+### 34.3 검증
+- `python3 verification/run_logic_tests.py`: **708 / 708 통과**
+- `python3 verification/run_static_checks.py`: **381 / 381 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_dom_smoke.py`: **53 / 53 통과**
+- 실브라우저 `r16-selftest.html` (프리뷰 `daily-memo/p34`): **통과 87 · 실패 0** (PC 1440×900·iPad 1024×768·모바일 390×844, 콘솔 오류 0)
+  - B11-2: `calH 311→466`, `focusTop 399→554`, `gap 16.3px`, 겹침 없음
+  - B11-4: `focusTop 554→399`(기본 399), `gap 16.3px`
+  - B11-5: `todayH 211→247`, `projTop 704→740`, `gap 16.0px`
+
+### 34.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인, 운영 URL에서 29일 클릭 펼침 스크린샷 확인)

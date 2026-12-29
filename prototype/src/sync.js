@@ -15,7 +15,7 @@
  * - 충돌: 문서 단위 last-write-wins(rev = epoch ms, 단조 증가). 자기 클라이언트의 에코는 무시.
  */
 
-import { VERSION, validateImportedState, clone } from './store.js?v=r16-20261229c';
+import { VERSION, validateImportedState, clone } from './store.js?v=r16-20261229d';
 
 /* 공개 클라이언트 설정 (anon 키는 공개용 — 관리자 비밀 키 아님) */
 export const SUPABASE_URL = 'https://kircwomsiuqncxdrnvcs.supabase.co';

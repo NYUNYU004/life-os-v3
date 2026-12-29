@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r16-20261229c';
+} from './store.js?v=r16-20261229d';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -32,9 +32,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r16-20261229c';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r16-20261229c';
-import { createMemoPanel } from './memo-panel.js?v=r16-20261229c';
+} from './workspace.js?v=r16-20261229d';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets } from './timewidgets.js?v=r16-20261229d';
+import { createMemoPanel } from './memo-panel.js?v=r16-20261229d';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -93,8 +93,6 @@ export function createHome(props) {
 
   if (!root || !layerEl) return { render() {}, onState() {} };
 
-  initTimeWidgets({ store, ui: { toast: ui.toast, openInlineEditor: ui.openInlineEditor } });
-
   const memoPanel = navNotesEl ? createMemoPanel(navNotesEl, {
     store,
     ui: { toast: ui.toast, canvasDropTarget: null, onMemoDrop: null },
@@ -117,6 +115,15 @@ export function createHome(props) {
   let allDoneFlash = false;
   let packScheduled = false;
   let curLayout = null;
+  let relayoutRaf = 0;
+  let layoutObserver = null;
+  let measuredHeights = {};
+
+  initTimeWidgets({
+    store,
+    ui: { toast: ui.toast, openInlineEditor: ui.openInlineEditor },
+    onLayoutChange: scheduleRelayout,
+  });
 
   const kpiEl = document.createElement('section');
   kpiEl.id = 'today-kpis';
@@ -491,20 +498,29 @@ export function createHome(props) {
     return { metrics, res };
   }
 
+  function setPxStyle(el, prop, px) {
+    const v = `${px}px`;
+    if (el.style[prop] !== v) el.style[prop] = v;
+  }
+
   function applyPositions(layout, exceptKey) {
     for (const [key, pos] of Object.entries(layout.res.positions)) {
       if (key === exceptKey) continue;
       const el = key === 'kpi' ? kpiEl : key === 'alert' ? alertCardEl : layerEl.querySelector(`.hm-widget[data-hm-widget="${key}"]`);
       if (!el) continue;
-      el.style.left = `${pos.x}px`;
-      el.style.top = `${pos.y}px`;
-      el.style.width = `${pos.w}px`;
+      setPxStyle(el, 'left', pos.x);
+      setPxStyle(el, 'top', pos.y);
+      setPxStyle(el, 'width', pos.w);
       const widget = store.getState().settings.homeWorkspace.widgets[key];
       const manual = widget && widget.h > 0 && key !== 'kpi' && key !== 'alert';
-      if (manual) el.style.height = `${pos.h}px`;
-      else el.style.height = '';
+      if (manual) {
+        setPxStyle(el, 'height', pos.h);
+      } else if (el.style.height !== '') {
+        el.style.height = '';
+      }
     }
-    layerEl.style.height = `${Math.max(240, layout.res.height + 28)}px`;
+    const layerH = `${Math.max(240, layout.res.height + 28)}px`;
+    if (layerEl.style.height !== layerH) layerEl.style.height = layerH;
   }
 
   function measureMap() {
@@ -527,10 +543,10 @@ export function createHome(props) {
       const el = layerEl.querySelector(`.hm-widget[data-hm-widget="${key}"]`);
       if (!el) continue;
       const rSpan = responsiveSpan(w.span, metrics.cols);
-      el.style.width = `${spanWidth(rSpan, metrics)}px`;
+      setPxStyle(el, 'width', spanWidth(rSpan, metrics));
     }
-    kpiEl.style.width = `${spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics)}px`;
-    alertCardEl.style.width = `${spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics)}px`;
+    setPxStyle(kpiEl, 'width', spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics));
+    setPxStyle(alertCardEl, 'width', spanWidth(metrics.cols >= 12 ? 9 : metrics.cols, metrics));
     let layout = null;
     let prevSig = '';
     for (let pass = 0; pass < 3; pass += 1) {
@@ -542,7 +558,69 @@ export function createHome(props) {
       applyPositions(layout);
     }
     curLayout = layout;
+    measuredHeights = measureMap();
     return layout;
+  }
+
+  /* ------------------- 동적 높이 변화 감지 · 벤토 재배치 -------------------
+   * 캘린더 날짜 펼침·월 이동·할 일 추가, 오늘의 이전 미완료 펼침, 집중 도구 설정 열기,
+   * 위젯 안 작업 추가·삭제처럼 콘텐츠 높이가 바뀌면(스토어 렌더 없이 DOM만 바뀌는 경우 포함)
+   * 실제 DOM 높이를 다시 측정해 packHomeBento 로 아래 위젯들을 16px 간격으로 밀어낸다.
+   *  - ResizeObserver: 모든 홈 벤토 카드(고정 카드 + 자유 위젯)의 크기 변화 감지
+   *  - 명시적 콜백(onLayoutChange): timewidgets 의 달력·설정 토글 직후 즉시 예약
+   *  - requestAnimationFrame 으로 한 프레임에 1회만 실행 · 드래그 중에는 건너뜀
+   */
+  function measureElH(key, el) {
+    if (!el) return 0;
+    if (key === 'kpi') return Math.max(64, el.offsetHeight || 0);
+    if (key === 'alert') return Math.max(44, el.offsetHeight || 0);
+    return Math.max(60, el.offsetHeight || widgetMinH(key));
+  }
+
+  function heightsChanged(heights) {
+    for (const [key, h] of Object.entries(heights)) {
+      if (measuredHeights[key] == null) continue;
+      if (Math.abs(h - measuredHeights[key]) >= 1) return true;
+    }
+    return false;
+  }
+
+  function scheduleRelayout() {
+    if (relayoutRaf || drag || dockDrag) return;
+    const run = () => {
+      relayoutRaf = 0;
+      if (drag || dockDrag) return;
+      if (!layerEl || !layerEl.clientWidth) return;
+      if (!heightsChanged(measureMap())) return;
+      const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
+      doLayout(ws);
+    };
+    if (typeof requestAnimationFrame === 'function') relayoutRaf = requestAnimationFrame(run);
+    else run();
+  }
+
+  function syncLayoutObserver() {
+    if (!layoutObserver) return;
+    layoutObserver.disconnect();
+    if (kpiEl) layoutObserver.observe(kpiEl);
+    if (alertCardEl) layoutObserver.observe(alertCardEl);
+    layerEl.querySelectorAll('.hm-widget').forEach((el) => layoutObserver.observe(el));
+  }
+
+  if (typeof ResizeObserver === 'function') {
+    layoutObserver = new ResizeObserver((entries) => {
+      if (drag || dockDrag) return;
+      const heights = {};
+      for (const en of entries) {
+        const el = en.target;
+        if (!el) continue;
+        if (el !== kpiEl && el !== alertCardEl && !layerEl.contains(el)) continue;
+        const key = el === kpiEl ? 'kpi' : el === alertCardEl ? 'alert' : (el.dataset && el.dataset.hmWidget);
+        if (!key) continue;
+        heights[key] = measureElH(key, el);
+      }
+      if (heightsChanged(heights)) scheduleRelayout();
+    });
   }
 
   /* ------------------------------ 도킹 렌더 ------------------------------- */
@@ -634,6 +712,7 @@ export function createHome(props) {
     renderNav(model, st);
     renderWidgets(ws);
     doLayout(ws);
+    syncLayoutObserver();
     requestAnimationFrame(() => {
       applyTimeUpdates();
       if (hmQuick) {

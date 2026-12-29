@@ -13,7 +13,7 @@
  * - 순수 함수(normalizeBentoOrder / moveBentoKey)는 store.js 에 있다(로직 테스트 공용).
  */
 
-import { normalizeBentoOrder, moveBentoKey, BENTO_CARD_KEYS } from './store.js?v=r16-20261229c';
+import { normalizeBentoOrder, moveBentoKey, BENTO_CARD_KEYS } from './store.js?v=r16-20261229d';
 
 export const BENTO_ORDER_STORAGE_KEY = 'pplan:bento-order';
 export const BENTO_LAYOUT_STORAGE_KEY = 'pplan:bento-layout';
