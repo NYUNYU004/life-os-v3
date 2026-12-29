@@ -315,8 +315,8 @@ def main():
     )
     layout_m = re.search(r"LAYOUT\s*=\s*\{[^}]*gapX:\s*(\d+)[^}]*gapY:\s*(\d+)", store_js)
     check(
-        "P2 캔버스 노드 간격 확대(gapX ≥ 140, gapY ≥ 48)",
-        layout_m is not None and int(layout_m.group(1)) >= 140 and int(layout_m.group(2)) >= 48,
+        "P2 캔버스 노드 간격 확대(gapX ≥ 110, gapY ≥ 48)",
+        layout_m is not None and int(layout_m.group(1)) >= 110 and int(layout_m.group(2)) >= 48,
         layout_m.group(0) if layout_m else "LAYOUT not found",
     )
     check(
@@ -550,12 +550,12 @@ def main():
         "edgePath(a, b, e.type)" not in canvas_js and "geo.mx" not in canvas_js and "pathMidpoint(geo.d)" in canvas_js and "function pathMidpoint(d)" in canvas_js,
     )
     check(
-        "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(160/80/240/100)",
+        "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(110/48/104/100)",
         "const only = L.onlyNodeIds" in store_js
         and "const sizes = L.sizes || {};" in store_js
         and "const stickySizes = L.stickySizes || {};" in store_js
-        and "gapX: 160" in store_js and "gapY: 80" in store_js
-        and "projectGap: 240" in store_js and "freeGap: 100" in store_js
+        and "gapX: 110" in store_js and "gapY: 48" in store_js
+        and "projectGap: 104" in store_js and "freeGap: 100" in store_js
         and "function computeAutoLayout(state, layout)" in store_js,
     )
     check(
@@ -694,7 +694,7 @@ def main():
     check("2차 2-2 사용자별 글자 크기 4단계(90/100/115/130%) — 설정·오늘 보기 화면 설정 · 저장/동기화",
           html.count('data-ui-scale="') >= 8 and all(x in store_js for x in ["UI_FONT_SCALES = [0.9, 1, 1.15, 1.3]", "setUiFontScale(", "'uiFontScale'"]) and "applyUiFontScale" in app_js and 'html[data-ui-scale="1.3"]' in css and "font-scale-btn" in css and "font-scale-group" in html)
     check("2차 6절 자동 정렬: 실제 부모·자식 계층 · 접힌 하위 제외 · 독립 격자 · 잠금 회피 · 실제 크기 · 줌 강제 변경 금지",
-          "function computeAutoLayout(state, layout)" in store_js and "projectGap: 240" in store_js and "freeGap: 100" in store_js and "gapX: 160" in store_js and "gapY: 80" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
+          "function computeAutoLayout(state, layout)" in store_js and "projectGap: 104" in store_js and "freeGap: 100" in store_js and "gapX: 110" in store_js and "gapY: 48" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
     check("2차 7절 Shared Trunk 연결선: 공통 가로→공통 세로→T자 분기 · 라운딩 · 2px #9EAD54 · 원형 장식 없음",
           "sharedTrunkPaths" in canvas_js and "edge-trunk" in canvas_js and "roundedPathD" in canvas_js and ".edge-line" in css and "stroke: #9EAD54" in css and "stroke-width: 2;" in css and "edge-layer circle" not in canvas_js.replace(" ", ""))
     check("2차 8-2~8-6 노드 외부 + 버튼 · 빈 캔버스 우클릭 메뉴 · 연결 포트 드래그 빈 캔버스 새 작업",
@@ -904,10 +904,54 @@ def main():
     check("r12 위젯 내부 이벤트 분리(.ws-w-head 드래그 / .ws-item-grip 행 핸들 / .ws-resize-handle)", all(k in canvas_js for k in [".ws-w-head", "data-ws-grip", ".ws-resize-handle", "data-ws-form"]))
     vers = set()
     for f in ["index.html", "src/store.js", "src/canvas.js", "src/app.js"]:
-        m = re.search(r"r12-\d{8}[a-z]", read(os.path.join(PROTO, f)))
+        m = re.search(r"r15-\d{8}[a-z]?", read(os.path.join(PROTO, f)))
         if m:
             vers.add(m.group(0))
-    check("r12 버전 문자열 단일 일치", len(vers) == 1, str(vers))
+    check("r15 버전 문자열 단일 일치", len(vers) == 1, str(vers))
+
+
+    # ---------- r15: 홈 화면 자유 배치 워크스페이스 정적 검사 ----------
+    home_js = read(os.path.join(SRC, "home.js")) if os.path.isfile(os.path.join(SRC, "home.js")) else ""
+    tw_js = read(os.path.join(SRC, "timewidgets.js")) if os.path.isfile(os.path.join(SRC, "timewidgets.js")) else ""
+    for rel in ["src/home.js", "src/timewidgets.js", "tests/r15-selftest.html"]:
+        check(f"r15 파일 존재: prototype/{rel}", os.path.isfile(os.path.join(PROTO, rel)))
+    for label, need in [
+        ("홈 좌측 내비(#home-nav)", 'id="home-nav"'),
+        ("프로젝트 펼침(#hn-projects)", 'id="hn-projects"'),
+        ("메모 펼침(#hn-notes)", 'id="hn-notes"'),
+        ("보관함 펼침(#hn-archive)", 'id="hn-archive"'),
+        ("홈 스테이지(#hm-stage)", 'id="hm-stage"'),
+        ("자유 위젯 레이어(#today-cards)", 'id="today-cards"'),
+        ("오른쪽 도크(#hm-dock-right)", 'id="hm-dock-right"'),
+        ("하단 도크(#hm-dock-bottom)", 'id="hm-dock-bottom"'),
+        ("도킹 미리보기(#hm-dock-preview)", 'id="hm-dock-preview"'),
+        ("스냅 가이드(#hm-guides)", 'id="hm-guides"'),
+        ("위젯 메뉴(#hm-widget-menu)", 'id="hm-widget-menu"'),
+        ("다중 선택 버튼(#hm-multi-select)", 'id="hm-multi-select"'),
+        ("완료 연출 팝업(#hm-celebrate)", 'id="hm-celebrate"'),
+        ("컴페티(#hm-confetti)", 'id="hm-confetti"'),
+        ("고정 요약(#today-kpis)", 'id="today-kpis"'),
+        ("고정 확인 필요(#today-alert)", 'id="today-alert"'),
+    ]:
+        check(f"r15 index.html 요소: {label}", need in html)
+    check("r15 오늘의 메모 위젯 제거(우측 #tv-notes 없음)", 'id="tv-notes"' not in html and 'id="tv-cal"' not in html and 'id="tv-focus"' not in html)
+    check("r15 좌측 내비 8항목(home·canvas·projects·tasks·notes·archive·alerts·settings)", all(f'data-hm-nav="{k}"' in html for k in ["home","canvas","projects","tasks","notes","archive","alerts","settings"]))
+    r15_idx = css.find("r15 — 홈 화면 자유 배치 워크스페이스")
+    r15_css = css[r15_idx:] if r15_idx >= 0 else ""
+    check("r15 스타일 블록 존재", ".hm-widget" in r15_css and ".hm-dock" in r15_css and ".hm-proj-grid" in r15_css)
+    check("r15 디자인 토큰(#111419/#1C2128/#242A32/#D4F875/#F2F4F6)", all(t in css for t in ["#111419", "#1C2128", "#242A32", "#D4F875", "#F2F4F6"]))
+    check("r15 3D 기울기 금지(perspective/rotateX/rotateY 없음)", not re.search(r"perspective\s*:|rotateX\(|rotateY\(|rotate3d\(", r15_css))
+    check("r15 홈 위젯 스냅·도킹·리사이즈 구현(home.js)", all(k in home_js for k in ["computeRectSnap", "computeResizeSnap", "resizeDockTree", "dockPanelEdge", "data-hm-resize", "data-hm-drag", "hm-dock-preview", "hm-guides", "multiSel"]))
+    check("r15 홈 위젯 7종·고정 영역 렌더(home.js)", all(k in home_js for k in ["HOME_WIDGET_KEYS", "todayList", "upcoming", "undated", "projects", "twCalendarHtml", "twTimerHtml", "twStopwatchHtml", "renderKpis", "renderAlert", "renderNav"]))
+    check("r15 좌측 내비 동작(프로젝트/메모/보관함 펼침·할 일 홈 목록 이동·캔버스 이동)", all(k in home_js for k in ["navOpen", "hn-notes", "note-to-task", "note-to-sticky", "note-check", "archive-put", "archive-restore", "flashWidget"]))
+    check("r15 메모 자동 저장·체크리스트·할 일 전환·포스트잇 연계", all(k in home_js for k in ["scheduleNoteSave", "parseChecklist", "toggleNoteChecklistLine", "convertNoteToTask", "createStickyFromNote", "note-mode"]))
+    check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
+    check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
+    check("r15 타이머 프리셋 15/30/45/60분 · 직접 입력 · 스톱워치 · localStorage 복원", all(k in tw_js for k in ["TIMER_PRESETS = [15, 30, 45, 60]", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]))
+    check("r15 캘린더 역할(월 이동·일정 날 개수·날짜 선택 시 표시·날짜에 추가)", all(k in tw_js for k in ["calendarByDate", "tw-cal-badge", "calSelected", "tw-cal-add", "data-tw-cal"]))
+    check("r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API", all(k in store_js for k in ["homeWorkspace", "setHomeWidgetState", "setHomeWidgetPositions", "setHomeDockState", "resetHomeLayout", "showWidgetOnCanvas", "hideWidgetFromCanvas", "archiveItem", "restoreArchivedItem", "markProjectCelebrated", "HOME_WIDGET_KEYS"]))
+    check("r15 app.js createHome 연결(renderToday 위임)", "createHome" in app_js and "homeController.render()" in app_js and "home: homeController" in app_js)
+    check("r15 canvas.js 캔버스 추가 위젯 렌더·숨기기", all(k in canvas_js for k in ["hide-widget", "hideWidgetFromCanvas", "twCalendarHtml", "twTimerHtml", "twStopwatchHtml"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

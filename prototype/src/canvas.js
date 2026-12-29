@@ -38,9 +38,10 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r14-20261229';
+} from './store.js?v=r15-20261229';
 import {
   WS_WIDGET_KEYS,
+  WS_EXTRA_WIDGET_KEYS,
   WS_WIDGET_TITLE,
   WS_WIDGET_DEFAULT,
   WS_AREA_WIDGET,
@@ -50,8 +51,9 @@ import {
   dockPanelEdge,
   resizeDockTree,
   defaultWidgetCoords,
-} from './workspace.js?v=r14-20261229';
-import { parseExternalTextLines } from './nlp.js?v=r14-20261229';
+} from './workspace.js?v=r15-20261229';
+import { parseExternalTextLines } from './nlp.js?v=r15-20261229';
+import { twCalendarHtml, twTimerHtml, twStopwatchHtml, twRefreshCalendars } from './timewidgets.js?v=r15-20261229';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -132,6 +134,8 @@ const LU = {
   star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  timer: '<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5"/>',
+  stopwatch: '<circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.2 1.4M9.5 3h5M12 3v2.5M18.5 6.5l1.5-1.5"/>',
 };
 function lu(name, cls) {
   return `<svg class="lu${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LU[name] || ''}</svg>`;
@@ -3130,7 +3134,7 @@ export function createCanvasController({ store, root, ui }) {
   /* r12 — PC 커스텀 워크스페이스: 오늘·예정·미정 독립 위젯 · 자유 이동/크기 · 스냅 · 도킹 */
   /* ====================================================================== */
 
-  const WS_ICON_NAME = { today: 'sun', scheduled: 'calendar', unscheduled: 'inbox' };
+  const WS_ICON_NAME = { today: 'sun', scheduled: 'calendar', unscheduled: 'inbox', calendar: 'calendar', timer: 'timer', stopwatch: 'stopwatch' };
   const WS_PLACEHOLDER = { today: '오늘 할 일 입력 후 Enter', scheduled: '예정 작업 이름 후 Enter', unscheduled: '미정 작업 이름 입력 후 Enter' };
   const WS_LOAD_LU = {
     lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -3295,7 +3299,8 @@ export function createCanvasController({ store, root, ui }) {
       scheduled: (model.upcoming || []).length,
       unscheduled: (model.undated || []).length,
     };
-    const count = countMap[key] || 0;
+    const isExtra = WS_EXTRA_WIDGET_KEYS.includes(key);
+    const count = countMap[key];
     const elW = el('article', 'ws-widget ws-w-' + key + (collapsed ? ' is-collapsed' : '') + (w.locked ? ' is-locked' : '') + (w.autoH ? ' is-autoh' : ' is-manualh'), {
       'data-widget-id': key,
       tabindex: '0',
@@ -3309,9 +3314,11 @@ export function createCanvasController({ store, root, ui }) {
     head.innerHTML =
       `<span class="ws-w-ico" aria-hidden="true">${lu(WS_ICON_NAME[key])}</span>` +
       `<h3 class="ws-w-title">${WS_WIDGET_TITLE[key]}</h3>` +
-      `<span class="ws-w-count" title="전체 작업 ${count}개">${count}</span>` +
+      (count != null ? `<span class="ws-w-count" title="전체 작업 ${count}개">${count}</span>` : '') +
       `<span class="ws-w-tools">` +
-      `<button type="button" class="ws-w-btn" data-ws-act="add" data-widget="${key}" aria-label="${WS_WIDGET_TITLE[key]}에 추가" title="작업 추가">${lu('plus')}</button>` +
+      (isExtra
+        ? `<button type="button" class="ws-w-btn" data-ws-act="hide-widget" data-widget="${key}" aria-label="캔버스에서 숨기기" title="캔버스에서 숨기기">${lu('x')}</button>`
+        : `<button type="button" class="ws-w-btn" data-ws-act="add" data-widget="${key}" aria-label="${WS_WIDGET_TITLE[key]}에 추가" title="작업 추가">${lu('plus')}</button>`) +
       `<button type="button" class="ws-w-btn ws-w-lock${w.locked ? ' is-on' : ''}" data-ws-act="lock" data-widget="${key}" aria-label="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" title="${w.locked ? '위치 잠금 해제' : '위치 잠금'}" aria-pressed="${w.locked ? 'true' : 'false'}">${wsLu(w.locked ? 'lock' : 'unlock')}</button>` +
       `<button type="button" class="ws-w-btn" data-ws-act="collapse" data-widget="${key}" aria-label="${collapsed ? '펼치기' : '접기'}" title="${collapsed ? '펼치기' : '접기'}" aria-expanded="${collapsed ? 'false' : 'true'}">${wsLu(collapsed ? 'chevRight' : 'chevDown')}</button>` +
       `</span>`;
@@ -3324,6 +3331,14 @@ export function createCanvasController({ store, root, ui }) {
     elW.appendChild(head);
 
     if (!collapsed) {
+      // r15: 캔버스에 추가된 홈 위젯(캘린더·타이머·스톱워치) — 홈과 같은 데이터/상태를 공유한다
+      if (isExtra) {
+        const extBody = el('div', 'ws-w-body ws-w-body-extra');
+        if (key === 'calendar') extBody.innerHTML = `<div class="tw tw-cal" data-tw-cal>${twCalendarHtml()}</div>`;
+        else if (key === 'timer') extBody.innerHTML = twTimerHtml();
+        else extBody.innerHTML = twStopwatchHtml();
+        elW.appendChild(extBody);
+      } else {
       // 오늘: 완료 진행률 바 + 완료 수
       if (key === 'today') {
         const list = model.today || [];
@@ -3403,6 +3418,7 @@ export function createCanvasController({ store, root, ui }) {
         body.appendChild(addMore);
       }
       elW.appendChild(body);
+      }
     }
 
     if (!docked) {
@@ -3443,8 +3459,9 @@ export function createCanvasController({ store, root, ui }) {
     }
     widgetLayer.innerHTML = '';
     const dockPanels = {};
-    for (const key of WS_WIDGET_KEYS) {
+    for (const key of Object.keys(ws.widgets)) {
       const w = ws.widgets[key];
+      if (!w || w.present === false) continue;
       const eff = wsEffectiveWidget(key, ws, defaults);
       const elW = buildWidgetEl(key, eff, ws, model, today);
       if (w.docked && dockEls[w.dockSide]) {
@@ -3582,6 +3599,12 @@ export function createCanvasController({ store, root, ui }) {
     if (act === 'toggle-prev') {
       wsPrevOpen = !wsPrevOpen;
       renderWidgets();
+      return;
+    }
+    if (act === 'hide-widget') {
+      store.hideWidgetFromCanvas(key);
+      if (ui && ui.toast) ui.toast(`‘${WS_WIDGET_TITLE[key] || key}’ 위젯을 캔버스에서 숨겼어요. 홈에서는 그대로 보여요.`);
+      return;
     }
   }
 
@@ -7930,9 +7953,9 @@ export function createCanvasController({ store, root, ui }) {
       const ws0 = workspaceOf(s0);
       const defs0 = wsDefaults(s0);
       const widgetsOpt = [];
-      for (const id of WS_WIDGET_KEYS) {
+      for (const id of Object.keys(ws0.widgets)) {
         const w0 = ws0.widgets[id];
-        if (!w0 || w0.docked) continue;
+        if (!w0 || w0.docked || w0.present === false) continue;
         const eff0 = wsEffectiveWidget(id, ws0, defs0);
         const elW = widgetLayer && widgetLayer.querySelector(`.ws-widget[data-widget-id="${id}"]`);
         widgetsOpt.push({ id, x: eff0.x, y: eff0.y, w: elW ? elW.offsetWidth : w0.w, h: elW ? elW.offsetHeight : w0.h, locked: !!w0.locked, docked: false });

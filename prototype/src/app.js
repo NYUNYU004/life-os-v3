@@ -62,8 +62,8 @@ import {
   keepVisibleByDoneFilter,
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
-} from './store.js?v=r14-20261229';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r14-20261229';
+} from './store.js?v=r15-20261229';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r15-20261229';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -71,12 +71,14 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r14-20261229';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r14-20261229';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r14-20261229';
-import { createMobileView } from './mobile.js?v=r14-20261229';
+} from './sync.js?v=r15-20261229';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines } from './nlp.js?v=r15-20261229';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r15-20261229';
+import { createMobileView } from './mobile.js?v=r15-20261229';
+import { createHome } from './home.js?v=r15-20261229';
 
 const $ = (sel) => document.querySelector(sel);
+let homeController = null;
 const esc = (s) =>
   String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -305,6 +307,20 @@ const mobile = createMobileView({
     onMobileTab: (tab) => setMobileTab(tab),
     openCanvasItem: (itemId) => openMobileCanvasItem(itemId),
     quickAdd: (card, text) => quickAddFromCard(card, text),
+  },
+});
+
+/* r15: 홈 화면 자유 배치 워크스페이스 — 고정 topbar/좌측 내비/요약/확인 필요 + 자유 위젯 7개 */
+homeController = createHome({
+  store,
+  ui: {
+    toast,
+    openInlineEditor,
+    openItemOnCanvas,
+    setPcView: (v) => setPcView(v),
+    createStickyFromNote,
+    openBell: () => { const b = document.getElementById('bell-btn'); if (b) b.click(); },
+    openSettings: () => { const b = document.getElementById('settings-btn'); if (b) b.click(); },
   },
 });
 
@@ -1790,6 +1806,30 @@ function openItemOnCanvas(itemId) {
   else go();
 }
 
+function createStickyFromNote(note) {
+  if (!note) return null;
+  const st = canvas.createStickyAtCenter();
+  if (!st) return null;
+  const lines = String(note.memo || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const items = [];
+  for (const line of lines) {
+    const m = /^- \[( |x|X)\] (.*)$/.exec(line);
+    if (m) items.push({ title: m[2], done: m[1].toLowerCase() === 'x' });
+  }
+  store.updateSticky(st.id, { title: note.title || '' }, { label: '메모를 포스트잇으로' });
+  for (const it of items) {
+    const added = store.addStickyItem ? store.addStickyItem(st.id, it.title) : null;
+    if (added && it.done) {
+      const stNow = store.getState().stickies[st.id];
+      const last = stNow && stNow.items && stNow.items[stNow.items.length - 1];
+      if (last && store.updateStickyItem) store.updateStickyItem(st.id, last.id, { done: true, label: '메모 체크 반영' });
+    }
+  }
+  store.setSetting('pcView', 'canvas');
+  if (typeof toast === 'function') toast(`메모 ‘${note.title || ''}’을(를) 캔버스 포스트잇으로 만들었어요.`, 'success');
+  return st;
+}
+
 function bentoComplete(id) {
   const st = store.getState();
   const it = st.items[id];
@@ -2381,6 +2421,8 @@ function tvAlertBanner(notifModel) {
 }
 
 function renderToday() {
+  // r15: 홈 화면은 자유 배치 워크스페이스(home.js)가 그린다. 레거시 r11 렌더는 사용하지 않는다.
+  if (homeController) return homeController.render();
   if (!todayKpisEl || !todayCardsEl) return;
   if (widgetDrag && widgetDrag.active) return;
   const st = store.getState();
@@ -2840,22 +2882,9 @@ function handleTvNav(kind) {
     return;
   }
   if (kind === 'notes') {
-    if (document.body.classList.contains('canvas-mode')) {
-      store.setSetting('canvasListOpen', true);
-      const list = store.getState().settings.pcListMode || 'project';
-      if (list !== 'project') switchLeftTab('project');
-      toast('전체 작업 목록의 메모 · 장보기 블록에서 확인할 수 있어요.');
-      return;
-    }
-    const card = document.getElementById('tv-notes');
-    if (card) {
-      if (card.scrollIntoView) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      card.classList.add('is-flash');
-      setTimeout(() => card.classList.remove('is-flash'), 1000);
-    }
-    if (!tvNoteAdding) { tvNoteAdding = true; renderTvNotes(); }
-    const inp = document.querySelector('#tv-notes [data-tvn-input]');
-    if (inp && inp.focus) inp.focus();
+    // r15: 메모는 홈 좌측 내비게이션의 메모 메뉴 아래에서 펼쳐 작성한다(화면 이동 없음)
+    setPcView('today');
+    if (homeController && homeController.openNav) homeController.openNav('notes');
     return;
   }
   if (kind === 'alerts') { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
@@ -3466,9 +3495,10 @@ document.addEventListener('click', (e) => {
 const todayLayoutResetBtn = $('#today-layout-reset');
 if (todayLayoutResetBtn) {
   todayLayoutResetBtn.addEventListener('click', () => {
-    store.setTodayLayout({}, { label: '위젯 배치 초기화' });
+    if (store.resetHomeLayout) store.resetHomeLayout({ label: '홈 위젯 배치 초기화' });
+    else store.setTodayLayout({}, { label: '위젯 배치 초기화' });
     if (todayScreenPop) todayScreenPop.hidden = true;
-    toast('위젯 배치를 기본값으로 되돌렸어요.');
+    toast('홈 위젯 배치를 기본값으로 되돌렸어요. 작업 데이터는 그대로예요.');
     renderToday();
   });
 }
@@ -4821,12 +4851,7 @@ async function boot() {
   }
   renderSync();
   // r11: 앱을 닫아둔 사이 포커스 타이머가 끝났거나 실행 중이면 이어서 처리
-  try {
-    if (focusTimer.running) {
-      if (focusRemainingMs() <= 0) { focusTimer.running = true; completeFocusTimer(); }
-      else startFocusTick();
-    }
-  } catch (e) { /* 무시 */ }
+  // r15: 포커스 타이머/스톱워치는 timewidgets.js 가 단일 상태로 관리한다(레거시 focusTimer 초기화 생략)
   // 초기 안내 (한 번만)
   try {
     if (!sessionStorage.getItem('lifeos-v3-welcomed')) {
@@ -4865,6 +4890,7 @@ async function boot() {
     setUiFontScaleFromUi,
     renderToday,
     openItemOnCanvas,
+    home: homeController,
     getLeftWidthPct: () => readStoredLeftWidth(store.getState().settings.leftWidthPct),
     exportBackup,
     importBackupText,

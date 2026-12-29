@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 00:44:22",
-  "total": 338,
+  "generatedAt": "2026-12-29 10:38:30",
+  "total": 372,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r12-20261228k",
+      "name": "index.html 참조 존재: ./styles.css?v=r15-20261229",
       "ok": true,
       "detail": ""
     },
@@ -84,12 +84,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./assets/pplan-icon.svg",
-      "ok": true,
-      "detail": ""
-    },
-    {
-      "name": "index.html 참조 존재: ./src/app.js?v=r12-20261228k",
+      "name": "index.html 참조 존재: ./src/app.js?v=r15-20261229",
       "ok": true,
       "detail": ""
     },
@@ -519,9 +514,9 @@
       "detail": ""
     },
     {
-      "name": "P2 캔버스 노드 간격 확대(gapX ≥ 140, gapY ≥ 48)",
+      "name": "P2 캔버스 노드 간격 확대(gapX ≥ 110, gapY ≥ 48)",
       "ok": true,
-      "detail": "LAYOUT = {\n  nodeW: 332,\n  nodeH: 150,\n  gapX: 160,\n  gapY: 80"
+      "detail": "LAYOUT = {\n  nodeW: 332,\n  nodeH: 150,\n  gapX: 110,\n  gapY: 48"
     },
     {
       "name": "Graphite & Olive 연결선(저채도 올리브 #9EAD54 · 1.6~2px)",
@@ -729,7 +724,7 @@
       "detail": ""
     },
     {
-      "name": "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(160/80/240/100)",
+      "name": "자동 정렬: computeAutoLayout 잠금·선택 그룹 앵커 + 측정 크기(sizes) + 포스트잇 크기(stickySizes) + 최소 간격(110/48/104/100)",
       "ok": true,
       "detail": ""
     },
@@ -1689,9 +1684,184 @@
       "detail": ""
     },
     {
-      "name": "r12 버전 문자열 단일 일치",
+      "name": "r15 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r12-20261228k'}"
+      "detail": "{'r15-20261229'}"
+    },
+    {
+      "name": "r15 파일 존재: prototype/src/home.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 파일 존재: prototype/src/timewidgets.js",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 파일 존재: prototype/tests/r15-selftest.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 홈 좌측 내비(#home-nav)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 프로젝트 펼침(#hn-projects)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 메모 펼침(#hn-notes)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 보관함 펼침(#hn-archive)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 홈 스테이지(#hm-stage)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 자유 위젯 레이어(#today-cards)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 오른쪽 도크(#hm-dock-right)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 하단 도크(#hm-dock-bottom)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 도킹 미리보기(#hm-dock-preview)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 스냅 가이드(#hm-guides)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 위젯 메뉴(#hm-widget-menu)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 다중 선택 버튼(#hm-multi-select)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 완료 연출 팝업(#hm-celebrate)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 컴페티(#hm-confetti)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 고정 요약(#today-kpis)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 index.html 요소: 고정 확인 필요(#today-alert)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 오늘의 메모 위젯 제거(우측 #tv-notes 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 좌측 내비 8항목(home·canvas·projects·tasks·notes·archive·alerts·settings)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 스타일 블록 존재",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 디자인 토큰(#111419/#1C2128/#242A32/#D4F875/#F2F4F6)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 3D 기울기 금지(perspective/rotateX/rotateY 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 홈 위젯 스냅·도킹·리사이즈 구현(home.js)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 홈 위젯 7종·고정 영역 렌더(home.js)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 좌측 내비 동작(프로젝트/메모/보관함 펼침·할 일 홈 목록 이동·캔버스 이동)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 메모 자동 저장·체크리스트·할 일 전환·포스트잇 연계",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 타이머 프리셋 15/30/45/60분 · 직접 입력 · 스톱워치 · localStorage 복원",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 캘린더 역할(월 이동·일정 날 개수·날짜 선택 시 표시·날짜에 추가)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 app.js createHome 연결(renderToday 위임)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r15 canvas.js 캔버스 추가 위젯 렌더·숨기기",
+      "ok": true,
+      "detail": ""
     }
   ],
   "contrast": [

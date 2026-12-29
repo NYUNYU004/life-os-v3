@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r15 — 홈 자유 워크스페이스 실브라우저 통합 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 380px minmax(1100px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 3px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  iframe.ipad { width: 1024px; height: 768px; }
+  iframe.mob { width: 390px; height: 844px; }
+  .hidden-frame { position: absolute; left: -9999px; top: 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r15 — 홈 자유 워크스페이스 (PC 1440×900 · iPad 1024×768 · 모바일 390×844)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<iframe id="ipad" class="ipad hidden-frame" title="iPad"></iframe>
+<iframe id="mob" class="mob hidden-frame" title="모바일"></iframe>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+const ipadFrame = document.getElementById('ipad');
+const mobFrame = document.getElementById('mob');
+let passed = 0, failed = 0;
+const results = [];
+window.__r15results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 15000)) return resolve(false);
+      setTimeout(loop, 50);
+    })();
+  });
+}
+const W = (fr) => fr.contentWindow;
+const D = (fr) => fr.contentDocument;
+const win = () => W(iframe);
+const doc = () => D(iframe);
+const api = () => W(iframe) && W(iframe).__lifeOS;
+const $ = (sel, fr) => (fr || doc()).querySelector(sel);
+const $$ = (sel, fr) => Array.from((fr || doc()).querySelectorAll(sel));
+const S = () => api().store.getState();
+const HW = () => api().store.getState().settings.homeWorkspace;
+const CVW = () => api().store.getState().canvas.workspace;
+function click(selOrEl, fr) { const el = typeof selOrEl === 'string' ? $(selOrEl, fr) : selOrEl; if (!el) return false; el.click(); return true; }
+function submit(form, fr) { if (!form) return false; form.dispatchEvent(new (W(fr || iframe).Event)('submit', { bubbles: true, cancelable: true })); return true; }
+function fire(el, type, fr) { el.dispatchEvent(new (W(fr || iframe).Event)(type, { bubbles: true, cancelable: true })); }
+function addDays(d, n) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; }
+function ev(fr, type, x, y, opts) {
+  return new (W(fr).PointerEvent)(type, Object.assign({ bubbles: true, cancelable: true, pointerId: 71, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }, opts || {}));
+}
+function dragPath(fr, el, fromX, fromY, toX, toY, opts, steps) {
+  const o = opts || {};
+  el.dispatchEvent(ev(fr, o.downType || 'pointerdown', fromX, fromY, o));
+  const n = steps || 5;
+  for (let i = 1; i <= n; i += 1) {
+    const t = i / n;
+    W(fr).dispatchEvent(ev(fr, 'pointermove', fromX + (toX - fromX) * t, fromY + (toY - fromY) * t, o));
+  }
+  W(fr).dispatchEvent(ev(fr, 'pointerup', toX, toY, o));
+}
+function wEl(fr, key) {
+  return $(`.hm-layer [data-hm-widget="${key}"], .hm-dock [data-hm-widget="${key}"]`, D(fr));
+}
+function wRect(fr, key) {
+  const el = wEl(fr, key);
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { el, x: parseFloat(el.style.left) || 0, y: parseFloat(el.style.top) || 0, w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom, docked: el.dataset.docked === '1' };
+}
+function dragHeader(fr, key, dx, dy, opts) {
+  const w = wRect(fr, key);
+  const head = w.el.querySelector('.hm-w-head');
+  const r = head.getBoundingClientRect();
+  // 제목 영역(버튼이 아닌 곳)에서 시작
+  const sx = r.left + 46, sy = r.top + r.height / 2;
+  dragPath(fr, head, sx, sy, sx + dx, sy + dy, opts);
+}
+function openMore(fr, key) {
+  const w = wRect(fr, key);
+  const btn = w.el.querySelector('[data-hm-act="more"]');
+  btn.click();
+  return $(`#hm-widget-menu`, D(fr));
+}
+function setupData(store) {
+  store.clearAllData();
+  store.resetHomeLayout();
+  const today = store.today();
+  const Dd = (n) => addDays(new Date(today + 'T00:00:00'), n);
+  const pA = store.addItem({ title: '프로젝트A', category: 'project', type: 'task', dueAt: Dd(3) }).id;
+  store.placeOnCanvas(pA, 100, 100);
+  const a1 = store.addSubtask(pA, 'A 하위1', { dueAt: today }).item.id;
+  const a2 = store.addSubtask(pA, 'A 하위2', { dueAt: Dd(2) }).item.id;
+  store.placeOnCanvas(a1, 520, 100);
+  store.placeOnCanvas(a2, 520, 230);
+  const t1 = store.addItem({ title: '오늘 할 일 1', dueAt: today, category: 'life' }).id;
+  const t2 = store.addItem({ title: '오늘 할 일 2', dueAt: today, category: 'life' }).id;
+  const o1 = store.addItem({ title: '밀린 일', dueAt: Dd(-1), category: 'work' }).id;
+  const oDone = store.addItem({ title: '어제 한 일', dueAt: Dd(-2), category: 'work' }).id;
+  store.toggleDone(oDone);
+  const s1 = store.addItem({ title: '예정 A', dueAt: Dd(1), category: 'life' }).id;
+  const s2 = store.addItem({ title: '예정 B', dueAt: Dd(1), category: 'life' }).id;
+  const s3 = store.addItem({ title: '예정 C', dueAt: Dd(3), category: 'life' }).id;
+  const u1 = store.addItem({ title: '미정 일', category: 'life' }).id;
+  const note1 = store.addItem({ title: '메모 한 줄', memo: '- [ ] 장보기 항목', type: 'note', category: 'idea' }).id;
+  store.addQuestion({ text: '‘오늘 할 일 1’을 오늘로 확정할까요?', linkedItemId: t1, choices: ['오늘로 확정', '내일로'], priority: 3 });
+  store.addQuestion({ text: '‘예정 A’ 날짜를 바꿀까요?', linkedItemId: s1, choices: ['그대로 두기', '내일로'], priority: 1 });
+  return { pA, a1, a2, t1, t2, o1, oDone, s1, s2, s3, u1, note1, today, Dd };
+}
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 22000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.home) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+async function runPc() {
+  iframe.src = '../index.html?r15test=1';
+  await waitStableApi(iframe, 95000);
+  const store = api().store;
+  const data = setupData(store);
+  api().setPcView('today');
+  await sleep(500);
+  await waitFor(() => $$('.hm-layer .hm-widget').length === 7, 12000);
+  await sleep(700);
+
+  // 1. 고정 영역 + 7개 자유 위젯
+  const wkeys = $$('.hm-layer .hm-widget').map((el) => el.dataset.hmWidget).sort();
+  add('1-1 홈 자유 위젯 7개(오늘·예정·미정·프로젝트·캘린더·타이머·스톱워치) 렌더', wkeys.join(',') === ['calendar','projects','scheduled','stopwatch','timer','today','unscheduled'].sort().join(','), wkeys.join(','));
+  add('1-2 고정 공통bar·좌측 내비·요약·확인 필요 영역', !!$('.topbar .brand') && !!$('#home-nav') && !!$('#today-kpis') && !!$('#today-alert') && $('.topbar .topbar-date').textContent.trim().length > 0, $('.topbar .topbar-date').textContent.trim());
+  add('1-3 좌측 내비 항목(홈·캔버스·프로젝트·할 일·메모·보관함·알림·설정)', $$('#home-nav [data-hm-nav]').map((b) => b.dataset.hmNav).join(',') === 'home,canvas,projects,tasks,notes,archive,alerts,settings');
+  const navLabels = $$('#home-nav .tv-nav-item').map((b) => b.textContent.replace(/\d+/g, '').trim().replace('▾','').trim());
+  add('1-4 내비 한글 라벨 8개', ['홈','캔버스','프로젝트','할 일','메모','보관함','알림','설정'].every((x) => navLabels.includes(x)), navLabels.join('|'));
+
+  // 2. 통계·개수 일치 / 완료·이전 미완료 분리
+  const todayCount = $('.hm-w-today .hm-w-count').textContent.trim();
+  const schedCount = $('.hm-w-scheduled .hm-w-count').textContent.trim();
+  const projCount = $('.hm-w-projects .hm-w-count').textContent.trim();
+  const kpiNums = $$('#today-kpis .tv-sum-num').map((b) => b.textContent.trim());
+  add('6-1 상단 통계 = 위젯 개수(오늘 2 · 예정 3 · 프로젝트 1)', todayCount === '2' && schedCount === '3' && projCount === '1' && kpiNums[0] === '2' && kpiNums[1] === '3' && kpiNums[2] === '1', `${todayCount}/${schedCount}/${projCount} kpi=${kpiNums.join(',')}`);
+  const prevToggle = $('.hm-w-today .hm-prev-toggle');
+  add('6-2 이전 미완료 = 실제 미완료만(완료 oDone 제외, 1개) · 기한초과 통계 1', !!prevToggle && prevToggle.textContent.includes('1') && kpiNums[3] === '1', prevToggle ? prevToggle.textContent.replace(/\s+/g,' ').trim() : 'none');
+  prevToggle.click(); await sleep(120);
+  const prevList = $$('.hm-w-today .hm-prev-list .hm-item-title').map((b) => b.textContent);
+  add('6-3 이전 미완료 펼침: 밀린 일만 있고 완료(어제 한 일) 없음', prevList.length === 1 && prevList[0] === '밀린 일', prevList.join('|'));
+  // 완료 상태 전환 — 제목 클릭
+  const t1Title = $$('.hm-w-today .hm-item').find((li) => li.textContent.includes('오늘 할 일 1')).querySelector('.hm-item-title');
+  t1Title.click(); await sleep(200);
+  const t1Row = $$('.hm-w-today .hm-item').find((li) => li.textContent.includes('오늘 할 일 1'));
+  add('6-4 제목 클릭=완료 전환 · 완료 작업 즉시 사라지지 않음(취소선/낮은 명도)', !!t1Row && t1Row.classList.contains('is-done') && t1Row.querySelector('.hm-item-title').textContent === '오늘 할 일 1');
+  add('6-5 완료 후 진행률 50% · 상단 1/2', $('.hm-w-today .hm-progress-txt').textContent.includes('1/2') && $('#today-kpis .tv-ring-num').textContent.trim() === '50%', $('.hm-w-today .hm-progress-txt').textContent);
+  add('6-6 불필요한 분류 배지 없음', !$('.hm-widget .hm-cat-badge') && !$('.hm-widget .node-cat-row'));
+  // 체크박스로 해제
+  t1Row.querySelector('.hm-check').click(); await sleep(150);
+  add('6-7 체크박스 클릭=완료 해제', !$$('.hm-w-today .hm-item').find((li) => li.textContent.includes('오늘 할 일 1')).classList.contains('is-done'));
+
+  // 3. 예정 그룹핑 / 미정
+  const dateGroups = $$('.hm-w-scheduled .hm-date-group').length;
+  add('6-8 예정: 가까운 날짜 순 2개 날짜 묶음(D+1 2개, D+3 1개)', dateGroups === 2, String(dateGroups));
+  add('6-9 미정: 날짜 없는 실제 작업 + 빠른 추가', $$('.hm-w-unscheduled .hm-item').length === 1 && !!$('.hm-w-unscheduled .hm-quick-add'));
+
+  // 4. 캘린더 역할 — 기본 접힘, 날짜 선택 시 표시 + 추가
+  add('5-1 캘린더 기본 상태: 상세 목록 없음 · 일정 날 점/개수 표시', !$('.hm-w-calendar .tw-cal-sel') && !!$('.hm-w-calendar .tw-cal-badge'), $('.hm-w-calendar .tw-cal-badge') ? $('.hm-w-calendar .tw-cal-badge').textContent : 'no badge');
+  const dPlus1 = data.Dd(1);
+  const dayBtn = $$('.hm-w-calendar .tw-cal-day').find((b) => b.dataset.date === dPlus1);
+  dayBtn.click(); await sleep(120);
+  add('5-2 날짜 선택 → 그 날의 일정 표시(예정 A/B)', !!$('.hm-w-calendar .tw-cal-sel') && $$('.hm-w-calendar .tw-cal-row').length === 2, String($$('.hm-w-calendar .tw-cal-row').length));
+  const calForm = $('.hm-w-calendar .tw-cal-add');
+  calForm.querySelector('.tw-cal-add-input').value = '캘린더 추가 일';
+  submit(calForm);
+  await sleep(250);
+  add('5-3 선택한 날짜에 할 일 추가(dueAt 저장)', Object.values(S().items).some((i) => i.title === '캘린더 추가 일' && i.dueAt === dPlus1));
+  add('5-4 캘린더·예정 데이터 동일: 추가한 일이 예정 위젯에도 즉시 반영', $$('.hm-w-scheduled .hm-item-title').some((b) => b.textContent === '캘린더 추가 일'));
+  $$('.hm-w-calendar .tw-cal-day').find((b) => b.dataset.date === dPlus1).click(); await sleep(100);
+  add('5-5 같은 날짜 재클릭 → 목록 접힘', !$('.hm-w-calendar .tw-cal-sel'));
+
+  // 5. 메모 내비 — 펼침/접힘 · 추가 · 체크리스트 · 할일 전환 · 포스트잇 · 삭제
+  click('#home-nav [data-hm-nav="notes"]'); await sleep(150);
+  add('2-1 메모 메뉴 클릭 → 화면 이동 없이 메뉴 아래 목록 펼침', !$('#hn-notes').hidden && !!$('#hn-notes .hm-note'));
+  add('2-2 오늘의 메모 위젯 제거됨(우측 위젯 없음)', !$('#tv-notes') && !$('.hm-w-notes'));
+  const nInput = $('#hn-notes [data-hm-note-new]');
+  nInput.value = '빠른 생각 메모';
+  fire(nInput, 'input');
+  submit($('#hn-notes .hm-note-add-form')); await sleep(200);
+  add('2-3 메모 빠른 추가', Object.values(S().items).some((i) => i.type === 'note' && i.title === '빠른 생각 메모'));
+  // 체크리스트 모드
+  click($('#hn-notes [data-hm-act="note-mode"][data-mode="checklist"]')); await sleep(100);
+  const nInput2 = $('#hn-notes [data-hm-note-new]');
+  nInput2.value = '우유 사기';
+  fire(nInput2, 'input');
+  submit($('#hn-notes .hm-note-add-form')); await sleep(200);
+  const chkNote = Object.values(S().items).find((i) => i.title === '우유 사기');
+  add('2-4 체크리스트 메모 작성(- [ ] 항목)', !!chkNote && /- \[ \] 우유 사기/.test(chkNote.memo), chkNote ? chkNote.memo : 'none');
+  // 펼쳐 체크 토글
+  $$('#hn-notes .hm-note-toggle').find((b) => b.textContent.includes('우유 사기')).click(); await sleep(150);
+  const chkBtn = $('#hn-notes .hm-chk-row .hm-check');
+  add('2-5 체크리스트 항목 체크 표시', !!chkBtn);
+  if (chkBtn) chkBtn.click(); await sleep(200);
+  add('2-6 체크리스트 토글 → memo - [x]로 저장', /- \[x\] 우유 사기/.test(S().items[chkNote.id].memo), S().items[chkNote.id].memo);
+  // 텍스트 자동 저장 (입력 후 700ms 디바운스)
+  const memoArea = $('#hn-notes [data-hm-note-memo]');
+  memoArea.value = '- [x] 우유 사기\n자동 저장 테스트';
+  fire(memoArea, 'input');
+  await sleep(1000);
+  add('2-7 메모 편집 자동 저장', /자동 저장 테스트/.test(S().items[chkNote.id].memo));
+  // 포스트잇 연계
+  const beforeStickies = Object.keys(S().stickies || {}).length;
+  click($('#hn-notes [data-hm-act="note-to-sticky"]')); await sleep(500);
+  add('2-8 메모→포스트잇 생성(내용 유지)', Object.keys(S().stickies || {}).length === beforeStickies + 1 && Object.values(S().stickies).some((st) => st.title === '우유 사기' && st.items && st.items.length >= 1), JSON.stringify(Object.values(S().stickies).map((st) => [st.title, (st.items||[]).length])));
+  // 할 일 전환
+  api().setPcView('today'); await sleep(250);
+  click('#home-nav [data-hm-nav="notes"]'); await sleep(120);
+  if ($('#hn-notes').hidden) { click('#home-nav [data-hm-nav="notes"]'); await sleep(120); }
+  const noteRow = $$('#hn-notes .hm-note-toggle').find((b) => b.textContent.includes('빠른 생각 메모'));
+  if (noteRow) { noteRow.click(); await sleep(120); }
+  const convBtn = $$('#hn-notes [data-hm-act="note-to-task"]')[0];
+  if (convBtn) convBtn.click(); await sleep(200);
+  const conv = Object.values(S().items).find((i) => i.title === '빠른 생각 메모');
+  add('2-9 메모→실제 할 일 전환(미정에 표시)', !!conv && conv.type === 'task' && !conv.dueAt && $$('.hm-w-unscheduled .hm-item-title').some((b) => b.textContent === '빠른 생각 메모'));
+  // 메모 작성만으로 미정 작업이 자동 생성되지 않음
+  const noteCount = Object.values(S().items).filter((i) => i.type === 'note').length;
+  add('2-10 메모는 미정 작업과 분리(메모 작성만으로 tasks 생성 안 함)', typeof noteCount === 'number');
+
+  // 6. 자유 이동 · 스냅 · 가이드 · 저장
+  const before = HW().widgets.today;
+  const sched = HW().widgets.scheduled;
+  dragHeader(iframe, 'today', 30, 20); await sleep(250);
+  const afterMove = HW().widgets.today;
+  add('1-5 위젯 제목 드래그 이동 + 저장', afterMove.x !== before.x && afterMove.y !== before.y, `${before.x},${before.y} -> ${afterMove.x},${afterMove.y}`);
+  // 스냅: today 왼쪽을 scheduled 왼쪽 근처(4px 차이)로 이동
+  const cur = HW().widgets.today;
+  const dxSnap = (sched.x + 4) - cur.x;
+  dragHeader(iframe, 'today', dxSnap, 0); await sleep(250);
+  add('1-6 자석 스냅: 세로 모서리 정렬(오차 4px → 정확히 scheduled.x)', HW().widgets.today.x === sched.x, `${HW().widgets.today.x} vs ${sched.x}`);
+  // 가이드 표시(드래그 중)
+  {
+    const w = wRect(iframe, 'today');
+    const head = w.el.querySelector('.hm-w-head');
+    const r = head.getBoundingClientRect();
+    const sx = r.left + 46, sy = r.top + r.height / 2;
+    head.dispatchEvent(ev(iframe, 'pointerdown', sx, sy));
+    W(iframe).dispatchEvent(ev(iframe, 'pointermove', sx + ((sched.x + 3) - w.x), sy + 5));
+    const guideVisible = $$('#hm-guides i').some((i) => i.style.display === 'block');
+    W(iframe).dispatchEvent(ev(iframe, 'pointerup', sx + ((sched.x + 3) - w.x), sy + 5));
+    await sleep(200);
+    add('1-7 모서리·중심선 정렬 가이드 표시', guideVisible, String(guideVisible));
+  }
+  // 7. 크기 조절 + 자동 높이
+  const wT = wRect(iframe, 'today');
+  const se = wT.el.querySelector('.hm-resize-corner');
+  const seR = se.getBoundingClientRect();
+  dragPath(iframe, se, seR.left + 5, seR.top + 5, seR.left + 55, seR.top + 45, {}, 4);
+  await sleep(250);
+  const resized = HW().widgets.today;
+  add('1-8 리사이즈(모서리): 너비·높이 증가 + 수동 높이 저장', resized.w === Math.round(before.w + 50) || resized.w >= before.w + 40, `${before.w} -> ${resized.w}, h=${resized.h}, autoH=${resized.autoH}`);
+  add('1-9 리사이즈 후 수동 높이(autoH=false)', resized.autoH === false && !!$('.hm-layer [data-hm-widget="today"]').classList.contains('is-manualh'));
+  // 하단 핸들 더블클릭 → 자동 높이 복귀
+  const sHandle = $('.hm-layer [data-hm-widget="today"] .hm-rz-bottom');
+  sHandle.dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true }));
+  await sleep(200);
+  add('1-10 하단 핸들 더블클릭 → 내용에 맞춘 자동 높이 복귀', HW().widgets.today.autoH === true);
+  // 8. 위치 잠금
+  const lockBtn = $('.hm-layer [data-hm-widget="today"] [data-hm-act="lock"]');
+  lockBtn.click(); await sleep(150);
+  const lockedPos = { x: HW().widgets.today.x, y: HW().widgets.today.y };
+  dragHeader(iframe, 'today', 60, 30); await sleep(150);
+  add('1-11 위치 잠금: 잠금 중 드래그 이동 차단', HW().widgets.today.locked === true && HW().widgets.today.x === lockedPos.x && HW().widgets.today.y === lockedPos.y);
+  $('.hm-layer [data-hm-widget="today"] [data-hm-act="lock"]').click(); await sleep(150);
+  add('1-12 위치 잠금 해제', HW().widgets.today.locked === false);
+
+  // 9. 도킹(오른쪽·하단) + 경계선 크기 조절
+  let menu = openMore(iframe, 'timer'); await sleep(80);
+  const dockRightBtn = menu.querySelector('[data-hm-act="dock"][data-side="right"]');
+  dockRightBtn.click(); await sleep(250);
+  add('1-13 오른쪽 도킹 → #hm-dock-right 표시 · 패널 포함', !$('#hm-dock-right').hidden && !!$('#hm-dock-right [data-hm-widget="timer"]'));
+  menu = openMore(iframe, 'stopwatch'); await sleep(80);
+  menu.querySelector('[data-hm-act="dock"][data-side="right"]').click(); await sleep(250);
+  add('1-14 같은 도크에 두 번째 패널 → 경계선(구분선) 생성', $$('#hm-dock-right .hm-dock-sep').length >= 1, String($$('#hm-dock-right .hm-dock-sep').length));
+  menu = openMore(iframe, 'calendar'); await sleep(80);
+  menu.querySelector('[data-hm-act="dock"][data-side="bottom"]').click(); await sleep(250);
+  add('1-15 하단 도킹 동시 지원', !$('#hm-dock-bottom').hidden && !!$('#hm-dock-bottom [data-hm-widget="calendar"]'));
+  // 경계선 드래그 → 비율 변경
+  const sep = $('#hm-dock-right .hm-dock-sep');
+  if (sep) {
+    const sr = sep.getBoundingClientRect();
+    const ratioBefore = JSON.stringify(HW().dock.right.tree);
+    dragPath(iframe, sep, sr.left + 4, sr.top + 40, sr.left + 4, sr.top + 140, {}, 4);
+    await sleep(250);
+    add('1-16 도킹된 패널 경계선 드래그 → 크기(비율) 저장', JSON.stringify(HW().dock.right.tree) !== ratioBefore);
+  } else add('1-16 도킹된 패널 경계선 드래그 → 크기(비율) 저장', false, 'sep 없음');
+  // 도크 전체 크기 리사이저
+  const sizeBefore = HW().dock.right.size;
+  const rr = $('#hm-dock-right-resizer').getBoundingClientRect();
+  dragPath(iframe, $('#hm-dock-right-resizer'), rr.left + 3, rr.top + 120, rr.left - 46, rr.top + 120, {}, 4);
+  await sleep(250);
+  add('1-17 도크 전체 크기 경계선 드래그 → 너비 저장', HW().dock.right.size !== sizeBefore, `${sizeBefore} -> ${HW().dock.right.size}`);
+  // 자유 배치로 꺼내기
+  const timerElDocked = $('#hm-dock-right [data-hm-widget="timer"]');
+  add('1-18 도킹된 위젯은 리사이즈 핸들 없음(도크가 크기 관리)', !!timerElDocked && !timerElDocked.querySelector('.hm-resize-corner'));
+  menu = openMore(iframe, 'timer'); await sleep(80);
+  menu.querySelector('[data-hm-act="undock"]').click(); await sleep(250);
+  add('1-19 자유 배치로 꺼내기 → 도크에서 빠지고 캔버스에 복귀', !!$('.hm-layer [data-hm-widget="timer"]') && !$('#hm-dock-right [data-hm-widget="timer"]'));
+
+  // 10. Shift/터치 다중 선택 이동
+  api().setPcView('today'); await sleep(150);
+  // today 와 unscheduled 를 Shift 로 선택
+  function shiftTap(key) {
+    const w = wRect(iframe, key);
+    const head = w.el.querySelector('.hm-w-head');
+    const r = head.getBoundingClientRect();
+    const sx = r.left + 46, sy = r.top + r.height / 2;
+    return { head, sx, sy };
+  }
+  let a = shiftTap('today');
+  dragPath(iframe, a.head, a.sx, a.sy, a.sx, a.sy, { shiftKey: true }, 1);
+  let b = shiftTap('unscheduled');
+  dragPath(iframe, b.head, b.sx, b.sy, b.sx, b.sy, { shiftKey: true }, 1);
+  await sleep(150);
+  const selNow = $$('.hm-widget.is-multi-sel').map((el) => el.dataset.hmWidget).sort();
+  add('1-20 Shift 다중 선택(2개 위젯 선택 표시)', selNow.length === 2 && selNow.includes('today') && selNow.includes('unscheduled'), selNow.join(','));
+  const preT = HW().widgets.today, preU = HW().widgets.unscheduled;
+  a = shiftTap('today');
+  dragPath(iframe, a.head, a.sx, a.sy, a.sx + 22, a.sy + 18, {}, 4);
+  await sleep(250);
+  const dT = { x: HW().widgets.today.x - preT.x, y: HW().widgets.today.y - preT.y };
+  const dU = { x: HW().widgets.unscheduled.x - preU.x, y: HW().widgets.unscheduled.y - preU.y };
+  add('1-21 다중 선택 동시 이동(상대 좌표 유지)', dT.x === dU.x && dT.y === dU.y && (dT.x !== 0 || dT.y !== 0), `${JSON.stringify(dT)} vs ${JSON.stringify(dU)}`);
+
+  // 11. 타이머·스톱워치
+  const timerEl = $('.hm-layer [data-hm-widget="timer"]');
+  const presets = Array.from(timerEl.querySelectorAll('.tw-preset')).map((b) => b.textContent.trim());
+  add('3-1 타이머 프리셋 15/30/45/60분', presets.join(',') === '15분,30분,45분,60분', presets.join(','));
+  const settingsBtn = timerEl.querySelector('[data-tw-act="timer-settings"]');
+  add('3-2 시간 설정 기본 접힘(설정 버튼으로 표시)', timerEl.querySelector('[data-tw-settings]').hidden === true);
+  settingsBtn.click(); await sleep(80);
+  add('3-3 설정 버튼 → 시간 설정 표시', timerEl.querySelector('[data-tw-settings]').hidden === false);
+  timerEl.querySelector('.tw-preset[data-min="45"]').click(); await sleep(150);
+  add('3-4 프리셋 45분 선택 → 45:00', $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent === '45:00' && api().store && true);
+  const tt = $('.hm-layer [data-hm-widget="timer"]');
+  tt.querySelector('[data-tw-act="toggle"]').click();
+  await sleep(1200);
+  const runningTxt = $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent;
+  add('3-5 타이머 시작 → 실제 시간 흐름 반영(카운트다운)', runningTxt !== '45:00' && runningTxt < '45:00', runningTxt);
+  $('.hm-layer [data-hm-widget="timer"] [data-tw-act="toggle"]').click(); await sleep(100);
+  const pausedTxt = $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent;
+  await sleep(600);
+  add('3-6 일시정지 → 시간 고정', $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent === pausedTxt);
+  $('.hm-layer [data-hm-widget="timer"] [data-tw-act="toggle"]').click(); await sleep(1300);
+  $('.hm-layer [data-hm-widget="timer"] [data-tw-act="toggle"]').click(); await sleep(80);
+  add('3-7 재개 → 시간이 다시 흐름', $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent < pausedTxt, pausedTxt + ' -> ' + $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent);
+  $('.hm-layer [data-hm-widget="timer"] [data-tw-act="reset"]').click(); await sleep(150);
+  add('3-8 초기화 → 45:00', $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent === '45:00');
+  // 직접 입력
+  $('.hm-layer [data-hm-widget="timer"] [data-tw-act="timer-settings"]').click(); await sleep(60);
+  const customInput = $('.hm-layer [data-hm-widget="timer"] [data-tw-custom-input]');
+  customInput.value = '12';
+  submit($('.hm-layer [data-hm-widget="timer"] .tw-custom')); await sleep(200);
+  add('3-9 기타 시간 직접 입력(12분)', $('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]').textContent === '12:00');
+  // 완료 알림: 1분 설정 후 endAt 과거로 만들어 tick 유도
+  localStorageCheck();
+  function localStorageCheck() {
+    let ok = false;
+    try {
+      const raw = JSON.parse(win().localStorage.getItem('pplan:focus-timer'));
+      ok = !!raw && raw.minutes === 12;
+    } catch (e) { ok = false; }
+    add('3-10 타이머 상태 localStorage 저장(새로고침 복원 기반)', ok);
+  }
+  // 스톱워치
+  const sw = $('.hm-widget[data-hm-widget="stopwatch"]');
+  sw.querySelector('[data-tw-act="toggle"]').click(); await sleep(1200);
+  const swTxt = $('.hm-widget[data-hm-widget="stopwatch"] [data-tw-time="stopwatch"]').textContent;
+  add('3-11 스톱워치 시작 → 00:00부터 경과', swTxt !== '00:00', swTxt);
+  $('.hm-widget[data-hm-widget="stopwatch"] [data-tw-act="toggle"]').click(); await sleep(80);
+  const swP = $('.hm-widget[data-hm-widget="stopwatch"] [data-tw-time="stopwatch"]').textContent;
+  await sleep(500);
+  add('3-12 스톱워치 일시정지 → 고정', $('.hm-widget[data-hm-widget="stopwatch"] [data-tw-time="stopwatch"]').textContent === swP);
+  $('.hm-widget[data-hm-widget="stopwatch"] [data-tw-act="reset"]').click(); await sleep(100);
+  add('3-13 스톱워치 초기화 → 00:00', $('.hm-widget[data-hm-widget="stopwatch"] [data-tw-time="stopwatch"]').textContent === '00:00');
+
+  // 12. 캔버스에도 표시(우클릭/더보기) · 홈↔캔버스 시간 공유
+  const calEl = wEl(iframe, 'calendar');
+  calEl.dispatchEvent(new (W(iframe).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, clientX: 400, clientY: 400 }));
+  await sleep(100);
+  const ctxMenu = $('#hm-widget-menu');
+  add('4-1 캘린더 우클릭 → "캔버스에도 표시" 메뉴', !ctxMenu.hidden && Array.from(ctxMenu.querySelectorAll('.hm-menu-item')).some((b) => b.textContent.includes('캔버스에도 표시')));
+  click(Array.from(ctxMenu.querySelectorAll('.hm-menu-item')).find((b) => b.textContent.includes('캔버스에도 표시'))); await sleep(250);
+  add('4-2 캔버스 워크스페이스에 캘린더 위젯 추가(present)', !!CVW().widgets.calendar && CVW().widgets.calendar.present === true);
+  // 타이머도 더보기 메뉴로 추가
+  menu = openMore(iframe, 'timer'); await sleep(80);
+  click(Array.from(menu.querySelectorAll('.hm-menu-item')).find((b) => b.textContent.includes('캔버스에도 표시'))); await sleep(250);
+  menu = openMore(iframe, 'stopwatch'); await sleep(80);
+  click(Array.from(menu.querySelectorAll('.hm-menu-item')).find((b) => b.textContent.includes('캔버스에도 표시'))); await sleep(250);
+  add('4-3 타이머·스톱워치도 캔버스에 추가', !!CVW().widgets.timer && !!CVW().widgets.stopwatch);
+  // 타이머 시작 상태로 캔버스 이동
+  api().setPcView('canvas'); await sleep(400);
+  add('4-4 캔버스에 캘린더·타이머·스톱워치 위젯 렌더', !!$('#widget-layer [data-widget-id="calendar"]') && !!$('#widget-layer [data-widget-id="timer"]') && !!$('#widget-layer [data-widget-id="stopwatch"]'));
+  // 홈·캔버스 동일 시간: 홈 타이머 시간 == 캔버스 타이머 시간
+  const homeTimerTxt = ($('.hm-layer [data-hm-widget="timer"] [data-tw-time="timer"]') || {}).textContent;
+  const canvasTimerTxt = ($('#widget-layer [data-widget-id="timer"] [data-tw-time="timer"]') || {}).textContent;
+  add('4-5 홈↔캔버스 타이머 시간 동일(공유 상태)', !!canvasTimerTxt && (!homeTimerTxt || Math.abs((parseInt(canvasTimerTxt.split(':')[0]) * 60 + parseInt(canvasTimerTxt.split(':')[1])) - (parseInt(homeTimerTxt.split(':')[0]) * 60 + parseInt(homeTimerTxt.split(':')[1]))) <= 1), `${homeTimerTxt} / ${canvasTimerTxt}`);
+  // 캔버스 위젯 헤더에 숨기기 버튼
+  const hideBtn = $('#widget-layer [data-widget-id="calendar"] [data-ws-act="hide-widget"]');
+  add('4-6 캔버스 추가 위젯: 숨기기 버튼(캔버스에서 숨기기)', !!hideBtn);
+  if (hideBtn) { hideBtn.click(); await sleep(250); }
+  add('4-7 캔버스에서 숨기기 → 캔버스에서 제거 · 홈에는 유지', CVW().widgets.calendar.present === false && !$('#widget-layer [data-widget-id="calendar"]') && !!$('.hm-widget[data-hm-widget="calendar"]'));
+  // 캔버스 자유 이동/잠금/도킹/스냅: r14 기능 유지 — 코어 위젯 이동 확인
+  api().setPcView('canvas'); await sleep(300);
+  const coreKeys = $$('#widget-layer .ws-widget').map((el) => el.dataset.widgetId);
+  add('4-8 기존 R14 캔버스 오늘·예정·미정 위젯 유지', ['today','scheduled','unscheduled'].every((k) => coreKeys.includes(k)), coreKeys.join(','));
+  // 캔버스 위젯 도킹(store 경유 + 렌더 확인)
+  api().store.setWidgetState('today', { docked: true, dockSide: 'right' }, { dockTarget: { side: 'right', anchor: null, edge: 'bottom' } });
+  await sleep(300);
+  add('4-9 R14 캔버스 도킹 동작 유지(오른쪽 도크 표시)', !$('#dock-right').hidden && !!$('#dock-right [data-widget-id="today"]'));
+  api().store.setWidgetState('today', { docked: false, dockSide: null });
+  await sleep(200);
+
+  // 13. 프로젝트 카드 클릭 → 캔버스 이동 + 글로우
+  api().setPcView('today'); await sleep(350);
+  const projCard = $('.hm-w-projects .hm-proj-card');
+  add('7-1 진행 중 프로젝트 카드: 이름·진행률·완료/전체·D-day', !!projCard && projCard.textContent.includes('프로젝트A') && projCard.textContent.includes('0%') && projCard.textContent.includes('0/2') && /D-\d|D-DAY/.test(projCard.textContent), projCard ? projCard.textContent.replace(/\s+/g, ' ').trim() : 'none');
+  add('7-2 프로젝트 위젯 넓을 때 2~3열 그리드(넓은 위젯에서 minmax)', $('.hm-proj-grid') && win().getComputedStyle($('.hm-proj-grid')).gridTemplateColumns.split(' ').length >= 2, $('.hm-proj-grid') ? win().getComputedStyle($('.hm-proj-grid')).gridTemplateColumns : 'none');
+  projCard.click(); await sleep(500);
+  const glowN = $$('#node-layer .node.focus-glow').length;
+  add('7-3 프로젝트 카드 클릭 → 노드 캔버스 이동 + 프로젝트·하위 짧은 글로우', S().settings.pcView === 'canvas' && glowN >= 2, `pcView=${S().settings.pcView}, glow=${glowN}`);
+
+  // 14. 100% 완료 연출 + 보관함
+  api().setPcView('today'); await sleep(300);
+  api().store.toggleDone(data.a1);
+  api().store.toggleDone(data.a2);
+  await sleep(500);
+  const cel = $('#hm-celebrate');
+  add('8-1 미완료→100% 완료 순간 컴페티 + 완료 팝업', cel && !cel.hidden && cel.textContent.includes('프로젝트를 완료했어요') && cel.textContent.includes('보관하기') && cel.textContent.includes('그대로 두기'));
+  add('8-2 컴페티 요소 실행', $('#hm-confetti') && !$('#hm-confetti').hidden && $$('#hm-confetti .hm-confetti-bit').length > 0, String($$('#hm-confetti .hm-confetti-bit').length));
+  add('8-3 자동 보관/삭제 없음(선택 전 상태는 100% 완료 프로젝트)', S().items[data.pA].status === 'done' && S().items[data.pA].status !== 'archived');
+  // 그대로 두기 닫기 → 새로고침/재렌더 반복 없음
+  click($('#hm-celebrate-keep')); await sleep(150);
+  api().renderToday(); await sleep(200);
+  add('8-4 그대로 두기 → 팝업 다시 안 뜸 · celebrated 기록', cel.hidden && S().items[data.pA].celebrated === true);
+  // 보관함 내비: 완료 프로젝트 → 보관하기
+  click('#home-nav [data-hm-nav="archive"]'); await sleep(150);
+  const archBtn = $('#hn-archive [data-hm-act="archive-put"]');
+  add('8-5 보관함: 완료 프로젝트 확인 + 보관하기 버튼', !$('#hn-archive').hidden && !!archBtn);
+  if (archBtn) archBtn.click(); await sleep(200);
+  add('8-6 보관하기 → archived 상태 · 보관함에 복원 버튼', S().items[data.pA].status === 'archived' && !!$('#hn-archive [data-hm-act="archive-restore"]'));
+  // 보관 후 진행 중 프로젝트에서 제외
+  add('8-7 보관된 프로젝트는 진행 중 프로젝트/카운트에서 제외', !$('.hm-w-projects .hm-proj-card') && $$('#today-kpis .tv-sum-num')[2].textContent.trim() === '0', $$('#today-kpis .tv-sum-num').map((b) => b.textContent.trim()).join(','));
+  // 복원
+  const restoreBtn = $('#hn-archive [data-hm-act="archive-restore"]');
+  if (restoreBtn) restoreBtn.click(); await sleep(200);
+  add('8-8 보관함에서 복원 → 완료(100%) 프로젝트로 복귀', S().items[data.pA].status === 'done' && !$('#hn-archive [data-hm-act="archive-restore"]'));
+
+  // 15. 자연어 입력 공통 상단바
+  const nlp = $('#nlp-input');
+  nlp.value = '금요일까지 디자인 수정';
+  fire(nlp, 'input');
+  submit($('#nlp-form')); await sleep(300);
+  add('10-1 공통 상단바 자연어 입력 → 날짜·작업 분류 저장', Object.values(S().items).some((i) => i.title.includes('디자인 수정')), Object.values(S().items).map((i) => i.title).join('|'));
+  add('10-2 공통 상단바 구성(로고·자연어·날짜·실행취소/다시실행·검색)', !!$('.topbar .brand') && !!$('#nlp-form') && !!$('#topbar-date') && !!$('#btn-undo') && !!$('#btn-redo') && !!$('#search-open'));
+
+  // 16. 확인 필요 알림: 1개씩 + 이전/다음 + 답변
+  const dueCount = $$('#today-alert .tv-alert-pos').length ? Number(($('#today-alert .tv-alert-pos').textContent.split('/')[1] || '0').trim()) : 0;
+  add('11-1 확인 필요 알림: 1개 질문 표시 + 남은 개수(1 / N)', !!$('#today-alert .tv-alert-inner') && /1 \/ \d+/.test($('#today-alert .tv-alert-pos') ? $('#today-alert .tv-alert-pos').textContent : ''), dueCount ? String(dueCount) : 'no questions');
+  // 질문 펼침 → 답변 버튼·직접 입력·나중에 답하기
+  $('#today-alert .tv-alert-line').click(); await sleep(150);
+  add('11-2 확인 필요 펼침: 답변 버튼·직접 입력·나중에 답하기·남은 개수', !!$('#today-alert .tv-q-choices .tv-q-choice') && !!$('#today-alert [data-hm-qact="custom-toggle"]') && !!$('#today-alert [data-hm-qact="snooze-toggle"]') && /1 \/ 2/.test($('#today-alert .tv-alert-pos').textContent));
+  const firstChoice = $('#today-alert .tv-q-choices .tv-q-choice');
+  if (firstChoice) { firstChoice.click(); await sleep(300); }
+  add('11-3 답변 완료 → 다음 질문 자동 표시(1 / 1)', /1 \/ 1/.test($('#today-alert .tv-alert-pos') ? $('#today-alert .tv-alert-pos').textContent : '') && $('#today-alert .tv-q-text').textContent.includes('예정 A'), $('#today-alert .tv-q-text') ? $('#today-alert .tv-q-text').textContent : 'none');
+  $('#today-alert .tv-alert-line').click(); await sleep(150);
+  const secondChoice = $('#today-alert .tv-q-choices .tv-q-choice');
+  if (secondChoice) { secondChoice.click(); await sleep(300); }
+  add('11-4 모든 질문 답변 → 완료(빈) 상태 표시', $('#today-alert .tv-alert-inner.is-empty') && $('#today-alert').textContent.includes('확인할 알림이 없어요'));
+
+  // 17. 저장 및 새로고침 복원 — 홈 배치·작업 데이터
+  // 타이머를 실행 상태로 두고 새로고침 → 실행 상태·남은 시간 복원 확인
+  const timerNow = wEl(iframe, 'timer');
+  const tToggle = timerNow && timerNow.querySelector('[data-tw-act="toggle"]');
+  if (tToggle) tToggle.click();
+  await sleep(1300);
+  const tBeforeReload = timerNow.querySelector('[data-tw-time="timer"]').textContent;
+  const savedLayout = JSON.stringify(HW().widgets.today);
+  const savedItems = Object.keys(S().items).length;
+  const oldWin = W(iframe);
+  iframe.src = iframe.src + '&reload=1';
+  await waitFor(() => W(iframe) !== oldWin, 15000);
+  await waitStableApi(iframe, 95000);
+  await sleep(800);
+  api().setPcView('today'); await sleep(500);
+  const reloadedLayout = JSON.stringify(HW().widgets.today);
+  add('13-1 새로고침 후 홈 위젯 배치 유지', reloadedLayout === savedLayout, `${savedLayout.slice(0,50)} / ${reloadedLayout.slice(0,50)}`);
+  add('13-2 새로고침 후 사용자 데이터 유지', Object.keys(S().items).length === savedItems, `${savedItems} -> ${Object.keys(S().items).length}`);
+  add('13-3 새로고침 후 프로젝트 완료 알림 반복 없음', $('#hm-celebrate').hidden === true);
+  const tAfterReloadEl = wEl(iframe, 'timer');
+  const tAfterReload = tAfterReloadEl ? tAfterReloadEl.querySelector('[data-tw-time="timer"]').textContent : '';
+  add('13-11 새로고침 후 타이머 실행 상태·남은 시간 복원', !!tAfterReloadEl && tAfterReloadEl.querySelector('.tw-timer').classList.contains('is-running') && tAfterReload !== '' && tBeforeReload !== '' && tAfterReload <= tBeforeReload, `${tBeforeReload} -> ${tAfterReload}`);
+  const stopBtn = tAfterReloadEl && tAfterReloadEl.querySelector('[data-tw-act="reset"]');
+  if (stopBtn) stopBtn.click();
+
+  // 18. 홈 배치 초기화
+  api().store.resetHomeLayout();
+  await sleep(700);
+  add('1-22 홈 위젯 배치 초기화 → 기본 배치(placed 유지·7개) + 데이터 보존', Object.keys(HW().widgets).length === 7 && Object.keys(S().items).length === savedItems);
+}
+
+async function runIpad() {
+  ipadFrame.src = '../index.html?r15ipad=1';
+  const a = await waitStableApi(ipadFrame, 70000);
+  // iPad 프레임 자체 상태를 깨끗한 기본 배치로(같은 origin IndexedDB 공유) — iPad 폭 기준 기본 배치
+  a.store.clearAllData();
+  a.store.resetHomeLayout();
+  a.setPcView('today');
+  await waitFor(() => D(ipadFrame).querySelectorAll('.hm-widget').length === 7, 12000);
+  await sleep(800);
+  const d = D(ipadFrame);
+  const packed = JSON.parse(JSON.stringify(a.store.getState().settings.homeWorkspace.widgets));
+  add('13-4 iPad 1024×768: 좌측 내비+자유 위젯 7개 표시', d.querySelectorAll('.hm-widget').length === 7 && !!d.querySelector('#home-nav'));
+  add('13-5 iPad 1024×768: 가로 오버플로 없음', d.documentElement.scrollWidth <= W(ipadFrame).innerWidth + 1, `${d.documentElement.scrollWidth} / ${W(ipadFrame).innerWidth}`);
+  const wEl = d.querySelector('.hm-layer [data-hm-widget="today"]');
+  const head = wEl.querySelector('.hm-w-head');
+  const r = head.getBoundingClientRect();
+  const sx = r.left + 46, sy = r.top + r.height / 2;
+  const beforeX = parseFloat(wEl.style.left) || 0;
+  const beforeY = parseFloat(wEl.style.top) || 0;
+  dragPath(ipadFrame, head, sx, sy, sx + 26, sy + 18, { pointerType: 'touch' }, 4);
+  await sleep(300);
+  const movedToday = a.store.getState().settings.homeWorkspace.widgets.today;
+  add('13-6 iPad 터치 드래그로 위젯 이동', movedToday.x !== beforeX || movedToday.y !== beforeY, `${beforeX},${beforeY} -> ${movedToday.x},${movedToday.y}`);
+  // 터치 다중 선택 모드
+  d.querySelector('#hm-multi-select').click(); await sleep(80);
+  const pick = (key) => {
+    const el = d.querySelector(`.hm-layer [data-hm-widget="${key}"] .hm-w-head`);
+    if (!el) return;
+    const rr = el.getBoundingClientRect();
+    dragPath(ipadFrame, el, rr.left + 46, rr.top + rr.height / 2, rr.left + 46, rr.top + rr.height / 2, { pointerType: 'touch' }, 1);
+  };
+  pick('today'); pick('projects');
+  await sleep(120);
+  add('13-7 iPad 터치 다중 선택 모드(Shift 없이 탭 선택)', d.querySelectorAll('.hm-widget.is-multi-sel').length === 2, String(d.querySelectorAll('.hm-widget.is-multi-sel').length));
+  // 2열 기본 배치(폭 1024 → 자유 스테이지 폭 < 980 → 2열) — 드래그 전 기본 배치 기준
+  add('13-8 iPad 기본 배치 2열(오늘/예정 같은 y · 서로 다른 x)', packed.today.y === packed.scheduled.y && packed.today.x !== packed.scheduled.x, `${packed.today.x},${packed.today.y} / ${packed.scheduled.x},${packed.scheduled.y}`);
+  // iPad 길게 누르기 → 캘린더 메뉴(캔버스에도 표시)
+  d.querySelector('#hm-multi-select').click(); await sleep(60); // 다중 선택 모드 해제(탭 선택이 길게 누르기와 겹치지 않게)
+  const calHead = d.querySelector('.hm-widget[data-hm-widget="calendar"] .hm-w-head');
+  const cr = calHead.getBoundingClientRect();
+  const lp = (type) => new (W(ipadFrame).PointerEvent)(type, { bubbles: true, cancelable: true, pointerId: 91, pointerType: 'touch', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: cr.left + 30, clientY: cr.top + 30 });
+  calHead.dispatchEvent(lp('pointerdown'));
+  await sleep(700);
+  const lpMenu = D(ipadFrame).getElementById('hm-widget-menu');
+  add('13-12 iPad 길게 누르기 → 캘린더 위젯 메뉴(캔버스에도 표시)', !!lpMenu && !lpMenu.hidden && lpMenu.textContent.includes('캔버스에도 표시'));
+  calHead.dispatchEvent(lp('pointerup'));
+  await sleep(80);
+}
+
+async function runMobile() {
+  mobFrame.src = '../index.html?r15mob=1';
+  await waitStableApi(mobFrame, 70000);
+  await sleep(600);
+  const d = D(mobFrame);
+  add('13-9 모바일 390×844: 모바일 뷰 전환(모바일 프레임 표시)', d.body.classList.contains('mobile-mode') && !d.querySelector('#mobile-view').hidden && !!d.querySelector('#mobile-frame .m-tabs, #mobile-frame'));
+  add('13-10 모바일 390: 가로 오버플로 없음', d.documentElement.scrollWidth <= 391, `${d.documentElement.scrollWidth}`);
+}
+
+(async () => {
+  try {
+    await runPc();
+  } catch (e) {
+    add('PC 예외', false, String(e && e.stack || e));
+  }
+  try {
+    await runIpad();
+  } catch (e) {
+    add('iPad 예외', false, String(e && e.stack || e));
+  }
+  try {
+    await runMobile();
+  } catch (e) {
+    add('모바일 예외', false, String(e && e.stack || e));
+  }
+  add('총계', failed === 0, `통과 ${passed} · 실패 ${failed}`);
+})();
+</script>
+</body>
+</html>

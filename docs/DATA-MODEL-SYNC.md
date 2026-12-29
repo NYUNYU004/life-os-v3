@@ -392,3 +392,24 @@ canvas.workspace = {
 - **저장·복원**: `store.setWidgetState(id, patch, {label})` · `setDockState(side, {size, order})` · `resetWorkspaceLayout()`. workspace 전체가 state 일부라 IndexedDB 자동 저장·JSON 백업·Undo/Redo·동기화 대상에 함께 포함된다.
 - **레거시 정규화**: `normalizeWorkspace()` — 누락/손상 필드는 기본값(최소 너비 240·최소 높이 96·도크 최소 200), `canvas.workspace` 없는 기존 저장본은 기본 레이아웃으로 열리며 `items`·`edges`·`canvas.nodes`·진행률은 그대로 보존.
 - **자동 정렬**: 도킹 위젯 제외, 잠긴 요소·자유 위젯의 현재 위치 존중(`arrangeFreeElements`, 16px 간격), 프로젝트 배치와의 상호 영향은 최대 4패스 수렴으로 결정적. `settings.canvasListOpen`(기본 false)은 캔버스 좌측 목록 패널 표시 상태.
+
+## 12. r15 — `settings.homeWorkspace` (홈 화면 자유 배치 워크스페이스) · 캔버스 추가 위젯 · 보관함
+
+```js
+settings.homeWorkspace = {
+  widgets: {
+    today, scheduled, unscheduled, projects, calendar, timer, stopwatch   // 7개 고정 키
+    // 각각 { x, y, w, h, autoH, collapsed, locked, docked, dockSide, dockOrder, dockSize, present: true }
+  },
+  dock: { right: { size(기본 320), order, tree: {axis, ratio, a, b} | null }, bottom: { size(기본 240), order, tree } },
+  placed: false
+}
+```
+
+- **캔버스와 독립 저장**: 캔버스는 기존 `canvas.workspace`(오늘·예정·미정 3종 + `present`가 정의된 확장 위젯 `calendar`·`timer`·`stopwatch`), 홈은 `settings.homeWorkspace`(7종)로 분리. 한쪽 배치 저장이 다른 쪽을 바꾸지 않는다.
+- **위젯 기본값(`HOME_WIDGET_DEFAULT`)**: today 375×auto(min 300), scheduled 375×auto(min 300), unscheduled 375×auto(min 300), projects 750×auto(min 300), calendar 360×300(min 280), timer 280×190(min 220), stopwatch 280×190(min 220). 간격 16·스냅 10·도킹 존 72·오른쪽 도크 320·하단 도크 240.
+- **호출**: `store.setHomeWidgetState(key, patch, opts)` · `setHomeWidgetPositions(map, {label, history})` · `setHomeDockState(side, {size, tree, order})` · `resetHomeLayout()` — 모두 `commit()` 기반 Undo/Redo 대상. `normalizeHomeWorkspace()`가 누락/손상 값을 기본값으로 보정하고 구버전 저장본에는 기본 7위젯을 자동 생성한다(`SYNCED_SETTING_KEYS`에 `homeWorkspace` 포함).
+- **캔버스 확장 위젯**: `store.showWidgetOnCanvas(key)`/`hideWidgetFromCanvas(key)` → `canvas.workspace.widgets[key].present` true/false. R14의 `setWidgetState`/`setDockState`/`resetWorkspaceLayout`이 확장 키도 처리. 추가 위젯은 프로젝트 노드·연결선·진행률 계산에 포함되지 않는다.
+- **공유 데이터**: 캘린더·타이머·스톱워치의 데이터는 `timewidgets.js` 단일 상태(localStorage `pplan:focus-timer`·`pplan:stopwatch`, `Date.now()` 기준 남은 시간/경과 계산)로 홈·캔버스·새로고침·백그라운드 탭에서 동일. 캘린더는 `buildUnifiedLeftModel`의 기한 초과·오늘·예정 작업(메모 제외)을 날짜별로 집계한다.
+- **완료 연출·보관함**: `item.celebrated`(1회 영구 플래그) · `item.archivedAt` · `status: 'archived'` — `markProjectCelebrated(id)` · `archiveItem(id)` · `restoreArchivedItem(id)`(100% 완료 프로젝트는 `done`/`autoDone`으로 복원). 사용자가 선택하기 전에는 자동 보관·삭제하지 않는다.
+- **메모와 미정의 구분**: `type: 'note'` 항목은 오늘·예정·미정·캘린더 목록에서 제외. ‘할 일로 전환’(`convertNoteToTask`) 시에만 `type: 'task'` 작업이 생성된다. 메모→포스트잇은 `canvas.createStickyAtCenter()` 결과에 제목·체크리스트 항목을 기록한다.
