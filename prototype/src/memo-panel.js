@@ -6,7 +6,7 @@
  *  - 메모 전체를 캔버스로 끌어다 놓으면 포스트잇으로 배치, 체크리스트 항목은 작업 노드로 전환
  *  - 메모는 type:'note' 데이터(items)이며 진행률·할 일·기한 초과·알림 집계에서 제외된다.
  */
-import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229f';
+import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229g';
 
 const COLORS = ['steel', 'amber', 'rose', 'sage', 'charcoal'];
 const NOTE_COLOR = {
@@ -56,6 +56,7 @@ export function createMemoPanel(container, opts) {
   };
   let lastNotesSig = '';
   let lastTextSig = '';
+  let lastShapeSig = '';
 
   function notesList() {
     return Object.values(store.getState().items || {})
@@ -118,15 +119,28 @@ export function createMemoPanel(container, opts) {
     return `${addHtml}<div class="memo-list">${notes.length ? notes.map(postitHtml).join('') : '<div class="memo-empty">적어둔 메모가 없어요.</div>'}</div>`;
   }
 
+  // r17b: 입력 중 재렌더를 생명으로 판단하는 구조 시그니처(메모 추가/삭제·배치·색상·체크리스트 전환·접기/펼치기·추가 모드)
+  function shapeSigOf(list) {
+    return list.map((n) => [n.id, isPlaced(n) ? 1 : 0, COLORS.includes(n.noteColor) ? n.noteColor : 'steel', isChecklistMemo(n.memo) ? 1 : 0].join(':')).join(',') + '|' + Array.from(state.collapsed || []).join(',') + '|' + state.addMode;
+  }
+
   function render(force) {
     if (!container) return;
-    // 편집 중인 입력 요소(포커스)가 있으면 전체 재렌더를 미룬다(입력 끊김 방지)
-    // r17 P0.1: 단, 배치 상태(캔버스에 놓임/위치 아이콘) 변화는 포커스 중에도 반영한다
+    const list = notesList();
     const active = typeof document !== 'undefined' ? document.activeElement : null;
-    const textSig = JSON.stringify(notesList().map((n) => [n.id, n.title, n.memo, n.noteColor, n.updatedAt])) + '|' + Array.from(state.expanded).join(',') + '|' + Array.from(state.collapsed || []).join(',') + '|' + state.addMode;
-    const sig = textSig + '|' + notesList().map((n) => (isPlaced(n) ? 1 : 0)).join('');
+    const textSig = JSON.stringify(list.map((n) => [n.id, n.title, n.memo, n.noteColor, n.updatedAt]));
+    const sig = textSig + '|' + list.map((n) => (isPlaced(n) ? 1 : 0)).join('');
+    const shapeSig = shapeSigOf(list);
     if (!force && sig === lastNotesSig) return;
-    if (!force && active && container.contains(active) && active.matches && active.matches('[data-memo-field], .memo-chk-new') && textSig === lastTextSig) return;
+    // r17b: 입력 중에는 자동 저장으로 상태가 바뀌어도 전체 재렌더를 하지 않는다(포커스·커서 유지).
+    //  단, 메모 추가/삭제·배치 상태·색상·체크리스트 전환·접기 등 구조가 바뀌면 즉시 반영한다.
+    const editing = !force && active && container.contains(active) && active.matches && active.matches('[data-memo-field], .memo-chk-new');
+    if (editing && shapeSig === lastShapeSig) {
+      lastTextSig = textSig;
+      lastNotesSig = sig;
+      return;
+    }
+    lastShapeSig = shapeSig;
     lastTextSig = textSig;
     lastNotesSig = sig;
     container.innerHTML = panelHtml();

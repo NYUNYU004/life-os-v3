@@ -376,6 +376,15 @@ async function runPc() {
   fireInput(iframe, bodyTa, '오후 3시 회의 준비');
   flushMemo(iframe, bodyTa); await sleep(400);
   add('E2 사이드바 메모 작성(제목·내용) → 저장', S().items[noteId] && S().items[noteId].title === '회의 메모' && S().items[noteId].memo === '오후 3시 회의 준비', JSON.stringify({ t: S().items[noteId].title, m: S().items[noteId].memo }));
+  // r17b: 타이핑 중 자동 저장(500ms)으로 상태가 바뀌어도 전체 재렌더로 포커스를 빼앗지 않는다
+  const titleFocus = memoBody.querySelector(`[data-memo-id="${noteId}"] [data-memo-field="title"]`);
+  if (titleFocus && titleFocus.focus) titleFocus.focus();
+  fireInput(iframe, titleFocus, '회의 메모 2');
+  await sleep(850);
+  const titleAfterSave = memoBody.querySelector(`[data-memo-id="${noteId}"] [data-memo-field="title"]`);
+  add('E2c 제목 타이핑 중 자동 저장이 포커스를 빼앗지 않음(입력 요소·커서 유지)', titleAfterSave === titleFocus && D(iframe).activeElement === titleFocus && S().items[noteId].title === '회의 메모 2', `same=${titleAfterSave === titleFocus} active=${D(iframe).activeElement === titleFocus} title=${S().items[noteId].title}`);
+  if (titleFocus && titleFocus.blur) titleFocus.blur();
+  await sleep(150);
   const stCountBefore = Object.keys(S().stickies).length;
   // 메모 카드를 캔버스 뷰포트 중앙으로 드래그
   const vpRect = $('#canvas-viewport').getBoundingClientRect();

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 15:42:23",
-  "total": 391,
+  "generatedAt": "2026-12-29 15:45:38",
+  "total": 392,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229f",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229g",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229f",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229g",
       "ok": true,
       "detail": ""
     },
@@ -1691,7 +1691,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229f'}"
+      "detail": "{'r17-20261229g'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -1940,6 +1940,11 @@
     },
     {
       "name": "r17b 메모 패널 제목 입력 포커스 가로채기 방지(드래그 핸들러가 input·button 무시)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r17b 메모 패널 타이핑 중 자동 저장 재렌더에도 포커스 유지(구조 시그니처 shapeSigOf)",
       "ok": true,
       "detail": ""
     },
