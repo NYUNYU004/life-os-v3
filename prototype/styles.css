@@ -15705,3 +15705,62 @@ html[data-theme="light"] .notif-split .notif-choices .notif-btn.notif-primary { 
 #hn-notes .memo-placed-row { padding-left: 2px; }
 html[data-theme="light"] .memo-card-title { color: #0F172A; }
 html[data-theme="light"] .memo-card-title.is-empty { color: #475569; }
+
+/* ---------- r26: 홈 '미정' 위젯 하단 '캔버스에서 정리 →' · 목록만 스크롤(버튼은 카드 하단 고정) ---------- */
+.hm-w-unscheduled .hm-w-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.hm-w-unscheduled .hm-unsched-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #303945 transparent;
+}
+.hm-w-unscheduled .hm-unsched-scroll .hm-list { flex: 0 0 auto; }
+.hm-w-unscheduled.is-autoh .hm-unsched-scroll { max-height: 220px; }
+.hm-w-unscheduled .hm-unsched-goto {
+  flex: 0 0 auto;
+  width: 100%;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(213, 248, 120, 0.42);
+  background: rgba(213, 248, 120, 0.08);
+  color: #D5F878;
+  font-size: 12.5px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  transition: background .15s ease, border-color .15s ease;
+}
+.hm-w-unscheduled .hm-unsched-goto:hover { background: rgba(213, 248, 120, 0.18); border-color: #D5F878; }
+.hm-w-unscheduled .hm-unsched-goto:focus-visible { outline: 2px solid #D5F878; outline-offset: 1px; }
+html[data-theme="light"] .hm-w-unscheduled .hm-unsched-goto { border-color: #65A30D; background: rgba(101, 163, 13, 0.08); color: #3F6212; }
+html[data-theme="light"] .hm-w-unscheduled .hm-unsched-goto:hover { background: rgba(101, 163, 13, 0.16); border-color: #4D7C0F; }
+html[data-theme="light"] .hm-w-unscheduled .hm-unsched-scroll { scrollbar-color: #CBD5E1 transparent; }
+
+/* ---------- r26: 캔버스 '미정' 위젯 — 목록만 스크롤(하단 '+ 빠른 추가' 버튼은 위젯 하단 고정) ---------- */
+.ws-widget.ws-w-unscheduled .ws-w-body { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.ws-widget.ws-w-unscheduled .ws-unsched-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #2D343E transparent;
+}
+.ws-widget.ws-w-unscheduled .ws-unsched-scroll .ws-list { flex: 0 0 auto; }
+.ws-widget.ws-w-unscheduled.is-autoh .ws-unsched-scroll { max-height: 228px; }
+.ws-widget.ws-w-unscheduled .ws-quick-add { flex: 0 0 auto; margin-top: 4px; }

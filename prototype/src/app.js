@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229t';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229t';
+} from './store.js?v=r17-20261229u';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229u';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229t';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229t';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229t';
-import { createMobileView } from './mobile.js?v=r17-20261229t';
-import { createHome } from './home.js?v=r17-20261229t';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229t';
+} from './sync.js?v=r17-20261229u';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229u';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229u';
+import { createMobileView } from './mobile.js?v=r17-20261229u';
+import { createHome } from './home.js?v=r17-20261229u';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229u';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -326,6 +326,7 @@ homeController = createHome({
     canvasDropTarget: null,
     onMemoDrop: () => {},
     onLocateMemo: locateMemoOnCanvas,
+    organizeUnscheduledOnCanvas,
   },
 });
 
@@ -402,6 +403,22 @@ function handleMemoDropToCanvas(info) {
     canvas.render();
     if (toast) toast(`체크리스트 항목을 작업 노드로 전환했어요${t.kind === 'node' ? ' · 노드 옆에 배치' : ''} — 체크리스트에서는 제거했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); canvas.render(); } });
   }
+}
+
+/**
+ * r26: 홈 미정 위젯 '캔버스에서 정리 →' — 노드 캔버스로 전환하고 미정 위젯이 화면에 보이도록
+ * 포커스·하이라이트만 한다. 작업(items·edges·nodes·stickies)이나 위젯 배치(homeWorkspace·canvas.workspace)는
+ * 이동·복제·수정하지 않는다.
+ */
+function organizeUnscheduledOnCanvas() {
+  if (pcView() !== 'canvas') store.setSetting('pcView', 'canvas');
+  else applyLayout();
+  const go = () => {
+    canvas.render();
+    if (canvas.focusUnscheduledWidget) canvas.focusUnscheduledWidget();
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(go));
+  else go();
 }
 
 /** r17 P0.1: 메모 위치 아이콘 → 캔버스로 전환해 해당 포스트잇으로 이동 + 짧은 하이라이트 */

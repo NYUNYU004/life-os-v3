@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 22:21:22",
-  "total": 475,
+  "generatedAt": "2026-12-29 22:46:54",
+  "total": 479,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229t",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229u",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229t",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229u",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r25 자산 버전 r17-20261229t 일관성(index.html + src 10개 · 이전 q·r·s 잔존 0)",
+      "name": "r26 자산 버전 r17-20261229u 일관성(index.html + src 10개 · 이전 q·r·s·t 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -365,6 +365,26 @@
     },
     {
       "name": "r25 실브라우저 셀프테스트 파일 존재 — 완료 프로젝트·빈 메모 정리 + Ctrl+Z 복구 + #hn-notes 2행 카드 실측",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r26 home.js: 홈 미정 위젯 하단 '+ 빠른 추가' → '캔버스에서 정리 →'(data-hm-act=canvas-organize) · 헤더 + 버튼·퀵폼 유지 · 클릭 시 organizeUnscheduledOnCanvas",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r26 app.js/canvas.js: 캔버스 전환 후 미정 위젯 포커스(focusUnscheduledWidget) — 데이터·위젯 배치 변경 없는 보기 포커스·일시 하이라이트만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r26 CSS: 홈·캔버스 미정 목록만 스크롤(overflow-y auto · max-height 220/228px) · 홈 버튼 카드 하단 고정(flex 0 0 auto) · 라이트 테마 버튼 색",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r26 실브라우저 셀프테스트 파일 존재 — PC 1440×900 + iPad 1024×768 · 긴 목록 버튼 클릭 가능 · 캔버스 이동 하이라이트 · 데이터 불변",
       "ok": true,
       "detail": ""
     },
@@ -1966,7 +1986,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229t'}"
+      "detail": "{'r17-20261229u'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",

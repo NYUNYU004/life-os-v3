@@ -1,0 +1,129 @@
+{
+  "title": "PASS 0 24",
+  "passed": 24,
+  "failed": 0,
+  "total": 24,
+  "results": [
+    {
+      "name": "A1 준비: 완료 프로젝트 Ewrr = done(100% 완료 1/1), PPLAN = 진행 중(todo)",
+      "ok": true,
+      "detail": "ewrr=done ewrrChild=done pplan=todo pplanChild=todo doneTask=done todoTask=todo"
+    },
+    {
+      "name": "A2 준비: 빈 메모 3개(제목 없는 메모·빈 메모·여기에 바로 적어보세요) + 내용 있는 메모 2개 + 빈/내용 있는 포스트잇",
+      "ok": true,
+      "detail": "empty=true empty2=true empty3=true real=true realTitle=true stickies=4"
+    },
+    {
+      "name": "B0 상단 [완료 비우기] 툴팁 = 체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지",
+      "ok": true,
+      "detail": "체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지"
+    },
+    {
+      "name": "B1 완료 비우기: 완료 프로젝트 Ewrr·Ewrr 완료 하위·완료된 할 일이 archived (archivedAt 기록)",
+      "ok": true,
+      "detail": "ewrr=archived ewrrChild=archived doneTask=archived"
+    },
+    {
+      "name": "B2 진행 중 프로젝트 PPLAN·그 하위·미완료 할 일은 todo 로 유지(체크 안 된 프로젝트는 그대로)",
+      "ok": true,
+      "detail": "pplan=todo pplanChild=todo todoTask=todo"
+    },
+    {
+      "name": "B3 빈 메모 3개는 항목·캔버스 포스트잇 배치 모두 제거, 빈 레거시 포스트잇도 제거",
+      "ok": true,
+      "detail": "items=false/false/false stickies=false/false"
+    },
+    {
+      "name": "B4 내용 있는 메모(본문 있는 메모·제목만 있는 메모)와 내용 있는 포스트잇은 그대로 유지",
+      "ok": true,
+      "detail": "real=true realTitle=true stickyReal=true legacyReal=true"
+    },
+    {
+      "name": "B5 Undo 스택 정확히 1단계 추가(라벨 \"완료 항목 비우기\") — 모든 정리가 한 스냅샷",
+      "ok": true,
+      "detail": "before=24 after=25 last=완료 항목 비우기"
+    },
+    {
+      "name": "B6 토스트 \"완료 항목 7개를 비웠어요.\" + \"되돌리기 (Ctrl+Z)\" 버튼",
+      "ok": true,
+      "detail": "완료 항목 7개를 비웠어요.되돌리기 (Ctrl+Z)✕"
+    },
+    {
+      "name": "C1 홈 진행 중 프로젝트: Ewrr 사라지고 PPLAN 유지 · 완료 할 일은 홈 미정/오늘 카드에서 사라짐",
+      "ok": true,
+      "detail": " 진행 중 프로젝트 1 PPLAN0% 0/1 완료 "
+    },
+    {
+      "name": "C2 캔버스: 완료 프로젝트 Ewrr 노드는 숨김 · 진행 중 PPLAN 노드는 표시 · 빈 메모 포스트잇 제거",
+      "ok": true,
+      "detail": "ewrrVisible=false pplan=true emptySticky=false realSticky=true"
+    },
+    {
+      "name": "D1 이미 비운 뒤 다시 눌러도 변경·Undo 기록 없음 + \"비울 완료 항목이 없어요.\" 안내",
+      "ok": true,
+      "detail": "hist=25 toast=비울 완료 항목이 없어요.✕"
+    },
+    {
+      "name": "D2 Ctrl+Z 한 번 → 완료 프로젝트 Ewrr·Ewrr 하위·완료 할 일·빈 메모 3개·빈 포스트잇 전부 원래대로 복구",
+      "ok": true,
+      "detail": "ewrr=done empty=true sticky=true legacy=true"
+    },
+    {
+      "name": "E1 다시 완료 비우기 → 토스트 되돌리기 클릭 → Ewrr·빈 메모까지 전부 복구",
+      "ok": true,
+      "detail": "ewrr=done empty=true sticky=true doneTask=done"
+    },
+    {
+      "name": "F1 기본 내비(232px) #hn-notes 펼친 메모 카드: 제목이 가로 한 줄(세로 찌그러짐 없음) — 높이≤34px · 폭≥70px · nowrap/ellipsis",
+      "ok": true,
+      "detail": "title w=143 h=24 ws=nowrap text=제목 없는 메모"
+    },
+    {
+      "name": "F2 기본 내비(232px): 헤더 2행 구조 — 액션 아이콘 5개가 제목 아래 줄에 정렬(ics.top ≥ title.bottom) · 카드 안에 포함",
+      "ok": true,
+      "detail": "title.bottom=398 ics.top=402 icons=5 icsRight=209 cardRight=219 wrap=wrap"
+    },
+    {
+      "name": "F3 기본 내비(232px): \"캔버스 배치됨 · 위치 보기 →\" 배지 줄이 카드 안에서 줄바꿈(flex-wrap) · 자식 모두 카드 오른쪽 안쪽 · overflow hidden·border-box",
+      "ok": true,
+      "detail": "placedRight=209 cardRight=219 kidsRight=143,202 scrollW=179 clientW=179 wrap=wrap overflow=hidden"
+    },
+    {
+      "name": "F4 최소 내비(200px)에서도 제목 한 줄·2행 헤더 유지(높이≤34px · 폭≥50px · 아이콘 5개 제목 아래)",
+      "ok": true,
+      "detail": "cardW=149 title w=111 h=24 icsTop=402 titleBottom=398 icsRight=177 cardRight=187"
+    },
+    {
+      "name": "F5 최소 내비(200px)에서도 배지·위치 보기 링크가 카드 밖으로 넘치지 않음(scrollWidth ≤ clientWidth · 자식 right ≤ card.right)",
+      "ok": true,
+      "detail": "scrollW=147 clientW=147 placedRight=177 cardRight=187 kids=143,103"
+    },
+    {
+      "name": "G1 완료 비운 뒤 #hn-notes 메모 목록: 빈 메모(\"제목 없는 메모\" 등) 3개는 사라지고 내용 있는 메모(\"실제 메모\"·\"회의 메모\")만 표시",
+      "ok": true,
+      "detail": "회의 메모|할 일 목록 정리하기"
+    },
+    {
+      "name": "G2 라이트 테마에서도 메모 카드 제목이 카드 안에서 한 줄 정상 표시(어두운 글자 rgb(15, 23, 42))",
+      "ok": true,
+      "detail": "h=24 color=rgb(15, 23, 42)"
+    },
+    {
+      "name": "H1 캔버스 메모 패널(300px)에서도 제목 한 줄·헤더 넘침 없음",
+      "ok": true,
+      "detail": "cardW=275 titleW=109 titleH=24 scrollW=273 clientW=273"
+    },
+    {
+      "name": "I1 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 23 · 실패 0"
+    }
+  ],
+  "errors": []
+}

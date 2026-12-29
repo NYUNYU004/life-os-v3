@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229t';
+} from './store.js?v=r17-20261229u';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261229t';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229t';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229t';
+} from './workspace.js?v=r17-20261229u';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229u';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229u';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3211,6 +3211,10 @@ export function createCanvasController({ store, root, ui }) {
   let wsSepDrag = null; // {side, beforeKey, pointerId, startX, startY, startSize, el}
   let wsForm = null; // {widget, draft, date}
   let wsPrevOpen = false;
+  // r26: '캔버스에서 정리 →' — 접힘(또는 접힌 도킹) 미정 위젯을 일시적으로 펼쳐 보여주는 표시 상태(저장 안 함)
+  let wsPeekKey = null;
+  let wsPeekTimer = null;
+  let wsFocusTimer = null;
   let wsTitleTimer = null;
   let wsClickSuppressUntil = 0; // 위젯 클릭 직후 노드 완료 토글 중복 방지
   let multiSelectMode = false; // iPad·터치용 Shift 없는 다중 선택 모드
@@ -3385,8 +3389,9 @@ export function createCanvasController({ store, root, ui }) {
     </form>`;
   }
 
-  function buildWidgetEl(key, w, ws, model, today) {
-    const collapsed = !!w.collapsed;
+  function buildWidgetEl(key, w, ws, model, today, peek) {
+    // peek=true 이면 저장된 접힘 상태는 그대로 두고 이번 렌더에서만 펼쳐 보여준다(r26)
+    const collapsed = !!w.collapsed && !peek;
     const docked = !!w.docked;
     const countMap = {
       today: (model.today || []).length,
@@ -3491,16 +3496,19 @@ export function createCanvasController({ store, root, ui }) {
           body.appendChild(grp);
         }
       } else {
+        // r26: 미정 목록만 스크롤 — 목록이 길어도 하단 '+ 빠른 추가' 버튼은 위젯 하단에 고정
         const list = model.undated || [];
+        const scroll = el('div', 'ws-unsched-scroll');
         if (list.length) {
           const ul = el('ul', 'ws-list');
           ul.innerHTML = list.map((it) => wsRowHtml(it, {})).join('');
-          body.appendChild(ul);
+          scroll.appendChild(ul);
         } else {
           const empty = el('div', 'ws-empty');
           empty.textContent = '날짜 미정 작업이 없어요.';
-          body.appendChild(empty);
+          scroll.appendChild(empty);
         }
+        body.appendChild(scroll);
         const addMore = el('button', 'ws-quick-add', { type: 'button', 'data-ws-act': 'quick-add', title: '미정 작업 빠른 추가' });
         addMore.textContent = '＋ 빠른 추가';
         body.appendChild(addMore);
@@ -3528,7 +3536,7 @@ export function createCanvasController({ store, root, ui }) {
     // r17 P0.3: 배율·팬 변경만으로는 위젯 DOM(타이머·스톱워치 포함)을 재생성하지 않는다
     {
       const vpr0 = viewport && viewport.getBoundingClientRect ? viewport.getBoundingClientRect() : { width: 0, height: 0 };
-      const sigItems = JSON.stringify([ws, today, wsForm, wsPrevOpen, Math.round(vpr0.width), Math.round(vpr0.height),
+      const sigItems = JSON.stringify([ws, today, wsForm, wsPrevOpen, wsPeekKey, Math.round(vpr0.width), Math.round(vpr0.height),
         Object.values(s.items || {}).map((i) => [i.id, i.title, i.status, i.dueAt, i.scheduledAt, i.important, i.type, i.updatedAt, i.memo]),
         (s.questions || []).length]);
       const sig = sigItems;
@@ -3568,7 +3576,7 @@ export function createCanvasController({ store, root, ui }) {
       const w = ws.widgets[key];
       if (!w || w.present === false) continue;
       const eff = wsEffectiveWidget(key, ws, defaults);
-      const elW = buildWidgetEl(key, eff, ws, model, today);
+      const elW = buildWidgetEl(key, eff, ws, model, today, wsPeekKey === key);
       if (w.docked && dockEls[w.dockSide]) {
         elW.classList.add('is-docked');
         elW.dataset.docked = '1';
@@ -3614,7 +3622,7 @@ export function createCanvasController({ store, root, ui }) {
     for (const side of ['right','bottom']) {
       const elD=dockEls[side]; if (!elD) continue;
       const tree=ws.dock[side].tree;
-      const dCollapsed = ws.dock[side].collapsed === true;
+      const dCollapsed = ws.dock[side].collapsed === true && !(wsPeekKey && ws.dock[side].order.includes(wsPeekKey));
       elD.classList.toggle('has-split',!!tree && typeof tree!=='string');
       elD.classList.toggle('is-dock-collapsed', dCollapsed);
       if (ws.dock[side].order.length) {
@@ -4704,6 +4712,86 @@ export function createCanvasController({ store, root, ui }) {
       }
     }
     return hit;
+  }
+
+  /**
+   * r26: 홈 미정 위젯 '캔버스에서 정리 →' 전용 포커스.
+   *  - 미정 위젯이 보이게: 접혀 있으면 일시적으로 펼쳐 보여주고(저장 상태 유지), 배율 연동 위젯이
+   *    화면 밖이면 카메라를 위젯 쪽으로 팬하며, 화면 고정 위젯이 화면 밖으로 나가 있으면
+   *    일시적으로 화면 안으로 당겨 보여준다(저장 안 함).
+   *  - 위젯·미정 작업 행을 약 3초 라임으로 하이라이트하고 목록 맨 위로 스크롤한다.
+   *  - items·edges·nodes·stickies·canvas.workspace·homeWorkspace 는 전혀 바꾸지 않는다.
+   */
+  function focusUnscheduledWidget() {
+    const key = 'unscheduled';
+    const s = state();
+    const ws = workspaceOf(s);
+    const w = ws.widgets[key];
+    if (!w || w.present === false) return false;
+    const dockSide = w.docked ? w.dockSide : null;
+    const dockCollapsed = !!(dockSide && ws.dock[dockSide] && ws.dock[dockSide].collapsed);
+    if (w.collapsed || dockCollapsed) {
+      wsPeekKey = key;
+      if (wsPeekTimer) clearTimeout(wsPeekTimer);
+      wsPeekTimer = setTimeout(() => {
+        wsPeekTimer = null;
+        if (wsPeekKey === key) { wsPeekKey = null; renderWidgets(true); }
+      }, 8000);
+      renderWidgets(true);
+    }
+    let elW = findWidgetEl(key);
+    if (!elW) return false;
+    const vr = viewport.getBoundingClientRect();
+    const v = currentView();
+    if (w.zoomLinked && !w.docked) {
+      const eff = wsEffectiveWidget(key, ws, wsDefaults(s));
+      const ww = elW.offsetWidth || eff.w || 340;
+      const hh = elW.offsetHeight || 220;
+      const cx = (eff.x + ww / 2) * v.zoom + v.panX;
+      const cy = (eff.y + hh / 2) * v.zoom + v.panY;
+      if (cx < 80 || cy < 80 || cx > vr.width - 80 || cy > vr.height - 80) {
+        store.setView({ panX: Math.round(vr.width / 2 - (eff.x + ww / 2) * v.zoom), panY: Math.round(vr.height / 2 - (eff.y + hh / 2) * v.zoom) });
+      }
+    }
+    elW = findWidgetEl(key) || elW;
+    let shifted = false;
+    if (!w.docked && !w.zoomLinked) {
+      const r = elW.getBoundingClientRect();
+      const pad = 8;
+      let dx = 0, dy = 0;
+      if (r.right > vr.right - pad) dx = vr.right - pad - r.right;
+      if (r.left + dx < vr.left + pad) dx = vr.left + pad - r.left;
+      if (r.bottom > vr.bottom - pad) dy = vr.bottom - pad - r.bottom;
+      if (r.top + dy < vr.top + pad) dy = vr.top + pad - r.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        shifted = true;
+        elW.style.transform = `translate(${Math.round(dx)}px, ${Math.round(dy)}px)`;
+        elW.style.zIndex = '25';
+      }
+    }
+    // 선택(빠른 편집 바)은 띄우지 않고 글로우·행 강조만으로 찾기 쉽게 보여준다(빠른 편집 바가 목록을 가리지 않게)
+    selection.nodes.clear();
+    selection.edges.clear();
+    selection.stickies.clear();
+    selection.widgets.clear();
+    updateSelectionClasses();
+    elW.classList.remove('ws-focus-glow');
+    void elW.offsetWidth;
+    elW.classList.add('ws-focus-glow');
+    const body = elW.querySelector('.ws-w-body');
+    if (body) body.scrollTop = 0;
+    const scrollBox = elW.querySelector('.ws-unsched-scroll');
+    if (scrollBox) scrollBox.scrollTop = 0;
+    const rows = Array.from(elW.querySelectorAll('.ws-item'));
+    rows.forEach((row) => row.classList.add('ws-row-glow'));
+    if (wsFocusTimer) clearTimeout(wsFocusTimer);
+    wsFocusTimer = setTimeout(() => {
+      wsFocusTimer = null;
+      elW.classList.remove('ws-focus-glow');
+      rows.forEach((row) => row.classList.remove('ws-row-glow'));
+      if (shifted) { elW.style.transform = ''; elW.style.zIndex = ''; }
+    }, 3000);
+    return true;
   }
 
 
@@ -8272,6 +8360,7 @@ export function createCanvasController({ store, root, ui }) {
     },
     isMultiSelectMode: () => multiSelectMode,
     focusWidgetItem(itemId) { return focusWidgetItems([itemId], {}); },
+    focusUnscheduledWidget,
     getWorkspaceState() { return JSON.parse(JSON.stringify(workspaceOf(state()))); },
     getWidgetScreenRect(widgetId) {
       const elW = root.querySelector(`.ws-widget[data-widget-id="${widgetId}"]`);

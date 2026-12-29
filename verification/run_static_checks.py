@@ -200,10 +200,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261229t'
+    ver_r = 'r17-20261229u'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r25 자산 버전 r17-20261229t 일관성(index.html + src 10개 · 이전 q·r·s 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r26 자산 버전 r17-20261229u 일관성(index.html + src 10개 · 이전 q·r·s·t 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -237,6 +237,28 @@ def main():
           '.memo-postit { box-sizing: border-box; max-width: 100%; overflow: hidden; }' in r25_css and '.memo-placed-row { flex-wrap: wrap;' in r25_css)
     check("r25 실브라우저 셀프테스트 파일 존재 — 완료 프로젝트·빈 메모 정리 + Ctrl+Z 복구 + #hn-notes 2행 카드 실측",
           bool(r25_selftest) and all(k in r25_selftest for k in ["Ewrr", "PPLAN", "제목 없는 메모", "여기에 바로 적어보세요", "Ctrl+Z", "A1", "C1"]))
+    # r26: 홈 '미정' 위젯 하단 '캔버스에서 정리 →' 교체 · 긴 목록 스크롤 · 캔버스 미정 위젯 포커스
+    r26_home = read(os.path.join(SRC, "home.js"))
+    r26_app = read(os.path.join(SRC, "app.js"))
+    r26_canvas = read(os.path.join(SRC, "canvas.js"))
+    r26_css = css[css.find("r26: 홈 '미정' 위젯 하단"):] if "r26: 홈 '미정' 위젯 하단" in css else ""
+    r26_selftest = read(os.path.join(PROTO, "tests", "r26-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r26-selftest.html")) else ""
+    check("r26 home.js: 홈 미정 위젯 하단 '+ 빠른 추가' → '캔버스에서 정리 →'(data-hm-act=canvas-organize) · 헤더 + 버튼·퀵폼 유지 · 클릭 시 organizeUnscheduledOnCanvas",
+          "data-hm-act=\"canvas-organize\"" in r26_home and ">캔버스에서 정리 →</button>" in r26_home and "hm-quick-add" not in r26_home and
+          "hm-unsched-scroll" in r26_home and "organizeUnscheduledOnCanvas" in r26_home and
+          "quickable ? `<button type=\"button\" class=\"hm-w-btn\" data-hm-act=\"quick-add\"" in r26_home)
+    check("r26 app.js/canvas.js: 캔버스 전환 후 미정 위젯 포커스(focusUnscheduledWidget) — 데이터·위젯 배치 변경 없는 보기 포커스·일시 하이라이트만",
+          "function organizeUnscheduledOnCanvas" in r26_app and "organizeUnscheduledOnCanvas," in r26_app and
+          "focusUnscheduledWidget" in r26_canvas and "ws-focus-glow" in r26_canvas and "ws-row-glow" in r26_canvas and
+          "wsPeekKey" in r26_canvas and "ws-unsched-scroll" in r26_canvas)
+    check("r26 CSS: 홈·캔버스 미정 목록만 스크롤(overflow-y auto · max-height 220/228px) · 홈 버튼 카드 하단 고정(flex 0 0 auto) · 라이트 테마 버튼 색",
+          r26_css.count('.hm-w-unscheduled .hm-unsched-scroll') >= 1 and '.hm-w-unscheduled.is-autoh .hm-unsched-scroll { max-height: 220px; }' in r26_css and
+          '.hm-w-unscheduled .hm-unsched-goto' in r26_css and 'flex: 0 0 auto;' in r26_css and
+          '.ws-widget.ws-w-unscheduled .ws-unsched-scroll' in r26_css and '.ws-widget.ws-w-unscheduled.is-autoh .ws-unsched-scroll { max-height: 228px; }' in r26_css and
+          'html[data-theme="light"] .hm-w-unscheduled .hm-unsched-goto' in r26_css)
+    check("r26 실브라우저 셀프테스트 파일 존재 — PC 1440×900 + iPad 1024×768 · 긴 목록 버튼 클릭 가능 · 캔버스 이동 하이라이트 · 데이터 불변",
+          bool(r26_selftest) and all(k in r26_selftest for k in ["appPc", "appIpad", "1440", "1024", "768", "캔버스에서 정리 →", "hm-unsched-goto", "focus-glow", "dataSame", "B4"]) and
+          "canvas.workspace" in r26_selftest and "homeWorkspace" in r26_selftest)
     check("P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['data-mode="1h"', 'data-mode="3h"', 'data-mode="tomorrow"', "snoozeQuestion(qid, 'custom'"]))
     check("P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)", 'id="setting-notify-mode"' in html and 'value="inapp"' in html and 'value="push"' in html and 'value="email"' not in html and "notifyMode" in read(os.path.join(SRC, "app.js")))
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)

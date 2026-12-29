@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229t';
+} from './store.js?v=r17-20261229u';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +40,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229t';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229t';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229t';
+} from './workspace.js?v=r17-20261229u';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229u';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229u';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -549,11 +549,14 @@ export function createHome(props) {
       return `${quickFormHtml('scheduled')}${blocks}`;
     }
     if (key === 'unscheduled') {
+      // r26: 목록만 스크롤(미정 목록이 길어도 하단 버튼은 카드 하단 고정) · 하단 '+ 빠른 추가' → '캔버스에서 정리 →'(화면 전환·포커스만, 데이터 변경 없음)
       const rows = m.undated.map((it) => hmRow(it, {})).join('');
       return `${quickFormHtml('unscheduled')}
-        <ul class="hm-list">${rows}</ul>
-        ${m.undated.length ? '' : '<div class="hm-empty">날짜 미정 작업이 없어요.</div>'}
-        <button type="button" class="hm-quick-add" data-hm-act="quick-add" data-key="unscheduled" title="미정 작업 빠른 추가">＋ 빠른 추가</button>`;
+        <div class="hm-unsched-scroll">
+          <ul class="hm-list">${rows}</ul>
+          ${m.undated.length ? '' : '<div class="hm-empty">날짜 미정 작업이 없어요.</div>'}
+        </div>
+        <button type="button" class="hm-unsched-goto" data-hm-act="canvas-organize" data-key="unscheduled" title="노드 캔버스로 이동해 미정 작업을 찾기 쉽게 보여줍니다 · 작업을 옮기거나 바꾸지 않아요">캔버스에서 정리 →</button>`;
     }
     if (key === 'projects') {
       if (!m.projects.length && !m.completedProjects.length) return `${quickFormHtml('projects')}<div class="hm-empty">진행 중인 프로젝트가 없어요.</div>`;
@@ -1535,6 +1538,12 @@ export function createHome(props) {
     if (act === 'quick-add') {
       hmQuick = { key, draft: '', date: key === 'scheduled' ? addDays(store.today(), 1) : '' };
       render();
+      return;
+    }
+    if (act === 'canvas-organize') {
+      // r26: 노드 캔버스로 이동해 미정 위젯을 보기 좋게 포커스·하이라이트(작업 이동·복제·배치 변경 없음)
+      if (ui.organizeUnscheduledOnCanvas) ui.organizeUnscheduledOnCanvas();
+      else if (ui.setPcView) ui.setPcView('canvas');
       return;
     }
     if (act === 'quick-cancel') { hmQuick = null; render(); return; }

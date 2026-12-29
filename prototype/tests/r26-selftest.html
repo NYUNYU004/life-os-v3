@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r26 — 홈 '미정' 위젯 하단 '캔버스에서 정리 →' 교체 · PC 1440×900 / iPad 1024×768 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 420px minmax(1060px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .frame-wrap { display: flex; flex-direction: column; gap: 6px; }
+  .frame-label { font-size: 12px; font-weight: 700; color: #a9b3c1; }
+  iframe.pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  iframe.ipad { width: 1024px; height: 768px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r26 — 홈 '미정' 위젯 하단 '캔버스에서 정리 →' · PC 1440×900 + iPad 1024×768</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <div class="frame-wrap">
+    <div class="frame-label">PC 1440×900</div>
+    <iframe id="appPc" class="pc" title="P.Plan PC"></iframe>
+    <div class="frame-label">iPad 1024×768</div>
+    <iframe id="appIpad" class="ipad" title="P.Plan iPad"></iframe>
+  </div>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r26results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function waitFor(fn, timeout) {
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    (function loop() {
+      let v = false;
+      try { v = fn(); } catch (e) { v = false; }
+      if (v) return resolve(true);
+      if (Date.now() - t0 > (timeout || 12000)) return resolve(false);
+      setTimeout(loop, 50);
+    })();
+  });
+}
+
+function ctx(iframe) {
+  const W = () => iframe.contentWindow;
+  const D = () => iframe.contentDocument;
+  const $ = (sel, root) => (root || D()).querySelector(sel);
+  const $$ = (sel, root) => Array.from((root || D()).querySelectorAll(sel));
+  const api = () => W().__lifeOS;
+  const S = () => api().store.getState();
+  const rect = (el) => { const r = el.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height }; };
+  const click = (elOrSel) => { const el = typeof elOrSel === 'string' ? $(elOrSel) : elOrSel; if (!el) return false; el.click(); return true; };
+  async function waitStableApi(timeout) {
+    const t0 = Date.now();
+    let last = null, stableSince = 0;
+    while (Date.now() - t0 < (timeout || 40000)) {
+      const a = W() && W().__lifeOS;
+      if (a && a.store && a.canvas) {
+        if (a === last) { if (Date.now() - stableSince > 500) return a; }
+        else { last = a; stableSince = Date.now(); }
+      } else last = null;
+      await sleep(100);
+    }
+    return null;
+  }
+  return { W, D, $, $$, api, S, rect, click, waitStableApi, iframe };
+}
+
+function snapshot(c) {
+  const st = c.S();
+  return JSON.stringify({
+    items: st.items, edges: st.edges, nodes: st.canvas.nodes, stickies: st.stickies,
+    homeWorkspace: st.settings.homeWorkspace, canvasWorkspace: st.canvas.workspace,
+  });
+}
+
+async function setup(c) {
+  const store = c.api().store;
+  store.clearAllData();
+  store.resetHomeLayout();
+  store.resetWorkspaceLayout();
+  store.setTheme('dark');
+  store.setSetting('homeNavWidth', 232);
+  const ids = { tasks: [] };
+  // 미정 목록 14개(12개 이상) — 7번은 두 줄로 감기는 긴 제목
+  for (let i = 1; i <= 14; i += 1) {
+    const t = i === 7 ? '미정 작업 7 — 아주 길어서 두 줄로 감기는 제목입니다' : `미정 작업 ${i}`;
+    ids.tasks.push(store.addItem({ title: t, category: 'life', type: 'task' }).id);
+  }
+  const today = store.today();
+  ids.todayTask = store.addItem({ title: '오늘 작업 하나', category: 'life', type: 'task', dueAt: today }).id;
+  ids.schedTask = store.addItem({ title: '예정 작업 하나', category: 'life', type: 'task', dueAt: '2027-01-05' }).id;
+  ids.proj = store.addItem({ title: 'PPLAN', category: 'project' }).id;
+  ids.child = store.addSubtask(ids.proj, 'PPLAN 하위 작업', {}).item.id;
+  c.api().setPcView('today');
+  await sleep(900);
+  await waitFor(() => c.$$('.hm-layer .hm-widget').length >= 5, 15000);
+  await sleep(600);
+  return ids;
+}
+
+async function runViewport(tag, iframe, W0, H0) {
+  const c = ctx(iframe);
+  iframe.src = '../index.html?r26test=' + tag + '&cb=' + Date.now();
+  await c.waitStableApi(60000);
+  const errs = [];
+  c.W().addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  c.W().addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const store = c.api().store;
+  if (store.getState().settings.mobilePreview) store.setSetting('mobilePreview', false);
+  await setup(c);
+  const p = tag === 'PC' ? 'PC ' : 'iPad ';
+  const homeSel = '.hm-widget[data-hm-widget="unscheduled"]';
+
+  /* ---------- A. 홈 미정 위젯 하단 버튼 교체 + 긴 목록에서도 사용 가능 ---------- */
+  const homeW = c.$(homeSel);
+  const goto = homeW ? homeW.querySelector('.hm-unsched-goto') : null;
+  const headPlus = homeW ? homeW.querySelector('.hm-w-head [data-hm-act="quick-add"][data-key="unscheduled"]') : null;
+  add(p + 'A1 홈 미정 위젯 하단 = "캔버스에서 정리 →" 버튼(기존 .hm-quick-add 없음) · 헤더 + 버튼 유지 · 상단 자연어 입력 유지',
+    !!homeW && !!goto && goto.textContent.trim() === '캔버스에서 정리 →' && !homeW.querySelector('.hm-quick-add') && !!headPlus &&
+    !!c.$('#nlp-input') && !!homeW.querySelector('.hm-w-head') &&
+    !!c.$('.hm-widget[data-hm-widget="today"] .hm-w-head [data-hm-act="quick-add"]') && !!c.$('.hm-widget[data-hm-widget="scheduled"] .hm-w-head [data-hm-act="quick-add"]'),
+    goto ? `btn="${goto.textContent.trim()}" headPlus=${!!headPlus} nlp=${!!c.$('#nlp-input')}` : '버튼 없음');
+
+  const scrollEl = homeW ? homeW.querySelector('.hm-unsched-scroll') : null;
+  const gRect = goto ? c.rect(goto) : null;
+  const wRect = homeW ? c.rect(homeW) : null;
+  const scCs = scrollEl ? c.W().getComputedStyle(scrollEl) : null;
+  const itemCount = homeW ? homeW.querySelectorAll('.hm-item').length : 0;
+  add(p + 'A2 미정 14개(12개 이상)에서 목록만 스크롤(overflow-y auto · max-height 220px · scrollHeight>clientHeight)',
+    !!scrollEl && scCs.overflowY === 'auto' && scrollEl.scrollHeight > scrollEl.clientHeight + 40 && itemCount >= 12 && scCs.maxHeight === '220px',
+    scrollEl ? `items=${itemCount} clientH=${scrollEl.clientHeight} scrollH=${scrollEl.scrollHeight} overflowY=${scCs.overflowY} maxH=${scCs.maxHeight}` : '스크롤 영역 없음');
+
+  let hitOk = false, hitTag = '';
+  if (goto && gRect) {
+    const cx = gRect.left + gRect.w / 2;
+    const cy = gRect.top + gRect.h / 2;
+    const hit = c.D().elementFromPoint(cx, cy);
+    hitTag = hit ? (hit.className || hit.tagName) : 'null';
+    hitOk = !!hit && (hit === goto || goto.contains(hit));
+  }
+  add(p + 'A3 목록이 길어도 버튼이 위젯 안 · 화면 안에 온전히 표시되고 클릭 가능(hit-test) · 문구 잘림 없음',
+    !!goto && !!gRect && !!wRect && gRect.bottom <= wRect.bottom + 0.5 && gRect.top >= wRect.top && gRect.left >= wRect.left - 0.5 && gRect.right <= wRect.right + 0.5 &&
+    gRect.top >= 0 && gRect.bottom <= H0 && hitOk && goto.scrollWidth <= goto.clientWidth + 1 && gRect.h >= 34 && gRect.w >= 150,
+    gRect ? `btn ${Math.round(gRect.w)}×${Math.round(gRect.h)} top=${Math.round(gRect.top)} bottom=${Math.round(gRect.bottom)} widgetBottom=${Math.round(wRect.bottom)} hit=${hitTag}` : '버튼 없음');
+
+  if (scrollEl) { scrollEl.scrollTop = 100; }
+  await sleep(100);
+  add(p + 'A4 홈 미정 목록을 실제로 스크롤할 수 있고 스크롤해도 버튼은 그대로(카드 하단 고정)',
+    !!scrollEl && scrollEl.scrollTop > 0 && !!goto && Math.abs(c.rect(goto).bottom - gRect.bottom) < 0.6,
+    scrollEl ? `scrollTop=${Math.round(scrollEl.scrollTop)} btnBottom=${Math.round(c.rect(goto).bottom)} before=${Math.round(gRect.bottom)}` : 'no scroll');
+  if (scrollEl) scrollEl.scrollTop = 0;
+
+  /* ---------- B. 클릭 → 캔버스 이동 + 미정 위젯 보임 + 데이터 불변 ---------- */
+  const snap0 = snapshot(c);
+  const hist0 = store.historyLabels().past.length;
+  c.click(goto);
+  const arrived = await waitFor(() => c.S().settings.pcView === 'canvas' && !!c.$('.ws-widget[data-widget-id="unscheduled"]'), 6000);
+  await sleep(700);
+  const cvW = c.$('.ws-widget[data-widget-id="unscheduled"]');
+  const cvRect = cvW ? c.rect(cvW) : null;
+  add(p + 'B1 "캔버스에서 정리 →" 클릭 → 노드 캔버스(pcView=canvas · body.canvas-mode)로 이동 + 캔버스 미정 위젯 표시',
+    arrived && c.S().settings.pcView === 'canvas' && c.D().body.classList.contains('canvas-mode') && !!cvW,
+    `pcView=${c.S().settings.pcView} canvasMode=${c.D().body.classList.contains('canvas-mode')} widget=${!!cvW}`);
+
+  const rows = cvW ? Array.from(cvW.querySelectorAll('.ws-item')) : [];
+  const cvScroll = cvW ? cvW.querySelector('.ws-unsched-scroll') : null;
+  add(p + 'B2 클릭 직후 미정 위젯이 화면 안에 통째로 보이고(위·아래·좌·우) 14개 작업 행이 표시 + 목록만 스크롤',
+    !!cvW && !!cvRect && cvRect.left >= 0 && cvRect.top >= 0 && cvRect.right <= W0 && cvRect.bottom <= H0 &&
+    rows.length === 14 && !!cvScroll && cvScroll.scrollHeight > cvScroll.clientHeight + 40,
+    cvRect ? `rect L${Math.round(cvRect.left)} T${Math.round(cvRect.top)} R${Math.round(cvRect.right)} B${Math.round(cvRect.bottom)} (${Math.round(cvRect.w)}×${Math.round(cvRect.h)}) rows=${rows.length} scroll=${cvScroll ? cvScroll.clientHeight + '/' + cvScroll.scrollHeight : 'x'}` : '위젯 없음');
+
+  const glowRows = rows.filter((r) => r.classList.contains('ws-row-glow')).length;
+  const qbar = c.$('#node-quickbar');
+  add(p + 'B3 미정 위젯·미정 작업 행이 하이라이트(ws-focus-glow + ws-row-glow 14개) · 목록 맨 위에서 시작 · 빠른 편집 바가 목록을 가리지 않음(선택 안 함)',
+    !!cvW && cvW.classList.contains('ws-focus-glow') && glowRows === 14 && !cvW.classList.contains('selected') && (!qbar || qbar.hidden) && (!cvScroll || cvScroll.scrollTop === 0),
+    cvW ? `glow=${cvW.classList.contains('ws-focus-glow')} rowGlow=${glowRows} selected=${cvW.classList.contains('selected')} quickbarHidden=${!qbar || qbar.hidden} scrollTop=${cvScroll ? Math.round(cvScroll.scrollTop) : '-'}` : 'no widget');
+
+  const snap1 = snapshot(c);
+  const hist1 = store.historyLabels().past.length;
+  add(p + 'B4 클릭 전후 items·edges·nodes·stickies·homeWorkspace·canvas.workspace 완전 불변 + Undo 기록 추가 없음',
+    snap0 === snap1 && hist0 === hist1,
+    `dataSame=${snap0 === snap1} hist ${hist0}→${hist1}`);
+
+  const cvQuick = cvW ? cvW.querySelector('.ws-quick-add') : null;
+  add(p + 'B5 캔버스 미정 위젯 하단 "+ 빠른 추가" 버튼은 그대로 유지(홈 하단만 교체)',
+    !!cvQuick && cvQuick.textContent.includes('빠른 추가'),
+    cvQuick ? `"${cvQuick.textContent.trim()}"` : '없음');
+
+  // 캔버스 미정 목록을 스크롤해 둔 뒤 돌아와 다시 클릭해도 목록 맨 위부터 보여준다
+  if (cvScroll) cvScroll.scrollTop = 120;
+  await sleep(120);
+  c.api().setPcView('today');
+  await sleep(700);
+  c.click(c.$(homeSel + ' .hm-unsched-goto'));
+  await waitFor(() => c.S().settings.pcView === 'canvas' && !!c.$('.ws-widget[data-widget-id="unscheduled"]'), 6000);
+  await sleep(600);
+  const cvScroll2 = c.$('.ws-widget[data-widget-id="unscheduled"] .ws-unsched-scroll');
+  add(p + 'B6 캔버스 미정 목록을 내려 둔 상태에서 다시 "캔버스에서 정리 →" 클릭 → 미정 목록이 맨 위부터 표시(scrollTop 0)',
+    !!cvScroll2 && cvScroll2.scrollTop === 0,
+    cvScroll2 ? `scrollTop=${Math.round(cvScroll2.scrollTop)}` : '스크롤 영역 없음');
+
+  /* ---------- C. 헤더 + 버튼 · 상단 자연어 입력 정상 동작 ---------- */
+  c.api().setPcView('today');
+  await sleep(800);
+  await waitFor(() => !!c.$(homeSel), 8000);
+  const plusBtn = c.$('.hm-widget[data-hm-widget="unscheduled"] .hm-w-head [data-hm-act="quick-add"]');
+  c.click(plusBtn);
+  await sleep(500);
+  const qForm = c.$('.hm-widget[data-hm-widget="unscheduled"] .hm-quick-form');
+  const qInput = qForm ? qForm.querySelector('[data-hm-qinput="unscheduled"]') : null;
+  let quickAdded = false;
+  if (qInput) {
+    qInput.value = '헤더 플러스로 추가한 미정';
+    qInput.dispatchEvent(new (c.W().Event)('input', { bubbles: true }));
+    qForm.dispatchEvent(new (c.W().Event)('submit', { bubbles: true, cancelable: true }));
+    await sleep(600);
+    quickAdded = Object.values(c.S().items).some((i) => i.title === '헤더 플러스로 추가한 미정' && i.type === 'task' && i.dueAt === null);
+  }
+  const afterQuickHome = c.$(homeSel);
+  add(p + 'C1 미정 카드 헤더 + 버튼 클릭 → 인라인 입력 열림 → Enter 제출 시 날짜 없는 미정 작업 생성 · 홈 미정 카드에 표시',
+    !!qForm && !!qInput && quickAdded && !!afterQuickHome && afterQuickHome.textContent.includes('헤더 플러스로 추가한 미정'),
+    `form=${!!qForm} input=${!!qInput} added=${quickAdded} home=${!!afterQuickHome && afterQuickHome.textContent.includes('헤더 플러스로 추가한 미정')}`);
+
+  const nlpIn = c.$('#nlp-input');
+  const nlpForm = c.$('#nlp-form');
+  let nlpAdded = false;
+  if (nlpIn && nlpForm) {
+    nlpIn.value = '자연어로 추가한 미정 항목';
+    nlpIn.dispatchEvent(new (c.W().Event)('input', { bubbles: true }));
+    nlpForm.dispatchEvent(new (c.W().Event)('submit', { bubbles: true, cancelable: true }));
+    await sleep(800);
+    nlpAdded = Object.values(c.S().items).some((i) => i.title.includes('자연어로 추가한 미정 항목') && i.type === 'task');
+  }
+  const afterNlpHome = c.$(homeSel);
+  add(p + 'C2 상단 자연어 입력창으로 추가한 항목이 홈 미정 카드에 즉시 표시',
+    nlpAdded && !!afterNlpHome && afterNlpHome.textContent.includes('자연어로 추가한 미정 항목'),
+    `nlpAdded=${nlpAdded} home=${!!afterNlpHome && afterNlpHome.textContent.includes('자연어로 추가한 미정 항목')}`);
+
+  /* ---------- D. 접힌 캔버스 미정 위젯도 클릭하면 펼쳐 보이고 저장 상태는 유지 ---------- */
+  store.setWidgetState('unscheduled', { collapsed: true });
+  await sleep(500);
+  const snapC0 = snapshot(c);
+  const goto2 = c.$(homeSel + ' .hm-unsched-goto');
+  c.click(goto2);
+  await waitFor(() => c.S().settings.pcView === 'canvas' && !!c.$('.ws-widget[data-widget-id="unscheduled"]') && !c.$('.ws-widget[data-widget-id="unscheduled"]').classList.contains('is-collapsed'), 6000);
+  await sleep(600);
+  const cvW2 = c.$('.ws-widget[data-widget-id="unscheduled"]');
+  const rows2 = cvW2 ? cvW2.querySelectorAll('.ws-item').length : 0;
+  const cvRect2 = cvW2 ? c.rect(cvW2) : null;
+  const snapC1 = snapshot(c);
+  add(p + 'D1 캔버스 미정 위젯이 접혀 있어도 클릭 시 일시 펼침(작업 행 표시·화면 안) — 저장된 접힘 상태(canvas.workspace)는 그대로',
+    !!cvW2 && !cvW2.classList.contains('is-collapsed') && rows2 >= 14 && !!cvRect2 && cvRect2.top >= 0 && cvRect2.bottom <= H0 &&
+    c.S().canvas.workspace.widgets.unscheduled.collapsed === true && snapC0 === snapC1,
+    cvW2 ? `rows=${rows2} collapsedClass=${cvW2.classList.contains('is-collapsed')} storedCollapsed=${c.S().canvas.workspace.widgets.unscheduled.collapsed} dataSame=${snapC0 === snapC1}` : 'no widget');
+
+  // 원복: 접힘 해제 + 홈으로
+  store.setWidgetState('unscheduled', { collapsed: false });
+  c.api().setPcView('today');
+  await sleep(700);
+
+  /* ---------- E. 라이트 테마 버튼 대비 ---------- */
+  store.setTheme('light');
+  await sleep(600);
+  const gL = c.$(homeSel + ' .hm-unsched-goto');
+  const gLcs = gL ? c.W().getComputedStyle(gL) : null;
+  add(p + 'E1 라이트 테마에서도 "캔버스에서 정리 →" 버튼이 카드 안에 보이고 색 대비 유지(어두운 초록 글자)',
+    !!gL && !!gLcs && gLcs.color === 'rgb(63, 98, 18)' && c.rect(gL).bottom <= c.rect(c.$(homeSel)).bottom + 0.5 && c.rect(gL).top >= 0,
+    gLcs ? `color=${gLcs.color} border=${gLcs.borderTopColor} bg=${gLcs.backgroundColor}` : '버튼 없음');
+  store.setTheme('dark');
+  await sleep(400);
+
+  add(p + 'F1 ' + tag + ' 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+}
+
+(async function main() {
+  try {
+    await runViewport('PC', document.getElementById('appPc'), 1440, 900);
+  } catch (e) { add('PC 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  try {
+    await runViewport('iPad', document.getElementById('appIpad'), 1024, 768);
+  } catch (e) { add('iPad 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r26done = true;
+})();
+</script>
+</body>
+</html>

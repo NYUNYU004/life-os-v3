@@ -197,7 +197,7 @@ async function runPc() {
   // 3. 예정 그룹핑 / 미정
   const dateGroups = $$('.hm-w-scheduled .hm-date-group').length;
   add('6-8 예정: 가까운 날짜 순 2개 날짜 묶음(D+1 2개, D+3 1개)', dateGroups === 2, String(dateGroups));
-  add('6-9 미정: 날짜 없는 실제 작업 + 빠른 추가', $$('.hm-w-unscheduled .hm-item').length === 1 && !!$('.hm-w-unscheduled .hm-quick-add'));
+  add('6-9 미정: 날짜 없는 실제 작업 + 캔버스에서 정리 → 버튼(r26)', $$('.hm-w-unscheduled .hm-item').length === 1 && !!$('.hm-w-unscheduled .hm-unsched-goto') && $('.hm-w-unscheduled .hm-unsched-goto').textContent.includes('캔버스에서 정리'));
 
   // 4. 캘린더 역할 — 기본 접힘, 날짜 선택 시 표시 + 추가
   add('5-1 캘린더 기본 상태: 상세 목록 없음 · 일정 날 점/개수 표시', !$('.hm-w-calendar .tw-cal-sel') && !!$('.hm-w-calendar .tw-cal-badge'), $('.hm-w-calendar .tw-cal-badge') ? $('.hm-w-calendar .tw-cal-badge').textContent : 'no badge');

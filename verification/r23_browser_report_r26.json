@@ -1,0 +1,219 @@
+{
+  "title": "PASS 0 42",
+  "passed": 42,
+  "failed": 0,
+  "total": 42,
+  "results": [
+    {
+      "name": "A1 빠른 입력 모달 마크업 존재 — #quick-input-overlay(숨김) > form.qi-panel > #quick-input + 추가 + 닫기 + #quick-input-preview + 안내 footer(Enter/Ctrl+F/Esc)",
+      "ok": true,
+      "detail": "hidden=true form=FORM"
+    },
+    {
+      "name": "A2 기존 검색(버튼 · Ctrl+K) 유지 + 상단 자연어 입력에 Ctrl+F 안내 툴팁",
+      "ok": true,
+      "detail": "search.title=통합 검색 (Ctrl+K) nlp.title=자연어 통합 입력 — 어디서든 Ctrl+F 로 빠른 입력"
+    },
+    {
+      "name": "B1 홈에서 Ctrl+F → 브라우저 기본 찾기 preventDefault · 모달 즉시 표시 · 검색 오버레이는 열리지 않음",
+      "ok": true,
+      "detail": "prevented=true qiVisible=true searchHidden=true"
+    },
+    {
+      "name": "B2 모달이 열리면 #quick-input 에 즉시 자동 포커스",
+      "ok": true,
+      "detail": "activeElement=quick-input"
+    },
+    {
+      "name": "B3 중앙 상단 플로팅 배치 — 오버레이 화면 전체 고정 · 패널 가로 중앙 · top ≈ 14vh(126px) · 홈 스크롤 위치와 무관",
+      "ok": true,
+      "detail": "overlay=0,0,1440x900 panel centerX=720.0 top=126.0 w=640 scrollTop=0"
+    },
+    {
+      "name": "B4 다크 테마 톤(#1C2128 패널 · #242A32 입력 · #D4F875 포인트) + 검색(120) 위 z-index(140)",
+      "ok": true,
+      "detail": "panel=rgb(28, 33, 40) input=rgb(36, 42, 50) submit=rgb(212, 248, 117) focusBorder=rgb(212, 248, 117) z=140"
+    },
+    {
+      "name": "C1 \"금요일까지 디자인 수정\" 미리보기 — 제목 \"디자인 수정\" · 할 일 · 업무 · 날짜 배지(\"3일 뒤 마감 · 1/1\") · 날짜 미정 아님",
+      "ok": true,
+      "detail": "titles=[\"디자인 수정\"] badges=[\"할 일\",\"업무\",\"3일 뒤 마감 · 1/1\"]"
+    },
+    {
+      "name": "C2 미리보기는 부수효과 없음 — 입력 중에는 항목·Undo 이력이 바뀌지 않음",
+      "ok": true,
+      "detail": "before=2 after=2"
+    },
+    {
+      "name": "C3 \"우유 떨어짐\" → 장보기 배지 · 제목 \"우유 사기\" · 날짜 미정 배지 없음",
+      "ok": true,
+      "detail": "titles=[\"우유 사기\"] badges=[\"장보기\"]"
+    },
+    {
+      "name": "C4 \"프로젝트 감마 새 작업\" → 프로젝트 배지(\"프로젝트 · 프로젝트 감마\") · 중복 유사 항목 확인 필요 배지 · 날짜 미정",
+      "ok": true,
+      "detail": "badges=[\"할 일\",\"프로젝트 · 프로젝트 감마\",\"비슷한 항목 있음 · 확인 후 추가\",\"날짜 미정\"]"
+    },
+    {
+      "name": "C5 \"메모: 아이디어 스케치\" → 메모 배지 · 제목 \"아이디어 스케치\"",
+      "ok": true,
+      "detail": "titles=[\"아이디어 스케치\"] badges=[\"메모\"]"
+    },
+    {
+      "name": "C6 \"그냥 적어두는 생각\" → 할 일 · 날짜 미정 배지 · 날짜 배지 없음",
+      "ok": true,
+      "detail": "badges=[\"할 일\",\"날짜 미정\"]"
+    },
+    {
+      "name": "C7 미리보기 HTML 이스케이프 — 입력한 태그가 실제 요소로 주입되지 않음",
+      "ok": true,
+      "detail": "titles=[\"<b>굵게</b>\"]"
+    },
+    {
+      "name": "C8 입력을 비우면 미리보기 숨김",
+      "ok": true,
+      "detail": "hidden=true"
+    },
+    {
+      "name": "D1 Enter 제출 → 모달 즉시 닫힘 · 입력값 초기화 · 포커스 해제",
+      "ok": true,
+      "detail": "visible=false value=\"\" active=BODY"
+    },
+    {
+      "name": "D2 날짜가 파싱된 항목이 store.addItem 경로로 저장 — 제목 \"디자인 수정\" · dueAt=2027-01-01 · task · source nlp",
+      "ok": true,
+      "detail": "{\"type\":\"task\",\"dueAt\":\"2027-01-01\",\"scheduledAt\":null,\"source\":\"nlp\",\"category\":\"work\"}"
+    },
+    {
+      "name": "D3 Undo 1단계(\"자연어 입력\")로 묶여 저장 + 방금 등록 스트립 · 토스트 표시",
+      "ok": true,
+      "detail": "hist=자연어 입력..자연어 입력 nlpResult=shown toast=‘디자인 수정’ · 2027-01-01 마감실행 취소✕"
+    },
+    {
+      "name": "D4 홈 반영 — 날짜 항목은 \"예정\" 카드에 즉시 표시되고 \"미정\" 카드에는 없음",
+      "ok": true,
+      "detail": " 예정 1 01금 디자인 수정 "
+    },
+    {
+      "name": "E1 Ctrl+F → 날짜 없는 문장 Enter → 모달 닫힘 · 날짜 없는 일반 task 로 저장",
+      "ok": true,
+      "detail": "{\"type\":\"task\",\"dueAt\":null,\"scheduledAt\":null}"
+    },
+    {
+      "name": "E2 홈 \"미정\" 카드에 즉시 표시",
+      "ok": true,
+      "detail": " 미정 1 빠른입력 미정테스트 캔버스에서 정리 → "
+    },
+    {
+      "name": "E3 캔버스 \"미정\" 위젯에 즉시 표시",
+      "ok": true,
+      "detail": "미정1 빠른입력 미정테스트 ✎ ＋ 빠른 추가"
+    },
+    {
+      "name": "E4 캔버스 데이터에 새 작업 노드도 즉시 생성(독립 작업은 r12 규칙대로 노드 대신 \"미정\" 위젯에 표시)",
+      "ok": true,
+      "detail": "canvasNodeRecord=true"
+    },
+    {
+      "name": "F1 프로젝트명이 제목에 명시되면 미리보기에 프로젝트 배지 표시",
+      "ok": true,
+      "detail": "previewBadges=[\"할 일\",\"프로젝트 · 프로젝트 감마\",\"비슷한 항목 있음 · 확인 후 추가\",\"날짜 미정\"]"
+    },
+    {
+      "name": "F2 Enter → 모달 먼저 닫히고 기존 중복 확인 모달이 위에 뜸(확인 후 추가)",
+      "ok": true,
+      "detail": "confirmShown=true qiVisible=false title=이미 비슷한 항목이 있어요"
+    },
+    {
+      "name": "F3 확인 클릭 → 프로젝트 하위로 저장(parent_child 연결) · 캔버스 노드로 표시",
+      "ok": true,
+      "detail": "parentEdges=1 node=true"
+    },
+    {
+      "name": "G1 입력 중 Esc → 모달 닫힘 · 입력값 초기화 · 항목 미추가 · 이전에 포커스하던 입력칸으로 포커스 복원",
+      "ok": true,
+      "detail": "prevented=true visible=false value=\"\" item=false restored=nlp-input"
+    },
+    {
+      "name": "G2 포커스가 입력칸 밖이어도 document Escape 로 모달 닫힘",
+      "ok": true,
+      "detail": "visible=false"
+    },
+    {
+      "name": "H1 패널 내부 클릭으로는 닫히지 않고, 바깥(오버레이) 클릭 시 닫힘 · 항목 미추가",
+      "ok": true,
+      "detail": "insideStays=true afterOutsideVisible=false"
+    },
+    {
+      "name": "H2 닫기(✕) 버튼으로도 닫힘",
+      "ok": true,
+      "detail": "visible=false"
+    },
+    {
+      "name": "I1 상단 자연어 입력칸(#nlp-input) 안에서 Ctrl+F → preventDefault · 모달 열림 · 빠른 입력창에 포커스 · 원래 입력값 유지",
+      "ok": true,
+      "detail": "prevented=true visible=true active=quick-input nlpValue=\"작성중인 상단 입력\""
+    },
+    {
+      "name": "I2 textarea 안에서 Ctrl+F → preventDefault · 모달 열림 · 포커스 이동",
+      "ok": true,
+      "detail": "prevented=true visible=true active=quick-input"
+    },
+    {
+      "name": "I3 contenteditable 안에서 Ctrl+F → preventDefault · 모달 열림 · 포커스 이동",
+      "ok": true,
+      "detail": "prevented=true visible=true active=quick-input"
+    },
+    {
+      "name": "I4 Cmd+F(metaKey) 도 동일하게 모달 열림 · preventDefault",
+      "ok": true,
+      "detail": "prevented=true visible=true"
+    },
+    {
+      "name": "J1 캔버스 화면에서 Ctrl+F → preventDefault · 모달 즉시 표시 · 입력창 포커스",
+      "ok": true,
+      "detail": "prevented=true visible=true active=quick-input"
+    },
+    {
+      "name": "J2 캔버스에서 추가 → 모달 닫힘 · 캔버스 \"미정\" 위젯에 즉시 반영(노드 레코드 생성)",
+      "ok": true,
+      "detail": "widget=true canvasNodeRecord=true"
+    },
+    {
+      "name": "K1 Ctrl+K 는 기존대로 통합 검색을 열고 닫음 (빠른 입력창과 분리)",
+      "ok": true,
+      "detail": "opened=true closed=true"
+    },
+    {
+      "name": "K2 검색 버튼으로 검색 열림 유지 · 검색 입력칸에서 Ctrl+F → 검색 닫히고 빠른 입력창이 위로 열림",
+      "ok": true,
+      "detail": "searchOpened=true prevented=true searchHidden=true qiVisible=true"
+    },
+    {
+      "name": "L1 라이트 테마 — 흰 패널·연한 입력칸·라임 슬레이트 포인트(#65A30D) · 미리보기 행/배지/제목 대비",
+      "ok": true,
+      "detail": "panel=rgb(255, 255, 255) input=rgb(248, 250, 252) submit=rgb(101, 163, 13) row=rgb(248, 250, 252) proj=rgb(63, 98, 18)"
+    },
+    {
+      "name": "L2 라이트 테마 — 입력 포커스 테두리(#65A30D) · 오버레이 밝은 스크림",
+      "ok": true,
+      "detail": "border=rgb(101, 163, 13) overlay=rgba(15, 23, 42, 0.28)"
+    },
+    {
+      "name": "M1 추가 직후 토스트의 \"실행 취소\" 클릭 → 방금 추가한 항목이 홈·캔버스에서 즉시 사라짐(Undo 1단계)",
+      "ok": true,
+      "detail": "added=true toastAction=\"실행 취소\" afterUndo=false"
+    },
+    {
+      "name": "N1 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 41 · 실패 0"
+    }
+  ],
+  "errors": []
+}

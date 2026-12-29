@@ -1878,3 +1878,45 @@ python3 verification/run_dom_smoke.py
 - 라이브 버전 `r17-20261229t` 확인. **SHA-256 로컬=라이브 일치 18 / 18**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r25-selftest.html`·`tests/r22-selftest.html` (기록 `/workspace/downloads/r25-live-sha256.txt`·`.json`).
 - 운영 라이브 실브라우저(`verification/r25_live_report.json`): `tests/r25-selftest.html` **24 / 24 통과**, 콘솔 오류 0 · 툴팁 `체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지` · `#hn-notes` 제목 `제목 없는 메모` 143×24px(232px)/111×24px(200px)、아이콘 5개 2행、배지 줄 `flex-wrap: wrap`·카드 안(232px 한 줄·200px 두 줄)、`scrollWidth=clientWidth`(179/179·147/147)、`overflow: hidden`·`box-sizing: border-box` · 완료 비우기 클릭 → `Ewrr`·하위·완료 할 일 `archived`, `PPLAN`·미완료 할 일 `todo`, 빈 메모 2개 제거(`gone`)·빈 메모 포스트잇 제거, 토스트 `완료 항목 5개를 비웠어요.`+`되돌리기 (Ctrl+Z)`, 진행 중 프로젝트 위젯 `PPLAN 0% 0/1`만 표시 · `Ctrl+Z` 1회로 `Ewrr` done·빈 메모·포스트잇 복구 · 콘솔 오류 0.
 - 라이브 캡처(`read_file` 확인): `browser/r25-LIVE-nav-notes-dark-232-crop.png`, `browser/r25-LIVE-nav-notes-dark-200-crop.png`, `browser/r25-LIVE-home-after-clear.png`, `browser/r25-LIVE-home-after-clear-nav-crop.png`.
+
+## 45. r26 — 홈 '미정' 위젯 하단 '캔버스에서 정리 →' 교체 · 긴 목록 스크롤(버튼 카드 하단 고정) (2026-12-29)
+
+### 45.1 요청 (`#7821`)
+- 홈 `미정` 위젯 하단의 `+ 빠른 추가` 버튼만 `캔버스에서 정리 →` 버튼으로 교체.
+  - 클릭 시 노드 캔버스로 이동하고 미정 작업을 찾기 쉽게 보여준다(포커스·일시 하이라이트만).
+  - **버튼 클릭만으로 작업(items·edges·nodes·stickies)을 이동·복제·수정하거나 프로젝트에 연결하지 않는다** — 기존 데이터와 사용자가 저장한 위젯 배치(`settings.homeWorkspace`, `canvas.workspace`)도 그대로 유지.
+  - 상단 자연어 입력창, `Ctrl+F` 빠른 입력 모달, 미정 카드 헤더 `+` 버튼, 다른 위젯의 기능은 유지.
+  - 미정 목록이 길어져도 버튼을 사용할 수 있게 배치(목록만 스크롤, 버튼은 카드 하단 고정).
+- PC(1440×900)와 iPad(1024×768)에서 동작 확인 후 `main` 푸시·운영 배포까지.
+
+### 45.2 수정 파일과 구현
+- `prototype/src/home.js`
+  - 홈 `미정` 위젯 본문: 목록·빈 안내를 `.hm-unsched-scroll` 로 감싸고, 하단 버튼을 `.hm-quick-add`(`＋ 빠른 추가`) → `.hm-unsched-goto`(`data-hm-act="canvas-organize"`, 문구 **`캔버스에서 정리 →`**)로 교체. 헤더 `+`(`data-hm-act="quick-add"`) 와 `quickFormHtml('unscheduled')`·다른 위젯은 그대로.
+  - `handleAct` 에 `canvas-organize` 분기 추가 → `ui.organizeUnscheduledOnCanvas()` 호출(없으면 `setPcView('canvas')`).
+- `prototype/src/app.js`
+  - `organizeUnscheduledOnCanvas()` 신규: `pcView` 를 `canvas` 로 전환(이미 캔버스면 `applyLayout()`) 후 다음 프레임에 `canvas.render()` → `canvas.focusUnscheduledWidget()`. 저장 데이터는 건드리지 않음(설정 `pcView` 외 변경 없음, Undo 기록 추가 없음). `createHome` ui props 에 연결.
+- `prototype/src/canvas.js`
+  - `focusUnscheduledWidget()` 신규 (+ api export):
+    - 접힌 미정 위젯(또는 접힌 도킹 영역)은 `wsPeekKey` 로 이번 렌더에서만 일시 펼침(8초 뒤 자동 원복, 저장된 `collapsed`/`dock.collapsed` 는 그대로). `renderWidgets` 시그니처에 `wsPeekKey` 포함.
+    - 배율 연동 위젯이 화면 밖이면 카메라를 위젯 쪽으로 팬(`store.setView`, `canvas.view` 만 변경).
+    - 화면 고정 위젯이 화면 밖으로 나가 있으면 일시 `transform` 으로 화면 안에 당겨 보여줌(저장 안 함, 3초 후 원복).
+    - 위젯에 `ws-focus-glow`, 미정 작업 행 전체에 `ws-row-glow`(약 3초) + `.ws-unsched-scroll` scrollTop 0. 선택(빠른 편집 바)은 띄우지 않아 목록을 가리지 않음.
+  - 캔버스 `미정` 위젯 본문도 목록을 `.ws-unsched-scroll` 로 감쌈(하단 `＋ 빠른 추가` 버튼은 그대로, `.ws-quick-add` 유지).
+- `prototype/styles.css` — 끝에 r26 블록 추가:
+  - 홈: `.hm-w-unscheduled .hm-w-body { overflow: hidden }` + `.hm-unsched-scroll { overflow-y: auto; max-height: 220px }`(자동 높이) · `.hm-unsched-goto { flex: 0 0 auto; min-height: 36px; 라임 아웃라인 버튼 }` · 라이트 테마 색(`#3F6212`/`#65A30D`).
+  - 캔버스: `.ws-widget.ws-w-unscheduled .ws-unsched-scroll { overflow-y: auto; max-height: 228px }` · `.ws-quick-add { flex: 0 0 auto }`.
+  - 자산 버전 `r17-20261229t` → **`r17-20261229u`** (`index.html` + `src/*.js`).
+- `prototype/tests/r26-selftest.html`(신규) — PC 1440×900 + iPad 1024×768 iframe 2개로 A~F 15검사 × 2 + 총계 = 31검사: 버튼 교체/헤더 `+`/자연어 입력 유지, 미정 14개에서 목록 스크롤·버튼 hit-test, 홈 목록 스크롤 중 버튼 고정, 클릭 → 캔버스 이동·미정 위젯 화면 안·14행 하이라이트·목록 맨 위, 클릭 전후 데이터(items·edges·nodes·stickies·homeWorkspace·canvas.workspace) 완전 불변·Undo 무변화, 캔버스 `＋ 빠른 추가` 유지, 스크롤 되돌림 후 재클릭 시 맨 위, 헤더 `+`/상단 자연어 입력, 접힘 일시 펼침·저장 상태 유지, 라이트 테마.
+- `prototype/tests/r15-selftest.html` — 홈 미정 하단 셀렉터를 `.hm-unsched-goto`(문구 `캔버스에서 정리`) 기준으로 갱신.
+- `verification/run_static_checks.py` — 자산 버전 `r17-20261229u` 검사 + r26 정적 검사 4개 추가.
+
+### 45.3 검증 (로컬 Headless Chromium · PC 1440×900 · iPad 1024×768)
+- `python3 verification/run_logic_tests.py`: **766 / 766 통과**
+- `python3 verification/run_static_checks.py`: **479 / 479 통과**, WCAG 대비 **106 / 106**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- 실브라우저 `prototype/tests/r26-selftest.html`: **31 / 31 통과**(PC 15 + iPad 15 + 총계), 콘솔 오류 0 (`verification/r26_browser_report.json`)
+  - PC 1440×900: 홈 미정 14개 → 목록 스크롤 `clientH 220 / scrollH 530 (max-height 220px)` · 버튼 245×36 `top 545 bottom 581 ≤ widgetBottom 595` · hit-test `hm-unsched-goto` · 목록 스크롤해도 버튼 bottom 581 고정. 클릭 → `pcView=canvas`·`canvas-mode` · 캔버스 미정 위젯 `L796 T548 R1136 B891 (340×343)` 화면 안 · 14행 `ws-row-glow` · `ws-focus-glow` · 빠른 편집 바 숨김 · 목록 스크롤 `228/573` · 데이터 완전 불변·히스토리 `21→21`. 접힘 상태에서도 일시 펼침(행 16·저장 `collapsed=true` 유지·데이터 불변). 라이트 테마 버튼 `rgb(63, 98, 18)` / `rgb(101, 163, 13)`.
+  - iPad 1024×768: 홈 미정 14개 → 목록 `220 / 567` · 버튼 166×36 `top 527 bottom 563 ≤ widgetBottom 575` · hit-test OK. 클릭 → 캔버스 미정 위젯 `L84 T420 R424 B763` 화면 안 · 14행 하이라이트 · 데이터 불변·히스토리 `22→22`. 라이트 테마 동일.
+  - 헤더 `+` 클릭 → 인라인 입력 → 미정 작업 생성·홈 반영 OK, 상단 자연어 입력 `자연어로 추가한 미정 항목` → 홈 미정 반영 OK (PC·iPad 모두).
+- 회귀: `r17` **124/124**, `r20` **25/25**, `r21` **10/10**, `r22` **21/21**, `r23` **42/42**, `r24` **23/23**, `r25` **24/24** 통과, 콘솔 오류 0 (`verification/*_browser_report_r26.json`).
+- 캡처(`read_file` 확인): `browser/r26-pc-home-14items.png`, `browser/r26-pc-home-unsched-card.png`, `browser/r26-pc-canvas-after-click.png`, `browser/r26-pc-canvas-unsched-scrolled.png`, `browser/r26-pc-home-light.png`, `browser/r26-ipad-home-14items.png`, `browser/r26-ipad-home-unsched-card.png`, `browser/r26-ipad-canvas-after-click.png`, `browser/r26-ipad-canvas-unsched-scrolled.png`, `browser/r26-ipad-home-light.png`.

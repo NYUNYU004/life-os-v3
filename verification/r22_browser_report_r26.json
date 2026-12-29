@@ -1,0 +1,114 @@
+{
+  "title": "PASS 0 21",
+  "passed": 21,
+  "failed": 0,
+  "total": 21,
+  "results": [
+    {
+      "name": "A1 상단 바에 [ ✓ 완료 비우기 ] 버튼 존재 · 검색 버튼 오른쪽 배치 · 툴팁 문구 일치(r25: 할 일·완료 프로젝트·빈 메모)",
+      "ok": true,
+      "detail": "btn.left=1316 search.right=1305"
+    },
+    {
+      "name": "A2 구분선(1px 세로선)이 검색 버튼과 완료 비우기 버튼 사이에 존재",
+      "ok": true,
+      "detail": "sep w=1 left=1309"
+    },
+    {
+      "name": "A3 [↶][↷][🔍] 와 같은 높이(38px)·모서리(8px)·테두리 톤의 차분한 필 버튼(다크)",
+      "ok": true,
+      "detail": "h=38 undo=38 redo=38 search=36 radius=8px bg=rgb(36, 42, 50) border=rgb(45, 52, 62) color=rgb(201, 209, 220)"
+    },
+    {
+      "name": "B1 라이트 테마에서도 완료 비우기 버튼 대응(흰 배경·연한 테두리·어두운 글자)",
+      "ok": true,
+      "detail": "bg=rgb(255, 255, 255) border=rgb(226, 232, 240) color=rgb(71, 85, 105)"
+    },
+    {
+      "name": "C1 준비: 홈 미정 카드에 완료 미정작업·미완료 작업 표시(완료 항목은 취소선)",
+      "ok": true,
+      "detail": " 미정 2 ✓ 비울 완료 미정작업 남길 미완료 작업 캔버스에서 정리 → "
+    },
+    {
+      "name": "D1 클릭 즉시 체크(완료)된 할 일과 완료 프로젝트가 archived — 진행 중 프로젝트·미완료·내용 있는 메모는 유지 (r25)",
+      "ok": true,
+      "detail": "d1=archived d2=archived c1=archived p2c=archived t1=todo c2=todo p=todo p2=archived"
+    },
+    {
+      "name": "D2 Undo 스택에 정확히 1단계 배치(라벨 \"완료 항목 비우기\")",
+      "ok": true,
+      "detail": "before=22 after=23 last=완료 항목 비우기"
+    },
+    {
+      "name": "D3 되돌리기(Ctrl+Z) 토스트 표시 — \"완료 항목 N개를 비웠어요.\" + 버튼 \"되돌리기 (Ctrl+Z)\"",
+      "ok": true,
+      "detail": "완료 항목 5개를 비웠어요.되돌리기 (Ctrl+Z)✕"
+    },
+    {
+      "name": "D4 홈: 완료 항목은 미정/오늘 카드에서 사라지고, 미완료 작업·프로젝트는 그대로",
+      "ok": true,
+      "detail": " 미정 1 남길 미완료 작업 캔버스에서 정리 → "
+    },
+    {
+      "name": "F1 토스트 되돌리기 클릭 → 완료 표시 전부 복구(이전 상태로 · 완료 프로젝트 포함)",
+      "ok": true,
+      "detail": "d1=done c1=done p2c=done home=true"
+    },
+    {
+      "name": "E1 캔버스: 보관된 완료 하위 노드·완료 프로젝트 노드는 사라지고 진행 중 프로젝트 노드·미완료 하위 노드는 유지 (r25)",
+      "ok": true,
+      "detail": "p=true c1=false c2=true p2=true p2Visible=false"
+    },
+    {
+      "name": "E2 보관된 노드로 이어지던 연결선도 캔버스에 그려지지 않음",
+      "ok": true,
+      "detail": "visible edges to c1=0"
+    },
+    {
+      "name": "G1 Ctrl+Z 키보드 → 한 단계로 복구(완료 표시·완료 프로젝트·캔버스 노드 복원)",
+      "ok": true,
+      "detail": "d1=done c1=done nodeC1=true"
+    },
+    {
+      "name": "H1 설정(⚙) 팝업 열림 · 핵심 항목(삭제 전 확인·글자 크기·알림 방식·초기화 3버튼·백업/동기화) 모두 존재, 테마는 좌측 내비로 이동",
+      "ok": true,
+      "detail": " 설정 삭제 전 확인 모달 글자 크기 작게90% 기본100% 크게115% 매우 크게130% 알림 수신 방식 앱 내 알림 푸시 알림 초기화 할 일 초기화 데이터 초기화 전체 초기화 할 일만 · 데이터(위젯 배치 유지) · 전체(데이터+배치·줌), 모두 Ctrl+Z로 되돌릴 수 있어요. 백업 · 복원 JSON 내보내기 JSON 가져오기 동기화 설정… "
+    },
+    {
+      "name": "H2 개발/디버그 항목 제거 확인 — 부하 테스트 프리셋·모바일 390px 토글·기본 예시 복원·위치만 정렬·IndexedDB/규칙 기반 문구 없음",
+      "ok": true,
+      "detail": "text= 설정 삭제 전 확인 모달 글자 크기 작게90% 기본100% 크게115% 매우 크게130% 알림 수신 방식 앱 내 알림 푸시 알림 초기화 할 일 초기화 데이터 초기화 전체 초기화 할 일만 · 데이터(위젯 배치 유지) · 전체(데이터+배치·줌), 모두 Ctrl+Z로 되돌릴 수 있어요. 백"
+    },
+    {
+      "name": "H3 슬림화된 설정 팝업이 화면 안에 온전히 표시(스크롤 잘림 없음)",
+      "ok": true,
+      "detail": "top=395 h=493 bottom=888"
+    },
+    {
+      "name": "I1 프로젝트 선택 상태(pcActiveProject)에서 알 수 없는 자연어 \"테스트아무말\" → 프로젝트에 붙지 않은 일반 task · 날짜 없음",
+      "ok": true,
+      "detail": "active=true item={\"type\":\"task\",\"due\":null,\"sched\":null} parents=0"
+    },
+    {
+      "name": "I2 캔버스 \"미정\" 위젯에 \"테스트아무말\" 즉시 표시",
+      "ok": true,
+      "detail": "미정3 ✓ 비울 완료 미정작업 ✎ 남길 미완료 작업 ✎ 테스트아무말 ✎ ＋ 빠른 추가"
+    },
+    {
+      "name": "I3 홈 \"미정\" 카드에 \"테스트아무말\" 즉시 표시(누락 버그 수정)",
+      "ok": true,
+      "detail": " 미정 3 ✓ 비울 완료 미정작업 남길 미완료 작업 테스트아무말 캔버스에서 정리 → "
+    },
+    {
+      "name": "J1 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 20 · 실패 0"
+    }
+  ],
+  "errors": []
+}
