@@ -367,6 +367,10 @@ async function runPc() {
   const noteCard = memoBody.querySelector('.memo-postit');
   const noteId = noteCard.dataset.memoId;
   const titleInp = noteCard.querySelector('[data-memo-field="title"]');
+  // r17b: 제목 입력을 누를 때 드래그 핸들러가 포커스를 가로채지 않는다
+  const titlePe = new (W(iframe).PointerEvent)('pointerdown', { bubbles: true, cancelable: true, pointerId: 98, pointerType: 'mouse', button: 0, clientX: 10, clientY: 10 });
+  titleInp.dispatchEvent(titlePe);
+  add('E2b 메모 제목 입력을 눌러도 드래그로 가로채지 않음(제목 입력 포커스 가능)', !titlePe.defaultPrevented, `prevented=${titlePe.defaultPrevented}`);
   fireInput(iframe, titleInp, '회의 메모');
   const bodyTa = noteCard.querySelector('textarea.memo-body');
   fireInput(iframe, bodyTa, '오후 3시 회의 준비');

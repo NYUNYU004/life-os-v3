@@ -1582,20 +1582,21 @@ python3 verification/run_dom_smoke.py
 
 ### 36.1 제보와 원인
 - 제보: "캔버스에서 메모 삭제했는데 목록에서 안사라지네" (라이브 `361590c` 기준).
-- 원인: 포스트잇 더보기 메뉴의 `캔버스에서 빼기 (메모 유지)` 와 `메모 삭제` 가 한 줄 라벨이라 헷갈렸고, 포스트잇에는 삭제 버튼이 메뉴 안에만 있었다. 또 포스트잇 우클릭으로는 메뉴가 열리지 않았고, 노드+메모를 함께 선택해 `Delete` 를 누르면 메모 포스트잇은 삭제되지 않고 선택만 풀리는 경로가 있었다. 삭제 직후 사이드바 갱신은 `store.subscribe → renderAll → applyLayout → canvasMemoPanel.render()` 에 의존하고 있어, 삭제 처리기가 직접 재렌더를 보장하지 않았다.
+- 원인: 포스트잇 더보기 메뉴의 `캔버스에서 빼기 (메모 유지)` 와 `메모 삭제` 가 한 줄 라벨이라 헷갈렸고, 포스트잇에는 삭제 버튼이 메뉴 안에만 있었다. 또 포스트잇 우클릭으로는 메뉴가 열리지 않았고, 노드+메모를 함께 선택해 `Delete` 를 누르면 메모 포스트잇은 삭제되지 않고 선택만 풀리는 경로가 있었다. 삭제 직후 사이드바 갱신은 `store.subscribe → renderAll → applyLayout → canvasMemoPanel.render()` 에 의존하고 있어, 삭제 처리기가 직접 재렌더를 보장하지 않았다. 추가로 사이드바 메모 제목 입력을 누르면 상위 드래그 핸들러(`data-memo-drag`)가 `preventDefault` 로 포커스를 가로채 제목을 편집할 수 없던 문제도 함께 고쳤다.
 
 ### 36.2 수정 파일
 - `prototype/src/canvas.js` — 포스트잇 우상단 휴지통 버튼(`.sticky-del-btn`, `data-sticky-del`) 추가 = **메모 삭제**(원본 메모+캔버스 포스트잇 제거, 사이드바 목록 즉시 반영). 더보기 메뉴 라벨을 `캔버스에서 빼기 · 메모 목록에는 그대로 유지` / `메모 삭제 · 메모 목록에서도 함께 삭제` 두 줄로 분리. 포스트잇 우클릭(`contextmenu`) → 같은 더보기 메뉴 열기. 동작 처리를 `runStickyAction(stickyId, act)` 로 통합(삭제 후 `renderStickies()` 명시). 노드+메모 동시 선택 삭제(`deleteNodesData`) 시 선택된 메모 포스트잇도 함께 제거.
 - `prototype/styles.css` — `.sticky-del-btn`(호버 시 붉은 톤) · `.sm-text`/`.sm-text small` 두 줄 메뉴 설명 · 메뉴 폭 204px · 탭 max-width 보정.
-- `prototype/index.html`, `prototype/src/*.js` — 정적 자산 버전 문자열 `r17-20261229e` (브라우저 캐시 즉시 갱신).
-- `prototype/tests/r17-selftest.html` — E13a~E13e: 헤더 휴지통·우클릭 메뉴·Delete 키 삭제 → 원본·포스트잇·사이드바 목록 즉시 제거, 배치 해제와 라벨 구분 검증.
-- `verification/run_logic_tests.py`(시나리오 36, 7항목) · `verification/run_static_checks.py`(r17b 정적 9항목) · `verification/run_dom_smoke.py`(r17b 스모크 1스텝: 헤더 휴지통·더보기·Delete 키·혼합 선택 삭제 → 사이드바 목록 즉시 제거).
+- `prototype/src/memo-panel.js` — 사이드바 메모 제목 입력을 누를 때 상위 드래그 핸들러(`data-memo-drag`)가 `preventDefault` 로 포커스를 가로채던 문제 수정(입력 요소·버튼은 드래그 시작 제외).
+- `prototype/index.html`, `prototype/src/*.js` — 정적 자산 버전 문자열 `r17-20261229f` (브라우저 캐시 즉시 갱신).
+- `prototype/tests/r17-selftest.html` — E2b(제목 입력 포커스 가로채기 방지) · E13a~E13e: 헤더 휴지통·우클릭 메뉴·Delete 키 삭제 → 원본·포스트잇·사이드바 목록 즉시 제거, 배치 해제와 라벨 구분 검증. 테스트 iframe URL 에 cb 파라미터를 붙여 라이브 index.html HTTP 캐시(최대 10분)로 옛 자산을 불러오던 문제 방지, E구간 시작 시 메모 패널을 저장 상태와 무관하게 항상 열림으로 초기화.
+- `verification/run_logic_tests.py`(시나리오 36, 7항목) · `verification/run_static_checks.py`(r17b 정적 10항목) · `verification/run_dom_smoke.py`(r17b 스모크 1스텝: 헤더 휴지통·더보기·Delete 키·혼합 선택 삭제 → 사이드바 목록 즉시 제거).
 
 ### 36.3 검증
 - `python3 verification/run_logic_tests.py`: **715 / 715 통과**
-- `python3 verification/run_static_checks.py`: **390 / 390 통과**, WCAG 대비 **72 / 72**
+- `python3 verification/run_static_checks.py`: **391 / 391 통과**, WCAG 대비 **72 / 72**
 - `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
-- 실브라우저 `r17-selftest.html` (운영): 아래 배포 절 참조
+- 실브라우저 `r17-selftest.html` (운영): **통과 85 · 실패 0** (PC 1440×900 · iPad 1024×768 · 모바일 390×844, 콘솔 오류 0)
 
 ### 36.4 배포
 - 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` (main 푸시 후 라이브 SHA-256 일치 확인)

@@ -6,7 +6,7 @@
  *  - 메모 전체를 캔버스로 끌어다 놓으면 포스트잇으로 배치, 체크리스트 항목은 작업 노드로 전환
  *  - 메모는 type:'note' 데이터(items)이며 진행률·할 일·기한 초과·알림 집계에서 제외된다.
  */
-import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229e';
+import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229f';
 
 const COLORS = ['steel', 'amber', 'rose', 'sage', 'charcoal'];
 const NOTE_COLOR = {
@@ -250,6 +250,8 @@ export function createMemoPanel(container, opts) {
   function onPointerDown(e) {
     const dragEl = e.target && e.target.closest ? e.target.closest('[data-memo-drag]') : null;
     if (!dragEl) return;
+    // r17b: 제목 입력·버튼 등 입력 요소를 누를 때는 드래그를 시작하지 않는다(포커스·클릭 가로채기 방지)
+    if (e.target && e.target.closest && e.target.closest('input, textarea, select, button, a')) return;
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
     const card = dragEl.closest('[data-memo-id]');
     if (!card) return;

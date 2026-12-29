@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 15:36:55",
-  "total": 390,
+  "generatedAt": "2026-12-29 15:42:23",
+  "total": 391,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229e",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229f",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229e",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229f",
       "ok": true,
       "detail": ""
     },
@@ -1691,7 +1691,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229e'}"
+      "detail": "{'r17-20261229f'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -1935,6 +1935,11 @@
     },
     {
       "name": "r17b 스타일: 헤더 휴지통(.sticky-del-btn) · 메뉴 두 줄 설명(.sm-text small)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r17b 메모 패널 제목 입력 포커스 가로채기 방지(드래그 핸들러가 input·button 무시)",
       "ok": true,
       "detail": ""
     },

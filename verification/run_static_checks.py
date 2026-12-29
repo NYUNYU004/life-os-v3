@@ -983,6 +983,8 @@ def main():
     check("r17b 노드+메모 다중 선택 삭제(Delete) 시 선택된 메모 포스트잇도 함께 제거",
           all(k in canvas_js for k in ["itemIds.concat(noteStickyIds)", "noteStickyIds", "legacyStickyIds"]))
     check("r17b 스타일: 헤더 휴지통(.sticky-del-btn) · 메뉴 두 줄 설명(.sm-text small)", ".sticky-del-btn" in css and ".sm-text small" in css)
+    check("r17b 메모 패널 제목 입력 포커스 가로채기 방지(드래그 핸들러가 input·button 무시)",
+          "input, textarea, select, button, a" in memo_js and "E2b 메모 제목 입력을 눌러도 드래그로 가로채지 않음" in r17_selftest)
     check("r17b 로직 테스트: 메모 삭제/배치 해제/Undo/부착 메모/레거시 포스트잇 시나리오 36",
           all(k in read(os.path.join(HERE, "logic_tests.js")) for k in ["36-1", "36-2", "36-3", "36-4", "36-5", "36-6", "36-7"]))
     check("r17b DOM 스모크: 캔버스 메모 삭제 → 사이드바 목록 즉시 제거 스텝",
