@@ -893,13 +893,10 @@ async function runPc() {
     store.resetTo(W(iframe).__lifeOS.seedInitialState); await sleep(400);
     data = setupData(store, iframe); await sleep(300);
     api().setPcView('canvas'); await sleep(600);
-    // 설정 팝업의 테마 컨트롤
-    click('#canvas-nav [data-tvnav="settings"]'); await sleep(300);
-    const themeGrp = $('#setting-theme');
-    const darkBtn = themeGrp && themeGrp.querySelector('[data-theme-opt="dark"]');
-    const lightBtn = themeGrp && themeGrp.querySelector('[data-theme-opt="light"]');
-    add('L1 설정 팝업에 화면 테마(다크/라이트) 컨트롤 존재', !!themeGrp && !!darkBtn && !!lightBtn && /화면 테마/.test($('#settings-popup').textContent), `btns=${!!darkBtn}/${!!lightBtn}`);
-    if (lightBtn) lightBtn.click(); await sleep(450);
+    // r24: 테마 컨트롤은 설정 팝업이 아니라 좌측 내비(홈 내비·캔버스 레일)의 원클릭 전환 버튼으로 이동
+    const navThemeBtn = $('#canvas-nav [data-theme-toggle]');
+    add('L1 설정 팝업 대신 좌측 내비에 화면 테마(다크↔라이트) 원클릭 전환 버튼 존재', !!navThemeBtn && !$('#setting-theme'), navThemeBtn ? navThemeBtn.getAttribute('aria-label') : 'none');
+    if (navThemeBtn) navThemeBtn.click(); await sleep(450);
     const htmlEl = D(iframe).documentElement;
     const csLight = W(iframe).getComputedStyle(D(iframe).body);
     const csVar = W(iframe).getComputedStyle(htmlEl);
@@ -974,13 +971,12 @@ async function runPc() {
     const stColLight = stEl4 ? W(iframe).getComputedStyle(stEl4).color : '';
     add('L14 라이트 모드 포스트잇: 밝은 배경 + 짙은 글씨(#17324A 계열)', stBgLight === 'rgb(232, 241, 250)' && stColLight === 'rgb(23, 50, 74)', `bg=${stBgLight} fg=${stColLight}`);
     // 다크로 되돌렸다가 다시 라이트 (H 새로고침 유지 검증용)
-    click('#canvas-nav [data-tvnav="settings"]'); await sleep(250);
-    const dBtn2 = $('#setting-theme [data-theme-opt="dark"]');
+    const dBtn2 = $('#canvas-nav [data-theme-toggle]');
     if (dBtn2) dBtn2.click(); await sleep(350);
     const darkBg = W(iframe).getComputedStyle(D(iframe).body).backgroundColor;
     const darkOk = S().settings.theme === 'dark' && !D(iframe).documentElement.dataset.theme && (darkBg === 'rgb(17, 17, 17)' || darkBg === 'rgb(17, 20, 25)');
     add('L15 다크 버튼 → 기본 다크 테마 복귀(html data-theme 제거 · 배경 #111111)', darkOk, `theme=${S().settings.theme} ds=${D(iframe).documentElement.dataset.theme || 'none'}`);
-    const lBtn2 = $('#setting-theme [data-theme-opt="light"]');
+    const lBtn2 = $('#canvas-nav [data-theme-toggle]');
     if (lBtn2) lBtn2.click(); await sleep(350);
     D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true })); await sleep(150);
     api().setPcView('canvas'); await sleep(400);

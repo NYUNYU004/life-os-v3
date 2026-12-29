@@ -271,20 +271,20 @@ async function run() {
   // ---- 16. 설정 → 캔버스 초기화: 위치만 정렬 vs 데이터 전체 삭제 구분 ----
   {
     const s3 = api().store;
-    // 16-1 r22: 설정 팝업 슬림화 — 홈/캔버스 배치 초기화 + 전체 데이터 초기화 3버튼만 유지(위치만 정렬·기본 예시 복원 제거)
+    // 16-1 r24: 설정 팝업 초기화 3버튼 — 할 일 초기화 / 데이터 초기화 / 전체 초기화 (이전 배치 초기화 버튼 제거)
     const itemsBefore = Object.keys(s3.getState().items).length;
     click('#settings-btn');
     await sleep(60);
-    add('16. 설정 메뉴에 홈/캔버스 배치 초기화·전체 데이터 초기화 버튼 구분(개발용 버튼 제거)', !!$('#today-layout-reset') && !!$('#btn-workspace-reset') && !!$('#btn-clear-canvas') && !$('#btn-layout-reset') && !$('#reset-default') && /레이아웃 초기화/.test($('#btn-workspace-reset').textContent) && /전체 데이터 초기화/.test($('#btn-clear-canvas').textContent));
+    add('16. 설정 메뉴에 할 일 초기화·데이터 초기화·전체 초기화 3버튼만 유지(개발용·이전 배치 초기화 버튼 제거)', !!$('#btn-reset-tasks') && !!$('#btn-reset-data') && !!$('#btn-reset-all') && !$('#btn-layout-reset') && !$('#reset-default') && !$('#today-layout-reset') && !$('#btn-workspace-reset') && !$('#btn-clear-canvas') && /할 일 초기화/.test($('#btn-reset-tasks').textContent) && /데이터 초기화/.test($('#btn-reset-data').textContent) && /전체 초기화/.test($('#btn-reset-all').textContent));
     // 16-2 전체 비우기: 삭제 범위 안내 + 명시적 확인 모달
     s3.setSetting('uiFontScale', 1.15);
     s3.setSetting('notifyMode', 'push');
     click('#settings-btn');
     await sleep(60);
-    click('#btn-clear-canvas');
+    click('#btn-reset-data');
     await sleep(60);
     const msg = $('#confirm-message') ? $('#confirm-message').textContent : '';
-    add('16. 전체 비우기 전 삭제 범위 안내 모달(프로젝트·작업·연결·포스트잇·알림 + 설정 보존 안내)', !$('#confirm-modal').hidden && /프로젝트 \d+개/.test(msg) && /작업 \d+개/.test(msg) && /설정/.test(msg), msg.slice(0, 80));
+    add('16. 데이터 초기화 전 삭제 범위 안내 모달(프로젝트·할 일·연결·포스트잇 + 위젯 배치·설정 보존 안내)', !$('#confirm-modal').hidden && /프로젝트 \d+개/.test(msg) && /할 일 \d+개/.test(msg) && /위젯 배치/.test(msg) && /설정/.test(msg), msg.slice(0, 80));
     // 취소하면 아무 일도 일어나지 않는다
     click('#confirm-cancel');
     await sleep(40);
@@ -292,12 +292,12 @@ async function run() {
     // 다시 열고 확인 → 전체 삭제
     click('#settings-btn');
     await sleep(50);
-    click('#btn-clear-canvas');
+    click('#btn-reset-data');
     await sleep(50);
     click('#confirm-ok');
     await sleep(150);
     const st3 = s3.getState();
-    add('16. 전체 비우기 후 빈 캔버스(항목·노드·연결 0)', Object.keys(st3.items).length === 0 && Object.keys(st3.canvas.nodes).length === 0 && st3.edges.length === 0 && !!$('#canvas-empty') && $('#canvas-empty').hidden === false);
+    add('16. 데이터 초기화 후 빈 캔버스(항목·노드·연결 0)', Object.keys(st3.items).length === 0 && Object.keys(st3.canvas.nodes).length === 0 && st3.edges.length === 0 && !!$('#canvas-empty') && $('#canvas-empty').hidden === false);
     add('16. 사용자 설정은 유지(글자 크기·알림 방식)', st3.settings.uiFontScale === 1.15 && st3.settings.notifyMode === 'push');
     // 빈 캔버스에서 ＋ 새 노드로 생성
     click('#btn-add-node');

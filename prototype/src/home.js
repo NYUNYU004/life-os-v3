@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229r';
+} from './store.js?v=r17-20261229s';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +40,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229r';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229r';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229r';
+} from './workspace.js?v=r17-20261229s';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229s';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229s';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -280,49 +280,91 @@ export function createHome(props) {
     }
     const choices = (entry.choices || []).slice(0, 3);
     const isTodayChoice = (c) => String(c).indexOf('오늘') !== -1;
+    const primaryIsTodayFor = (arr) => !!(arr && arr.length && isTodayChoice(arr[0]));
+    const choiceLabel = (c) => (String(c) === '내일' ? '내일로 마감 미루기' : String(c));
     const btns = choices.map((c, i) => {
       if (i === 0 && isTodayChoice(c)) {
         return `<button type="button" class="tv-q-choice tv-q-primary" data-hm-qact="confirm" data-qid="${esc(qid)}" title="${esc(c)}">오늘로 확정</button>`;
       }
-      return `<button type="button" class="tv-q-choice${i === 0 ? ' tv-q-primary' : ''}" data-hm-qact="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(c)}</button>`;
+      return `<button type="button" class="tv-q-choice${i === 0 ? ' tv-q-primary' : ''}" data-hm-qact="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(choiceLabel(c))}</button>`;
     }).join('');
     const taskHtml = entry.itemId
       ? `<button type="button" class="tv-q-task tv-q-task-link" data-hm-qact="item" data-id="${esc(entry.itemId)}" title="노드 캔버스에서 찾아가기">${esc(entry.itemTitle || '알림')}</button>`
       : `<span class="tv-q-task">${esc(entry.itemTitle || '알림')}</span>`;
     const isOpen = !!alertOpen;
-    alertCardEl.innerHTML = `<div class="hm-alert-inner${isOpen ? ' is-open' : ''}" data-alert-cat="${cat}" data-tq-id="${esc(qid)}">
-      <span class="hm-alert-tag is-${cat}">${cat === 'required' ? IC.bell : IC.sun} ${catLabel}</span>
-      <div class="tv-alert-main">
-        <div class="tv-alert-line" data-hm-qact="toggle" role="button" tabindex="0" aria-expanded="${isOpen ? 'true' : 'false'}" title="${isOpen ? '접기' : '눌러서 질문과 답변 보기'}">
-          ${taskHtml}
-          <p class="tv-q-text">${esc(entry.text || '')}</p>
-          <span class="tv-alert-open-hint" aria-hidden="true">${isOpen ? '접기' : '답하기'}</span>
-        </div>
-        <div class="tv-alert-detail"${isOpen ? '' : ' hidden'}>
-          ${choices.length ? `<div class="tv-q-choices">${btns}</div>` : ''}
-          <div class="tv-q-custom-row">
-            <button type="button" class="tv-q-link" data-hm-qact="custom-toggle" data-qid="${esc(qid)}" aria-expanded="${questionCustomOpen ? 'true' : 'false'}">직접 입력</button>
-            <span class="tv-q-dot" aria-hidden="true">·</span>
-            <button type="button" class="tv-q-link" data-hm-qact="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${questionSnoozeOpen ? 'true' : 'false'}">나중에 답하기</button>
-          </div>
-          ${questionCustomOpen || !choices.length
-            ? `<form class="tv-q-form" data-hm-qfree="${esc(qid)}"><input type="text" class="tv-q-input" data-hm-qinput-free placeholder="답변을 입력하세요" aria-label="직접 답변" autocomplete="off" /><button type="submit" class="tv-q-choice tv-q-primary">답변</button></form>`
-            : ''}
-          ${questionSnoozeOpen
-            ? `<div class="tv-q-snooze" role="group" aria-label="나중에 답하기">
-                <button type="button" class="tv-q-choice" data-hm-qact="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
-                <button type="button" class="tv-q-choice" data-hm-qact="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
-                <button type="button" class="tv-q-choice" data-hm-qact="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
-              </div>`
-            : ''}
-        </div>
-      </div>
-      <div class="tv-alert-nav" role="group" aria-label="질문 이동">
+    const navHtml = `<div class="tv-alert-nav" role="group" aria-label="질문 이동">
         <button type="button" class="tv-alert-arrow" data-hm-qact="prev" aria-label="이전 질문" title="이전 질문"${questionIndex <= 0 ? ' disabled' : ''}>‹</button>
         <span class="tv-alert-pos" aria-label="질문 ${questionIndex + 1} / ${count}">${questionIndex + 1} / ${count}</span>
         <button type="button" class="tv-alert-arrow" data-hm-qact="next" aria-label="다음 질문" title="다음 질문"${questionIndex >= count - 1 ? ' disabled' : ''}>›</button>
+      </div>`;
+    const customFormHtml = questionCustomOpen || !choices.length
+      ? `<form class="tv-q-form" data-hm-qfree="${esc(qid)}"><input type="text" class="tv-q-input" data-hm-qinput-free placeholder="답변을 입력하세요" aria-label="직접 답변" autocomplete="off" /><button type="submit" class="tv-q-choice tv-q-primary">답변</button></form>`
+      : '';
+    const snoozeHtml = questionSnoozeOpen
+      ? `<div class="tv-q-snooze" role="group" aria-label="나중에 답하기">
+          <button type="button" class="tv-q-choice" data-hm-qact="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+          <button type="button" class="tv-q-choice" data-hm-qact="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+          <button type="button" class="tv-q-choice" data-hm-qact="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+        </div>`
+      : '';
+
+    if (isOpen) {
+      // r24: 펼침 상태 = 2안 좌우 2단 분할 카드(좌: 상태 태그·제목·질문 / 우: 주요 액션 + 보조 링크·페이지·접기)
+      const linkedItem = entry.itemId ? st.items[entry.itemId] : null;
+      const dueDate = linkedItem ? (linkedItem.dueAt || linkedItem.scheduledAt || null) : null;
+      const isDday = !!(dueDate && String(dueDate) <= store.today() && (entry.category === 'required' || entry.question && entry.question.priority === 'high'));
+      const tagText = `${isDday ? 'D-DAY · ' : ''}${catLabel}`;
+      alertCardEl.innerHTML = `<div class="hm-alert-inner is-open" data-alert-cat="${cat}" data-tq-id="${esc(qid)}">
+      <div class="tv-alert-main hm-alert-split">
+        <div class="hm-alert-col hm-alert-left">
+          <span class="hm-alert-tag is-${cat}"><span class="hm-alert-dot" aria-hidden="true">●</span> ${esc(tagText)}</span>
+          ${taskHtml}
+          <p class="tv-q-text hm-alert-qtext">${esc(entry.text || '')}</p>
+          ${entry.hint ? `<p class="hm-alert-hint">${esc(entry.hint)}</p>` : ''}
+        </div>
+        <div class="hm-alert-col hm-alert-right">
+          <div class="tv-alert-detail">
+            ${choices.length ? `<div class="tv-q-choices">${btns}</div>` : ''}
+            ${customFormHtml}
+            ${snoozeHtml}
+          </div>
+          <div class="hm-alert-foot">
+            <div class="hm-alert-links">
+              <button type="button" class="tv-q-link" data-hm-qact="custom-toggle" data-qid="${esc(qid)}" aria-expanded="${questionCustomOpen ? 'true' : 'false'}">직접 입력</button>
+              <span class="tv-q-dot" aria-hidden="true">·</span>
+              <button type="button" class="tv-q-link" data-hm-qact="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${questionSnoozeOpen ? 'true' : 'false'}">나중에</button>
+            </div>
+            ${navHtml}
+            <button type="button" class="tv-alert-chev" data-hm-qact="toggle" aria-label="질문 접기" aria-expanded="true" title="접기">⌃</button>
+          </div>
+        </div>
       </div>
-      <button type="button" class="tv-alert-chev" data-hm-qact="toggle" aria-label="${isOpen ? '질문 접기' : '질문 펼치기'}" aria-expanded="${isOpen ? 'true' : 'false'}" title="${isOpen ? '접기' : '펼치기'}">${isOpen ? '⌃' : '⌄'}</button>
+    </div>`;
+      return;
+    }
+
+    // r24: 기본(접힘) = 1안 컴팩트 1줄 액션 바 — 태그·제목·요약 + [오늘로 확정]·[내일로 미루기]·나중에·< 1/N >·⌄
+    const quickBtns = [];
+    if (choices.length) {
+      if (primaryIsTodayFor(choices)) quickBtns.push(`<button type="button" class="tv-q-choice tv-q-primary hm-alert-quick-primary" data-hm-qact="confirm" data-qid="${esc(qid)}" title="${esc(choices[0])}">오늘로 확정</button>`);
+      else quickBtns.push(`<button type="button" class="tv-q-choice tv-q-primary hm-alert-quick-primary" data-hm-qact="answer" data-qid="${esc(qid)}" data-choice="${esc(choices[0])}">${esc(choiceLabel(choices[0]))}</button>`);
+      if (choices[1]) quickBtns.push(`<button type="button" class="tv-q-choice hm-alert-quick-second" data-hm-qact="answer" data-qid="${esc(qid)}" data-choice="${esc(choices[1])}">${esc(choiceLabel(choices[1]))}</button>`);
+    }
+    alertCardEl.innerHTML = `<div class="hm-alert-inner hm-alert-compact" data-alert-cat="${cat}" data-tq-id="${esc(qid)}">
+      <span class="hm-alert-tag is-${cat}">${cat === 'required' ? IC.bell : IC.sun} ${catLabel}</span>
+      <div class="tv-alert-main">
+        <div class="tv-alert-line" data-hm-qact="toggle" role="button" tabindex="0" aria-expanded="false" title="눌러서 크게 보기">
+          ${taskHtml}
+          <p class="tv-q-text">${esc(entry.text || '')}</p>
+        </div>
+        <div class="tv-alert-detail" hidden></div>
+      </div>
+      <div class="hm-alert-quick">
+        ${quickBtns.join('')}
+        <button type="button" class="tv-q-link hm-alert-quick-snooze" data-hm-qact="snooze-toggle" data-qid="${esc(qid)}">나중에</button>
+        ${navHtml}
+        <button type="button" class="tv-alert-chev" data-hm-qact="toggle" aria-label="질문 펼치기" aria-expanded="false" title="펼치기">⌄</button>
+      </div>
     </div>`;
   }
 
@@ -1708,6 +1750,14 @@ export function createHome(props) {
 
     const qact = t.closest('[data-hm-qact]');
     if (qact) { e.preventDefault(); handleQuestionAct(qact); return; }
+    // r24: 1안 컴팩트 배너의 빈 영역을 눌러도 2안 분할 카드로 펼침
+    const alertEmptyArea = t.closest('#today-alert .hm-alert-inner.hm-alert-compact');
+    if (alertEmptyArea && !t.closest('button, a, input, form')) {
+      alertOpen = true;
+      renderAlert();
+      doLayout(normalizeHomeWorkspace(store.getState().settings.homeWorkspace));
+      return;
+    }
     const kpi = t.closest('[data-hm-kpi]');
     if (kpi) {
       const k = kpi.dataset.hmKpi;

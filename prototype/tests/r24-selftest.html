@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r24 — 초기화 3종 · 레이아웃 데이터 보존 · 내비 테마 토글 · 알림 배너 1안/2안 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 460px minmax(1460px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 94vh; overflow: auto; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  iframe { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r24 — 초기화 3종 · 레이아웃 데이터 보존 · 내비 테마 토글 · 알림 1안/2안 (PC 1440×900)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="app" title="P.Plan"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+const iframe = document.getElementById('app');
+let passed = 0, failed = 0;
+const results = [];
+window.__r24results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + total0());
+}
+function total0() { return passed + failed; }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const W = (fr) => fr.contentWindow;
+const D = (fr) => fr.contentDocument;
+const api = () => W(iframe).__lifeOS;
+const $ = (sel) => D(iframe).querySelector(sel);
+const $$ = (sel) => Array.from(D(iframe).querySelectorAll(sel));
+const S = () => api().store.getState();
+function click(selOrEl) { const el = typeof selOrEl === 'string' ? $(selOrEl) : selOrEl; if (!el) return false; el.click(); return true; }
+function rect(el) { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, left: r.left, top: r.top, right: r.right, bottom: r.bottom }; }
+function cs(sel, prop) { const el = typeof sel === 'string' ? $(sel) : sel; return el ? W(iframe).getComputedStyle(el)[prop] : null; }
+function keydownOn(target, init) {
+  const ev = new (W(iframe).KeyboardEvent)('keydown', Object.assign({ bubbles: true, cancelable: true }, init));
+  (target || D(iframe)).dispatchEvent(ev);
+  return ev.defaultPrevented;
+}
+async function waitStableApi(timeout) {
+  const t0 = Date.now(); let last = null, since = 0;
+  while (Date.now() - t0 < (timeout || 30000)) {
+    const a = W(iframe) && W(iframe).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - since > 600) return a; }
+      else { last = a; since = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+function counts() {
+  const s = S();
+  const items = Object.values(s.items || {});
+  return {
+    items: items.length,
+    projects: items.filter((i) => i.type === 'task' && i.category === 'project').length,
+    tasks: items.filter((i) => i.type === 'task' && i.category !== 'project').length,
+    notes: items.filter((i) => i.type === 'note').length,
+    events: items.filter((i) => i.type === 'event').length,
+    edges: (s.edges || []).length,
+    nodes: Object.keys(s.canvas.nodes || {}).length,
+    stickies: Object.keys(s.stickies || {}).length,
+    ids: items.map((i) => i.id).sort().join(','),
+  };
+}
+function seedData() {
+  const store = api().store;
+  store.clearAllData();
+  store.resetHomeLayout();
+  store.resetWorkspaceLayout();
+  store.setTheme('dark');
+  const p1 = store.addItem({ title: '프로젝트 알파', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(p1, 120, 140);
+  const c1 = store.addSubtask(p1, '알파 작업 1', {}).item.id;
+  store.placeOnCanvas(c1, 560, 140);
+  const t1 = store.addItem({ title: '일반 할 일 하나', category: 'life', type: 'task' }).id;
+  store.placeOnCanvas(t1, 120, 430);
+  const t2 = store.addItem({ title: '일반 할 일 둘', category: 'life', type: 'task', status: 'done' }).id;
+  store.placeOnCanvas(t2, 560, 430);
+  const p2 = store.addItem({ title: '프로젝트 베타', category: 'project', type: 'task' }).id;
+  store.placeOnCanvas(p2, 120, 640);
+  const c2 = store.addSubtask(p2, '베타 작업 1', {}).item.id;
+  store.placeOnCanvas(c2, 560, 640);
+  const note = store.addItem({ title: '메모 하나', type: 'note', category: 'idea', memo: '메모 내용입니다' }).id;
+  store.placeNoteOnCanvas(note, { x: 900, y: 640 });
+  const sticky = store.addSticky({ title: '독립 포스트잇', x: 900, y: 300, color: 'amber' });
+  const stickyAttached = store.addSticky({ title: '노드에 붙은 포스트잇', x: 600, y: 200, attachedNodeId: Object.values(store.getState().canvas.nodes).find((n) => n.itemId === c1).id });
+  const ev = store.addItem({ title: '일정 항목', type: 'event', category: 'event' }).id;
+  return { p1, c1, t1, t2, p2, c2, note, sticky: sticky.id, stickyAttached: stickyAttached.id, ev };
+}
+
+async function run() {
+  const errs = [];
+  iframe.src = '../index.html?r24test=1&cb=' + Date.now();
+  await waitStableApi(95000);
+  W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const store = api().store;
+  store.setTheme('dark');
+  if (S().settings.mobilePreview) store.setSetting('mobilePreview', false);
+  api().setPcView('today');
+  await sleep(900);
+  await sleep(500);
+
+  /* ---------- A. 구조 ---------- */
+  const sp = $('#settings-popup');
+  click('#settings-btn'); await sleep(250);
+  const btns = $$('#settings-popup .setting-buttons button').map((b) => b.id);
+  const resetBtns = btns.filter((id) => /btn-reset-/.test(id));
+  const spText = sp ? sp.textContent.replace(/\s+/g, ' ') : '';
+  add('A1 설정(⚙) 초기화 섹션 = 할 일 초기화 · 데이터 초기화 · 전체 초기화 3버튼만 (이전 배치 초기화 버튼·테마 블록 제거)',
+    resetBtns.join(',') === 'btn-reset-tasks,btn-reset-data,btn-reset-all' && !$('#today-layout-reset') && !$('#btn-workspace-reset') && !$('#btn-clear-canvas') && !$('#setting-theme') &&
+    spText.includes('할 일 초기화') && spText.includes('데이터 초기화') && spText.includes('전체 초기화') && spText.includes('Ctrl+Z'),
+    `reset=${resetBtns.join(',')} themeBlock=${!!$('#setting-theme')}`);
+  if (!$('#settings-popup').hidden) { $('#settings-btn').click(); await sleep(120); }
+  const homeTheme = $('#home-nav [data-theme-toggle]');
+  const canvasTheme = $('#canvas-nav [data-theme-toggle]');
+  add('A2 좌측 내비(홈 내비 · 캔버스 64px 레일) 양쪽에 다크↔라이트 원클릭 전환 버튼 — 해/달 아이콘 + 툴팁',
+    !!homeTheme && !!canvasTheme && !!homeTheme.querySelector('.nav-theme-sun') && !!homeTheme.querySelector('.nav-theme-moon') &&
+    !!canvasTheme.querySelector('.nav-theme-sun') && !!canvasTheme.querySelector('.nav-theme-moon') &&
+    /라이트 모드로 전환/.test(homeTheme.getAttribute('title') || '') && /라이트 모드로 전환/.test(canvasTheme.getAttribute('aria-label') || '') &&
+    homeTheme.closest('.tv-nav-foot') && canvasTheme.closest('.tv-nav-foot'),
+    `homeTitle=${homeTheme && homeTheme.getAttribute('title')} canvasLabel=${canvasTheme && canvasTheme.getAttribute('aria-label')}`);
+
+  /* ---------- B. 레이아웃 초기화는 데이터를 절대 지우지 않는다 ---------- */
+  let d = seedData();
+  api().setPcView('today'); await sleep(800);
+  const b0 = counts();
+  // 캔버스 레이아웃을 흐트러뜨리고 접힘 상태도 만든다
+  store.setWidgetState('today', { x: 500, y: 560, w: 380, docked: false, collapsed: true }, { label: 'test' });
+  store.setAreaCollapsed('projects', true);
+  const anyNode = Object.values(S().canvas.nodes)[0];
+  store.setNodeCollapsed(anyNode.id, true);
+  store.moveNode(anyNode.id, 2500, 1800, { label: 'test' });
+  store.setView({ zoom: 1.4, panX: 300, panY: 220 });
+  await sleep(200);
+  const b1 = counts();
+  store.resetWorkspaceLayout();
+  await sleep(500);
+  const b2 = counts();
+  const s2 = S();
+  add('B1 레이아웃 초기화(resetWorkspaceLayout) 전후 — 프로젝트·할 일·메모·포스트잇·연결선·노드 개수/ID 100% 유지',
+    b1.items === b2.items && b1.projects === b2.projects && b1.tasks === b2.tasks && b1.notes === b2.notes && b1.edges === b2.edges && b1.nodes === b2.nodes && b1.stickies === b2.stickies && b1.ids === b2.ids && b0.ids === b2.ids,
+    JSON.stringify({ before: b1, after: b2 }));
+  add('B2 레이아웃 초기화 후 — 위젯 위치/도크/줌/접기(영역·노드)만 기본값으로 초기화',
+    s2.canvas.workspace.widgets.today.x !== 500 && s2.canvas.workspace.widgets.today.collapsed === false && s2.canvas.view.zoom === 1 &&
+    !s2.canvas.areas.collapsed.projects && Object.values(s2.canvas.nodes).every((n) => !n.collapsed),
+    JSON.stringify({ x: s2.canvas.workspace.widgets.today.x, collapsed: s2.canvas.workspace.widgets.today.collapsed, zoom: s2.canvas.view.zoom, areaCollapsed: !!s2.canvas.areas.collapsed.projects }));
+  // 홈 위젯 배치 초기화(store.resetHomeLayout)도 데이터·캔버스 배치를 건드리지 않는다
+  const hwBefore = JSON.stringify(S().settings.homeWorkspace);
+  store.setHomeWidgetState('today', { col: 4, span: 4, collapsed: true }, { label: 'test' });
+  await sleep(150);
+  const cBeforeHomeReset = counts();
+  store.resetHomeLayout();
+  await sleep(500);
+  const cAfterHomeReset = counts();
+  add('B3 홈 위젯 배치 초기화(resetHomeLayout) — 홈 배치만 기본값 · 데이터·캔버스 배치 그대로',
+    cBeforeHomeReset.items === cAfterHomeReset.items && cBeforeHomeReset.ids === cAfterHomeReset.ids && cBeforeHomeReset.edges === cAfterHomeReset.edges && cBeforeHomeReset.nodes === cAfterHomeReset.nodes && cBeforeHomeReset.stickies === cAfterHomeReset.stickies &&
+    S().settings.homeWorkspace.widgets.today.col === 0 && S().settings.homeWorkspace.widgets.today.collapsed === false && !!$('#today-alert') && $$('.hm-widget').length >= 5,
+    `items ${cBeforeHomeReset.items}→${cAfterHomeReset.items} col=${S().settings.homeWorkspace.widgets.today.col}`);
+
+  /* ---------- C. 할 일 초기화 (프로젝트·메모 유지) ---------- */
+  d = seedData();
+  api().setPcView('today'); await sleep(800);
+  const c0 = counts();
+  click('#settings-btn'); await sleep(200);
+  click('#btn-reset-tasks'); await sleep(220);
+  const cModal = !$('#confirm-modal').hidden;
+  const cMsg = $('#confirm-message').textContent;
+  add('C1 할 일 초기화 클릭 → 확인 모달에 일반 할 일 개수 + 프로젝트·메모(포스트잇)·배치 유지 안내 + Ctrl+Z 안내',
+    cModal && /일반 할 일 \d+개/.test(cMsg) && /프로젝트 \d+개/.test(cMsg) && /메모 \d+개/.test(cMsg) && /위젯 배치/.test(cMsg) && /Ctrl\+Z/.test(cMsg),
+    cMsg.replace(/\s+/g, ' ').slice(0, 140));
+  click('#confirm-ok'); await sleep(700);
+  const c1 = counts();
+  const stC = S();
+  add('C2 할 일 초기화 실행 — 일반 할 일만 삭제(type=task·category!=project) · 프로젝트 2개·메모·포스트잇·일정·노드/연결 정리 유지',
+    c1.tasks === 0 && c1.projects === c0.projects && c1.notes === c0.notes && c1.events === c0.events && c0.projects === 2 && c0.notes === 1 && c0.tasks === 4 && c1.items === 4 &&
+    c1.stickies === c0.stickies && c1.edges === 0 && c1.nodes === 2 && Object.values(stC.items).every((i) => !(i.type === 'task' && i.category !== 'project')),
+    JSON.stringify({ before: { tasks: c0.tasks, projects: c0.projects, notes: c0.notes, events: c0.events, stickies: c0.stickies, edges: c0.edges, nodes: c0.nodes, items: c0.items }, after: { tasks: c1.tasks, projects: c1.projects, notes: c1.notes, events: c1.events, stickies: c1.stickies, edges: c1.edges, nodes: c1.nodes, items: c1.items } }));
+  add('C3 할 일 초기화 후 프로젝트 진행률 0% 재계산 (하위 작업 0개) · 붙어 있던 포스트잇은 떨어져 보존',
+    stC.items[d.p1].status !== 'done' && getProgText(d.p1) === '0%' && !!stC.stickies[d.stickyAttached] && stC.stickies[d.stickyAttached].attachedNodeId === null,
+    `p1=${stC.items[d.p1] && stC.items[d.p1].status} prog=${getProgText(d.p1)} attached=${stC.stickies[d.stickyAttached] && stC.stickies[d.stickyAttached].attachedNodeId}`);
+  // Ctrl+Z 실제 키 입력으로 복구
+  keydownOn(D(iframe), { key: 'z', code: 'KeyZ', ctrlKey: true }); await sleep(600);
+  const c2 = counts();
+  add('C4 Ctrl+Z 실행 취소 → 삭제한 일반 할 일 4개·연결선·노드까지 원상 복구',
+    c2.tasks === c0.tasks && c2.ids === c0.ids && c2.edges === c0.edges && c2.nodes === c0.nodes && c2.stickies === c0.stickies,
+    JSON.stringify({ tasks: `${c0.tasks}→${c1.tasks}→${c2.tasks}`, edges: `${c0.edges}→${c1.edges}→${c2.edges}`, nodes: `${c0.nodes}→${c1.nodes}→${c2.nodes}` }));
+
+  /* ---------- D. 데이터 초기화 (배치 유지) ---------- */
+  d = seedData();
+  api().setPcView('canvas'); await sleep(700);
+  store.setWidgetState('today', { x: 420, y: 610, w: 360 }, { label: 'test' });
+  store.setHomeWidgetState('today', { col: 5, span: 4 }, { label: 'test' });
+  await sleep(200);
+  const layoutBefore = JSON.stringify({ cw: S().canvas.workspace.widgets.today, hw: S().settings.homeWorkspace.widgets.today, view: S().canvas.view });
+  store.setView({ zoom: 1.25, panX: 90, panY: 60 });
+  await sleep(150);
+  const layoutViewBefore = JSON.stringify({ cw: S().canvas.workspace.widgets.today, hw: S().settings.homeWorkspace.widgets.today, view: S().canvas.view });
+  const d0 = counts();
+  click('#settings-btn'); await sleep(200);
+  click('#btn-reset-data'); await sleep(220);
+  const dMsg = $('#confirm-message').textContent;
+  click('#confirm-ok'); await sleep(700);
+  const d1 = counts();
+  const stD = S();
+  add('D1 데이터 초기화 확인 모달(프로젝트·할 일·메모·연결·포스트잇 개수 + 위젯 배치 유지 안내) 후 실행 → 모든 데이터 0',
+    /프로젝트 \d+개/.test(dMsg) && /할 일 \d+개/.test(dMsg) && /메모 \d+개/.test(dMsg) && /연결 \d+개/.test(dMsg) && /위젯 배치/.test(dMsg) &&
+    d0.items === 8 && d1.items === 0 && d1.edges === 0 && d1.nodes === 0 && d1.stickies === 0,
+    `items ${d0.items}→${d1.items} edges=${d1.edges} nodes=${d1.nodes} stickies=${d1.stickies}`);
+  const layoutAfter = JSON.stringify({ cw: stD.canvas.workspace.widgets.today, hw: stD.settings.homeWorkspace.widgets.today, view: stD.canvas.view });
+  add('D2 데이터 초기화 — 홈·캔버스 위젯 배치(위치·크기·도킹)와 줌/시점은 그대로 유지',
+    layoutAfter === layoutViewBefore && stD.settings.theme === 'dark', `${layoutBefore === layoutViewBefore ? 'view changed as expected' : 'view same'} afterMatch=${layoutAfter === layoutViewBefore}`);
+  keydownOn(D(iframe), { key: 'z', code: 'KeyZ', ctrlKey: true }); await sleep(600);
+  const d2 = counts();
+  add('D3 Ctrl+Z → 데이터 초기화 이전(프로젝트·할 일·메모·포스트잇·연결·노드) 전부 복구',
+    d2.items === d0.items && d2.ids === d0.ids && d2.edges === d0.edges && d2.nodes === d0.nodes && d2.stickies === d0.stickies && d2.projects === d0.projects,
+    JSON.stringify({ items: `${d0.items}→${d1.items}→${d2.items}`, edges: `${d0.edges}→${d1.edges}→${d2.edges}` }));
+
+  /* ---------- E. 전체 초기화 (데이터 + 배치·줌) ---------- */
+  d = seedData();
+  api().setPcView('today'); await sleep(700);
+  store.setHomeWidgetState('today', { col: 5, span: 4 }, { label: 'test' });
+  store.setWidgetState('today', { x: 420, y: 610, w: 360 }, { label: 'test' });
+  store.setView({ zoom: 1.25, panX: 90, panY: 60 });
+  store.setUiFontScale(1.15);
+  await sleep(200);
+  const e0 = counts();
+  const eHomeBefore = JSON.stringify(S().settings.homeWorkspace.widgets.today);
+  click('#settings-btn'); await sleep(200);
+  click('#btn-reset-all'); await sleep(220);
+  const eMsg = $('#confirm-message').textContent;
+  click('#confirm-ok'); await sleep(700);
+  const e1 = counts();
+  const stE = S();
+  add('E1 전체 초기화 확인 모달(데이터 + 홈·캔버스 위젯 배치·줌 + 설정 유지 안내) 후 실행 → 데이터 0 · 홈/캔버스 위젯 배치·줌 초기 상태',
+    /위젯 배치/.test(eMsg) && /줌/.test(eMsg) && /설정은 유지/.test(eMsg) &&
+    e0.items === 8 && e1.items === 0 && e1.edges === 0 && e1.nodes === 0 && e1.stickies === 0 &&
+    stE.settings.homeWorkspace.widgets.today.col === 0 && stE.settings.homeWorkspace.widgets.today.span === 3 &&
+    stE.canvas.workspace.widgets.today.x !== 420 && stE.canvas.view.zoom === 1 && stE.settings.uiFontScale === 1.15,
+    JSON.stringify({ items: `${e0.items}→${e1.items}`, homeCol: stE.settings.homeWorkspace.widgets.today.col, canvasX: stE.canvas.workspace.widgets.today.x, zoom: stE.canvas.view.zoom, font: stE.settings.uiFontScale }));
+  keydownOn(D(iframe), { key: 'z', code: 'KeyZ', ctrlKey: true }); await sleep(700);
+  const e2 = counts();
+  add('E2 Ctrl+Z → 전체 초기화 이전 데이터 + 홈·캔버스 위젯 배치·줌 모두 복구',
+    e2.items === e0.items && e2.ids === e0.ids && e2.edges === e0.edges && e2.stickies === e0.stickies &&
+    JSON.stringify(S().settings.homeWorkspace.widgets.today) === eHomeBefore && S().canvas.view.zoom === 1.25,
+    JSON.stringify({ items: `${e0.items}→${e1.items}→${e2.items}`, zoom: S().canvas.view.zoom, home: S().settings.homeWorkspace.widgets.today.col }));
+  store.setUiFontScale(1);
+
+  /* ---------- F. 좌측 내비 다크↔라이트 원클릭 ---------- */
+  store.setTheme('dark'); api().setPcView('today'); await sleep(600);
+  const hBtn = $('#home-nav [data-theme-toggle]');
+  const hSunBefore = W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-sun')).display;
+  const hMoonBefore = W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-moon')).display;
+  const hLabelBefore = (hBtn.querySelector('.nav-theme-label') || {}).textContent || '';
+  hBtn.click(); await sleep(500);
+  const lightState = { theme: S().settings.theme, attr: D(iframe).documentElement.dataset.theme, bg: cs('body', 'backgroundColor'), label: (hBtn.querySelector('.nav-theme-label') || {}).textContent, title: hBtn.getAttribute('title'),
+    sun: W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-sun')).display, moon: W(iframe).getComputedStyle(hBtn.querySelector('.nav-theme-moon')).display };
+  add('F1 홈 좌측 내비 버튼 클릭 한 번 → 즉시 라이트 모드(settings.theme=light · html[data-theme=light] · 배경 쿨 미스트 · 라벨/툴팁 "다크 모드" · 달 아이콘 표시)',
+    lightState.theme === 'light' && lightState.attr === 'light' && (lightState.bg === 'rgb(238, 242, 246)' || lightState.bg === 'rgb(241, 245, 249)') &&
+    lightState.label === '다크 모드' && /다크 모드로 전환/.test(lightState.title) && lightState.moon !== 'none' && lightState.sun === 'none' &&
+    hSunBefore !== 'none' && hMoonBefore === 'none' && hLabelBefore === '라이트 모드',
+    JSON.stringify(lightState) + ` before=${hSunBefore}/${hMoonBefore}/${hLabelBefore}`);
+  // 캔버스 64px 레일에서도 — 홈에서 다시 다크로 돌린 뒤 캔버스로 이동
+  hBtn.click(); await sleep(450);
+  const backDark = S().settings.theme === 'dark' && !D(iframe).documentElement.dataset.theme;
+  api().setPcView('canvas'); await sleep(700);
+  const cBtn = $('#canvas-nav [data-theme-toggle]');
+  const cRect = rect(cBtn);
+  const cLabelDisp = W(iframe).getComputedStyle(cBtn.querySelector('.nav-theme-label')).display;
+  const cSunDisp = W(iframe).getComputedStyle(cBtn.querySelector('.nav-theme-sun')).display;
+  cBtn.click(); await sleep(550);
+  const canvasThemeState = { theme: S().settings.theme, attr: D(iframe).documentElement.dataset.theme, labelHidden: cLabelDisp === 'none', sunShown: cSunDisp !== 'none', w: Math.round(cRect.w), h: Math.round(cRect.h), inRail: !!cBtn.closest('#canvas-nav.tv-nav'), aria: cBtn.getAttribute('aria-label') };
+  add('F2 홈 버튼 재클릭 → 다크 복귀 · 캔버스 64px 레일에서도 테마 버튼 표시(라벨 숨김·아이콘만, 44×44) + 클릭 한 번으로 라이트 전환',
+    backDark && canvasThemeState.theme === 'light' && canvasThemeState.attr === 'light' && canvasThemeState.labelHidden && canvasThemeState.sunShown && canvasThemeState.inRail && canvasThemeState.w >= 40 && canvasThemeState.h >= 40 && /다크 모드로 전환/.test(canvasThemeState.aria || ''),
+    JSON.stringify(canvasThemeState));
+  cBtn.click(); await sleep(450);
+  const canvasBackDark = S().settings.theme === 'dark' && !D(iframe).documentElement.dataset.theme;
+
+  /* ---------- G. 알림 배너 1안 기본 / 2안 펼침 / 알림창 2안 ---------- */
+  store.clearAllData(); store.resetHomeLayout(); store.resetWorkspaceLayout(); store.setTheme('dark');
+  const today = store.today();
+  const gp = store.addItem({ title: 'PPLAN 출시 준비', category: 'project', type: 'task', important: true }).id;
+  store.placeOnCanvas(gp, 100, 120);
+  const gt = store.addItem({ title: '오늘 마감 작업', category: 'work', type: 'task', important: true, dueAt: today, scheduledAt: today }).id;
+  store.placeOnCanvas(gt, 560, 120);
+  store.addQuestion({ text: '오늘 마감인 중요한 작업이에요. 지금 처리할까요?', hint: `마감일은 ${today} 이에요.`, choices: ['오늘', '내일', '이번 주말'], linkedItemId: gt, category: 'required', priority: 'high' });
+  api().setPcView('today'); await sleep(900);
+  await sleep(500);
+  const innerCompact = $('#today-alert .hm-alert-inner');
+  const alertR0 = $('#today-alert').getBoundingClientRect();
+  const quickPrimary = $('#today-alert .hm-alert-quick-primary');
+  const quickSecond = $('#today-alert .hm-alert-quick-second');
+  const compactInfo = {
+    compact: !!innerCompact && innerCompact.classList.contains('hm-alert-compact') && !innerCompact.classList.contains('is-open'),
+    h: Math.round(alertR0.height),
+    bar: W(iframe).getComputedStyle(innerCompact, '::before').width,
+    primary: quickPrimary ? quickPrimary.textContent.trim() : null,
+    second: quickSecond ? quickSecond.textContent.trim() : null,
+    snooze: !!$('#today-alert .hm-alert-quick-snooze'),
+    pos: /1 \/ 1/.test(($('#today-alert .tv-alert-pos') || {}).textContent || ''),
+    chev: !!$('#today-alert .tv-alert-chev'),
+    detailHidden: $('#today-alert .tv-alert-detail') ? $('#today-alert .tv-alert-detail').hidden : false,
+  };
+  add('G1 기본(접힘) = 1안 컴팩트 1줄 액션 바 — 높이 48~58px · 3px 포인트 바 · [오늘로 확정]·[내일로 마감 미루기]·나중에·1/1·⌄ · 요약 1줄 말줄임',
+    compactInfo.compact && compactInfo.h >= 46 && compactInfo.h <= 60 && compactInfo.bar === '3px' && compactInfo.primary === '오늘로 확정' && compactInfo.second === '내일로 마감 미루기' && compactInfo.snooze && compactInfo.pos && compactInfo.chev && compactInfo.detailHidden &&
+    cs('#today-alert .tv-q-text', 'whiteSpace') === 'nowrap' && cs('#today-alert .tv-q-text', 'textOverflow') === 'ellipsis',
+    JSON.stringify(compactInfo));
+  // 클릭 → 2안 펼침
+  click('#today-alert .tv-alert-line'); await sleep(650);
+  const split = $('#today-alert .hm-alert-split');
+  const leftCol = $('#today-alert .hm-alert-left');
+  const rightCol = $('#today-alert .hm-alert-right');
+  const splitInfo = split && leftCol && rightCol ? {
+    grid: cs(split, 'gridTemplateColumns'),
+    border: cs(leftCol, 'borderRightWidth'),
+    leftTitle: ($('#today-alert .hm-alert-left .tv-q-task') || {}).textContent || '',
+    leftQ: ($('#today-alert .hm-alert-left .tv-q-text') || {}).textContent || '',
+    tag: ($('#today-alert .hm-alert-tag') || {}).textContent.replace(/\s+/g, ' ').trim(),
+    btns: $$('#today-alert .hm-alert-right .tv-q-choices .tv-q-choice').map((b) => b.textContent.trim()),
+    footLinks: $$('#today-alert .hm-alert-foot .tv-q-link').map((b) => b.textContent.trim()),
+    footNav: !!$('#today-alert .hm-alert-foot .tv-alert-pos'),
+    footChev: ($('#today-alert .hm-alert-foot .tv-alert-chev') || {}).textContent || '',
+    openClass: $('#today-alert .hm-alert-inner').classList.contains('is-open'),
+    detailShown: $('#today-alert .tv-alert-detail') && !$('#today-alert .tv-alert-detail').hidden,
+  } : null;
+  add('G2 배너 클릭 → 2안 좌우 2단 분할 카드(좌: D-DAY·필수 확인 배지 + 전체 제목·질문 / 우: 오늘로 확정·내일로 마감 미루기·이번 주말 + 직접 입력·나중에·1/1·⌃)',
+    !!splitInfo && splitInfo.openClass && splitInfo.detailShown && splitInfo.grid.split(' ').length === 2 && splitInfo.border === '1px' &&
+    splitInfo.leftTitle === '오늘 마감 작업' && splitInfo.leftQ === '오늘 마감인 중요한 작업이에요. 지금 처리할까요?' && /D-DAY · 필수 확인/.test(splitInfo.tag) &&
+    splitInfo.btns[0] === '오늘로 확정' && splitInfo.btns[1] === '내일로 마감 미루기' && splitInfo.btns.length === 3 &&
+    splitInfo.footLinks.join(',') === '직접 입력,나중에' && splitInfo.footNav && splitInfo.footChev === '⌃',
+    JSON.stringify(splitInfo));
+  // 펼침 후 벤토 위젯 겹침/간격
+  const alertR = $('#today-alert').getBoundingClientRect();
+  const cards = Array.from(D(iframe).querySelectorAll('.hm-card, .hm-widget')).map((el) => ({ el, r: el.getBoundingClientRect() })).filter((o) => o.r.width > 0 && o.r.height > 0 && o.el.id !== 'today-alert');
+  const below = cards.filter((o) => o.r.left < alertR.right - 4 && o.r.right > alertR.left + 4 && o.r.top >= alertR.top);
+  const minGapBelow = below.length ? Math.min(...below.map((o) => Math.round(o.r.top - alertR.bottom))) : null;
+  const overlaps = below.filter((o) => o.r.top < alertR.bottom - 1).length;
+  add('G3 2안 펼침 후 아래 벤토 위젯이 16px 간격 유지(겹침 0)로 자연스럽게 아래로 밀림',
+    alertR.height > 150 && below.length >= 1 && overlaps === 0 && minGapBelow >= 14 && minGapBelow <= 20,
+    `alertH=${Math.round(alertR.height)} below=${below.length} minGap=${minGapBelow} overlaps=${overlaps}`);
+  // 라이트 모드 2안
+  store.setTheme('light'); await sleep(550);
+  const lightSplit = { cardBg: cs('#today-alert', 'backgroundColor'), leftBg: cs('#today-alert .hm-alert-left', 'backgroundColor'), title: cs('#today-alert .hm-alert-left .tv-q-task', 'color'), qColor: cs('#today-alert .hm-alert-left .tv-q-text', 'color'), border: cs('#today-alert .hm-alert-left', 'borderRightColor'), primaryBg: cs('#today-alert .hm-alert-right .tv-q-primary', 'backgroundColor'), primaryInk: cs('#today-alert .hm-alert-right .tv-q-primary', 'color') };
+  add('G4 라이트 모드 2안 — 흰 카드·밝은 구분선·짙은 제목/질문 글씨·라임 슬레이트 주요 버튼(#65A30D/#14260A) 대비 유지',
+    lightSplit.cardBg === 'rgb(255, 255, 255)' && lightSplit.title === 'rgb(15, 23, 42)' && lightSplit.qColor === 'rgb(71, 85, 105)' && lightSplit.primaryBg === 'rgb(101, 163, 13)' && lightSplit.primaryInk === 'rgb(20, 38, 10)',
+    JSON.stringify(lightSplit));
+  store.setTheme('dark'); await sleep(450);
+  // 접기 → 알림창 2안
+  click('#today-alert .hm-alert-foot .tv-alert-chev'); await sleep(450);
+  const compactAgain = !!$('#today-alert .hm-alert-compact');
+  click('#home-nav [data-hm-nav="alerts"]'); await sleep(700);
+  const popup = $('#question-popup');
+  const popupOpen = !!popup && !popup.hidden;
+  const nCard = popup ? popup.querySelector('#question-now .notif-card.notif-split') : null;
+  const nLeft = nCard ? nCard.querySelector('.notif-left') : null;
+  const nRight = nCard ? nCard.querySelector('.notif-right') : null;
+  const notifInfo = nCard && nLeft && nRight ? {
+    grid: W(iframe).getComputedStyle(nCard).gridTemplateColumns,
+    title: (nLeft.querySelector('.notif-task') || {}).textContent || '',
+    q: (nLeft.querySelector('.notif-question') || {}).textContent || '',
+    tag: (nLeft.querySelector('.notif-cat') || {}).textContent.replace(/\s+/g, ' ').trim(),
+    btns: Array.from(nRight.querySelectorAll('.notif-choices .notif-btn')).map((b) => b.textContent.trim()),
+    foot: Array.from(nRight.querySelectorAll('.notif-foot .notif-btn')).map((b) => b.textContent.trim()),
+    border: W(iframe).getComputedStyle(nLeft).borderRightWidth,
+  } : null;
+  add('G5 좌측 내비 알림 창 — 각 알림 카드가 2안 좌우 2단 분할 카드(좌: D-DAY·필수 확인 + 전체 제목·질문 / 우: 오늘로 확정·내일로 마감 미루기·이번 주말 + 나중에)',
+    compactAgain && popupOpen && !!notifInfo && notifInfo.grid.split(' ').length === 2 && notifInfo.border === '1px' &&
+    notifInfo.title === '오늘 마감 작업' && notifInfo.q === '오늘 마감인 중요한 작업이에요. 지금 처리할까요?' && /D-DAY · 필수 확인/.test(notifInfo.tag) &&
+    notifInfo.btns[0] === '오늘로 확정' && notifInfo.btns[1] === '내일로 마감 미루기' && notifInfo.foot.join(',') === '나중에',
+    JSON.stringify(notifInfo));
+  D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(150);
+
+  add('H1 PC 콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+}
+
+function getProgText(pid) {
+  const node = D(iframe).querySelector(`#node-layer .node[data-item-id="${pid}"] .proj-pct`);
+  return node ? node.textContent.trim() : null;
+}
+
+(async function main() {
+  try { await run(); } catch (e) { add('r24 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r24done = true;
+})();
+</script>
+</body>
+</html>

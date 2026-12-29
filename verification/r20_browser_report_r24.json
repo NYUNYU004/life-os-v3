@@ -1,0 +1,134 @@
+{
+  "title": "PASS 0 25",
+  "passed": 25,
+  "failed": 0,
+  "total": 25,
+  "results": [
+    {
+      "name": "N1 홈 스톱워치 탭: 카드 높이 자연 축소 · 아래 텅 빈 여백 없음(≤34px)",
+      "ok": true,
+      "detail": "h 405->251 bottomGap=16"
+    },
+    {
+      "name": "N2 높이 고정(수동) 상태에서도 스톱워치 탭 전환 시 자동 높이로 풀려 축소",
+      "ok": true,
+      "detail": "frozen=true autoH=true h 405->251"
+    },
+    {
+      "name": "N3 타이머 숫자 영역 클릭 가능(포인터 커서 · 툴팁)",
+      "ok": true,
+      "detail": "cursor=pointer title=클릭하면 간단히 보기 / 전체 보기 전환"
+    },
+    {
+      "name": "N4 타이머 숫자 클릭 → 간단히 미니: 카드 투명(배경·테두리·그림자 제거)·헤더 숨김·링+숫자만 · 높이 초컴팩트",
+      "ok": true,
+      "detail": "mini=true bg=rgba(0, 0, 0, 0) border=rgba(0, 0, 0, 0) shadow=none head=none ctrl=none bar=none ring=148 h 405->154 ls=1"
+    },
+    {
+      "name": "N5 미니 모드에서 끌어서 이동 가능(드래그 중 원본이 따라옴·transition 0s·미니 유지 · 놓으면 위치/순서 변경)",
+      "ok": true,
+      "detail": "mid={\"dragging\":true,\"trans\":\"0s\",\"bodyCls\":true,\"dLeft\":-40,\"dTop\":20} order 4->4 left 868->772 mini=true"
+    },
+    {
+      "name": "N6 미니에서 숫자 다시 클릭 → 전체 카드 UI 복귀(헤더·컨트롤 표시 · 높이 복원 · 저장 해제)",
+      "ok": true,
+      "detail": "mini=false h=405 (full 405)"
+    },
+    {
+      "name": "N7 스톱워치 숫자 클릭 → 미니: 투명 배경·헤더/버튼 숨김·큰 숫자만 · 높이 초컴팩트",
+      "ok": true,
+      "detail": "mini=true bg=rgba(0, 0, 0, 0) ctrl=none h 251->67 txt=00:00"
+    },
+    {
+      "name": "N8 홈 레일 리사이저 평소 숨김(선·손잡이 투명) · 호버/드래그(is-active) 때만 표시 · 높이가 레일 위젯 범위로 제한(아래 카드 가로지르지 않음)",
+      "ok": true,
+      "detail": "bg=rgba(0, 0, 0, 0) afterOpacity=0 onOpacity=1 onBg=rgba(213, 248, 120, 0.65) railRectBottom=684 widgetsBottom=684 h=612"
+    },
+    {
+      "name": "N9 캔버스에 집중 도구 위젯 표시(자유 위젯 · 리사이즈 핸들 존재)",
+      "ok": true,
+      "detail": "ws-widget ws-w-focus is-autoh is-screen-fixed"
+    },
+    {
+      "name": "N10 캔버스 자유 위젯 탭 전환: 스톱워치에서 카드 높이 자연 축소(빈 여백 없음)",
+      "ok": true,
+      "detail": "h 410->256"
+    },
+    {
+      "name": "N11 캔버스 수동 높이 고정 상태에서도 스톱워치 탭 전환 시 자동 높이로 풀려 축소",
+      "ok": true,
+      "detail": "frozen=true autoH=true h 410->256"
+    },
+    {
+      "name": "N12 캔버스 자유 집중 도구 오른쪽 핸들 드래그 → 너비 확대 저장 · 자동 높이(autoH) 유지",
+      "ok": true,
+      "detail": "w=348 rectW=348 autoH=true"
+    },
+    {
+      "name": "N13 캔버스 자유 집중 도구 아래 핸들 드래그 → 높이 늘려 저장(autoH=false)",
+      "ok": true,
+      "detail": "h 410->490 domH=490"
+    },
+    {
+      "name": "N14 캔버스 자유 집중 도구 모서리 핸들 드래그 → 너비·높이 동시 조절 저장",
+      "ok": true,
+      "detail": "w 348->288 h 490->530"
+    },
+    {
+      "name": "N15 캔버스에서 작게 줄임(폭 220): 숫자 위주 컴팩트 자동 보기(탭·바 숨김 · 작은 링/숫자·버튼 유지 · 넘침 없음)",
+      "ok": true,
+      "detail": "{\"top\":\"none\",\"bar\":\"none\",\"ctrl\":\"flex\",\"swFont\":40,\"sw\":0} ringW=112"
+    },
+    {
+      "name": "N16 다시 넓히면 전체 UI 복귀(탭·바 표시)",
+      "ok": true,
+      "detail": "top=flex"
+    },
+    {
+      "name": "N17 캔버스 위젯 끌기: 고스트 복제 없음 · 원본이 직접 따라옴(흐린 잔상 없음) · transition 0s · 놓으면 이동 저장",
+      "ok": true,
+      "detail": "{\"ghosts\":0,\"dragging\":true,\"undock\":false,\"opacity\":\"1\",\"trans\":\"0s\"} left 120->190px top 140->189px"
+    },
+    {
+      "name": "N18 캔버스 집중 도구 숫자 클릭 → 투명 미니 모드(헤더 숨김·배경/그림자 제거)",
+      "ok": true,
+      "detail": "{\"mini\":true,\"rootMini\":true,\"head\":\"none\",\"bg\":\"rgba(0, 0, 0, 0)\",\"shadow\":\"none\"}"
+    },
+    {
+      "name": "N19 캔버스 미니 모드에서 숫자를 끌면 위젯 이동(고스트 없음 · 미니 유지)",
+      "ok": true,
+      "detail": "{\"ghosts\":0,\"dragging\":true} left 190->242px mini=true"
+    },
+    {
+      "name": "N20 캔버스 미니에서 숫자 다시 클릭 → 전체 카드 복귀",
+      "ok": true,
+      "detail": "mini=false"
+    },
+    {
+      "name": "N21 캔버스 오른쪽 도킹 집중 도구: 도킹 경계선 드래그로 패널 너비 조절 동작",
+      "ok": true,
+      "detail": "w 300->350 setting=350"
+    },
+    {
+      "name": "N22 캔버스 도킹 상태에서도 스톱워치 탭 전환 시 카드 높이 자연 축소",
+      "ok": true,
+      "detail": "h 403->249 docked=true"
+    },
+    {
+      "name": "N23 캔버스 도킹 위젯 작업 행: 체크박스 왼쪽 들여쓰기 슬림(≤20px · 헤더 아이콘 시작선 정렬) · 그립은 공간 차지 안 함",
+      "ok": true,
+      "detail": "inset=15.0px headPaddingLeft=14 gripPos=absolute"
+    },
+    {
+      "name": "N24 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 24 · 실패 0"
+    }
+  ],
+  "errors": []
+}

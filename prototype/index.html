@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261229r" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261229s" />
     <script>
       try { if (window.localStorage && localStorage.getItem('pplan:theme') === 'light') document.documentElement.dataset.theme = 'light'; } catch (e) {}
     </script>
@@ -116,12 +116,6 @@
                 <span>삭제 전 확인 모달</span>
               </label>
               <div class="setting-divider"></div>
-              <div class="setting-label">화면 테마</div>
-              <div id="setting-theme" class="font-scale-group theme-group" role="group" aria-label="화면 테마">
-                <button type="button" class="font-scale-btn theme-btn" data-theme-opt="dark" aria-pressed="true">🌙 다크<small>기본</small></button>
-                <button type="button" class="font-scale-btn theme-btn" data-theme-opt="light" aria-pressed="false">☀️ 라이트<small>쿨 미스트</small></button>
-              </div>
-              <div class="setting-divider"></div>
               <div class="setting-label">글자 크기</div>
               <div id="setting-font-scale" class="font-scale-group" role="group" aria-label="인터페이스 글자 크기">
                 <button type="button" class="font-scale-btn" data-ui-scale="0.9">작게<small>90%</small></button>
@@ -138,11 +132,11 @@
               <div class="setting-divider"></div>
               <div class="setting-label">초기화</div>
               <div class="setting-buttons">
-                <button type="button" class="btn" id="today-layout-reset">홈 위젯 배치 초기화</button>
-                <button type="button" class="btn" id="btn-workspace-reset">캔버스 레이아웃 초기화</button>
-                <button type="button" class="btn btn-danger-ghost" id="btn-clear-canvas">전체 데이터 초기화</button>
+                <button type="button" class="btn" id="btn-reset-tasks">할 일 초기화</button>
+                <button type="button" class="btn" id="btn-reset-data">데이터 초기화</button>
+                <button type="button" class="btn btn-danger-ghost" id="btn-reset-all">전체 초기화</button>
               </div>
-              <div class="setting-note">배치 초기화는 화면 위치만 되돌리고 작업 데이터는 그대로 유지합니다. 전체 데이터 초기화는 실행 취소(Ctrl+Z)로 되돌릴 수 있어요.</div>
+              <div class="setting-note">할 일만 · 데이터(위젯 배치 유지) · 전체(데이터+배치·줌), 모두 Ctrl+Z로 되돌릴 수 있어요.</div>
               <div class="setting-divider"></div>
               <div class="setting-label">백업 · 복원</div>
               <div class="setting-buttons">
@@ -192,6 +186,11 @@
                 <div id="hn-notes" class="hm-nav-expand hm-nav-notes" hidden></div>
               </nav>
               <div class="tv-nav-foot">
+                <button type="button" class="tv-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
+                  <svg class="nav-theme-ico nav-theme-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
+                  <svg class="nav-theme-ico nav-theme-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg>
+                  <span class="nav-theme-label">라이트 모드</span>
+                </button>
                 <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="archive" aria-expanded="false" title="보관함 — 완료·보관 프로젝트 관리">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3H4zM5.5 10.5v9h13v-9M9.5 14h5"/></svg>
                   <span>보관함</span>
@@ -271,6 +270,11 @@
             </button>
           </nav>
           <div class="tv-nav-foot">
+            <button type="button" class="tv-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
+              <svg class="nav-theme-ico nav-theme-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
+              <svg class="nav-theme-ico nav-theme-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg>
+              <span class="cv-nav-label nav-theme-label">라이트 모드</span>
+            </button>
             <button type="button" class="tv-nav-item" data-tvnav="archive" title="보관함" aria-label="보관함">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3H4zM5.5 10.5v9h13v-9M9.5 14h5"/></svg>
               <span class="cv-nav-label">보관함</span>
@@ -594,6 +598,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261229r"></script>
+    <script type="module" src="./src/app.js?v=r17-20261229s"></script>
   </body>
 </html>

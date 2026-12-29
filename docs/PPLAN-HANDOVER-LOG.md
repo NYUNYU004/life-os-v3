@@ -1799,3 +1799,35 @@ python3 verification/run_dom_smoke.py
 - 배포 커밋: **`05ca04e`** (`r23: Ctrl+F/Cmd+F 어디서든 자연어 빠른 입력 모달 · 날짜/프로젝트 미리보기 배지 · 자산 버전 r17-20261229r`) — `main` 푸시 완료.
 - 라이브 버전 `r17-20261229r` 확인. **SHA-256 로컬=라이브 일치 17 / 17**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r23-selftest.html` (해시 목록 `/workspace/downloads/r23-live-sha256.txt`).
 - 운영 라이브 실브라우저(`verification/r23_live_report.json`): `tests/r23-selftest.html` **42 / 42 통과**, 콘솔 오류 0 · 실키보드 `Control+f` → 모달 표시(640×111 @ 400,126) · 포커스 `quick-input` · 검색 숨김 · 미리보기 `디자인 수정 | 할 일 | 업무 | 3일 뒤 마감 · 1/1` → Enter → `예정 1 01 금 디자인 수정` · 라이트 패널 `rgb(255,255,255)`·버튼 `rgb(101,163,13)`·잉크 `rgb(20,38,10)` · 캔버스 Ctrl+F `빠른입력 미정테스트` → 캔버스 `미정 1 빠른입력 미정테스트` · Ctrl+K 검색 열림 유지 · 콘솔 오류 0. 라이브 캡처 `browser/r23-LIVE-home-dark-modal.png`, `r23-LIVE-home-dark-after-add.png`, `r23-LIVE-home-light-modal.png`, `r23-LIVE-canvas-after-add.png`.
+
+## 43. r24 — 초기화 3종 개편 · 레이아웃 초기화 데이터 보존 · 내비 다크/라이트 토글 · 확인 필요 배너 1안/2안 (2026-12-29)
+
+### 43.1 요청과 확정 사항
+- 사용자 제보: 설정 → `캔버스 레이아웃 초기화` 확인 모달(`레이아웃을 초기화할까요? … 작업 22개의 데이터 … 그대로 유지`) 실행 후 **프로젝트·할 일이 사라져 보임**. 요청: *"프로젝트 빼고 할일만 삭제하는 항목도 넣기로 했잖아"*.
+- 사용자 확정(seq 7616): 설정 ⚙ `초기화` 섹션은 **딱 3버튼** — **`할 일 초기화`** (일반 할 일 `type==='task' && category!=='project'`만 삭제, 프로젝트·메모·포스트잇·위젯 배치 유지) / **`데이터 초기화`** (모든 데이터 삭제, 홈·캔버스 위젯 배치 유지) / **`전체 초기화`** (데이터 + 홈·캔버스 위젯 배치·줌까지 초기 상태). 셋 다 확인 모달 + **Undo(Ctrl+Z) 1단계 복구**.
+- 사용자 요청(seq 7627): *"목록에 다크랑 라이트 버전 밖에 네비게이션에 빼 바로 바로 변경할 수 있게"* → 설정 팝업의 `화면 테마` 블록 제거, **홈·캔버스 좌측 내비 하단에 다크↔라이트 원클릭 전환 버튼** 추가(64px 레일에서는 아이콘+툴팁).
+- 사용자 확정(seq 7681·7684): 알림 배너/알림창 — **기본(접힘)=1안 컴팩트 1줄 액션 바**, **누르거나 알림창에서 열면 2안 좌우 2단 분할 카드**.
+
+### 43.2 원인과 구현
+- **레이아웃 초기화 데이터 소실 원인·보완**: `resetWorkspaceLayout`/`resetHomeLayout` 자체는 `items`/`edges`를 건드리지 않으나, 이전 `캔버스 레이아웃 초기화` 흐름은 `pcView='canvas'`로 전환하며 **캔버스 영역·노드·그룹의 접기(`canvas.areas.collapsed`·`node.collapsed`·`group.collapsed`)와 숨겨진 목록(`canvasListOpen=false`)은 초기화하지 않고 뷰만 원점으로 되돌려** 프로젝트·할 일이 화면에서 사라진 것처럼 보일 수 있었다. `resetWorkspaceLayout`이 접기 상태까지 초기화하도록 보강했고, 설정의 배치 초기화 버튼과 레거시 `#today-layout-reset` 핸들러를 제거해 **배치만 지우는 경로가 데이터에 닿지 않음**을 회귀 테스트로 고정. `resetHomeLayout`도 홈 배치만 만진다.
+- `prototype/src/store.js` — `resetTasksOnly`(대상 삭제·연결/노드 정리·노드에 붙은 포스트잇은 `detachStickiesFromNodeInState`로 떼어 보존·`recomputeAncestorsFrom`로 프로젝트 진행률 0% 재계산) · `resetDataKeepLayout`(데이터/스틱키/질문/노드/그룹/영역 초기화, `canvas.workspace`·`canvas.view`·`settings.homeWorkspace` 유지) · `resetAll`(데이터 + `defaultWorkspaceState()` + `defaultHomeWorkspace()` + view 초기화) — 모두 `commit` 1단계 Undo. `currentStateSnapshot`/`applySnapshot`에 `rawCaptures` 포함. `resetWorkspaceLayout` 접기 초기화 보강.
+- `prototype/index.html` — 설정 팝업 `화면 테마` 블록 제거, 초기화 3버튼(`#btn-reset-tasks`·`#btn-reset-data`·`#btn-reset-all`)과 한 줄 안내 문구. `#home-nav .tv-nav-foot`·`#canvas-nav .tv-nav-foot`에 `[data-theme-toggle]`(해/달 SVG + 라벨) 추가. 자산 버전 `r17-20261229s`.
+- `prototype/src/app.js` — r24 초기화 3버튼 핸들러(요약 개수 안내 모달, 실행 후 `renderAll`+`canvas.render`, `실행 취소 (Ctrl+Z)` 토스트) · 레거시 `#today-layout-reset`·`#btn-workspace-reset`·`#btn-clear-canvas` 핸들러 제거 · `applyUiThemeButtons`가 `[data-theme-toggle]`의 다음 모드 라벨·툴팁·아이콘을 갱신, 클릭 위임 → `setThemeFromUi`. `notifCardHtml`을 2안 좌우 2단(`.notif-split`)으로 재구성(기존 `data-nq-act`·`.notif-questions`·`.notif-snooze` 훅 유지).
+- `prototype/src/home.js` — `renderAlert` 기본(접힘)=1안 `.hm-alert-compact`(태그·제목·요약 + `[오늘로 확정]`·`[내일로 마감 미루기]`·`나중에`·`1/N`·`⌄`), 펼침=2안 `.hm-alert-split`(좌: `● D-DAY · 필수 확인` 배지·전체 제목·질문·힌트 / 우: 주요 액션 세로 스택 + `직접 입력 · 나중에 · < 1/N > · ⌃`). 배너 빈 영역 클릭도 펼침.
+- `prototype/styles.css` — r24 블록: 내비 테마 토글 아이콘 전환·라이트 색, 1안 컴팩트(48~54px·좌측 3px 포인트 바·빠른 액션 버튼), 2안 분할 카드(가운데 1px 구분선·45px 주요 버튼), 알림창 600px·`.notif-split` 2단, 라이트 테마 대체 색. 760px 이하에서 상하 2단.
+- `prototype/tests/r24-selftest.html`(신규) — A~H 23검사. `r10-scenarios.html`(16)·`r12-selftest.html`(I3/I4)·`r17-selftest.html`(L1/L15/L16 테마)·`r22-selftest.html`(H1) 새 버튼/내비 기준으로 갱신. `verification/run_static_checks.py` r24 검사 8개 추가·버전 `s`.
+
+### 43.3 검증 (로컬 Headless Chromium 1440×900 실브라우저)
+- `python3 verification/run_logic_tests.py`: **753 / 753 통과**
+- `python3 verification/run_static_checks.py`: **471 / 471 통과**
+- `python3 verification/run_dom_smoke.py`: **54 / 54 통과**
+- `prototype/tests/r24-selftest.html`: **23 / 23 통과**, 콘솔 오류 0 (`verification/r24_browser_report.json`)
+  - A1 설정 초기화 = `btn-reset-tasks,btn-reset-data,btn-reset-all` 3버튼만, 테마 블록·이전 버튼 없음 / A2 홈·캔버스 내비 `[data-theme-toggle]` + 해/달 아이콘.
+  - B1~B3 `resetWorkspaceLayout`·`resetHomeLayout` 전후 items 8(프로젝트 2·할 일 4·메모 1·일정 1)·edges 2·nodes 6·stickies 3 ID 100% 동일, 위젯 위치/접기/줌만 초기화.
+  - C1~C4 할 일 초기화 모달 → 일반 할 일 4개만 삭제(프로젝트 2·메모 1·일정 1·포스트잇 3 유지, edges 2→0, nodes 6→2, 프로젝트 0%·붙은 포스트잇 분리 보존) → 실제 `Ctrl+Z`로 4개·연결·노드 복구.
+  - D1~D3 데이터 초기화 → items 8→0·edges/nodes/stickies 0, `canvas.workspace`·`homeWorkspace`·view 그대로 → `Ctrl+Z` 복구.
+  - E1~E2 전체 초기화 → 데이터 0 + `homeWorkspace` 기본(col 0·span 3)·`canvas.workspace` 기본(x 72)·zoom 1, 글자 크기 1.15 유지 → `Ctrl+Z`로 배치·zoom 1.25 복구.
+  - F1~F2 홈 내비 클릭 → 라이트(`theme=light`, `html[data-theme=light]`, 배경 rgb(238,242,246), 라벨 `다크 모드`, 달 아이콘·해 숨김) → 재클릭 다크 / 캔버스 64px 레일 버튼 44×44·라벨 숨김·아이콘만, 클릭 라이트 전환.
+  - G1~G5 접힘=1안(높이 54px·3px 바·`오늘로 확정`·`내일로 마감 미루기`·나중에·1/1·⌄·말줄임) / 펼침=2안(grid `425px 425px`·1px 구분선·`● D-DAY · 필수 확인`·전체 질문·버튼 3개·`직접 입력,나중에`·⌃) / 아래 위젯 4개 최소 간격 **16px**·겹침 0 / 라이트 2안(흰 카드·제목 rgb(15,23,42)·버튼 rgb(101,163,13)/rgb(20,38,10)) / 알림창 `.notif-split`(grid `281px 281px`·1px 구분선·`오늘로 확정`·`내일로 마감 미루기`·`이번 주말`·`나중에`).
+- 회귀: `r17-selftest` **124 / 124**, `r22-selftest` **21 / 21**, `r23-selftest` **42 / 42**, `r21` **10 / 10**, `r20` **25 / 25** 통과, 콘솔 오류 0 (`verification/*_browser_report_r24.json`). `r12`·`r15`·`r16` 셀프테스트는 r12/r15/r16 이후 개편으로 이미 존재하던 오래된 셀렉터 불일치(예: r16 `[data-hm-act="lock"]` 메뉴 이동, r15 7위젯 기대)로 실패하며 이번 변경과 무관.
+- 캡처(`read_file` 확인, `downloads/r24-preview/`): `01-home-alert-compact-dark`·`02-home-alert-split-dark`·`03-home-alert-split-light`·`04-home-alert-compact-light`·`05-notif-popup-light`·`06-notif-popup-dark`·`07-settings-reset-3buttons`·`08-confirm-reset-tasks`·`09-after-reset-tasks`·`10-canvas-rail-dark`·`11-canvas-rail-light`·`12-confirm-reset-data`.

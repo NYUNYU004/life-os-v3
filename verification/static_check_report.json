@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29 21:01:27",
-  "total": 462,
+  "generatedAt": "2026-12-29 21:56:28",
+  "total": 471,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229r",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229s",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229r",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229s",
       "ok": true,
       "detail": ""
     },
@@ -254,7 +254,7 @@
       "detail": "제거 대상 잔존한"
     },
     {
-      "name": "r22 설정 유지 항목: 삭제 전 확인·테마·글자 크기·알림 방식·초기화 3버튼·백업/동기화",
+      "name": "r24 설정 유지 항목: 삭제 전 확인·글자 크기·알림 방식·초기화 3버튼(할 일/데이터/전체)·백업/동기화 (테마는 좌측 내비로 이동)",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,47 @@
       "detail": ""
     },
     {
-      "name": "r23 자산 버전 r17-20261229r 일관성(index.html + src 10개 · 이전 q 잔존 0)",
+      "name": "r24 자산 버전 r17-20261229s 일관성(index.html + src 10개 · 이전 q·r 잔존 0)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 store.js: 할 일 초기화(resetTasksOnly) · 데이터 초기화(resetDataKeepLayout) · 전체 초기화(resetAll) — 모두 1커밋 Undo 가능",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 store.js: 할 일 초기화는 type==='task' && category!=='project'만 삭제 · 포스트잇은 떼어내 보존(detachStickiesFromNodeInState) · 프로젝트 진행률 재계산",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 store.js: 데이터 초기화는 위젯 배치(canvas.workspace·settings.homeWorkspace) 유지 / 전체 초기화는 defaultWorkspaceState + defaultHomeWorkspace + view 초기화",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 store.js: 레이아웃 초기화는 데이터를 건드리지 않고 접기(영역·노드·그룹)까지 초기화",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 app.js: 설정 3버튼 핸들러(#btn-reset-tasks/#btn-reset-data/#btn-reset-all) + 확인 모달 + 실행 취소 토스트 · 옛 레이아웃 초기화 버튼 핸들러 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 app.js: 좌측 내비 다크↔라이트 원클릭 전환([data-theme-toggle] → setThemeFromUi) · 다음 모드 라벨/툴팁 갱신",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 CSS: 내비 테마 아이콘(다크=해 · 라이트=달) 표시 전환 · 라이트 테마 색",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r24 실브라우저 셀프테스트 파일 존재 — 3버튼 초기화·Undo·레이아웃 데이터 보존·내비 테마 전환",
       "ok": true,
       "detail": ""
     },
@@ -1764,7 +1804,7 @@
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 레이아웃 초기화 버튼",
+      "name": "r12 index.html 요소: 할 일 초기화 버튼",
       "ok": true,
       "detail": ""
     },
@@ -1794,7 +1834,12 @@
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 전체 데이터 초기화(설정 내부)",
+      "name": "r12 index.html 요소: 데이터 초기화(설정 내부)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r12 index.html 요소: 전체 초기화(설정 내부)",
       "ok": true,
       "detail": ""
     },
@@ -1901,7 +1946,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229r'}"
+      "detail": "{'r17-20261229s'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2244,7 +2289,7 @@
       "detail": ""
     },
     {
-      "name": "r19 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 설정 테마 컨트롤",
+      "name": "r24 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 좌측 내비(홈·캔버스) 다크↔라이트 원클릭 전환 버튼 2개 · 설정 팝업 테마 블록 제거",
       "ok": true,
       "detail": ""
     },

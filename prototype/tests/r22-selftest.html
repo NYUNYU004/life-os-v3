@@ -231,10 +231,10 @@ async function runPc() {
   const spVisible = !!sp && !sp.hidden;
   const spHtml = sp ? sp.innerHTML : '';
   const spText = sp ? sp.textContent : '';
-  const keptIds = ['toggle-delete-confirm', 'setting-theme', 'setting-font-scale', 'setting-notify-mode', 'today-layout-reset', 'btn-workspace-reset', 'btn-clear-canvas', 'btn-export-json', 'btn-import-json', 'settings-open-sync'];
-  add('H1 설정(⚙) 팝업 열림 · 핵심 항목(삭제 전 확인·테마·글자 크기·알림 방식·초기화 3버튼·백업/동기화) 모두 존재',
-    spVisible && keptIds.every((id) => !!sp.querySelector('#' + id)) &&
-    ['삭제 전 확인 모달', '화면 테마', '글자 크기', '알림 수신 방식', '초기화', '홈 위젯 배치 초기화', '캔버스 레이아웃 초기화', '전체 데이터 초기화', '백업 · 복원', 'JSON 내보내기', 'JSON 가져오기', '동기화 설정…'].every((t) => spText.includes(t)),
+  const keptIds = ['toggle-delete-confirm', 'setting-font-scale', 'setting-notify-mode', 'btn-reset-tasks', 'btn-reset-data', 'btn-reset-all', 'btn-export-json', 'btn-import-json', 'settings-open-sync'];
+  add('H1 설정(⚙) 팝업 열림 · 핵심 항목(삭제 전 확인·글자 크기·알림 방식·초기화 3버튼·백업/동기화) 모두 존재, 테마는 좌측 내비로 이동',
+    spVisible && keptIds.every((id) => !!sp.querySelector('#' + id)) && !sp.querySelector('#setting-theme') &&
+    ['삭제 전 확인 모달', '글자 크기', '알림 수신 방식', '초기화', '할 일 초기화', '데이터 초기화', '전체 초기화', '백업 · 복원', 'JSON 내보내기', 'JSON 가져오기', '동기화 설정…'].every((t) => spText.includes(t)),
     spVisible ? spText.replace(/\s+/g, ' ').slice(0, 200) : '팝업 닫힘');
   add('H2 개발/디버그 항목 제거 확인 — 부하 테스트 프리셋·모바일 390px 토글·기본 예시 복원·위치만 정렬·IndexedDB/규칙 기반 문구 없음',
     !sp.querySelector('#load-50') && !sp.querySelector('#load-100') && !sp.querySelector('#toggle-mobile') && !sp.querySelector('#reset-default') && !sp.querySelector('#btn-layout-reset') &&

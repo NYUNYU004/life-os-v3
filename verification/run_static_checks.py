@@ -174,7 +174,7 @@ def main():
     # r22: 설정 팝업 슬림화 — 개발/디버그 항목 제거 · 실사용 핵심 항목만 유지
     sp_html = html[html.index('id="settings-popup"'):html.index('id="search-overlay"')] if 'id="settings-popup"' in html and 'id="search-overlay"' in html else ''
     check("r22 설정 슬림화: 부하 테스트 프리셋·모바일 390px 토글·기본 예시 복원·기술 문구 제거", bool(sp_html) and all(x not in sp_html for x in ['id="load-50"', 'id="load-100"', 'id="toggle-mobile"', 'id="reset-default"', 'id="btn-layout-reset"', 'life-os-v3-db', '규칙 기반 시뮬레이션', 'IndexedDB']) and all(x not in html for x in ['id="load-50"', 'id="load-100"', 'id="toggle-mobile"', 'id="reset-default"', 'id="btn-layout-reset"']), "제거 대상 잔존한" if sp_html else "설정 팝업 마크업 없음")
-    check("r22 설정 유지 항목: 삭제 전 확인·테마·글자 크기·알림 방식·초기화 3버튼·백업/동기화", all(x in html for x in ['id="toggle-delete-confirm"', 'id="setting-theme"', 'id="setting-font-scale"', 'id="setting-notify-mode"', 'id="today-layout-reset"', 'id="btn-workspace-reset"', 'id="btn-clear-canvas"', 'id="btn-export-json"', 'id="btn-import-json"', 'id="settings-open-sync"']))
+    check("r24 설정 유지 항목: 삭제 전 확인·글자 크기·알림 방식·초기화 3버튼(할 일/데이터/전체)·백업/동기화 (테마는 좌측 내비로 이동)", all(x in html for x in ['id="toggle-delete-confirm"', 'id="setting-font-scale"', 'id="setting-notify-mode"', 'id="btn-reset-tasks"', 'id="btn-reset-data"', 'id="btn-reset-all"', 'id="btn-export-json"', 'id="btn-import-json"', 'id="settings-open-sync"']) and all(x not in html for x in ['id="today-layout-reset"', 'id="btn-workspace-reset"', 'id="btn-clear-canvas"', 'id="setting-theme"']))
     check("r22 상단 [ ✓ 완료 비우기 ] 버튼: 구분선 + 같은 톤 버튼 + 툴팁", 'id="btn-clear-done"' in html and 'class="tb-btn done-clear-btn"' in html and 'topbar-done-sep' in html and '체크된 완료 할 일을 한 번에 비웁니다 · 프로젝트·미완료는 유지' in html and '완료 비우기' in html)
     check("r22 완료 비우기 동작: store.archiveCompletedTasks(1커밋 Undo) + Ctrl+Z 되돌리기 토스트", 'archiveCompletedTasks' in read(os.path.join(SRC, "store.js")) and 'archiveCompletedTasks' in read(os.path.join(SRC, "app.js")) and '되돌리기 (Ctrl+Z)' in read(os.path.join(SRC, "app.js")))
     check("r22 자연어 미정 수정: 선택 프로젝트(pcActiveProject)로 임의 소속하지 않음", 's.settings.pcActiveProject' not in read(os.path.join(SRC, "store.js")) or 'const active=explicit.length===1?explicit[0]:null;' in read(os.path.join(SRC, "store.js")))
@@ -200,10 +200,29 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261229r'
+    ver_r = 'r17-20261229s'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r23 자산 버전 r17-20261229r 일관성(index.html + src 10개 · 이전 q 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r24 자산 버전 r17-20261229s 일관성(index.html + src 10개 · 이전 q·r 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    r24_store = read(os.path.join(SRC, "store.js"))
+    r24_app = read(os.path.join(SRC, "app.js"))
+    r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
+    check("r24 store.js: 할 일 초기화(resetTasksOnly) · 데이터 초기화(resetDataKeepLayout) · 전체 초기화(resetAll) — 모두 1커밋 Undo 가능",
+          all(k in r24_store for k in ["resetTasksOnly(opts)", "resetDataKeepLayout(opts)", "resetAll(opts)"]))
+    check("r24 store.js: 할 일 초기화는 type==='task' && category!=='project'만 삭제 · 포스트잇은 떼어내 보존(detachStickiesFromNodeInState) · 프로젝트 진행률 재계산",
+          "it.type === 'task' && it.category !== 'project'" in r24_store and "detachStickiesFromNodeInState(s, n.id);" in r24_store and "recomputeAncestorsFrom(pid)" in r24_store)
+    check("r24 store.js: 데이터 초기화는 위젯 배치(canvas.workspace·settings.homeWorkspace) 유지 / 전체 초기화는 defaultWorkspaceState + defaultHomeWorkspace + view 초기화",
+          "s.canvas.workspace = defaultWorkspaceState();" in r24_store and "s.settings.homeWorkspace = defaultHomeWorkspace();" in r24_store)
+    check("r24 store.js: 레이아웃 초기화는 데이터를 건드리지 않고 접기(영역·노드·그룹)까지 초기화",
+          "s.canvas.areas.collapsed = {};" in r24_store and "n.collapsed = false" in r24_store and "g.collapsed = false" in r24_store)
+    check("r24 app.js: 설정 3버튼 핸들러(#btn-reset-tasks/#btn-reset-data/#btn-reset-all) + 확인 모달 + 실행 취소 토스트 · 옛 레이아웃 초기화 버튼 핸들러 제거",
+          all(k in r24_app for k in ["#btn-reset-tasks", "#btn-reset-data", "#btn-reset-all", "resetTasksOnly({ label: '할 일 초기화' })", "resetDataKeepLayout({ label: '데이터 초기화' })", "resetAll({ label: '전체 초기화' })"]) and "#btn-workspace-reset" not in r24_app and "#btn-clear-canvas" not in r24_app and "#today-layout-reset" not in r24_app)
+    check("r24 app.js: 좌측 내비 다크↔라이트 원클릭 전환([data-theme-toggle] → setThemeFromUi) · 다음 모드 라벨/툴팁 갱신",
+          "closest('[data-theme-toggle]')" in r24_app and "setThemeFromUi(cur === 'light' ? 'dark' : 'light')" in r24_app and "nav-theme-label" in r24_app)
+    check("r24 CSS: 내비 테마 아이콘(다크=해 · 라이트=달) 표시 전환 · 라이트 테마 색",
+          ".nav-theme-toggle .nav-theme-sun" in css and 'html[data-theme="light"] .nav-theme-toggle .nav-theme-moon' in css)
+    check("r24 실브라우저 셀프테스트 파일 존재 — 3버튼 초기화·Undo·레이아웃 데이터 보존·내비 테마 전환",
+          bool(r24_selftest) and all(k in r24_selftest for k in ["A1", "A2", "B1", "C1", "D1", "E1", "F1", "G1"]))
     check("P5 나중에 답하기 세부 시간 선택지(1h/3h/tomorrow/custom) 렌더", all(s in read(os.path.join(SRC, "app.js")) for s in ['data-mode="1h"', 'data-mode="3h"', 'data-mode="tomorrow"', "snoozeQuestion(qid, 'custom'"]))
     check("P5 알림 수신 방식은 설정으로 이동(inapp/push, 이메일 제외)", 'id="setting-notify-mode"' in html and 'value="inapp"' in html and 'value="push"' in html and 'value="email"' not in html and "notifyMode" in read(os.path.join(SRC, "app.js")))
     check("상단바·툴바 높이 토큰", "--topbar-h: 56px" in css and "--toolbar-h: 44px" in css)
@@ -952,13 +971,14 @@ def main():
         ('id="cv-nav-memo"', "좌측 내비 메모 아이콘"),
         ('id="cv-memo-panel"', "캔버스 메모 패널"),
         ('id="widget-world-layer"', "배율 연동 위젯 레이어"),
-        ('id="btn-workspace-reset"', "레이아웃 초기화 버튼"),
+        ('id="btn-reset-tasks"', "할 일 초기화 버튼"),
         ('id="btn-multi-select"', "다중 선택 모드 토글"),
         ('id="dock-right"', "오른쪽 도킹 패널"),
         ('id="dock-bottom"', "하단 도킹 패널"),
         ('id="dock-preview"', "도킹 미리보기"),
         ('id="widget-layer"', "위젯 레이어"),
-        ('id="btn-clear-canvas"', "전체 데이터 초기화(설정 내부)"),
+        ('id="btn-reset-data"', "데이터 초기화(설정 내부)"),
+        ('id="btn-reset-all"', "전체 초기화(설정 내부)"),
     ]:
         check(f"r12 index.html 요소: {label}", need in html)
     for tok in ["#111419", "#1C2128", "#242A32", "#2D343E", "#F2F4F6", "#A0A8B4", "#D4F875"]:
@@ -1081,8 +1101,10 @@ def main():
     # ---------- r19: 라이트 테마(쿨 미스트 & 라임 슬레이트 + 도트 그리드) · 제목 없는 포스트잇 ----------
     light_block = css[css.index('html[data-theme="light"]'):] if 'html[data-theme="light"]' in css else ''
     logic_src = read(os.path.join(HERE, "logic_tests.js"))
-    check("r19 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 설정 테마 컨트롤",
-          'content="dark light"' in html and "pplan:theme" in html and 'id="setting-theme"' in html and 'data-theme-opt="dark"' in html and 'data-theme-opt="light"' in html)
+    check("r24 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 좌측 내비(홈·캔버스) 다크↔라이트 원클릭 전환 버튼 2개 · 설정 팝업 테마 블록 제거",
+          'content="dark light"' in html and "pplan:theme" in html and 'id="setting-theme"' not in html and
+          html.count('data-theme-toggle="1"') == 2 and html.count('nav-theme-sun') == 2 and html.count('nav-theme-moon') == 2 and
+          html.index('data-theme-toggle="1"') < html.index('data-hm-nav="archive"') and html.index('id="canvas-nav"') < html.index('data-tvnav="settings"'))
     check("r19 CSS: 라이트 테마 토큰(쿨 슬레이트 미스트 #F1F5F9/#EEF2F6 · 순백 카드 #FFFFFF · 딥 슬레이트 #0F172A · 라임 #65A30D/#84CC16/#ECFCCB) 존재",
           all(t in light_block for t in ["#F1F5F9", "#EEF2F6", "#FFFFFF", "#0F172A", "#475569", "#65A30D", "#84CC16", "#ECFCCB", "#3F6212"]) and
           all(t in light_block for t in ["--bg: #F1F5F9", "--canvas: #EEF2F6", "--text: #0F172A", "--accent: #65A30D", "--on-accent: #10200A"]))

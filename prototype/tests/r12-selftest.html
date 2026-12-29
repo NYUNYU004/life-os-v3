@@ -782,21 +782,19 @@ async function run() {
   await sleep(160);
   $('#settings-btn').click();
   await sleep(120);
-  const resetBtnExists = !!$('#btn-workspace-reset');
-  $('#btn-workspace-reset').click();
-  await sleep(140);
-  const resetConfirm = !$('#confirm-modal').hidden;
-  $('#confirm-ok').click();
-  await sleep(380);
+  // r24: 설정 초기화 버튼은 할 일/데이터/전체 3개로 정리됐고, 레이아웃 초기화는 store.resetWorkspaceLayout() 로 직접 검증한다(데이터 보존).
+  if (!$('#settings-popup').hidden) { $('#settings-btn').click(); await sleep(60); }
+  store.resetWorkspaceLayout();
+  await sleep(300);
   const afterReset = { ws: wsState(), view: S().canvas.view, items: Object.keys(S().items).length, edges: S().edges.length, t2: S().items[d0.t2].status, doneCount: Object.values(S().items).filter((i) => i.status === 'done').length };
-  add('I3. 레이아웃 초기화(설정 → 확인) → 위젯·도크·줌만 기본값으로 · 작업 데이터·완료 상태·계층(연결) 보존',
-    resetBtnExists && resetConfirm && afterReset.ws.placed === false && afterReset.ws.widgets.today.docked === false && afterReset.ws.widgets.today.collapsed === false &&
+  add('I3. 레이아웃 초기화(resetWorkspaceLayout) → 위젯·도크·줌만 기본값으로 · 작업 데이터·완료 상태·계층(연결) 보존',
+    afterReset.ws.placed === false && afterReset.ws.widgets.today.docked === false && afterReset.ws.widgets.today.collapsed === false &&
     afterReset.view.zoom === 1 && afterReset.items === beforeReset.items && afterReset.edges === beforeReset.edges && afterReset.t2 === beforeReset.t2 && afterReset.doneCount === beforeReset.doneCount,
     JSON.stringify({ placed: afterReset.ws.placed, zoom: afterReset.view.zoom, items: afterReset.items }));
-  // I4 전체 데이터 초기화는 설정 내부 + 삭제 범위 확인 모달
+  // I4 r24: 데이터 초기화 버튼은 설정 내부 + 삭제 범위 확인 모달(취소 시 데이터 유지)
   $('#settings-btn').click();
   await sleep(100);
-  const clearBtn = $('#btn-clear-canvas');
+  const clearBtn = $('#btn-reset-data');
   const clearInsideSettings = clearBtn && clearBtn.closest('#settings-popup') !== null;
   clearBtn.click();
   await sleep(140);
@@ -804,7 +802,8 @@ async function run() {
   const clearMsg = $('#confirm-message').textContent;
   $('#confirm-cancel').click();
   await sleep(120);
-  add('I4. 전체 데이터 초기화는 설정 내부에 배치 · 삭제 범위 안내 확인 모달 후에만 실행(취소 시 데이터 유지)',
+  if (!$('#settings-popup').hidden) { $('#settings-btn').click(); await sleep(60); }
+  add('I4. 데이터 초기화는 설정 내부에 배치 · 삭제 범위 안내 확인 모달 후에만 실행(취소 시 데이터 유지)',
     clearInsideSettings && clearConfirm && /프로젝트/.test(clearMsg) && Object.keys(S().items).length === beforeReset.items, clearMsg.slice(0, 40));
   // I5 위젯 이동 Undo/Redo
   const xBeforeUndo = wsState().widgets.today.x;

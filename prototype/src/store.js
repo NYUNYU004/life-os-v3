@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229r';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229r';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229s';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229s';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -3137,6 +3137,7 @@ export function createStore(options) {
       canvas: state.canvas,
       questions: state.questions,
       stickies: state.stickies || {},
+      rawCaptures: state.rawCaptures || [],
       todayLayout: (state.settings && state.settings.todayLayout) || {},
       homeWorkspace: (state.settings && state.settings.homeWorkspace) || null,
     });
@@ -3147,6 +3148,7 @@ export function createStore(options) {
     state.canvas = snap.canvas;
     state.questions = snap.questions;
     state.stickies = snap.stickies || {};
+    if (Array.isArray(snap.rawCaptures)) state.rawCaptures = clone(snap.rawCaptures);
     if (state.settings && Object.prototype.hasOwnProperty.call(snap, 'todayLayout')) {
       state.settings.todayLayout = clone(snap.todayLayout || {});
     }
@@ -3488,6 +3490,105 @@ export function createStore(options) {
       emit();
       persistNow();
       return state;
+    },
+    /**
+     * r24: 할 일 초기화 — 일반 할 일(type==='task' && category!=='project')만 모두 삭제한다.
+     *  - 프로젝트(category==='project')·메모(type==='note', 포스트잇 포함)·홈/캔버스 위젯 배치는 그대로 유지.
+     *  - 삭제된 할 일의 연결선·캔버스 노드는 정리하고, 노드에 붙어 있던 포스트잇은 떼어내 보존한다.
+     *  - 프로젝트 진행률·자동 완료 상태를 재계산하며 Undo 1단계로 되돌릴 수 있다.
+     */
+    resetTasksOnly(opts) {
+      const o = opts || {};
+      return commit(
+        (s) => {
+          const targets = Object.values(s.items).filter((it) => it && it.type === 'task' && it.category !== 'project');
+          if (!targets.length) return 0;
+          const set = new Set(targets.map((it) => it.id));
+          const parents = new Set();
+          for (const e of s.edges || []) {
+            if (e.type !== 'parent_child') continue;
+            if (set.has(e.to) && s.items[e.from] && !set.has(e.from)) parents.add(e.from);
+          }
+          for (const id of set) delete s.items[id];
+          s.edges = (s.edges || []).filter((e) => !set.has(e.from) && !set.has(e.to));
+          for (const n of Object.values(s.canvas.nodes || {})) {
+            if (set.has(n.itemId)) {
+              detachStickiesFromNodeInState(s, n.id);
+              delete s.canvas.nodes[n.id];
+              for (const g of s.canvas.groups || []) g.nodeIds = g.nodeIds.filter((nid) => nid !== n.id);
+            }
+          }
+          s.canvas.groups = (s.canvas.groups || []).filter((g) => g.nodeIds.length > 0);
+          for (const q of s.questions || []) if (q.linkedItemId && set.has(q.linkedItemId)) q.linkedItemId = null;
+          for (const pid of parents) recomputeAncestorsFrom(pid);
+          if (s.settings && s.settings.pcActiveProject && set.has(s.settings.pcActiveProject)) s.settings.pcActiveProject = null;
+          return targets.length;
+        },
+        { label: o.label || '할 일 초기화' }
+      );
+    },
+    /**
+     * r24: 데이터 초기화 — 할 일·프로젝트·메모(포스트잇)·연결선·알림 등 모든 데이터를 삭제해 빈 상태로 만든다.
+     *  - 홈·캔버스 위젯 배치(workspace)와 줌/시점(view)·사용자 설정은 그대로 유지한다.
+     *  - Undo 1단계로 되돌릴 수 있다.
+     */
+    resetDataKeepLayout(opts) {
+      const o = opts || {};
+      return commit(
+        (s) => {
+          s.items = {};
+          s.edges = [];
+          s.questions = [];
+          s.stickies = {};
+          s.rawCaptures = [];
+          if (s.canvas) {
+            s.canvas.nodes = {};
+            s.canvas.groups = [];
+            s.canvas.areas = { collapsed: {}, positions: {} };
+          }
+          if (s.settings) {
+            s.settings.activeFilter = null;
+            s.settings.leftCollapsedProjects = {};
+            s.settings.pcActiveProject = null;
+          }
+          s.meta = Object.assign({}, s.meta || {}, { updatedAt: clock().toISOString(), seed: 'cleared' });
+          return true;
+        },
+        { label: o.label || '데이터 초기화' }
+      );
+    },
+    /**
+     * r24: 전체 초기화 — 모든 데이터 + 홈·캔버스 위젯 배치·줌/시점까지 처음 상태로 되돌린다.
+     *  - 글자 크기·테마·알림 방식 같은 사용자 설정은 그대로 유지한다.
+     *  - Undo 1단계로 되돌릴 수 있다.
+     */
+    resetAll(opts) {
+      const o = opts || {};
+      return commit(
+        (s) => {
+          s.items = {};
+          s.edges = [];
+          s.questions = [];
+          s.stickies = {};
+          s.rawCaptures = [];
+          if (s.canvas) {
+            s.canvas.nodes = {};
+            s.canvas.groups = [];
+            s.canvas.areas = { collapsed: {}, positions: {} };
+            s.canvas.workspace = defaultWorkspaceState();
+            s.canvas.view = { zoom: 1, panX: 24, panY: 16 };
+          }
+          if (s.settings) {
+            s.settings.homeWorkspace = defaultHomeWorkspace();
+            s.settings.activeFilter = null;
+            s.settings.leftCollapsedProjects = {};
+            s.settings.pcActiveProject = null;
+          }
+          s.meta = Object.assign({}, s.meta || {}, { updatedAt: clock().toISOString(), seed: 'cleared' });
+          return true;
+        },
+        { label: o.label || '전체 초기화' }
+      );
     },
     resetTo(seedFn) {
       pushHistory('초기화');
@@ -4671,6 +4772,11 @@ export function createStore(options) {
           }
           s.canvas.workspace = normalizeWorkspace(fresh);
           s.canvas.view = { zoom: 1, panX: 24, panY: 16 };
+          // r24: 캔버스의 '접기' 상태(영역·노드·그룹)도 레이아웃이므로 함께 초기화한다.
+          // 데이터(items·edges·stickies·questions)는 절대 건드리지 않는다.
+          if (s.canvas.areas && typeof s.canvas.areas === 'object') s.canvas.areas.collapsed = {};
+          for (const n of Object.values(s.canvas.nodes || {})) { if (n) n.collapsed = false; }
+          for (const g of s.canvas.groups || []) { if (g) g.collapsed = false; }
           return s.canvas.workspace;
         },
         { label: o.label || '레이아웃 초기화' }

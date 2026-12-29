@@ -334,3 +334,12 @@
 - **클라우드 DB**: `createIndexedDbAdapter()` 와 같은 `{load, save, clear}` 인터페이스로 교체(충돌 해결은 `DATA-MODEL-SYNC.md` 8장).
 - **알림 발송**: `remindMode`(inapp/push/email) 와 `snoozeUntil` 을 소비하는 스케줄러·푸시 어댑터.
 - **반복 작업·외부 캘린더·JSON 내보내기**: 데이터 모델 변경 없이 `items`/`edges` 확장 필드로 수용 가능.
+
+---
+
+## 12. r24 — 초기화 3종 · 내비 테마 토글 · 확인 필요 배너 1안/2안
+
+- **설정 → 초기화 3버튼**: `할 일 초기화`(`#btn-reset-tasks`, `store.resetTasksOnly` — `type==='task' && category!=='project'`만 삭제, 프로젝트·메모·포스트잇·위젯 배치 유지) / `데이터 초기화`(`#btn-reset-data`, `store.resetDataKeepLayout` — 모든 데이터 삭제, 홈·캔버스 위젯 배치·줌 유지) / `전체 초기화`(`#btn-reset-all`, `store.resetAll` — 데이터 + 홈·캔버스 위젯 배치·줌 초기화). 모두 확인 모달 + `Ctrl+Z` Undo 1단계.
+- **레이아웃 초기화**(`store.resetWorkspaceLayout`/`resetHomeLayout`)는 데이터를 건드리지 않으며, 캔버스 영역·노드·그룹 접기 상태까지 함께 초기화한다. 설정 화면에 배치만 초기화하는 버튼은 두지 않는다.
+- **테마 토글**: 설정 팝업이 아니라 홈 내비(`#home-nav`)·캔버스 레일(`#canvas-nav`) 하단의 `[data-theme-toggle]` 버튼으로 다크↔라이트를 한 번에 전환한다. 64px 레일에서는 아이콘(해/달)만 표시, 툴팁·`aria-label`로 다음 모드를 안내.
+- **확인 필요 배너(`#today-alert`)**: 기본(접힘)=1안 컴팩트 1줄 액션 바(태그·제목·요약 + `오늘로 확정`·`내일로 마감 미루기`·`나중에`·`< 1/N >`·`⌄`). 클릭 시 2안 좌우 2단 분할 카드(좌: 상태 배지·전체 제목·질문 / 우: 주요 액션 스택 + `직접 입력 · 나중에 · < 1/N > · ⌃`). 알림창(`#question-popup`) 카드도 같은 2안 2단 카드(`.notif-split`)로 통일.

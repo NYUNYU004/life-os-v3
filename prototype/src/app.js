@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229r';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229r';
+} from './store.js?v=r17-20261229s';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229s';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229r';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229r';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229r';
-import { createMobileView } from './mobile.js?v=r17-20261229r';
-import { createHome } from './home.js?v=r17-20261229r';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229r';
+} from './sync.js?v=r17-20261229s';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229s';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229s';
+import { createMobileView } from './mobile.js?v=r17-20261229s';
+import { createHome } from './home.js?v=r17-20261229s';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229s';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -1869,6 +1869,15 @@ function applyUiThemeButtons(themeArg) {
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
+  // r24: 좌측 내비 다크↔라이트 원클릭 전환 버튼 — 다음 모드(아이콘·라벨·툴팁)를 현재 테마에 맞춰 갱신
+  const nextLabel = theme === 'light' ? '다크 모드' : '라이트 모드';
+  document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
+    b.setAttribute('title', `${nextLabel}로 전환`);
+    b.setAttribute('aria-label', `${nextLabel}로 전환`);
+    b.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    const lab = b.querySelector('.nav-theme-label');
+    if (lab) lab.textContent = nextLabel;
+  });
 }
 function applyUiTheme() {
   const theme = normalizeTheme(store.getState().settings.theme);
@@ -1897,6 +1906,14 @@ function setThemeFromUi(theme) {
     });
   }
 }
+// r24: 좌측 내비 다크↔라이트 원클릭 전환(홈 내비 · 캔버스 64px 레일 공통)
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
+  if (!btn) return;
+  e.preventDefault();
+  const cur = normalizeTheme(store.getState().settings.theme);
+  setThemeFromUi(cur === 'light' ? 'dark' : 'light');
+});
 document.addEventListener('click', (e) => {
   const btn = e.target && e.target.closest ? e.target.closest('button[data-ui-scale]') : null;
   if (!btn) return;
@@ -2306,27 +2323,38 @@ function notifCardHtml(entry, opts) {
       if (i === 0 && primary.isToday) {
         return `<button type="button" class="notif-btn notif-primary" data-nq-act="confirm" data-qid="${esc(qid)}" title="${esc(c)}">오늘로 확정</button>`;
       }
-      return `<button type="button" class="notif-btn${i === 0 ? ' notif-primary' : ''}" data-nq-act="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(c)}</button>`;
+      return `<button type="button" class="notif-btn${i === 0 ? ' notif-primary' : ''}" data-nq-act="answer" data-qid="${esc(qid)}" data-choice="${esc(c)}">${esc(String(c) === '내일' ? '내일로 마감 미루기' : c)}</button>`;
     })
     .join('');
   const taskHtml = entry.itemId
     ? `<button type="button" class="notif-task notif-task-link" data-notif-item="${esc(entry.itemId)}" title="노드 캔버스에서 ‘${esc(itemTitle || '')}’ 찾아가기">${esc(itemTitle || '알림')}</button>`
     : `<span class="notif-task">${esc(itemTitle || '알림')}</span>`;
-  return `<div class="notif-card is-${cat}${entry.due === false ? ' is-notdue' : ''}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || 'open')}" data-cat="${cat}">
-    <div class="notif-task-row">${catTag}${taskHtml}</div>
-    <p class="notif-question">${esc(text)}</p>
-    ${choices.length ? `<div class="notif-choices">${btns}</div>` : ''}
-    ${choices.length === 0 ? `<form class="notif-free" data-nq-free="${esc(qid)}"><input type="text" class="notif-free-input" data-nq-free-input placeholder="답변을 입력하세요" aria-label="직접 답변" /><button type="submit" class="notif-btn">답변</button></form>` : ''}
-    <div class="notif-foot">
-      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${open ? 'true' : 'false'}">나중에 답하기</button>
+  // r24: 알림창 카드 = 2안 좌우 2단 분할 카드 (좌: 상태 태그·제목·질문 / 우: 주요 액션 + 하단 나중에)
+  const hint = entry.hint || q.hint || '';
+  const linked = entry.itemId ? (store.getState().items || {})[entry.itemId] : null;
+  const dueDate = linked ? (linked.dueAt || linked.scheduledAt || null) : null;
+  const isDday = !!(dueDate && String(dueDate) <= store.today() && (cat === 'required' || q.priority === 'high'));
+  const catTag2 = `<span class="notif-cat is-${cat}"><span class="hm-alert-dot" aria-hidden="true">●</span> ${esc((isDday ? 'D-DAY · ' : '') + catLabel)}</span>`;
+  return `<div class="notif-card notif-split is-${cat}${entry.due === false ? ' is-notdue' : ''}" data-nq-id="${esc(qid)}" data-status="${esc(entry.status || 'open')}" data-cat="${cat}">
+    <div class="notif-col notif-left">
+      <div class="notif-task-row">${catTag2}</div>
+      ${taskHtml}
+      <p class="notif-question">${esc(text)}</p>
+      ${hint ? `<p class="notif-hint">${esc(hint)}</p>` : ''}
     </div>
-    ${open ? `<div class="notif-snooze" role="group" aria-label="나중에 답하기">
-      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
-      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
-      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
-      <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze-custom" data-qid="${esc(qid)}">직접 지정</button>
-      ${customOpen ? `<div class="notif-custom-row"><input type="datetime-local" data-nq-custom-input="${esc(qid)}" aria-label="다시 알림 시각" /><button type="button" class="notif-btn notif-primary" data-nq-act="snooze-custom-apply" data-qid="${esc(qid)}">이 시각에</button></div>` : ''}
-    </div>` : ''}
+    <div class="notif-col notif-right">
+      ${choices.length === 0 ? `<form class="notif-free" data-nq-free="${esc(qid)}"><input type="text" class="notif-free-input" data-nq-free-input placeholder="답변을 입력하세요" aria-label="직접 답변" /><button type="submit" class="notif-btn">답변</button></form>` : `<div class="notif-choices">${btns}</div>`}
+      <div class="notif-foot">
+        <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze-toggle" data-qid="${esc(qid)}" aria-expanded="${open ? 'true' : 'false'}">나중에</button>
+      </div>
+      ${open ? `<div class="notif-snooze" role="group" aria-label="나중에 답하기">
+        <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="1h">1시간 뒤</button>
+        <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="3h">3시간 뒤</button>
+        <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze" data-qid="${esc(qid)}" data-mode="tomorrow">내일 오전 9시</button>
+        <button type="button" class="notif-btn notif-ghost" data-nq-act="snooze-custom" data-qid="${esc(qid)}">직접 지정</button>
+        ${customOpen ? `<div class="notif-custom-row"><input type="datetime-local" data-nq-custom-input="${esc(qid)}" aria-label="다시 알림 시각" /><button type="button" class="notif-btn notif-primary" data-nq-act="snooze-custom-apply" data-qid="${esc(qid)}">이 시각에</button></div>` : ''}
+      </div>` : ''}
+    </div>
   </div>`;
 }
 
@@ -3922,17 +3950,6 @@ document.addEventListener('click', (e) => {
   todayScreenPop.hidden = true;
   if (todayScreenBtn) todayScreenBtn.setAttribute('aria-expanded', 'false');
 });
-const todayLayoutResetBtn = $('#today-layout-reset');
-if (todayLayoutResetBtn) {
-  todayLayoutResetBtn.addEventListener('click', () => {
-    if (store.resetHomeLayout) store.resetHomeLayout({ label: '홈 위젯 배치 초기화' });
-    else store.setTodayLayout({}, { label: '위젯 배치 초기화' });
-    if (todayScreenPop) todayScreenPop.hidden = true;
-    toast('홈 위젯 배치를 기본값으로 되돌렸어요. 작업 데이터는 그대로예요.');
-    renderToday();
-  });
-}
-
 /* ----------------------------------------------------------------------------
    P0 항목 속성 인라인 편집 (리스트 행 · 캔버스 노드 · 모바일 공용)
    카테고리 / 상태 / 마감일(dueAt, 단일 날짜) / 중요(important)
@@ -4767,67 +4784,93 @@ if (settingNotifyMode) {
 /* r22: 설정 팝업 슬림화 — 개발용 부하 테스트 프리셋·모바일 390px 미리보기 토글·기본 예시 데이터 복원은
    실사용자 화면에서 제거했다(핵심 설정만 유지). */
 
-/* 16절 캔버스 초기화 — 레이아웃 초기화(데이터 유지) / 데이터 전체 삭제(빈 캔버스)를 명확히 구분 */
-// r12: 레이아웃 초기화 — 위젯·도킹·캔버스 배치만 기본값으로(작업 데이터·완료·계층 보존)
-const workspaceResetBtn = $('#btn-workspace-reset');
-if (workspaceResetBtn) {
-  workspaceResetBtn.addEventListener('click', () => {
-    const st = store.getState();
-    const itemCount = Object.values(st.items).filter((i) => i.status !== 'archived' && i.status !== 'cancelled').length;
+/* r24: 설정 → 초기화 3버튼 — 할 일 초기화 / 데이터 초기화 / 전체 초기화 (모두 확인 모달 + Undo 1단계) */
+function resetSummaryCounts() {
+  const s = store.getState();
+  const items = Object.values(s.items || {}).filter(Boolean);
+  const projects = items.filter(isProjectItem).length;
+  const tasks = items.filter((i) => i.type === 'task' && i.category !== 'project').length;
+  const notes = items.filter((i) => i.type === 'note').length;
+  const stickies = Object.keys(s.stickies || {}).length;
+  const edges = (s.edges || []).length;
+  return { projects, tasks, notes, stickies, edges };
+}
+
+const resetTasksBtn = $('#btn-reset-tasks');
+if (resetTasksBtn) {
+  resetTasksBtn.addEventListener('click', () => {
+    const c = resetSummaryCounts();
+    if (!c.tasks) {
+      toast('초기화할 일반 할 일이 없어요.');
+      return;
+    }
     openConfirm({
-      title: '레이아웃을 초기화할까요?',
-      message: `오늘·예정·미정 위젯의 위치·크기·접기·도킹과 캔버스의 배치·줌만 처음 상태로 되돌립니다.\n작업 ${itemCount}개의 데이터·완료 상태·프로젝트 계층·메모 내용은 그대로 유지됩니다.\n\n실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.`,
-      confirmLabel: '레이아웃 초기화',
+      title: '할 일을 모두 초기화할까요?',
+      message: `일반 할 일 ${c.tasks}개를 모두 삭제합니다.\n프로젝트 ${c.projects}개 · 메모 ${c.notes}개(포스트잇 ${c.stickies}개 포함)와 홈·캔버스 위젯 배치는 그대로 유지됩니다.\n\n실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.`,
+      confirmLabel: '할 일 초기화',
       onConfirm: () => {
         settingsPopup.hidden = true;
-        if (store.getState().settings.pcView !== 'canvas') store.setSetting('pcView', 'canvas');
-        store.beginBatch('레이아웃 초기화');
-        try {
-          store.resetWorkspaceLayout();
-          canvas.render();
-          store.autoArrange({
-            sizes: canvas.getNodeSizes ? canvas.getNodeSizes() : {},
-            stickySizes: canvas.getStickySizes ? canvas.getStickySizes() : {},
-            widgets: [],
-            skipIndependent: true,
-          });
-        } finally {
-          store.endBatch();
-        }
+        const n = store.resetTasksOnly({ label: '할 일 초기화' });
+        renderAll();
         canvas.render();
-        toast('레이아웃을 초기화했어요. 작업 데이터는 그대로예요.', 'success');
+        toast(`할 일 ${n}개를 초기화했어요. 프로젝트·메모는 그대로예요.`, 'success', {
+          actionLabel: '실행 취소 (Ctrl+Z)',
+          duration: 6000,
+          onAction: () => { if (store.undo()) { renderAll(); canvas.render(); } },
+        });
       },
     });
   });
 }
-const clearCanvasBtn = $('#btn-clear-canvas');
-if (clearCanvasBtn) {
-  clearCanvasBtn.addEventListener('click', () => {
-    const s = store.getState();
-    const items = Object.values(s.items).filter((i) => i.status !== 'archived' && i.status !== 'cancelled');
-    const projects = items.filter(isProjectItem).length;
-    const tasks = items.length - projects;
-    const stickies = Object.keys(s.stickies || {}).length;
-    const edges = (s.edges || []).length;
-    const questions = (s.questions || []).filter((q) => q.status === 'open' || q.status === 'snoozed').length;
-    if (!items.length && !stickies && !edges && !questions) {
-      toast('이미 캔버스가 비어 있어요.');
+
+const resetDataBtn = $('#btn-reset-data');
+if (resetDataBtn) {
+  resetDataBtn.addEventListener('click', () => {
+    const c = resetSummaryCounts();
+    const empty = !Object.keys(store.getState().items || {}).length && !Object.keys(store.getState().stickies || {}).length && !(store.getState().edges || []).length;
+    if (empty) {
+      toast('이미 데이터가 비어 있어요.');
       return;
     }
     openConfirm({
-      title: '캔버스 전체를 비울까요?',
-      message: `아래 데이터가 모두 삭제되고 빈 캔버스가 됩니다.\n· 프로젝트 ${projects}개 · 작업 ${tasks}개 · 연결 ${edges}개 · 포스트잇 ${stickies}개 · 대기 알림 ${questions}개\n\n글자 크기·보기 설정·동기화 코드 같은 사용자 설정은 유지됩니다. 삭제 후에도 Ctrl+Z(실행 취소)로 되돌릴 수 있습니다.`,
-      confirmLabel: '모두 삭제하고 비우기',
+      title: '데이터를 모두 초기화할까요?',
+      message: `할 일·프로젝트·메모(포스트잇)·연결선 등 모든 데이터가 삭제되고 빈 상태가 됩니다.\n· 프로젝트 ${c.projects}개 · 할 일 ${c.tasks}개 · 메모 ${c.notes}개 · 연결 ${c.edges}개 · 포스트잇 ${c.stickies}개\n홈·캔버스 위젯 배치와 사용자 설정(테마·글자 크기 등)은 그대로 유지됩니다.\n\n실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.`,
+      confirmLabel: '데이터 초기화',
       danger: true,
       onConfirm: () => {
         settingsPopup.hidden = true;
-        if (store.getState().settings.pcView !== 'canvas') store.setSetting('pcView', 'canvas');
-        store.clearAllData({ label: '캔버스 전체 초기화' });
+        store.resetDataKeepLayout({ label: '데이터 초기화' });
         renderAll();
         canvas.render();
-        toast('캔버스를 비웠어요. 빈 곳을 더블클릭하거나 ＋ 새 노드로 새 작업을 만들 수 있어요.', 'success', {
-          actionLabel: '실행 취소',
-          onAction: () => { store.undo(); renderAll(); canvas.render(); },
+        toast('데이터를 초기화했어요. 위젯 배치는 그대로예요.', 'success', {
+          actionLabel: '실행 취소 (Ctrl+Z)',
+          duration: 6000,
+          onAction: () => { if (store.undo()) { renderAll(); canvas.render(); } },
+        });
+      },
+    });
+  });
+}
+
+const resetAllBtn = $('#btn-reset-all');
+if (resetAllBtn) {
+  resetAllBtn.addEventListener('click', () => {
+    const c = resetSummaryCounts();
+    openConfirm({
+      title: '전체 초기화할까요?',
+      message: `모든 데이터(프로젝트·할 일·메모·연결선)와 홈·캔버스 위젯 배치·줌이 처음 상태로 되돌아갑니다.\n· 프로젝트 ${c.projects}개 · 할 일 ${c.tasks}개 · 메모 ${c.notes}개 · 연결 ${c.edges}개 · 포스트잇 ${c.stickies}개\n테마·글자 크기·알림 방식 같은 사용자 설정은 유지됩니다.\n\n실행 취소(Ctrl+Z)로 되돌릴 수 있습니다.`,
+      confirmLabel: '전체 초기화',
+      danger: true,
+      onConfirm: () => {
+        settingsPopup.hidden = true;
+        store.resetAll({ label: '전체 초기화' });
+        renderAll();
+        canvas.render();
+        renderToday();
+        toast('전체 초기화했어요. 처음 상태로 되돌렸어요.', 'success', {
+          actionLabel: '실행 취소 (Ctrl+Z)',
+          duration: 6000,
+          onAction: () => { if (store.undo()) { renderAll(); canvas.render(); renderToday(); } },
         });
       },
     });
