@@ -1,0 +1,152 @@
+{
+  "results": [
+    {
+      "name": "A1 다크 홈 배경 #0D1117 · 카드 #161B24 · 기본 텍스트 #F3F6FA",
+      "ok": true,
+      "detail": "body=rgb(13, 17, 23) card=rgb(22, 27, 36)"
+    },
+    {
+      "name": "A2 다크 데이터-theme 없음 · --accent #3B82F6 · --accent-text #60A5FA · --on-accent #FFFFFF",
+      "ok": true,
+      "detail": "#3B82F6"
+    },
+    {
+      "name": "A3 다크 알림 배너 웜 앰버 틴트(#241E14 · #5E4A2A) · 필수 태그 #FCD34D/앰버틴트",
+      "ok": true,
+      "detail": "bg=rgb(36, 30, 20) qtext=15.24 tag=8.42"
+    },
+    {
+      "name": "A4 다크 타이머 아크 #60A5FA · 시작 버튼 #2563EB/#FFFFFF · 캘린더 오늘 #2563EB/#FFFFFF",
+      "ok": true,
+      "detail": "today=rgb(37, 99, 235) arc=rgb(96, 165, 250)"
+    },
+    {
+      "name": "A5 다크 활성 내비 rgba(59,130,246,0.14) · 포스트잇 연한 라임 #F5FFC7/#1A2E05",
+      "ok": true,
+      "detail": "active=rgba(59, 130, 246, 0.1) r=6.31"
+    },
+    {
+      "name": "B1 라이트 홈 배경 #F7F8FA · 카드 #FFFFFF · 테두리 #E2E8F0 · 텍스트 #0F172A · data-theme=light",
+      "ok": true,
+      "detail": "bg=rgb(247, 248, 250) card=rgb(255, 255, 255) title=rgb(29, 78, 216)"
+    },
+    {
+      "name": "B2 라이트 --accent #2563EB · --accent-text #1D4ED8 · 캘린더 오늘 #2563EB/#FFFFFF · 내비 활성",
+      "ok": true,
+      "detail": "accent=#2563EB"
+    },
+    {
+      "name": "B3 라이트 알림 배너 소프트 연노랑 #FFF8EB · 테두리 #F5DFB0 · 글씨 #0F172A · 필수 태그 #FDE68A/#713F12 (≥4.5)",
+      "ok": true,
+      "detail": "bg=rgb(255, 248, 235) text=rgb(15, 23, 42) tag=6.96"
+    },
+    {
+      "name": "B4 라이트 포스트잇 연한 라임 #F5FFC7 · 글씨 #1A2E05 · 대비 ≥4.5",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "B5 라이트 주요 버튼 #2563EB + #FFFFFF 대비 ≥4.5 · 캔버스에서 정리 → #1D4ED8",
+      "ok": true,
+      "detail": "gotoColor=rgb(29, 78, 216)"
+    },
+    {
+      "name": "C1 혼합 홈: data-theme=hybrid · 메인 배경 #F7F8FA · 상단 바 전체 라이트(#FFFFFF/#FFFFFF) · KPI 라이트",
+      "ok": true,
+      "detail": "topbar=rgb(255, 255, 255) nlp=rgb(255, 255, 255)"
+    },
+    {
+      "name": "C2 혼합 홈: 좌측 내비 딥 다크 #111622/#262F3F · 활성 rgba(59,130,246,.14)/#60A5FA",
+      "ok": true,
+      "detail": "nav=rgb(17, 22, 34) r=6.00"
+    },
+    {
+      "name": "C3 혼합 홈: 오늘·예정·미정 = 흰 카드(#FFFFFF/#0F172A) · 진행 중 프로젝트 = 딥 다크 #161B24",
+      "ok": true,
+      "detail": "today=rgb(255, 255, 255) proj=rgb(22, 27, 36)"
+    },
+    {
+      "name": "C4 혼합 홈: 캘린더 카드 딥 다크 #161B24 · 오늘 #2563EB/#FFFFFF · 아웃데이 대비 ≥3",
+      "ok": true,
+      "detail": "cal=rgb(22, 27, 36)"
+    },
+    {
+      "name": "C5 혼합 홈: 집중 도구 카드 딥 다크 #161B24 · 아크 #60A5FA · 트랙 #262F3F · 시작 버튼 #2563EB/#FFFFFF",
+      "ok": true,
+      "detail": "focus=rgb(22, 27, 36) arc=rgb(96, 165, 250)"
+    },
+    {
+      "name": "C6 혼합 알림 배너 소프트 연노랑 #FFF8EB · 글씨 #0F172A · 필수 태그 #FDE68A/#713F12 ≥4.5",
+      "ok": true,
+      "detail": "bg=rgb(255, 248, 235) tag=6.96"
+    },
+    {
+      "name": "D1 혼합 캔버스: 배경 라이트 #F7F8FA · 64px 레일 딥 다크 #111622 · 캔버스 도트",
+      "ok": true,
+      "detail": "cv=rgb(247, 248, 250) rail=rgb(17, 22, 34)"
+    },
+    {
+      "name": "D2 혼합 캔버스: 일반 할 일 위젯 흰 카드 유지 · 캘린더/집중 도구 위젯은 딥 다크 카드(위치 무관 class 기반)",
+      "ok": true,
+      "detail": "cal=rgb(22, 27, 36) focus=rgb(22, 27, 36)"
+    },
+    {
+      "name": "D3 혼합 캔버스: 레일 테마 버튼 라벨/툴팁 = \"다크 모드로 전환\" (혼합 → 다음 다크) · 달 아이콘",
+      "ok": true,
+      "detail": "다크 모드로 전환"
+    },
+    {
+      "name": "E1 좌측 내비 테마 버튼 3클릭: dark→light→hybrid→dark · data-theme 속성 · 다음 모드 라벨(라이트→혼합→다크)",
+      "ok": true,
+      "detail": "light/light/혼합 모드 → hybrid/hybrid/다크 모드 → dark/none/라이트 모드"
+    },
+    {
+      "name": "E2 store.setTheme 지원 범위 dark/light/hybrid · 잘못된 값은 dark 로 정규화",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "F1 라이트 Ctrl+F 빠른 입력 모달 — 흰 패널 · #2563EB/#FFFFFF 버튼(≥4.5) · 입력 포커스 #2563EB",
+      "ok": true,
+      "detail": "panel=rgb(255, 255, 255) submit=rgb(37, 99, 235)"
+    },
+    {
+      "name": "F2 혼합 홈 좌측 내비 라이트 모드 라벨(다음 = 다크) · 64px 레일도 동일 규칙",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "G1 다크·라이트·혼합 주요 텍스트 36개 조합 WCAG AA(≥4.5:1) 전수 통과",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "H1 혼합 홈 주요 영역에 옛 라임 계산색(rgb(212,248,117) 등) 잔재 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "H2 로고 유지 · 포스트잇 기본 색 lime(연한 라임) · STICKY_DEFAULT_COLOR=lime",
+      "ok": true,
+      "detail": "lime"
+    },
+    {
+      "name": "I1 다크 복귀: body #0D1117 · 캘린더 오늘 #2563EB · 알림 배너 #241E14",
+      "ok": true,
+      "detail": "body=rgb(13, 17, 23)"
+    },
+    {
+      "name": "J1 페이지 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계 — 통과 28 · 실패 0",
+      "ok": true,
+      "detail": "passed=28 failed=0"
+    }
+  ],
+  "page_errors": [],
+  "passed": 29,
+  "failed": 0
+}

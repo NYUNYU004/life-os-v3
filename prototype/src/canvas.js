@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229u';
+} from './store.js?v=r17-20261229v';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261229u';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229u';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229u';
+} from './workspace.js?v=r17-20261229v';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261229v';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229v';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -873,7 +873,7 @@ export function createCanvasController({ store, root, ui }) {
   /* ------------------------------ sticky render --------------------------- */
 
   function stickyColorVars(st) {
-    const c = STICKY_COLORS[st.color] || STICKY_COLORS.steel;
+    const c = STICKY_COLORS[st.color] || STICKY_COLORS.lime;
     return `--sticky-bg:${c.bg};--sticky-border:${c.border};--sticky-text:${c.text}`;
   }
 
@@ -1007,7 +1007,7 @@ export function createCanvasController({ store, root, ui }) {
         stickySizes.set(st.id, { w: st.w, h: st.h });
         continue;
       }
-      const color = STICKY_COLORS[view.color] || STICKY_COLORS.steel;
+      const color = STICKY_COLORS[view.color] || STICKY_COLORS.lime;
       const elSt = el('div', cls, { 'data-sticky-id': st.id, 'data-color': view.color, 'data-from-note': view.fromNote ? '1' : '0', tabindex: '0', role: 'group', 'aria-label': `${view.title || '제목 없는 메모'} 메모` });
       elSt.style.setProperty('--sticky-bg', color.bg);
       elSt.style.setProperty('--sticky-border', color.border);
@@ -1180,7 +1180,7 @@ export function createCanvasController({ store, root, ui }) {
       void rail;
       const pt = rectEdgePoints({ x: nx, y: ny, w: nsz.w, h: nsz.h }, { x: sx, y: sy, w: sw, h: sh });
       if (!pt) continue;
-      const c = STICKY_COLORS[st.color] || STICKY_COLORS.steel;
+      const c = STICKY_COLORS[st.color] || STICKY_COLORS.lime;
       const line = svgEl('line', {
         class: 'sticky-link',
         x1: Math.round(pt.x1), y1: Math.round(pt.y1), x2: Math.round(pt.x2), y2: Math.round(pt.y2),
@@ -1307,7 +1307,7 @@ export function createCanvasController({ store, root, ui }) {
 
   function previewStickyAttach(st, node, guide) {
     const elG = ensureStickyGuideEl();
-    const color = STICKY_COLORS[st.color] || STICKY_COLORS.steel;
+    const color = STICKY_COLORS[st.color] || STICKY_COLORS.lime;
     const h = (stickySizes.get(st.id) && stickySizes.get(st.id).h) || st.h || 160;
     elG.style.display = 'block';
     elG.style.left = Math.round(guide.x) + 'px';
@@ -2496,19 +2496,19 @@ export function createCanvasController({ store, root, ui }) {
     for (const { r, n, sticky, color: stickyColor } of rects) {
       const item = n ? s.items[n.itemId] : null;
       if (sticky) {
-        ctx.fillStyle = (STICKY_COLORS[stickyColor] || STICKY_COLORS.steel).border;
+        ctx.fillStyle = (STICKY_COLORS[stickyColor] || STICKY_COLORS.lime).border;
       } else if (selection.nodes.has(n.id)) {
-        ctx.fillStyle = '#C4D86B';
+        ctx.fillStyle = '#60A5FA';
       } else if (item && item.status === 'done') {
-        ctx.fillStyle = '#3f5a3c';
+        ctx.fillStyle = '#1D4ED8';
       } else {
-        ctx.fillStyle = '#686868';
+        ctx.fillStyle = '#5B6B85';
       }
       ctx.globalAlpha = 0.9;
       ctx.fillRect(r.x * scale + ox, r.y * scale + oy, Math.max(2, r.w * scale), Math.max(2, r.h * scale));
     }
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#C4D86B';
+    ctx.strokeStyle = '#60A5FA';
     ctx.lineWidth = 1;
     ctx.strokeRect(viewRect.x * scale + ox, viewRect.y * scale + oy, viewRect.w * scale, viewRect.h * scale);
   }
@@ -8394,7 +8394,7 @@ export function createCanvasController({ store, root, ui }) {
       const pos = findOpenStickyPosition(state(), w.x - STICKY_DEFAULT_SIZE.w / 2, w.y - STICKY_DEFAULT_SIZE.h / 2, STICKY_DEFAULT_SIZE.w, STICKY_DEFAULT_SIZE.h);
       // r17 P0.1: 캔버스 포스트잇도 메모 항목에서 만든다(사이드바 메모 목록과 같은 원본 · 같은 id)
       store.beginBatch('메모 추가');
-      const note = store.addItem({ title: '메모', memo: '', type: 'note', category: 'idea', source: 'canvas', noteColor: 'steel' }, { label: '메모 추가' });
+      const note = store.addItem({ title: '메모', memo: '', type: 'note', category: 'idea', source: 'canvas', noteColor: 'lime' }, { label: '메모 추가' });
       const st = note ? store.placeNoteOnCanvas(note.id, { x: pos.x, y: pos.y, w: STICKY_DEFAULT_SIZE.w, h: STICKY_DEFAULT_SIZE.h, collapsed: false, autoH: true }, { label: '메모 추가' }) : null;
       if (!st) { store.cancelBatch(); return null; }
       store.endBatch();

@@ -42,7 +42,7 @@
     {
       "name": "N8 홈 레일 리사이저 평소 숨김(선·손잡이 투명) · 호버/드래그(is-active) 때만 표시 · 높이가 레일 위젯 범위로 제한(아래 카드 가로지르지 않음)",
       "ok": true,
-      "detail": "bg=rgba(0, 0, 0, 0) afterOpacity=0 onOpacity=1 onBg=rgba(213, 248, 120, 0.65) railRectBottom=688 widgetsBottom=688 h=616"
+      "detail": "bg=rgba(0, 0, 0, 0) afterOpacity=0 onOpacity=1 onBg=rgba(59, 130, 246, 0.65) railRectBottom=688 widgetsBottom=688 h=616"
     },
     {
       "name": "N9 캔버스에 집중 도구 위젯 표시(자유 위젯 · 리사이즈 핸들 존재)",

@@ -180,9 +180,9 @@ async function runPc() {
     Math.round(ovR.left) === 0 && Math.round(ovR.top) === 0 && Math.round(ovR.w) === 1440 && Math.round(ovR.h) === 900 &&
     Math.abs((pR.left + pR.w / 2) - 720) <= 1.5 && Math.abs(pR.top - 126) <= 2 && Math.round(pR.w) === 640,
     `overlay=${Math.round(ovR.left)},${Math.round(ovR.top)},${Math.round(ovR.w)}x${Math.round(ovR.h)} panel centerX=${(pR.left + pR.w / 2).toFixed(1)} top=${pR.top.toFixed(1)} w=${pR.w.toFixed(0)} scrollTop=${homeScrollBefore}`);
-  add('B4 다크 테마 톤(#1C2128 패널 · #242A32 입력 · #D4F875 포인트) + 검색(120) 위 z-index(140)',
-    cs('.qi-panel', 'backgroundColor') === 'rgb(28, 33, 40)' && cs('#quick-input', 'backgroundColor') === 'rgb(36, 42, 50)' &&
-    cs('.qi-submit', 'backgroundColor') === 'rgb(212, 248, 117)' && cs('#quick-input', 'borderTopColor') === 'rgb(212, 248, 117)' &&
+  add('B4 다크 테마 톤(#161B24 패널 · #1C2330 입력 · #2563EB 포인트) + 검색(120) 위 z-index(140)',
+    cs('.qi-panel', 'backgroundColor') === 'rgb(22, 27, 36)' && cs('#quick-input', 'backgroundColor') === 'rgb(28, 35, 48)' &&
+    cs('.qi-submit', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('#quick-input', 'borderTopColor') === 'rgb(96, 165, 250)' &&
     Number(cs('#quick-input-overlay', 'zIndex')) === 140 && Number(cs('#search-overlay', 'zIndex')) === 120,
     `panel=${cs('.qi-panel', 'backgroundColor')} input=${cs('#quick-input', 'backgroundColor')} submit=${cs('.qi-submit', 'backgroundColor')} focusBorder=${cs('#quick-input', 'borderTopColor')} z=${cs('#quick-input-overlay', 'zIndex')}`);
 
@@ -389,12 +389,12 @@ async function runPc() {
   store.setTheme('light'); await sleep(500);
   ctrlF(doc()); await sleep(150);
   qiSet('프로젝트 감마 새 작업'); await sleep(120);
-  add('L1 라이트 테마 — 흰 패널·연한 입력칸·라임 슬레이트 포인트(#65A30D) · 미리보기 행/배지/제목 대비',
-    cs('.qi-panel', 'backgroundColor') === 'rgb(255, 255, 255)' && cs('#quick-input', 'backgroundColor') === 'rgb(248, 250, 252)' &&
-    cs('#quick-input', 'color') === 'rgb(15, 23, 42)' && cs('.qi-submit', 'backgroundColor') === 'rgb(101, 163, 13)' && cs('.qi-submit', 'color') === 'rgb(20, 38, 10)' &&
-    cs('.qi-row', 'backgroundColor') === 'rgb(248, 250, 252)' && cs('.qi-title', 'color') === 'rgb(15, 23, 42)' && cs('.qi-badge.is-project', 'color') === 'rgb(63, 98, 18)',
+  add('L1 라이트 테마 — 흰 패널·연한 입력칸·애저 블루 포인트(#2563EB/#FFFFFF) · 미리보기 행/배지/제목 대비',
+    cs('.qi-panel', 'backgroundColor') === 'rgb(255, 255, 255)' && cs('#quick-input', 'backgroundColor') === 'rgb(241, 244, 248)' &&
+    cs('#quick-input', 'color') === 'rgb(15, 23, 42)' && cs('.qi-submit', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('.qi-submit', 'color') === 'rgb(255, 255, 255)' &&
+    cs('.qi-row', 'backgroundColor') === 'rgb(241, 244, 248)' && cs('.qi-title', 'color') === 'rgb(15, 23, 42)' && cs('.qi-badge.is-project', 'color') === 'rgb(29, 78, 216)',
     `panel=${cs('.qi-panel', 'backgroundColor')} input=${cs('#quick-input', 'backgroundColor')} submit=${cs('.qi-submit', 'backgroundColor')} row=${cs('.qi-row', 'backgroundColor')} proj=${cs('.qi-badge.is-project', 'color')}`);
-  add('L2 라이트 테마 — 입력 포커스 테두리(#65A30D) · 오버레이 밝은 스크림', cs('#quick-input', 'borderTopColor') === 'rgb(101, 163, 13)' && cs('#quick-input-overlay', 'backgroundColor') === 'rgba(15, 23, 42, 0.28)',
+  add('L2 라이트 테마 — 입력 포커스 테두리(#2563EB) · 오버레이 밝은 스크림', cs('#quick-input', 'borderTopColor') === 'rgb(37, 99, 235)' && cs('#quick-input-overlay', 'backgroundColor') === 'rgba(15, 23, 42, 0.28)',
     `border=${cs('#quick-input', 'borderTopColor')} overlay=${cs('#quick-input-overlay', 'backgroundColor')}`);
   keydownOn(inp, { key: 'Escape', code: 'Escape' }); await sleep(100);
   store.setTheme('dark'); await sleep(400);

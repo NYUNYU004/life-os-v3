@@ -120,9 +120,9 @@
       "detail": "kids=tw-ring-wrap | tw-bar | tw-controls presets=10분,30분,60분"
     },
     {
-      "name": "D1b r19 통합 바 직접 입력 적용 버튼은 차분한 다크 아웃라인(형광 연두 아님) · 하단 초기화|시작 50:50 균등 너비",
+      "name": "D1b r19 통합 바 직접 입력 적용 버튼은 차분한 다크 아웃라인(형광 블루 아님) · 하단 초기화|시작 50:50 균등 너비",
       "ok": true,
-      "detail": "applyBorder=rgb(48,57,69) applyBg=rgb(29,35,44) resetW=133.0 toggleW=131.0"
+      "detail": "applyBorder=rgb(38,47,63) applyBg=rgb(28,35,48) resetW=133.0 toggleW=131.0"
     },
     {
       "name": "D1c r19 타이머 실행 중 남은 비율만큼 링 아크가 줄어든다(1분 타이머 1.4초 진행 → dashoffset 증가)",
@@ -135,9 +135,9 @@
       "detail": "h 405 -> 251"
     },
     {
-      "name": "D3 P1.5 실행 중 숫자 라임(#D4F875) · 탭 전환에도 각 측정 상태 유지",
+      "name": "D3 P1.5 실행 중 숫자 애저 블루(#60A5FA) · 탭 전환에도 각 측정 상태 유지",
       "ok": true,
-      "detail": "sw=00:01->00:02 color=rgb(212, 248, 117) tColor=rgb(212, 248, 117)"
+      "detail": "sw=00:01->00:02 color=rgb(96, 165, 250) tColor=rgb(96, 165, 250)"
     },
     {
       "name": "D3b r19 스톱워치 하단 초기화|시작/일시정지 50:50 균등 너비(타이머와 동일 비율)",
@@ -147,7 +147,7 @@
     {
       "name": "D4 P1.5 일시정지 상태 숫자 기본 흰색",
       "ok": true,
-      "detail": "rgb(241, 243, 245)"
+      "detail": "rgb(243, 246, 250)"
     },
     {
       "name": "D5 P1.5 직접 입력 후 적용/Enter 로 시간 설정",
@@ -160,9 +160,9 @@
       "detail": "dots=4"
     },
     {
-      "name": "D7 P1.6 오늘 = 라임 배경 · 오늘 외 선택 날짜 = 테두리 구분(배경 아님) · 둘 구분",
+      "name": "D7 P1.6 오늘 = 애저 블루 배경(#2563EB) · 오늘 외 선택 날짜 = 테두리 구분(배경 아님) · 둘 구분",
       "ok": true,
-      "detail": "todayBg=rgb(213, 248, 120) selBorder=rgb(213, 248, 120) selBg=rgba(0, 0, 0, 0)"
+      "detail": "todayBg=rgb(37, 99, 235) selBorder=rgb(96, 165, 250) selBg=rgba(0, 0, 0, 0)"
     },
     {
       "name": "D8 P1.6 선택 시 일정 개수·상세 목록 표시",
@@ -247,7 +247,7 @@
     {
       "name": "E11 체크리스트 항목을 작업으로 전환 → 체크리스트에서 제거 · 고유 ID 작업 1개 + 노드 1개",
       "ok": true,
-      "detail": "task=itm_my8rg7mm_16l70813 nodes=1 memo=\"- [ ] 청소\""
+      "detail": "task=itm_my8t5ry8_aob9z013 nodes=1 memo=\"- [ ] 청소\""
     },
     {
       "name": "E12 배치 해제: 캔버스 포스트잇만 제거 · 사이드바 원본 메모 유지",
@@ -495,12 +495,12 @@
       "detail": "라이트 모드로 전환"
     },
     {
-      "name": "L2 라이트 테마 클릭 → html[data-theme=light] · settings.theme=light · 배경 쿨 미스트(#F1F5F9) · 포인트 #65A30D",
+      "name": "L2 라이트 테마 클릭 → html[data-theme=light] · settings.theme=light · 배경 에어리 오프화이트(#F7F8FA) · 포인트 #2563EB",
       "ok": true,
-      "detail": "theme=light ds=light bg=rgb(238, 242, 246) accent=#65A30D"
+      "detail": "theme=light ds=light bg=rgb(247, 248, 250) accent=#2563EB"
     },
     {
-      "name": "L3 캔버스 라이트 도트 그리드(#CBD5E1) · 캔버스 배경 #EEF2F6",
+      "name": "L3 캔버스 라이트 도트 그리드(#CBD5E1) · 캔버스 배경 #F7F8FA",
       "ok": true,
       "detail": "radial-gradient(circle, rgb(203, 213, 225) 1px, rgba(0, 0, 0, 0) 1px), radial-gradient(cir"
     },
@@ -555,12 +555,12 @@
       "detail": "tab=\"↳ 프로젝트A\""
     },
     {
-      "name": "L14 라이트 모드 포스트잇: 밝은 배경 + 짙은 글씨(#17324A 계열)",
+      "name": "L14 라이트 모드 포스트잇: 연한 라임 배경(#F5FFC7) + 짙은 글씨(#1A2E05)",
       "ok": true,
-      "detail": "bg=rgb(232, 241, 250) fg=rgb(23, 50, 74)"
+      "detail": "bg=rgb(245, 255, 199) fg=rgb(26, 46, 5)"
     },
     {
-      "name": "L15 다크 버튼 → 기본 다크 테마 복귀(html data-theme 제거 · 배경 #111111)",
+      "name": "L15 테마 3단 순환(혼합 → 다크) → 기본 다크 테마 복귀(html data-theme 제거 · 배경 #0D1117)",
       "ok": true,
       "detail": "theme=dark ds=none"
     },

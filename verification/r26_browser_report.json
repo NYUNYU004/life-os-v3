@@ -66,9 +66,9 @@
       "detail": "rows=16 collapsedClass=false storedCollapsed=true dataSame=true"
     },
     {
-      "name": "PC E1 라이트 테마에서도 \"캔버스에서 정리 →\" 버튼이 카드 안에 보이고 색 대비 유지(어두운 초록 글자)",
+      "name": "PC E1 라이트 테마에서도 \"캔버스에서 정리 →\" 버튼이 카드 안에 보이고 색 대비 유지(애저 블루 짙은 글자 #1D4ED8)",
       "ok": true,
-      "detail": "color=rgb(63, 98, 18) border=rgb(101, 163, 13) bg=rgba(101, 163, 13, 0.08)"
+      "detail": "color=rgb(29, 78, 216) border=rgb(37, 99, 235) bg=rgba(37, 99, 235, 0.08)"
     },
     {
       "name": "PC F1 PC 콘솔 오류 없음",
@@ -141,9 +141,9 @@
       "detail": "rows=16 collapsedClass=false storedCollapsed=true dataSame=true"
     },
     {
-      "name": "iPad E1 라이트 테마에서도 \"캔버스에서 정리 →\" 버튼이 카드 안에 보이고 색 대비 유지(어두운 초록 글자)",
+      "name": "iPad E1 라이트 테마에서도 \"캔버스에서 정리 →\" 버튼이 카드 안에 보이고 색 대비 유지(애저 블루 짙은 글자 #1D4ED8)",
       "ok": true,
-      "detail": "color=rgb(63, 98, 18) border=rgb(101, 163, 13) bg=rgba(101, 163, 13, 0.08)"
+      "detail": "color=rgb(29, 78, 216) border=rgb(37, 99, 235) bg=rgba(37, 99, 235, 0.08)"
     },
     {
       "name": "iPad F1 iPad 콘솔 오류 없음",

@@ -143,7 +143,7 @@ async function runPc() {
     !!sep && Math.round(rectIn(sep).w) === 1 && rectIn(sep).left >= rbSearch.right - 1 && rectIn(sep).right <= rb.left + 1,
     sep ? `sep w=${rectIn(sep).w} left=${rectIn(sep).left.toFixed(0)}` : '구분선 없음');
   add('A3 [↶][↷][🔍] 와 같은 높이(38px)·모서리(8px)·테두리 톤의 차분한 필 버튼(다크)',
-    !!bs && Math.round(rb.h) === 38 && Math.round(rb.h) === Math.round(rbUndo.h) && Math.round(rb.h) === Math.round(rbRedo.h) && bs.borderRadius === '8px' && bs.backgroundColor === 'rgb(36, 42, 50)' && bs.borderTopColor === 'rgb(45, 52, 62)' && bs.color === 'rgb(201, 209, 220)',
+    !!bs && Math.round(rb.h) === 38 && Math.round(rb.h) === Math.round(rbUndo.h) && Math.round(rb.h) === Math.round(rbRedo.h) && bs.borderRadius === '8px' && bs.backgroundColor === 'rgb(28, 35, 48)' && bs.borderTopColor === 'rgb(38, 47, 63)' && bs.color === 'rgb(203, 213, 225)',
     bs ? `h=${rb.h.toFixed(0)} undo=${rbUndo.h.toFixed(0)} redo=${rbRedo.h.toFixed(0)} search=${rbSearch.h.toFixed(0)} radius=${bs.borderRadius} bg=${bs.backgroundColor} border=${bs.borderTopColor} color=${bs.color}` : 'no style');
 
   /* ---------- B. 라이트 테마 대응 ---------- */

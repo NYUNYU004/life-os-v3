@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229u';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229u';
+} from './store.js?v=r17-20261229v';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229v';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229u';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229u';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229u';
-import { createMobileView } from './mobile.js?v=r17-20261229u';
-import { createHome } from './home.js?v=r17-20261229u';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229u';
+} from './sync.js?v=r17-20261229v';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229v';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229v';
+import { createMobileView } from './mobile.js?v=r17-20261229v';
+import { createHome } from './home.js?v=r17-20261229v';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229v';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -1886,12 +1886,14 @@ function applyUiThemeButtons(themeArg) {
     b.classList.toggle('is-active', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
-  // r24: 좌측 내비 다크↔라이트 원클릭 전환 버튼 — 다음 모드(아이콘·라벨·툴팁)를 현재 테마에 맞춰 갱신
-  const nextLabel = theme === 'light' ? '다크 모드' : '라이트 모드';
+  // r27: 좌측 내비 테마 3단 순환(다크 → 라이트 → 혼합 → 다크) — '다음 모드' 라벨·툴팁·아이콘 갱신
+  const nextTheme = THEME_CYCLE[(THEME_CYCLE.indexOf(theme) + 1) % THEME_CYCLE.length];
+  const nextLabel = nextTheme === 'light' ? '라이트 모드' : nextTheme === 'hybrid' ? '혼합 모드' : '다크 모드';
   document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
     b.setAttribute('title', `${nextLabel}로 전환`);
     b.setAttribute('aria-label', `${nextLabel}로 전환`);
-    b.setAttribute('aria-pressed', theme === 'light' ? 'true' : 'false');
+    b.setAttribute('aria-pressed', theme === 'dark' ? 'false' : 'true');
+    b.dataset.themeCurrent = theme;
     const lab = b.querySelector('.nav-theme-label');
     if (lab) lab.textContent = nextLabel;
   });
@@ -1899,16 +1901,18 @@ function applyUiThemeButtons(themeArg) {
 function applyUiTheme() {
   const theme = normalizeTheme(store.getState().settings.theme);
   const root = document.documentElement;
-  if (theme === 'light') root.dataset.theme = 'light';
-  else delete root.dataset.theme;
-  if (root.style && root.style.setProperty) root.style.colorScheme = theme;
+  if (theme === 'dark') delete root.dataset.theme;
+  else root.dataset.theme = theme;
+  if (root.style && root.style.setProperty) root.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
   try { if (window.localStorage) window.localStorage.setItem('pplan:theme', theme); } catch (e) { /* 저장 접근 불가 무시 */ }
   applyUiThemeButtons(theme);
 }
+const THEME_CYCLE = ['dark', 'light', 'hybrid'];
+const THEME_LABEL = { dark: '다크 (Boltshift 애저 블루)', light: '라이트 (에어리 블루)', hybrid: '혼합 (라이트 + 다크 카드)' };
 function setThemeFromUi(theme) {
   const next = store.setTheme(theme);
   applyUiTheme();
-  toast(`화면 테마 → ${next === 'light' ? '라이트 (쿨 미스트 & 라임)' : '다크 (기본)'}`);
+  toast(`화면 테마 → ${THEME_LABEL[next] || THEME_LABEL.dark}`);
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { canvas.render(); if (pcView() === 'today') renderToday(); });
   else { canvas.render(); if (pcView() === 'today') renderToday(); }
 }
@@ -1929,7 +1933,7 @@ document.addEventListener('click', (e) => {
   if (!btn) return;
   e.preventDefault();
   const cur = normalizeTheme(store.getState().settings.theme);
-  setThemeFromUi(cur === 'light' ? 'dark' : 'light');
+  setThemeFromUi(THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length]);
 });
 document.addEventListener('click', (e) => {
   const btn = e.target && e.target.closest ? e.target.closest('button[data-ui-scale]') : null;

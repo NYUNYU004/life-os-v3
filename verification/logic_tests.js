@@ -1501,15 +1501,15 @@
     // ---- 28-1 포스트잇 기본값·팔레트 ----
     var s28 = freshEmpty();
     var st28 = s28.addSticky({ x: 100, y: 120 });
-    check('28-1 새 포스트잇: 기본 스틸 블루·240×180·고유 id·빈 체크리스트', st28.color === 'steel' && st28.w === 240 && st28.h === 180 && !!st28.id && Array.isArray(st28.items) && st28.items.length === 0);
-    eq('28-2 5색 팔레트 키(steel/amber/rose/sage/charcoal)', Object.keys(STICKY_COLORS).join(','), 'steel,amber,rose,sage,charcoal');
-    check('28-3 팔레트 색상값(배경·테두리·텍스트)', STICKY_COLORS.steel.bg === '#283440' && STICKY_COLORS.steel.border === '#7895B3' && STICKY_COLORS.steel.text === '#CAD9E8' && STICKY_COLORS.amber.bg === '#383126' && STICKY_COLORS.rose.bg === '#382C32' && STICKY_COLORS.sage.bg === '#29362F' && STICKY_COLORS.charcoal.bg === '#292929');
+    check('28-1 새 포스트잇: 기본 연한 라임·240×180·고유 id·빈 체크리스트', st28.color === 'lime' && st28.w === 240 && st28.h === 180 && !!st28.id && Array.isArray(st28.items) && st28.items.length === 0);
+    eq('28-2 5색 팔레트 키(lime/amber/rose/sage/charcoal)', Object.keys(STICKY_COLORS).join(','), 'lime,amber,rose,sage,charcoal');
+    check('28-3 팔레트 색상값(배경·테두리·텍스트)', STICKY_COLORS.lime.bg === '#F5FFC7' && STICKY_COLORS.lime.border === '#6E8F24' && STICKY_COLORS.lime.text === '#1A2E05' && STICKY_COLORS.amber.bg === '#383126' && STICKY_COLORS.rose.bg === '#382C32' && STICKY_COLORS.sage.bg === '#29362F' && STICKY_COLORS.charcoal.bg === '#292929');
     s28.setStickyColor(st28.id, 'amber');
     eq('28-4 색상 변경 즉시 반영·자동 저장(state)', s28.getState().stickies[st28.id].color, 'amber');
     s28.setStickyColor(st28.id, 'not-a-color');
     eq('28-5 알 수 없는 색상은 무시', s28.getState().stickies[st28.id].color, 'amber');
     s28.undo();
-    eq('28-6 색상 변경 Undo 복원', s28.getState().stickies[st28.id].color, 'steel');
+    eq('28-6 색상 변경 Undo 복원', s28.getState().stickies[st28.id].color, 'lime');
 
     // ---- 28-7 체크리스트 항목: 빈 값 금지·연속 추가·완료·순서·삭제 ----
     var addEmpty = s28.addStickyItem(st28.id, '   ');

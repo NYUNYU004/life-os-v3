@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229u';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229u';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261229v';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261229v';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -60,14 +60,14 @@ export const STATUS_KEYS = Object.keys(STATUS_LABEL);
 /* ------------------------------------------------------------------ */
 
 export const STICKY_COLORS = {
-  steel: { label: '스틸 블루', bg: '#283440', border: '#7895B3', text: '#CAD9E8' },
+  lime: { label: '연한 라임', bg: '#F5FFC7', border: '#6E8F24', text: '#1A2E05' },
   amber: { label: '뮤트 앰버', bg: '#383126', border: '#B39A65', text: '#E0D2B7' },
   rose: { label: '더스티 로즈', bg: '#382C32', border: '#AE8295', text: '#E1C9D3' },
   sage: { label: '세이지 그린', bg: '#29362F', border: '#789B86', text: '#CADDD0' },
   charcoal: { label: '차콜', bg: '#292929', border: '#777777', text: '#DDDDDD' },
 };
 export const STICKY_COLOR_KEYS = Object.keys(STICKY_COLORS);
-export const STICKY_DEFAULT_COLOR = 'steel';
+export const STICKY_DEFAULT_COLOR = 'lime';
 export const STICKY_DEFAULT_SIZE = { w: 240, h: 180 };
 export const STICKY_MIN_SIZE = { w: 180, h: 120 };
 export const STICKY_MAX_SIZE = { w: 960, h: 1200 };
@@ -151,7 +151,7 @@ export function normalizeDoneDisplay(v) {
   return DONE_DISPLAY_MODES[v] ? v : 'dim';
 }
 export function normalizeTheme(v) {
-  return v === 'light' ? 'light' : 'dark';
+  return v === 'light' || v === 'hybrid' ? v : 'dark';
 }
 export function normalizeCanvasFilter(raw) {
   const base = Object.assign({}, DEFAULT_CANVAS_FILTER);
@@ -302,7 +302,7 @@ export function createEmptyState() {
       notifyMode: 'inapp', // 알림 수신 방식: inapp | push (이메일은 초기 버전 제외)
       /* 2차 추가 — 사용자별 UI 설정(동기화 대상) */
       uiFontScale: 1, // 0.9 | 1 | 1.15 | 1.3
-      theme: 'dark', // r19: 'dark'(기본) | 'light' (쿨 미스트 & 라임 슬레이트)
+      theme: 'dark', // r19/r27: 'dark'(기본) | 'light' (Boltshift Azure Blue) | 'hybrid' (혼합: 라이트 + 다크 카드)
       doneDisplay: 'dim', // show | dim(기본) | hide
       canvasFilter: Object.assign({}, DEFAULT_CANVAS_FILTER),
       todayLayout: {}, // 위젯 위치·크기 { key: { xPct, y, wPct, h, autoH } }
@@ -466,7 +466,7 @@ export function stickyNoteView(state, stickyId) {
     fromNote: true,
     title: generic ? '' : rawTitle,
     noteTitle: it.title || '',
-    color: STICKY_COLORS[it.noteColor] ? it.noteColor : (STICKY_COLORS[st.color] ? st.color : 'steel'),
+    color: STICKY_COLORS[it.noteColor] ? it.noteColor : (STICKY_COLORS[st.color] ? st.color : 'lime'),
     isChecklist: isCheck,
     items: rows.map((r) => ({ id: noteLineId(r.lineIdx), title: r.text, done: r.done, lineIdx: r.lineIdx })),
     textMemo: isCheck ? '' : String(it.memo || ''),
@@ -489,7 +489,7 @@ export function migrateLegacyStickiesToNotes(s, clockFn) {
     const title = String(st.title || '').trim() || (items.length ? '체크리스트' : '메모');
     const note = blankItem({
       id, type: 'note', title, memo, category: 'idea', source: 'sticky',
-      noteColor: STICKY_COLORS[st.color] ? st.color : 'steel',
+      noteColor: STICKY_COLORS[st.color] ? st.color : 'lime',
       createdAt: st.createdAt || nowIso, updatedAt: st.updatedAt || nowIso,
     }, clockFn);
     s.items[id] = note;
@@ -4088,7 +4088,7 @@ export function createStore(options) {
               s.items[newNote.id] = newNote;
               createdItemIds.push(newNote.id);
               sid = newNote.id;
-              const st2 = blankSticky({ id: sid, color: ps.note.noteColor || ps.color || 'steel', w: ps.w, h: ps.h, attachedNodeId, relX, relY, x, y, collapsed: !!ps.collapsed, autoH: ps.autoH !== false }, clock);
+              const st2 = blankSticky({ id: sid, color: ps.note.noteColor || ps.color || 'lime', w: ps.w, h: ps.h, attachedNodeId, relX, relY, x, y, collapsed: !!ps.collapsed, autoH: ps.autoH !== false }, clock);
               st2.fromNote = true;
               delete st2.title;
               delete st2.items;
@@ -5129,7 +5129,7 @@ export function createStore(options) {
       persist();
       return state.settings.uiFontScale;
     },
-    /** r19: 테마 전환 — 'dark'(기본) | 'light' */
+    /** r19/r27: 테마 전환 — 'dark'(기본) | 'light' | 'hybrid' */
     setTheme(theme) {
       state.settings.theme = normalizeTheme(theme);
       markEdited();

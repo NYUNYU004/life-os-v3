@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229u';
+} from './store.js?v=r17-20261229v';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +40,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229u';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229u';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229u';
+} from './workspace.js?v=r17-20261229v';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229v';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229v';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -1717,7 +1717,7 @@ export function createHome(props) {
   function fireConfetti() {
     if (!confettiEl) return;
     confettiEl.innerHTML = '';
-    const colors = ['#D5F878', '#8FB8E0', '#F1F3F5', '#A6AFBD'];
+    const colors = ['#3B82F6', '#60A5FA', '#F3F6FA', '#94A3B8'];
     for (let i = 0; i < 36; i += 1) {
       const sp = document.createElement('i');
       sp.className = 'hm-confetti-bit';

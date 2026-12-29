@@ -17,7 +17,7 @@
     {
       "name": "A3 [↶][↷][🔍] 와 같은 높이(38px)·모서리(8px)·테두리 톤의 차분한 필 버튼(다크)",
       "ok": true,
-      "detail": "h=38 undo=38 redo=38 search=36 radius=8px bg=rgb(36, 42, 50) border=rgb(45, 52, 62) color=rgb(201, 209, 220)"
+      "detail": "h=38 undo=38 redo=38 search=36 radius=8px bg=rgb(28, 35, 48) border=rgb(38, 47, 63) color=rgb(203, 213, 225)"
     },
     {
       "name": "B1 라이트 테마에서도 완료 비우기 버튼 대응(흰 배경·연한 테두리·어두운 글자)",

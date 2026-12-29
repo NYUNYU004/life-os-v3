@@ -6,11 +6,11 @@
  *  - 메모 전체를 캔버스로 끌어다 놓으면 포스트잇으로 배치, 체크리스트 항목은 작업 노드로 전환
  *  - 메모는 type:'note' 데이터(items)이며 진행률·할 일·기한 초과·알림 집계에서 제외된다.
  */
-import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229u';
+import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261229v';
 
-const COLORS = ['steel', 'amber', 'rose', 'sage', 'charcoal'];
+const COLORS = ['lime', 'amber', 'rose', 'sage', 'charcoal'];
 const NOTE_COLOR = {
-  steel: '#263847', amber: '#3A3122', rose: '#3A2A31', sage: '#28362E', charcoal: '#2A2E34',
+  lime: '#2E3A15', amber: '#3A3122', rose: '#3A2A31', sage: '#28362E', charcoal: '#2A2E34',
 };
 const IC = {
   grip: '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>',
@@ -109,7 +109,7 @@ export function createMemoPanel(container, opts) {
 
   /** r18: 목록형(컴팩트) 행 — 본문 첫 줄(요약 제목) + 배치 뱃지 + 다음 줄 요약, 높이 40px */
   function rowHtml(n) {
-    const color = COLORS.includes(n.noteColor) ? n.noteColor : 'steel';
+    const color = COLORS.includes(n.noteColor) ? n.noteColor : 'lime';
     const rows = parseLines(n.memo);
     const check = isChecklistMemo(n.memo);
     const placed = isPlaced(n);
@@ -142,7 +142,7 @@ export function createMemoPanel(container, opts) {
 
   function postitHtml(n) {
     const open = !state.expanded.has(n.id) ? false : true;
-    const color = COLORS.includes(n.noteColor) ? n.noteColor : 'steel';
+    const color = COLORS.includes(n.noteColor) ? n.noteColor : 'lime';
     const rows = parseLines(n.memo);
     const check = isChecklistMemo(n.memo);
     const listOpen = state.view === 'list';
@@ -190,7 +190,7 @@ export function createMemoPanel(container, opts) {
 
   // r17b: 입력 중 재렌더를 생명으로 판단하는 구조 시그니처(메모 추가/삭제·배치·색상·체크리스트 전환·접기/펼치기·추가 모드)
   function shapeSigOf(list) {
-    return list.map((n) => [n.id, isPlaced(n) ? 1 : 0, COLORS.includes(n.noteColor) ? n.noteColor : 'steel', isChecklistMemo(n.memo) ? 1 : 0].join(':')).join(',') + '|' + Array.from(state.collapsed || []).join(',') + '|' + state.addMode + '|' + state.view + '|' + (state.openId || '') + '|' + Array.from(state.expanded).join(',');
+    return list.map((n) => [n.id, isPlaced(n) ? 1 : 0, COLORS.includes(n.noteColor) ? n.noteColor : 'lime', isChecklistMemo(n.memo) ? 1 : 0].join(':')).join(',') + '|' + Array.from(state.collapsed || []).join(',') + '|' + state.addMode + '|' + state.view + '|' + (state.openId || '') + '|' + Array.from(state.expanded).join(',');
   }
 
   function render(force) {
@@ -306,7 +306,7 @@ export function createMemoPanel(container, opts) {
   function addNote() {
     const title = state.addMode === 'checklist' ? '체크리스트' : '메모';
     const memo = state.addMode === 'checklist' ? '- [ ] ' : '';
-    const created = store.addItem({ title, memo, type: 'note', category: 'idea', source: 'manual', noteColor: 'steel' }, { label: '메모 추가' });
+    const created = store.addItem({ title, memo, type: 'note', category: 'idea', source: 'manual', noteColor: 'lime' }, { label: '메모 추가' });
     if (created) {
       state.expanded.add(created.id);
       state.openId = created.id; // 목록형에서도 새 메모는 바로 펼쳐 편집
@@ -428,7 +428,7 @@ export function createMemoPanel(container, opts) {
       e.preventDefault();
       const n = findNote(id);
       if (!n) return;
-      const cur = COLORS.includes(n.noteColor) ? n.noteColor : 'steel';
+      const cur = COLORS.includes(n.noteColor) ? n.noteColor : 'lime';
       const next = COLORS[(COLORS.indexOf(cur) + 1) % COLORS.length];
       store.updateItem(id, { noteColor: next }, { label: '메모 색상 변경' });
       render(true);

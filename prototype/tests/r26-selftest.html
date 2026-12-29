@@ -288,8 +288,8 @@ async function runViewport(tag, iframe, W0, H0) {
   await sleep(600);
   const gL = c.$(homeSel + ' .hm-unsched-goto');
   const gLcs = gL ? c.W().getComputedStyle(gL) : null;
-  add(p + 'E1 라이트 테마에서도 "캔버스에서 정리 →" 버튼이 카드 안에 보이고 색 대비 유지(어두운 초록 글자)',
-    !!gL && !!gLcs && gLcs.color === 'rgb(63, 98, 18)' && c.rect(gL).bottom <= c.rect(c.$(homeSel)).bottom + 0.5 && c.rect(gL).top >= 0,
+  add(p + 'E1 라이트 테마에서도 "캔버스에서 정리 →" 버튼이 카드 안에 보이고 색 대비 유지(애저 블루 짙은 글자 #1D4ED8)',
+    !!gL && !!gLcs && gLcs.color === 'rgb(29, 78, 216)' && c.rect(gL).bottom <= c.rect(c.$(homeSel)).bottom + 0.5 && c.rect(gL).top >= 0,
     gLcs ? `color=${gLcs.color} border=${gLcs.borderTopColor} bg=${gLcs.backgroundColor}` : '버튼 없음');
   store.setTheme('dark');
   await sleep(400);

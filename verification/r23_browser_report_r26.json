@@ -30,9 +30,9 @@
       "detail": "overlay=0,0,1440x900 panel centerX=720.0 top=126.0 w=640 scrollTop=0"
     },
     {
-      "name": "B4 다크 테마 톤(#1C2128 패널 · #242A32 입력 · #D4F875 포인트) + 검색(120) 위 z-index(140)",
+      "name": "B4 다크 테마 톤(#161B24 패널 · #1C2330 입력 · #2563EB 포인트) + 검색(120) 위 z-index(140)",
       "ok": true,
-      "detail": "panel=rgb(28, 33, 40) input=rgb(36, 42, 50) submit=rgb(212, 248, 117) focusBorder=rgb(212, 248, 117) z=140"
+      "detail": "panel=rgb(22, 27, 36) input=rgb(28, 35, 48) submit=rgb(37, 99, 235) focusBorder=rgb(96, 165, 250) z=140"
     },
     {
       "name": "C1 \"금요일까지 디자인 수정\" 미리보기 — 제목 \"디자인 수정\" · 할 일 · 업무 · 날짜 배지(\"3일 뒤 마감 · 1/1\") · 날짜 미정 아님",
@@ -190,14 +190,14 @@
       "detail": "searchOpened=true prevented=true searchHidden=true qiVisible=true"
     },
     {
-      "name": "L1 라이트 테마 — 흰 패널·연한 입력칸·라임 슬레이트 포인트(#65A30D) · 미리보기 행/배지/제목 대비",
+      "name": "L1 라이트 테마 — 흰 패널·연한 입력칸·애저 블루 포인트(#2563EB/#FFFFFF) · 미리보기 행/배지/제목 대비",
       "ok": true,
-      "detail": "panel=rgb(255, 255, 255) input=rgb(248, 250, 252) submit=rgb(101, 163, 13) row=rgb(248, 250, 252) proj=rgb(63, 98, 18)"
+      "detail": "panel=rgb(255, 255, 255) input=rgb(241, 244, 248) submit=rgb(37, 99, 235) row=rgb(241, 244, 248) proj=rgb(29, 78, 216)"
     },
     {
-      "name": "L2 라이트 테마 — 입력 포커스 테두리(#65A30D) · 오버레이 밝은 스크림",
+      "name": "L2 라이트 테마 — 입력 포커스 테두리(#2563EB) · 오버레이 밝은 스크림",
       "ok": true,
-      "detail": "border=rgb(101, 163, 13) overlay=rgba(15, 23, 42, 0.28)"
+      "detail": "border=rgb(37, 99, 235) overlay=rgba(15, 23, 42, 0.28)"
     },
     {
       "name": "M1 추가 직후 토스트의 \"실행 취소\" 클릭 → 방금 추가한 항목이 홈·캔버스에서 즉시 사라짐(Undo 1단계)",

@@ -104,6 +104,7 @@ def main():
 
     html = read(os.path.join(PROTO, "index.html"))
     css = read(os.path.join(PROTO, "styles.css"))
+    css_l = css.replace('html:is([data-theme="light"], [data-theme="hybrid"])', 'html[data-theme="light"]')  # r27: light 선택자는 hybrid와 공유(:is) → 레거시 기대값 호환용
 
     for ref in re.findall(r'(?:href|src)="(\./[^"]+)"', html):
         clean_ref = ref.split("?")[0].split("#")[0]
@@ -162,8 +163,8 @@ def main():
     check("반응형 브레이크포인트 768px", re.search(r"max-width:\s*768px", css) is not None or "innerWidth <= 768" in read(os.path.join(SRC, "app.js")))
     check("모바일 프레임 390px", re.search(r"\.mobile-frame\s*\{[^}]*width:\s*390px", css, re.S) is not None)
     check("P2v2 리스트 행 여유 있는 구조(36px · 13.5px)", re.search(r"\.row\s*\{[^}]*height:\s*36px", css, re.S) is not None and re.search(r"\.row\s*\{[^}]*font-size:\s*13\.5px", css, re.S) is not None)
-    check("Graphite & Olive 배경 토큰(--bg #111111)", "--bg: #111111" in css)
-    check("Graphite & Olive 강조 토큰(--accent #C4D86B) · 보라 강조 토큰 제거", "--accent: #C4D86B" in css and "#8b7cf6" not in css.lower())
+    check("Boltshift Azure Blue 배경 토큰(--bg #0D1117)", "--bg: #0D1117" in css)
+    check("Boltshift Azure Blue 강조 토큰(--accent #3B82F6 · --accent-text #60A5FA) · 보라 강조 토큰 제거", "--accent: #3B82F6" in css and "--accent-text: #60A5FA" in css and "#8b7cf6" not in css.lower())
     check("상단바 자연어 입력창(#nlp-input)", 'id="nlp-input"' in html)
     check("AI 알림 벨·배지(#bell-btn/#bell-badge)", 'id="bell-btn"' in html and 'id="bell-badge"' in html)
     check("질문함 컨테이너(#question-box)", 'id="question-box"' in html)
@@ -194,16 +195,16 @@ def main():
           "parseKoreanInput" in r23_app and "function qiPreviewHtml" in r23_app and "function submitQuickInput" in r23_app and
           "closeQuickInput({ noRestore: true });\n  handleNlpText(text);" in r23_app and "getParentIds(state, i.id)" in r23_app and "qiBadge(`프로젝트 · ${proj.title}`" in r23_app and
           "esc(intent.title || intent.raw || '')" in r23_app and "function closeQuickInput" in r23_app and "if (e.target === qiOverlay) closeQuickInput();" in r23_app)
-    check("r23 스타일: 중앙 상단 플로팅(.qi-overlay z-index 140) · 다크 #1C2128/#242A32/#D4F875 · 라이트 테마 덮어쓰기 · [hidden] 숨김",
-          '.qi-overlay' in r23_css and 'z-index: 140' in r23_css and '#1C2128' in r23_css and '#242A32' in r23_css and '#D4F875' in r23_css and
-          'html[data-theme="light"] .qi-panel' in r23_css and '.qi-overlay[hidden] { display: none !important; }' in r23_css and
+    check("r23 스타일: 중앙 상단 플로팅(.qi-overlay z-index 140) · 다크 #161B24/#1C2330/#2563EB · 라이트 테마 덮어쓰기 · [hidden] 숨김",
+          '.qi-overlay' in r23_css and 'z-index: 140' in r23_css and '#161B24' in r23_css and '#1C2330' in r23_css and '#2563EB' in r23_css and
+          'html[data-theme="light"] .qi-panel' in r23_css.replace('html:is([data-theme="light"], [data-theme="hybrid"])', 'html[data-theme="light"]') and '.qi-overlay[hidden] { display: none !important; }' in r23_css and
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261229u'
+    ver_r = 'r17-20261229v'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r26 자산 버전 r17-20261229u 일관성(index.html + src 10개 · 이전 q·r·s·t 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r27 자산 버전 r17-20261229v 일관성(index.html + src 10개 · 이전 q·r·s·t·u 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -217,10 +218,12 @@ def main():
           "s.canvas.areas.collapsed = {};" in r24_store and "n.collapsed = false" in r24_store and "g.collapsed = false" in r24_store)
     check("r24 app.js: 설정 3버튼 핸들러(#btn-reset-tasks/#btn-reset-data/#btn-reset-all) + 확인 모달 + 실행 취소 토스트 · 옛 레이아웃 초기화 버튼 핸들러 제거",
           all(k in r24_app for k in ["#btn-reset-tasks", "#btn-reset-data", "#btn-reset-all", "resetTasksOnly({ label: '할 일 초기화' })", "resetDataKeepLayout({ label: '데이터 초기화' })", "resetAll({ label: '전체 초기화' })"]) and "#btn-workspace-reset" not in r24_app and "#btn-clear-canvas" not in r24_app and "#today-layout-reset" not in r24_app)
-    check("r24 app.js: 좌측 내비 다크↔라이트 원클릭 전환([data-theme-toggle] → setThemeFromUi) · 다음 모드 라벨/툴팁 갱신",
-          "closest('[data-theme-toggle]')" in r24_app and "setThemeFromUi(cur === 'light' ? 'dark' : 'light')" in r24_app and "nav-theme-label" in r24_app)
-    check("r24 CSS: 내비 테마 아이콘(다크=해 · 라이트=달) 표시 전환 · 라이트 테마 색",
-          ".nav-theme-toggle .nav-theme-sun" in css and 'html[data-theme="light"] .nav-theme-toggle .nav-theme-moon' in css)
+    check("r27 app.js: 좌측 내비 테마 3단 순환([data-theme-toggle] → THEME_CYCLE dark→light→hybrid→dark) · 다음 모드 라벨/툴팁 갱신",
+          "closest('[data-theme-toggle]')" in r24_app and "const THEME_CYCLE = ['dark', 'light', 'hybrid'];" in r24_app and "THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length]" in r24_app and "nav-theme-label" in r24_app)
+    check("r27 CSS: 내비 테마 3단 아이콘(다크=해 · 라이트=혼합 반원 · 혼합=달) 표시 전환",
+          ".nav-theme-toggle .nav-theme-sun" in css and '.nav-theme-toggle .nav-theme-hybrid { display: none; }' in css and
+          'html[data-theme="light"] .nav-theme-toggle .nav-theme-moon { display: none; }' in css and 'html[data-theme="light"] .nav-theme-toggle .nav-theme-hybrid { display: inline-block; }' in css and
+          'html[data-theme="hybrid"] .nav-theme-toggle .nav-theme-moon { display: inline-block; }' in css)
     check("r24 실브라우저 셀프테스트 파일 존재 — 3버튼 초기화·Undo·레이아웃 데이터 보존·내비 테마 전환",
           bool(r24_selftest) and all(k in r24_selftest for k in ["A1", "A2", "B1", "C1", "D1", "E1", "F1", "G1"]))
     # r25: 완료 비우기 확장(완료 프로젝트·빈 메모/빈 포스트잇) + 좌측 내비 메모 카드 2행 헤더
@@ -255,7 +258,7 @@ def main():
           r26_css.count('.hm-w-unscheduled .hm-unsched-scroll') >= 1 and '.hm-w-unscheduled.is-autoh .hm-unsched-scroll { max-height: 220px; }' in r26_css and
           '.hm-w-unscheduled .hm-unsched-goto' in r26_css and 'flex: 0 0 auto;' in r26_css and
           '.ws-widget.ws-w-unscheduled .ws-unsched-scroll' in r26_css and '.ws-widget.ws-w-unscheduled.is-autoh .ws-unsched-scroll { max-height: 228px; }' in r26_css and
-          'html[data-theme="light"] .hm-w-unscheduled .hm-unsched-goto' in r26_css)
+          'html[data-theme="light"] .hm-w-unscheduled .hm-unsched-goto' in r26_css.replace('html:is([data-theme="light"], [data-theme="hybrid"])', 'html[data-theme="light"]'))
     check("r26 실브라우저 셀프테스트 파일 존재 — PC 1440×900 + iPad 1024×768 · 긴 목록 버튼 클릭 가능 · 캔버스 이동 하이라이트 · 데이터 불변",
           bool(r26_selftest) and all(k in r26_selftest for k in ["appPc", "appIpad", "1440", "1024", "768", "캔버스에서 정리 →", "hm-unsched-goto", "focus-glow", "dataSame", "B4"]) and
           "canvas.workspace" in r26_selftest and "homeWorkspace" in r26_selftest)
@@ -408,10 +411,10 @@ def main():
         layout_m.group(0) if layout_m else "LAYOUT not found",
     )
     check(
-        "Graphite & Olive 연결선(저채도 올리브 #9EAD54 · 1.6~2px)",
-        re.search(r"\.edge-line\s*\{[^}]*stroke:\s*#9EAD54", css, re.S) is not None
-        and re.search(r"\.edge-parent_child\s+\.edge-line\s*\{[^}]*stroke:\s*#9EAD54", css, re.S) is not None
-        and re.search(r"\.edge\.edge-emphasis\s+\.edge-line\s*\{[^}]*stroke:\s*#C4D86B", css, re.S) is not None,
+        "Boltshift Azure Blue 연결선(애저 블루 #3B82F6 · 강조 #60A5FA · 1.6~2px)",
+        re.search(r"\.edge-line\s*\{[^}]*stroke:\s*#3B82F6", css, re.S) is not None
+        and re.search(r"\.edge-parent_child\s+\.edge-line\s*\{[^}]*stroke:\s*#3B82F6", css, re.S) is not None
+        and re.search(r"\.edge\.edge-emphasis\s+\.edge-line\s*\{[^}]*stroke:\s*#60A5FA", css, re.S) is not None,
     )
     check(
         "P2 카드 모서리 12px · 노드 여백 확대 · 보조 버튼 hover 강조",
@@ -609,7 +612,7 @@ def main():
     )
     check(
         "P3 노드 카드 여백·둥근 하위 작업 행 + Graphite & Olive 토큰 유지",
-        all(t in css for t in ["--canvas: #111111", "--node: #262626", "--node-2: #2c2c2c", "--node-border: #686868"])
+        all(t in css for t in ["--canvas: #0D1117", "--node: #161B24", "--node-2: #1C2330", "--node-border: #5B6B85"])
         and ".node-head" in css and ".node-sub" in css and ".node-add-sub" in css and ".node-progress" in css,
     )
     check(
@@ -725,15 +728,15 @@ def main():
     check("P6 카드별 빠른 추가 규칙 — focus dueAt 오늘 기본 · projects category project · upcoming 장보기 + NLP/store.addItem 경로", "export function applyQuickAddInput" in nlp_js and "out.dueAt = todayStr" in nlp_js and "out.category = 'project'" in nlp_js and "out.category = 'shopping'" in nlp_js and "store.addItem(" in nlp_js and "source: 'nlp'" in nlp_js and "quickAddFromCard" in app_js)
 
     # ---------- 5k. PLAN.P Graphite & Olive 리뉴얼 · 체크리스트 변환 · 포스트잇(6~10절) ----------
-    check("Graphite & Olive 핵심 토큰(캔버스 #111111 · 노드 #262626 · 테두리 #686868 · 선택 #C4D86B · 텍스트 #F1F1F1 · 보조 #A0A0A0)",
-          all(t in css for t in ["--bg: #111111", "--canvas: #111111", "--node: #262626", "--node-border: #686868", "--accent: #C4D86B", "--text: #F1F1F1", "--muted: #A0A0A0"]))
+    check("Boltshift Azure Blue 핵심 토큰(캔버스 #0D1117 · 카드 #161B24 · 서브 #1C2330 · 테두리 #262F3F · 노드 경계 #5B6B85 · 선택 #3B82F6 · 텍스트 #F3F6FA · 보조 #94A3B8)",
+          all(t in css for t in ["--bg: #0D1117", "--canvas: #0D1117", "--node: #161B24", "--panel: #161B24", "--panel-2: #1C2330", "--line: #262F3F", "--node-border: #5B6B85", "--accent: #3B82F6", "--accent-text: #60A5FA", "--text: #F3F6FA", "--muted: #94A3B8"]))
     check("보라색 중심 UI·연결선 제거(styles.css·canvas.js·index.html 에 구 보라 #8b7cf6/#b39be6/#c3b8ff 없음)",
           all(x not in css.lower() for x in ["#8b7cf6", "#b39be6", "#c3b8ff", "#a99cff", "#a293ff", "#a38bd6"])
           and all(x not in canvas_js.lower() for x in ["#8b7cf6", "#b39be6", "#b3a6ff", "#b4a9ff"]))
     check("그라데이션·글로우·회전 제거(장식용 linear-gradient 없음 · 노드 rotate 없음)",
           "linear-gradient" not in css and "transform: rotate(-1.5deg)" not in css and "box-shadow: 0 0 0 3px rgba(139" not in css)
-    check("프로젝트 노드/일반 작업 노드 구분 — 크기·타이포·진행률(.project-node 336px · .node-progress) · 중요 작업 올리브 테두리(.is-important)",
-          ".node.project-node" in css and "width: 336px" in css and ".node.is-important" in css and "border-color: #C4D86B" in css)
+    check("프로젝트 노드/일반 작업 노드 구분 — 크기·타이포·진행률(.project-node 336px · .node-progress) · 중요 작업 애저 블루 테두리(.is-important)",
+          ".node.project-node" in css and "width: 336px" in css and ".node.is-important" in css and "border-color: #60A5FA" in css)
     check("노드 인터랙션 — 호버 translateY(-2px) · 선택 translateY(-5px)+올리브 테두리 · 바운스/회전 없음 · reduced-motion",
           ".node:hover" in css and "translateY(-2px)" in css and "translateY(-5px)" in css and "prefers-reduced-motion" in css)
     check("Semantic Zoom — 축소(.zoom-far)·확대(.zoom-near) 클래스와 표시 정보량 조절 CSS · 데이터/좌표 불변",
@@ -744,10 +747,10 @@ def main():
           "nodeToChecklist(nodeId, projectItemId)" in store_js and "detachItems(ids)" in store_js and "withDescendants: true" in canvas_js and "if (nodeIdOfItem(cid)) continue;" not in canvas_js)
     check("체크리스트 → 캔버스 드래그(빈 캔버스 드롭 = to-canvas) · 작업 노드 → 프로젝트 카드(to-project-checklist) · 연결 해제 버튼",
           "dropMode = 'to-canvas'" in canvas_js and "dropKind = 'project-checklist'" in canvas_js and "data-sel-action=\"detach\"" in html and "detachSelected" in canvas_js)
-    check("포스트잇 데이터 모델 — state.stickies · 5색 팔레트(#283440/#383126/#382C32/#29362F/#292929) · 기본 스틸 블루 · 240×180",
-          "export const STICKY_COLORS" in store_js and all(c in store_js for c in ["#283440", "#383126", "#382C32", "#29362F", "#292929"])
-          and "STICKY_DEFAULT_COLOR = 'steel'" in store_js and "STICKY_DEFAULT_SIZE = { w: 240, h: 180 }" in store_js)
-    check("포스트잇 생성 UI — 툴바 ＋ 포스트잇(#btn-add-sticky) · 캔버스 레이어(#sticky-layer) · 우클릭 메뉴 · 기본 스틸 블루",
+    check("포스트잇 데이터 모델 — state.stickies · 5색 팔레트(연한 라임 #F5FFC7/#383126/#382C32/#29362F/#292929) · 기본 연한 라임(lime) · 240×180",
+          "export const STICKY_COLORS" in store_js and all(c in store_js for c in ["#F5FFC7", "#6E8F24", "#1A2E05", "#383126", "#382C32", "#29362F", "#292929"])
+          and "STICKY_DEFAULT_COLOR = 'lime'" in store_js and "STICKY_DEFAULT_SIZE = { w: 240, h: 180 }" in store_js)
+    check("포스트잇 생성 UI — 툴바 ＋ 포스트잇(#btn-add-sticky) · 캔버스 레이어(#sticky-layer) · 우클릭 메뉴 · 기본 연한 라임",
           'id="btn-add-sticky"' in html and 'id="sticky-layer"' in html and "data-ctx-action=\"new-sticky\"" in canvas_js and "createStickyAtCenter" in app_js)
     check("포스트잇 내부 구성 — 상단(아이콘·제목·더보기) · 체크리스트(체크·드래그 순서·Enter 연속 입력·더블클릭 편집·삭제)",
           "sticky-more" in canvas_js and "sticky-item-grip" in canvas_js and "sticky-check" in canvas_js and "sticky-item-input" in canvas_js and "reorderStickyItem" in store_js and "addStickyItem" in store_js and "removeStickyItem" in store_js)
@@ -783,8 +786,8 @@ def main():
           html.count('data-ui-scale="') >= 4 and all(x in store_js for x in ["UI_FONT_SCALES = [0.9, 1, 1.15, 1.3]", "setUiFontScale(", "'uiFontScale'"]) and "applyUiFontScale" in app_js and 'html[data-ui-scale="1.3"]' in css and "font-scale-btn" in css and "font-scale-group" in html)
     check("2차 6절 자동 정렬: 실제 부모·자식 계층 · 접힌 하위 제외 · 독립 격자 · 잠금 회피 · 실제 크기 · 줌 강제 변경 금지",
           "function computeAutoLayout(state, layout)" in store_js and "projectGap: 120" in store_js and "freeGap: 72" in store_js and "gapX: 72" in store_js and "gapY: 28" in store_js and "hiddenDescendantCount" in store_js and "onlyNodeIds" in store_js and "runAutoArrange(opts) {" in canvas_js and "canvas.fitView()" in app_js and app_js.count("canvas.fitView()") == 1)
-    check("2차 7절 Shared Trunk 연결선: 공통 가로→공통 세로→T자 분기 · 라운딩 · 2px #9EAD54 · 원형 장식 없음",
-          "sharedTrunkPaths" in canvas_js and "edge-trunk" in canvas_js and "roundedPathD" in canvas_js and ".edge-line" in css and "stroke: #9EAD54" in css and "stroke-width: 2;" in css and "edge-layer circle" not in canvas_js.replace(" ", ""))
+    check("2차 7절 Shared Trunk 연결선: 공통 가로→공통 세로→T자 분기 · 라운딩 · 2px #3B82F6 · 원형 장식 없음",
+          "sharedTrunkPaths" in canvas_js and "edge-trunk" in canvas_js and "roundedPathD" in canvas_js and ".edge-line" in css and "stroke: #3B82F6" in css and "stroke-width: 2;" in css and "edge-layer circle" not in canvas_js.replace(" ", ""))
     check("2차 8-2~8-6 노드 외부 + 버튼 · 빈 캔버스 우클릭 메뉴 · 연결 포트 드래그 빈 캔버스 새 작업",
           "node-add-child" in canvas_js and "'data-action': 'add-child'" in canvas_js and "function createChildAt(parentNodeId)" in canvas_js and ".node-add-child" in css and "node.dragging .node-add-child" in css and "createNodeAt(clientX, clientY, opts)" in canvas_js)
     check("2차 10절 프로젝트 접기·펼치기: 대표 노드+진행률+숨겨진 수(+N) · 상대 위치 복원 · 상태 저장",
@@ -839,14 +842,14 @@ def main():
           and "if (key === 'today') return (model.today || []).concat(model.overdue || []);" in store_js
           and "flowBottom + L.areaGap" in store_js and "export function isProjectOwnedItem" in store_js and "export function projectRootOfItem" in store_js
           and "reflowIndependentAreas(opts) {" in store_js and "reorderInArea(itemId, beforeItemId) {" in store_js and "toggleStickyCollapsed(stickyId) {" in store_js)
-    check("4차 프로젝트/일반 작업 노드 디자인(7·8절): #272C22/#87974E 1.5px · PROJECT 라벨/폴더 #414B2D · 진행률 26px · 바 6px #41463A · #B7B9B0 · 일반 #262626/#686868 1px · 3px 체크리스트 바 #9EAD54/#454545 · 기한 초과 날짜만 레드",
-          all(t in css for t in ["background: #272C22", "border: 1.5px solid #87974E", "background: #414B2D", "font-size: calc(26px * var(--ui-scale)", "height: 6px", "background: #41463A", "color: #B7B9B0", "background: #262626", "border: 1px solid #686868", "height: 3px", "background: #454545", "background: #9EAD54", ".node .node-date.is-overdue { color: #E07A7A; }", ".node-proj-label"])
+    check("4차 프로젝트/일반 작업 노드 디자인(7·8절): #1B2C47/#3B82F6 1.5px · PROJECT 라벨/폴더 #22385C · 진행률 26px · 바 6px #22385C · #A8B6C8 · 일반 #161B24/#5B6B85 1px · 3px 체크리스트 바 #3B82F6/#344054 · 기한 초과 날짜만 레드",
+          all(t in css for t in ["background: #1B2C47", "border: 1.5px solid #3B82F6", "background: #22385C", "font-size: calc(26px * var(--ui-scale)", "height: 6px", "color: #A8B6C8", "background: #161B24", "border: 1px solid #5B6B85", "height: 3px", "background: #2D3849", "background: #3B82F6", ".node .node-date.is-overdue { color: #E07A7A; }", ".node-proj-label"])
           and "plabel.textContent = 'PROJECT'" in canvas_js and "const isProject = isProjectItem(item);" in canvas_js
           and "nodeEl.dataset.nodeKind = isProject ? 'project' : 'task';" in canvas_js and "완료 0/0" in canvas_js and "task-checklist-head" in canvas_js and "체크리스트 완료" in canvas_js)
     check("4차 영역 헤더 스타일(9절): 20px 600 · 개수 13px · 영역 색 · 접기/추가 · 드래그 · 위치/접기 저장",
           ".canvas-area-head .area-title" in css and "font-size: calc(20px * var(--ui-scale) * var(--zoom-comp, 1))" in css and ".canvas-area-head .area-count" in css
-          and 'data-area="overdue"] .area-title { color: #E07A7A; }' in css and 'data-area="today"] .area-title { color: #C4D86B; }' in css
-          and 'data-area="upcoming"] .area-title { color: #D0D0D0; }' in css and 'data-area="undated"] .area-title { color: #AAAAAA; }' in css
+          and 'data-area="overdue"] .area-title { color: #E07A7A; }' in css and 'data-area="today"] .area-title { color: #60A5FA; }' in css
+          and 'data-area="upcoming"] .area-title { color: #CBD5E1; }' in css and 'data-area="undated"] .area-title { color: #94A3B8; }' in css
           and ".canvas-area-head.area-drop-target" in css and ".area-add-form" in css and "canvas.areas.positions" in store_js)
     check("4차 양방향 포커스(13절): 좌측 클릭→부드러운 이동+일시 강조+접힘 펼침/체크리스트 부모+항목 강조 · 캔버스 클릭→좌측 강조+스크롤+펼침 · 프로젝트 클릭 순간 강조",
           "function focusOnItems(" in canvas_js and "checklistItemId" in canvas_js and "sub-glow" in css and "function pulseProject(" in canvas_js
@@ -862,7 +865,7 @@ def main():
           ".node.is-project .node-title" in css and "font-size: calc(19px * var(--ui-scale) * var(--zoom-comp, 1))" in css
           and ".node.is-task .node-title" in css and "font-size: calc(16px * var(--ui-scale) * var(--zoom-comp, 1))" in css
           and ".left-panel .lblock + .lblock { margin-top: calc(22px * var(--ui-scale)); padding-top: 0; border-top: 0; }" in css
-          and ".left-panel .row.selected { background: rgba(196, 216, 107, .13); box-shadow: none; }" in css and ".left-panel .row-sub::before" in css
+          and ".left-panel .row.selected { background: rgba(59, 130, 246, 0.13); box-shadow: none; }" in css and ".left-panel .row-sub::before" in css
           and ".node:hover {" in css and "transform: translateY(-2px);" in css and ".node.selected, .node.selected:hover {" in css and "transform: translateY(-5px);" in css
           and "pplanNodeFadeIn" in css and "@media (prefers-reduced-motion: reduce)" in css and "node-enter" in canvas_js
           and "function renderUnifiedLeft" in app_js and "function projectSectionHtml" in app_js and "function leftAreaSection" in app_js)
@@ -873,9 +876,10 @@ def main():
     check("4차 문서/핸드오버 기록", "4차" in handover_md)
 
     # ---------- 6. contrast ----------
-    dark_css = css[:css.index('/* ===== r19 LIGHT THEME')] if '/* ===== r19 LIGHT THEME' in css else css
+    dark_css = css[:css.index('/* ===== r27 LIGHT THEME')] if '/* ===== r27 LIGHT THEME' in css else css
     tokens = dict(re.findall(r"(--[a-z0-9-]+):\s*(#[0-9a-fA-F]{3,6});", dark_css))
     pairs = [
+        # ---------- r27 다크 (Boltshift Azure Blue) 토큰 쌍 ----------
         ("본문 text / bg", "--text", "--bg", "text", 4.5),
         ("text / panel", "--text", "--panel", "text", 4.5),
         ("text / node", "--text", "--node", "text", 4.5),
@@ -892,24 +896,27 @@ def main():
         ("accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
         ("accent-text / top", "--accent-text", "--top", "text", 4.5),
         ("accent-text / node", "--accent-text", "--node", "text", 4.5),
-        ("on-accent / accent (버튼)", "--on-accent", "--accent", "text", 4.5),
-        ("on-accent / accent-strong (hover)", "--on-accent", "--accent-strong", "text", 4.5),
-        ("done 체크 아이콘 / done", "--on-accent", "--done", "text", 4.5),
+        ("accent-text / canvas", "--accent-text", "--canvas", "text", 4.5),
+        ("on-accent / accent-deep (채움 버튼 #FFFFFF on #2563EB)", "--on-accent", "--accent-deep", "text", 4.5),
+        ("on-accent / accent-strong (hover #FFFFFF on #1D4ED8)", "--on-accent", "--accent-strong", "text", 4.5),
+        ("done 체크 아이콘 / done (아이콘 UI 3:1)", "--on-accent", "--done", "ui", 3.0),
         ("warn / warn-soft", "--warn", "--warn-soft", "text", 4.5),
         ("urgent / panel", "--urgent", "--panel", "text", 4.5),
         ("urgent / urgent-soft", "--urgent", "--urgent-soft", "text", 4.5),
         ("urgent / node (기한 초과 날짜)", "--urgent", "--node", "text", 4.5),
         ("text / fill (버튼)", "--text", "--fill", "text", 4.5),
         ("text-2 / panel-2", "--text-2", "--panel-2", "text", 4.5),
-        ("node border / canvas (#686868 on #111111)", "--node-border", "--canvas", "ui", 3.0),
-        ("node border / node (#686868 on #262626 · 명세 고정값)", "--node-border", "--node", "ui", 2.5),
+        ("node border / canvas (#5B6B85 on #0D1117)", "--node-border", "--canvas", "ui", 3.0),
+        ("node border / node (#5B6B85 on #161B24)", "--node-border", "--node", "ui", 3.0),
         ("control / panel (체크박스 경계)", "--control", "--panel", "ui", 3.0),
         ("accent / panel (선택 경계)", "--accent", "--panel", "ui", 3.0),
-        ("기본 연결선 #9EAD54 / canvas", "#9EAD54", "--canvas", "ui", 3.0),
-        ("기본 연결선 #9EAD54 / node", "#9EAD54", "--node", "ui", 3.0),
-        ("연결 포트 #F1F1F1 / canvas", "#F1F1F1", "--canvas", "ui", 4.5),
-        ("포스트잇 스틸 블루 텍스트 / 배경", "#CAD9E8", "#283440", "text", 4.5),
-        ("포스트잇 스틸 블루 테두리 / 배경", "#7895B3", "#283440", "ui", 3.0),
+        ("accent-deep / panel (채움 경계)", "--accent-deep", "--panel", "ui", 3.0),
+        ("accent-line / panel (소프트 경계)", "--accent-line", "--panel", "ui", 3.0),
+        ("기본 연결선 #3B82F6 / canvas", "#3B82F6", "--canvas", "ui", 3.0),
+        ("기본 연결선 #3B82F6 / node", "#3B82F6", "--node", "ui", 3.0),
+        ("연결 포트 #F3F6FA / canvas", "#F3F6FA", "--canvas", "ui", 4.5),
+        ("포스트잇 연한 라임(다크) 텍스트 #1A2E05 / #F5FFC7", "#1A2E05", "#F5FFC7", "text", 4.5),
+        ("포스트잇 연한 라임(다크) 테두리 #6E8F24 / #F5FFC7", "#6E8F24", "#F5FFC7", "ui", 3.0),
         ("포스트잇 뮤트 앰버 텍스트 / 배경", "#E0D2B7", "#383126", "text", 4.5),
         ("포스트잇 뮤트 앰버 테두리 / 배경", "#B39A65", "#383126", "ui", 3.0),
         ("포스트잇 더스티 로즈 텍스트 / 배경", "#E1C9D3", "#382C32", "text", 4.5),
@@ -922,68 +929,77 @@ def main():
         ("P4 벤토 본문 text / card", "--bento-text", "--bento-card", "text", 4.5),
         ("P4 벤토 보조 muted / card", "--bento-muted", "--bento-card", "text", 4.5),
         ("P4 벤토 희미한 faint / card", "--bento-faint", "--bento-card", "text", 4.5),
-        ("P4 보기 스위치 활성 accent / accent-soft", "--accent", "--accent-soft", "text", 4.5),
+        ("P4 보기 스위치 활성 accent-text / accent-soft", "--accent-text", "--accent-soft", "text", 4.5),
         ("P4 보기 스위치 비활성 muted / panel-2", "--muted", "--panel-2", "text", 4.5),
-        ("알림 주요 버튼 on-accent / accent", "--on-accent", "--accent", "text", 4.5),
-        ("2차 오늘 위젯 본문 text / widget(#1A1A1A)", "--text", "#1A1A1A", "text", 4.5),
-        ("2차 오늘 위젯 보조 muted / widget(#1A1A1A)", "--muted", "#1A1A1A", "text", 4.5),
-        ("2차 오늘 완료율 보조 faint / summary(#191919)", "--faint", "#191919", "text", 4.5),
-        ("2차 확인 필요 주요 선택지 on-accent / accent", "--on-accent", "--accent", "text", 4.5),
-        ("2차 선택지 text / #2C2C2C", "--text", "#2C2C2C", "text", 4.5),
+        ("알림 주요 버튼 on-accent / accent-deep", "--on-accent", "--accent-deep", "text", 4.5),
+        ("2차 오늘 위젯 본문 text / widget(#161B24)", "--text", "#161B24", "text", 4.5),
+        ("2차 오늘 위젯 보조 muted / widget(#161B24)", "--muted", "#161B24", "text", 4.5),
+        ("2차 오늘 완료율 보조 faint / summary(#161B24)", "--faint", "#161B24", "text", 4.5),
+        ("2차 확인 필요 주요 선택지 on-accent / accent-deep", "--on-accent", "--accent-deep", "text", 4.5),
+        ("2차 선택지 text / #1C2330", "--text", "#1C2330", "text", 4.5),
         ("2차 저장 상태 muted / top", "--muted", "--top", "text", 4.5),
-        ("2차 연결선 강조 #C4D86B / canvas", "#C4D86B", "--canvas", "ui", 3.0),
-        ("4차 프로젝트 제목 #F1F1F1 / #272C22", "#F1F1F1", "#272C22", "text", 4.5),
-        ("4차 프로젝트 보조 #B7B9B0 / #272C22", "#B7B9B0", "#272C22", "text", 4.5),
-        ("4차 프로젝트 포인트 #C4D86B / #272C22", "#C4D86B", "#272C22", "text", 4.5),
-        ("4차 프로젝트 진행률 바 #C4D86B / #41463A", "#C4D86B", "#41463A", "ui", 3.0),
-        ("4차 프로젝트 테두리 #87974E / #111111", "#87974E", "#111111", "ui", 3.0),
-        ("4차 PROJECT 라벨 #C4D86B / #414B2D", "#C4D86B", "#414B2D", "text", 4.5),
-        ("4차 일반 작업 제목 #F1F1F1 / #262626", "#F1F1F1", "#262626", "text", 4.5),
-        ("4차 일반 작업 날짜 #A8A8A8 / #262626", "#A8A8A8", "#262626", "text", 4.5),
-        ("4차 기한 초과 날짜 #E07A7A / #262626", "#E07A7A", "#262626", "text", 4.5),
-        ("4차 체크리스트 바 #9EAD54 / #454545", "#9EAD54", "#454545", "ui", 3.0),
-        ("4차 영역 제목 오늘 #C4D86B / canvas", "#C4D86B", "#111111", "text", 4.5),
-        ("4차 영역 제목 예정 #D0D0D0 / canvas", "#D0D0D0", "#111111", "text", 4.5),
-        ("4차 영역 제목 미정 #AAAAAA / canvas", "#AAAAAA", "#111111", "text", 4.5),
-        ("4차 영역 제목 기한 초과 #E07A7A / canvas", "#E07A7A", "#111111", "text", 4.5),
-        ("4차 좌측 작업 제목 #E8E8E8 / panel", "#E8E8E8", "#171717", "text", 4.5),
-        ("4차 좌측 프로젝트 제목 #C4D86B / panel", "#C4D86B", "#171717", "text", 4.5),
-        # ---------- r19 라이트 테마 (쿨 미스트 & 라임 슬레이트) ----------
-        ("r19 라이트 본문 #0F172A / 페이지 #F1F5F9", "#0F172A", "#F1F5F9", "text", 4.5),
-        ("r19 라이트 본문 #0F172A / 카드 #FFFFFF", "#0F172A", "#FFFFFF", "text", 4.5),
-        ("r19 라이트 보조 #475569 / 카드 #FFFFFF", "#475569", "#FFFFFF", "text", 4.5),
-        ("r19 라이트 보조 #475569 / 페이지 #F1F5F9", "#475569", "#F1F5F9", "text", 4.5),
-        ("r19 라이트 희미 #64748B / 카드 #FFFFFF", "#64748B", "#FFFFFF", "text", 4.5),
-        ("r19 라이트 포인트 글씨 #3F6212 / 카드 #FFFFFF", "#3F6212", "#FFFFFF", "text", 4.5),
-        ("r19 라이트 포인트 글씨 #3F6212 / 소프트 라임 #ECFCCB", "#3F6212", "#ECFCCB", "text", 4.5),
-        ("r19 라이트 라임 버튼 잉크 #14260A / #84CC16", "#14260A", "#84CC16", "text", 4.5),
-        ("r19 라이트 라임 버튼 잉크 #14260A / #65A30D", "#14260A", "#65A30D", "text", 4.5),
-        # r23 빠른 입력 모달(다크 #1C2128/#242A32/#D4F875 · 라이트)
-        ("r23 다크 제목·입력 글씨 #F1F3F5 / 패널 #1C2128", "#F1F3F5", "#1C2128", "text", 4.5),
-        ("r23 다크 입력 글씨 #F1F3F5 / #242A32", "#F1F3F5", "#242A32", "text", 4.5),
-        ("r23 다크 플레이스홀더 #9AA5B4 / #242A32", "#9AA5B4", "#242A32", "text", 4.5),
-        ("r23 다크 배지 #C9D1DC / #1C2128", "#C9D1DC", "#1C2128", "text", 4.5),
-        ("r23 다크 포인트 #D4F875 / #1C2128", "#D4F875", "#1C2128", "text", 4.5),
-        ("r23 다크 날짜 배지 #9CC8F0 / #1C2128", "#9CC8F0", "#1C2128", "text", 4.5),
-        ("r23 다크 확인필요 배지 #F0C674 / #1C2128", "#F0C674", "#1C2128", "text", 4.5),
-        ("r23 다크 버튼 잉크 #151A0C / #D4F875", "#151A0C", "#D4F875", "text", 4.5),
-        ("r23 다크 footer #9AA5B4 / #191E25", "#9AA5B4", "#191E25", "text", 4.5),
-        ("r23 라이트 입력 글씨 #0F172A / #F8FAFC", "#0F172A", "#F8FAFC", "text", 4.5),
-        ("r23 라이트 플레이스홀더 #64748B / #F8FAFC", "#64748B", "#F8FAFC", "text", 4.5),
-        ("r23 라이트 프로젝트 배지 #3F6212 / #ECFCCB", "#3F6212", "#ECFCCB", "text", 4.5),
-        ("r23 라이트 날짜 배지 #1D4ED8 / #EFF6FF", "#1D4ED8", "#EFF6FF", "text", 4.5),
-        ("r23 라이트 확인필요 배지 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
-        ("r23 라이트 버튼 잉크 #14260A / #65A30D", "#14260A", "#65A30D", "text", 4.5),
-        ("r23 라이트 footer #64748B / #F8FAFC", "#64748B", "#F8FAFC", "text", 4.5),
-        ("r19 라이트 앰버 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
-        ("r19 라이트 레드 #B91C1C / #FEE2E2", "#B91C1C", "#FEE2E2", "text", 4.5),
-        ("r19 라이트 예정 헤더 #1E40AF / #E0F2FE", "#1E40AF", "#E0F2FE", "text", 4.5),
-        ("r19 라이트 포스트잇 스틸 #17324A / #E8F1FA", "#17324A", "#E8F1FA", "text", 4.5),
-        ("r19 라이트 포스트잇 앰버 #4A3410 / #FFF4D6", "#4A3410", "#FFF4D6", "text", 4.5),
-        ("r19 라이트 포스트잇 로즈 #4A1F31 / #FCE9F0", "#4A1F31", "#FCE9F0", "text", 4.5),
-        ("r19 라이트 포스트잇 세이지 #1F3D2C / #E8F5EC", "#1F3D2C", "#E8F5EC", "text", 4.5),
-        ("r19 라이트 포스트잇 차콜 #1E293B / #F1F5F9", "#1E293B", "#F1F5F9", "text", 4.5),
-        ("r19 라이트 도트 그리드 #CBD5E1 / 캔버스 #EEF2F6", "#CBD5E1", "#EEF2F6", "ui", 1.2),
+        ("2차 연결선 강조 #60A5FA / canvas", "#60A5FA", "--canvas", "ui", 3.0),
+        ("4차 프로젝트 제목 #F3F6FA / #1B2C47", "#F3F6FA", "#1B2C47", "text", 4.5),
+        ("4차 프로젝트 보조 #A8B6C8 / #1B2C47", "#A8B6C8", "#1B2C47", "text", 4.5),
+        ("4차 프로젝트 포인트 #60A5FA / #1B2C47", "#60A5FA", "#1B2C47", "text", 4.5),
+        ("4차 프로젝트 진행률 바 #3B82F6 / #22385C", "#3B82F6", "#22385C", "ui", 3.0),
+        ("4차 프로젝트 테두리 #3B82F6 / #0D1117", "#3B82F6", "#0D1117", "ui", 3.0),
+        ("4차 PROJECT 라벨 #60A5FA / #22385C", "#60A5FA", "#22385C", "text", 4.5),
+        ("4차 일반 작업 제목 #F3F6FA / #161B24", "#F3F6FA", "#161B24", "text", 4.5),
+        ("4차 일반 작업 날짜 #94A3B8 / #161B24", "#94A3B8", "#161B24", "text", 4.5),
+        ("4차 기한 초과 날짜 #E07A7A / #161B24", "#E07A7A", "#161B24", "text", 4.5),
+        ("4차 체크리스트 바 #3B82F6 / #2D3849", "#3B82F6", "#2D3849", "ui", 3.0),
+        ("4차 영역 제목 오늘 #60A5FA / canvas", "#60A5FA", "#0D1117", "text", 4.5),
+        ("4차 영역 제목 예정 #CBD5E1 / canvas", "#CBD5E1", "#0D1117", "text", 4.5),
+        ("4차 영역 제목 미정 #94A3B8 / canvas", "#94A3B8", "#0D1117", "text", 4.5),
+        ("4차 영역 제목 기한 초과 #E07A7A / canvas", "#E07A7A", "#0D1117", "text", 4.5),
+        ("4차 좌측 작업 제목 #F3F6FA / panel", "#F3F6FA", "#161B24", "text", 4.5),
+        ("4차 좌측 프로젝트 제목 #60A5FA / panel", "#60A5FA", "#161B24", "text", 4.5),
+        # ---------- r27 라이트 (Boltshift Azure Blue light) ----------
+        ("r27 라이트 본문 #0F172A / 페이지 #F7F8FA", "#0F172A", "#F7F8FA", "text", 4.5),
+        ("r27 라이트 본문 #0F172A / 카드 #FFFFFF", "#0F172A", "#FFFFFF", "text", 4.5),
+        ("r27 라이트 보조 #334155 / 카드 #FFFFFF", "#334155", "#FFFFFF", "text", 4.5),
+        ("r27 라이트 보조2 #5B6A80 / 카드 #FFFFFF", "#5B6A80", "#FFFFFF", "text", 4.5),
+        ("r27 라이트 보조2 #5B6A80 / 페이지 #F7F8FA", "#5B6A80", "#F7F8FA", "text", 4.5),
+        ("r27 라이트 보조2 #5B6A80 / 소프트 #F1F4F8", "#5B6A80", "#F1F4F8", "text", 4.5),
+        ("r27 라이트 포인트 글씨 #1D4ED8 / 카드 #FFFFFF", "#1D4ED8", "#FFFFFF", "text", 4.5),
+        ("r27 라이트 포인트 글씨 #1D4ED8 / 소프트 #EFF6FF", "#1D4ED8", "#EFF6FF", "text", 4.5),
+        ("r27 라이트 포인트 글씨 #1D4ED8 / #DBEAFE", "#1D4ED8", "#DBEAFE", "text", 4.5),
+        ("r27 라이트 주요 버튼 잉크 #FFFFFF / #2563EB", "#FFFFFF", "#2563EB", "text", 4.5),
+        ("r27 라이트 주요 버튼 hover 잉크 #FFFFFF / #1D4ED8", "#FFFFFF", "#1D4ED8", "text", 4.5),
+        ("r27 라이트 주요 버튼 강조 잉크 #FFFFFF / #1E40AF", "#FFFFFF", "#1E40AF", "text", 4.5),
+        ("r27 라이트 라임 아님--링크 #2563EB / #FFFFFF", "#2563EB", "#FFFFFF", "text", 4.5),
+        ("r27 라이트 라임 아님--링크 #2563EB / #F7F8FA", "#2563EB", "#F7F8FA", "text", 4.5),
+        ("r27 라이트 노드 경계 #7C8CA3 / #F7F8FA", "#7C8CA3", "#F7F8FA", "ui", 3.0),
+        ("r27 라이트 노드 경계 #7C8CA3 / #FFFFFF", "#7C8CA3", "#FFFFFF", "ui", 3.0),
+        ("r27 라이트 체크리스트 바 #2563EB / #CBD5E1", "#2563EB", "#CBD5E1", "ui", 3.0),
+        ("r27 라이트 포스트잇 연한 라임 텍스트 #1A2E05 / #F5FFC7", "#1A2E05", "#F5FFC7", "text", 4.5),
+        ("r27 라이트 포스트잇 연한 라임 테두리 #6E8F24 / #F5FFC7", "#6E8F24", "#F5FFC7", "ui", 3.0),
+        ("r27 라이트 포스트잇 앰버 #4A3410 / #FFF4D6", "#4A3410", "#FFF4D6", "text", 4.5),
+        ("r27 라이트 포스트잇 로즈 #4A1F31 / #FCE9F0", "#4A1F31", "#FCE9F0", "text", 4.5),
+        ("r27 라이트 포스트잇 세이지 #1F3D2C / #E8F5EC", "#1F3D2C", "#E8F5EC", "text", 4.5),
+        ("r27 라이트 포스트잇 차콜 #1E293B / #F1F4F8", "#1E293B", "#F1F4F8", "text", 4.5),
+        ("r27 라이트 앰버 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
+        ("r27 라이트 레드 #B91C1C / #FEE2E2", "#B91C1C", "#FEE2E2", "text", 4.5),
+        ("r27 라이트 예정 헤더 #1D4ED8 / #E0F2FE", "#1D4ED8", "#E0F2FE", "text", 4.5),
+        ("r27 라이트 도트 그리드 #CBD5E1 / 캔버스 #F7F8FA", "#CBD5E1", "#F7F8FA", "ui", 1.2),
+        # r27 빠른 입력 모달(다크 #161B24/#1C2330/#2563EB · 라이트)
+        ("r27 다크 qi 제목·입력 글씨 #F3F6FA / 패널 #161B24", "#F3F6FA", "#161B24", "text", 4.5),
+        ("r27 다크 qi 입력 글씨 #F3F6FA / #1C2330", "#F3F6FA", "#1C2330", "text", 4.5),
+        ("r27 다크 qi 플레이스홀더 #94A3B8 / #1C2330", "#94A3B8", "#1C2330", "text", 4.5),
+        ("r27 다크 qi 배지 #CBD5E1 / #161B24", "#CBD5E1", "#161B24", "text", 4.5),
+        ("r27 다크 qi 포인트 #60A5FA / #161B24", "#60A5FA", "#161B24", "text", 4.5),
+        ("r27 다크 qi 날짜 배지 #9CC8F0 / #161B24", "#9CC8F0", "#161B24", "text", 4.5),
+        ("r27 다크 qi 확인필요 배지 #F0C674 / #161B24", "#F0C674", "#161B24", "text", 4.5),
+        ("r27 다크 qi 버튼 잉크 #FFFFFF / #2563EB", "#FFFFFF", "#2563EB", "text", 4.5),
+        ("r27 다크 qi footer #94A3B8 / #161B24", "#94A3B8", "#161B24", "text", 4.5),
+        ("r27 라이트 qi 입력 글씨 #0F172A / #F1F4F8", "#0F172A", "#F1F4F8", "text", 4.5),
+        ("r27 라이트 qi 플레이스홀더 #5B6A80 / #F1F4F8", "#5B6A80", "#F1F4F8", "text", 4.5),
+        ("r27 라이트 qi 프로젝트 배지 #1D4ED8 / #EFF6FF", "#1D4ED8", "#EFF6FF", "text", 4.5),
+        ("r27 라이트 qi 날짜 배지 #1D4ED8 / #EFF6FF", "#1D4ED8", "#EFF6FF", "text", 4.5),
+        ("r27 라이트 qi 확인필요 배지 #B45309 / #FEF3C7", "#B45309", "#FEF3C7", "text", 4.5),
+        ("r27 라이트 qi 버튼 잉크 #FFFFFF / #2563EB", "#FFFFFF", "#2563EB", "text", 4.5),
+        ("r27 라이트 qi footer #5B6A80 / #F1F4F8", "#5B6A80", "#F1F4F8", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -1017,7 +1033,7 @@ def main():
         ('id="btn-reset-all"', "전체 초기화(설정 내부)"),
     ]:
         check(f"r12 index.html 요소: {label}", need in html)
-    for tok in ["#111419", "#1C2128", "#242A32", "#2D343E", "#F2F4F6", "#A0A8B4", "#D4F875"]:
+    for tok in ["#0D1117", "#161B24", "#1C2330", "#262F3F", "#F3F6FA", "#94A3B8", "#3B82F6"]:
         check(f"r12 디자인 토큰 styles.css: {tok}", tok in css)
     r12_idx = css.find("r12:")
     r12_css = css[r12_idx:] if r12_idx >= 0 else ""
@@ -1066,7 +1082,7 @@ def main():
     r15_idx = css.find("r15 — 홈 화면 자유 배치 워크스페이스")
     r15_css = css[r15_idx:] if r15_idx >= 0 else ""
     check("r15 스타일 블록 존재", ".hm-widget" in r15_css and ".hm-dock" in r15_css and ".hm-proj-grid" in r15_css)
-    check("r15 디자인 토큰(#111419/#1C2128/#242A32/#D4F875/#F2F4F6)", all(t in css for t in ["#111419", "#1C2128", "#242A32", "#D4F875", "#F2F4F6"]))
+    check("r15 디자인 토큰(#0D1117/#161B24/#1C2330/#3B82F6/#F3F6FA)", all(t in css for t in ["#0D1117", "#161B24", "#1C2330", "#3B82F6", "#F3F6FA"]))
     check("r15 3D 기울기 금지(perspective/rotateX/rotateY 없음)", not re.search(r"perspective\s*:|rotateX\(|rotateY\(|rotate3d\(", r15_css))
     memo_js = read(os.path.join(SRC, "memo-panel.js")) if os.path.isfile(os.path.join(SRC, "memo-panel.js")) else ""
     check("r16 홈 벤토 그리드 구현(home.js·workspace.js): 12열 패킹·드래그 미리보기·리사이즈·잠금·도킹", all(k in home_js for k in ["packHomeBento", "bentoColAt", "bentoColumnsFor", "resizeDockTree", "dockPanelEdge", "data-hm-resize", "data-hm-drag", "hm-placeholder", "hm-dock-preview"]) and "export function packHomeBento" in ws_js)
@@ -1086,7 +1102,7 @@ def main():
     check("r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API", all(k in store_js for k in ["homeWorkspace", "setHomeWidgetState", "setHomeWidgetPositions", "setHomeDockState", "resetHomeLayout", "showWidgetOnCanvas", "hideWidgetFromCanvas", "archiveItem", "restoreArchivedItem", "markProjectCelebrated", "HOME_WIDGET_KEYS"]))
     check("r15 app.js createHome 연결(renderToday 위임)", "createHome" in app_js and "homeController.render()" in app_js and "home: homeController" in app_js)
     check("r16 canvas.js 캔버스 추가 위젯(캘린더·집중 도구) 렌더·숨기기", all(k in canvas_js for k in ["hide-widget", "hideWidgetFromCanvas", "twCalendarHtml", "twFocusHtml", "zoomLinked"]))
-    check("r16 디자인 시스템 권장 팔레트(#12161C/#1B2028/#232A33/#303945/#F1F3F5/#A6AFBD/#D5F878/#263847/#FFB77A)", all(t in css for t in ["#12161C", "#1B2028", "#232A33", "#303945", "#F1F3F5", "#A6AFBD", "#D5F878", "#263847", "#FFB77A"]))
+    check("r16 디자인 시스템 권장 팔레트(#0D1117/#161B24/#1C2330/#262F3F/#F3F6FA/#94A3B8/#60A5FA/#1B2941/#FFB77A)", all(t in css for t in ["#0D1117", "#161B24", "#1C2330", "#262F3F", "#F3F6FA", "#94A3B8", "#60A5FA", "#1B2941", "#FFB77A"]))
     check("r16 모션: 전환 150ms 페이드 · 벤토 재배치 200ms · 호버 2px 상승", all(k in css for k in ["r16FadeIn 150ms", "left 200ms cubic-bezier", "translateY(-2px)"]))
     check("r16 공통 상단 패널 정리: 중복 목록 버튼·보기 스위치·요약 스트립 제거 · 로고 1회(캔버스 레일 로고 제거)", 'id="btn-canvas-list"' not in html and 'cv-nav-brand' not in html and 'view-switch' not in html and 'summary-strip' not in html)
 
@@ -1135,22 +1151,23 @@ def main():
     check("r18 설정 팝업: 홈·캠버스 내비 설정 버튼 → 메뉴 옆 팝업(앵커) · 바깥 클릭/ESC 닫힘", all(k in app_js for k in ["openSettingsPopup", "toggleSettingsPopup", "is-anchored", "fromSettingsTrigger"]) and ".settings-popup.is-anchored" in css and "ui.openSettings(nav)" in home_js)
 
     # ---------- r19: 라이트 테마(쿨 미스트 & 라임 슬레이트 + 도트 그리드) · 제목 없는 포스트잇 ----------
-    light_block = css[css.index('html[data-theme="light"]'):] if 'html[data-theme="light"]' in css else ''
+    light_block = css_l[css_l.index('html[data-theme="light"]'):] if 'html[data-theme="light"]' in css_l else ''
     logic_src = read(os.path.join(HERE, "logic_tests.js"))
     check("r24 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 좌측 내비(홈·캔버스) 다크↔라이트 원클릭 전환 버튼 2개 · 설정 팝업 테마 블록 제거",
           'content="dark light"' in html and "pplan:theme" in html and 'id="setting-theme"' not in html and
           html.count('data-theme-toggle="1"') == 2 and html.count('nav-theme-sun') == 2 and html.count('nav-theme-moon') == 2 and
           html.index('data-theme-toggle="1"') < html.index('data-hm-nav="archive"') and html.index('id="canvas-nav"') < html.index('data-tvnav="settings"'))
-    check("r19 CSS: 라이트 테마 토큰(쿨 슬레이트 미스트 #F1F5F9/#EEF2F6 · 순백 카드 #FFFFFF · 딥 슬레이트 #0F172A · 라임 #65A30D/#84CC16/#ECFCCB) 존재",
-          all(t in light_block for t in ["#F1F5F9", "#EEF2F6", "#FFFFFF", "#0F172A", "#475569", "#65A30D", "#84CC16", "#ECFCCB", "#3F6212"]) and
-          all(t in light_block for t in ["--bg: #F1F5F9", "--canvas: #EEF2F6", "--text: #0F172A", "--accent: #65A30D", "--on-accent: #10200A"]))
-    check("r19 CSS: 캔버스 라이트 도트 그리드 #CBD5E1 · 포스트잇 5색 라이트 팔레트 · 메모 색 라이트 팔레트",
+    check("r27 CSS: 라이트 테마 토큰(에어리 오프화이트 #F7F8FA · 순백 카드 #FFFFFF · 잉크 블랙 #0F172A · 애저 블루 #2563EB/#1D4ED8/#EFF6FF/#93C5FD) 존재",
+          all(t in light_block for t in ["#F7F8FA", "#FFFFFF", "#0F172A", "#334155", "#2563EB", "#1D4ED8", "#EFF6FF", "#93C5FD"]) and
+          all(t in light_block for t in ["--bg: #F7F8FA", "--canvas: #F7F8FA", "--text: #0F172A", "--accent: #2563EB", "--on-accent: #FFFFFF"]))
+    check("r27 CSS: 캔버스 라이트 도트 그리드 #CBD5E1 · 포스트잇 5색 라이트 팔레트(연한 라임 lime) · 메모 색 라이트 팔레트",
           "radial-gradient(circle, #CBD5E1 1px" in light_block and
-          all(f'.sticky[data-color="{c}"]' in light_block for c in ["steel", "amber", "rose", "sage", "charcoal"]) and
-          all(f'.memo-postit[data-color="{c}"]' in light_block for c in ["steel", "amber", "rose", "sage", "charcoal"]))
-    check("r19 CSS: 라이트 오버라이드 블록(생성 규칙 + 모바일 --bento-* 토큰 + 위젯 헤더/캘린더 오늘/주요 라임 버튼)",
+          all(f'.sticky[data-color="{c}"]' in light_block for c in ["lime", "amber", "rose", "sage", "charcoal"]) and
+          all(f'.memo-postit[data-color="{c}"]' in light_block for c in ["lime", "amber", "rose", "sage", "charcoal"]) and
+          '.sticky[data-color="lime"] { --sticky-bg: #F5FFC7 !important; --sticky-border: #6E8F24 !important; --sticky-text: #1A2E05 !important; }' in light_block)
+    check("r27 CSS: 라이트 오버라이드 블록(생성 규칙 + 모바일 --bento-* 토큰 + 위젯 헤더/캘린더 오늘/주요 애저 블루 버튼)",
           light_block.count('html[data-theme="light"]') > 400 and "--bento-card: #FFFFFF" in light_block and
-          "panel-accent: #3F6212" in light_block and ".tw-cal-day.is-today" in light_block and ".tb-btn.tb-primary" in light_block and ".theme-group" in css)
+          "panel-accent: #1D4ED8" in light_block and ".tw-cal-day.is-today" in light_block and ".tb-btn.tb-primary" in light_block and ".theme-group" in css)
     check("r19 store.js: settings.theme 기본 dark · normalizeTheme · setTheme · loadState/ensureUiSettings 보정",
           "theme: 'dark'" in store_js and "export function normalizeTheme" in store_js and "setTheme(theme)" in store_js and
           "state.settings.theme = normalizeTheme(state.settings.theme)" in store_js and "merged.settings.theme = normalizeTheme(merged.settings.theme)" in store_js)
@@ -1175,10 +1192,72 @@ def main():
     _sw_seg = tw_js.split('<div class="tw-pane tw-pane-stopwatch"')[1].split("</div>`;")[0] if '<div class="tw-pane tw-pane-stopwatch"' in tw_js else ""
     check("r19 집중 도구 스톱워치: 원형 링 없이 큰 숫자(tabular-nums)+상태+50:50 초기화|시작/일시정지",
           bool(_sw_seg) and "tw-ring" not in _sw_seg and 'data-tw-time="stopwatch"' in _sw_seg and 'data-tw-state' in _sw_seg and "tw-controls" in _sw_seg and "tw-btn-ghost" in _sw_seg and "tw-btn-main" in _sw_seg)
-    check("r19 CSS: 링 트랙 #2A313B / 아크 #D4F875 · 라이트 트랙 #E2E8F0 / 아크 #65A30D · 통합 바·50:50 버튼·차분한 적용 버튼 스타일",
-          all(k in css for k in [".tw-focus .tw-ring-track { fill: none; stroke: #2A313B", ".tw-focus .tw-ring-arc { fill: none; stroke: #D4F875",
-          ".tw-focus .tw-bar {", ".tw-focus .tw-preset { height: 30px; min-width: 44px", ".tw-focus .tw-bar .tw-custom-apply { height: 30px", "flex: 1 1 0; width: auto; min-width: 0; height: 40px",
-          'html[data-theme="light"] .tw-focus .tw-ring-track { stroke: #E2E8F0; }', 'html[data-theme="light"] .tw-focus .tw-ring-arc { stroke: #65A30D; }']))
+    check("r27 CSS: 링 트랙 #262F3F / 아크 #60A5FA · 라이트 트랙 #E2E8F0 / 아크 #2563EB · 통합 바·50:50 버튼·차분한 적용 버튼 스타일",
+          all(k in css for k in [".tw-focus .tw-ring-track { fill: none; stroke: #262F3F", ".tw-focus .tw-ring-arc { fill: none; stroke: #60A5FA",
+          ".tw-focus .tw-bar {", ".tw-focus .tw-preset { height: 30px; min-width: 44px", ".tw-focus .tw-bar .tw-custom-apply { height: 30px", "flex: 1 1 0; width: auto; min-width: 0; height: 40px"]) and
+          all(k in css_l for k in ['html[data-theme="light"] .tw-focus .tw-ring-track { stroke: #E2E8F0; }', 'html[data-theme="light"] .tw-focus .tw-ring-arc { stroke: #2563EB; }']))
+
+    # ---------- r27: Boltshift 애저 블루 다크+라이트 테마 · 연한 라임 포스트잇 ----------
+    r27_selftest = read(os.path.join(PROTO, "tests", "r27-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r27-selftest.html")) else ""
+    r27_store = read(os.path.join(SRC, "store.js"))
+    r27_memo = read(os.path.join(SRC, "memo-panel.js"))
+    r27_canvas = read(os.path.join(SRC, "canvas.js"))
+    r27_home = read(os.path.join(SRC, "home.js"))
+    check("r27 CSS 다크 토큰: Boltshift 애저 블루(#0D1117/#161B24/#1C2330/#262F3F/#F3F6FA/#94A3B8/#3B82F6/#60A5FA/#2563EB/#1B2941)",
+          all(t in css for t in ["--bg: #0D1117", "--top: #111720", "--panel: #161B24", "--panel-2: #1C2330", "--line: #262F3F", "--text: #F3F6FA", "--muted: #94A3B8", "--accent: #3B82F6", "--accent-text: #60A5FA", "--accent-strong: #1D4ED8", "--accent-deep: #2563EB", "--accent-soft: #1B2941", "--on-accent: #FFFFFF", "--edge: #3B82F6", "--edge-strong: #60A5FA"]))
+    check("r27 CSS 라이트 토큰: 에어리 오프화이트(#F7F8FA/#FFFFFF/#E2E8F0/#0F172A/#334155/#5B6A80/#2563EB/#1D4ED8/#EFF6FF/#93C5FD)",
+          all(t in css for t in ["--bg: #F7F8FA", "--top: #FFFFFF", "--panel: #FFFFFF", "--line: #E2E8F0", "--text: #0F172A", "--text-2: #334155", "--muted: #5B6A80", "--accent: #2563EB", "--accent-text: #1D4ED8", "--accent-strong: #1E40AF", "--accent-soft: #EFF6FF", "--accent-line: #93C5FD", "--on-accent: #FFFFFF", "--edge: #2563EB", "--edge-strong: #1E40AF"]))
+    check("r27 CSS 라이트·다크 구분 · 이전 라임/연두 강조 hex 잔존 0 (#C4D86B/#D4F875/#D5F878/#D2EC75/#9EAD54/#65A30D/#84CC16/#ECFCCB/#3F6212/#4D7C0F/#14260A/#10200A/#151A0C/#A3BE6B/#A3E635)",
+          'html[data-theme="light"] {' in css_l and
+          all(x not in css.lower() for x in ["#c4d86b", "#d4f875", "#d5f878", "#d2ec75", "#9ead54", "#65a30d", "#84cc16", "#ecfccb", "#3f6212", "#4d7c0f", "#14260a", "#10200a", "#151a0c", "#a3be6b", "#a3e635"]))
+    check("r27 CSS: 연한 라임 포스트잇 기본 토큰(--sticky-bg #F5FFC7 · --sticky-border #6E8F24 · --sticky-text #1A2E05) + var 폴백 + 라이트 팔레트",
+          "--sticky-bg: #F5FFC7" in css and "--sticky-border: #6E8F24" in css and "--sticky-text: #1A2E05" in css and
+          "var(--sticky-bg, #F5FFC7)" in css and "var(--sticky-border, #6E8F24)" in css and "var(--sticky-text, #1A2E05)" in css and
+          'html[data-theme="light"] .sticky[data-color="lime"] { --sticky-bg: #F5FFC7 !important; --sticky-border: #6E8F24 !important; --sticky-text: #1A2E05 !important; }' in css_l and
+          'html[data-theme="light"] .sticky-swatch[data-sticky-color="lime"] i { background: #F5FFC7 !important; border-color: #6E8F24 !important; }' in css_l)
+    check("r27 JS: STICKY_COLORS 에 lime(연한 라임 #F5FFC7/#6E8F24/#1A2E05) 기본 · 5색(lime/amber/rose/sage/charcoal) · STICKY_DEFAULT_COLOR = 'lime' · steel 잔존 없음",
+          "lime: { label: '연한 라임', bg: '#F5FFC7', border: '#6E8F24', text: '#1A2E05' }" in r27_store and "STICKY_DEFAULT_COLOR = 'lime'" in r27_store and "steel" not in r27_store and "steel" not in r27_canvas and "steel" not in r27_memo)
+    check("r27 메모 패널: 연한 라임 기본(noteColor lime · COLORS[0]='lime' · NOTE_COLOR.lime) · 캔버스 미니맵/홈 컨페티 애저 블루",
+          "const COLORS = ['lime', 'amber', 'rose', 'sage', 'charcoal']" in r27_memo and "lime: '#2E3A15'" in r27_memo and
+          "ctx.fillStyle = '#60A5FA'" in r27_canvas and "ctx.fillStyle = '#5B6B85'" in r27_canvas and
+          "const colors = ['#3B82F6', '#60A5FA', '#F3F6FA', '#94A3B8']" in r27_home)
+    check("r27 CSS: 홈/캔버스 주요 포인트 애저 블루 — 타이머 아크 #60A5FA · 시작 버튼 #2563EB/#FFFFFF · 캘린더 오늘 #2563EB/#FFFFFF · '캔버스에서 정리 →' #60A5FA/#1D4ED8 · 새 노드 버튼 #2563EB",
+          ".tw-focus .tw-ring-arc { fill: none; stroke: #60A5FA" in css and ".tw-focus .tw-btn-main { width: 44px; height: 44px; background: #2563EB; color: #FFFFFF; }" in css and
+          ".tw-cal-day.is-today { background: #2563EB; border-color: #60A5FA; color: #FFFFFF;" in css and
+          ".hm-w-unscheduled .hm-unsched-goto {" in css and "color: #60A5FA;" in css and "color: #1D4ED8; }" in css and
+          ".tb-btn.tb-primary, .canvas-toolbar .tb-btn.tb-primary { background: #2563EB; border-color: #3B82F6; color: #FFFFFF;" in css and
+          'html[data-theme="light"] .tb-btn.tb-primary:hover:not(:disabled)' in css_l)
+    r27html = read(os.path.join(PROTO, "index.html"))
+    r27app = read(os.path.join(SRC, "app.js"))
+    check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
+          "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
+    check("r27 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229v",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261229v' in r27html)
+    check("r27 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유",
+          "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
+          'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #262F3F; color: #F3F6FA; }' in css)
+    check("r27 hybrid CSS: 좌측 내비(홈·캔버스 레일) 딥 다크 #111622/#262F3F · 활성 rgba(59,130,246,0.14)/#60A5FA",
+          'html[data-theme="hybrid"] #home-nav.hm-nav {' in css and 'background: #111622;' in css and
+          'html[data-theme="hybrid"] #canvas-nav.cv-nav {' in css and 'html[data-theme="hybrid"] #home-nav .tv-nav-item.is-active { background: rgba(59, 130, 246, 0.14);' in css)
+    check("r27 hybrid CSS: 상단 바 전체는 라이트 유지(자연어 입력창 다크 오버라이드 없음) · 딥 다크 카드 3종은 class 기반(위치/열 아님)",
+          'html[data-theme="hybrid"] .nlp-form' not in css and 'html[data-theme="hybrid"] .topbar #nlp-form' not in css and
+          'html[data-theme="hybrid"] .hm-widget:is(.hm-w-projects, .hm-w-calendar, .hm-w-focus) {' in css and
+          'html[data-theme="hybrid"] body.canvas-mode .ws-widget.ws-w-calendar,' in css and 'html[data-theme="hybrid"] body.canvas-mode .ws-widget.ws-w-focus,' in css and
+          'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #262F3F; color: #F3F6FA; }' in css)
+    check("r27 hybrid CSS: 캘린더/집중 도구 내부 딥 다크 — 오늘 #2563EB/#FFFFFF · 아크 #60A5FA · 트랙 #262F3F · 시작 버튼 #2563EB/#FFFFFF",
+          'html[data-theme="hybrid"] :is(.hm-w-calendar, .ws-w-calendar) .tw-cal-day.is-today { background: #2563EB; border-color: #60A5FA; color: #FFFFFF; }' in css and
+          'html[data-theme="hybrid"] :is(.hm-w-focus, .ws-w-focus) .tw-focus .tw-ring-arc { stroke: #60A5FA; }' in css and
+          'html[data-theme="hybrid"] :is(.hm-w-focus, .ws-w-focus) .tw-focus .tw-ring-track { stroke: #262F3F; }' in css and
+          'html[data-theme="hybrid"] :is(.hm-w-focus, .ws-w-focus) .tw-focus .tw-btn-main { background: #2563EB; color: #FFFFFF; }' in css)
+    check("r27 알림 배너: 라이트·혼합 소프트 연노랑(#FFF8EB · #F5DFB0 · #0F172A · 필수 태그 #FDE68A/#713F12) · 다크 웜 앰버 틴트(#241E14 · #5E4A2A · #FCD34D)",
+          'html:is([data-theme="light"], [data-theme="hybrid"]) .hm-alert-card {\n  background: #FFF8EB;\n  border: 1px solid #F5DFB0;\n  color: #0F172A;' in css and
+          'background: #FDE68A; color: #713F12; border-color: #F0C976;' in css and
+          'html:not([data-theme="light"]):not([data-theme="hybrid"]) .hm-alert-card {\n  background: #241E14;\n  border: 1px solid #5E4A2A;' in css and
+          'background: rgba(245, 158, 11, 0.16); color: #FCD34D;' in css)
+    check("r27 실브라우저 셀프테스트 파일 존재 — 다크/라이트 주요 요소 색상·대비·홈/캔버스/알림/모달/포스트잇 라임",
+          bool(r27_selftest) and all(k in r27_selftest for k in ["A1", "B1", "C1", "D1", "E1", "F1", "G1", "H1", "I1"]))
+    check("r27 테스트: 기존 회귀(r17~r26) 색상 기대값 새 팔레트 반영 · 로직 시나리오 28 연한 라임",
+          "기본 연한 라임" in logic_src and "lime,amber,rose,sage,charcoal" in logic_src and "STICKY_COLORS.lime.bg === '#F5FFC7'" in logic_src)
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

@@ -1930,3 +1930,34 @@ python3 verification/run_dom_smoke.py
   - PC 1440×900: 홈 미정 14개 → 버튼 `캔버스에서 정리 →` 245×36 `top 545 bottom 581`(위젯 `bottom 595`) · hit-test `hm-unsched-goto` · 목록 스크롤 `220/530 (max-height 220px)` · 헤더 `+`·상단 자연어 입력 유지 · 기존 `.hm-quick-add` 없음 → 클릭 → `pcView=canvas`·`canvas-mode` · 캔버스 미정 위젯 `L796 T549 R1136 B892 (340×343)` 화면 안 · `ws-focus-glow`·`ws-row-glow 14`·빠른 편집 바 숨김·목록 `228/573`·`scrollTop 0` · 하단 `＋ 빠른 추가` 유지 · 데이터(items/edges/nodes/stickies/homeWorkspace/canvas.workspace) 불변·히스토리 `21→21` · 콘솔 오류 0.
   - iPad 1024×768: 홈 미정 14개 → 버튼 166×36 `top 527 bottom 563`(위젯 `bottom 575`) · hit-test `hm-unsched-goto` · 목록 스크롤 `220/567` → 클릭 → 캔버스 미정 위젯 `L84 T420 R424 B763 (340×343)` 화면 안 · `ws-focus-glow`·`ws-row-glow 14`·목록 `228/573`·`scrollTop 0` · 데이터 불변·히스토리 `21→21` · 콘솔 오류 0.
 - 라이브 캡처(`read_file` 확인): `browser/r26-LIVE-pc-home-14items.png`, `browser/r26-LIVE-pc-canvas-after-click.png`, `browser/r26-LIVE-ipad-home-14items.png`, `browser/r26-LIVE-ipad-canvas-after-click.png`.
+
+---
+
+### 46. r27 — Boltshift 애저 블루 다크·라이트 + 혼합(hybrid) 3테마 + 연한 라임 포스트잇 + 소프트 연노랑 알림 배너
+
+#### 46.1 요청 (제뉴님 확정)
+- 확정 컬러 세트: `downloads/pplan-ref-set-3-boltshift.png` — 애저 블루 다크(`#0D1117`/`#161B24`/`#1C2330`/`#262F3F`/`#F3F6FA`/`#94A3B8`/`#3B82F6`/`#60A5FA`/`#2563EB`+`#FFFFFF`) · 라이트(`#F7F8FA`/`#FFFFFF`/`#E2E8F0`/`#0F172A`/`#2563EB`/`#1D4ED8`/`#4F8DFD`).
+- 포스트잇 기본 색상 → **연한 라임**(`#F5FFC7`/`#6E8F24`/`#1A2E05`) (`downloads/pplan-hybrid-2ab-combined.png`).
+- **혼합 모드(`hybrid`)** 3번째 테마: 에어리 라이트 바탕(상단 바 전체·요약 KPI·오늘/예정/미정 카드·캔버스 배경) + **좌측 내비게이션 사이드바(홈·캔버스 64px 레일)** · **진행 중 프로젝트 카드** · **캘린더 카드** · **집중 도구 카드**만 딥 다크(`#111622`/`#161B24`, `#3B82F6` 포인트). 카드 자체 클래스 기반(`.hm-w-projects/.hm-w-calendar/.hm-w-focus`, `.ws-w-calendar/.ws-w-focus`)이라 홈·캔버스 어디로 옮겨도 유지.
+- 좌측 내비 테마 버튼 **3단 순환 `다크 → 라이트 → 혼합 → 다크`** (`store.setTheme('dark'|'light'|'hybrid')`, `data-theme="hybrid"`), 라벨·툴팁은 "다음 모드" 표시(다크→"라이트 모드"+해, 라이트→"혼합 모드"+반원, 혼합→"다크 모드"+달).
+- 확인 필요 알림 배너(`#today-alert`, 1안/2안) → **소프트 연노랑**(`#FFF8EB`/`#F5DFB0`/`#0F172A`, 필수 태그 `#FDE68A`/`#713F12`) (라이트·혼합), 다크는 웜 앰버 다크 틴트(`#241E14`/`#5E4A2A`/`#FCD34D`).
+
+#### 46.2 변경 파일
+- `prototype/styles.css` — 다크/라이트 CSS 변수·수천 개 라임 hex를 애저 블루로 전수 매핑(생성 라이트 블록 재생성), 라이트 선택자를 `html:is([data-theme="light"], [data-theme="hybrid"])`로 공유, 말미에 hybrid 전용 딥 다크 오버라이드(내비·프로젝트·캘린더·집중 도구·캔버스 위젯) + 소프트 연노랑 알림 배너(라이트·혼합 / 다크 웜 앰버) 블록 추가.
+- `prototype/src/store.js` — `normalizeTheme` `'light'|'hybrid'` 지원 · `STICKY_COLORS` 첫 키 `lime`(연한 라임 기본)·`STICKY_DEFAULT_COLOR='lime'`·`steel` 제거(기존 저장 `steel`→기본 lime 폴백).
+- `prototype/src/app.js` — `THEME_CYCLE = ['dark','light','hybrid']` 3단 순환 클릭 핸들러 · `applyUiTheme` hybrid는 `data-theme="hybrid"` · 다음 모드 라벨/툴팁/`data-theme-current` · 토스트 문구.
+- `prototype/index.html` — 좌측 내비(홈·캔버스) 테마 버튼에 `nav-theme-hybrid` 반원 아이콘 2개 · 초기 스크립트 `light|hybrid` 복원 · 자산 버전 `r17-20261229v`.
+- `prototype/src/{bento,canvas,home,memo-panel,mobile,nlp,sync,timewidgets}.js` — 자산 버전 v · `canvas.js` 미니맵 `#60A5FA/#1D4ED8/#5B6B85`, `memo-panel.js` `COLORS=['lime',...]`·`NOTE_COLOR.lime`, `home.js` 컨페티 애저 블루.
+- `prototype/tests/r27-selftest.html`(신규) — 다크·라이트·혼합 홈/캔버스 색·대비(≥4.5)·알림 배너·포스트잇 lime·3단 순환·빠른 입력 모달 = **29/29**.
+- `prototype/tests/{r17,r22,r23,r24,r26}-selftest.html` — 색 기대값 새 팔레트/3단 순환/연노랑 배너 기준 갱신.
+- `verification/run_static_checks.py` — 라이트 선택자 `:is()` 호환(`css_l`) · r27 정적 검사 14개(다크/라이트/hybrid 토큰·lime 포스트잇·알림 배너·3단 순환·잔재 0) · 대비 쌍 118개(hybrid 포함) · `logic_tests.js` 시나리오 28 lime 기준 갱신.
+
+#### 46.3 검증 (로컬 Headless Chromium · PC 1440×900)
+- `run_logic_tests.py`: **766 / 766** · `run_static_checks.py`: **507 / 507**, WCAG 대비 **118 / 118** · `run_dom_smoke.py`: **54 / 54**.
+- 실브라우저 `tests/r27-selftest.html`: **29 / 29** (페이지 오류 0, `verification/r27_browser_report.json`).
+- 회귀: `r17` 124/124 · `r20` 25/25 · `r21` 10/10 · `r22` 21/21 · `r23` 42/42 · `r24` 23/23 · `r25` 24/24 · `r26` 31/31 (오류 0).
+- 실브라우저 WCAG 텍스트 대비 자동 감사: 다크·라이트 홈/캔버스/설정/알림함/빠른 입력 = **0건**, hybrid 홈/알림 2안/캔버스 = **0건**.
+- 캡처(`read_file` 확인): `browser/r27-home-dark.png`, `r27-home-light.png`, `r27-canvas-dark.png`, `r27-canvas-light.png`, `r27-hybrid-home.png`, `r27-hybrid-alert-open.png`, `r27-hybrid-canvas.png`, `r27-sticky-dark/light.png`, `r27-quickmodal-dark/light.png`, `r27-settings-dark.png`, `r27-bell-dark/light.png`.
+
+#### 46.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 빌드 확인, 라이브 버전 `r17-20261229v`, SHA-256 로컬=라이브 일치(`verification/r27_live_report.json`).
