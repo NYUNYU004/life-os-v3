@@ -2409,3 +2409,41 @@ python3 verification/run_dom_smoke.py
 - 운영 라이브 실브라우저(`verification/r37_live_report.json`): `tests/r37-selftest.html` **26 / 26** · 페이지 오류 0 · PC/iPad 정렬 45/34/100% 겹침 0/클러스터 0 · 하단 도킹 3개 균등·스크롤 확인 · 타이머 링 균형(PC 3테마·iPad 136px).
 - 라이브 캡처: `browser/r37-LIVE-pc-align-fit.png`·`-45`·`-34`·`-100`, `r37-LIVE-ipad-align-fit.png`·`-45`·`-34`·`-100`, `r37-LIVE-dock-ipad768.png`·`-scroll`, `r37-LIVE-dock-ipad660.png`·`-scroll`, `r37-LIVE-dock-pc900.png`·`-scroll`, `r37-LIVE-timer-pc-dark.png`·`-light`·`-hybrid`, `r37-LIVE-timer-ipad-compact.png`.
 - 로컬 QA 캡처: `browser/r37-QA-*.png`.
+
+---
+
+### 57. r38 — 완료 노드 완료감 개선(2px 취소선·가라앉은 카드) · 프로젝트 완료 방사형 폭죽(burst)
+
+#### 57.1 사용자 제보·추가 요청
+- 캔버스에서 완료 체크한 노드(`☑ 새 작업`) 캡처와 함께: "이거 노드에서 체크표시할때 밑줄이 잘 안보여서 별로 완료 표시 느낌이 안나" — 취소선이 1px(auto)에 제목과 같은 색(다크 #F8FAFC, 라이트 #0F172A)이라 배경 대비 없이 흐릿했고, `is-done-show` 모드에서는 제목 색·카드 배경·테두리가 미완료 노드(`Wwww`)와 완전히 같았다.
+- 실행 중 추가 요청(스티어링): "그리고 프로젝트 완료됐을때 컴페티가 위에서 아래로 내려오는거 별로 폭죽처럼 터졌다 사라지는 느낌으로 가자" — 기존 낙하형(hmConfettiFall, 화면 위 → 96vh)을 방사형 폭죽으로 교체.
+
+#### 57.2 변경
+- `prototype/styles.css` (r38 블록 추가 + 기존 토이 CSS 교체):
+  - 완료 노드 3모드 — **다크**: 작업 카드 `#1C2433`/테두리 `#44556F`(미완료 `#263349`/`#6B7F9E`와 구분) · 프로젝트 `#16212F`/`#3B5E9B` · 제목 `#B6C4D6` · 취소선 `line-through 2px #93C5FD` · `text-decoration-skip-ink: none` · 체크박스 연블루 링(`0 0 0 2px rgba(59,130,246,.28)`).
+  - **라이트**: 작업 `#EDF1F6`/`#A9B8CC` · 프로젝트 `#E4EBF5`/`#94A3B8` · 제목 `#475569` · 취소선 `2px #334155`. **혼합**: 일반 작업은 라이트 카드, 프로젝트는 딥 다크 `#141B26`/`#3B5E9B` · 제목 `#B6C4D6` · 취소선 `2px #93C5FD`.
+  - dim 모드 투명도 .58/.62 → **.86(다크) · .90(라이트·혼합)**로 올려 가독성 확보(실효 대비: 다크 6.88 / 라이트 5.26 / 혼합 9.76 이상), show 모드는 1 유지. `.node.is-done .node-title:hover`도 취소선 유지.
+  - 일관성: 체크리스트 `.node-sub.done .sub-title`(다크 `#A9B7C9`, 라이트 `#475569`, 혼합 프로젝트 `#93C5FD`)과 위젯/목록·모바일·홈 완료 행 취소선을 **1.8px · skip-ink none**으로 보강.
+  - 폭죽 CSS: `.hm-confetti-bit` → `@keyframes hmConfettiBurst` (0% scale .3 → 62% scale 1 + 전방 이동 → 100% `--cf-dx*1.08, --cf-dy+34px` scale .42 · opacity 0, `cubic-bezier(.14,.68,.28,1)`), `@media (prefers-reduced-motion: reduce)` 비활성. 컨테이너 `pointer-events:none` 유지.
+- `prototype/src/home.js`:
+  - `fireConfetti(itemId)` — `confettiOrigin(itemId)`가 완료된 프로젝트의 `.node[data-item-id]` / `.hm-proj-card[data-id]` / `.hm-item` / `.ws-item` / `.tv-row` / 모바일 카드 중 화면에 보이는 것의 **중앙**을 시작점으로 잡고, 없으면 뷰포트 중앙. 2발(30개 0ms + 22개 120ms 시차, 총 52개)을 360도(황금각 분포 + 지터)로 발사, 도달거리 90~220px(세로 0.86 배율 + 아래쪽 18px 중력 편향), 720~1195ms, 회전 220~640°, 라운드/사각 혼합. 테마별 색상(다크 애저·스카이·화이트·라임 `#D4F875`, 라이트 `#2563EB/#3B82F6/#60A5FA/#93C5FD/#A3C93A/#1D4ED8`).
+  - `prefers-reduced-motion: reduce` → 입자 생성 없이 완료 팝업만 표시. 정리 타이머 1개만 유지(`clearTimeout`) 후 `maxEnd+120ms`에 `hidden=true` · `innerHTML=''` (잔여 DOM 0).
+- 자산 버전 `r17-20261230i` (index.html + src 10개 + r29/r33/r36 셀프테스트 import).
+- 테스트: 신규 `prototype/tests/r38-selftest.html` **28검사** · `verification/run_static_checks.py` r38 정적 4검사 + WCAG 대비 15쌍(227쌍) · `verification/r38_browser_report.json` · `verification/r38_live_report.json`. (기존 r27/r28 검사 문구의 구버전 버전·컴페티 색상 상수 갱신)
+
+#### 57.3 검증 (로컬 Headless Chromium + 운영 라이브)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` **706 / 706**(대비 227/227) · `run_dom_smoke.py` **54 / 54**.
+- `tests/r38-selftest.html` **28 / 28**(오류 0) · 회귀 `r37` 26/26 · `r36` 33/33 · `r33` 41/41 · `r20` 25/25 — 통과. (`r16`은 기존 실패 1건 그대로 — 홈 잠금 버튼 selector 미존재, `r15`는 구 UI selector로 중단되는 기존 상태)
+- r38 실측:
+  - 다크 완료 노드: bg `#1C2433` vs 미완료 `#263349` · 테두리 `#44556F` vs `#6B7F9E` · 제목 `#B6C4D6`(미완료 `#F8FAFC`) · 취소선 `2px #93C5FD` · skip none · 체크박스 ✓+링. 대비 show 8.79/8.63 · dim(0.86) 6.88/6.77.
+  - 라이트: `#EDF1F6/#A9B8CC · #475569 · 2px #334155`, 대비 show 6.68/9.13 · dim(0.9) 5.26/6.95. 혼합 프로젝트 `#141B26/#3B5E9B · #B6C4D6 · 2px #93C5FD` 대비 9.76.
+  - 위젯 완료 행·캔버스 체크리스트 완료 행: `1.8px · skip none`.
+  - 방사형 폭죽(PC 1440×900): 체크박스 클릭 → 52개 · 시작점 = 프로젝트 노드 중앙 `(562, 511.25)` 정확히 일치 · 4사분면 `[14,16,11,11]` · 범위 x `-206..206`, y `-163..203` · 140ms/290ms/460ms 중간 프레임 퍼짐(최대 이동 193px) · 종료 후 hidden·0개 · 화면 밖 노드는 화면 중앙 `(720, 450)` · 반복 완료에도 52개 유지 · reduced-motion 입자 0 + 팝업 정상 · 라이트 색상 `#2563EB/#3B82F6/#60A5FA/#A3C93A`.
+  - iPad 1024×768: 완료 스타일(다크/라이트) 동일 · 폭죽 시작점 = 프로젝트 노드 중앙 · 4사분면 분포 · 종료 후 0개.
+- 로컬 QA 캡처: `browser/r38-QA-dark/light/hybrid.png`, `r38-QA-burst-140ms/280ms/460ms.png`.
+
+#### 57.4 배포
+- `main` **`8452772`** 푸시 · Pages `built` · 라이브 자산 버전 `r17-20261230i`.
+- **SHA-256 로컬=라이브 일치 36 / 36** (`/workspace/downloads/r38-live-sha256.txt`·`.json` · index.html/styles.css/favicon/assets/src 12개/tests r17·r20~r38 18개).
+- 운영 라이브 실브라우저(`verification/r38_live_report.json`): `r38-selftest` **28 / 28** · `r37-selftest` **26 / 26** · 페이지 오류 0 · 캔버스 다크·라이트·혼합 & iPad 완료/미완료 실측 스타일 일치 · 폭죽 라이브 시작점 `(562,511.25)`=노드 중앙·52개·4사분면·종료 후 0개 · reduced-motion 0개 · 홈(오늘 보기) 완료 시 카드 중앙에서 발사.
+- 라이브 캡처: `browser/r38-LIVE-pc-dark-done.png`, `r38-LIVE-pc-light-done.png`, `r38-LIVE-pc-hybrid-done.png`, `r38-LIVE-ipad-dark-done.png`, `r38-LIVE-ipad-light-done.png`, `r38-LIVE-pc-dark-project-done.png`, `r38-LIVE-pc-light-project-done.png`, `r38-LIVE-pc-hybrid-project-done.png`, `r38-LIVE-ipad-hybrid-project-done.png`, `r38-LIVE-burst-dark-1.png`, `r38-LIVE-burst-dark-2.png`, `r38-LIVE-burst-dark-3.png`, `r38-LIVE-burst-light.png`, `r38-LIVE-home-burst.png`.
