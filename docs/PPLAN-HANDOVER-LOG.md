@@ -2194,3 +2194,57 @@ python3 verification/run_dom_smoke.py
   - 노드 ✏️ 인라인 입력(상세 패널 닫힘) → Enter 저장.
   - 홈 프로젝트 3개 `268px×3` = 그리드 824 가로 채움 · 카드 드래그 순서 변경·leftOrder 저장 → Undo 복원 · `캔버스에서 정리 →` CTA 다크 #DBEAFE / 라이트·혼합 #EFF6FF·#1D4ED8 확인.
 - 라이브 캡처: `browser/r32-LIVE-canvas-dark.png`, `r32-LIVE-node-freemove.png`, `r32-LIVE-zoom-045.png`, `r32-LIVE-node-menu-dark.png`, `r32-LIVE-converted-project.png`, `r32-LIVE-converted-sticky.png`, `r32-LIVE-row-menu-dark.png`, `r32-LIVE-date-pop-dark.png`, `r32-LIVE-inline-edit-dark.png`, `r32-LIVE-home-dark.png`, `r32-LIVE-home-after-project-drag.png`, `r32-LIVE-home-light.png`, `r32-LIVE-home-hybrid.png`, `r32-LIVE-hm-row-menu-dark.png` (QA: `r32-QA-*`).
+
+---
+
+### 52. r33 — 포스트잇 크기 조절 시 본문 영역 채움 · 입력 시 세로 자동 확장 · 축소 배율 하위 노드 겹침 0 · 최소 배율 10% · 제자리 `내부 정렬`(루트 고정)
+
+#### 52.1 요청 (제뉴님 제보·지시)
+- `"포스트잇 넓이 조절 왜이래/?"` — 카드(`.sticky`)를 세로로 키워도 안쪽 `<textarea class="sticky-note-text">` 는 4줄(`rows="4"`) 높이에 멈춰 아래 절반이 텅 비고, textarea 자체의 네이티브 `resize: vertical` 핸들이 카드 중간에 떠 있음.
+- `"기본 포스트잇 글 쓴만큼 넓이는 알아서 늘어나게 해줘 세로로"` — 글을 입력해 현재 카드 높이를 넘치면 스크롤바 없이 쓴 만큼 세로로 자동 확장(수동으로 키운 높이는 유지) · 포커스/커서 유지 · 새로고침 후에도 유지.
+- `"이거 축소하면 왜 겹쳐 보이지?"` — 체크리스트를 펼친 프로젝트 하위 노드 3개(`자연어`·`디자인`·`모바일 ui`)가 45%/25% 축소에서 위아래로 겹침. 원인: `zoom-far`(배율 < 60%) CSS 가 `.node-detail`(메모)·`.node-add-sub`(＋ 하위 작업)을 다시 노출해 노드 DOM 높이가 커지는데(예: 137→206px, 48→88px), 자동 정렬이 100%(`mid`, `.node-detail: none`)에서 잰 작은 `sizes` 로 좌표를 잡아 두었기 때문.
+- `"그리고 제일 줄인게 이거야..? 프로젝트 많으면 어떡해? 다 안보일듯"` — 최소 축소 배율이 25% 에 묶여 있어 프로젝트가 많으면 한 화면에 들어오지 않음 → 하한 10%.
+- `"자동정렬이랑. 내가 배치한 그 위치에서 내부 선들만 잘 정렬하는 정렬도 만들고픈데… 자동정렬하면 내가 큰 틀 위치 배치한것도 옮겨져서 그럼"` — 루트(큰 틀) 위치는 그대로 두고 하위 트리·연결선만 정리하는 **`내부 정렬`** 신규.
+- `"내부 정렬을 왼쪽에"` / 버튼 이름 확정: 기존 전체 재배치 = **`전체 정렬`**, 신규 = **`내부 정렬`**.
+
+#### 52.2 변경 파일과 구현
+- `prototype/styles.css`
+  - `.sticky-body` 두 규칙 모두 `flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;` — 카드의 남은 높이를 전부 채움(체크리스트 `.sticky-list` 도 동일).
+  - `.sticky-note-text`: `flex: 1 1 auto; width: 100%; height: 100%; box-sizing: border-box; min-height: 72px; max-height: none; resize: none; overflow-y: auto; overflow-x: hidden;` — 카드 높이를 끝까지 채우고 네이티브 리사이즈 핸들 제거(포스트잇 자체 8방향 `.sticky-resize` 핸들만).
+- `prototype/src/canvas.js`
+  - r33 포스트잇: `stickyTextOverflowPx` · `growStickyTextToFit(elSt, stickyId)` — `scrollHeight > clientHeight` 면 넘치는 만큼(ceil) 카드 높이를 늘리고 `style.height` 즉시 반영·`is-auto-h` 제거·`stickySizes` 갱신·상태에는 `store.resizeSticky(..., { defer: true, checkpoint: false, label: '메모 높이 자동 확장' })` 로 조용히 반영(줄이지 않음 · 수동 높이 유지). `input` 핸들러에서 즉시 호출, `renderStickies` 에서 초기/재렌더 시에도 호출하고 렌더 뒤 `setTimeout 0` 으로 한 번만 저장(emit → 재렌더되어도 이제 넘침이 없어 멈춤).
+  - `renderStickies`: 입력 중 디바운스 저장으로 재렌더되어도 textarea 포커스·커서(`selectionStart/End/Direction`)·`scrollTop` 을 복원(`keepFocus`). (기존에는 450ms 디바운스 저장 때 포커스가 body 로 날아갔음 — r33 에서 수정.)
+  - `autoFitSticky`: textarea 는 `offsetHeight`(늘어난 flex 영역) 대신 `stickyTextNaturalHeight`(복제 textarea 로 잰 내용 자연 높이, `rows="4"` 4줄 기본 높이 보장)로 계산하고 텍스트 포스트잇은 `autoH:false` 로 고정. 체크리스트는 기존 `autoH:true` 유지.
+  - 겹침 근본 해결: `layoutSizes`(노드별 `far`·`mid`·현재 표시 중 최대 크기) + `midSizes` 를 `renderNodes` 끝 `measureLayoutSizes()` 에서 측정(클래스만 잠시 토글해 3회 측정, 페인트 없음) → 자동 정렬·리플로우·붙여넣기 등 **모든 레이아웃 호출의 `sizes` 를 `layoutSizesObj()` 로 교체**(`sizes` 는 포트·연결선용 live 크기 유지). `applyViewTransform`·`measureSizesFromDom` 은 그대로.
+  - 축소 배율 겹침 자동 정리: `scheduleSiblingOverlapFix()` → rAF `fixSiblingOverlapsAtFar()` — `zoom < 0.6`(far)일 때 `parent_child` 형제 노드가 live 높이로 세로 겹침(가로 겹침 포함)이면, `midSizes` 기준으로는 안 겹치는(즉 배율 때문에 새로 생긴) 쌍만 아래 형제+하위 트리를 최소 `GAP = 16px` 만큼 아래로 밀어 `store.moveNodes(..., { manual:false, label: '축소 배율 겹침 정리' })`. 100% 에서도 겹치는(사용자가 일부러 겹쳐 둔) 쌍·잠긴 노드는 건드리지 않음.
+  - 최소 배율: `ZOOM_MIN = 0.10`(줌 버튼·휠·핀치 공통), `fitView` 하한을 `ZOOM_MIN` 으로(기존 `Math.max(ZOOM_MIN, 0.55)` 제거).
+  - 신규 `api.alignSubtreesInPlace(opts)` — `store.alignSubtreesInPlace` 호출 후 변화 있으면 `render()`, 토스트 `내부 정렬: 하위 노드 N개 정돈 — 루트 위치는 그대로`(실행 취소 1회 = Undo).
+  - 빈 캔버스 우클릭 메뉴: `▤ 내부 정렬`(align-inner, title `루트 위치는 그대로 두고 하위 노드·선만 정리`) → `▦ 전체 정렬`(auto-arrange, title `큰 틀 위치까지 캔버스 전체 정리`) 순서. 전체 정렬 토스트 문구 `전체 정렬: …` / `전체 정렬을 되돌렸어요.` 로 통일.
+- `prototype/src/store.js`
+  - `computePinchView` 기본 `zoomMin` 0.10.
+  - 신규 `computeInPlaceLayout(state, layout)` — `parent_child` 트리의 루트(부모 없는 노드 중 자식 보유) 좌표는 그대로 두고, 하위·손자(잠긴 노드·잠긴 조상 아래는 제외)만 ① 깊이별 오른쪽 열(`colX[d] = 이전 열 최대 오른쪽 + gapX(72)`) ② 세로 티디 트리(잎은 위→아래 `gapY=28`, 부모는 자식 중앙) ③ 루트 세로 중앙 맞춤 ④ 루트·잠금·트리 밖 노드 장애물/같은 열 겹침 회피(최소 16~28px, 10패스). `archived/cancelled`·접힌 조상 아래 노드는 제외.
+  - 신규 `store.alignSubtreesInPlace(layout)` — 1커밋(`{ label: '제자리 내부 정렬' }`, Undo 1회), 이동 노드 `manual:false`, 부착 포스트잇 함께 이동. `autoArrange` 커밋 라벨 `자동 정렬` → `전체 정렬`.
+- `prototype/index.html`: 캔버스 툴바 `정리` 그룹에 `#btn-align-inner` **`내부 정렬`**(title `내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리`) → `#btn-auto-arrange` **`전체 정렬`**(title `전체 정렬 — 큰 틀 위치까지 캔버스 전체 정리 (계층 관계 유지 · 잠금 요소 보존 · 줌 유지)`) 순서. 선택 바 `선택 정렬` title 문구 정리.
+- `prototype/src/app.js`: `#btn-align-inner` 클릭 → `canvas.alignSubtreesInPlace()`.
+- 자산 버전 `r17-20261230c` → **`r17-20261230d`**(index.html + src 10개 + r29 셀프테스트 import).
+- `prototype/tests/r33-selftest.html`(신규 41검사): A 본문 채움·resize none·8방향 핸들·가로/세로 리사이즈·실제 남쪽 핸들 드래그 / B 다크·라이트·혼합 3모드 + 축소 0.45·0.6·1 / C 체크리스트 호환 / D autoFit 더블클릭(긴 글·짧은 글) / E 입력 시 세로 자동 확장·포커스/커서 유지·수동 높이 유지·초기 렌더 확장·체크리스트 불변 / G 새로고침 후 높이 유지 / H 축소 배율(100·70·60·55·45·25·10%) world·screen 겹침 0 + 예전 배치 자동 정리 / I 10% 하한(setZoom·zoomBy·휠·핀치·fit 16 프로젝트) / J 툴바·우클릭 메뉴 순서/문구 + 내부 정렬(루트 불변·열 정렬·겹침 0·Undo·잠금 유지).
+- `verification/logic_tests.js` 시나리오 43(r33, 9검사: computeInPlaceLayout·alignSubtreesInPlace·Undo·잠금·핀치 10%) · `verification/run_static_checks.py` r33 검사 10개 추가(631개) · fitView 최소 55% 검사 갱신 · `r10-drag-selftest.html` 핀치 하한 10% · `v2-selftest.html` F3 우클릭 메뉴 6종(내부 정렬이 전체 정렬보다 먼저).
+
+#### 52.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **801 / 801** · `run_static_checks.py` **631 / 631**(WCAG 대비 186/186) · `run_dom_smoke.py` **54 / 54**.
+- 실브라우저 `tests/r33-selftest.html` **41 / 41** (페이지 오류 0) → `verification/r33_browser_report.json`.
+- 회귀: `r17` 124 · `r20` 25 · `r21` 10 · `r22` 21 · `r23` 42 · `r24` 23 · `r25` 24 · `r26` 31 · `r27` 29 · `r28` 29 · `r29` 25 · `r30` 21 · `r31` 24 · `r32` 61 — 전부 통과(오류 0).
+- 로컬 QA 캡처: `browser/r33-QA-sticky-340-dark.png`·`-light`·`-hybrid`, `r33-QA-sticky-autogrow.png`(417px·scroll=client=371), `r33-QA-overlap-100/55/25.png`, `r33-QA-zoom-10.png`, `r33-QA-inner-align-after.png`, `r33-QA-context-menu.png`, `r33-QA-fit-many-projects.png`.
+
+#### 52.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — 라이브 자산 버전 `r17-20261230d` 확인.
+- 배포 커밋: **`0d7079a`** (r33 코드·테스트·리포트) · 본 문서 커밋(문서·라이브 기록).
+- **SHA-256 로컬=라이브 일치 29 / 29** (`index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r33·r32·r31·r30·r29·r28·r27·r26·r22·r15·r17·r24·r23-selftest.html`, 기록 `/workspace/downloads/r33-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r33_live_report.json`): `tests/r33-selftest.html` **41 / 41**, 페이지 오류 0 · 실제 조작 확인:
+  - 텍스트 포스트잇 `height 340` → `.sticky-note-text` **294px** · 아래 빈틈 13px · `resize: none` · `max-height: none`.
+  - 실제 키보드 입력(8줄) → 카드 기본 높이(133px)에서 **234px** 로 자동 확장 · **scrollHeight 188 = clientHeight 188**(스크롤 잘림 0) · 포커스·커서(104) 유지 · 디바운스 저장 후 `st.h 234 · autoH false · memo 104자` · 재렌더 뒤에도 포커스 유지.
+  - 프로젝트 하위 3노드(`자연어`·`디자인`·`모바일 ui`, 체크리스트 펼침) — 전체 정렬 후 70%·55%·45%·25%·10% 모두 **겹침 0**.
+  - `#btn-align-inner` 클릭 → 루트 `(640,430)` 불변 · 하위 3개 `x=1052` 같은 열 `y=192/426/660` · 겹침 0 → Undo 시 원래 흩어진 좌표 복원.
+  - 툴바 `내부 정렬` → `전체 정렬` 순서 · 우클릭 메뉴 `새 작업·새 프로젝트·새 포스트잇·붙여넣기·내부 정렬·전체 정렬` 순서 · 툴팁 문구 확인.
+  - `setZoom(0.05)` → **10%** 고정 · 16개 프로젝트 `fitView()` → **29%** 한 화면 · 페이지·콘솔 오류 0.
+- 라이브 캡처: `browser/r33-LIVE-sticky-340-dark.png`·`-light`·`-hybrid`, `r33-LIVE-sticky-autogrow.png`, `r33-LIVE-sticky-autogrow-saved.png`, `r33-LIVE-overlap-100.png`, `r33-LIVE-overlap-045.png`, `r33-LIVE-overlap-010.png`, `r33-LIVE-inner-align.png`, `r33-LIVE-inner-align-clear.png`, `r33-LIVE-context-menu.png`, `r33-LIVE-fit-many-projects.png`.

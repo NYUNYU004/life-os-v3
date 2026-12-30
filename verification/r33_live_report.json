@@ -1,0 +1,606 @@
+{
+ "live_version": "r17-20261230d",
+ "sha256": {
+  "match": 29,
+  "total": 29,
+  "rows": [
+   {
+    "file": "index.html",
+    "local": "30920dbab22117581b259ae2535ebd947dede607421dee9274a578d0b6f51d71",
+    "live": "30920dbab22117581b259ae2535ebd947dede607421dee9274a578d0b6f51d71",
+    "ok": true
+   },
+   {
+    "file": "styles.css",
+    "local": "51a52036647d59b8252130a94e28dc60fccaa1b39ee36ffd8a88c976df8404d3",
+    "live": "51a52036647d59b8252130a94e28dc60fccaa1b39ee36ffd8a88c976df8404d3",
+    "ok": true
+   },
+   {
+    "file": "favicon.svg",
+    "local": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+    "live": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+    "ok": true
+   },
+   {
+    "file": "assets/pplan-icon.svg",
+    "local": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+    "live": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+    "ok": true
+   },
+   {
+    "file": "src/app.js",
+    "local": "1d95b61deec0f45a9288fea3e5cbcfd36e83900ba20a8f3020c5861eecd542b6",
+    "live": "1d95b61deec0f45a9288fea3e5cbcfd36e83900ba20a8f3020c5861eecd542b6",
+    "ok": true
+   },
+   {
+    "file": "src/bento.js",
+    "local": "028dc952d749b07e3de6780c8420169a8db8602959435adb426528bc7e2b9819",
+    "live": "028dc952d749b07e3de6780c8420169a8db8602959435adb426528bc7e2b9819",
+    "ok": true
+   },
+   {
+    "file": "src/canvas.js",
+    "local": "1951073e8d8f12ef07432224dbe21cfd506a115b660af382924d153910237ac9",
+    "live": "1951073e8d8f12ef07432224dbe21cfd506a115b660af382924d153910237ac9",
+    "ok": true
+   },
+   {
+    "file": "src/home.js",
+    "local": "107a81853ad55704a8b40ac9e8024d5e5d5198a99f0a301476bbccbeed20bb53",
+    "live": "107a81853ad55704a8b40ac9e8024d5e5d5198a99f0a301476bbccbeed20bb53",
+    "ok": true
+   },
+   {
+    "file": "src/memo-panel.js",
+    "local": "c2e8a94a7d1ff97704e7144bdbd26461408889a7f423b0e7aa13bd6ac8f7ba6a",
+    "live": "c2e8a94a7d1ff97704e7144bdbd26461408889a7f423b0e7aa13bd6ac8f7ba6a",
+    "ok": true
+   },
+   {
+    "file": "src/mobile.js",
+    "local": "93fa5386f01708282388691c1a0d291997f6ee2454f4ad393948073987f664d0",
+    "live": "93fa5386f01708282388691c1a0d291997f6ee2454f4ad393948073987f664d0",
+    "ok": true
+   },
+   {
+    "file": "src/nlp.js",
+    "local": "bfb1ef9b3a1e14dacf89298ed12b0d22c2607d2cdb489b944554c53a12557d25",
+    "live": "bfb1ef9b3a1e14dacf89298ed12b0d22c2607d2cdb489b944554c53a12557d25",
+    "ok": true
+   },
+   {
+    "file": "src/question-generator.js",
+    "local": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+    "live": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+    "ok": true
+   },
+   {
+    "file": "src/store.js",
+    "local": "6e1f619e4578146d85ad13032b466ac852b79e60216e247e1df9017051c12d12",
+    "live": "6e1f619e4578146d85ad13032b466ac852b79e60216e247e1df9017051c12d12",
+    "ok": true
+   },
+   {
+    "file": "src/sync.js",
+    "local": "a214cf61f64d338703bb6d6ad13dccf0ced8b06789a25349ab0b4c601ee2e4f6",
+    "live": "a214cf61f64d338703bb6d6ad13dccf0ced8b06789a25349ab0b4c601ee2e4f6",
+    "ok": true
+   },
+   {
+    "file": "src/timewidgets.js",
+    "local": "c98af526397a5a79022f0a2f57ab658235ffd4cab15a9bda3b5f50300f29303e",
+    "live": "c98af526397a5a79022f0a2f57ab658235ffd4cab15a9bda3b5f50300f29303e",
+    "ok": true
+   },
+   {
+    "file": "src/workspace.js",
+    "local": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+    "live": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+    "ok": true
+   },
+   {
+    "file": "tests/r33-selftest.html",
+    "local": "81878c769a8c31266fce213af825a027b90de8b471ff644e1cf27c6a52c6afc5",
+    "live": "81878c769a8c31266fce213af825a027b90de8b471ff644e1cf27c6a52c6afc5",
+    "ok": true
+   },
+   {
+    "file": "tests/r32-selftest.html",
+    "local": "a32ace6bf17212933ce6e0ae1ebc006e69dc815270cab034b23c7a785d2b91d4",
+    "live": "a32ace6bf17212933ce6e0ae1ebc006e69dc815270cab034b23c7a785d2b91d4",
+    "ok": true
+   },
+   {
+    "file": "tests/r31-selftest.html",
+    "local": "99daef75c12be63438c0d8ba5e557360c0040ecb7f2feaeb52450e3feb4b6656",
+    "live": "99daef75c12be63438c0d8ba5e557360c0040ecb7f2feaeb52450e3feb4b6656",
+    "ok": true
+   },
+   {
+    "file": "tests/r30-selftest.html",
+    "local": "4da694bf6da13af108a64c120ea4cd27e8af3cf2986dd946438e577d846c0188",
+    "live": "4da694bf6da13af108a64c120ea4cd27e8af3cf2986dd946438e577d846c0188",
+    "ok": true
+   },
+   {
+    "file": "tests/r29-selftest.html",
+    "local": "ad094902db21a8a98a13454420a55ff41aa57f12008cf6b917d77170df8db4f8",
+    "live": "ad094902db21a8a98a13454420a55ff41aa57f12008cf6b917d77170df8db4f8",
+    "ok": true
+   },
+   {
+    "file": "tests/r28-selftest.html",
+    "local": "58ade24ac37813a4ff1cc612c87adaf5c770cf64f936a9d4bb30f024df864d6b",
+    "live": "58ade24ac37813a4ff1cc612c87adaf5c770cf64f936a9d4bb30f024df864d6b",
+    "ok": true
+   },
+   {
+    "file": "tests/r27-selftest.html",
+    "local": "b983f3a963d059f60bc8230fca942b2f28bd9de7ba2cd78acf055a79065dcc7e",
+    "live": "b983f3a963d059f60bc8230fca942b2f28bd9de7ba2cd78acf055a79065dcc7e",
+    "ok": true
+   },
+   {
+    "file": "tests/r26-selftest.html",
+    "local": "bccea4724fede69f83d0ecd3f0af27da85814c0eac5165424734c4bca1b97dbd",
+    "live": "bccea4724fede69f83d0ecd3f0af27da85814c0eac5165424734c4bca1b97dbd",
+    "ok": true
+   },
+   {
+    "file": "tests/r22-selftest.html",
+    "local": "0912f257f3d0452fee5881bf2f227c0fcaca3073c3e5337ca771030b509d9568",
+    "live": "0912f257f3d0452fee5881bf2f227c0fcaca3073c3e5337ca771030b509d9568",
+    "ok": true
+   },
+   {
+    "file": "tests/r15-selftest.html",
+    "local": "6bdbc6459d371093d9f3dcdf5f59e327fdbe4eebb986823aeeb33a9e661ce82d",
+    "live": "6bdbc6459d371093d9f3dcdf5f59e327fdbe4eebb986823aeeb33a9e661ce82d",
+    "ok": true
+   },
+   {
+    "file": "tests/r17-selftest.html",
+    "local": "eff45b37e0740e8da1c3ff256ad41533194a9fe2f5974aeeb8391e4fc9bdd55e",
+    "live": "eff45b37e0740e8da1c3ff256ad41533194a9fe2f5974aeeb8391e4fc9bdd55e",
+    "ok": true
+   },
+   {
+    "file": "tests/r24-selftest.html",
+    "local": "e98d9095b7df7c766a60d26f5872bc39e617d37de0dc5e5966f5e5408a6563ea",
+    "live": "e98d9095b7df7c766a60d26f5872bc39e617d37de0dc5e5966f5e5408a6563ea",
+    "ok": true
+   },
+   {
+    "file": "tests/r23-selftest.html",
+    "local": "33ab4a81baf2fdc495da6984ed5d79c104e30f8eb781865dba0683f508e32ed0",
+    "live": "33ab4a81baf2fdc495da6984ed5d79c104e30f8eb781865dba0683f508e32ed0",
+    "ok": true
+   }
+  ]
+ },
+ "live_selftest": {
+  "passed": 41,
+  "failed": 0,
+  "total": 41,
+  "page_errors": [],
+  "failed_names": [],
+  "results": [
+   {
+    "name": "A1 텍스트 포스트잇 height 340px → .sticky-note-text 높이 ≥ 260px 로 꽉 참(빈 아래 공간 없음)",
+    "ok": true,
+    "detail": "{\"stH\":340,\"taH\":294,\"gapBottom\":13,\"bodyGapBottom\":1}"
+   },
+   {
+    "name": "A2 CSS: .sticky-note-text resize:none · max-height:none · flex-grow 1 · .sticky-body column/flex-grow 1/min-height 0",
+    "ok": true,
+    "detail": "{\"resize\":\"none\",\"maxH\":\"none\",\"flexGrow\":\"1\",\"height\":\"294px\",\"bsDir\":\"column\",\"bsGrow\":\"1\",\"bsMinH\":\"0px\"}"
+   },
+   {
+    "name": "A3 네이티브 textarea 리사이즈 핸들 없음(resize:none) + 포스트잇 자체 8방향 핸들 8개 유지",
+    "ok": true,
+    "detail": "handles=8"
+   },
+   {
+    "name": "A4 가로 420px 로 늘리면 textarea 폭도 카드 안쪽 끝까지 함께 늘어남(좌우 빈틈 없음)",
+    "ok": true,
+    "detail": "{\"stW\":420,\"taW\":394,\"expectTaW\":394,\"taH\":294}"
+   },
+   {
+    "name": "A5 세로 120px 로 줄이면 textarea 높이도 함께 줄어듦(카드 안에 머무름 · 빈 공간 없음)",
+    "ok": true,
+    "detail": "{\"stH\":120,\"taH\":74,\"gapBottom\":13}"
+   },
+   {
+    "name": "A6 포스트잇 남쪽 핸들 실제 드래그(+120px) → 카드 320px · textarea 가 다시 끝까지 채움 · 저장 autoH:false",
+    "ok": true,
+    "detail": "{\"stH\":320,\"taH\":274,\"gapBottom\":13,\"savedH\":320,\"autoH\":false}"
+   },
+   {
+    "name": "B1 다크·라이트·혼합 3모드 모두 height 340px 에서 textarea 높이 ≥ 260px · 아래 빈틈 8~18px · resize none",
+    "ok": true,
+    "detail": "[{\"th\":\"dark\",\"taH\":294,\"gap\":13,\"resize\":\"none\",\"bg\":\"rgb(245, 255, 199)\"},{\"th\":\"light\",\"taH\":294,\"gap\":13,\"resize\":\"none\",\"bg\":\"rgb(245, 255, 199)\"},{\"th\":\"hybrid\",\"taH\":294,\"gap\":13,\"resize\":\"none\",\"bg\":\"rgb(245, 255, 199)\"}]"
+   },
+   {
+    "name": "B2 축소 배율 0.45 · 0.6 · 1 모두 카드 높이 340px · textarea 높이 ≥ 260px(레이아웃 px) · 빈틈 유지",
+    "ok": true,
+    "detail": "[{\"z\":0.45,\"taH\":294,\"gap\":5.9,\"stH\":340,\"gapWorld\":13.1},{\"z\":0.6,\"taH\":294,\"gap\":7.8,\"stH\":340,\"gapWorld\":13},{\"z\":1,\"taH\":294,\"gap\":13,\"stH\":340,\"gapWorld\":13}]"
+   },
+   {
+    "name": "C1 체크리스트 포스트잇: textarea 없음 · 항목 3개 · 목록·항목 추가 버튼이 카드 안에 표시 · 아래 빈틈 없음",
+    "ok": true,
+    "detail": "{\"hasTa\":false,\"items\":3,\"listH\":218,\"addBtn\":28,\"listGap\":49,\"stH\":300}"
+   },
+   {
+    "name": "C2 체크리스트 카드를 420px 로 키우면 목록 영역(.sticky-list)도 함께 늘어남(글자 영역 채움)",
+    "ok": true,
+    "detail": "{\"listH0\":218,\"listH\":338,\"listGap\":49,\"stH\":420}"
+   },
+   {
+    "name": "C3 체크리스트: 내용이 넘치면(150px) 자동 확장 없음 · 목록은 내부 스크롤",
+    "ok": true,
+    "detail": "{\"stH\":150,\"listScroll\":88,\"listClient\":68}"
+   },
+   {
+    "name": "D1 긴 글 포스트잇(420px)에서 핸들 더블클릭 → 글 내용 자연 높이로 줄여 맞춤 · 넘침 0 · autoH:false",
+    "ok": true,
+    "detail": "{\"before\":420,\"after\":417,\"taH\":371,\"scroll\":371,\"client\":371,\"gap\":13,\"autoH\":false}"
+   },
+   {
+    "name": "D2 짧은 글 포스트잇(360px) 더블클릭 → 4줄 기본 높이(≈133px)로 맞춤 · textarea 가 카드 끝까지 채움",
+    "ok": true,
+    "detail": "{\"stH\":133,\"taH\":87,\"gap\":13}"
+   },
+   {
+    "name": "E1 긴 여러 줄(8줄) 입력 → input 직후 포스트잇 카드 높이가 세로로 자동 확장 · 스크롤 잘림 0(ta.scrollHeight ≤ ta.clientHeight + 2)",
+    "ok": true,
+    "detail": "{\"before\":133,\"after\":376,\"taH\":330,\"scroll\":330,\"client\":330,\"gap\":13}"
+   },
+   {
+    "name": "E2 입력 직후 포커스가 textarea 에 유지(카드 위치·왼쪽 위 좌표 그대로 · 값 유지)",
+    "ok": true,
+    "detail": "{\"active\":true,\"top\":[470,470],\"left\":[320,320]}"
+   },
+   {
+    "name": "E3 디바운스 저장 후: memo 저장 · st.h = DOM 높이 · autoH:false · 스크롤 잘림 0",
+    "ok": true,
+    "detail": "{\"memoOk\":true,\"stH\":376,\"domH\":376,\"autoH\":false,\"scroll\":330,\"client\":330}"
+   },
+   {
+    "name": "E4 저장(재렌더) 뒤에도 textarea 포커스와 커서 위치(끝)가 그대로 유지",
+    "ok": true,
+    "detail": "{\"active\":true,\"sel\":255,\"len\":255}"
+   },
+   {
+    "name": "E5 수동으로 키워 둔 높이(460px)는 짧은 글로 바꿔도 유지(줄이지 않음)",
+    "ok": true,
+    "detail": "{\"manual\":460,\"afterShort\":460}"
+   },
+   {
+    "name": "E6 수동 높이(460px)를 넘치는 16줄 입력 → 460px 위로 추가 확장 · 스크롤 잘림 0",
+    "ok": true,
+    "detail": "{\"stH\":700,\"taH\":654,\"scroll\":654,\"client\":654,\"gap\":13}"
+   },
+   {
+    "name": "E7 처음부터 긴 메모(10줄) 포스트잇도 초기 렌더 시 내용 분량만큼 자동 확장 · 스크롤 잘림 0 · 아래 빈틈 없음",
+    "ok": true,
+    "detail": "{\"stH\":457,\"taH\":411,\"scroll\":411,\"client\":411,\"gap\":13}"
+   },
+   {
+    "name": "E8 초기 렌더 확장 뒤 저장 상태(st.h·autoH)도 갱신",
+    "ok": true,
+    "detail": "{\"stH\":457,\"savedH\":457,\"autoH\":false}"
+   },
+   {
+    "name": "E9 체크리스트 포스트잇은 영향 없음(textarea 없음 · 180px 유지)",
+    "ok": true,
+    "detail": "{\"hasTa\":false,\"stH\":180}"
+   },
+   {
+    "name": "F1 페이지·콘솔 오류 없음",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "G1 새로고침(IndexedDB 복원) 후에도 늘어난 세로 높이 유지 · 스크롤 잘림 0 · 빈 공간 없음",
+    "ok": true,
+    "detail": "{\"saved\":{\"h3\":700,\"h4\":457},\"reloaded\":700,\"reloaded4\":457,\"scroll3\":654,\"client3\":654,\"gap3\":13}"
+   },
+   {
+    "name": "G2 새로고침 후 수동 크기 조절 포스트잇도 그대로(높이 유지 · 본문 꽉 참)",
+    "ok": true,
+    "detail": "{\"stH\":133,\"stW\":240,\"top\":80,\"left\":320,\"taH\":87,\"taW\":214,\"taClient\":87,\"taScroll\":87,\"gapBottom\":13,\"bodyGapBottom\":1,\"listH\":null,\"listScroll\":null,\"listClient\":null,\"listGapBottom\":null,\"hasTa\":true,\"itemCount\":0,\"addBtn\":0,\"cls\":\"sticky\"}"
+   },
+   {
+    "name": "H1 체크리스트 펼친 프로젝트 하위 노드 3개(자연어·디자인·모바일 ui) — 전체 정렬 후 100%→70%→60%→55%→45%→25%→10%→100% 모든 배율에서 world 겹침 0",
+    "ok": true,
+    "detail": "[{\"z\":1,\"lv\":\"mid\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":0.7,\"lv\":\"mid\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":0.6,\"lv\":\"mid\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":0.55,\"lv\":\"far\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":0.45,\"lv\":\"far\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":0.25,\"lv\":\"far\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":0.1,\"lv\":\"far\",\"w\":0,\"n\":3,\"wp\":[]},{\"z\":1,\"lv\":\"mid\",\"w\":0,\"n\":3,\"wp\":[]}]"
+   },
+   {
+    "name": "H2 화면 좌표(screen getBoundingClientRect)에서도 모든 배율 겹침 0 · 하위 노드 3개 표시",
+    "ok": true,
+    "detail": "[{\"z\":1,\"s\":0,\"sp\":[]},{\"z\":0.7,\"s\":0,\"sp\":[]},{\"z\":0.6,\"s\":0,\"sp\":[]},{\"z\":0.55,\"s\":0,\"sp\":[]},{\"z\":0.45,\"s\":0,\"sp\":[]},{\"z\":0.25,\"s\":0,\"sp\":[]},{\"z\":0.1,\"s\":0,\"sp\":[]},{\"z\":1,\"s\":0,\"sp\":[]}]"
+   },
+   {
+    "name": "H3 45% 축소(far 표시)에서 노드가 전체 내용(메모·+ 하위 작업)으로 100%보다 커져도 형제 세로 간격 16px 이상 유지",
+    "ok": true,
+    "detail": "{\"gap45\":28,\"gap100\":97,\"h100\":[137,137,48],\"h45\":[206,206,88]}"
+   },
+   {
+    "name": "H4 예전 배치(100%에선 안 겹침·축소 시 겹침) 상태로 45% 축소 → 자동으로 아래로 밀어 겹침 0(배율 때문에 생긴 겹침만 정리)",
+    "ok": true,
+    "detail": "{\"at100\":[],\"at45\":[],\"w45\":[],\"s45\":[],\"y\":[120,342,564]}"
+   },
+   {
+    "name": "I1 zoom 0.05 요청 → 하한 10%(0.10)로 고정 · 라벨 10%",
+    "ok": true,
+    "detail": "{\"z\":0.1,\"label\":\"10%\"}"
+   },
+   {
+    "name": "I2 zoomBy 축소도 10% 하한",
+    "ok": true,
+    "detail": "0.1"
+   },
+   {
+    "name": "I3 마우스 휠 축소도 10% 하한",
+    "ok": true,
+    "detail": "0.1"
+   },
+   {
+    "name": "I4 핀치 줌 하한 10% (computePinchView 기본 zoomMin = 0.10)",
+    "ok": true,
+    "detail": "{\"d\":0.1,\"m\":0.1}"
+   },
+   {
+    "name": "I5 한눈에 보기(fit): 프로젝트 16개가 55% 아래로도 축소되어 전체가 한 화면에(10% 하한) · 라벨 일치",
+    "ok": true,
+    "detail": "{\"zoom\":0.2899334442595674,\"label\":\"29%\"}"
+   },
+   {
+    "name": "J1 상단 툴바: 내부 정렬이 전체 정렬보다 왼쪽(먼저) · 라벨/툴팁 문구 통일",
+    "ok": true,
+    "detail": "{\"first\":[\"＋ 새 노드\",\"＋ 포스트잇\",\"내부 정렬\",\"전체 정렬\",\"▽ 보기 설정\",\"다중 선택\"],\"ti\":\"내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리\",\"ta\":\"전체 정렬 — 큰 틀 위치까지 캔버스 전체 정리 (계층 관계 유지 · 잠금 요소 보존 · 줌 유지)\"}"
+   },
+   {
+    "name": "J2 빈 캔버스 우클릭 메뉴: 내부 정렬이 전체 정렬보다 먼저 · 문구/툴팁 일치",
+    "ok": true,
+    "detail": "[{\"act\":\"new-task\",\"t\":\"＋ 새 작업\",\"title\":\"\"},{\"act\":\"new-project\",\"t\":\"▣ 새 프로젝트\",\"title\":\"\"},{\"act\":\"new-sticky\",\"t\":\"▤ 새 포스트잇\",\"title\":\"\"},{\"act\":\"paste\",\"t\":\"⎘ 붙여넣기\",\"title\":\"\"},{\"act\":\"align-inner\",\"t\":\"▤ 내부 정렬\",\"title\":\"루트 위치는 그대로 두고 하위 노드·선만 정리\"},{\"act\":\"auto-arrange\",\"t\":\"▦ 전체 정렬\",\"title\":\"큰 틀 위치까지 캔버스 전체 정리\"}]"
+   },
+   {
+    "name": "J3 내부 정렬 클릭 → 루트 좌표 불변 · 하위 3개 같은 열(x)에 세로 반듯 · 겹침 0(100%·45%) · manual:false · 토스트",
+    "ok": true,
+    "detail": "{\"rootFixed\":true,\"sameCol\":true,\"mono\":true,\"before\":{\"p\":{\"x\":700,\"y\":480,\"manual\":true},\"a\":{\"x\":1050,\"y\":100,\"manual\":true},\"b\":{\"x\":1000,\"y\":560,\"manual\":true},\"c\":{\"x\":1250,\"y\":300,\"manual\":true}},\"after\":{\"p\":{\"x\":700,\"y\":480,\"manual\":true},\"a\":{\"x\":1112,\"y\":242,\"manual\":false},\"b\":{\"x\":1112,\"y\":476,\"manual\":false},\"c\":{\"x\":1112,\"y\":710,\"manual\":false}},\"o100\":[],\"toast\":\"내부 정렬: 하위 노드 3개 정돈 — 루트 위치는 그대로\"}"
+   },
+   {
+    "name": "J4 내부 정렬 Undo 1회 → 원래 흩어져 있던 좌표로 복원",
+    "ok": true,
+    "detail": "{\"before\":{\"p\":{\"x\":700,\"y\":480,\"manual\":true},\"a\":{\"x\":1050,\"y\":100,\"manual\":true},\"b\":{\"x\":1000,\"y\":560,\"manual\":true},\"c\":{\"x\":1250,\"y\":300,\"manual\":true}},\"undo\":{\"p\":{\"x\":700,\"y\":480,\"manual\":true},\"a\":{\"x\":1050,\"y\":100,\"manual\":true},\"b\":{\"x\":1000,\"y\":560,\"manual\":true},\"c\":{\"x\":1250,\"y\":300,\"manual\":true}}}"
+   },
+   {
+    "name": "J5 잠근 하위 노드는 내부 정렬에서도 제자리(잠금 유지) · 나머지 하위는 정렬",
+    "ok": true,
+    "detail": "{\"cLock\":{\"x\":1250,\"y\":300,\"manual\":true},\"after\":{\"a\":{\"x\":1112,\"y\":416,\"manual\":false},\"b\":{\"x\":1112,\"y\":650,\"manual\":false},\"c\":{\"x\":1250,\"y\":300,\"manual\":true}}}"
+   },
+   {
+    "name": "Z1 페이지·콘솔 오류 없음(최종)",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "총계",
+    "ok": true,
+    "detail": "통과 40 · 실패 0"
+   }
+  ]
+ },
+ "version_assets": [
+  "r17-20261230d"
+ ],
+ "overlapZoom": {
+  "0.7": {
+   "overlaps": [],
+   "h": [
+    124,
+    137,
+    137,
+    48
+   ]
+  },
+  "0.55": {
+   "overlaps": [],
+   "h": [
+    158,
+    206,
+    206,
+    88
+   ]
+  },
+  "0.45": {
+   "overlaps": [],
+   "h": [
+    158,
+    206,
+    206,
+    88
+   ]
+  },
+  "0.25": {
+   "overlaps": [],
+   "h": [
+    158,
+    206,
+    206,
+    88
+   ]
+  },
+  "0.1": {
+   "overlaps": [],
+   "h": [
+    158,
+    206,
+    206,
+    88
+   ]
+  }
+ },
+ "innerAlign": {
+  "before": {
+   "P.Plan(피플랜)": {
+    "x": 640,
+    "y": 430
+   },
+   "자연어": {
+    "x": 1100,
+    "y": 90
+   },
+   "디자인": {
+    "x": 1010,
+    "y": 560
+   },
+   "모바일 ui": {
+    "x": 1210,
+    "y": 300
+   }
+  },
+  "after": {
+   "P.Plan(피플랜)": {
+    "x": 640,
+    "y": 430
+   },
+   "자연어": {
+    "x": 1052,
+    "y": 192
+   },
+   "디자인": {
+    "x": 1052,
+    "y": 426
+   },
+   "모바일 ui": {
+    "x": 1052,
+    "y": 660
+   }
+  },
+  "overlaps": [],
+  "undo": {
+   "P.Plan(피플랜)": {
+    "x": 640,
+    "y": 430
+   },
+   "자연어": {
+    "x": 1100,
+    "y": 90
+   },
+   "디자인": {
+    "x": 1010,
+    "y": 560
+   },
+   "모바일 ui": {
+    "x": 1210,
+    "y": 300
+   }
+  },
+  "rootFixed": true
+ },
+ "toolbar": [
+  [
+   "btn-add-node",
+   "＋ 새 노드",
+   "새 노드 (N / 빈 곳 더블클릭)"
+  ],
+  [
+   "btn-add-sticky",
+   "＋ 포스트잇",
+   "새 포스트잇 메모"
+  ],
+  [
+   "btn-align-inner",
+   "내부 정렬",
+   "내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리"
+  ],
+  [
+   "btn-auto-arrange",
+   "전체 정렬",
+   "전체 정렬 — 큰 틀 위치까지 캔버스 전체 정리 (계층 관계 유지 · 잠금 요소 보존 · 줌 유지)"
+  ],
+  [
+   "btn-canvas-filter",
+   "▽ 보기 설정",
+   "보기 설정 — 완료 표시 · 캔버스 필터"
+  ],
+  [
+   "btn-multi-select",
+   "다중 선택",
+   "다중 선택 모드 — 터치·iPad에서 Shift 없이 여러 요소를 선택·이동"
+  ]
+ ],
+ "ctxMenu": [
+  [
+   "new-task",
+   "＋ 새 작업",
+   ""
+  ],
+  [
+   "new-project",
+   "▣ 새 프로젝트",
+   ""
+  ],
+  [
+   "new-sticky",
+   "▤ 새 포스트잇",
+   ""
+  ],
+  [
+   "paste",
+   "⎘ 붙여넣기",
+   ""
+  ],
+  [
+   "align-inner",
+   "▤ 내부 정렬",
+   "루트 위치는 그대로 두고 하위 노드·선만 정리"
+  ],
+  [
+   "auto-arrange",
+   "▦ 전체 정렬",
+   "큰 틀 위치까지 캔버스 전체 정리"
+  ]
+ ],
+ "zoomFloor": {
+  "z": 0.1,
+  "label": "10%"
+ },
+ "fitZoom": {
+  "z": 0.2899334442595674,
+  "label": "29%"
+ },
+ "live_real": {
+  "sticky340": {
+   "stH": 340,
+   "taH": 294,
+   "gapBottom": 13,
+   "resize": "none",
+   "maxH": "none"
+  },
+  "autogrowNow": {
+   "stH": 234,
+   "taH": 188,
+   "scroll": 188,
+   "client": 188,
+   "active": true,
+   "sel": 104,
+   "len": 104
+  },
+  "autogrowSaved": {
+   "stH": 234,
+   "taH": 188,
+   "scroll": 188,
+   "client": 188,
+   "active": true,
+   "savedH": 234,
+   "autoH": false,
+   "memo": 104
+  }
+ },
+ "page_errors": []
+}
