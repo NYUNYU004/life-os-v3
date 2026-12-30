@@ -2365,3 +2365,47 @@ python3 verification/run_dom_smoke.py
 - 운영 라이브 실브라우저(`verification/r36_live_report.json`): `r36-selftest` **33/33** · `r35-selftest` 21/21 · 페이지 오류 0.
   - 실마우스: 숫자 클릭 → 입력칸 `30:00` → `15` Enter → `15:00` → 재생 → `14:59`·aria "일시정지" → 링 밖 초기화 → `15:00`.
 - 라이브 캡처: `browser/r36-LIVE-home-dark.png`, `r36-LIVE-home-dark-input.png`, `r36-LIVE-home-dark-running.png`, `r36-LIVE-home-light.png`, `r36-LIVE-home-hybrid.png`, `r36-LIVE-canvas-dark.png`.
+
+---
+
+### 56. r37 — 내부 정렬 v2(클러스터·포스트잇 겹침 0) · 하단 도킹 꽉 채움/내부 스크롤 · 타이머 링 광학 중앙
+
+#### 56.1 사용자 제보
+- iPad 45% 배율 `내부 정렬` 후: `Ewrr`·`연말정산 체크` 프로젝트가 붙고, `연말정산 체크`에 연결된 긴 포스트잇 2장이 하위 작업(`월세 세액 공제`·`병원 보험금`)을 덮음. `Ewrr` 빈 포스트잇 연결선도 어색.
+- 34% 배율: 프로젝트끼리 겹치면 `연말정산 체크`의 `병원 보험금`이 `PPLAN 출시 준비` 아래로 밀려 들어가 연결선이 프로젝트를 가로지름.
+- "그래도 겹치지 않게는 해야되는거 아닌가?" → 겹침 0건(클러스터 바운딩 박스 포함)이 최우선.
+- iPad 하단 도킹 `미정 6` 5번째 줄이 뷰포트 하단에서 반쯤 잘림 · 3개 카드가 왼쪽에 몰리고 오른쪽 큰 빈 공간 + 제목 말줄임 → "아래 도킹 했으면 알아서 넓이 맞춰져야하는거 아닌가 그 틀에 맞게".
+- 집중 도구 타이머 링: `25:00`+`▷`가 링 정중앙 대비 위로 치우쳐 보임 → "좀더 중앙 위치해야 할거 같은데".
+
+#### 56.2 변경
+- `prototype/src/store.js` — `computeInPlaceLayout` r37 v2(프로젝트 클러스터 단위):
+  - 클러스터(루트 + 하위·손자 + 연결된 포스트잇)를 루트 앵커 기준으로 내부 정렬: 하위 노드는 깊이별 오른쪽 열 + 실제 렌더 높이 티디 트리, **연결 포스트잇은 부모 노드 오른쪽 전용 열**에 실제 렌더 크기(`stickySizes`)로 세로 스택.
+  - `settleY` 겹침 시 아래로 최소 밀기 → 내부 겹침 0. 잠긴 노드·잠긴 포스트잇·잠긴 클러스터는 고정 장애물.
+  - 클러스터(및 독립 노드·독립 포스트잇) **바운딩 박스 단위**로 충돌 해소: 위→아래 순으로 겹치면 클러스터 전체를 최소 이동량(상·하·좌·우 중 최소)으로 밀어냄(간격 28). 첫 클러스터(최상단) 루트는 그대로 유지.
+  - 반환에 `movedStickies`·`shiftedRoots`·`clusters` 추가. `alignSubtreesInPlace`가 포스트잇 좌표·`relX/relY` 반영, `stickiesChanged` 집계(1커밋 Undo 유지).
+- `prototype/src/canvas.js`:
+  - `alignSubtreesInPlace` 토스트: `하위 노드 N개 · 포스트잇 M개 · 클러스터 K개 이동 정돈`(이동한 포스트잇만 있어도 render).
+  - `dockLeafCount`·`dockNodeManual`·`dockSingleEvenAxis`: 사용자가 구분선을 조절하지 않은 기본 도킹 트리는 **평평한 단일 축 트리(flex 1 1 0)**로 렌더 → 1·2·3·4개 위젯 모두 구분선 폭까지 공유해 정확히 같은 폭으로 도크 끝까지 채움. 수동 조절한 노드는 기존 비율 유지.
+- `prototype/src/workspace.js`: `resizeDockTree`가 ratio 변경 시 `manual:true` 기록.
+- `prototype/styles.css`:
+  - r37 도킹 블록(하단 도킹 한정): `.cv-dock-bottom` 카드 flex 1 1 0·100% 폭·stretch, `padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px))`, 카드 `max-height:100%` + `overflow:hidden`, 본문 `.ws-w-body` flex 1 1 auto/min-height 0/overflow-y auto, 미정 `.ws-unsched-scroll` `max-height:none !important` 내부 스크롤. (우측 도킹은 내용 높이 자동 유지 — r20/r21 회귀 보존.)
+  - r37 타이머 링: `.tw-ring-center { padding-top:12px; gap:0; }` · `.tw-ring-play { margin-top:-4px; }` → 44px 터치 영역 유지하면서 [숫자/입력칸 + ▷/‖] 묶음을 링 정중앙에 광학 균형(위·아래 여백 동일, 숫자-아이콘 간격 8px).
+- 자산 버전 `r17-20261230h` (index.html + src 10개 + r29/r33/r36 셀프테스트 import).
+- 테스트: 신규 `prototype/tests/r37-selftest.html`(26검사) · `verification/logic_tests.js` 44절(7검사) · `run_static_checks.py` r37 검사 8개 · `verification/r37_browser_report.json` · `verification/r37_live_report.json`.
+
+#### 56.3 검증 (로컬 Headless Chromium + 운영 라이브)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` **687 / 687**(대비 212/212) · `run_dom_smoke.py` **54 / 54**.
+- `tests/r37-selftest.html` **26 / 26**(오류 0) · 회귀 `r33` 41/41 · `r36` 33/33 · `r21` 10/10 · `r20` 25/25 — 통과. (`r16`은 기존 실패 1건 유지: 홈 잠금 버튼 selector 미존재 — 변경 전 baseline과 동일.)
+- r37 셀프테스트가 확인한 수치(로컬·운영 라이브 동일):
+  - PC 1440×900·iPad 1024×768: 45%에서 `내부 정렬` 클릭 → **45%·34%·100% 모든 배율에서 노드 9·포스트잇 5 바운딩 박스 교차 0(월드·화면)** · 클러스터 4개(+독립 포스트잇) **바운딩 박스 교차 0(월드·화면)**.
+  - 하위 노드 같은 열(x 동일)·세로 간격 ≥28 · 연결 포스트잇 4장 모두 부모 오른쪽 전용 열 · 긴 포스트잇 2장 실제 글 높이(315px·295px) 반영.
+  - Undo 1회 복원 · 잠긴 하위 노드 제자리 유지 + 겹침 0.
+  - iPad 하단 도킹 3개(오늘·예정·미정): 폭 동일(292.7px × 3, ±0.1) · 도크 오른쪽 끝까지 채움 · 카드 하단 뷰포트 안(vh 768 → bottom 763 / vh 660 → bottom 655). 미정 6개 `scrollHeight 245 > clientHeight 175~181` → 끝까지 스크롤 시 `미정 작업 6` 마지막 줄이 카드 안에 온전히 보임. 1·2·4개 위젯 모두 균등·꽉 채움.
+  - 타이머 링: PC 164px·iPad 136px 모두 위·아래 여백 49/49·39/39, 숫자-아이콘 간격 8px, 재생 버튼 44×44 · 실행 중 ‖·입력 모드·다크/라이트/혼합·캔버스 200px 컴팩트 모두 균형.
+
+#### 56.4 배포
+- `main` **`8cedf2c`** 푸시 · Pages `built` · 라이브 자산 버전 `r17-20261230h`.
+- **SHA-256 로컬=라이브 일치 36 / 36** (`/workspace/downloads/r37-live-sha256.txt`·`.json` · index.html/styles.css/src 12개/assets/tests(r17·r20~r37) 18개).
+- 운영 라이브 실브라우저(`verification/r37_live_report.json`): `tests/r37-selftest.html` **26 / 26** · 페이지 오류 0 · PC/iPad 정렬 45/34/100% 겹침 0/클러스터 0 · 하단 도킹 3개 균등·스크롤 확인 · 타이머 링 균형(PC 3테마·iPad 136px).
+- 라이브 캡처: `browser/r37-LIVE-pc-align-fit.png`·`-45`·`-34`·`-100`, `r37-LIVE-ipad-align-fit.png`·`-45`·`-34`·`-100`, `r37-LIVE-dock-ipad768.png`·`-scroll`, `r37-LIVE-dock-ipad660.png`·`-scroll`, `r37-LIVE-dock-pc900.png`·`-scroll`, `r37-LIVE-timer-pc-dark.png`·`-light`·`-hybrid`, `r37-LIVE-timer-ipad-compact.png`.
+- 로컬 QA 캡처: `browser/r37-QA-*.png`.
