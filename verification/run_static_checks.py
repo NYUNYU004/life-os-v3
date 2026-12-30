@@ -201,10 +201,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230d'
+    ver_r = 'r17-20261230e'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r33 자산 버전 r17-20261230d 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) and 'r17-20261230c' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r34 자산 버전 r17-20261230e 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) and 'r17-20261230c' not in read(os.path.join(PROTO, f)) and 'r17-20261230d' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1070,6 +1070,14 @@ def main():
         ("r29 다크 포스트잇 연한 라임 글씨 #1A2E05 / #F5FFC7", "#1A2E05", "#F5FFC7", "text", 4.5),
         ("r29 다크 지연 날짜 #E07A7A / 카드 #1E293B", "#E07A7A", "#1E293B", "text", 4.5),
         ("r29 다크 지연 날짜 #E07A7A / 바탕 #121A29", "#E07A7A", "#121A29", "text", 4.5),
+        ("r34 다크 확인 필요 안내문 #E2E8F0 / #223047", "#E2E8F0", "#223047", "text", 4.5),
+        ("r34 다크 확인 필요 본문 #F1F5F9 / #223047", "#F1F5F9", "#223047", "text", 4.5),
+        ("r34 다크 확인 필요 배지 #DBEAFE / #2B4166", "#DBEAFE", "#2B4166", "text", 4.5),
+        ("r34 다크 확인 필요 알림함 #93C5FD / #223047", "#93C5FD", "#223047", "text", 4.5),
+        ("r34 다크 로고 #60A5FA / 상단바 #1C2638", "#60A5FA", "#1C2638", "ui", 3.0),
+        ("r34 다크 로고 눈 #0B1220 / #60A5FA", "#0B1220", "#60A5FA", "ui", 3.0),
+        ("r34 프로젝트 카드 아이콘 #E2E8F0 / #263349", "#E2E8F0", "#263349", "ui", 3.0),
+        ("r34 프로젝트 카드 아이콘 #E2E8F0 / 혼합 카드 #1C2330", "#E2E8F0", "#1C2330", "ui", 3.0),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -1301,8 +1309,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230d",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230d' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230e",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230e' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1459,11 +1467,11 @@ def main():
           ".canvas-viewport.ws-canvas-drop {" in css and "outline: 2px dashed #93C5FD;" in css and
           'html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-viewport.ws-canvas-drop {' in css and
           "드래그해서 캔버스로 꺼내기 · 프로젝트 편입 · 다른 위젯으로 옮기기" in r30_canvas)
-    check("r29 기존 셀프테스트 색 기대값 갱신(r17 darkBg·r22 버튼·r23 qi·r27 A1~A5/I1·r28 A2~A4)",
+    check("r29/r34 기존 셀프테스트 색 기대값 갱신(r17 darkBg·r22 버튼·r23 qi·r27 A1~A5/I1·r28 A2~A4 · r34 다크 알림 #223047)",
           "rgb(18, 26, 41)" in read(os.path.join(PROTO, "tests", "r17-selftest.html")) and
           "rgb(38, 51, 73)" in read(os.path.join(PROTO, "tests", "r22-selftest.html")) and
           "rgb(30, 41, 59)" in read(os.path.join(PROTO, "tests", "r23-selftest.html")) and
-          "rgb(28, 45, 76)" in read(os.path.join(PROTO, "tests", "r27-selftest.html")) and
+          "rgb(34, 48, 71)" in read(os.path.join(PROTO, "tests", "r27-selftest.html")) and
           "rgb(147, 197, 253)" in read(os.path.join(PROTO, "tests", "r28-selftest.html")))
 
     # ---------- r31: 홈 프로젝트 캔버스 동시 생성 · 위젯 3종 행/제목 드래그 → 드롭 위치에 노드 · 노드/위젯 행 휴지통 ----------
@@ -1596,6 +1604,54 @@ def main():
           "ui.toast(`전체 정렬: ${nMoved}개 요소 정돈" in r33_canvas)
     check("r33 실브라우저 셀프테스트 파일 존재 — 포스트잇 본문 채움/리사이즈/3모드/체크리스트/autoFit/자동 확장/새로고침 유지 · 축소 배율 겹침 0 · 10% 하한 · 내부 정렬/툴바/메뉴",
           bool(r33_selftest) and all(k in r33_selftest for k in ["A1 텍스트 포스트잇 height 340px", "A2 CSS: .sticky-note-text resize:none", "A6 포스트잇 남쪽 핸들", "B1 다크·라이트·혼합 3모드", "B2 축소 배율 0.45", "C1 체크리스트 포스트잇", "D1 긴 글 포스트잇", "D2 짧은 글 포스트잇", "E1 긴 여러 줄(8줄) 입력", "E3 디바운스 저장 후", "E5 수동으로 키워 둔 높이", "E7 처음부터 긴 메모(10줄)", "G1 새로고침(IndexedDB 복원) 후에도", "H1 체크리스트 펼친 프로젝트 하위 노드 3개", "H2 화면 좌표", "H3 45% 축소(far 표시)", "H4 예전 배치", "I1 zoom 0.05 요청", "I3 마우스 휠 축소도 10% 하한", "I4 핀치 줌 하한 10%", "I5 한눈에 보기(fit)", "J1 상단 툴바", "J2 빈 캔버스 우클릭 메뉴", "J3 내부 정렬 클릭", "J4 내부 정렬 Undo", "J5 잠근 하위 노드"]))
+
+    # ---- r34: 홈 프로젝트 카드 호버/우클릭 액션 · 다크 알림 배너·로고 · 접힌 포스트잇 요약 · 빠른 추가 폼 · 날짜 픽커 ----
+    r34_home = read(os.path.join(SRC, "home.js"))
+    r34_canvas = read(os.path.join(SRC, "canvas.js"))
+    r34_css = read(os.path.join(PROTO, "styles.css"))
+    r34_app = read(os.path.join(SRC, "app.js"))
+    r34_selftest = read(os.path.join(PROTO, "tests", "r34-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r34-selftest.html")) else ""
+    r34_bright = read(os.path.join(PROTO, "assets", "pplan-icon-bright.svg")) if os.path.isfile(os.path.join(PROTO, "assets", "pplan-icon-bright.svg")) else ""
+    check("r34 home.js: 진행 중 프로젝트 카드 = div role=button · 호버 액션 ✏️(data-hm-proj-act=rename)·🗑️(delete) · 카드 클릭과 분리(stopPropagation) · 인라인 이름 수정/삭제 함수",
+          all(k in r34_home for k in ["class=\"hm-proj-card\" role=\"button\" tabindex=\"0\" data-hm-act=\"project-open\"", "data-hm-proj-act=\"rename\"", "data-hm-proj-act=\"delete\"", "class=\"hm-proj-acts\"",
+                                       "function startHomeProjRename(id)", "function attachProjRename(inp, id)", "function deleteHomeProject(id)", "e.stopPropagation();\n      const pid = projActBtn.dataset.id;"]))
+    check("r34 home.js: 프로젝트 삭제 규칙 — 하위 없으면 즉시 삭제(Undo 토스트) · 하위 있으면 ui.confirm 확인 모달 후 withDescendants 삭제 + Undo · app.js 가 confirm: openConfirm 전달",
+          all(k in r34_home for k in ["const kids = getChildrenIds(st, id);", "if (!kids.length) { doDelete(); return; }", "if (ui.confirm) {", "title: '프로젝트를 삭제할까요?'",
+                                       "withDescendants: k.length > 0", "actionLabel: '되돌리기', onAction: () => { store.undo();"]) and "confirm: openConfirm," in r34_app)
+    check("r34 home.js: 프로젝트 카드 우클릭 메뉴(#hm-proj-menu) — 캔버스에서 보기 · 이름 수정 · 삭제 · 바깥 클릭/Esc 닫기",
+          all(k in r34_home for k in ["function showHomeProjMenu(projId, clientX, clientY)", "id = 'hm-proj-menu'", "data-hm-proj-menu=\"open\">캔버스에서 보기",
+                                       "data-hm-proj-menu=\"rename\">이름 수정", "data-hm-proj-menu=\"delete\">삭제", "showHomeProjMenu(hmProjCtx.dataset.projId, e.clientX, e.clientY);", "hideHmProjMenu();"]))
+    check("r34 CSS: 프로젝트 카드 액션(호버·포커스·터치 노출 · 겹침 없는 우측 열) · .hm-proj-rename · 다크 확인 필요 배너 #223047/블루 테두리/#DBEAFE/#E2E8F0/#93C5FD",
+          all(k in r34_css for k in [".hm-proj-card .hm-proj-row { display: flex;", ".hm-proj-card .hm-proj-acts { flex: 0 0 auto;", ".hm-proj-card:hover .hm-proj-edit, .hm-proj-card:hover .hm-proj-del,", ".hm-proj-rename {",
+                                     "html:not([data-theme=\"light\"]):not([data-theme=\"hybrid\"]) #today-alert.hm-alert-card {\n  background: #223047;", "rgba(96, 165, 250, 0.4)",
+                                     "#today-alert .hm-alert-tag {\n  color: #DBEAFE; background: #2B4166;", "#today-alert .hm-alert-none { color: #E2E8F0; }", "#today-alert .hm-alert-inbox-hint { color: #93C5FD; }"]))
+    check("r34 로고: pplan-icon-bright.svg(#60A5FA 심볼 + #0B1220 눈) 추가 · 다크모드에서만 .brand-logo content url 교체(라이트·혼합은 #2563EB 원본 유지)",
+          "fill=\"#60A5FA\"" in r34_bright and 'cx="183" cy="85.5" r="27" fill="#0B1220"' in r34_bright and 'cx="318" cy="85.5" r="27" fill="#0B1220"' in r34_bright and "#2563EB" not in r34_bright and
+          'html:not([data-theme="light"]):not([data-theme="hybrid"]) .topbar .brand-logo {\n  content: url("./assets/pplan-icon-bright.svg");' in r34_css and
+          'html:is([data-theme="light"], [data-theme="hybrid"]) .topbar .brand-logo' not in r34_css.split('/* ---------- 3) 상단 바 P.Plan 로고')[1].split('/* ---------- 4)')[0])
+    check("r34 canvas.js: 접힌 포스트잇 요약 stickyCollapsedSummary — 본문 첫 번째 비어 있지 않은 줄(it.memo/textMemo) · 체크리스트 첫 항목+개수 · 정말 비었을 때만 '빈 메모'",
+          all(k in r34_canvas for k in ["function stickyCollapsedSummary(view, items)", "const sum = stickyCollapsedSummary(view, items);", "prev.textContent = sum.text || '빈 메모';",
+                                       "if (sum.text && sum.count > 0) {", "const candidates = [view && view.textMemo, view && view.text, view && view.noteTitle, view && view.title];",
+                                       "const emptyBodies = ['여기에 바로 적어보세요', '빈 메모', '새 메모', '내용 없음', '메모', '제목 없음', '제목 없는 메모', '체크리스트'];"]) and
+          "0개 항목" not in r34_canvas.replace("`${sum.count}개 항목`", ""))
+    check("r34 canvas.js: 미정 위젯 하단 '+ 빠른 추가'(ws-quick-add) 제거 — 오늘·예정·미정 모두 헤더 + 버튼 · 홈 미정 '캔버스에서 정리 →' 유지",
+          "addMore = el('button', 'ws-quick-add'" not in r34_canvas and ">＋ 빠른 추가</button>" not in r34_canvas and
+          "data-hm-act=\"canvas-organize\"" in r34_home and ">캔버스에서 정리 →</button>" in r34_home)
+    check("r34 CSS: 빠른 추가 폼 한 줄 고정(flex-wrap nowrap) · 예정은 2행 그리드('input input cancel' / 'date date submit') · ✕ 우측 정렬",
+          all(k in r34_css for k in [".ws-quick-form, .hm-quick-form { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }",
+                                     ".ws-quick-form[data-ws-form=\"scheduled\"], .hm-quick-form[data-hm-qform=\"scheduled\"] {",
+                                     'grid-template-areas: "input input cancel" "date date submit";', ".hm-quick-form[data-hm-qform=\"scheduled\"] .hm-quick-cancel { grid-area: cancel; justify-self: end; }"]))
+    check("r34 canvas.js+home.js: 예정 날짜 박스 클릭 → 중간 팝오버 없이 네이티브 date 입력 + showPicker() 즉시 호출 · 미지원/차단 시 openWsDatePop/openHomeDatePop 폴백 · change 즉시 일괄 변경",
+          all(k in r34_canvas for k in ["function openWsDatePicker(boxEl, dateStr)", "inp.type = 'date';", "typeof inp.showPicker === 'function'", "inp.showPicker();", "openWsDatePop(boxEl, dateStr);", "data-ws-date-picker", "openWsDatePicker(dateBox, dateBox.dataset.wsDateBox);"]) and
+          all(k in r34_home for k in ["function openHomeDatePicker(boxEl, dateStr)", "inp.showPicker();", "openHomeDatePop(boxEl, dateStr);", "data-hm-date-picker", "openHomeDatePicker(hmDateBox, hmDateBox.dataset.hmDateBox);"]))
+    check("r34 canvas.js+home.js: 빠른 추가 제출 직후 입력칸 비움 — wsForm.draft='' · hmQuick.draft='' · DOM input.value='' · 빈 입력칸 유지",
+          all(k in r34_canvas for k in ["wsForm.draft = '';", "const quickInpNow = root.querySelector(`[data-ws-input=\"${key}\"]`);", "if (quickInpNow) quickInpNow.value = '';"]) and
+          all(k in r34_home for k in ["if (hmQuick) hmQuick.draft = '';", "const quickInpNow = root.querySelector(`[data-hm-qinput=\"${key}\"]`);", "if (quickInpNow) quickInpNow.value = '';"]) and
+          "if (inp) inp.value = '';" in r34_app)
+    check("r34 실브라우저 셀프테스트 파일 존재 — 프로젝트 카드 호버/우클릭/Rename/삭제/Undo/확인 모달 · 다크 배너·로고 3모드 · 접힌 포스트잇 · 빠른 추가 폼 정렬/비움 · 날짜 박스 네이티브 픽커",
+          bool(r34_selftest) and all(k in r34_selftest for k in ["A1 홈 진행 중 프로젝트 카드", "A4 ✏️ 클릭", "A8 🗑️(하위 없는 프로젝트)", "A10 🗑️(하위 작업 있는 프로젝트)", "A15 프로젝트 카드", "B1 프로젝트 카드 우클릭",
+                                                               "C1 다크 확인 필요(빈 상태)", "C3 다크 확인 필요(알림 있음)", "D1 다크모드 .brand-logo", "D2 pplan-icon-bright.svg", "E1 텍스트 메모 포스트잇", "E2 체크리스트 메모 포스트잇", "E3 정말 내용이 비어 있는",
+                                                               "F2 캔버스 예정 빠른 추가 폼", "F5 캔버스 미정 위젯", "F9 홈 예정 빠른 추가 폼", "G1 캔버스 예정 날짜 박스 클릭", "G6 showPicker 미지원 폴백", "G7 홈 예정 날짜 박스 클릭", "H1 캔버스 오늘 빠른 추가 제출", "H5 홈 예정 빠른 추가 제출"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

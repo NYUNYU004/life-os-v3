@@ -1,0 +1,57 @@
+{
+  "results": [
+    {
+      "name": "R1 홈: 저장된 수동 높이 520px(autoH:false)에서 스톱워치 탭 → 무조건 autoH로 축소 · 빈 여백 없음(하단 14~18px)",
+      "ok": true,
+      "detail": "before h=405 manual=true st.h=520 -> h=250.6 gap=16.0 autoH=true st.h=0"
+    },
+    {
+      "name": "R2 스톱워치 시작 → 일시정지 후에도 높이 ≤270 유지 · 하단 여백 14~18px · 상태 \"일시정지\" · 경과 \"00:0x\"",
+      "ok": true,
+      "detail": "h run=250.6 pause=250.6 gap=16.0 state=일시정지 time=00:01 labelRun=일시정지"
+    },
+    {
+      "name": "R3 타이머 탭으로 복귀 시 카드 높이 자연 확대(≈405) · autoH 유지",
+      "ok": true,
+      "detail": "h=405.0 autoH=true"
+    },
+    {
+      "name": "R4 홈: 수동 높이(520px) 상태에서 스톱워치 숫자 클릭 → 미니 모드 · 무조건 autoH로 미니 높이(≤110)까지 축소",
+      "ok": true,
+      "detail": "manualBefore=true mini=true h=66.7 autoH=true st.h=0"
+    },
+    {
+      "name": "R5 미니에서 숫자 다시 클릭 → 전체 카드 복귀(스톱워치 높이 ≈251 · 하단 여백 14~18px)",
+      "ok": true,
+      "detail": "h=250.6 gap=16.0"
+    },
+    {
+      "name": "R6 캔버스: 수동 높이 520px(autoH:false)에서 스톱워치 탭 → autoH로 축소 · 빈 여백 없음",
+      "ok": true,
+      "detail": "before h=520 manual=true -> h=255.6 gap=15.0 autoH=true"
+    },
+    {
+      "name": "R7 캔버스: 수동 높이 상태에서 미니 토글 → autoH로 미니 높이(≤120) 축소",
+      "ok": true,
+      "detail": "manualBefore=true mini=true h=66.7 autoH=true st.h=96"
+    },
+    {
+      "name": "R8 캔버스 도킹 집중 도구: 수동 높이 520px에서 스톱워치 탭 → autoH로 축소",
+      "ok": true,
+      "detail": "h 403->249 autoH=true docked=true"
+    },
+    {
+      "name": "R9 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 9 · 실패 0"
+    }
+  ],
+  "page_errors": [],
+  "passed": 10,
+  "failed": 0
+}

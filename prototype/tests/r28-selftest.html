@@ -105,9 +105,9 @@ async function run() {
   const alertElForA = $('#today-alert'); const alertClsForA = alertElForA ? alertElForA.className : '';
   if (alertElForA) alertElForA.classList.remove('is-glow-required', 'is-glow-decision');
   await sleep(60);
-  add('A3 다크 알림 배너 딥 네이비 틴트(r29): bg #1C2D4C · border #3A5A8D · 태그 #93C5FD · 본문 대비 ≥4.5',
-    cs('#today-alert', 'backgroundColor') === 'rgb(28, 45, 76)' && cs('#today-alert', 'borderTopColor') === 'rgb(58, 90, 141)' &&
-    cs('#today-alert .hm-alert-tag.is-required', 'color') === 'rgb(147, 197, 253)' &&
+  add('A3 다크 알림 배너 밝은 네이비(r34): bg #223047 · border rgba(96,165,250,0.4) · 태그 #DBEAFE · 본문 대비 ≥4.5',
+    cs('#today-alert', 'backgroundColor') === 'rgb(34, 48, 71)' && String(cs('#today-alert', 'borderTopColor')).replace(/\s/g, '') === 'rgba(96,165,250,0.4)' &&
+    cs('#today-alert .hm-alert-tag.is-required', 'color') === 'rgb(219, 234, 254)' &&
     ratioOf('#today-alert .tv-q-text') >= 4.5 && ratioOf('#today-alert .hm-alert-tag.is-required') >= 4.5,
     `bg=${cs('#today-alert', 'backgroundColor')} border=${cs('#today-alert', 'borderTopColor')} tag=${cs('#today-alert .hm-alert-tag.is-required', 'color')} r=${ratioOf('#today-alert .tv-q-text').toFixed(2)}`);
   if (alertElForA) alertElForA.className = alertClsForA;

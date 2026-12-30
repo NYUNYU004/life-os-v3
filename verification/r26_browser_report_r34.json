@@ -1,0 +1,162 @@
+{
+  "results": [
+    {
+      "name": "PC A1 홈 미정 위젯 하단 = \"캔버스에서 정리 →\" 버튼(기존 .hm-quick-add 없음) · 헤더 + 버튼 유지 · 상단 자연어 입력 유지",
+      "ok": true,
+      "detail": "btn=\"캔버스에서 정리 →\" headPlus=true nlp=true"
+    },
+    {
+      "name": "PC A2 미정 14개(12개 이상)에서 목록만 스크롤(overflow-y auto · max-height 220px · scrollHeight>clientHeight)",
+      "ok": true,
+      "detail": "items=14 clientH=220 scrollH=530 overflowY=auto maxH=220px"
+    },
+    {
+      "name": "PC A3 목록이 길어도 버튼이 위젯 안 · 화면 안에 온전히 표시되고 클릭 가능(hit-test) · 문구 잘림 없음",
+      "ok": true,
+      "detail": "btn 245×36 top=545 bottom=581 widgetBottom=595 hit=hm-unsched-goto"
+    },
+    {
+      "name": "PC A4 홈 미정 목록을 실제로 스크롤할 수 있고 스크롤해도 버튼은 그대로(카드 하단 고정)",
+      "ok": true,
+      "detail": "scrollTop=100 btnBottom=581 before=581"
+    },
+    {
+      "name": "PC B1 \"캔버스에서 정리 →\" 클릭 → 노드 캔버스(pcView=canvas · body.canvas-mode)로 이동 + 캔버스 미정 위젯 표시",
+      "ok": true,
+      "detail": "pcView=canvas canvasMode=true widget=true"
+    },
+    {
+      "name": "PC B2 클릭 직후 미정 위젯이 화면 안에 통째로 보이고(위·아래·좌·우) 14개 작업 행이 표시 + 목록만 스크롤",
+      "ok": true,
+      "detail": "rect L796 T548 R1136 B851 (340×303) rows=14 scroll=228/573"
+    },
+    {
+      "name": "PC B3 미정 위젯·미정 작업 행이 하이라이트(ws-focus-glow + ws-row-glow 14개) · 목록 맨 위에서 시작 · 빠른 편집 바가 목록을 가리지 않음(선택 안 함)",
+      "ok": true,
+      "detail": "glow=true rowGlow=14 selected=false quickbarHidden=true scrollTop=0"
+    },
+    {
+      "name": "PC B4 클릭 전후 items·edges·nodes·stickies·homeWorkspace·canvas.workspace 완전 불변 + Undo 기록 추가 없음",
+      "ok": true,
+      "detail": "dataSame=true hist 21→21"
+    },
+    {
+      "name": "PC B5 r34: 캔버스 미정 위젯 하단 \"+ 빠른 추가\" 제거 · 오늘·예정처럼 헤더 + 버튼으로 통일",
+      "ok": true,
+      "detail": "하단 버튼 없음 · 헤더 + true"
+    },
+    {
+      "name": "PC B6 캔버스 미정 목록을 내려 둔 상태에서 다시 \"캔버스에서 정리 →\" 클릭 → 미정 목록이 맨 위부터 표시(scrollTop 0)",
+      "ok": true,
+      "detail": "scrollTop=0"
+    },
+    {
+      "name": "PC C1 미정 카드 헤더 + 버튼 클릭 → 인라인 입력 열림 → Enter 제출 시 날짜 없는 미정 작업 생성 · 홈 미정 카드에 표시",
+      "ok": true,
+      "detail": "form=true input=true added=true home=true"
+    },
+    {
+      "name": "PC C2 상단 자연어 입력창으로 추가한 항목이 홈 미정 카드에 즉시 표시",
+      "ok": true,
+      "detail": "nlpAdded=true home=true"
+    },
+    {
+      "name": "PC D1 캔버스 미정 위젯이 접혀 있어도 클릭 시 일시 펼침(작업 행 표시·화면 안) — 저장된 접힘 상태(canvas.workspace)는 그대로",
+      "ok": true,
+      "detail": "rows=16 collapsedClass=false storedCollapsed=true dataSame=true"
+    },
+    {
+      "name": "PC E1 라이트 테마에서도 \"캔버스에서 정리 →\" 버튼이 카드 안에 보이고 색 대비 유지(애저 블루 짙은 글자 #1D4ED8)",
+      "ok": true,
+      "detail": "color=rgb(29, 78, 216) border=rgb(147, 197, 253) bg=rgb(239, 246, 255)"
+    },
+    {
+      "name": "PC F1 PC 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "iPad A1 홈 미정 위젯 하단 = \"캔버스에서 정리 →\" 버튼(기존 .hm-quick-add 없음) · 헤더 + 버튼 유지 · 상단 자연어 입력 유지",
+      "ok": true,
+      "detail": "btn=\"캔버스에서 정리 →\" headPlus=true nlp=true"
+    },
+    {
+      "name": "iPad A2 미정 14개(12개 이상)에서 목록만 스크롤(overflow-y auto · max-height 220px · scrollHeight>clientHeight)",
+      "ok": true,
+      "detail": "items=14 clientH=220 scrollH=567 overflowY=auto maxH=220px"
+    },
+    {
+      "name": "iPad A3 목록이 길어도 버튼이 위젯 안 · 화면 안에 온전히 표시되고 클릭 가능(hit-test) · 문구 잘림 없음",
+      "ok": true,
+      "detail": "btn 166×36 top=527 bottom=563 widgetBottom=575 hit=hm-unsched-goto"
+    },
+    {
+      "name": "iPad A4 홈 미정 목록을 실제로 스크롤할 수 있고 스크롤해도 버튼은 그대로(카드 하단 고정)",
+      "ok": true,
+      "detail": "scrollTop=100 btnBottom=563 before=563"
+    },
+    {
+      "name": "iPad B1 \"캔버스에서 정리 →\" 클릭 → 노드 캔버스(pcView=canvas · body.canvas-mode)로 이동 + 캔버스 미정 위젯 표시",
+      "ok": true,
+      "detail": "pcView=canvas canvasMode=true widget=true"
+    },
+    {
+      "name": "iPad B2 클릭 직후 미정 위젯이 화면 안에 통째로 보이고(위·아래·좌·우) 14개 작업 행이 표시 + 목록만 스크롤",
+      "ok": true,
+      "detail": "rect L84 T459 R424 B762 (340×303) rows=14 scroll=228/573"
+    },
+    {
+      "name": "iPad B3 미정 위젯·미정 작업 행이 하이라이트(ws-focus-glow + ws-row-glow 14개) · 목록 맨 위에서 시작 · 빠른 편집 바가 목록을 가리지 않음(선택 안 함)",
+      "ok": true,
+      "detail": "glow=true rowGlow=14 selected=false quickbarHidden=true scrollTop=0"
+    },
+    {
+      "name": "iPad B4 클릭 전후 items·edges·nodes·stickies·homeWorkspace·canvas.workspace 완전 불변 + Undo 기록 추가 없음",
+      "ok": true,
+      "detail": "dataSame=true hist 22→22"
+    },
+    {
+      "name": "iPad B5 r34: 캔버스 미정 위젯 하단 \"+ 빠른 추가\" 제거 · 오늘·예정처럼 헤더 + 버튼으로 통일",
+      "ok": true,
+      "detail": "하단 버튼 없음 · 헤더 + true"
+    },
+    {
+      "name": "iPad B6 캔버스 미정 목록을 내려 둔 상태에서 다시 \"캔버스에서 정리 →\" 클릭 → 미정 목록이 맨 위부터 표시(scrollTop 0)",
+      "ok": true,
+      "detail": "scrollTop=0"
+    },
+    {
+      "name": "iPad C1 미정 카드 헤더 + 버튼 클릭 → 인라인 입력 열림 → Enter 제출 시 날짜 없는 미정 작업 생성 · 홈 미정 카드에 표시",
+      "ok": true,
+      "detail": "form=true input=true added=true home=true"
+    },
+    {
+      "name": "iPad C2 상단 자연어 입력창으로 추가한 항목이 홈 미정 카드에 즉시 표시",
+      "ok": true,
+      "detail": "nlpAdded=true home=true"
+    },
+    {
+      "name": "iPad D1 캔버스 미정 위젯이 접혀 있어도 클릭 시 일시 펼침(작업 행 표시·화면 안) — 저장된 접힘 상태(canvas.workspace)는 그대로",
+      "ok": true,
+      "detail": "rows=16 collapsedClass=false storedCollapsed=true dataSame=true"
+    },
+    {
+      "name": "iPad E1 라이트 테마에서도 \"캔버스에서 정리 →\" 버튼이 카드 안에 보이고 색 대비 유지(애저 블루 짙은 글자 #1D4ED8)",
+      "ok": true,
+      "detail": "color=rgb(29, 78, 216) border=rgb(147, 197, 253) bg=rgb(239, 246, 255)"
+    },
+    {
+      "name": "iPad F1 iPad 콘솔 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계",
+      "ok": true,
+      "detail": "통과 30 · 실패 0"
+    }
+  ],
+  "page_errors": [],
+  "passed": 31,
+  "failed": 0
+}

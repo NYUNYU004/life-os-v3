@@ -210,10 +210,10 @@ async function run() {
     grpDates.join(' → ') + ' | rows ' + g2 + ',' + g3);
   const undRows = $$('.ws-w-unscheduled .ws-item');
   const undTitles = undRows.map((r) => r.querySelector('.ws-item-title').textContent);
-  add('B7. 미정 위젯: 날짜 없는 독립 작업만(미정 일 · 메모 한 줄) + 점선 ¸ 빠른 추가 버튼',
-    undTitles.includes('미정 일') && !undTitles.includes('오늘 할 일') && cs($('.ws-w-unscheduled .ws-quick-add')).borderTopStyle === 'dashed' && /빠른 추가/.test($('.ws-w-unscheduled .ws-quick-add').textContent),
+  add('B7. 미정 위젯: 날짜 없는 독립 작업만(미정 일 · 메모 한 줄) + r34 하단 빠른 추가 제거 · 헤더 + 버튼',
+    undTitles.includes('미정 일') && !undTitles.includes('오늘 할 일') && !$('.ws-w-unscheduled .ws-quick-add') && !!$('.ws-w-unscheduled [data-ws-act="add"][data-widget="unscheduled"]'),
     undTitles.join(','));
-  $('.ws-w-unscheduled .ws-quick-add').click();
+  $('.ws-w-unscheduled [data-ws-act="add"][data-widget="unscheduled"]').click();
   await sleep(140);
   const uinp = $('[data-ws-input="unscheduled"]');
   if (uinp) { uinp.value = '새 미정 작업'; fire(uinp, 'input'); }

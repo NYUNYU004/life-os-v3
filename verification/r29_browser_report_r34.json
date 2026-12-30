@@ -1,0 +1,132 @@
+{
+  "results": [
+    {
+      "name": "A1 다크 3단 표면 계층: 바탕 #121A29 · 카드 #1E293B · 내부 카드 #263349 · 상단바/내비 #1C2638",
+      "ok": true,
+      "detail": "body=rgb(18, 26, 41) card=rgb(30, 41, 59) inner=rgb(38, 51, 73) top=rgb(28, 38, 56) nav=rgb(28, 38, 56)"
+    },
+    {
+      "name": "A2 다크 테두리: 카드 rgba(148,163,184,.24) · 입력창/버튼 rgba(148,163,184,.34)",
+      "ok": true,
+      "detail": "cardBorder=rgba(148, 163, 184, 0.24) innerBorder=rgba(148, 163, 184, 0.24) --line=rgba(148, 163, 184, 0.24) --line-strong=rgba(148, 163, 184, 0.34) btnBorder=rgba(148, 163, 184, 0.34)"
+    },
+    {
+      "name": "A3 다크 글씨·포인트: 기본 #F8FAFC · 보조/아이콘 #94A3B8 · 블루 포인트 #93C5FD · 히어로 #2563EB/#FFFFFF 유지",
+      "ok": true,
+      "detail": "title=rgb(248, 250, 252) icon=rgb(148, 163, 184) pct=rgb(147, 197, 253) goto=rgb(219, 234, 254) hero=rgb(37, 99, 235)"
+    },
+    {
+      "name": "A4 다크 보조·흐림·포인트 텍스트 WCAG AA ≥4.5 (메타·아이콘·정리 버튼·진행률)",
+      "ok": true,
+      "detail": "meta=4.96 icon=4.96 goto=9.59 pct=7.05"
+    },
+    {
+      "name": "B1 다크 캔버스: 바탕 #121A29 · 도트 rgba(226,232,240,.16) · 할 일 노드 #1E293B + 1px #6B7F9E · 프로젝트 노드 #1F3558 + 1.5px #3B82F6",
+      "ok": true,
+      "detail": "bg=rgb(18, 26, 41) dots=radial-gradient(circle, rgba(226, 232, 240, 0.16) 1px, rgba(0, 0, 0, 0 task=rgb(30, 41, 59)/rgb(107, 127, 158) proj=rgb(31, 53, 88)/rgb(59, 130, 246)"
+    },
+    {
+      "name": "B2 다크 캔버스 연결선 #3B82F6 2px · 캔버스 위젯 #263349/헤더 #223A61 · 노드 제목 대비 ≥4.5",
+      "ok": true,
+      "detail": "stroke=rgb(59, 130, 246) w=2px widget=rgb(38, 51, 73)/rgb(34, 58, 97) r=13.98"
+    },
+    {
+      "name": "B3 다크 캔버스 연한 라임 포스트잇(#F5FFC7 · #1A2E05) 유지 · 대비 ≥4.5",
+      "ok": true,
+      "detail": "bg=rgb(245, 255, 199)"
+    },
+    {
+      "name": "C1 진행 중 프로젝트 빈 상태 문구 = #CBD5E1 · 다크·혼합·라이트 모두 대비 ≥4.5",
+      "ok": true,
+      "detail": "[{\"mode\":\"dark\",\"col\":\"rgb(203, 213, 225)\",\"r\":9.85,\"ok\":true},{\"mode\":\"hybrid\",\"col\":\"rgb(203, 213, 225)\",\"r\":12.02,\"ok\":true},{\"mode\":\"light\",\"col\":\"rgb(203, 213, 225)\",\"r\":12.02,\"ok\":true}]"
+    },
+    {
+      "name": "D1 라이트 회귀: 바탕 #EDF2F7 · 카드 #FFFFFF/#DCE4F0 · 내비 #F8FAFC/활성 #2563EB · 프로젝트 딥 네이비(#0F172A/#161B24/#1C2330)",
+      "ok": true,
+      "detail": "body=rgb(237, 242, 247) card=rgb(255, 255, 255) nav=rgb(248, 250, 252) proj=rgb(15, 23, 42)"
+    },
+    {
+      "name": "D2 혼합 회귀: 바탕 #F1F5F9 · 상단 #1D4ED8 · 화이트 카드 · 딥 네이비 내비/프로젝트 · 활성 #2563EB",
+      "ok": true,
+      "detail": "body=rgb(241, 245, 249) top=rgb(29, 78, 216) card=rgb(255, 255, 255) nav=rgb(15, 23, 42) active=rgb(37, 99, 235) proj=rgb(15, 23, 42) itemColor=rgb(148, 163, 184) c=[true,true,true,true,true,true,true]"
+    },
+    {
+      "name": "D3 혼합 상단 검색 버튼: 흰 아이콘(#FFFFFF) + 반투명 흰 배경(다른 상단 버튼과 동일) — 흰 바탕에 묻힘 수정",
+      "ok": true,
+      "detail": "color=rgb(255, 255, 255) bg=rgba(255, 255, 255, 0.16)"
+    },
+    {
+      "name": "D4 혼합 캔버스 회귀: 바탕 #E9EEF5 · 딥 네이비 레일/활성 #2563EB · 프로젝트 노드 #161B24 + #3B82F6",
+      "ok": true,
+      "detail": "cv=rgb(233, 238, 245) rail=rgb(15, 23, 42) proj=rgb(22, 27, 36)/rgb(59, 130, 246) nodes=1 body=has-alert-required canvas-mode items=8"
+    },
+    {
+      "name": "E1 모바일 390: mobile-mode 활성 · 전용 모바일 뷰 표시 · PC 셸 숨김",
+      "ok": true,
+      "detail": "class=mobile-mode mobile-real has-alert-decision mv=flex app=none"
+    },
+    {
+      "name": "E2 모바일 390: 가로 오버플로 없음 (scrollWidth ≤ innerWidth)",
+      "ok": true,
+      "detail": "innerWidth=390 scrollWidth=390 bodyScrollWidth=390"
+    },
+    {
+      "name": "E3 모바일 390 상단 바: 로고(PPLAN)·날짜·동기화·알림·검색 모두 화면 안(0~390)에 배치 · 잘림 0",
+      "ok": true,
+      "detail": "head items=8"
+    },
+    {
+      "name": "E4 모바일 390 홈 카드: 오늘·예정·미정 등 카드가 세로 1열 스택(같은 x·전체 폭 ≥340·겹침 없음)",
+      "ok": true,
+      "detail": "14,289 362x275 | 14,574 362x243 | 14,827 362x114 | 14,951 362x123"
+    },
+    {
+      "name": "F1 좁은 화면(≤768px) PC 셸 안전 규칙: 상단 바 줄바꿈 · 좌측 내비 숨김 · 카드 세로 1열 스택",
+      "ok": true,
+      "detail": "media#1 rules=19 layer/widget/nav/topbar ok"
+    },
+    {
+      "name": "G1 모바일 다크: 프레임 #121A29 · 카드 #1E293B · 주요 텍스트 WCAG AA ≥4.5",
+      "ok": true,
+      "detail": "frame=rgb(18, 26, 41) card=rgb(30, 41, 59) low="
+    },
+    {
+      "name": "H1 최초 연결 병합: PC(연말정산 체크·오늘 남은 작업) + 모바일(온누리 컨펌·키보드 주문) → 4개 모두 생존 · 병합본 업로드",
+      "ok": true,
+      "detail": "local=연말정산 체크,오늘 남은 작업,온누리 컨펌,키보드 주문 pushed=연말정산 체크,오늘 남은 작업,온누리 컨펌,키보드 주문"
+    },
+    {
+      "name": "H2 최초 연결 플래그 기록(코드별) · 이후에는 병합하지 않고 rev 규칙",
+      "ok": true,
+      "detail": "flag=1"
+    },
+    {
+      "name": "H3 병합 후 명시적 삭제 → 업로드에 반영 · 재연결(최초 1회 병합 플래그 유지) 시 삭제 항목이 되살아나지 않음",
+      "ok": true,
+      "detail": "pushedHasDeleted=false titles=연말정산 체크,오늘 남은 작업,온누리 컨펌"
+    },
+    {
+      "name": "H4 같은 id 충돌 시 updatedAt 이 더 최신인 항목이 남음",
+      "ok": true,
+      "detail": "title=로컬 최신 updated=1"
+    },
+    {
+      "name": "H5 기본 URL(동기화 코드 없음)에서는 로컬 전용(off) 유지 — 타인 노출 없음",
+      "ok": true,
+      "detail": "status=off code="
+    },
+    {
+      "name": "Z1 페이지 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계 — 통과 24 · 실패 0",
+      "ok": true,
+      "detail": "passed=24 failed=0"
+    }
+  ],
+  "page_errors": [],
+  "passed": 25,
+  "failed": 0
+}

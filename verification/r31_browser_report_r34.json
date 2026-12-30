@@ -1,0 +1,127 @@
+{
+  "results": [
+    {
+      "name": "A1 홈 진행 중 프로젝트 + 추가 → 프로젝트(item) 생성과 동시에 캔버스 프로젝트 노드도 생성(같은 itemId · manual) · 홈 카드·카운트·KPI 증가",
+      "ok": true,
+      "detail": "item=true cat=project node=72,364 itemMatch=true manual=true count=1→2 kpi=1→2 nodes=1→2"
+    },
+    {
+      "name": "A2 캔버스 전환 시 새 프로젝트 노드가 실제로 렌더링(화면 안)되고 기존 프로젝트 노드와 겹치지 않음 · Undo 1회로 홈 카드·캔버스 노드 모두 사라짐",
+      "ok": true,
+      "detail": "rendered=true domRect=160,487 p0Rect=160,243 noOverlap=true itemGone=true nodeGone=true domGone=true count=1 (before 1)"
+    },
+    {
+      "name": "A3 홈 프로젝트 추가 토스트 [실행 취소] → 프로젝트·캔버스 노드·홈 카드·카운트 모두 1단계로 원복",
+      "ok": true,
+      "detail": "item=true node=true undoLabel=실행 취소 gone=true nodeGone=true count=1"
+    },
+    {
+      "name": "A4 NLP 빠른 추가(projects — 모바일 + 추가 공용 경로)도 캔버스 노드 동시 생성 · Undo 1단계로 항목·노드 함께 원복",
+      "ok": true,
+      "detail": "item=true cat=project node=true gone=true nodeGone=true actions=1"
+    },
+    {
+      "name": "B0 오늘·예정·미정 세 위젯 모두: ⠿ 핸들이 기본 opacity 0.55로 보이고(잘림 없음 · elementFromPoint가 핸들) · 각 행에 ✎ 옆 🗑 삭제 버튼(data-ws-act=\"delete\")",
+      "ok": true,
+      "detail": "[{\"widget\":\"today\",\"title\":\"오늘 작업 알파 ✎\",\"gripOk\":true,\"opacity\":\"0.55\",\"delOk\":true},{\"widget\":\"scheduled\",\"title\":\"예정 작업 베타 ✎\",\"gripOk\":true,\"opacity\":\"0.55\",\"delOk\":true},{\"widget\":\"unscheduled\",\"title\":\"미정 작업 감마 ✎\",\"gripOk\":true,\"opacity\":\"0.55\",\"delOk\":true}]"
+    },
+    {
+      "name": "B1 오늘 위젯: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에도 그대로 유지(r32 공존 정책)",
+      "ok": true,
+      "detail": "dp=477,277 exp=279,126 node=279,126 atDrop=true dom=true inView=true near=true sel=true qb=true inWidget=true down={\"exists\":true,\"active\":false,\"captured\":false} small={\"active\":false,\"ghost\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true}"
+    },
+    {
+      "name": "B2 예정 위젯: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에도 그대로 유지(r32 공존 정책)",
+      "ok": true,
+      "detail": "dp=835,277 exp=637,126 node=637,126 atDrop=true dom=true inView=true near=true sel=true qb=true inWidget=true down={\"exists\":true,\"active\":false,\"captured\":false} small={\"active\":false,\"ghost\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true}"
+    },
+    {
+      "name": "B3 미정 위젯: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에도 그대로 유지(r32 공존 정책)",
+      "ok": true,
+      "detail": "dp=1165,277 exp=967,126 node=967,126 atDrop=true dom=true inView=true near=true sel=true qb=true inWidget=true down={\"exists\":true,\"active\":false,\"captured\":false} small={\"active\":false,\"ghost\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true}"
+    },
+    {
+      "name": "B4 노드를 놓은 뒤 시간 경과·render·새 작업 추가(자동 재배치 트리거) 후에도 세 노드 모두 드롭한 좌표 그대로 유지(수동 위치 · reflowIndependentAreas가 끌고 가지 않음)",
+      "ok": true,
+      "detail": "[{\"title\":\"오늘 작업 알파\",\"ok\":true,\"now\":\"279,126\",\"exp\":\"279,126\"},{\"title\":\"예정 작업 베타\",\"ok\":true,\"now\":\"637,126\",\"exp\":\"637,126\"},{\"title\":\"미정 작업 감마\",\"ok\":true,\"now\":\"967,126\",\"exp\":\"967,126\"}]"
+    },
+    {
+      "name": "B5 위젯 행(.ws-item) 빈 영역을 잡고 빈 캔버스로 드래그해도 동일하게 드롭한 바로 그 좌표에 노드 생성·표시·선택",
+      "ok": true,
+      "detail": "dp=477,457 exp=279,306 node=279,306 down={\"exists\":true,\"active\":false,\"captured\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true} inView=true sel=true qb=true"
+    },
+    {
+      "name": "B6 드래그 꺼내기 토스트 [실행 취소] → 캔버스 노드 제거 · 오늘 위젯 목록 유지 · 작업 데이터 유지",
+      "ok": true,
+      "detail": "undoLabel=실행 취소 item=true nodeGone=true inWidget=true"
+    },
+    {
+      "name": "B7 제목 일반 클릭(이동 없음)은 기존처럼 완료 토글로 동작(드래그 시작 안 함 · 노드 생성 안 함)",
+      "ok": true,
+      "detail": "noDrag=true status=done node=false"
+    },
+    {
+      "name": "B7b 제목 더블클릭은 기존처럼 상세 편집 패널 열기(드래그 시작 안 함)",
+      "ok": true,
+      "detail": "edOpen=true ieTitle=더블클릭 유지"
+    },
+    {
+      "name": "C1 캔버스 노드(프로젝트 노드·작업 노드 모두) 헤더에 🗑 삭제 버튼(data-action=\"delete\")이 렌더링됨 · 평소 숨김 → 선택 시 표시",
+      "ok": true,
+      "detail": "pjDel=true/🗑 tkDel=true/🗑 disp=none"
+    },
+    {
+      "name": "C1b 노드를 선택하면 헤더 🗑 버튼이 보이고 누를 수 있음(표시·불투명도)",
+      "ok": true,
+      "detail": "disp=flex opacity=1"
+    },
+    {
+      "name": "C2 작업 노드 🗑 클릭 → 삭제 확인 모달(삭제하시겠습니까?) → 확인 시 항목·노드 제거 · 토스트 [실행 취소] → 항목·노드 복원",
+      "ok": true,
+      "detail": "modal=true gone=true nodeGone=true domGone=true toast=작업을 삭제했어요 · 체크리스트로 되살아나지 않습니다 (Ctrl+Z 로  undoLabel=실행 취소 back=true nodeBack=true"
+    },
+    {
+      "name": "C3 삭제 확인 설정 꺼짐(다음부터 묻지 않기) → 프로젝트 노드 🗑 클릭 시 모달 없이 즉시 삭제 · Ctrl+Z(Undo)로 복원",
+      "ok": true,
+      "detail": "skipModal=true gone=true nodeGone=true back=true"
+    },
+    {
+      "name": "D1 오늘·예정·미정 모든 행에 ✎ 옆 🗑 삭제 버튼 · 평소 opacity 0 → 위젯 선택(호버 동일 규칙) 시 ✎·🗑 함께 opacity 1",
+      "ok": true,
+      "detail": "{\"rowInfo\":[{\"widget\":\"today\",\"title\":\"위젯 삭제 오늘 ✎\",\"hasDel\":true,\"opacity\":\"0\"},{\"widget\":\"scheduled\",\"title\":\"위젯 삭제 예정 ✎\",\"hasDel\":true,\"opacity\":\"0\"},{\"widget\":\"unscheduled\",\"title\":\"위젯 삭제 미정 ✎\",\"hasDel\":true,\"opacity\":\"0\"}],\"afterSelToday\":[{\"widget\":\"today\",\"delOp\":\"1\",\"editOp\":\"1\"},{\"widget\":\"scheduled\",\"delOp\":\"0\",\"editOp\":\"0\"},{\"widget\":\"unscheduled\",\"delOp\":\"0\",\"editOp\":\"0\"}],\"afterSelSched\":[{\"widget\":\"today\",\"delOp\":\"0\"},{\"widget\":\"scheduled\",\"delOp\":\"1\"},{\"widget\":\"unscheduled\",\"delOp\":\"0\"}]}"
+    },
+    {
+      "name": "D2 오늘 위젯 행 🗑 클릭 → 항목·행 즉시 삭제 + 삭제 토스트[되돌리기] → 되돌리기 클릭 시 행 복원",
+      "ok": true,
+      "detail": "did=true gone=true rowGone=true toast=‘위젯 삭제 오늘’을(를) 삭제했어요. undoLabel=되돌리기 back=true"
+    },
+    {
+      "name": "D3 예정 위젯 행 🗑 클릭 → 항목·행 삭제 · Undo(Ctrl+Z) 시 복원",
+      "ok": true,
+      "detail": "did=true gone=true back=true"
+    },
+    {
+      "name": "D4 미정 위젯 행 🗑 클릭 → 항목·행 삭제 · Undo(Ctrl+Z) 시 복원",
+      "ok": true,
+      "detail": "did=true gone=true back=true"
+    },
+    {
+      "name": "E1 모바일 390 진행 중 프로젝트 + 추가 → category \"project\" 생성과 동시에 캔버스 프로젝트 노드도 생성",
+      "ok": true,
+      "detail": "item=task/project node=72,72"
+    },
+    {
+      "name": "Z1 페이지 오류 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "총계 — 통과 23 · 실패 0",
+      "ok": true,
+      "detail": "passed=23 failed=0"
+    }
+  ],
+  "page_errors": [],
+  "passed": 24,
+  "failed": 0
+}

@@ -652,13 +652,25 @@ async function run() {
       box ? `tag=${box.tagName} d=${box.dataset.wsDateBox} title=${box.getAttribute('title')} cursor=${bcs.cursor}` : 'no box');
     if (box) box.click();
     await sleep(350);
+    // r34: 중간 팝오버 없이 네이티브 date 픽커 입력이 바로 뜨고(showPicker) · 미지원 환경은 기존 팝오버 폴백
     const pop = $('.ws-date-pop');
-    add('F2 캔버스 예정 날짜 박스 클릭 → 날짜 선택 팝오버(#ws-date-pop) 표시', !!pop && !!pop.querySelector('.dep-input'), pop ? txt(pop).slice(0, 60) : 'no pop');
+    const nativeInp = $('.ws-date-native');
+    add('F2 캔버스 예정 날짜 박스 클릭 → 중간 팝오버 없이 네이티브 date 입력 활성화(showPicker) · 폴백 팝오버도 지원',
+      !!nativeInp && !pop ? (nativeInp.type === 'date' && nativeInp.value === d2) : (!!pop && !!pop.querySelector('.dep-input')),
+      nativeInp ? `native type=${nativeInp.type} value=${nativeInp.value} pop=${!!pop}` : (pop ? 'popover fallback' : 'no picker'));
     let f3 = false, f3d = '';
-    if (pop) {
-      const inp = pop.querySelector('.dep-input');
-      inp.value = d5;
-      pop.querySelector('.dep-apply').click();
+    const setChoice = (val) => {
+      if (nativeInp) {
+        nativeInp.value = val;
+        nativeInp.dispatchEvent(new (W(iframe).Event)('change', { bubbles: true }));
+      } else if (pop) {
+        const inp = pop.querySelector('.dep-input');
+        inp.value = val;
+        pop.querySelector('.dep-apply').click();
+      }
+    };
+    if (nativeInp || pop) {
+      setChoice(d5);
       await sleep(650);
       const ia = byTitle('그룹 예정 A'), ib = byTitle('그룹 예정 B'), ic = byTitle('다른 날 예정 C');
       f3 = ia.dueAt === d5 && ib.dueAt === d5 && ic.dueAt === d3;
@@ -666,7 +678,7 @@ async function run() {
       ST().undo(); await sleep(500);
       const ia2 = byTitle('그룹 예정 A'), ib2 = byTitle('그룹 예정 B');
       add('F3 예정 날짜 그룹 일괄 변경 → 같은 날짜 작업 2개만 새 날짜로 · 다른 날짜 작업 그대로 · Undo 1회로 원복', f3 && ia2.dueAt === d2 && ib2.dueAt === d2, `${f3d} undo=${ia2.dueAt}/${ib2.dueAt}`);
-    } else add('F3 예정 날짜 그룹 변경', false, 'no pop');
+    } else add('F3 예정 날짜 그룹 변경', false, 'no picker');
 
     // 홈 예정 날짜 박스
     W(iframe).__lifeOS.setPcView('today'); await sleep(750);
@@ -676,18 +688,27 @@ async function run() {
       hbox ? `tag=${hbox.tagName} d=${hbox.dataset.hmDateBox} cursor=${hcs.cursor}` : 'no box');
     if (hbox) hbox.click();
     await sleep(350);
+    // r34: 홈도 클릭 즉시 네이티브 date 입력(중간 팝오버 없음) · 변경 즉시 그룹 일괄 반영
     const hpop = $('.hm-date-pop');
+    const hNative = $('.hm-date-native');
     let f5 = false, f5d = '';
-    if (hpop) {
+    if (hNative) {
+      hNative.value = d5;
+      hNative.dispatchEvent(new (W(iframe).Event)('change', { bubbles: true }));
+      await sleep(650);
+      const ia = byTitle('그룹 예정 A'), ib = byTitle('그룹 예정 B');
+      f5 = ia.dueAt === d5 && ib.dueAt === d5;
+      f5d = `native A=${ia.dueAt} B=${ib.dueAt}`;
+    } else if (hpop) {
       const inp = hpop.querySelector('.dep-input');
       inp.value = d5;
       hpop.querySelector('.dep-apply').click();
       await sleep(650);
       const ia = byTitle('그룹 예정 A'), ib = byTitle('그룹 예정 B');
       f5 = ia.dueAt === d5 && ib.dueAt === d5;
-      f5d = `A=${ia.dueAt} B=${ib.dueAt}`;
+      f5d = `popover A=${ia.dueAt} B=${ib.dueAt}`;
     }
-    add('F5 홈 예정 날짜 박스 클릭 → 날짜 팝오버 → 적용 시 그룹 마감일 일괄 변경', !!hpop && f5, f5d);
+    add('F5 홈 예정 날짜 박스 클릭 → 중간 팝오버 없이 네이티브 date 입력 → 변경 즉시 그룹 마감일 일괄 변경', (!!hNative || !!hpop) && f5 && !(hNative && hpop), f5d);
     ST().undo(); await sleep(450);
     add('F5b 홈 예정 날짜 변경 Undo → 원래 날짜 복원', byTitle('그룹 예정 A').dueAt === d2, `due=${byTitle('그룹 예정 A').dueAt}`);
 

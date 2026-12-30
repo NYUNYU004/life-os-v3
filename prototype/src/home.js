@@ -17,7 +17,7 @@ import {
   isProjectItem,
   findOpenNodePosition,
   LAYOUT,
-} from './store.js?v=r17-20261230d';
+} from './store.js?v=r17-20261230e';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -42,9 +42,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261230d';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230d';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230d';
+} from './workspace.js?v=r17-20261230e';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230e';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230e';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -124,8 +124,11 @@ export function createHome(props) {
   let hmPrevOpen = false;
   let prevGlowTimer = null;
   let hmRename = null; // { id, input, original, closed }
+  let hmProjRename = null; // r34: 진행 중 프로젝트 카드 인라인 이름 수정 { id, input }
   let hmRowMenuEl = null; // r32: 홈 할 일 행 우클릭 메뉴 { el, itemId }
-  let hmDatePopEl = null; // r32: 예정 날짜 박스 클릭 날짜 변경 팝오버
+  let hmProjMenuEl = null; // r34: 홈 프로젝트 카드 우클릭 메뉴 { el, itemId }
+  let hmDatePopEl = null; // r32: 예정 날짜 박스 클릭 날짜 변경 팝오버(폴백)
+  let hmDatePickEl = null; // r34: 예정 날짜 박스 클릭 → 네이티브 date 픽커 입력
   let projDrag = null; // r32: 진행 중 프로젝트 카드 드래그 순서 변경
   let suppressProjClickUntil = 0;
   let drag = null;
@@ -503,6 +506,103 @@ export function createHome(props) {
     const msg = kids.length ? `‘${it.title}’ 및 하위 ${kids.length}개를 삭제했어요.` : `‘${it.title}’을(를) 삭제했어요.`;
     if (ui.toast) ui.toast(msg, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
   }
+
+  /* ---------- r34: 진행 중 프로젝트 카드 인라인 이름 수정 · 삭제 · 우클릭 메뉴 ---------- */
+  function attachProjRename(inp, id) {
+    let closed = false;
+    const finish = (save) => {
+      if (closed) return;
+      closed = true;
+      if (hmProjRename && hmProjRename.id === id) hmProjRename = null;
+      const it = store.getState().items[id];
+      const val = String(inp.value || '').trim();
+      if (save && it && val && val !== it.title) {
+        store.updateItem(id, { title: val }, { label: '프로젝트 이름 수정' });
+        if (ui.toast) ui.toast(`프로젝트 이름을 ‘${val}’(으)로 수정했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      } else {
+        render();
+      }
+    };
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
+    inp.addEventListener('click', (e) => e.stopPropagation());
+    inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+  }
+  function startHomeProjRename(id) {
+    const it = store.getState().items[id];
+    if (!it) return;
+    const card = root.querySelector(`.hm-proj-grid:not(.hm-proj-done) .hm-proj-card[data-proj-id="${id}"]`);
+    const nameEl = card && card.querySelector('.hm-proj-name');
+    if (!card || !nameEl) return;
+    if (hmProjRename && hmProjRename.id === id && hmProjRename.input && hmProjRename.input.isConnected) { hmProjRename.input.focus(); if (hmProjRename.input.select) hmProjRename.input.select(); return; }
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'hm-proj-rename';
+    inp.value = it.title;
+    inp.setAttribute('data-hm-proj-rename', id);
+    inp.setAttribute('aria-label', '프로젝트 이름 수정');
+    inp.setAttribute('autocomplete', 'off');
+    nameEl.replaceWith(inp);
+    hmProjRename = { id, input: inp };
+    attachProjRename(inp, id);
+    inp.focus();
+    if (inp.select) inp.select();
+  }
+  function deleteHomeProject(id) {
+    const st = store.getState();
+    const it = st.items[id];
+    if (!it) return;
+    if (hmProjRename && hmProjRename.id === id) hmProjRename = null;
+    const kids = getChildrenIds(st, id);
+    const doDelete = () => {
+      const cur = store.getState().items[id];
+      if (!cur) return;
+      const k = getChildrenIds(store.getState(), id);
+      const n = store.deleteItems([id], { label: '프로젝트 삭제', withDescendants: k.length > 0 });
+      if (!n) return;
+      const msg = k.length ? `‘${cur.title}’ 프로젝트 및 하위 ${k.length}개를 삭제했어요.` : `‘${cur.title}’ 프로젝트를 삭제했어요.`;
+      if (ui.toast) ui.toast(msg, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); if (ui.toast) ui.toast('프로젝트 삭제를 되돌렸어요.'); } });
+    };
+    // 하위 작업이 없으면 즉시 삭제(Undo 1회) · 있으면 하위까지 통째로 지워지지 않게 확인 모달(기존 캔버스 삭제 확인 규칙과 동일)
+    if (!kids.length) { doDelete(); return; }
+    if (ui.confirm) {
+      ui.confirm({
+        title: '프로젝트를 삭제할까요?',
+        message: `‘${it.title}’ 프로젝트와 하위 작업 ${kids.length}개를 함께 삭제합니다. 캔버스 노드와 연결선도 함께 사라지며, 삭제 후 [되돌리기]나 Ctrl+Z 로 복원할 수 있습니다.`,
+        confirmLabel: '삭제',
+        danger: true,
+        onConfirm: doDelete,
+      });
+    } else {
+      doDelete();
+    }
+  }
+  function hideHmProjMenu() {
+    if (hmProjMenuEl && hmProjMenuEl.el && hmProjMenuEl.el.parentElement) hmProjMenuEl.el.parentElement.removeChild(hmProjMenuEl.el);
+    hmProjMenuEl = null;
+  }
+  function showHomeProjMenu(projId, clientX, clientY) {
+    hideHmProjMenu();
+    hideHmRowMenu();
+    const it = store.getState().items[projId];
+    if (!it) return;
+    const menu = document.createElement('div');
+    menu.id = 'hm-proj-menu';
+    menu.className = 'canvas-context-menu row-context-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-label', '프로젝트 메뉴');
+    menu.dataset.hmProjItem = projId;
+    menu.innerHTML =
+      '<button type="button" class="ctx-item" role="menuitem" data-hm-proj-menu="open">캔버스에서 보기</button>' +
+      '<div class="ctx-sep" aria-hidden="true"></div>' +
+      '<button type="button" class="ctx-item" role="menuitem" data-hm-proj-menu="rename">이름 수정</button>' +
+      '<button type="button" class="ctx-item ctx-danger" role="menuitem" data-hm-proj-menu="delete">삭제</button>';
+    hmPlaceMenu(menu, clientX, clientY);
+    hmProjMenuEl = { el: menu, itemId: projId };
+  }
   function shortDate(d) {
     const p = String(d || '').split('-').map(Number);
     if (p.length < 3) return String(d || '');
@@ -578,11 +678,23 @@ export function createHome(props) {
       if (!m.projects.length && !m.completedProjects.length) return `${quickFormHtml('projects')}<div class="hm-empty">진행 중인 프로젝트가 없어요.</div>`;
       const cards = m.projects.map((p) => {
         const dday = p.dueDays == null ? '' : p.dueDays < 0 ? `D+${-p.dueDays}` : p.dueDays === 0 ? 'D-DAY' : `D-${p.dueDays}`;
-        return `<button type="button" class="hm-proj-card" data-hm-act="project-open" data-id="${esc(p.item.id)}" data-proj-id="${esc(p.item.id)}" title="${esc(p.item.title)} — 캔버스에서 보기 (드래그해서 순서 변경)">
-          <span class="hm-proj-top"><span class="hm-proj-ico" aria-hidden="true">${IC.folder}</span><span class="hm-proj-name">${esc(p.item.title)}</span><span class="hm-proj-pct">${p.pct}%</span></span>
-          <span class="hm-proj-bar"><i style="width:${p.pct}%"></i></span>
-          <span class="hm-proj-meta">${p.total ? `${p.done}/${p.total} 완료` : '하위 작업 없음'}${dday ? ` · <b>${dday}</b>` : ''}</span>
-        </button>`;
+        // r34: 호버/포커스/터치 시 ✏️ 이름 수정 · 🗑️ 삭제 버튼 — 카드 클릭(캔버스 이동)과 분리
+        const nameHtml = hmProjRename && hmProjRename.id === p.item.id
+          ? `<input type="text" class="hm-proj-rename" data-hm-proj-rename="${esc(p.item.id)}" value="${esc(p.item.title)}" aria-label="프로젝트 이름 수정" autocomplete="off" />`
+          : `<span class="hm-proj-name">${esc(p.item.title)}</span>`;
+        return `<div class="hm-proj-card" role="button" tabindex="0" data-hm-act="project-open" data-id="${esc(p.item.id)}" data-proj-id="${esc(p.item.id)}" title="${esc(p.item.title)} — 캔버스에서 보기 (드래그해서 순서 변경 · 우클릭 메뉴)">
+          <span class="hm-proj-row">
+            <span class="hm-proj-main">
+              <span class="hm-proj-top"><span class="hm-proj-ico" aria-hidden="true">${IC.folder}</span>${nameHtml}<span class="hm-proj-pct">${p.pct}%</span></span>
+              <span class="hm-proj-bar"><i style="width:${p.pct}%"></i></span>
+              <span class="hm-proj-meta">${p.total ? `${p.done}/${p.total} 완료` : '하위 작업 없음'}${dday ? ` · <b>${dday}</b>` : ''}</span>
+            </span>
+            <span class="hm-proj-acts">
+              <button type="button" class="hm-proj-edit" data-hm-proj-act="rename" data-id="${esc(p.item.id)}" title="이름 수정" aria-label="프로젝트 이름 수정">${IC.edit}</button>
+              <button type="button" class="hm-proj-del" data-hm-proj-act="delete" data-id="${esc(p.item.id)}" title="프로젝트 삭제" aria-label="프로젝트 삭제">${trashIcon()}</button>
+            </span>
+          </span>
+        </div>`;
       }).join('');
       const doneCards = m.completedProjects.length
         ? `<div class="hm-proj-done-block"><span class="hm-proj-done-label">완료된 프로젝트 ${m.completedProjects.length}</span><div class="hm-proj-grid hm-proj-done">${m.completedProjects.map((p) => `<div class="hm-proj-card is-done" data-hm-act="project-open" data-id="${esc(p.item.id)}" role="button" tabindex="0" title="${esc(p.item.title)} — 캔버스에서 보기"><span class="hm-proj-top"><span class="hm-proj-ico" aria-hidden="true">${IC.check}</span><span class="hm-proj-name">${esc(p.item.title)}</span><span class="hm-proj-pct">100%</span></span><span class="hm-proj-meta">${p.done}/${p.total} 완료</span></button>`).join('')}</div></div>`
@@ -915,6 +1027,7 @@ export function createHome(props) {
   function renderWidgets(ws) {
     if (drag || railDrag || navDrag) return;
     hmRename = null;
+    hmProjRename = null;
     layerEl.querySelectorAll('.hm-widget').forEach((n) => n.remove());
     if (!kpiEl.parentNode) layerEl.appendChild(kpiEl);
     if (!alertCardEl.parentNode) layerEl.appendChild(alertCardEl);
@@ -1541,8 +1654,11 @@ export function createHome(props) {
     // r30: key === 'projects' 는 일반 할 일(category 'life')이 아니라 실제 프로젝트(category 'project')로 생성
     //      addItem 이 동기로 render 를 부르므로 그 전에 입력 폼을 닫아 둔다(제출 후 폼이 남지 않음)
     const isProject = key === 'projects';
-    const pendingQuick = hmQuick;
-    hmQuick = null;
+    // r34: 제출 성공 시 입력칸에 방금 쓴 글이 남지 않도록 초안·DOM 값을 즉시 비우고 빈 입력칸을 유지한다
+    const pendingDraft = (hmQuick && hmQuick.draft) || '';
+    if (hmQuick) hmQuick.draft = '';
+    const quickInpNow = root.querySelector(`[data-hm-qinput="${key}"]`);
+    if (quickInpNow) quickInpNow.value = '';
     let created = null;
     if (isProject) {
       // r31: 홈에서 만든 프로젝트는 캔버스에도 프로젝트 노드를 즉시 함께 생성한다.
@@ -1563,7 +1679,12 @@ export function createHome(props) {
     } else {
       created = store.addItem({ title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' }, { label: `${WS_WIDGET_TITLE[key]} 위젯에 추가` });
     }
-    if (!created) { hmQuick = pendingQuick; render(); return; }
+    if (!created) {
+      if (hmQuick) hmQuick.draft = pendingDraft;
+      if (quickInpNow) quickInpNow.value = pendingDraft;
+      render();
+      return;
+    }
     if (ui.toast) ui.toast(`‘${title}’을(를) ${WS_WIDGET_TITLE[key]}에 추가했어요.`, 'success', {
       actionLabel: '실행 취소',
       onAction: () => { store.undo(); },
@@ -1922,6 +2043,57 @@ export function createHome(props) {
     }
   }
 
+  /* ---- r34: 홈 예정 날짜 박스 클릭 → 중간 팝오버 없이 네이티브 date 픽커를 한 번에 연다 ---- */
+  function hideHmDatePick() {
+    if (hmDatePickEl && hmDatePickEl.parentElement) hmDatePickEl.parentElement.removeChild(hmDatePickEl);
+    hmDatePickEl = null;
+  }
+  function openHomeDatePicker(boxEl, dateStr) {
+    hideHomeDatePop();
+    hideHmDatePick();
+    if (!boxEl || !dateStr) return;
+    const br = boxEl.getBoundingClientRect ? boxEl.getBoundingClientRect() : { left: 0, bottom: 0, width: 120, height: 32 };
+    const vw = window.innerWidth || 1280, vh = window.innerHeight || 800;
+    const width = 150;
+    const inp = document.createElement('input');
+    inp.type = 'date';
+    inp.className = 'date-native-pick hm-date-native';
+    inp.value = dateStr;
+    inp.setAttribute('data-hm-date-picker', dateStr);
+    inp.setAttribute('aria-label', '예정 날짜 변경');
+    inp.setAttribute('title', '예정 날짜 변경');
+    inp.style.left = Math.max(8, Math.min(br.left, vw - width - 8)) + 'px';
+    inp.style.top = Math.max(8, Math.min(br.bottom + 6, vh - 44)) + 'px';
+    inp.style.width = width + 'px';
+    let done = false;
+    const finish = (apply) => {
+      if (done) return;
+      const val = String(inp.value || '');
+      done = true;
+      hideHmDatePick();
+      if (apply && /^\d{4}-\d{2}-\d{2}$/.test(val) && val !== dateStr) applyHomeDateGroupChange(dateStr, val);
+    };
+    inp.addEventListener('change', () => finish(true));
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); finish(true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('click', (ev) => ev.stopPropagation());
+    inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    inp.addEventListener('blur', () => setTimeout(() => { if (!done && !inp.matches(':focus')) finish(true); }, 0));
+    document.body.appendChild(inp);
+    hmDatePickEl = inp;
+    try { inp.focus(); } catch (e) { /* 무시 */ }
+    if (typeof inp.showPicker === 'function') {
+      try { inp.showPicker(); }
+      catch (err) { done = true; hideHmDatePick(); openHomeDatePop(boxEl, dateStr); }
+    } else {
+      done = true;
+      hideHmDatePick();
+      openHomeDatePop(boxEl, dateStr);
+    }
+  }
+
   /* ---- r32: 진행 중 프로젝트 카드 드래그 순서 변경 ---- */
   function onProjCardPointerDown(e) {
     if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
@@ -1929,7 +2101,7 @@ export function createHome(props) {
     if (!t || !t.closest) return;
     const card = t.closest('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card[data-proj-id]');
     if (!card || card.classList.contains('is-done')) return;
-    if (t.closest('input, textarea, select')) return;
+    if (t.closest('input, textarea, select, button, [data-hm-proj-act], .hm-proj-acts')) return;
     projDrag = { pointerId: e.pointerId, id: card.dataset.projId, card, startX: e.clientX, startY: e.clientY, moved: false };
   }
   function onProjCardPointerMove(e) {
@@ -1991,9 +2163,19 @@ export function createHome(props) {
     if (!t || !t.closest) return;
     // r32: 프로젝트 카드 드래그 직후의 click(→캔버스 이동)을 막는다
     if (Date.now() < suppressProjClickUntil && t.closest('.hm-proj-card')) { e.preventDefault(); e.stopPropagation(); return; }
-    // r32: 예정 날짜 박스 클릭 → 날짜 변경 팝오버
+    // r34: 프로젝트 카드 호버 액션(✏️ 이름 수정 · 🗑️ 삭제) — 카드 클릭(캔버스 이동)과 분리
+    const projActBtn = t.closest('[data-hm-proj-act]');
+    if (projActBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const pid = projActBtn.dataset.id;
+      if (projActBtn.dataset.hmProjAct === 'rename') startHomeProjRename(pid);
+      else if (projActBtn.dataset.hmProjAct === 'delete') deleteHomeProject(pid);
+      return;
+    }
+    if (t.closest('.hm-proj-rename')) { e.stopPropagation(); return; }
+    // r34: 예정 날짜 박스 클릭 → 중간 팝오버 없이 네이티브 date 픽커 바로 열기(미지원 시 기존 팝오버 폴백)
     const hmDateBox = t.closest('[data-hm-date-box]');
-    if (hmDateBox) { e.preventDefault(); e.stopPropagation(); openHomeDatePop(hmDateBox, hmDateBox.dataset.hmDateBox); return; }
+    if (hmDateBox) { e.preventDefault(); e.stopPropagation(); openHomeDatePicker(hmDateBox, hmDateBox.dataset.hmDateBox); return; }
     if (menuEl && !menuEl.hidden && !t.closest('#hm-widget-menu')) closeMenu();
     if (t.closest('#hn-notes')) return; // 메모 패널은 memo-panel 이 처리
 
@@ -2112,6 +2294,11 @@ export function createHome(props) {
       if (menuEl && !menuEl.hidden) { closeMenu(); return; }
       if (hmQuick) { hmQuick = null; render(); return; }
     }
+    // r34: 프로젝트 카드 키보드(Enter/Space) → 캔버스에서 보기
+    if (e.key === 'Enter' || e.key === ' ') {
+      const pc = e.target && e.target.closest ? e.target.closest('.hm-proj-card[data-hm-act="project-open"]') : null;
+      if (pc && e.target === pc) { e.preventDefault(); if (ui.openItemOnCanvas) ui.openItemOnCanvas(pc.dataset.id); return; }
+    }
   });
 
   // 우클릭: 할 일 행 → 행 컨텍스트 메뉴 / 캘린더·집중 도구 → '캔버스에도 표시' 메뉴 / 위젯 메뉴
@@ -2121,6 +2308,14 @@ export function createHome(props) {
     if (hmItemCtx) {
       e.preventDefault(); e.stopPropagation();
       showHomeRowMenu(hmItemCtx.dataset.hmItem, e.clientX, e.clientY);
+      return;
+    }
+    // r34: 진행 중 프로젝트 카드 우클릭 → 프로젝트 메뉴(캔버스에서 보기 · 이름 수정 · 삭제)
+    const hmProjCtx = tctx && tctx.closest ? tctx.closest('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card[data-proj-id]') : null;
+    if (hmProjCtx) {
+      if (tctx.closest('input, textarea, select')) return;
+      e.preventDefault(); e.stopPropagation();
+      showHomeProjMenu(hmProjCtx.dataset.projId, e.clientX, e.clientY);
       return;
     }
     const wEl = tctx && tctx.closest ? tctx.closest('.hm-widget') : null;
@@ -2134,6 +2329,21 @@ export function createHome(props) {
   // r32: 행 우클릭 메뉴 클릭·바깥 포인터·Esc · 진행 중 프로젝트 카드 드래그
   document.addEventListener('click', (e) => {
     const t = e.target;
+    // r34: 프로젝트 카드 우클릭 메뉴
+    const pbtn = t && t.closest ? t.closest('button[data-hm-proj-menu]') : null;
+    if (pbtn && hmProjMenuEl) {
+      e.preventDefault();
+      const projId = hmProjMenuEl.itemId;
+      const pact = pbtn.dataset.hmProjMenu;
+      hideHmProjMenu();
+      if (!store.getState().items[projId]) return;
+      if (pact === 'open') { if (ui.openItemOnCanvas) ui.openItemOnCanvas(projId); }
+      else if (pact === 'rename') startHomeProjRename(projId);
+      else if (pact === 'delete') deleteHomeProject(projId);
+      return;
+    }
+    // r34: 프로젝트 메뉴 바깥 클릭 → 닫기
+    if (hmProjMenuEl && !(t && hmProjMenuEl.el.contains(t))) hideHmProjMenu();
     const btn = t && t.closest ? t.closest('button[data-hm-row-menu]') : null;
     if (!btn || !hmRowMenuEl) return;
     e.preventDefault();
@@ -2157,12 +2367,16 @@ export function createHome(props) {
   });
   document.addEventListener('pointerdown', (e) => {
     if (hmRowMenuEl && !(e.target && hmRowMenuEl.el.contains(e.target))) hideHmRowMenu();
+    if (hmProjMenuEl && !(e.target && hmProjMenuEl.el.contains(e.target))) hideHmProjMenu();
     if (hmDatePopEl && !(e.target && hmDatePopEl.contains(e.target))) hideHomeDatePop();
+    if (hmDatePickEl && e.target !== hmDatePickEl) hideHmDatePick();
   }, true);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       if (hmRowMenuEl) hideHmRowMenu();
+      if (hmProjMenuEl) hideHmProjMenu();
       if (hmDatePopEl) hideHomeDatePop();
+      if (hmDatePickEl) hideHmDatePick();
     }
   });
   root.addEventListener('pointerdown', onProjCardPointerDown);

@@ -16740,3 +16740,102 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .hm-organize-canvas-btn:hov
 
 /* r32: 제목 인라인 편집 중에는 도구 아이콘 오버레이를 숨겨 입력칸 글씨를 가리지 않는다 */
 .node.is-editing .node-tools { display: none !important; }
+
+/* ============================================================================
+   r34 — 홈 프로젝트 카드 호버/우클릭 액션 · 다크 확인 필요 배너·로고 시인성 ·
+         빠른 추가 폼 정렬 · 예정 날짜 박스 네이티브 픽커
+   ========================================================================== */
+
+/* ---------- 1) 홈 진행 중 프로젝트 카드: 호버/포커스/터치 액션(✏️ 이름 수정 · 🗑️ 삭제) ---------- */
+.hm-proj-card .hm-proj-row { display: flex; align-items: stretch; gap: 6px; min-width: 0; width: 100%; }
+.hm-proj-card .hm-proj-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.hm-proj-card .hm-proj-acts { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; }
+.hm-proj-edit, .hm-proj-del {
+  flex-shrink: 0; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: #E2E8F0;
+  opacity: 0; pointer-events: none; cursor: pointer; padding: 0;
+  transition: opacity 120ms ease, color 120ms ease, background-color 120ms ease, border-color 120ms ease;
+}
+.hm-proj-edit:hover { background: rgba(59, 130, 246, 0.2); border-color: rgba(96, 165, 250, 0.55); color: #93C5FD; }
+.hm-proj-del:hover { background: rgba(255, 140, 140, 0.16); border-color: rgba(255, 140, 140, 0.5); color: #FF9A9A; }
+.hm-proj-card:hover .hm-proj-edit, .hm-proj-card:hover .hm-proj-del,
+.hm-proj-card:focus-within .hm-proj-edit, .hm-proj-card:focus-within .hm-proj-del,
+.hm-proj-card:focus-visible .hm-proj-edit, .hm-proj-card:focus-visible .hm-proj-del,
+.hm-proj-edit:focus-visible, .hm-proj-del:focus-visible { opacity: 1; pointer-events: auto; }
+@media (hover: none), (pointer: coarse) {
+  .hm-proj-edit, .hm-proj-del { opacity: 0.72; pointer-events: auto; }
+}
+.hm-proj-rename {
+  flex: 1 1 auto; min-width: 0; height: 24px; padding: 0 6px; border-radius: 6px;
+  border: 1px solid #93C5FD; background: #121A29; color: #F8FAFC;
+  font-size: 13px; font-weight: 700; outline: none; font-family: inherit;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-proj-rename { background: #FFFFFF; color: #0F172A; border-color: #3B82F6; }
+
+/* ---------- 2) 다크모드 '확인 필요' 알림 배너 시인성 상향 ---------- */
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert.hm-alert-card {
+  background: #223047;
+  border: 1px solid rgba(96, 165, 250, 0.4);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-tag {
+  color: #DBEAFE; background: #2B4166; border-color: rgba(96, 165, 250, 0.6);
+}
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-tag svg { color: #93C5FD; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-tag.is-required { color: #DBEAFE; background: #1F3A63; border-color: #60A5FA; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-tag.is-decision { color: #FFFFFF; background: #2563EB; border-color: #93C5FD; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-tag.is-suggestion { color: #DBEAFE; background: #263847; border-color: #60A5FA; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-tag.is-done { color: #DBEAFE; background: rgba(59, 130, 246, 0.24); border-color: #60A5FA; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-none { color: #E2E8F0; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-inbox-hint { color: #93C5FD; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-inner[data-hm-qact="open-inbox"]:hover .hm-alert-inbox-hint,
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-inbox-hint:hover { color: #DBEAFE; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-q-text { color: #F1F5F9; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-qtext { color: #E2E8F0; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-q-task { color: #E2E8F0; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-hint { color: #CBD5E1; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-q-link,
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .hm-alert-quick-snooze { color: #CBD5E1; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-alert-pos { color: #CBD5E1; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-alert-arrow,
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-alert-chev { color: #E2E8F0; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert .tv-q-choice:not(.tv-q-primary) { background: #2B3B55; border-color: rgba(148, 163, 184, 0.42); color: #F1F5F9; }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert.hm-alert-card.is-glow-required { border-color: rgba(96, 165, 250, 0.85); }
+html:not([data-theme="light"]):not([data-theme="hybrid"]) #today-alert.hm-alert-card.is-glow-decision { border-color: rgba(147, 197, 253, 0.75); }
+
+/* ---------- 3) 상단 바 P.Plan 로고: 다크모드에서 밝은 스카이 블루(#60A5FA) 심볼 ---------- */
+html:not([data-theme="light"]):not([data-theme="hybrid"]) .topbar .brand-logo {
+  content: url("./assets/pplan-icon-bright.svg");
+}
+
+/* ---------- 4) 빠른 추가 폼: ✕ 분리 줄바꿈 금지 · 예정은 2행 정렬(입력칸 넉넉) ---------- */
+.ws-quick-form, .hm-quick-form { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; }
+.ws-quick-form > .ws-quick-input, .hm-quick-form > .hm-quick-input { flex: 1 1 auto; min-width: 0; }
+.ws-quick-submit, .ws-quick-cancel, .hm-quick-submit, .hm-quick-cancel { flex: 0 0 auto; }
+.ws-quick-form[data-ws-form="scheduled"], .hm-quick-form[data-hm-qform="scheduled"] {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 5px; align-items: center;
+  grid-template-areas: "input input cancel" "date date submit";
+}
+.ws-quick-form[data-ws-form="scheduled"] .ws-quick-input,
+.hm-quick-form[data-hm-qform="scheduled"] .hm-quick-input { grid-area: input; width: 100%; }
+.ws-quick-form[data-ws-form="scheduled"] .ws-quick-date,
+.hm-quick-form[data-hm-qform="scheduled"] .hm-quick-date { grid-area: date; width: 100%; min-width: 0; }
+.ws-quick-form[data-ws-form="scheduled"] .ws-quick-submit,
+.hm-quick-form[data-hm-qform="scheduled"] .hm-quick-submit { grid-area: submit; justify-self: end; }
+.ws-quick-form[data-ws-form="scheduled"] .ws-quick-cancel,
+.hm-quick-form[data-hm-qform="scheduled"] .hm-quick-cancel { grid-area: cancel; justify-self: end; }
+.ws-quick-form[data-ws-form="scheduled"] .ws-quick-cancel { width: 28px; height: 32px; display: inline-flex; align-items: center; justify-content: center; }
+.hm-quick-form[data-hm-qform="scheduled"] .hm-quick-cancel { width: 28px; height: 30px; display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- 5) 예정 날짜 박스 클릭 → 네이티브 date 픽커 입력(중간 팝오버 없음) ---------- */
+.date-native-pick {
+  position: fixed; z-index: 1100; box-sizing: border-box;
+  height: 34px; padding: 0 8px; border-radius: 8px;
+  border: 1px solid #60A5FA; background: #121A29; color: #F8FAFC;
+  font-size: 12.5px; font-weight: 700; font-family: inherit; outline: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); color-scheme: dark;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-native-pick {
+  border-color: #2563EB; background: #FFFFFF; color: #0F172A; color-scheme: light;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+}

@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230d';
+} from './store.js?v=r17-20261230e';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230d';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230d';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230d';
+} from './workspace.js?v=r17-20261230e';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230e';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230e';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -1202,6 +1202,37 @@ export function createCanvasController({ store, root, ui }) {
     }
   }
 
+  /** r34: 접힌 포스트잇 요약 — 본문(textMemo·items·legacy text/title)에서 첫 번째 비어 있지 않은 줄을 찾는다 */
+  function stickyCollapsedSummary(view, items) {
+    const list = Array.isArray(items) ? items : [];
+    const cleanLine = (s) => String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
+    // r25 빈 메모 판별과 같은 자리표시자·기본 제목은 내용이 아니다
+    const emptyBodies = ['여기에 바로 적어보세요', '빈 메모', '새 메모', '내용 없음', '메모', '제목 없음', '제목 없는 메모', '체크리스트'];
+    const pickLine = (raw) => {
+      const lines = String(raw == null ? '' : raw).split(/\r?\n/);
+      for (const line of lines) {
+        const t = cleanLine(line);
+        if (t && emptyBodies.indexOf(t) === -1) return t;
+      }
+      return '';
+    };
+    if (view && view.isChecklist) {
+      const firstItem = list.map((x) => cleanLine(x && x.title)).find(Boolean) || '';
+      return { text: firstItem, count: list.length };
+    }
+    if (list.length) {
+      const firstItem = list.map((x) => cleanLine(x && x.title)).find(Boolean) || '';
+      return { text: firstItem, count: list.length };
+    }
+    // 텍스트 메모(fromNote): 본문(it.memo) → 레거시 text → 제목/noteTitle 순으로 첫 비어 있지 않은 줄
+    const candidates = [view && view.textMemo, view && view.text, view && view.noteTitle, view && view.title];
+    for (const c of candidates) {
+      const line = pickLine(c);
+      if (line) return { text: line, count: 0 };
+    }
+    return { text: '', count: 0 };
+  }
+
   function renderStickies() {
     if (!stickyLayer) return;
     const s = state();
@@ -1275,15 +1306,16 @@ export function createCanvasController({ store, root, ui }) {
 
       const items = Array.isArray(view.items) ? view.items : [];
       if (collapsed) {
-        // ---- 접힌 상태: 첫 내용 미리보기 + 항목 개수(없으면 '빈 메모') ----
+        // ---- r34: 접힌 상태 — 본문의 첫 번째 비어 있지 않은 줄(체크리스트면 첫 항목 + 개수) · 정말 비었을 때만 '빈 메모' ----
         const cbody = el('div', 'sticky-collapsed-body');
-        const first = items.length ? items[0].title : (view.fromNote && !view.isChecklist ? String(view.textMemo || '').split('\n')[0] : (view.title || ''));
+        const sum = stickyCollapsedSummary(view, items);
         const prev = el('span', 'sticky-preview');
-        prev.textContent = first || '빈 메모';
+        prev.textContent = sum.text || '빈 메모';
+        if (sum.text) prev.title = sum.text;
         cbody.appendChild(prev);
-        if (first) {
+        if (sum.text && sum.count > 0) {
           const cnt = el('span', 'sticky-item-count');
-          cnt.textContent = `${items.length}개 항목`;
+          cnt.textContent = `${sum.count}개 항목`;
           cbody.appendChild(cnt);
         }
         elSt.appendChild(cbody);
@@ -3770,9 +3802,7 @@ export function createCanvasController({ store, root, ui }) {
           scroll.appendChild(empty);
         }
         body.appendChild(scroll);
-        const addMore = el('button', 'ws-quick-add', { type: 'button', 'data-ws-act': 'quick-add', title: '미정 작업 빠른 추가' });
-        addMore.textContent = '＋ 빠른 추가';
-        body.appendChild(addMore);
+        // r34: 캔버스 미정 위젯 하단 '+ 빠른 추가' 버튼 제거 — 오늘·예정과 같이 헤더 + 버튼으로 통일
       }
       elW.appendChild(body);
       }
@@ -3934,9 +3964,17 @@ export function createCanvasController({ store, root, ui }) {
       }
       dueAt = d;
     }
+    // r34: 제출 성공 시 입력칸에 방금 쓴 글이 남지 않도록 초안·DOM 값을 즉시 비우고 빈 입력칸을 유지한다
+    const pendingDraft = wsForm.draft;
+    wsForm.draft = '';
+    const quickInpNow = root.querySelector(`[data-ws-input="${key}"]`);
+    if (quickInpNow) quickInpNow.value = '';
     const created = store.addItem({ title, type: 'task', category: 'life', dueAt, scheduledAt: null, source: 'manual' }, { label: `${WS_WIDGET_TITLE[key]} 위젯에 추가` });
-    if (!created) return;
-    wsForm = null;
+    if (!created) {
+      if (wsForm && wsForm.widget === key) wsForm.draft = pendingDraft;
+      if (quickInpNow) quickInpNow.value = pendingDraft;
+      return;
+    }
     if (ui && ui.toast) {
       ui.toast(`‘${title}’을(를) ${WS_WIDGET_TITLE[key]}에 추가했어요.`, 'success', {
         actionLabel: '실행 취소',
@@ -7666,11 +7704,64 @@ export function createCanvasController({ store, root, ui }) {
     if (inp.select) inp.select();
   }
 
-  /* ---- 위젯 예정 날짜 박스 클릭 → 그 날짜 그룹 전체 마감일 변경 (r32) ---- */
+  /* ---- 위젯 예정 날짜 박스 클릭 → 그 날짜 그룹 전체 마감일 변경 (r32 · r34 네이티브 픽커) ---- */
   let wsDatePopEl = null;
+  let wsDatePickEl = null;
   function hideWsDatePop() {
     if (wsDatePopEl && wsDatePopEl.parentElement) wsDatePopEl.parentElement.removeChild(wsDatePopEl);
     wsDatePopEl = null;
+  }
+  function hideWsDatePick() {
+    if (wsDatePickEl && wsDatePickEl.parentElement) wsDatePickEl.parentElement.removeChild(wsDatePickEl);
+    wsDatePickEl = null;
+  }
+  /** r34: 날짜 박스 클릭 → 중간 팝오버 없이 날짜 박스 아래 <input type=date> 를 띄우고 showPicker() 로 달력을 한 번에 연다.
+   *       showPicker 미지원·차단 환경은 기존 팝오버(openWsDatePop)로 폴백. */
+  function openWsDatePicker(boxEl, dateStr) {
+    hideWsDatePop();
+    hideWsDatePick();
+    if (!boxEl || !dateStr) return;
+    const br = boxEl.getBoundingClientRect ? boxEl.getBoundingClientRect() : { left: 0, bottom: 0, width: 120, height: 32 };
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    const width = 150;
+    const inp = document.createElement('input');
+    inp.type = 'date';
+    inp.className = 'date-native-pick ws-date-native';
+    inp.value = dateStr;
+    inp.setAttribute('data-ws-date-picker', dateStr);
+    inp.setAttribute('aria-label', '예정 날짜 변경');
+    inp.setAttribute('title', '예정 날짜 변경');
+    inp.style.left = Math.max(8, Math.min(br.left, vw - width - 8)) + 'px';
+    inp.style.top = Math.max(8, Math.min(br.bottom + 6, vh - 44)) + 'px';
+    inp.style.width = width + 'px';
+    let done = false;
+    const finish = (apply) => {
+      if (done) return;
+      const val = String(inp.value || '');
+      done = true;
+      hideWsDatePick();
+      if (apply && /^\d{4}-\d{2}-\d{2}$/.test(val) && val !== dateStr) applyWsDateGroupChange(dateStr, val);
+    };
+    inp.addEventListener('change', () => finish(true));
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); finish(true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('click', (ev) => ev.stopPropagation());
+    inp.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    inp.addEventListener('blur', () => setTimeout(() => { if (!done && !inp.matches(':focus')) finish(true); }, 0));
+    document.body.appendChild(inp);
+    wsDatePickEl = inp;
+    try { inp.focus(); } catch (e) { /* 무시 */ }
+    if (typeof inp.showPicker === 'function') {
+      try { inp.showPicker(); }
+      catch (err) { done = true; hideWsDatePick(); openWsDatePop(boxEl, dateStr); }
+    } else {
+      done = true;
+      hideWsDatePick();
+      openWsDatePop(boxEl, dateStr);
+    }
   }
   function openWsDatePop(boxEl, dateStr) {
     hideWsDatePop();
@@ -7812,6 +7903,7 @@ export function createCanvasController({ store, root, ui }) {
       if (e.target && wsDatePopEl.contains && wsDatePopEl.contains(e.target)) return;
       hideWsDatePop();
     }
+    if (wsDatePickEl && e.target !== wsDatePickEl) hideWsDatePick();
     if (!ctxMenu) return;
     if (e.target && ctxMenu.contains && ctxMenu.contains(e.target)) return;
     hideContextMenu();
@@ -7888,6 +7980,7 @@ export function createCanvasController({ store, root, ui }) {
     if (e.key === 'Escape' && nodeMenuEl) hideNodeMenu();
     if (e.key === 'Escape' && rowMenuEl) hideRowMenu();
     if (e.key === 'Escape' && wsDatePopEl) hideWsDatePop();
+    if (e.key === 'Escape' && wsDatePickEl) hideWsDatePick();
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('pointerdown', onDocumentPointerDownForMenu, true);
@@ -8766,11 +8859,11 @@ export function createCanvasController({ store, root, ui }) {
   });
   root.addEventListener('click', (e) => {
     if (!e.target || !e.target.closest) return;
-    // r32: 예정 날짜 박스 클릭 → 날짜 변경 팝오버
+    // r34: 예정 날짜 박스 클릭 → 중간 팝오버 없이 네이티브 date 픽커 바로 열기(미지원 시 기존 팝오버 폴백)
     const dateBox = e.target.closest('.ws-date-box[data-ws-date-box]');
     if (dateBox) {
       e.preventDefault(); e.stopPropagation();
-      openWsDatePop(dateBox, dateBox.dataset.wsDateBox);
+      openWsDatePicker(dateBox, dateBox.dataset.wsDateBox);
       return;
     }
     if (!e.target.closest('.ws-widget')) return;

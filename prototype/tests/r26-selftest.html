@@ -207,9 +207,10 @@ async function runViewport(tag, iframe, W0, H0) {
     `dataSame=${snap0 === snap1} hist ${hist0}→${hist1}`);
 
   const cvQuick = cvW ? cvW.querySelector('.ws-quick-add') : null;
-  add(p + 'B5 캔버스 미정 위젯 하단 "+ 빠른 추가" 버튼은 그대로 유지(홈 하단만 교체)',
-    !!cvQuick && cvQuick.textContent.includes('빠른 추가'),
-    cvQuick ? `"${cvQuick.textContent.trim()}"` : '없음');
+  const cvHeadPlus = cvW ? cvW.querySelector('.ws-w-head [data-ws-act="add"]') : null;
+  add(p + 'B5 r34: 캔버스 미정 위젯 하단 "+ 빠른 추가" 제거 · 오늘·예정처럼 헤더 + 버튼으로 통일',
+    !cvQuick && !!cvHeadPlus,
+    cvQuick ? `하단 버튼 남음 "${cvQuick.textContent.trim()}"` : `하단 버튼 없음 · 헤더 + ${!!cvHeadPlus}`);
 
   // 캔버스 미정 목록을 스크롤해 둔 뒤 돌아와 다시 클릭해도 목록 맨 위부터 보여준다
   if (cvScroll) cvScroll.scrollTop = 120;

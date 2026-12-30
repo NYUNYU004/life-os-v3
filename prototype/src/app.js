@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261230d';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230d';
+} from './store.js?v=r17-20261230e';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230e';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261230d';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230d';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230d';
-import { createMobileView } from './mobile.js?v=r17-20261230d';
-import { createHome } from './home.js?v=r17-20261230d';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230d';
+} from './sync.js?v=r17-20261230e';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230e';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230e';
+import { createMobileView } from './mobile.js?v=r17-20261230e';
+import { createHome } from './home.js?v=r17-20261230e';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230e';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -317,6 +317,7 @@ homeController = createHome({
   store,
   ui: {
     toast,
+    confirm: openConfirm,
     openInlineEditor,
     openItemOnCanvas,
     setPcView: (v) => setPcView(v),
@@ -3914,6 +3915,8 @@ todayViewEl.addEventListener('submit', (e) => {
     if (inp) inp.focus();
     return;
   }
+  // r34: 제출 성공 시 입력칸에 방금 쓴 글이 남지 않도록 DOM 값을 즉시 비운다(폼은 닫힘)
+  if (inp) inp.value = '';
   todayQuickAdd = null;
   quickAddFromCard(key, val);
   renderToday();
