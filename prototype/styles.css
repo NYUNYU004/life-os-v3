@@ -16441,3 +16441,12 @@ html[data-theme="hybrid"] .node.is-project .node-sub { background: rgba(255, 255
 html[data-theme="hybrid"] body.canvas-mode .node.is-project .node-sub:hover,
 html[data-theme="hybrid"] .node.is-project .node-sub:hover { background: #263349; }
 html[data-theme="hybrid"] .node.is-project .node-add-sub { color: #93C5FD; }
+
+/* ---------- r30: 캔버스 위젯 목록의 할 일을 빈 캔버스로 드래그 → 노드로 꺼내기 드롭 표시 ---------- */
+.canvas-viewport.ws-canvas-drop {
+  outline: 2px dashed #93C5FD;
+  outline-offset: -3px;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-viewport.ws-canvas-drop {
+  outline-color: #2563EB;
+}

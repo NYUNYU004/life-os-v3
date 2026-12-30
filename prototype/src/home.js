@@ -15,7 +15,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261229x';
+} from './store.js?v=r17-20261230a';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +40,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261229x';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229x';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229x';
+} from './workspace.js?v=r17-20261230a';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230a';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230a';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -507,8 +507,11 @@ export function createHome(props) {
     const dateInput = key === 'scheduled'
       ? `<input type="date" class="hm-quick-date" data-hm-qdate="${key}" value="${esc(hmQuick.date || '')}" aria-label="예정 날짜" title="예정 날짜" />`
       : '';
+    // r30: 진행 중 프로젝트 위젯의 + 는 '프로젝트' 추가 — 전용 placeholder/aria-label
+    const placeholder = key === 'today' ? '오늘 할 일 추가' : key === 'scheduled' ? '예정 작업 추가' : key === 'projects' ? '새 프로젝트 이름 입력 후 Enter' : '날짜 없는 할 일 추가';
+    const inputLabel = key === 'projects' ? '새 프로젝트 이름 입력' : `${WS_WIDGET_TITLE[key]} 작업 빠른 추가`;
     return `<form class="hm-quick-form" data-hm-qform="${key}" autocomplete="off">
-      <input type="text" class="hm-quick-input" data-hm-qinput="${key}" value="${esc(hmQuick.draft || '')}" placeholder="${key === 'today' ? '오늘 할 일 추가' : key === 'scheduled' ? '예정 작업 추가' : '날짜 없는 할 일 추가'}" aria-label="${esc(WS_WIDGET_TITLE[key])} 작업 빠른 추가" autocomplete="off" />
+      <input type="text" class="hm-quick-input" data-hm-qinput="${key}" value="${esc(hmQuick.draft || '')}" placeholder="${placeholder}" aria-label="${esc(inputLabel)}" autocomplete="off" />
       ${dateInput}
       <button type="submit" class="hm-quick-submit">추가</button>
       <button type="button" class="hm-quick-cancel" data-hm-act="quick-cancel" aria-label="취소" title="취소">✕</button>
@@ -1522,9 +1525,16 @@ export function createHome(props) {
       }
       dueAt = d;
     }
-    const created = store.addItem({ title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' }, { label: `${WS_WIDGET_TITLE[key]} 위젯에 추가` });
-    if (!created) return;
+    // r30: key === 'projects' 는 일반 할 일(category 'life')이 아니라 실제 프로젝트(category 'project')로 생성
+    //      addItem 이 동기로 render 를 부르므로 그 전에 입력 폼을 닫아 둔다(제출 후 폼이 남지 않음)
+    const isProject = key === 'projects';
+    const pendingQuick = hmQuick;
     hmQuick = null;
+    const created = store.addItem(
+      isProject ? { title, type: 'task', category: 'project', source: 'manual' } : { title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' },
+      { label: isProject ? '프로젝트 추가' : `${WS_WIDGET_TITLE[key]} 위젯에 추가` }
+    );
+    if (!created) { hmQuick = pendingQuick; render(); return; }
     if (ui.toast) ui.toast(`‘${title}’을(를) ${WS_WIDGET_TITLE[key]}에 추가했어요.`, 'success', {
       actionLabel: '실행 취소',
       onAction: () => { store.undo(); },

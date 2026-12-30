@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 10:24:06",
-  "total": 594,
+  "generatedAt": "2026-12-30 11:19:41",
+  "total": 601,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229x",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230a",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229x",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230a",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r29 자산 버전 r17-20261229x 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w 잔존 0)",
+      "name": "r30 자산 버전 r17-20261230a 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2386,7 +2386,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229x'}"
+      "detail": "{'r17-20261230a'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2839,7 +2839,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229x",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230a",
       "ok": true,
       "detail": ""
     },
@@ -2965,6 +2965,41 @@
     },
     {
       "name": "r29 실브라우저 셀프테스트 파일 존재 — 다크 3단 표면·캔버스·빈 상태·혼합/라이트 회귀·모바일 390·동기화 병합",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 home.js quickSubmit: key==='projects' 는 category 'project' 프로젝트로 생성(일반 할 일 'life' 아님) · 라벨 '프로젝트 추가'",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 home.js quickFormHtml: projects 위젯 + 입력 placeholder '새 프로젝트 이름 입력 후 Enter' · aria-label '새 프로젝트 이름 입력' · 오늘/예정/미정 placeholder 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 다른 프로젝트 추가 경로 회귀 없음: 좌측 내비 빠른 추가(category 'project') · 모바일 빠른 추가(NLP projects → category 'project') · 캔버스 새 프로젝트",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 실브라우저 셀프테스트 파일 존재 — 홈 진행 중 프로젝트 + 클릭 → 이름 입력 → 제출 → 프로젝트 카드·카운트 증가 · 미정 미포함 · 빈 상태 · Undo · 타 위젯 회귀 · 캔버스로 꺼내기(우선순위 위젯·노드·순서 유지) · 모바일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 canvas.js: updateWsItemDrag — 노드·위젯이 아닌 빈 캔버스 위(isEmptyCanvasTarget + 뷰포트 내부) → targetKind 'canvas' · ws-canvas-drop 표시 · clearWidgetMarks 에서 해제",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 canvas.js finishWsItemDrag: targetKind 'canvas' → 기존 노드 있으면 moveNode(체크포인트·잠금 안내) / 없으면 placeOnCanvas(canvasCard · 라벨 '캔버스에 배치') · selectAndFocusNode 선택·포커스 · 실행 취소 토스트",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r30 CSS: 빈 캔버스 드롭 중 표시 .canvas-viewport.ws-canvas-drop (다크 #93C5FD · 라이트/혼합 #2563EB) · 핸들 툴팁에 '캔버스로 꺼내기'",
       "ok": true,
       "detail": ""
     },

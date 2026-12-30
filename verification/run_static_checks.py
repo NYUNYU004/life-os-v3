@@ -201,10 +201,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261229x'
+    ver_r = 'r17-20261230a'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r29 자산 버전 r17-20261229x 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r30 자산 버전 r17-20261230a 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1301,8 +1301,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229x",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261229x' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230a",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230a' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1420,6 +1420,45 @@ def main():
           "41-1 최초 연결 병합" in r29_logic and "41-11 실제 스토어" in r29_logic and "41-12 병합 후 명시적 삭제" in r29_logic)
     check("r29 실브라우저 셀프테스트 파일 존재 — 다크 3단 표면·캔버스·빈 상태·혼합/라이트 회귀·모바일 390·동기화 병합",
           bool(r29_selftest) and all(k in r29_selftest for k in ["A1 다크 3단 표면", "B1 다크 캔버스", "C1 진행 중 프로젝트 빈 상태", "D1 라이트 회귀", "D2 혼합 회귀", "E1 모바일 390", "E2 모바일 390", "E4 모바일 390 홈 카드", "F1 좁은 화면", "H1 최초 연결 병합", "H3 병합 후 명시적 삭제", "H5 기본 URL"]))
+    # ---------- r30: 홈 '진행 중 프로젝트' + 버튼 → 실제 프로젝트(category 'project') 추가 ----------
+    r30_home = read(os.path.join(SRC, "home.js"))
+    r30_selftest = read(os.path.join(PROTO, "tests", "r30-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r30-selftest.html")) else ""
+    check("r30 home.js quickSubmit: key==='projects' 는 category 'project' 프로젝트로 생성(일반 할 일 'life' 아님) · 라벨 '프로젝트 추가'",
+          "const isProject = key === 'projects';" in r30_home and
+          "isProject ? { title, type: 'task', category: 'project', source: 'manual' } : { title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' }" in r30_home and
+          "isProject ? '프로젝트 추가' : `${WS_WIDGET_TITLE[key]} 위젯에 추가`" in r30_home)
+    check("r30 home.js quickFormHtml: projects 위젯 + 입력 placeholder '새 프로젝트 이름 입력 후 Enter' · aria-label '새 프로젝트 이름 입력' · 오늘/예정/미정 placeholder 유지",
+          "key === 'projects' ? '새 프로젝트 이름 입력 후 Enter' : '날짜 없는 할 일 추가'" in r30_home and
+          "key === 'projects' ? '새 프로젝트 이름 입력' : `${WS_WIDGET_TITLE[key]} 작업 빠른 추가`" in r30_home and
+          "'오늘 할 일 추가'" in r30_home and "'예정 작업 추가'" in r30_home and "'날짜 없는 할 일 추가'" in r30_home)
+    check("r30 다른 프로젝트 추가 경로 회귀 없음: 좌측 내비 빠른 추가(category 'project') · 모바일 빠른 추가(NLP projects → category 'project') · 캔버스 새 프로젝트",
+          "if (kind === 'projects') {\n      const it = store.addItem({ title: raw, type: 'task', category: 'project', source: 'manual' }, { label: '프로젝트 추가' });" in read(os.path.join(SRC, "app.js")) and
+          "} else if (cardKey === 'projects') {\n    out.category = 'project';" in read(os.path.join(SRC, "nlp.js")) and
+          "projects: '새 프로젝트 이름 입력 후 Enter'" in read(os.path.join(SRC, "mobile.js")) and
+          "category: 'project'" in read(os.path.join(SRC, "canvas.js")))
+    check("r30 실브라우저 셀프테스트 파일 존재 — 홈 진행 중 프로젝트 + 클릭 → 이름 입력 → 제출 → 프로젝트 카드·카운트 증가 · 미정 미포함 · 빈 상태 · Undo · 타 위젯 회귀 · 캔버스로 꺼내기(우선순위 위젯·노드·순서 유지) · 모바일",
+          bool(r30_selftest) and all(k in r30_selftest for k in ["A1 진행 중 프로젝트", "A2", "A3", "A4", "A5", "A6", "A7", "B1", "B2", "B3", "F1 ", "F2 ", "F3 ", "F4 ", "F5 ", "F6 ", "C1", "D1", "E1"]))
+    # r30: 캔버스 위젯 목록의 할 일을 빈 캔버스로 드래그 → 노드로 꺼내기(기존 node/widget/reorder 우선순위 유지)
+    r30_canvas = read(os.path.join(SRC, "canvas.js"))
+    check("r30 canvas.js: updateWsItemDrag — 노드·위젯이 아닌 빈 캔버스 위(isEmptyCanvasTarget + 뷰포트 내부) → targetKind 'canvas' · ws-canvas-drop 표시 · clearWidgetMarks 에서 해제",
+          "if (!wEl && !nodeEl && isEmptyCanvasTarget(over)) {" in r30_canvas and
+          "d.targetKind = 'canvas';" in r30_canvas and "viewport.classList.add('ws-canvas-drop');" in r30_canvas and
+          "viewport.classList.remove('ws-canvas-drop');" in r30_canvas and
+          r30_canvas.index("d.targetKind = 'canvas';") > r30_canvas.index("d.targetKind = 'widget';") and
+          r30_canvas.index("d.targetKind = 'canvas';") > r30_canvas.index("d.targetKind = 'reorder';"))
+    check("r30 canvas.js finishWsItemDrag: targetKind 'canvas' → 기존 노드 있으면 moveNode(체크포인트·잠금 안내) / 없으면 placeOnCanvas(canvasCard · 라벨 '캔버스에 배치') · selectAndFocusNode 선택·포커스 · 실행 취소 토스트",
+          "if (d.targetKind === 'canvas') {" in r30_canvas and
+          "const node = store.placeOnCanvas(d.itemId, tx, ty, { label: '캔버스에 배치', canvasCard: card });" in r30_canvas and
+          "selectAndFocusNode(node.id);" in r30_canvas and
+          "const moved = store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });" in r30_canvas and
+          "selectAndFocusNode(existingId);" in r30_canvas and
+          "if (ex && ex.locked)" in r30_canvas and
+          "캔버스로 꺼냈어요" in r30_canvas and
+          r30_canvas.index("if (d.targetKind === 'canvas') {") > r30_canvas.index("if (d.targetKind === 'widget' && d.targetId) {"))
+    check("r30 CSS: 빈 캔버스 드롭 중 표시 .canvas-viewport.ws-canvas-drop (다크 #93C5FD · 라이트/혼합 #2563EB) · 핸들 툴팁에 '캔버스로 꺼내기'",
+          ".canvas-viewport.ws-canvas-drop {" in css and "outline: 2px dashed #93C5FD;" in css and
+          'html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-viewport.ws-canvas-drop {' in css and
+          "드래그해서 캔버스로 꺼내기 · 프로젝트 편입 · 다른 위젯으로 옮기기" in r30_canvas)
     check("r29 기존 셀프테스트 색 기대값 갱신(r17 darkBg·r22 버튼·r23 qi·r27 A1~A5/I1·r28 A2~A4)",
           "rgb(18, 26, 41)" in read(os.path.join(PROTO, "tests", "r17-selftest.html")) and
           "rgb(38, 51, 73)" in read(os.path.join(PROTO, "tests", "r22-selftest.html")) and

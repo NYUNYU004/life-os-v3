@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261229x';
+} from './store.js?v=r17-20261230a';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261229x';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261229x';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261229x';
+} from './workspace.js?v=r17-20261230a';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230a';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230a';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3367,7 +3367,7 @@ export function createCanvasController({ store, root, ui }) {
     const due = effectiveDueAt(it);
     const dateHtml = o.showDate && due ? `<span class="ws-item-date">${escapeHtml(wsShortDate(due))}</span>` : '';
     return `<li class="ws-item${done ? ' is-done' : ''}${isNote ? ' is-note' : ''}" data-ws-item="${it.id}" data-ws-item-kind="${o.kind || 'item'}">
-      <button type="button" class="ws-item-grip" data-ws-grip="${it.id}" aria-label="작업 이동" title="드래그해서 프로젝트·다른 위젯으로 옮기기">${lu('grip')}</button>
+      <button type="button" class="ws-item-grip" data-ws-grip="${it.id}" aria-label="작업 이동" title="드래그해서 캔버스로 꺼내기 · 프로젝트 편입 · 다른 위젯으로 옮기기">${lu('grip')}</button>
       ${isNote ? '<span class="ws-note-dot" aria-hidden="true">✎</span>' : `<button type="button" class="ws-check${done ? ' is-on' : ''}" data-ws-act="check" data-item-id="${it.id}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`}
       <button type="button" class="ws-item-title" data-ws-act="title" data-item-id="${it.id}" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</button>
       ${it.important ? '<span class="ws-star" title="중요 작업" aria-label="중요">★</span>' : ''}
@@ -3537,7 +3537,11 @@ export function createCanvasController({ store, root, ui }) {
     {
       const vpr0 = viewport && viewport.getBoundingClientRect ? viewport.getBoundingClientRect() : { width: 0, height: 0 };
       const sigItems = JSON.stringify([ws, today, wsForm, wsPrevOpen, wsPeekKey, Math.round(vpr0.width), Math.round(vpr0.height),
+        // r30: 좌측 수동 순서(leftOrder) 변경도 위젯 목록 순서 갱신에 반영(위젯 내 순서 변경 드롭)
+        (s.settings && s.settings.leftOrder) || [],
         Object.values(s.items || {}).map((i) => [i.id, i.title, i.status, i.dueAt, i.scheduledAt, i.important, i.type, i.updatedAt, i.memo]),
+        // r30: 캔버스 노드 유무·canvasCard 변경도 위젯 목록 갱신에 반영(위젯 → 빈 캔버스로 꺼낸 작업이 목록에서 즉시 빠진다)
+        Object.values(s.canvas.nodes || {}).map((n) => [n.id, n.itemId, n.canvasCard ? 1 : 0, n.collapsed ? 1 : 0, n.locked ? 1 : 0]).sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
         (s.questions || []).length]);
       const sig = sigItems;
       if (!force && sig === lastWsRenderSig) return;
@@ -3880,6 +3884,7 @@ export function createCanvasController({ store, root, ui }) {
     if (!root.querySelectorAll) return;
     root.querySelectorAll('.ws-widget.ws-drop-target, .ws-widget.ws-drop-self').forEach((n) => n.classList.remove('ws-drop-target', 'ws-drop-self'));
     nodeLayer.querySelectorAll('.node.incorporate-target').forEach((n) => n.classList.remove('incorporate-target'));
+    if (viewport && viewport.classList) viewport.classList.remove('ws-canvas-drop');
   }
 
   /* ---- 위젯 자유 이동 + 도킹 ---- */
@@ -4337,7 +4342,7 @@ export function createCanvasController({ store, root, ui }) {
     } else renderWidgets();
   }
 
-  /* ---- 위젯 내부 작업 행 드래그(프로젝트 편입 · 위젯 간 날짜 이동 · 순서 변경) ---- */
+  /* ---- 위젯 내부 작업 행 드래그(빈 캔버스로 꺼내기 · 프로젝트 편입 · 위젯 간 날짜 이동 · 순서 변경) ---- */
 
   function startWsItemDrag(e, widgetId, itemId, gripEl) {
     const row = gripEl.closest('.ws-item');
@@ -4345,6 +4350,7 @@ export function createCanvasController({ store, root, ui }) {
       widgetId,
       itemId,
       pointerId: e.pointerId,
+      pointerType: e.pointerType || 'mouse',
       startX: e.clientX,
       startY: e.clientY,
       active: false,
@@ -4418,6 +4424,16 @@ export function createCanvasController({ store, root, ui }) {
         d.targetKind = 'widget';
         d.targetId = targetWidget;
         wEl.classList.add('ws-drop-target');
+      }
+      return;
+    }
+    // r30: 노드·위젯이 아닌 빈 캔버스 영역 위로 옮기면 캔버스 노드로 꺼내기(기존 노드가 있으면 그 위치로 이동)
+    if (!wEl && !nodeEl && isEmptyCanvasTarget(over)) {
+      const vr = viewport.getBoundingClientRect();
+      const inViewport = e.clientX >= vr.left && e.clientX <= vr.right && e.clientY >= vr.top && e.clientY <= vr.bottom;
+      if (inViewport) {
+        d.targetKind = 'canvas';
+        viewport.classList.add('ws-canvas-drop');
       }
     }
   }
@@ -4529,6 +4545,48 @@ export function createCanvasController({ store, root, ui }) {
           },
         });
         ask();
+      }
+      return;
+    }
+
+    if (d.targetKind === 'canvas') {
+      // r30: 빈 캔버스에 드롭 → 없으면 노드 생성(canvasCard · 위젯 목록에서 빠지고 노드로 관리), 있으면 그 위치로 이동
+      const w = screenToWorld(e.clientX, e.clientY);
+      const tx = Math.round(w.x - 110);
+      const ty = Math.round(w.y - 28);
+      const existingId = nodeIdOfItem(d.itemId);
+      if (existingId) {
+        const ex = state().canvas.nodes[existingId];
+        if (ex && ex.locked) {
+          if (ui && ui.toast) ui.toast(`‘${item.title}’ 노드는 위치가 잠겨 있어 옮길 수 없어요. 잠금을 풀고 다시 시도해 주세요.`, 'warn');
+          return;
+        }
+        const moved = store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });
+        if (moved === false) return;
+        // 독립 작업 노드는 하단 독립 작업 영역 고정 그리드로 재배치된다(5차 03절) — 최종 위치 기준으로 선택·포커스
+        try { store.reflowIndependentAreas({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), silent: true }); } catch (err) { /* 자동 배치 실패 시 드롭 위치 유지 */ }
+        render();
+        selectAndFocusNode(existingId);
+        if (ui && ui.toast) {
+          ui.toast(`‘${item.title}’ 노드를 캔버스로 옮겼어요.`, 'success', {
+            actionLabel: '실행 취소',
+            onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('이동을 되돌렸어요.'); },
+          });
+        }
+        return;
+      }
+      const card = canvasAreaOfItem(state(), d.itemId, store.today()) !== 'projects';
+      const node = store.placeOnCanvas(d.itemId, tx, ty, { label: '캔버스에 배치', canvasCard: card });
+      if (!node) return;
+      // 독립 작업 노드는 하단 독립 작업 영역(오늘·예정·미정) 고정 그리드로 자동 정렬된다(5차 03절) — 최종 위치 기준으로 선택·포커스
+      try { store.reflowIndependentAreas({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), silent: true }); } catch (err) { /* 자동 배치 실패 시 드롭 위치 유지 */ }
+      render();
+      selectAndFocusNode(node.id);
+      if (ui && ui.toast) {
+        ui.toast(`‘${item.title}’을(를) 캔버스로 꺼냈어요 — 이제 노드로 옮기고 연결할 수 있어요.`, 'success', {
+          actionLabel: '실행 취소',
+          onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('캔버스 배치를 되돌렸어요.'); },
+        });
       }
       return;
     }
