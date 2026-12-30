@@ -846,7 +846,7 @@ async function run() {
     let jr = null;
     try {
       jr = await W(iframe).eval(`(async () => {
-        const m = await import(new URL('../src/sync.js', location.href).href);
+        const m = await import(new URL('./src/sync.js', location.href).href);
         const demo = { items: { a: { id:'a', source:'demo', createdAt:'2026-12-01T00:00:00Z', updatedAt:'2026-12-01T00:00:00Z', title:'치과 예약' }, b: { id:'b', source:'demo', createdAt:'2026-12-01T00:00:00Z', updatedAt:'2026-12-01T00:00:00Z', title:'운동 30분' } }, canvas:{nodes:{}}, rawCaptures: [], meta:{ updatedAt:'2026-12-30T00:00:00Z' } };
         const remote = { rev: 50, state: { items: { u: { id:'u', source:'manual', title:'사용자 작업', createdAt:'2026-12-20T00:00:00Z', updatedAt:'2026-12-20T00:00:00Z' } }, canvas:{nodes:{}}, meta:{ updatedAt:'2026-12-20T00:00:00Z' } } };
         const r1 = m.planInitialJoin({ firstJoin: true, localState: demo, localUpdatedAtMs: Date.parse('2026-12-30T00:00:00Z'), remote });

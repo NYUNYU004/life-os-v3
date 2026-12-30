@@ -256,7 +256,7 @@
   {
    "name": "H2 프로젝트 카드 드래그(다 → 가 왼쪽) → 순서 변경 · settings.leftOrder 저장 · 카드 클릭(캔버스 이동)은 실행되지 않음",
    "ok": true,
-   "detail": "before=정렬 프로젝트 가>정렬 프로젝트 나>정렬 프로젝트 다 after=정렬 프로젝트 다>정렬 프로젝트 가>정렬 프로젝트 나 leftOrder0=itm_my9m3wq4_e1fcds1e pcView=today"
+   "detail": "before=정렬 프로젝트 가>정렬 프로젝트 나>정렬 프로젝트 다 after=정렬 프로젝트 다>정렬 프로젝트 가>정렬 프로젝트 나 leftOrder0=itm_my9m9ia8_9xy4kj1e pcView=today"
   },
   {
    "name": "H3 프로젝트 순서는 다시 렌더(화면 전환)해도 유지·저장되고, Undo 1회로 원래 순서 복원",
