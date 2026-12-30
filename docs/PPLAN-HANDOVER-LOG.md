@@ -2470,3 +2470,8 @@ python3 verification/run_dom_smoke.py
 #### 58.3 검증 (로컬 Headless Chromium)
 - `run_logic_tests.py` **808 / 808** · `run_static_checks.py` 실패 0(대비 227/227) · `tests/r39-selftest.html` **23 / 23**(오류 0) — `verification/r39_browser_report.json`.
 - 실측: 다크 2안/3안·라이트·혼합 스타일 일치 · 대비 2안 제목 5.06/3안 5.52 · 폭죽 시작점 = 팝업 중심(오차 0px) · 대표 체크 해제→전체 todo→재체크 전체 done + 2회차 폭죽 52개 · 하위 하나 해제→2안 복귀→재완료 3회차 폭죽 · Ctrl+F 커서 위치/경계 clamp.
+
+#### 58.4 배포·라이브 검증
+- `main` **`29225e5`** 푸시 · Pages `built` · 라이브 자산 버전 `r17-20261230j` · **SHA-256 로컬=라이브 37 / 37 일치**(`/workspace/downloads/r39-live-sha256.txt`·`.json`).
+- 운영 라이브(`verification/r39_live_report.json`): `tests/r39-selftest.html` **23 / 23** · 오류 0 · 2안(진행 중 초록 체크+완료 뱃지)/3안(100% 완료 프로젝트·하위 전체·단독 작업=무채색+수평바) 실측 일치 · 팝업·폭죽 52개 시작점 `(720,450)` = 팝업 중심 · Ctrl+F 창 `left 660 / top 436`(커서 980,420 기준) · 페이지 오류 0.
+- 라이브 캡처: `browser/r39-LIVE-dark-progress-2an.png`, `r39-LIVE-dark-complete-3an-popup.png`, `r39-LIVE-dark-complete-3an.png`, `r39-LIVE-light-complete-3an.png`, `r39-LIVE-light-progress-2an.png`, `r39-LIVE-ctrlf-cursor.png`.
