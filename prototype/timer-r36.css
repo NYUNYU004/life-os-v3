@@ -1,0 +1,15 @@
+/* 타이머: 숫자 직접 입력, 링 안 재생, 링 밖 초기화 */
+.tw-focus .tw-pane-timer .tw-ring-wrap { width: 164px; height: 164px; margin: 4px auto 8px; }
+.tw-focus .tw-pane-timer .tw-ring-track,
+.tw-focus .tw-pane-timer .tw-ring-arc { stroke-width: 6; }
+.tw-focus .tw-pane-timer .tw-ring-center { gap: 3px; }
+.tw-focus .tw-time-edit { border: 0; background: transparent; padding: 0 4px; cursor: text; font: inherit; font-weight: 700; }
+.tw-focus .tw-time-edit[hidden] { display: none !important; }
+.tw-focus .tw-time-edit:hover, .tw-focus .tw-time-edit:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; border-radius: 5px; }
+.tw-focus .tw-time-input { width: 112px; max-width: 85%; text-align: center; font: inherit; font-size: 30px; font-weight: 700; color: inherit; background: transparent; border: 1px solid #93c5fd; border-radius: 6px; }
+.tw-focus .tw-ring-play, .tw-focus .tw-ring-reset { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 50%; color: inherit; background: transparent; cursor: pointer; touch-action: manipulation; }
+.tw-focus .tw-ring-play:hover, .tw-focus .tw-ring-reset:hover { background: rgba(148,163,184,.16); }
+.tw-focus .tw-ring-reset { position: absolute; right: -37px; bottom: -3px; }
+.tw-focus .tw-ring-play:focus-visible, .tw-focus .tw-ring-reset:focus-visible { outline: 2px solid #60a5fa; outline-offset: 1px; }
+.tw-focus.is-mini .tw-pane-timer .tw-ring-wrap, .tw-focus.is-compact .tw-pane-timer .tw-ring-wrap { width: 136px; height: 136px; }
+.tw-focus.is-mini .tw-ring-play, .tw-focus.is-mini .tw-ring-reset { display: inline-flex; }

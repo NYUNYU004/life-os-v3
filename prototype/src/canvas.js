@@ -56,7 +56,7 @@ import {
   widgetMinWidth,
 } from './workspace.js?v=r17-20261230f';
 import { parseExternalTextLines } from './nlp.js?v=r17-20261230f';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230f';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r36-timer1';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3479,6 +3479,7 @@ export function createCanvasController({ store, root, ui }) {
     const ws = workspaceOf(state());
     const w = ws.widgets.focus;
     if (!w) return;
+    if (w.autoH === false) return;
     if (w.autoH === false) {
       store.setWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
     }
@@ -5917,6 +5918,7 @@ export function createCanvasController({ store, root, ui }) {
     const wsEl0 = target.closest('.ws-widget');
     if (wsEl0) {
       const wId0 = wsEl0.dataset.widgetId;
+      if (target.closest('[data-tw-act="edit-timer"], [data-tw-act="toggle"], [data-tw-act="reset"], .tw-time-input')) { e.stopPropagation(); return; }
       if (target.closest('input, textarea, select, form')) return;
       if (target.closest('[data-ws-act], .ws-item-title, .ws-check, .ws-prev-toggle, .ws-quick-add')) {
         if ((e.shiftKey || multiSelectMode) && !target.closest('input')) {

@@ -82,7 +82,7 @@ function loadTimer() {
     const raw = window.localStorage.getItem(TIMER_KEY);
     if (!raw) return timerDefault();
     const p = JSON.parse(raw);
-    const minutes = Math.min(180, Math.max(1, Math.round(Number(p.minutes) || 30)));
+    const minutes = Math.min(180, Math.max(1 / 60, Number(p.minutes) || 30));
     const duration = minutes * 60000;
     const remainingMs = Number.isFinite(Number(p.remainingMs)) ? Math.min(duration, Math.max(0, Number(p.remainingMs))) : duration;
     const running = !!p.running && Number.isFinite(Number(p.endAt));
@@ -106,6 +106,19 @@ export function twSetTimerMinutes(min) {
   const m = Math.min(180, Math.max(1, Math.round(Number(min) || 30)));
   timer.minutes = m;
   twResetTimer();
+}
+export function twSetTimerSeconds(seconds) {
+  const value = Number(seconds);
+  if (!Number.isInteger(value) || value < 1 || value > 180 * 60) return false;
+  timer.minutes = value / 60;
+  twResetTimer();
+  return true;
+}
+export function twParseTimerInput(value) {
+  const text = String(value || '').trim();
+  if (/^\d+$/.test(text)) return Number(text) * 60;
+  const match = /^(\d{1,3}):([0-5]\d)$/.exec(text);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
 }
 export function twToggleTimer() {
   if (timer.running) {
@@ -268,6 +281,7 @@ function updateAll() {
   document.querySelectorAll('[data-tw-time="timer"]').forEach((el) => {
     const txt = twFmtTimer(tRem);
     el.textContent = txt;
+    if (el.dataset && el.dataset.twAct === 'edit-timer') el.setAttribute('aria-label', `남은 시간 ${txt}, 클릭하여 시간 설정`);
     el.classList.toggle('is-long', txt.length >= 6 && !!(el.closest && el.closest('.tw-ring-center')));
   });
   document.querySelectorAll('.tw-timer').forEach((root) => {
@@ -306,12 +320,15 @@ function updateAll() {
     const tToggle = root.querySelector('[data-tw-pane="timer"] [data-tw-act="toggle"]');
     if (tToggle) {
       const tProg = tRem > 0 && tRem < timer.minutes * 60000;
-      tToggle.innerHTML = `<span class="tw-btn-label" data-tw-toggle-label>${toggleLabel(timer.running, tProg)}</span>`;
+      tToggle.innerHTML = timer.running ? IC.pause : IC.play;
       tToggle.setAttribute('aria-label', toggleLabel(timer.running, tProg));
+      tToggle.title = toggleLabel(timer.running, tProg);
       tToggle.setAttribute('aria-pressed', timer.running ? 'true' : 'false');
     }
     const tState = root.querySelector('[data-tw-pane="timer"] [data-tw-state]');
     if (tState) tState.textContent = timerStateText();
+    const reset = root.querySelector('[data-tw-pane="timer"] [data-tw-act="reset"]');
+    if (reset) { const hint = `설정 시간 ${twFmtTimer(timer.minutes * 60000)}으로 초기화`; reset.title = hint; reset.setAttribute('aria-label', hint); }
     // r19: 원형 프로그레스 링 — 남은 비율에 따라 라임 아크가 줄어든다
     const arc = root.querySelector('[data-tw-pane="timer"] .tw-ring-arc');
     if (arc) {
@@ -383,27 +400,16 @@ export function twFocusHtml() {
       </div>
     </div>
     <div class="tw-pane tw-pane-timer" data-tw-pane="timer">
-      <div class="tw-ring-wrap">
+      <div class="tw-ring-wrap" data-tw-act="mini-toggle" title="${miniHint}">
         <svg class="tw-ring" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <circle class="tw-ring-track" cx="60" cy="60" r="52" />
           <circle class="tw-ring-arc" cx="60" cy="60" r="52" style="stroke-dasharray:${ringC.toFixed(2)};stroke-dashoffset:${ringOffset}" />
         </svg>
         <div class="tw-ring-center" data-tw-act="mini-toggle" title="${miniHint}" aria-label="남은 집중 시간 — ${miniHint}">
-          <span class="tw-time tw-time-lg${twFmtTimer(tRem).length >= 6 ? ' is-long' : ''}" data-tw-time="timer" role="timer" aria-label="남은 집중 시간">${twFmtTimer(tRem)}</span>
-          <span class="tw-state" data-tw-state aria-live="polite">${timerStateText()}</span>
+          <button type="button" class="tw-time tw-time-lg tw-time-edit${twFmtTimer(tRem).length >= 6 ? ' is-long' : ''}" data-tw-time="timer" data-tw-act="edit-timer" aria-label="남은 시간 ${twFmtTimer(tRem)}, 클릭하여 시간 설정" title="클릭하여 시간 설정">${twFmtTimer(tRem)}</button>
+          <button type="button" class="tw-ring-play" data-tw-act="toggle" aria-label="${tLabel}" title="${tLabel}" aria-pressed="${timer.running ? 'true' : 'false'}">${timer.running ? IC.pause : IC.play}</button>
         </div>
-      </div>
-      <div class="tw-bar">
-        <div class="tw-presets" role="group" aria-label="프리셋">${focusPresetsHtml()}</div>
-        <form class="tw-custom" data-tw-form="timer" autocomplete="off">
-          <input type="number" min="1" max="180" step="1" class="tw-custom-input" data-tw-custom-input value="${timer.minutes}" placeholder="직접 입력" aria-label="직접 분 입력" />
-          <span class="tw-custom-unit">분</span>
-          <button type="submit" class="tw-custom-apply" aria-label="적용" title="분 직접 입력 적용 (Enter)">적용</button>
-        </form>
-      </div>
-      <div class="tw-controls">
-        <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화"><span class="tw-btn-label">초기화</span></button>
-        <button type="button" class="tw-btn tw-btn-main" data-tw-act="toggle" aria-label="${tLabel}" title="시작 / 일시정지" aria-pressed="${timer.running ? 'true' : 'false'}"><span class="tw-btn-label" data-tw-toggle-label>${tLabel}</span></button>
+        <button type="button" class="tw-ring-reset" data-tw-act="reset" aria-label="설정 시간 ${twFmtTimer(timer.minutes * 60000)}으로 초기화" title="설정 시간 ${twFmtTimer(timer.minutes * 60000)}으로 초기화">${IC.reset}</button>
       </div>
     </div>
     <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
@@ -541,6 +547,31 @@ export function initTimeWidgets(opts) {
     const twRoot = actEl.closest('.tw');
     e.preventDefault();
     e.stopPropagation();
+    if (act === 'edit-timer') {
+      if (timer.running) twToggleTimer();
+      const input = document.createElement('input');
+      input.type = 'text'; input.inputMode = 'numeric'; input.className = 'tw-time-input';
+      input.setAttribute('aria-label', '시간 입력, 분 또는 분:초');
+      input.value = twFmtTimer(timer.minutes * 60000);
+      actEl.hidden = true;
+      actEl.insertAdjacentElement('afterend', input);
+      let cancelled = false;
+      input.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+      input.addEventListener('click', (ev) => ev.stopPropagation());
+      input.addEventListener('keydown', (ev) => {
+        ev.stopPropagation();
+        if (ev.key === 'Escape') { ev.preventDefault(); cancelled = true; input.blur(); }
+        if (ev.key === 'Enter') { ev.preventDefault(); input.blur(); }
+      });
+      input.addEventListener('blur', () => {
+        const valid = cancelled || twSetTimerSeconds(twParseTimerInput(input.value));
+        input.remove(); actEl.hidden = false;
+        if (!valid && uiRef && uiRef.toast) uiRef.toast('1초부터 180분까지 분 또는 분:초로 입력해 주세요.', 'warn');
+        updateAll();
+      }, { once: true });
+      input.focus(); input.select();
+      return;
+    }
     if (act === 'toggle') {
       if (actEl.closest('[data-tw-pane="stopwatch"]') || (twRoot && twRoot.classList.contains('tw-stopwatch'))) twToggleStopwatch();
       else twToggleTimer();
@@ -616,6 +647,7 @@ export function initTimeWidgets(opts) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const tEl = e.target && e.target.closest ? e.target.closest('[data-tw-act="mini-toggle"]') : null;
     if (!tEl) return;
+    if (e.target.closest('[data-tw-act]') !== tEl) return;
     e.preventDefault();
     e.stopPropagation();
     twToggleFocusMini();
