@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 12:01:41",
-  "total": 610,
+  "generatedAt": "2026-12-30 13:04:42",
+  "total": 622,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230b",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230c",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230b",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230c",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r31 자산 버전 r17-20261230b 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a 잔존 0)",
+      "name": "r31/r32 자산 버전 r17-20261230c 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2386,7 +2386,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230b'}"
+      "detail": "{'r17-20261230c'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2839,7 +2839,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230b",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230c",
       "ok": true,
       "detail": ""
     },
@@ -3050,6 +3050,66 @@
     },
     {
       "name": "r31 실브라우저 셀프테스트 파일 존재 — 홈 프로젝트 캔버스 동시 생성·Undo · 3위젯 핸들/제목·행 드래그 드롭 위치 · 유지 · 클릭/더블클릭 회귀 · 노드/행 휴지통 · 모바일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 canvas.js: 독립 작업 노드 자유 이동 — 5차 03절 '제자리 복귀+차단 토스트' 제거 · 모든 이동 노드를 moveNodes 로 저장(manual:true) · 잠금 노드는 건너뜀",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 canvas.js: 노드 우클릭 컨텍스트 메뉴(#node-context-menu) — 프로젝트로 변환·일반 작업으로 변환·포스트잇으로 변환·상세 편집·하위 작업 추가·위치 잠금·삭제 · 바깥 클릭/Esc 닫기",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 store.js: convertNodeToProject(같은 itemId · category project · canvasCard 정리) / convertProjectToTask(하위 있으면 안내 거부 · canvasCard 노드) / convertNodeToSticky(그 자리 연한 라임 포스트잇 · memo 제목/메모/체크리스트)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 store.js: 캔버스 카드(canvasCard) 작업도 할 일 목록(오늘·예정·미정)에 공존(cardItemIds 제외 규칙 제거) · 프로젝트 소속 제외 규칙 유지 · leftOrder 스냅샷(Undo) 포함 · reorderProjects",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 sync.js: planInitialJoin — 원격에 사용자 데이터가 있고 로컬이 미수정 기본 시드(demo·subtask, 편집·수동배치 없음)면 합치지 않고 apply(local-default-seed) · 사용자가 수정했으면 기존처럼 merge",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 canvas.js: 위젯 행(.ws-item) 우클릭 → 행 컨텍스트 메뉴(#ws-row-menu, 마감일 오늘/내일/날짜 선택/지우기·이름 수정·중요·상세 편집·삭제) + 위젯 배율 전환 차단(stopPropagation · .ws-w-body 우클릭 무시 · root contextmenu 가드)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 canvas.js: 연필(✎) = 그 자리 인라인 제목 수정 — 노드 data-action edit/퀵바 detail → startTitleEdit · 위젯 행 edit → startWsRowRename · 상세 패널은 우클릭/'⋯ detail-full' 만",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 canvas.js: 예정 날짜 박스(data-ws-date-box 버튼) 클릭 → 날짜 팝오버(#ws-date-pop) → 그룹 마감일 일괄 변경(beginBatch/endBatch·Undo 토스트)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 home.js: 홈 할 일 행 우클릭 메뉴(#hm-row-menu) · 예정 날짜 박스(data-hm-date-box 버튼·팝오버) · 진행 중 프로젝트 드래그 순서 변경(reorderProjects·6px 임계·클릭 억제) · leftOrder 우선 정렬",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 CSS: .node-title word-break keep-all·overflow-wrap break-word · .node auto-fit(min 240~max 344 / 프로젝트 340~404) · .node-tools 절대 위치 오버레이 · .compact-due 제목 아래 메타 줄 · zoom-far 도구/배지 숨김+한 줄 말줄임 · 홈 프로젝트 그리드 auto-fit 1fr · 정리 버튼 3모드 CTA",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 app.js: 우클릭 메뉴 '상세 편집' 클릭 직후 편집 패널이 닫히지 않도록 예외 처리(data-node-menu/row-menu/hm-row-menu detail)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r32 실브라우저 셀프테스트 파일 존재 — 자유 이동/Undo/잠금/다중/편입 · 한글 줄바꿈/폭/축소 배율 · 인라인 ✏️ · 노드 우클릭 변환 · 행 우클릭 메뉴/배율 차단 · 날짜 박스 · 프로젝트 그리드/순서 · 3모드 대비 · 시드 보호 · 모바일",
       "ok": true,
       "detail": ""
     }

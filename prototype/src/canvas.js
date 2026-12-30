@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230b';
+} from './store.js?v=r17-20261230c';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230b';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230b';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230b';
+} from './workspace.js?v=r17-20261230c';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230c';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230c';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -621,6 +621,7 @@ export function createCanvasController({ store, root, ui }) {
         nodeEl.classList.add('node-enter');
       }
       if (selected) nodeEl.classList.add('selected');
+      if (editing && editing.nodeId === node.id) nodeEl.classList.add('is-editing');
       if (node.locked) nodeEl.classList.add('locked');
       if (node.collapsed) nodeEl.classList.add('collapsed');
       if (item.status === 'progress') nodeEl.classList.add('is-progress');
@@ -672,10 +673,12 @@ export function createCanvasController({ store, root, ui }) {
         titleWrap.appendChild(h3);
       }
       head.appendChild(titleWrap);
+      // r32: 날짜 배지(12/31(목) · D-1)는 제목 줄이 아니라 제목 아래 메타 줄로 — 제목 폭을 깎지 않는다
+      let compactDueEl = null;
       if (compact && effectiveDueAt(item) && effectiveDueAt(item) !== today) {
-        const date = el('span', 'compact-due');
+        const date = el('div', 'compact-due');
         date.innerHTML = nodeDateChip(item,today);
-        head.appendChild(date);
+        compactDueEl = date;
       }
 
       if (node.collapsed) {
@@ -687,29 +690,34 @@ export function createCanvasController({ store, root, ui }) {
         }
       }
 
-      const editBtn = el('button', 'node-icon', { type: 'button', title: '속성 편집 (카테고리·상태·날짜)', 'aria-label': '속성 편집', 'data-action': 'edit' });
+      // r32: 우측 도구 아이콘은 제목 흐름에서 빠진 절대 위치 오버레이(.node-tools)에 모은다 —
+      //      평소에도 호버·선택 시에도 제목 폭을 깎거나 줄바꿈을 밀어내지 않는다.
+      const tools = el('div', 'node-tools');
+      const editBtn = el('button', 'node-icon', { type: 'button', title: '제목 수정 (연필)', 'aria-label': '제목 수정', 'data-action': 'edit' });
       editBtn.textContent = '✎';
-      head.appendChild(editBtn);
+      tools.appendChild(editBtn);
       if (compact && item.type === 'task') {
         const plus = el('button','node-icon compact-sub-add',{type:'button','data-action':'add-sub','aria-label':'체크리스트 추가',title:'체크리스트 추가'});
-        plus.textContent = '＋'; head.appendChild(plus);
+        plus.textContent = '＋'; tools.appendChild(plus);
       }
 
       const lockBtn = el('button', 'node-icon', { type: 'button', title: node.locked ? '위치 고정 해제' : '위치 고정', 'aria-label': '위치 고정', 'data-action': 'lock' });
       lockBtn.textContent = node.locked ? '🔒' : '🔓';
-      head.appendChild(lockBtn);
+      tools.appendChild(lockBtn);
 
       // r31: 노드 인라인 휴지통 — 호버·선택·포커스 시 노출, 클릭 시 기존 노드 데이터 삭제 로직(확인 모달 설정 존중 · Undo)
       const delBtn = el('button', 'node-icon node-del', { type: 'button', title: '삭제', 'aria-label': '노드 삭제', 'data-action': 'delete' });
       delBtn.textContent = '🗑';
-      head.appendChild(delBtn);
+      tools.appendChild(delBtn);
 
       if (hasAnyChild || hasChecklist || item.type === 'note') {
         const colBtn = el('button', 'node-icon', { type: 'button', title: node.collapsed ? '펼치기' : '접기', 'aria-label': '접기/펼치기', 'data-action': 'collapse' });
         colBtn.textContent = node.collapsed ? '▸' : '▾';
-        head.appendChild(colBtn);
+        tools.appendChild(colBtn);
       }
+      head.appendChild(tools);
       nodeEl.appendChild(head);
+      if (compactDueEl) nodeEl.appendChild(compactDueEl);
 
       // ---- body ----
       if (!node.collapsed) {
@@ -3377,7 +3385,7 @@ export function createCanvasController({ store, root, ui }) {
       <button type="button" class="ws-item-title" data-ws-act="title" data-item-id="${it.id}" title="${escapeHtml(it.title)}">${escapeHtml(it.title)}</button>
       ${it.important ? '<span class="ws-star" title="중요 작업" aria-label="중요">★</span>' : ''}
       ${dateHtml}
-      <button type="button" class="ws-item-edit" data-ws-act="edit" data-item-id="${it.id}" title="상세 편집" aria-label="상세 편집">✎</button>
+      <button type="button" class="ws-item-edit" data-ws-act="edit" data-item-id="${it.id}" title="제목 수정" aria-label="제목 수정">✎</button>
       <button type="button" class="ws-item-del" data-ws-act="delete" data-item-id="${it.id}" title="삭제" aria-label="삭제">${wsTrashIcon()}</button>
     </li>`;
   }
@@ -3502,7 +3510,7 @@ export function createCanvasController({ store, root, ui }) {
           const db = wsDateBlock(d);
           const grp = el('div', 'ws-date-group');
           grp.innerHTML =
-            `<div class="ws-date-box" title="${escapeHtml(d)}" aria-label="${escapeHtml(wsShortDate(d))}"><span class="ws-date-num">${escapeHtml(db.num)}</span><span class="ws-date-wk">${escapeHtml(db.wk)}</span></div>` +
+            `<button type="button" class="ws-date-box" data-ws-date-box="${escapeHtml(d)}" title="클릭해서 예정 날짜 변경" aria-label="${escapeHtml(wsShortDate(d))} — 클릭해서 예정 날짜 변경"><span class="ws-date-num">${escapeHtml(db.num)}</span><span class="ws-date-wk">${escapeHtml(db.wk)}</span></button>` +
             `<ul class="ws-list">${groups.get(d).map((it) => wsRowHtml(it, {})).join('')}</ul>`;
           body.appendChild(grp);
         }
@@ -3825,8 +3833,9 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (act === 'edit') {
+      // r32: ✎ = 그 자리에서 제목 인라인 수정(오른쪽 상세 패널 대신 — 상세는 우클릭 메뉴에서)
       const id = actEl.dataset.itemId;
-      if (id && ui && ui.openInlineEditor) ui.openInlineEditor(id, 'widget');
+      if (id) startWsRowRename(id);
       return;
     }
     if (act === 'delete') {
@@ -5686,14 +5695,8 @@ export function createCanvasController({ store, root, ui }) {
     const actionName = action ? action.dataset.action : null;
 
     if (actionName === 'title' && editing && editing.nodeId === nodeId && editing.kind === 'title') return;
-    if (isInteractive(target)) {
-      // 제목을 눌러서도 노드를 끌 수 있다(움직이지 않고 놓으면 기존처럼 클릭 = 완료 처리).
-      if (actionName === 'title') {
-        startNodeDrag(e, nodeEl);
-        return;
-      }
-      return; // 그 밖의 버튼 클릭은 click 핸들러에서 처리
-    }
+    if (isInteractive(target) && actionName !== 'title') return; // 그 밖의 버튼 클릭은 click 핸들러에서 처리
+    // r32: 제목 글씨도 Shift/Ctrl 다중 선택에 참여한다(제목은 버튼이지만 드래그 핸들이기도 함)
 
     // 제목 더블클릭 → 편집
 
@@ -6252,29 +6255,15 @@ export function createCanvasController({ store, root, ui }) {
         lastNodeDragMovedAt = Date.now();
         const sEnd = state();
         const todayEnd = store.today();
-        let anyIndependent = false;
         const moves = [];
         for (const [id, st] of d.starts) {
           const dl = d.deltas.get(id);
           if (!dl || st.locked) continue;
           const nd = sEnd.canvas.nodes[id];
-          const it = nd && sEnd.items[nd.itemId];
-          if (it && canvasAreaOfItem(sEnd, it.id, todayEnd) !== 'projects') {
-            anyIndependent = true;
-            continue;
-          }
+          if (!nd || !sEnd.items[nd.itemId]) continue;
+          // r32: 독립 작업 노드(오늘·예정·미정·canvasCard)도 프로젝트 노드와 같이 놓은 자리로 자유롭게 이동한다.
+          //      (5차 03절 차단 규칙 폐지 · manual:true 로 저장되어 자동 재정렬에도 끌려가지 않는다)
           moves.push({ nodeId: id, x: st.x + dl.dx, y: st.y + dl.dy });
-        }
-        if (d.starts.size === 1 && anyIndependent) {
-          // 5차 03절: 독립 작업의 임의 위치 배치 금지 — 기존 독립 작업 영역으로 복귀
-          revertNodeDragVisual(d);
-          const nd = sEnd.canvas.nodes[d.primary];
-          const it = nd && sEnd.items[nd.itemId];
-          render();
-          scheduleIndependentReflow();
-          if (ui && ui.toast) ui.toast(`프로젝트에 넣으려면 프로젝트 카드 위에 놓으세요. 날짜 변경은 오늘·예정·미정 제목 아래에 놓으세요.`);
-          renderQuickbar();
-          return;
         }
         const wStarts = d.widgetStarts || new Map();
         const sStarts = d.stickyStarts || new Map();
@@ -6660,10 +6649,11 @@ export function createCanvasController({ store, root, ui }) {
         `<button type="button" class="nqb-btn${item.important ? ' is-on' : ''}" data-nqb="important" title="중요도 ${item.important ? '해제' : '설정'}" aria-pressed="${item.important ? 'true' : 'false'}">★</button>` +
         `<button type="button" class="nqb-btn" data-nqb="connect" title="연결 관리 — 다른 노드로 연결">⇢ 연결</button>` +
         `<button type="button" class="nqb-btn${node.locked ? ' is-on' : ''}" data-nqb="lock" title="${node.locked ? '위치 잠금 해제' : '위치 잠금'}" aria-pressed="${node.locked ? 'true' : 'false'}">${node.locked ? '🔒' : '🔓'}</button>` +
-        `<button type="button" class="nqb-btn" data-nqb="detail" title="상세보기">✎</button>` +
+        `<button type="button" class="nqb-btn" data-nqb="detail" title="제목 수정">✎</button>` +
         `<button type="button" class="nqb-btn nqb-danger" data-nqb="delete" title="삭제 (Delete)">🗑</button>` +
         `<button type="button" class="nqb-btn" data-nqb="more" title="더보기" aria-haspopup="menu">⋯</button>` +
         `<div class="nqb-more" role="menu" hidden>` +
+        `<button type="button" class="nqb-more-item" data-nqb="detail-full" role="menuitem">상세 편집</button>` +
         `<button type="button" class="nqb-more-item" data-nqb="duplicate" role="menuitem">복제 (Ctrl+D)</button>` +
         `<button type="button" class="nqb-more-item" data-nqb="detach" role="menuitem">상위 연결 해제</button>` +
         `<button type="button" class="nqb-more-item" data-nqb="hide-node" role="menuitem">캔버스에서 숨기기</button>` +
@@ -6718,6 +6708,9 @@ export function createCanvasController({ store, root, ui }) {
       }
       renderQuickbar();
     } else if (act === 'detail') {
+      // r32: 퀵바 ✎ = 그 자리에서 제목 인라인 수정(상세 편집은 ⋯ 더보기 메뉴에서)
+      startTitleEdit(nodeId);
+    } else if (act === 'detail-full') {
       if (ui && ui.openInlineEditor) ui.openInlineEditor(item.id, 'node', nodeId);
     } else if (act === 'delete') {
       selectionActions().deleteNodesData();
@@ -7223,6 +7216,279 @@ export function createCanvasController({ store, root, ui }) {
     ctxMenu = menu;
   }
 
+  /* ---- r32: 노드 우클릭 메뉴 + 캔버스 위젯 할 일 행 우클릭 메뉴 ---- */
+  let nodeMenuEl = null; // { el, nodeId }
+  let rowMenuEl = null;  // { el, itemId }
+
+  function hideNodeMenu() {
+    if (nodeMenuEl && nodeMenuEl.el && nodeMenuEl.el.parentElement) nodeMenuEl.el.parentElement.removeChild(nodeMenuEl.el);
+    nodeMenuEl = null;
+  }
+  function hideRowMenu() {
+    if (rowMenuEl && rowMenuEl.el && rowMenuEl.el.parentElement) rowMenuEl.el.parentElement.removeChild(rowMenuEl.el);
+    rowMenuEl = null;
+  }
+  function placeCtxMenu(menu, clientX, clientY) {
+    document.body.appendChild(menu);
+    const mw = menu.offsetWidth || 210;
+    const mh = menu.offsetHeight || 230;
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    menu.style.left = Math.max(8, Math.min(clientX, vw - mw - 8)) + 'px';
+    menu.style.top = Math.max(8, Math.min(clientY, vh - mh - 8)) + 'px';
+  }
+
+  function showNodeMenu(nodeId, clientX, clientY) {
+    hideNodeMenu(); hideRowMenu(); hideContextMenu();
+    const n = state().canvas.nodes[nodeId];
+    const it = n && state().items[n.itemId];
+    if (!n || !it) return;
+    const isProj = isProjectItem(it);
+    const isNote = it.type === 'note';
+    const isTask = it.type === 'task';
+    const rows = [];
+    if (isTask && !isProj) rows.push(['convert-project', '▣ 프로젝트로 변환']);
+    if (isProj) rows.push(['convert-task', '□ 일반 작업으로 변환']);
+    if (isTask) rows.push(['convert-sticky', '▤ 포스트잇으로 변환']);
+    if (isNote) rows.push(['convert-task-note', '↗ 할 일로 변환']);
+    rows.push(['-']);
+    rows.push(['detail', '✎ 상세 편집']);
+    if (isTask) rows.push(['add-sub', '＋ 하위 작업 추가']);
+    rows.push(['lock', n.locked ? '🔓 위치 잠금 해제' : '🔒 위치 잠금']);
+    rows.push(['-']);
+    rows.push(['delete', '🗑 삭제']);
+    const menu = el('div', 'canvas-context-menu node-context-menu', { id: 'node-context-menu', role: 'menu', 'aria-label': '노드 메뉴' });
+    menu.innerHTML = rows.map(([k, label]) => (k === '-' ? '<div class="ctx-sep" aria-hidden="true"></div>' : `<button type="button" class="ctx-item${k === 'delete' ? ' ctx-danger' : ''}" role="menuitem" data-node-menu="${k}">${label}</button>`)).join('');
+    placeCtxMenu(menu, clientX, clientY);
+    nodeMenuEl = { el: menu, nodeId };
+  }
+
+  function handleNodeMenuAction(act, nodeId) {
+    const n = state().canvas.nodes[nodeId];
+    const it = n && state().items[n.itemId];
+    hideNodeMenu();
+    if (!n || !it) return;
+    const undoToast = (msg) => {
+      if (!ui || !ui.toast) return;
+      ui.toast(msg, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('변환을 되돌렸어요.'); } });
+    };
+    if (act === 'convert-project') {
+      store.beginBatch('프로젝트로 변환');
+      let res;
+      try {
+        res = store.convertNodeToProject(nodeId);
+        if (res && res.ok) store.reflowArea('projects', { sizes: Object.fromEntries(sizes) });
+      } finally { store.endBatch(); }
+      if (res && res.ok) {
+        selection.nodes.clear(); selection.edges.clear(); selection.stickies.clear(); selection.widgets.clear();
+        selection.nodes.add(nodeId);
+        render();
+        undoToast(`‘${it.title}’을(를) 프로젝트로 변환했어요 · 홈 진행 중 프로젝트에 바로 반영됩니다`);
+      } else if (ui && ui.toast) ui.toast((res && res.reason) || '프로젝트로 변환하지 못했어요.', 'warn');
+      return;
+    }
+    if (act === 'convert-task') {
+      store.beginBatch('일반 작업으로 변환');
+      let res;
+      try { res = store.convertProjectToTask(nodeId); } finally { store.endBatch(); }
+      if (res && res.ok) {
+        render();
+        undoToast(`‘${it.title}’을(를) 일반 작업으로 변환했어요`);
+      } else if (ui && ui.toast) ui.toast((res && res.reason) || '일반 작업으로 변환하지 못했어요.', 'warn');
+      return;
+    }
+    if (act === 'convert-sticky') {
+      const res = store.convertNodeToSticky(nodeId);
+      if (res && res.ok) {
+        selection.nodes.clear(); selection.stickies.clear(); selection.edges.clear();
+        render();
+        if (ui && ui.toast) ui.toast(`‘${it.title}’을(를) 포스트잇으로 변환했어요`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('변환을 되돌렸어요.'); } });
+      } else if (ui && ui.toast) ui.toast((res && res.reason) || '포스트잇으로 변환하지 못했어요.', 'warn');
+      return;
+    }
+    if (act === 'convert-task-note') {
+      store.convertNoteToTask(it.id);
+      render();
+      if (ui && ui.toast) ui.toast('메모를 할 일로 전환했어요. 같은 itemId 라서 리스트·캔버스에 즉시 반영됩니다.');
+      return;
+    }
+    if (act === 'detail') {
+      if (ui && ui.openInlineEditor) ui.openInlineEditor(it.id, 'node', nodeId);
+      return;
+    }
+    if (act === 'add-sub') {
+      selection.nodes.clear(); selection.nodes.add(nodeId);
+      editing = { nodeId, kind: 'subtask', chain: true };
+      renderNodes();
+      focusEditor();
+      return;
+    }
+    if (act === 'lock') { store.setNodeLocked(nodeId, !n.locked); return; }
+    if (act === 'delete') {
+      if (nodeClickTimer) { clearTimeout(nodeClickTimer); nodeClickTimer = null; }
+      selection.nodes.clear(); selection.edges.clear(); selection.stickies.clear(); selection.widgets.clear();
+      selection.nodes.add(nodeId);
+      updateSelectionClasses();
+      selectionActions().deleteNodesData();
+      return;
+    }
+  }
+
+  function applyWsRowDue(itemId, dateStr) {
+    const it = state().items[itemId];
+    if (!it) return;
+    const cur = effectiveDueAt(it) || null;
+    if ((dateStr || null) === cur) return;
+    const res = store.updateItemProperties(itemId, { dueAt: dateStr || null, scheduledAt: null }, { label: dateStr ? '마감일 설정' : '마감일 지우기' });
+    if (!res || !res.ok) {
+      if (ui && ui.toast) ui.toast((res && res.reason) || '날짜를 바꾸지 못했어요.', 'warn');
+      return;
+    }
+    render();
+    if (ui && ui.toast) {
+      ui.toast(dateStr ? `‘${it.title}’ 마감일을 ${dateStr}(으)로 설정했어요.` : `‘${it.title}’ 마감일을 지웠어요(미정).`, 'success', {
+        actionLabel: '실행 취소',
+        onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('마감일 변경을 되돌렸어요.'); },
+      });
+    }
+  }
+
+  function showRowMenu(itemId, clientX, clientY) {
+    hideRowMenu(); hideNodeMenu(); hideContextMenu();
+    const it = state().items[itemId];
+    if (!it) return;
+    const cur = effectiveDueAt(it) || '';
+    const menu = el('div', 'canvas-context-menu row-context-menu', { id: 'ws-row-menu', role: 'menu', 'aria-label': '할 일 메뉴', 'data-row-item': itemId });
+    menu.innerHTML =
+      '<div class="ctx-menu-title">마감일(D-day) 설정</div>' +
+      '<div class="ctx-date-row">' +
+      '<button type="button" class="ctx-chip" role="menuitem" data-row-menu="due-today">오늘</button>' +
+      '<button type="button" class="ctx-chip" role="menuitem" data-row-menu="due-tomorrow">내일</button>' +
+      '<button type="button" class="ctx-chip" role="menuitem" data-row-menu="due-clear">날짜 지우기(미정)</button>' +
+      '</div>' +
+      `<label class="ctx-date-label">날짜 선택 <input type="date" class="ctx-date-input" data-row-date="1" value="${escapeHtml(cur)}" aria-label="마감일 날짜 선택" /></label>` +
+      '<div class="ctx-sep" aria-hidden="true"></div>' +
+      '<button type="button" class="ctx-item" role="menuitem" data-row-menu="rename">이름 수정</button>' +
+      `<button type="button" class="ctx-item" role="menuitem" data-row-menu="important">${it.important ? '★ 중요 해제' : '☆ 중요 표시'}</button>` +
+      '<button type="button" class="ctx-item" role="menuitem" data-row-menu="detail">상세 편집</button>' +
+      '<div class="ctx-sep" aria-hidden="true"></div>' +
+      '<button type="button" class="ctx-item ctx-danger" role="menuitem" data-row-menu="delete">삭제</button>';
+    placeCtxMenu(menu, clientX, clientY);
+    rowMenuEl = { el: menu, itemId };
+    const dateInp = menu.querySelector('.ctx-date-input');
+    if (dateInp) {
+      dateInp.addEventListener('change', () => {
+        const val = String(dateInp.value || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+        hideRowMenu();
+        applyWsRowDue(itemId, val);
+      });
+      dateInp.addEventListener('click', (ev) => ev.stopPropagation());
+    }
+  }
+
+  function startWsRowRename(itemId) {
+    const it = state().items[itemId];
+    if (!it) return;
+    const row = root.querySelector(`.ws-item[data-ws-item="${itemId}"]`);
+    const titleBtn = row && row.querySelector('.ws-item-title');
+    if (!row || !titleBtn) return;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'ws-item-rename';
+    inp.value = it.title;
+    inp.setAttribute('data-ws-rename', itemId);
+    inp.setAttribute('aria-label', '제목 수정');
+    inp.setAttribute('autocomplete', 'off');
+    titleBtn.replaceWith(inp);
+    let closed = false;
+    const finish = (save) => {
+      if (closed) return;
+      closed = true;
+      const cur = state().items[itemId];
+      const val = String(inp.value || '').trim();
+      if (save && cur && val && val !== cur.title) {
+        store.updateItem(itemId, { title: val }, { label: '제목 수정' });
+        if (ui && ui.toast) ui.toast('제목을 수정했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      }
+      renderWidgets(true);
+    };
+    inp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); finish(true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
+    inp.addEventListener('click', (ev) => ev.stopPropagation());
+    inp.focus();
+    if (inp.select) inp.select();
+  }
+
+  /* ---- 위젯 예정 날짜 박스 클릭 → 그 날짜 그룹 전체 마감일 변경 (r32) ---- */
+  let wsDatePopEl = null;
+  function hideWsDatePop() {
+    if (wsDatePopEl && wsDatePopEl.parentElement) wsDatePopEl.parentElement.removeChild(wsDatePopEl);
+    wsDatePopEl = null;
+  }
+  function openWsDatePop(boxEl, dateStr) {
+    hideWsDatePop();
+    if (!boxEl || !dateStr) return;
+    const pop = el('div', 'date-edit-pop ws-date-pop', { role: 'dialog', 'aria-label': '예정 날짜 변경' });
+    const groupItems = (buildUnifiedLeftModel(state(), store.today()).upcoming || []).filter((i) => effectiveDueAt(i) === dateStr);
+    pop.innerHTML = `<div class="dep-title">예정 날짜 변경</div>` +
+      `<label class="dep-row">날짜 <input type="date" class="dep-input" value="${escapeHtml(dateStr)}" aria-label="새 예정 날짜" /></label>` +
+      `<div class="dep-actions"><button type="button" class="dep-apply">적용</button><button type="button" class="dep-cancel">취소</button></div>` +
+      `<div class="dep-hint">${groupItems.length}개 작업의 예정 날짜를 한 번에 바꿉니다.</div>`;
+    document.body.appendChild(pop);
+    const br = boxEl.getBoundingClientRect();
+    const pw = pop.offsetWidth || 220, ph = pop.offsetHeight || 120;
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    pop.style.left = Math.max(8, Math.min(br.left, vw - pw - 8)) + 'px';
+    pop.style.top = Math.max(8, Math.min(br.bottom + 6, vh - ph - 8)) + 'px';
+    wsDatePopEl = pop;
+    const inp = pop.querySelector('.dep-input');
+    const apply = () => {
+      const val = String(inp && inp.value || '');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) { if (ui && ui.toast) ui.toast('날짜를 선택해 주세요.', 'warn'); return; }
+      hideWsDatePop();
+      applyWsDateGroupChange(dateStr, val);
+    };
+    const aBtn = pop.querySelector('.dep-apply');
+    const cBtn = pop.querySelector('.dep-cancel');
+    if (aBtn) aBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); apply(); });
+    if (cBtn) cBtn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); hideWsDatePop(); });
+    if (inp) {
+      inp.addEventListener('click', (ev) => ev.stopPropagation());
+      inp.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); apply(); }
+        else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); hideWsDatePop(); }
+      });
+      try { inp.focus(); } catch (err) { /* 무시 */ }
+    }
+  }
+  function applyWsDateGroupChange(oldDate, newDate) {
+    if (!oldDate || !newDate || oldDate === newDate) return;
+    const today = store.today();
+    const targets = (buildUnifiedLeftModel(state(), today).upcoming || []).filter((i) => effectiveDueAt(i) === oldDate);
+    if (!targets.length) return;
+    const ids = targets.map((i) => i.id);
+    store.beginBatch('예정 날짜 변경');
+    let okCount = 0;
+    try {
+      for (const id of ids) {
+        const res = store.updateItemProperties(id, { dueAt: newDate, scheduledAt: null }, { label: '예정 날짜 변경' });
+        if (res && res.ok) okCount += 1;
+      }
+    } finally { store.endBatch(); }
+    render();
+    if (ui && ui.toast) {
+      ui.toast(`예정 날짜를 ${oldDate} → ${newDate}(으)로 바꿨어요 (${okCount}개)`, 'success', {
+        actionLabel: '실행 취소',
+        onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('예정 날짜 변경을 되돌렸어요.'); },
+      });
+    }
+  }
+
   function onViewportContextMenu(e) {
     // Ctrl/Cmd 박스 선택 중(또는 Ctrl+드래그 직후)에는 브라우저 컨텍스트 메뉴가 끼어들지 않게 한다.
     if ((drag && drag.kind === 'marquee') || Date.now() - lastMarqueeEndAt < 400) {
@@ -7231,7 +7497,17 @@ export function createCanvasController({ store, root, ui }) {
     }
     const t = e.target;
     if (!t || !t.closest) return;
-    // r16: 캔버스 위젯 우클릭 → 화면 고정 ↔ 캔버스 배율 연동 전환
+    // r32: 캔버스 위젯 할 일 행 우클릭 → 행 컨텍스트 메뉴만 연다(위젯 배율 전환·위젯 메뉴로 절대 전파 금지)
+    const wsRowCtx = t.closest('.ws-item');
+    if (wsRowCtx && wsRowCtx.dataset.wsItem) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      if (typeof e.stopPropagation === 'function') e.stopPropagation();
+      showRowMenu(wsRowCtx.dataset.wsItem, e.clientX, e.clientY);
+      return;
+    }
+    // r32: 위젯 본문(행이 아닌 영역·입력 등) 우클릭은 배율 전환/위젯 메뉴를 열지 않는다
+    if (t.closest('.ws-w-body') && !t.closest('.ws-w-head')) return;
+    // r16: 캔버스 위젯(헤더/카드) 우클릭 → 화면 고정 ↔ 캔버스 배율 연동 전환
     const wElCtx = t.closest('.ws-widget');
     if (wElCtx && wElCtx.dataset.widgetId) {
       if (typeof e.preventDefault === 'function') e.preventDefault();
@@ -7259,7 +7535,14 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     if (t.closest('.zoom-controls, .minimap, .canvas-legend, .canvas-empty, .connect-guide, #edge-menu, #node-quickbar, #snap-guides, input, textarea, select')) return;
-    const onNode = !!t.closest('.node');
+    // r32: 캔버스 노드 우클릭 → 노드 컨텍스트 메뉴(프로젝트/포스트잇 변환·상세 편집·하위 작업·잠금·삭제)
+    const nodeCtx = t.closest('#node-layer .node[data-node-id]');
+    if (nodeCtx) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      showNodeMenu(nodeCtx.dataset.nodeId, e.clientX, e.clientY);
+      return;
+    }
+    const onNode = false;
     if (!onNode && !isEmptyCanvasTarget(t)) return;
     if (typeof e.preventDefault === 'function') e.preventDefault();
     showContextMenu(e.clientX, e.clientY);
@@ -7273,6 +7556,18 @@ export function createCanvasController({ store, root, ui }) {
     if (incorporateMenuEl) {
       if (e.target && incorporateMenuEl.contains && incorporateMenuEl.contains(e.target)) return;
       applyIncorporateChoice('cancel');
+    }
+    if (nodeMenuEl) {
+      if (e.target && nodeMenuEl.el.contains && nodeMenuEl.el.contains(e.target)) return;
+      hideNodeMenu();
+    }
+    if (rowMenuEl) {
+      if (e.target && rowMenuEl.el.contains && rowMenuEl.el.contains(e.target)) return;
+      hideRowMenu();
+    }
+    if (wsDatePopEl) {
+      if (e.target && wsDatePopEl.contains && wsDatePopEl.contains(e.target)) return;
+      hideWsDatePop();
     }
     if (!ctxMenu) return;
     if (e.target && ctxMenu.contains && ctxMenu.contains(e.target)) return;
@@ -7293,6 +7588,36 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     const btn = t && t.closest ? t.closest('[data-ctx-action]') : null;
+    // r32: 노드 우클릭 메뉴
+    const nbtn = t && t.closest ? t.closest('[data-node-menu]') : null;
+    if (nbtn && nodeMenuEl) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      handleNodeMenuAction(nbtn.dataset.nodeMenu, nodeMenuEl.nodeId);
+      return;
+    }
+    // r32: 캔버스 위젯 할 일 행 우클릭 메뉴
+    const rbtn = t && t.closest ? t.closest('button[data-row-menu]') : null;
+    if (rbtn && rowMenuEl) {
+      if (typeof e.preventDefault === 'function') e.preventDefault();
+      const itemId = rowMenuEl.itemId;
+      const act = rbtn.dataset.rowMenu;
+      const it = state().items[itemId];
+      hideRowMenu();
+      if (!it) return;
+      if (act === 'due-today') applyWsRowDue(itemId, store.today());
+      else if (act === 'due-tomorrow') applyWsRowDue(itemId, addDaysStr(store.today(), 1));
+      else if (act === 'due-clear') applyWsRowDue(itemId, null);
+      else if (act === 'rename') startWsRowRename(itemId);
+      else if (act === 'important') {
+        store.toggleImportant(itemId);
+        if (ui && ui.toast) ui.toast(it.important ? '중요 표시를 껐어요.' : '중요 작업으로 표시했어요.');
+      } else if (act === 'detail') {
+        if (ui && ui.openInlineEditor) ui.openInlineEditor(itemId, 'widget');
+      } else if (act === 'delete') {
+        deleteWidgetItem(itemId);
+      }
+      return;
+    }
     if (!btn || !ctxMenu) return;
     if (typeof e.preventDefault === 'function') e.preventDefault();
     const pos = ctxMenu._client || { x: 0, y: 0 };
@@ -7315,6 +7640,9 @@ export function createCanvasController({ store, root, ui }) {
     if (e.key === 'Escape' && linkMenuEl) applyLinkChoice('cancel');
     if (e.key === 'Escape' && incorporateMenuEl) applyIncorporateChoice('cancel');
     if (e.key === 'Escape' && ctxMenu) hideContextMenu();
+    if (e.key === 'Escape' && nodeMenuEl) hideNodeMenu();
+    if (e.key === 'Escape' && rowMenuEl) hideRowMenu();
+    if (e.key === 'Escape' && wsDatePopEl) hideWsDatePop();
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('pointerdown', onDocumentPointerDownForMenu, true);
@@ -7394,7 +7722,8 @@ export function createCanvasController({ store, root, ui }) {
     } else if (action === 'add-child') {
       createChildAt(nodeId);
     } else if (action === 'edit') {
-      if (ui && ui.openInlineEditor) ui.openInlineEditor(node.itemId, 'node', nodeId);
+      // r32: 연필 = 그 자리에서 제목 인라인 수정(상세 편집 패널 아님 — 상세는 우클릭 메뉴/⋯ 에서)
+      startTitleEdit(nodeId);
     } else if (action === 'delete') {
       // r31: 노드 인라인 휴지통 — 이 노드만 선택해 기존 노드 데이터 삭제 로직(삭제 확인 모달 설정 존중 · Ctrl+Z/토스트 Undo)으로 삭제
       if (nodeClickTimer) { clearTimeout(nodeClickTimer); nodeClickTimer = null; }
@@ -8180,7 +8509,10 @@ export function createCanvasController({ store, root, ui }) {
   });
   // 위젯 헤더 우클릭 → 같은 더보기 메뉴 (P1.6: 우클릭·더보기 = 오버플로 기본 위치)
   root.addEventListener('contextmenu', (e) => {
-    const wEl = e.target && e.target.closest ? e.target.closest('.ws-widget') : null;
+    const tgt = e.target;
+    // r32: 할 일 행·위젯 본문 우클릭은 위젯 메뉴(배율 전환 포함)를 열지 않는다
+    if (tgt && tgt.closest && (tgt.closest('.ws-item') || tgt.closest('.ws-w-body'))) return;
+    const wEl = tgt && tgt.closest ? tgt.closest('.ws-widget') : null;
     if (!wEl) return;
     const key = wEl.dataset.widgetId;
     if (!key) return;
@@ -8189,6 +8521,13 @@ export function createCanvasController({ store, root, ui }) {
   });
   root.addEventListener('click', (e) => {
     if (!e.target || !e.target.closest) return;
+    // r32: 예정 날짜 박스 클릭 → 날짜 변경 팝오버
+    const dateBox = e.target.closest('.ws-date-box[data-ws-date-box]');
+    if (dateBox) {
+      e.preventDefault(); e.stopPropagation();
+      openWsDatePop(dateBox, dateBox.dataset.wsDateBox);
+      return;
+    }
     if (!e.target.closest('.ws-widget')) return;
     if (Date.now() < wsClickSuppressUntil) { e.preventDefault(); e.stopPropagation(); return; }
     onWorkspaceClick(e);

@@ -1,0 +1,313 @@
+{
+ "passed": 61,
+ "failed": 0,
+ "total": 61,
+ "results": [
+  {
+   "name": "A1 위젯 행을 빈 캔버스로 드래그 → 드롭 위치에 노드 생성(canvasCard·manual) · 위젯 목록에도 그대로 유지(같은 itemId 공존) · DOM 노드 표시",
+   "ok": true,
+   "detail": "dp=752,277 node=554,126 card=true rowStill=true dom=true"
+  },
+  {
+   "name": "A2 독립 작업 노드를 다시 마우스로 드래그 → 제자리 복귀·차단 토스트 없이 원하는 위치로 자유 이동(manual:true) · render() 후에도 그대로",
+   "ok": true,
+   "detail": "from=554,126 to=704,56 delta=150,-70 afterRender=704,56 toast=\"노드 1개 이동 · 위치가 수동 위치로 저장됩니다\""
+  },
+  {
+   "name": "A3 노드 이동 Undo(Ctrl+Z) → 직전 위치로 복귀",
+   "ok": true,
+   "detail": "undo=554,126 expected=554,126"
+  },
+  {
+   "name": "A4 잠금(🔒) 노드는 드래그해도 이동하지 않음(기존 규칙 유지)",
+   "ok": true,
+   "detail": "pos=554,126 locked=true"
+  },
+  {
+   "name": "A5 다중 선택(Shift) 드래그 → 선택한 독립 노드들이 같은 델타로 함께 이동(수동 위치 저장 · 스냅 허용)",
+   "ok": true,
+   "detail": "dA=108,-47 dB=108,-47 A=662,79 B=702,229"
+  },
+  {
+   "name": "A5b 다중 이동 Undo → 원래 위치로 함께 복원",
+   "ok": true,
+   "detail": "undo=554,126 기대=554,126"
+  },
+  {
+   "name": "A6 독립 노드를 프로젝트 노드 위에 드롭 → 기존 편입 선택 메뉴(하위 노드/내부 체크리스트)가 뜸(회귀 유지)",
+   "ok": true,
+   "detail": "‘편입 대상 프로젝트’에 편입할까요?‘자유이동 대상’을(를) 어떤 방식으로 넣을지 선택하세요.하위 노드로 연결내부 체크리스트로 추가✕"
+  },
+  {
+   "name": "B1 긴 한글 제목·날짜 배지 노드: word-break keep-all · overflow-wrap break-word · 제목이 단어 중간에서 끊기지 않고 한 줄로 유지(뉴모토 뮤즈로 인스타 연결해보기 / 계란이랑 김 (와마트))",
+   "ok": true,
+   "detail": "long={\"wb\":\"keep-all\",\"ow\":\"break-word\",\"nw\":290,\"tw\":231,\"th\":23,\"tsh\":23,\"nsh\":77,\"nch\":71,\"singleLine\":true,\"dueBelow\":true,\"dueW\":231,\"text\":\"뉴모토 뮤즈로 인스타 연결해보기\"} short={\"wb\":\"keep-all\",\"ow\":\"break-word\",\"nw\":240,\"tw\":181,\"th\":23,\"tsh\":23,\"nsh\":77,\"nch\":71,\"singleLine\":true,\"dueBelow\":true,\"dueW\":181,\"text\":\"계란이랑 김 (와마트)\"}"
+  },
+  {
+   "name": "B2 노드 폭 auto-fit(최소 240px · 긴 제목 344px 상한) + 날짜 배지(12/31(목)·D-1)는 제목 아래 메타 줄로 분리 · 카드 밖 넘침 없음(제목 높이 ≤ 카드 높이)",
+   "ok": true,
+   "detail": "longW=290 shortW=240 dueBelow=true/true tsh/th=23/23,23/23 inside=true/true"
+  },
+  {
+   "name": "B3 도구 아이콘(.node-tools)은 절대 위치 오버레이 — 호버·선택으로 아이콘이 보여도 노드 폭·제목 폭이 줄지 않음",
+   "ok": true,
+   "detail": "visible=true pos=absolute nodeW=240→240 titleW=181→181"
+  },
+  {
+   "name": "B4 캔버스 축소 배율(zoom 0.45·0.6)에서도 모든 노드 제목이 세로 1글자로 붕괴·넘침 없음 — 제목 폭 ≥ 120px · 제목이 카드 안에 머무름 · 레이아웃 폭 유지",
+   "ok": true,
+   "detail": "[{\"z\":0.45,\"rows\":[[\"뉴모토 뮤즈로 인스타 \",231,23,23,290,true,true],[\"계란이랑 김 (와마트)\",181,23,23,240,true,true],[\"아주 긴 한글 제목 작\",285,23,23,344,true,true],[\"디자인\",242,23,23,340,true,true]]},{\"z\":0.6,\"rows\":[[\"뉴모토 뮤즈로 인스타 \",231,23,23,290,true,true],[\"계란이랑 김 (와마트)\",181,23,23,240,true,true],[\"아주 긴 한글 제목 작\",285,47,47,344,true,true],[\"디자인\",242,23,23,340,true,true]]}]"
+  },
+  {
+   "name": "B5 자동 정렬(runAutoArrange)은 넓어진 노드 크기를 반영해 겹침 없이 정렬(회귀 유지)",
+   "ok": true,
+   "detail": "n=4 overlap=false"
+  },
+  {
+   "name": "C1 노드 ✏️ 클릭 → 오른쪽 상세 패널(#inline-editor)이 열리지 않고 노드 안 제목 입력칸(.node-title-input)이 포커스됨",
+   "ok": true,
+   "detail": "inp=true edClosed=true active=node-title-input"
+  },
+  {
+   "name": "C2 인라인 입력칸에서 Enter → 제목 저장 · 위젯 목록에도 즉시 반영(같은 itemId)",
+   "ok": true,
+   "detail": "item=true inWidget=true"
+  },
+  {
+   "name": "C3 노드 퀵바 ✎ 클릭 → 상세 패널이 아니라 노드 안 인라인 제목 수정 시작",
+   "ok": true,
+   "detail": "inp=true edClosed=true"
+  },
+  {
+   "name": "C4 퀵바 ⋯ 더보기 → 상세 편집 클릭은 기존처럼 전체 상세 편집 패널을 엶",
+   "ok": true,
+   "detail": "edOpen=true ieTitle=인라인 수정 대상"
+  },
+  {
+   "name": "C5 캔버스 위젯 행 ✎ 클릭 → 상세 패널 대신 그 행 자리 인라인 입력창(.ws-item-rename) 표시 · 포커스",
+   "ok": true,
+   "detail": "inp=true edClosed=true active=ws-item-rename"
+  },
+  {
+   "name": "C5b 위젯 행 인라인 수정 Enter 저장 → 항목 제목 갱신 · 행에 새 제목 표시",
+   "ok": true,
+   "detail": "found=true"
+  },
+  {
+   "name": "C6 홈 위젯 행 ✎ 클릭 → 그 자리 인라인 입력창(.hm-item-rename) · 상세 패널 안 열림",
+   "ok": true,
+   "detail": "inp=true edClosed=true"
+  },
+  {
+   "name": "C6b 홈 인라인 수정 Enter 저장",
+   "ok": true,
+   "detail": "found=true"
+  },
+  {
+   "name": "D1 캔버스 노드 우클릭 → 브라우저 메뉴 대신 노드 컨텍스트 메뉴(#node-context-menu) — 프로젝트로 변환·포스트잇으로 변환·상세 편집·하위 작업 추가·위치 잠금·삭제",
+   "ok": true,
+   "detail": "▣ 프로젝트로 변환▤ 포스트잇으로 변환✎ 상세 편집＋ 하위 작업 추가🔒 위치 잠금🗑 삭제"
+  },
+  {
+   "name": "D2 우클릭 → 프로젝트로 변환: category=project · 캔버스 노드가 프로젝트 카드(.project-node)로 전환 · 홈 진행 중 프로젝트 카드/카운트 즉시 반영 · Undo 1회로 일반 작업 노드 복원",
+   "ok": true,
+   "detail": "cat=project cls=node project-node is-project selected homeCard=true count=1 undoCat=life nodeCard=true"
+  },
+  {
+   "name": "D3 프로젝트 노드 우클릭 → 일반 작업으로 변환(하위 작업 없음): category=life · canvasCard 노드로 전환 · 캔버스에 유지",
+   "ok": true,
+   "detail": "has=true cat=life card=true cls=node is-task is-independent is-compact-task selected"
+  },
+  {
+   "name": "D3b 하위 작업이 있는 프로젝트는 일반 작업으로 변환하지 않고 안내(안전 거부)",
+   "ok": true,
+   "detail": "ok=false reason=하위 작업 1개가 있는 프로젝트는 일반 작업으로 바꿀 수 없어요. 하위 작업을 먼저 정리해 주세요. cat=project"
+  },
+  {
+   "name": "D4 우클릭 → 포스트잇으로 변환: 그 자리 (node.x,node.y)에 연한 라임 포스트잇 생성(제목·메모 포함) · 작업 노드 정리 · DOM 포스트잇 표시",
+   "ok": true,
+   "detail": "stk=640,420 lime memo=\"포스트잇 변환 작업\\n메모 내용\" taskGone=true nodeGone=true dom=true"
+  },
+  {
+   "name": "D4b 포스트잇 변환 Undo 1회 → 원래 작업 항목·노드·위치 복원 · 변환 포스트잇 제거",
+   "ok": true,
+   "detail": "task=true node=640,420 dom=true"
+  },
+  {
+   "name": "D5 노드 메뉴는 바깥 클릭·Esc로 닫힘",
+   "ok": true,
+   "detail": "open=true closedByOutside=true closedByEsc=true"
+  },
+  {
+   "name": "D6 노드 우클릭 메뉴 \"상세 편집\" → 전체 상세 편집 패널 열림",
+   "ok": true,
+   "detail": "open=true"
+  },
+  {
+   "name": "E1 캔버스 위젯 할 일 행 우클릭 → 행 컨텍스트 메뉴(#ws-row-menu): 마감일 설정(오늘·내일·날짜 선택·날짜 지우기) · 이름 수정 · 중요 · 상세 편집 · 삭제",
+   "ok": true,
+   "detail": "마감일(D-day) 설정오늘내일날짜 지우기(미정)날짜 선택 이름 수정☆ 중요 표시상세 편집삭제"
+  },
+  {
+   "name": "E2 위젯 행 우클릭 시 위젯이 작아지지 않음 — 배율 연동 전환(zoomLinked) 일어나지 않고 위젯 폭 그대로 · 위젯 메뉴(#hm/ws-w-menu) 미표시",
+   "ok": true,
+   "detail": "zl=false→false w=340→340"
+  },
+  {
+   "name": "E3 행 메뉴 \"내일\" 클릭 → 마감일이 내일로 변경 · 토스트 + 실행 취소 안내",
+   "ok": true,
+   "detail": "due=2026-12-31 expect=2026-12-31 toast=‘행메뉴 대상’ 마감일을 2026-12-31(으)로 설정했어요."
+  },
+  {
+   "name": "E3b 마감일 변경 Undo → 원래 날짜(오늘) 복원",
+   "ok": true,
+   "detail": "due=2026-12-30"
+  },
+  {
+   "name": "E4 행 메뉴 날짜 선택 달력 입력 변경 → 해당 날짜로 마감일 적용",
+   "ok": true,
+   "detail": "due=2027-01-02 expect=2027-01-02"
+  },
+  {
+   "name": "E5 행 메뉴 \"날짜 지우기(미정)\" → 마감일 null · 미정 위젯으로 이동",
+   "ok": true,
+   "detail": "due=null inUnsched=true"
+  },
+  {
+   "name": "E6 행 메뉴 \"이름 수정\" → 그 행 자리 인라인 입력창 표시(상세 패널 아님)",
+   "ok": true,
+   "detail": "inp=true edClosed=true"
+  },
+  {
+   "name": "E6b 행 메뉴 이름 수정 Enter 저장",
+   "ok": true,
+   "detail": "found=true"
+  },
+  {
+   "name": "E7 행 메뉴 \"중요 표시\" → important 토글",
+   "ok": true,
+   "detail": "important=true"
+  },
+  {
+   "name": "E8 행 메뉴 \"상세 편집\" → 전체 상세 편집 패널 열림(기존 경로 유지)",
+   "ok": true,
+   "detail": "open=true"
+  },
+  {
+   "name": "E9 행 메뉴 \"삭제\" → 항목 삭제 · 토스트 되돌리기로 복원",
+   "ok": true,
+   "detail": "gone=true back=true"
+  },
+  {
+   "name": "E10 행 메뉴 Esc 닫기",
+   "ok": true,
+   "detail": "open=true closed=true"
+  },
+  {
+   "name": "F1 캔버스 예정 날짜 박스가 클릭 가능한 버튼(data-ws-date-box · title=\"클릭해서 예정 날짜 변경\" · cursor pointer)",
+   "ok": true,
+   "detail": "tag=BUTTON d=2027-01-01 title=클릭해서 예정 날짜 변경 cursor=pointer"
+  },
+  {
+   "name": "F2 캔버스 예정 날짜 박스 클릭 → 날짜 선택 팝오버(#ws-date-pop) 표시",
+   "ok": true,
+   "detail": "예정 날짜 변경날짜 적용취소2개 작업의 예정 날짜를 한 번에 바꿉니다."
+  },
+  {
+   "name": "F3 예정 날짜 그룹 일괄 변경 → 같은 날짜 작업 2개만 새 날짜로 · 다른 날짜 작업 그대로 · Undo 1회로 원복",
+   "ok": true,
+   "detail": "A=2027-01-04 B=2027-01-04 C=2027-01-02 expect=2027-01-04/2027-01-04/2027-01-02 undo=2027-01-01/2027-01-01"
+  },
+  {
+   "name": "F4 홈 예정 날짜 박스가 클릭 가능한 버튼(data-hm-date-box · cursor pointer)",
+   "ok": true,
+   "detail": "tag=BUTTON d=2027-01-01 cursor=pointer"
+  },
+  {
+   "name": "F5 홈 예정 날짜 박스 클릭 → 날짜 팝오버 → 적용 시 그룹 마감일 일괄 변경",
+   "ok": true,
+   "detail": "A=2027-01-04 B=2027-01-04"
+  },
+  {
+   "name": "F5b 홈 예정 날짜 변경 Undo → 원래 날짜 복원",
+   "ok": true,
+   "detail": "due=2027-01-01"
+  },
+  {
+   "name": "G1 홈 할 일 행 우클릭 → 행 컨텍스트 메뉴(#hm-row-menu): 마감일 설정(오늘·내일·날짜 선택·날짜 지우기)·이름 수정·중요·상세 편집·삭제",
+   "ok": true,
+   "detail": "마감일(D-day) 설정오늘내일날짜 지우기(미정)날짜 선택 이름 수정☆ 중요 표시상세 편집삭제"
+  },
+  {
+   "name": "G2 홈 행 메뉴 \"내일\" 클릭 → 마감일 내일로 변경 + 홈/캔버스 목록 반영",
+   "ok": true,
+   "detail": "due=2026-12-31"
+  },
+  {
+   "name": "G2b 홈 행 마감일 변경 Undo → 원래 날짜 복원",
+   "ok": true,
+   "detail": "due=2027-01-01"
+  },
+  {
+   "name": "H1 홈 진행 중 프로젝트 3개: 오른쪽 빈칸 없이 카드 3개가 가로 전체를 3등분으로 채움(폭 합+간격 ≈ 컨테이너 폭 · 좌우 끝 일치)",
+   "ok": true,
+   "detail": "gridW=824 cards=268,268,268 gaps=20 sum=824"
+  },
+  {
+   "name": "H2 프로젝트 카드 드래그(다 → 가 왼쪽) → 순서 변경 · settings.leftOrder 저장 · 카드 클릭(캔버스 이동)은 실행되지 않음",
+   "ok": true,
+   "detail": "before=정렬 프로젝트 가>정렬 프로젝트 나>정렬 프로젝트 다 after=정렬 프로젝트 다>정렬 프로젝트 가>정렬 프로젝트 나 leftOrder0=itm_my9m3wq4_e1fcds1e pcView=today"
+  },
+  {
+   "name": "H3 프로젝트 순서는 다시 렌더(화면 전환)해도 유지·저장되고, Undo 1회로 원래 순서 복원",
+   "ok": true,
+   "detail": "rendered=정렬 프로젝트 다>정렬 프로젝트 가>정렬 프로젝트 나 undo=정렬 프로젝트 가>정렬 프로젝트 나>정렬 프로젝트 다"
+  },
+  {
+   "name": "H4 프로젝트 카드 일반 클릭(이동 없음)은 기존처럼 캔버스 보기로 이동",
+   "ok": true,
+   "detail": "pcView=canvas"
+  },
+  {
+   "name": "I1 '캔버스에서 정리 →' 버튼: 다크(#DBEAFE)·라이트/혼합(#EFF6FF 배경·#1D4ED8 글씨) 모두 WCAG 대비 ≥4.5:1 로 또렷",
+   "ok": true,
+   "detail": "[{\"th\":\"dark\",\"color\":\"rgb(219, 234, 254)\",\"bg\":\"rgb(32, 55, 101)\",\"border\":\"rgba(96, 165, 250, 0.58)\",\"ratio\":9.58},{\"th\":\"light\",\"color\":\"rgb(29, 78, 216)\",\"bg\":\"rgb(239, 246, 255)\",\"border\":\"rgb(147, 197, 253)\",\"ratio\":6.16},{\"th\":\"hybrid\",\"color\":\"rgb(29, 78, 216)\",\"bg\":\"rgb(239, 246, 255)\",\"border\":\"rgb(147, 197, 253)\",\"ratio\":6.16}]"
+  },
+  {
+   "name": "I2 라이트 모드 노드 우클릭 메뉴: 밝은 메뉴 배경·진한 글씨(대비 ≥4.5) · 화면 밖 잘림 없음 · 테마 변경 후 메뉴 조작 가능",
+   "ok": true,
+   "detail": "color=rgb(15, 23, 42) bg=rgb(241, 244, 248) ratio=16.18 inViewport=true"
+  },
+  {
+   "name": "I3 혼합 모드: 노드 우클릭 메뉴 대비 ≥4.5 · 작업 노드 제목 대비 ≥4.5 (테마별 가독성 유지)",
+   "ok": true,
+   "detail": "menuRatio=16.18 titleRatio=17.85"
+  },
+  {
+   "name": "I4 다크 모드 행 우클릭 메뉴: 메뉴 항목·마감일 칩 글씨 대비 ≥4.5",
+   "ok": true,
+   "detail": "item=8.56 chip=9.85"
+  },
+  {
+   "name": "J1 새 기기(미수정 기본 시드 demo: 치과 예약·운동 30분)가 원격 방에 #sync 로 붙어도 demo 항목을 합치지 않고 원격 데이터를 채택 · 사용자가 수정한 로컬이 있으면 기존처럼 병합",
+   "ok": true,
+   "detail": "{\"a1\":\"apply\",\"r1\":\"local-default-seed\",\"a2\":\"merge\",\"r2\":\"first-join\",\"mergedDemo\":false}"
+  },
+  {
+   "name": "K1 모바일 390px: 홈·목록 정상 렌더(프로젝트·미정 작업 표시) · 가로 넘침 없음 · 페이지 오류 없음",
+   "ok": true,
+   "detail": "w=390 items=true noHScroll=true scrollW=390"
+  },
+  {
+   "name": "Z1 페이지 오류·콘솔 오류 없음",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "총계 — 통과 60 · 실패 0",
+   "ok": true,
+   "detail": "passed=60 failed=0"
+  }
+ ],
+ "page_errors": []
+}

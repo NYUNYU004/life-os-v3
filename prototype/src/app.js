@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261230b';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230b';
+} from './store.js?v=r17-20261230c';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230c';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261230b';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230b';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230b';
-import { createMobileView } from './mobile.js?v=r17-20261230b';
-import { createHome } from './home.js?v=r17-20261230b';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230b';
+} from './sync.js?v=r17-20261230c';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230c';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230c';
+import { createMobileView } from './mobile.js?v=r17-20261230c';
+import { createHome } from './home.js?v=r17-20261230c';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230c';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -4231,7 +4231,9 @@ document.addEventListener('click', (e) => {
   const floating = document.body.classList.contains('mobile-mode') || document.body.classList.contains('today-mode');
   const t = e.target;
   if (!t || !t.closest) return;
-  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]') || t.closest('[data-hm-act="edit"]') || t.closest('[data-hm-act="rename"]') || t.closest('[data-hm-act="delete"]') || (t.closest('.ws-item') && t.closest('[data-ws-act]'))) return;
+  if (t.closest('#inline-editor') || t.closest('[data-row-edit]') || t.closest('[data-m-edit]') || t.closest('[data-action="edit"]') || t.closest('[data-bento-act="edit"]') || t.closest('[data-bento-act="note"]') || t.closest('[data-hm-act="edit"]') || t.closest('[data-hm-act="rename"]') || t.closest('[data-hm-act="delete"]') || (t.closest('.ws-item') && t.closest('[data-ws-act]')) ||
+    // r32: 노드·행 우클릭 메뉴의 '상세 편집' 클릭은 메뉴가 닫힌 뒤에도 편집 패널을 유지한다
+    t.closest('[data-node-menu="detail"]') || t.closest('[data-row-menu="detail"]') || t.closest('[data-hm-row-menu="detail"]')) return;
   if (floating) {
     closeInlineEditor();
     return;

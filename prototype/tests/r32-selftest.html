@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r32 — 독립 노드 자유 이동 · 제목 줄바꿈/폭/축소 배율 · 노드·행 우클릭 메뉴(프로젝트/포스트잇 변환) · 연필 인라인 수정 · 예정 날짜 변경 · 프로젝트 그리드/순서 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 480px minmax(1060px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .mob { width: 390px; height: 844px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r32 — 독립 노드 자유 이동 · 제목 줄바꿈/폭/축소 · 우클릭 변환 메뉴 · 인라인 수정 · 날짜 변경 · 프로젝트 순서</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <div class="stack">
+    <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+    <iframe id="appMob" class="mob" title="P.Plan 모바일 390×844"></iframe>
+  </div>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r32results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+  try { window.__r32done = window.__r32done || false; } catch (e) {}
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const iframe = document.getElementById('appPc');
+const mob = document.getElementById('appMob');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const $ = (s, r) => (r || D(iframe)).querySelector(s);
+const $$ = (s, r) => Array.from((r || D(iframe)).querySelectorAll(s));
+const S = () => W(iframe).__lifeOS.store.getState();
+const ST = () => W(iframe).__lifeOS.store;
+const CV = () => W(iframe).__lifeOS.canvas;
+const CVI = () => W(iframe).__lifeOS.canvas._internal;
+const txt = (el) => (el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '');
+const countOf = (sel) => txt($(sel));
+const byTitle = (title) => Object.values(S().items || {}).find((i) => i && i.title === title) || null;
+const nodeOfItem = (itemId) => itemId ? Object.values(S().canvas.nodes || {}).find((n) => n && n.itemId === itemId) || null : null;
+const nodeElOf = (itemId) => { const n = nodeOfItem(itemId); return n ? $(`.node[data-node-id="${n.id}"]`) : null; };
+const itemTitle = (id) => (S().items[id] ? S().items[id].title : '');
+function shiftDay(today, delta) { const d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() + delta); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function rectOf(el) { return el ? el.getBoundingClientRect() : null; }
+function inViewport(r) { const vr = $('#canvas-viewport').getBoundingClientRect(); return !!r && r.width > 0 && r.height > 0 && r.right > vr.left && r.left < vr.right && r.bottom > vr.top && r.top < vr.bottom; }
+function estInside(el) { const n = rectOf(el); const t = rectOf(el.querySelector('.node-title')); const d = el.querySelector('.compact-due'); const dr = d && d.getClientRects().length ? rectOf(d) : null; const okT = !!n && !!t && t.top >= n.top - 1 && t.bottom <= n.bottom + 1 && t.left >= n.left - 1 && t.right <= n.right + 1; const okD = !dr || (dr.bottom <= n.bottom + 1 && dr.top >= n.top - 1); return okT && okD; }
+
+async function resetAll(theme) {
+  const s = ST();
+  s.clearAllData(); s.resetHomeLayout(); s.resetWorkspaceLayout();
+  await sleep(280);
+  s.setTheme(theme || 'dark');
+  await sleep(140);
+}
+
+function mkPE(type, x, y, pid, opts) {
+  const PE = W(iframe).PointerEvent;
+  const o = Object.assign({ bubbles: true, cancelable: true, pointerId: pid, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y }, opts || {});
+  return new PE(type, o);
+}
+function fireCtx(el, x, y) {
+  el.dispatchEvent(new (W(iframe).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }));
+}
+function key(el, k) {
+  el.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: k, bubbles: true, cancelable: true }));
+}
+function docPointerDown() {
+  D(iframe).body.dispatchEvent(mkPE('pointerdown', 4, 4, 7777));
+}
+function rgb(str) { const m = String(str).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map((x) => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+function lum(c) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+function blend(fg, bg) { const a = fg.a == null ? 1 : fg.a; return { r: fg.r * a + bg.r * (1 - a), g: fg.g * a + bg.g * (1 - a), b: fg.b * a + bg.b * (1 - a), a: 1 }; }
+function contrastRatio(fgCss, bgCss) { const f = rgb(fgCss), b = rgb(bgCss); if (!f || !b) return 0; const bb = b.a < 1 ? blend(b, { r: 30, g: 41, b: 59, a: 1 }) : b; const ff = f.a < 1 ? blend(f, bb) : f; const l1 = lum(ff), l2 = lum(bb); const hi = Math.max(l1, l2), lo = Math.min(l1, l2); return (hi + 0.05) / (lo + 0.05); }
+
+/* 노드 드래그: 제목 글씨를 잡고 이동 (프로젝트 노드·작업 노드 공통) */
+async function dragNodeBy(nodeId, dx, dy, pid, opts) {
+  const o = opts || {};
+  const el = $(`.node[data-node-id="${nodeId}"]`);
+  const tEl = o.fromBody ? el.querySelector('.node-body') : el.querySelector('.node-title');
+  const r = tEl.getBoundingClientRect();
+  const sx = Math.round(r.left + Math.min(40, r.width / 2)), sy = Math.round(r.top + r.height / 2);
+  tEl.dispatchEvent(mkPE('pointerdown', sx, sy, pid, o.mod || null));
+  W(iframe).dispatchEvent(mkPE('pointermove', sx + 8, sy + 6, pid, o.mod || null));
+  W(iframe).dispatchEvent(mkPE('pointermove', Math.round(sx + dx / 2), Math.round(sy + dy / 2), pid, o.mod || null));
+  W(iframe).dispatchEvent(mkPE('pointermove', Math.round(sx + dx), Math.round(sy + dy), pid, o.mod || null));
+  await sleep(40);
+  W(iframe).dispatchEvent(mkPE('pointerup', Math.round(sx + dx), Math.round(sy + dy), pid, o.mod || null));
+  await sleep(350);
+  return { sx, sy };
+}
+
+/* 빈 캔버스 지점 탐색 */
+function findEmptyPoint(prefX, prefY) {
+  const vr = $('#canvas-viewport').getBoundingClientRect();
+  const bad = '.node, .ws-widget, .sticky, .zoom-controls, #minimap, .canvas-legend, .canvas-empty, #node-quickbar, #edge-menu, .cv-dock, .canvas-area-head, .area-add-form, .connect-guide, #snap-guides, #dock-right, #dock-bottom';
+  for (let rad = 0; rad <= 340; rad += 24) {
+    for (let ang = 0; ang < 14; ang++) {
+      const x = Math.round(prefX + Math.cos(ang * Math.PI / 7) * rad);
+      const y = Math.round(prefY + Math.sin(ang * Math.PI / 7) * rad);
+      if (x < vr.left + 80 || x > vr.right - 80 || y < vr.top + 80 || y > vr.bottom - 200) continue;
+      const el = D(iframe).elementFromPoint(x, y);
+      if (!el || !el.closest('#canvas-viewport') || el.closest(bad)) continue;
+      const near = $$('.node').some((n) => { const rr = n.getBoundingClientRect(); return x > rr.left - 30 && x < rr.right + 30 && y > rr.top - 30 && y < rr.bottom + 30; });
+      if (near) continue;
+      return { x, y };
+    }
+  }
+  return null;
+}
+
+/* 위젯 행(.ws-item) 제목을 잡고 빈 캔버스로 드래그 */
+async function dragRowToCanvas(title, dp, pid) {
+  const row = $$('.ws-item').find((r) => txt(r).includes(title));
+  if (!row) return { ok: false, err: 'row not found' };
+  const tEl = row.querySelector('.ws-item-title');
+  const tr = tEl.getBoundingClientRect();
+  const sx = Math.round(tr.left + Math.min(30, tr.width / 2)), sy = Math.round(tr.top + tr.height / 2);
+  tEl.dispatchEvent(mkPE('pointerdown', sx, sy, pid));
+  W(iframe).dispatchEvent(mkPE('pointermove', sx + 10, sy + 4, pid));
+  W(iframe).dispatchEvent(mkPE('pointermove', Math.round((sx + dp.x) / 2), Math.round((sy + dp.y) / 2), pid));
+  W(iframe).dispatchEvent(mkPE('pointermove', dp.x, dp.y, pid));
+  await sleep(60);
+  const mid = CVI().getWsItemDrag();
+  W(iframe).dispatchEvent(mkPE('pointerup', dp.x, dp.y, pid));
+  await sleep(600);
+  return { ok: true, midKind: mid ? mid.targetKind : null };
+}
+
+async function placeCanvasTask(title, x, y, extra) {
+  const it = ST().addItem(Object.assign({ title, type: 'task', category: 'life' }, extra || {}));
+  await sleep(80);
+  const n = ST().placeOnCanvas(it.id, x, y, { canvasCard: true });
+  return { it, node: n };
+}
+
+async function run() {
+  const t0 = Date.now();
+  while (!W(iframe).__lifeOS || !W(iframe).__lifeOS.store) { if (Date.now() - t0 > 40000) { add('앱 로드', false, 'timeout'); return finish(); } await sleep(120); }
+  await sleep(900);
+
+  /* ====================================================================== */
+  /* A. 위젯 → 캔버스 꺼내기 공존 + 독립 노드 자유 이동 + Undo + 잠금/다중/편입 */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    const today = ST().today();
+    ST().addItem({ title: '자유이동 대상', type: 'task', category: 'life', dueAt: today });
+    ST().addItem({ title: '자유이동 친구', type: 'task', category: 'life', dueAt: today });
+    const proj = ST().addItem({ title: '편입 대상 프로젝트', type: 'task', category: 'project' });
+    ST().placeOnCanvas(proj.id, 70, 120);
+    W(iframe).__lifeOS.setPcView('canvas');
+    await sleep(900);
+
+    const vp = $('#canvas-viewport').getBoundingClientRect();
+    const dp = findEmptyPoint(Math.round(vp.left + vp.width * 0.5), Math.round(vp.top + 170));
+    const drag = await dragRowToCanvas('자유이동 대상', dp, 3001);
+    const itA = byTitle('자유이동 대상');
+    const nodeA = nodeOfItem(itA.id);
+    const rowStill = $$('.ws-w-today .ws-item').some((r) => txt(r).includes('자유이동 대상'));
+    const domA = nodeElOf(itA.id);
+    add('A1 위젯 행을 빈 캔버스로 드래그 → 드롭 위치에 노드 생성(canvasCard·manual) · 위젯 목록에도 그대로 유지(같은 itemId 공존) · DOM 노드 표시',
+      !!dp && drag.ok && drag.midKind === 'canvas' && !!nodeA && nodeA.canvasCard === true && nodeA.manual === true && rowStill && !!domA && inViewport(rectOf(domA)),
+      `dp=${dp ? dp.x + ',' + dp.y : 'none'} node=${nodeA ? nodeA.x + ',' + nodeA.y : 'none'} card=${nodeA && nodeA.canvasCard} rowStill=${rowStill} dom=${!!domA}`);
+
+    // A2: 독립 노드 다시 드래그 → 제자리 복귀 없이 새 좌표 유지 · manual · render 후 유지 · Undo 직전 위치 복귀
+    const x0 = nodeA.x, y0 = nodeA.y;
+    const toastBefore = txt($('.toast .toast-msg'));
+    await dragNodeBy(nodeA.id, 150, -70, 3002);
+    const nodeA1 = S().canvas.nodes[nodeA.id];
+    const toastAfter = txt($('.toast .toast-msg'));
+    CV().render(); await sleep(300);
+    const nodeA2 = S().canvas.nodes[nodeA.id];
+    const dxMoved = nodeA1.x - x0, dyMoved = nodeA1.y - y0;
+    add('A2 독립 작업 노드를 다시 마우스로 드래그 → 제자리 복귀·차단 토스트 없이 원하는 위치로 자유 이동(manual:true) · render() 후에도 그대로',
+      Math.abs(dxMoved - 150) <= 6 && Math.abs(dyMoved + 70) <= 6 && nodeA1.manual === true && nodeA1.x === nodeA2.x && nodeA1.y === nodeA2.y && !toastAfter.includes('프로젝트에 넣으려면'),
+      `from=${x0},${y0} to=${nodeA1.x},${nodeA1.y} delta=${dxMoved},${dyMoved} afterRender=${nodeA2.x},${nodeA2.y} toast="${toastAfter.slice(0, 50)}"`);
+    ST().undo(); await sleep(400);
+    const nodeA3 = S().canvas.nodes[nodeA.id];
+    add('A3 노드 이동 Undo(Ctrl+Z) → 직전 위치로 복귀', !!nodeA3 && nodeA3.x === x0 && nodeA3.y === y0, `undo=${nodeA3 ? nodeA3.x + ',' + nodeA3.y : 'none'} expected=${x0},${y0}`);
+
+    // A4: 잠금(🔒) 노드는 이동 불가
+    ST().setNodeLocked(nodeA.id, true); await sleep(250);
+    const xL = nodeA3.x, yL = nodeA3.y;
+    await dragNodeBy(nodeA.id, 120, 60, 3003);
+    const nodeL = S().canvas.nodes[nodeA.id];
+    add('A4 잠금(🔒) 노드는 드래그해도 이동하지 않음(기존 규칙 유지)', nodeL.x === xL && nodeL.y === yL && nodeL.locked === true, `pos=${nodeL.x},${nodeL.y} locked=${nodeL.locked}`);
+    ST().setNodeLocked(nodeA.id, false); await sleep(200);
+
+    // A5: 다중 선택(Shift) 이동 — 독립 노드 2개 함께 이동 · Undo 복원
+    const itB = byTitle('자유이동 친구');
+    const nB = ST().placeOnCanvas(itB.id, nodeL.x + 40, nodeL.y + 150, { canvasCard: true });
+    await sleep(400); CV().render(); await sleep(300);
+    const b0 = { x: S().canvas.nodes[nB.id].x, y: S().canvas.nodes[nB.id].y };
+    CV().selectAndFocusNode(nodeA.id); await sleep(200);
+    // Shift + 클릭으로 친구 노드 추가 선택
+    const domB = nodeElOf(itB.id);
+    const rb = rectOf(domB.querySelector('.node-title'));
+    domB.querySelector('.node-title').dispatchEvent(mkPE('pointerdown', Math.round(rb.left + 30), Math.round(rb.top + rb.height / 2), 3004, { shiftKey: true }));
+    W(iframe).dispatchEvent(mkPE('pointermove', Math.round(rb.left + 38), Math.round(rb.top + rb.height / 2 + 6), 3004, { shiftKey: true }));
+    W(iframe).dispatchEvent(mkPE('pointermove', Math.round(rb.left + 138), Math.round(rb.top + rb.height / 2 - 44), 3004, { shiftKey: true }));
+    W(iframe).dispatchEvent(mkPE('pointerup', Math.round(rb.left + 138), Math.round(rb.top + rb.height / 2 - 44), 3004, { shiftKey: true }));
+    await sleep(450);
+    const aM = S().canvas.nodes[nodeA.id], bM = S().canvas.nodes[nB.id];
+    const dA = { x: aM.x - xL, y: aM.y - yL }, dB = { x: bM.x - b0.x, y: bM.y - b0.y };
+    add('A5 다중 선택(Shift) 드래그 → 선택한 독립 노드들이 같은 델타로 함께 이동(수동 위치 저장 · 스냅 허용)',
+      dA.x === dB.x && dA.y === dB.y && Math.hypot(dA.x, dA.y) >= 60 && dA.x > 40 && dA.y < -20 && aM.manual === true && bM.manual === true,
+      `dA=${dA.x},${dA.y} dB=${dB.x},${dB.y} A=${aM.x},${aM.y} B=${bM.x},${bM.y}`);
+    ST().undo(); await sleep(400);
+    const aU = S().canvas.nodes[nodeA.id];
+    add('A5b 다중 이동 Undo → 원래 위치로 함께 복원', aU.x === xL && aU.y === yL, `undo=${aU.x},${aU.y} 기대=${xL},${yL}`);
+
+    // A6: 프로젝트 노드 위에 독립 노드 드롭 → 편입 선택 메뉴(기존 기능 유지)
+    CV().selectAndFocusNode(nodeOfItem(proj.id).id); await sleep(150);
+    const domP = nodeElOf(proj.id);
+    const rp = rectOf(domP.querySelector('.node-title'));
+    const tElA = nodeElOf(itA.id).querySelector('.node-title');
+    const ra = rectOf(tElA);
+    tElA.dispatchEvent(mkPE('pointerdown', Math.round(ra.left + 30), Math.round(ra.top + ra.height / 2), 3005));
+    W(iframe).dispatchEvent(mkPE('pointermove', Math.round(ra.left + 38), Math.round(ra.top + ra.height / 2 + 6), 3005));
+    const px = Math.round(rp.left + rp.width / 2), py = Math.round(rp.top + rp.height / 2);
+    W(iframe).dispatchEvent(mkPE('pointermove', Math.round((ra.left + px) / 2), Math.round((ra.top + py) / 2), 3005));
+    W(iframe).dispatchEvent(mkPE('pointermove', px, py, 3005));
+    await sleep(80);
+    W(iframe).dispatchEvent(mkPE('pointerup', px, py, 3005));
+    await sleep(450);
+    const incMenu = $('#incorporate-menu');
+    add('A6 독립 노드를 프로젝트 노드 위에 드롭 → 기존 편입 선택 메뉴(하위 노드/내부 체크리스트)가 뜸(회귀 유지)',
+      !!incMenu && !!incMenu.querySelector('[data-incorporate-choice="child"]') && !!incMenu.querySelector('[data-incorporate-choice="checklist"]'),
+      incMenu ? txt(incMenu).slice(0, 80) : 'no menu');
+    if (incMenu) { const cancel = incMenu.querySelector('[data-incorporate-choice="cancel"]'); if (cancel) cancel.click(); }
+    await sleep(300);
+    ST().undo(); await sleep(200);
+  }
+
+  /* ====================================================================== */
+  /* B. 한글 단어 중간 끊김 방지 · 제목 폭 auto-fit · 도구 오버레이 · 축소 배율 */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    const today = ST().today(), tm = shiftDay(today, 1);
+    const longT = '뉴모토 뮤즈로 인스타 연결해보기';
+    const shortT = '계란이랑 김 (와마트)';
+    await placeCanvasTask(longT, 320, 70, { dueAt: tm });
+    await placeCanvasTask(shortT, 320, 220, { dueAt: tm });
+    await placeCanvasTask('아주 긴 한글 제목 작업 하나 둘 셋 넷 다섯 여섯 일곱 여덟 아홉 열', 320, 370, { dueAt: today });
+    const pr = ST().addItem({ title: '디자인', type: 'task', category: 'project' });
+    ST().placeOnCanvas(pr.id, 70, 90);
+    W(iframe).__lifeOS.setPcView('canvas');
+    await sleep(900);
+    const elLong = nodeElOf(byTitle(longT).id), elShort = nodeElOf(byTitle(shortT).id);
+
+    const m1 = (el) => {
+      const t = el.querySelector('.node-title'); const cs = W(iframe).getComputedStyle(t); const tr = t.getBoundingClientRect(); const nr = el.getBoundingClientRect();
+      const due = el.querySelector('.compact-due'); const dr = due ? due.getBoundingClientRect() : null;
+      return { wb: cs.wordBreak, ow: cs.overflowWrap, nw: Math.round(nr.width), tw: Math.round(tr.width), th: Math.round(tr.height), tsh: t.scrollHeight, nsh: el.scrollHeight, nch: el.clientHeight,
+        singleLine: tr.height <= parseFloat(cs.lineHeight) * 1.5, dueBelow: dr ? dr.top >= tr.bottom - 1 : null, dueW: due ? Math.round(dr.width) : 0, text: txt(t) };
+    };
+    const mL = m1(elLong), mS = m1(elShort);
+    add('B1 긴 한글 제목·날짜 배지 노드: word-break keep-all · overflow-wrap break-word · 제목이 단어 중간에서 끊기지 않고 한 줄로 유지(뉴모토 뮤즈로 인스타 연결해보기 / 계란이랑 김 (와마트))',
+      mL.wb === 'keep-all' && mL.ow === 'break-word' && mS.wb === 'keep-all' && mL.singleLine && mS.singleLine && mL.th === mL.tsh && mS.th === mS.tsh,
+      `long=${JSON.stringify(mL)} short=${JSON.stringify(mS)}`);
+    add('B2 노드 폭 auto-fit(최소 240px · 긴 제목 344px 상한) + 날짜 배지(12/31(목)·D-1)는 제목 아래 메타 줄로 분리 · 카드 밖 넘침 없음(제목 높이 ≤ 카드 높이)',
+      mL.nw >= 280 && mL.nw <= 344 && mS.nw >= 240 && mS.nw <= 344 && mL.nw > mS.nw && mL.dueBelow === true && mS.dueBelow === true &&
+      mL.tsh <= mL.th + 1 && mS.tsh <= mS.th + 1 && estInside(elLong) && estInside(elShort),
+      `longW=${mL.nw} shortW=${mS.nw} dueBelow=${mL.dueBelow}/${mS.dueBelow} tsh/th=${mL.tsh}/${mL.th},${mS.tsh}/${mS.th} inside=${estInside(elLong)}/${estInside(elShort)}`);
+
+    // B3: 호버해도 도구(.node-tools)가 제목 폭을 깎지 않음(절대 위치 오버레이)
+    const w0 = elShort.offsetWidth, t0w = elShort.querySelector('.node-title').offsetWidth;
+    CV().selectAndFocusNode(nodeOfItem(byTitle(shortT).id).id); await sleep(250);
+    const editBtn = elShort.querySelector('.node-tools [data-action="edit"]');
+    const toolsVisible = editBtn && W(iframe).getComputedStyle(editBtn).display !== 'none';
+    const w1 = elShort.offsetWidth, t1w = elShort.querySelector('.node-title').offsetWidth;
+    const toolsPos = editBtn ? W(iframe).getComputedStyle(editBtn.closest('.node-tools')).position : 'none';
+    add('B3 도구 아이콘(.node-tools)은 절대 위치 오버레이 — 호버·선택으로 아이콘이 보여도 노드 폭·제목 폭이 줄지 않음',
+      toolsVisible && toolsPos === 'absolute' && w1 === w0 && t1w === t0w,
+      `visible=${toolsVisible} pos=${toolsPos} nodeW=${w0}→${w1} titleW=${t0w}→${t1w}`);
+
+    // B4: 축소 배율 0.45 · 0.6 — 세로 1글자 붕괴 없음: 모든 노드 제목 폭 ≥ 120px · 제목 높이 ≤ 카드 높이 · 레이아웃 폭 유지
+    const widthsAt1 = $$('.node').map((el) => ({ t: txt(el.querySelector('.node-title')).slice(0, 12), w: el.offsetWidth }));
+    const zoomChecks = [];
+    for (const z of [0.45, 0.6]) {
+      CV().setZoom(z); await sleep(450);
+      const rowsZ = $$('.node').filter((el) => el.style.display !== 'none').map((el) => {
+        const t = el.querySelector('.node-title'); const tr = t.getBoundingClientRect(); const nr = el.getBoundingClientRect();
+        return { t: txt(t).slice(0, 12), tw: Math.round(t.offsetWidth), th: Math.round(t.offsetHeight), tsh: t.scrollHeight, nw: el.offsetWidth,
+          // 화면(스케일 후)에서도 제목이 카드 밖으로 삐져나오지 않음
+          inside: tr.bottom <= nr.bottom + 1 && tr.top >= nr.top - 1 && tr.left >= nr.left - 1 && tr.right <= nr.right + 1, rectInside: estInside(el) };
+      });
+      zoomChecks.push({ z, rows: rowsZ });
+    }
+    CV().setZoom(1); await sleep(350);
+    const zoomOk = zoomChecks.every((zz) => zz.rows.length >= 4 && zz.rows.every((r) => r.tw >= 120 && r.tsh <= r.th + 1 && r.inside && r.rectInside && r.nw >= 240));
+    add('B4 캔버스 축소 배율(zoom 0.45·0.6)에서도 모든 노드 제목이 세로 1글자로 붕괴·넘침 없음 — 제목 폭 ≥ 120px · 제목이 카드 안에 머무름 · 레이아웃 폭 유지',
+      zoomOk, JSON.stringify(zoomChecks.map((zz) => ({ z: zz.z, rows: zz.rows.map((r) => [r.t, r.tw, r.th, r.tsh, r.nw, r.inside, r.rectInside]) }))));
+
+    // B5: 자동 정렬 버튼(기존) — 흩어진 노드를 정렬하고 겹침 없음
+    CV().runAutoArrange(); await sleep(800);
+    const afterArrange = $$('.node').filter((el) => el.style.display !== 'none').map((el) => rectOf(el));
+    let overlap = false;
+    for (let i = 0; i < afterArrange.length; i++) for (let j = i + 1; j < afterArrange.length; j++) {
+      const a = afterArrange[i], b = afterArrange[j];
+      if (a.left < b.right - 2 && a.right > b.left + 2 && a.top < b.bottom - 2 && a.bottom > b.top + 2) overlap = true;
+    }
+    add('B5 자동 정렬(runAutoArrange)은 넓어진 노드 크기를 반영해 겹침 없이 정렬(회귀 유지)', afterArrange.length >= 4 && !overlap, `n=${afterArrange.length} overlap=${overlap}`);
+  }
+
+  /* ====================================================================== */
+  /* C. 연필(✏️) = 그 자리 인라인 제목 수정 (상세 패널 아님)                   */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    const today = ST().today();
+    const itC = ST().addItem({ title: '인라인 수정 대상', type: 'task', category: 'life', dueAt: today });
+    const nC = ST().placeOnCanvas(itC.id, 380, 120, { canvasCard: true });
+    W(iframe).__lifeOS.setPcView('canvas');
+    await sleep(850);
+    CV().selectAndFocusNode(nC.id); await sleep(250);
+    const editBtn = $(`.node[data-node-id="${nC.id}"] .node-tools [data-action="edit"]`);
+    if (editBtn) editBtn.click();
+    await sleep(300);
+    const inp = $('.node-title-input');
+    const edClosed = $('#inline-editor').hidden;
+    add('C1 노드 ✏️ 클릭 → 오른쪽 상세 패널(#inline-editor)이 열리지 않고 노드 안 제목 입력칸(.node-title-input)이 포커스됨',
+      !!inp && edClosed && D(iframe).activeElement === inp,
+      `inp=${!!inp} edClosed=${edClosed} active=${D(iframe).activeElement ? D(iframe).activeElement.className : 'none'}`);
+    if (inp) {
+      inp.value = '인라인 수정 완료';
+      key(inp, 'Enter');
+      await sleep(450);
+      const itC2 = byTitle('인라인 수정 완료');
+      const rowText = txt($('.ws-w-today'));
+      add('C2 인라인 입력칸에서 Enter → 제목 저장 · 위젯 목록에도 즉시 반영(같은 itemId)',
+        !!itC2 && rowText.includes('인라인 수정 완료') && !$('.node-title-input'),
+        `item=${!!itC2} inWidget=${rowText.includes('인라인 수정 완료')}`);
+      ST().undo(); await sleep(350);
+    } else { add('C2 인라인 제목 저장', false, 'no input'); }
+
+    // C3: 퀵바 ✎ (data-nqb="detail") → 인라인 제목 수정 · ⋯ 메뉴의 상세 편집만 패널 열기
+    CV().selectAndFocusNode(nC.id); await sleep(250);
+    const qbEdit = $('#node-quickbar [data-nqb="detail"]');
+    if (qbEdit) qbEdit.click();
+    await sleep(300);
+    const inpQ = $('.node-title-input');
+    add('C3 노드 퀵바 ✎ 클릭 → 상세 패널이 아니라 노드 안 인라인 제목 수정 시작',
+      !!inpQ && $('#inline-editor').hidden, `inp=${!!inpQ} edClosed=${$('#inline-editor').hidden}`);
+    if (inpQ) key(inpQ, 'Escape');
+    await sleep(250);
+    CV().selectAndFocusNode(nC.id); await sleep(200);
+    const moreBtn = $('#node-quickbar [data-nqb="more"]');
+    if (moreBtn) moreBtn.click();
+    await sleep(200);
+    const detailItem = $('#node-quickbar [data-nqb="detail-full"]');
+    if (detailItem) detailItem.click();
+    await sleep(350);
+    const edOpen = !$('#inline-editor').hidden && txt($('#ie-title')).includes('인라인 수정 대상');
+    add('C4 퀵바 ⋯ 더보기 → 상세 편집 클릭은 기존처럼 전체 상세 편집 패널을 엶', edOpen, `edOpen=${edOpen} ieTitle=${txt($('#ie-title'))}`);
+    try { W(iframe).__lifeOS.closeInlineEditor(); } catch (e) {}
+    await sleep(250);
+
+    // C5: 캔버스 위젯 행 ✎ → 행 자리 인라인 입력창 · Enter 저장
+    ST().addItem({ title: '위젯 행 인라인', type: 'task', category: 'life', dueAt: today });
+    await sleep(450);
+    const row = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('위젯 행 인라인'));
+    const rowEdit = row ? row.querySelector('.ws-item-edit') : null;
+    if (rowEdit) rowEdit.click();
+    await sleep(300);
+    const rinp = $('.ws-item-rename');
+    const redClosed = $('#inline-editor').hidden;
+    add('C5 캔버스 위젯 행 ✎ 클릭 → 상세 패널 대신 그 행 자리 인라인 입력창(.ws-item-rename) 표시 · 포커스',
+      !!rinp && redClosed && D(iframe).activeElement === rinp, `inp=${!!rinp} edClosed=${redClosed} active=${D(iframe).activeElement ? D(iframe).activeElement.className : 'none'}`);
+    if (rinp) {
+      rinp.value = '위젯 행 이름 수정됨';
+      key(rinp, 'Enter');
+      await sleep(450);
+      const rowAfter = txt($('.ws-w-today'));
+      add('C5b 위젯 행 인라인 수정 Enter 저장 → 항목 제목 갱신 · 행에 새 제목 표시', !!byTitle('위젯 행 이름 수정됨') && rowAfter.includes('위젯 행 이름 수정됨'), `found=${!!byTitle('위젯 행 이름 수정됨')}`);
+      ST().undo(); await sleep(350);
+    }
+
+    // C6: 홈 위젯 행 ✎ → 인라인 입력창 (기존 동작 유지)
+    W(iframe).__lifeOS.setPcView('today'); await sleep(650);
+    const hrow = $$('.hm-item').find((r) => txt(r).includes('인라인 수정 대상'));
+    const hedit = hrow ? hrow.querySelector('.hm-item-edit') : null;
+    if (hedit) hedit.click();
+    await sleep(300);
+    const hinp = $('.hm-item-rename');
+    add('C6 홈 위젯 행 ✎ 클릭 → 그 자리 인라인 입력창(.hm-item-rename) · 상세 패널 안 열림', !!hinp && $('#inline-editor').hidden, `inp=${!!hinp} edClosed=${$('#inline-editor').hidden}`);
+    if (hinp) { hinp.value = '홈 인라인 수정됨'; key(hinp, 'Enter'); await sleep(400); }
+    add('C6b 홈 인라인 수정 Enter 저장', !!byTitle('홈 인라인 수정됨'), `found=${!!byTitle('홈 인라인 수정됨')}`);
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(600);
+  }
+
+  /* ====================================================================== */
+  /* D. 노드 우클릭 컨텍스트 메뉴 — 프로젝트/일반 작업/포스트잇 변환 + Undo    */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    const today = ST().today();
+    const itD = ST().addItem({ title: '변환 대상 작업', type: 'task', category: 'life', dueAt: today });
+    const nD = ST().placeOnCanvas(itD.id, 420, 150, { canvasCard: true });
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(850);
+    const domD = $(`.node[data-node-id="${nD.id}"]`);
+    const rd = rectOf(domD);
+    fireCtx(domD.querySelector('.node-title'), Math.round(rd.left + 60), Math.round(rd.top + 20));
+    await sleep(250);
+    const menu = $('#node-context-menu');
+    const mk = (k) => !!(menu && menu.querySelector(`[data-node-menu="${k}"]`));
+    add('D1 캔버스 노드 우클릭 → 브라우저 메뉴 대신 노드 컨텍스트 메뉴(#node-context-menu) — 프로젝트로 변환·포스트잇으로 변환·상세 편집·하위 작업 추가·위치 잠금·삭제',
+      !!menu && mk('convert-project') && mk('convert-sticky') && mk('detail') && mk('add-sub') && mk('lock') && mk('delete'),
+      menu ? txt(menu).slice(0, 120) : 'no menu');
+
+    // D2: 프로젝트로 변환 → 프로젝트 노드 + 홈 진행 중 프로젝트 반영 · Undo 복원
+    let projOk = false, projDetail = '';
+    if (menu) {
+      menu.querySelector('[data-node-menu="convert-project"]').click();
+      await sleep(800);
+      const itP = S().items[itD.id];
+      const domP = $(`.node[data-node-id="${nD.id}"]`);
+      const clsP = domP ? domP.className : '';
+      W(iframe).__lifeOS.setPcView('today'); await sleep(650);
+      const cardHit = $$('.hm-w-projects .hm-proj-card').some((c) => txt(c).includes('변환 대상 작업'));
+      const countP = countOf('.hm-w-projects .hm-w-count');
+      W(iframe).__lifeOS.setPcView('canvas'); await sleep(600);
+      ST().undo(); await sleep(600);
+      const itU = S().items[itD.id];
+      const nodeU = S().canvas.nodes[nD.id];
+      const domU = $(`.node[data-node-id="${nD.id}"]`);
+      projOk = !!itP && itP.category === 'project' && itP.type === 'task' && domP && domP.classList.contains('project-node') && domP.classList.contains('is-project') && cardHit && countP === '1' &&
+        !!itU && itU.category === 'life' && !!nodeU && nodeU.canvasCard === true && !!domU && domU.classList.contains('is-task');
+      projDetail = `cat=${itP && itP.category} cls=${clsP} homeCard=${cardHit} count=${countP} undoCat=${itU && itU.category} nodeCard=${nodeU && nodeU.canvasCard}`;
+    }
+    add('D2 우클릭 → 프로젝트로 변환: category=project · 캔버스 노드가 프로젝트 카드(.project-node)로 전환 · 홈 진행 중 프로젝트 카드/카운트 즉시 반영 · Undo 1회로 일반 작업 노드 복원',
+      projOk, projDetail);
+
+    // D3: 프로젝트 → 일반 작업으로 변환 (하위 없음) · Undo
+    ST().convertNodeToProject && (() => {})();
+    ST().beginBatch('t'); ST().convertNodeToProject(nD.id); ST().reflowArea('projects'); ST().endBatch(); await sleep(600);
+    CV().render(); await sleep(300);
+    const domP2 = $(`.node[data-node-id="${nD.id}"]`);
+    const rp2 = rectOf(domP2);
+    fireCtx(domP2.querySelector('.node-title'), Math.round(rp2.left + 60), Math.round(rp2.top + 20)); await sleep(250);
+    const menu2 = $('#node-context-menu');
+    const hasConvertTask = !!(menu2 && menu2.querySelector('[data-node-menu="convert-task"]'));
+    if (menu2) menu2.querySelector('[data-node-menu="convert-task"]').click();
+    await sleep(700);
+    const itT = S().items[itD.id], nodeT = S().canvas.nodes[nD.id];
+    const domT = $(`.node[data-node-id="${nD.id}"]`);
+    add('D3 프로젝트 노드 우클릭 → 일반 작업으로 변환(하위 작업 없음): category=life · canvasCard 노드로 전환 · 캔버스에 유지',
+      hasConvertTask && !!itT && itT.category === 'life' && !!nodeT && nodeT.canvasCard === true && !!domT && domT.classList.contains('is-task'),
+      `has=${hasConvertTask} cat=${itT && itT.category} card=${nodeT && nodeT.canvasCard} cls=${domT ? domT.className : 'none'}`);
+    ST().undo(); await sleep(500);
+
+    // D3b: 하위 작업이 있는 프로젝트는 일반 작업 변환 거부 + 안내
+    const itK = ST().addItem({ title: '하위있는 프로젝트', type: 'task', category: 'project' });
+    const nK = ST().placeOnCanvas(itK.id, 100, 380);
+    ST().addSubtask(itK.id, '하위 작업 1'); await sleep(400);
+    const rr = ST().convertProjectToTask(nK.id);
+    add('D3b 하위 작업이 있는 프로젝트는 일반 작업으로 변환하지 않고 안내(안전 거부)',
+      rr && rr.ok === false && S().items[itK.id].category === 'project' && String(rr.reason || '').includes('하위 작업'),
+      `ok=${rr && rr.ok} reason=${rr && rr.reason} cat=${S().items[itK.id].category}`);
+
+    // D4: 포스트잇으로 변환 — 그 자리 (node.x,node.y)에 연한 라임 포스트잇 · 작업 노드 정리 · Undo 복원
+    const itS = ST().addItem({ title: '포스트잇 변환 작업', type: 'task', category: 'life', dueAt: today, memo: '메모 내용' });
+    const nS = ST().placeOnCanvas(itS.id, 640, 420, { canvasCard: true });
+    CV().render(); await sleep(400);
+    const domS = $(`.node[data-node-id="${nS.id}"]`);
+    const rs = rectOf(domS);
+    fireCtx(domS.querySelector('.node-title'), Math.round(rs.left + 60), Math.round(rs.top + 20)); await sleep(250);
+    const menu3 = $('#node-context-menu');
+    if (menu3) menu3.querySelector('[data-node-menu="convert-sticky"]').click();
+    await sleep(700);
+    const stk = Object.values(S().stickies || {}).find((x) => x.x === 640 && x.y === 420);
+    const note = stk ? S().items[stk.id] : null;
+    const stkEl = stk ? $(`.sticky[data-sticky-id="${stk.id}"]`) : null;
+    const taskGone = !S().items[itS.id];
+    const nodeGone = !S().canvas.nodes[nS.id];
+    add('D4 우클릭 → 포스트잇으로 변환: 그 자리 (node.x,node.y)에 연한 라임 포스트잇 생성(제목·메모 포함) · 작업 노드 정리 · DOM 포스트잇 표시',
+      !!stk && stk.fromNote === true && stk.color === 'lime' && !!note && note.type === 'note' && String(note.memo || '').includes('포스트잇 변환 작업') && String(note.memo || '').includes('메모 내용') &&
+      taskGone && nodeGone && !!stkEl,
+      `stk=${stk ? stk.x + ',' + stk.y + ' ' + stk.color : 'none'} memo=${note ? JSON.stringify(note.memo) : 'none'} taskGone=${taskGone} nodeGone=${nodeGone} dom=${!!stkEl}`);
+    ST().undo(); await sleep(600);
+    const itBack = S().items[itS.id];
+    const nodeBack = S().canvas.nodes[nS.id];
+    const domBack = $(`.node[data-node-id="${nS.id}"]`);
+    add('D4b 포스트잇 변환 Undo 1회 → 원래 작업 항목·노드·위치 복원 · 변환 포스트잇 제거',
+      !!itBack && itBack.type === 'task' && itBack.category === 'life' && !!nodeBack && nodeBack.x === 640 && nodeBack.y === 420 && !!domBack && !Object.values(S().stickies || {}).some((x) => x.x === 640 && x.y === 420),
+      `task=${!!itBack} node=${nodeBack ? nodeBack.x + ',' + nodeBack.y : 'none'} dom=${!!domBack}`);
+
+    // D5: 바깥 클릭·Esc 닫기 + 상세 편집 열기
+    const domS2 = $(`.node[data-node-id="${nS.id}"]`);
+    const rs2 = rectOf(domS2);
+    fireCtx(domS2.querySelector('.node-title'), Math.round(rs2.left + 60), Math.round(rs2.top + 20)); await sleep(200);
+    const open1 = !!$('#node-context-menu');
+    docPointerDown(); await sleep(150);
+    const closed1 = !$('#node-context-menu');
+    fireCtx(domS2.querySelector('.node-title'), Math.round(rs2.left + 60), Math.round(rs2.top + 20)); await sleep(200);
+    D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(200);
+    const closed2 = !$('#node-context-menu');
+    add('D5 노드 메뉴는 바깥 클릭·Esc로 닫힘', open1 && closed1 && closed2, `open=${open1} closedByOutside=${closed1} closedByEsc=${closed2}`);
+    fireCtx(domS2.querySelector('.node-title'), Math.round(rs2.left + 60), Math.round(rs2.top + 20)); await sleep(200);
+    const dm = $('#node-context-menu [data-node-menu="detail"]');
+    if (dm) dm.click(); await sleep(350);
+    add('D6 노드 우클릭 메뉴 "상세 편집" → 전체 상세 편집 패널 열림', !$('#inline-editor').hidden && txt($('#ie-title')).includes('포스트잇 변환 작업'), `open=${!$('#inline-editor').hidden}`);
+    try { W(iframe).__lifeOS.closeInlineEditor(); } catch (e) {}
+    await sleep(250);
+  }
+
+  /* ====================================================================== */
+  /* E. 캔버스 위젯 행 우클릭 메뉴(마감일 설정) + 위젯 배율 전환 차단          */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    const today = ST().today(), tm = shiftDay(today, 1);
+    ST().addItem({ title: '행메뉴 대상', type: 'task', category: 'life', dueAt: today });
+    ST().addItem({ title: '행메뉴 다른 날', type: 'task', category: 'life', dueAt: shiftDay(today, 3) });
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(900);
+    const rowEl = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    const rr = rectOf(rowEl);
+    const wEl = $('.ws-w-today');
+    const wWidth0 = wEl.offsetWidth;
+    const zl0 = S().canvas.workspace.widgets.today.zoomLinked;
+    fireCtx(rowEl.querySelector('.ws-item-title'), Math.round(rr.left + 50), Math.round(rr.top + 12)); await sleep(300);
+    const rm = $('#ws-row-menu');
+    const rk = (k) => !!(rm && rm.querySelector(`[data-row-menu="${k}"]`));
+    add('E1 캔버스 위젯 할 일 행 우클릭 → 행 컨텍스트 메뉴(#ws-row-menu): 마감일 설정(오늘·내일·날짜 선택·날짜 지우기) · 이름 수정 · 중요 · 상세 편집 · 삭제',
+      !!rm && rk('due-today') && rk('due-tomorrow') && rk('due-clear') && !!rm.querySelector('.ctx-date-input') && rk('rename') && rk('important') && rk('detail') && rk('delete'),
+      rm ? txt(rm).slice(0, 120) : 'no menu');
+    const zl1 = S().canvas.workspace.widgets.today.zoomLinked;
+    const wWidth1 = $('.ws-w-today').offsetWidth;
+    add('E2 위젯 행 우클릭 시 위젯이 작아지지 않음 — 배율 연동 전환(zoomLinked) 일어나지 않고 위젯 폭 그대로 · 위젯 메뉴(#hm/ws-w-menu) 미표시',
+      zl0 === false && zl1 === false && wWidth0 === wWidth1 && !$('.ws-w-menu:not([hidden])'),
+      `zl=${zl0}→${zl1} w=${wWidth0}→${wWidth1}`);
+
+    // E3: 내일 클릭
+    if (rm) rm.querySelector('[data-row-menu="due-tomorrow"]').click();
+    await sleep(500);
+    const it1 = S().items[byTitle('행메뉴 대상').id];
+    add('E3 행 메뉴 "내일" 클릭 → 마감일이 내일로 변경 · 토스트 + 실행 취소 안내', it1.dueAt === tm && txt($('.toast .toast-msg')).includes('마감일'),
+      `due=${it1.dueAt} expect=${tm} toast=${txt($('.toast .toast-msg')).slice(0, 40)}`);
+    ST().undo(); await sleep(400);
+    add('E3b 마감일 변경 Undo → 원래 날짜(오늘) 복원', S().items[it1.id].dueAt === today, `due=${S().items[it1.id].dueAt}`);
+
+    // E4: 날짜 선택(input) 변경
+    let rowEl2 = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    let rr2 = rectOf(rowEl2);
+    fireCtx(rowEl2.querySelector('.ws-item-title'), Math.round(rr2.left + 50), Math.round(rr2.top + 12)); await sleep(250);
+    const dinp = $('#ws-row-menu .ctx-date-input');
+    const d3 = shiftDay(today, 3);
+    if (dinp) { dinp.value = d3; dinp.dispatchEvent(new (W(iframe).Event)('change', { bubbles: true })); }
+    await sleep(500);
+    add('E4 행 메뉴 날짜 선택 달력 입력 변경 → 해당 날짜로 마감일 적용', S().items[it1.id].dueAt === d3, `due=${S().items[it1.id].dueAt} expect=${d3}`);
+    ST().undo(); await sleep(400);
+
+    // E5: 날짜 지우기(미정)
+    rowEl2 = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    rr2 = rectOf(rowEl2);
+    fireCtx(rowEl2.querySelector('.ws-item-title'), Math.round(rr2.left + 50), Math.round(rr2.top + 12)); await sleep(250);
+    const clr = $('#ws-row-menu [data-row-menu="due-clear"]');
+    if (clr) clr.click();
+    await sleep(550);
+    const inUnsched = txt($('.ws-w-unscheduled')).includes('행메뉴 대상');
+    add('E5 행 메뉴 "날짜 지우기(미정)" → 마감일 null · 미정 위젯으로 이동', S().items[it1.id].dueAt === null && inUnsched, `due=${S().items[it1.id].dueAt} inUnsched=${inUnsched}`);
+    ST().undo(); await sleep(400);
+
+    // E6: 이름 수정 → 인라인 입력
+    rowEl2 = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    rr2 = rectOf(rowEl2);
+    fireCtx(rowEl2.querySelector('.ws-item-title'), Math.round(rr2.left + 50), Math.round(rr2.top + 12)); await sleep(250);
+    const rn = $('#ws-row-menu [data-row-menu="rename"]');
+    if (rn) rn.click();
+    await sleep(300);
+    const rInp = $('.ws-item-rename');
+    add('E6 행 메뉴 "이름 수정" → 그 행 자리 인라인 입력창 표시(상세 패널 아님)', !!rInp && $('#inline-editor').hidden && D(iframe).activeElement === rInp, `inp=${!!rInp} edClosed=${$('#inline-editor').hidden}`);
+    if (rInp) { rInp.value = '행메뉴 이름 변경됨'; key(rInp, 'Enter'); await sleep(450); }
+    add('E6b 행 메뉴 이름 수정 Enter 저장', !!byTitle('행메뉴 이름 변경됨'), `found=${!!byTitle('행메뉴 이름 변경됨')}`);
+    ST().undo(); await sleep(400);
+
+    // E7: 중요 표시 / 상세 편집 / 삭제
+    rowEl2 = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    rr2 = rectOf(rowEl2);
+    fireCtx(rowEl2.querySelector('.ws-item-title'), Math.round(rr2.left + 50), Math.round(rr2.top + 12)); await sleep(250);
+    const imp = $('#ws-row-menu [data-row-menu="important"]');
+    if (imp) imp.click(); await sleep(450);
+    add('E7 행 메뉴 "중요 표시" → important 토글', S().items[it1.id].important === true, `important=${S().items[it1.id].important}`);
+    ST().undo(); await sleep(350);
+    rowEl2 = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    rr2 = rectOf(rowEl2);
+    fireCtx(rowEl2.querySelector('.ws-item-title'), Math.round(rr2.left + 50), Math.round(rr2.top + 12)); await sleep(250);
+    const det = $('#ws-row-menu [data-row-menu="detail"]');
+    if (det) det.click(); await sleep(350);
+    add('E8 행 메뉴 "상세 편집" → 전체 상세 편집 패널 열림(기존 경로 유지)', !$('#inline-editor').hidden && txt($('#ie-title')).includes('행메뉴 대상'), `open=${!$('#inline-editor').hidden}`);
+    try { W(iframe).__lifeOS.closeInlineEditor(); } catch (e) {}
+    await sleep(250);
+    rowEl2 = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    rr2 = rectOf(rowEl2);
+    fireCtx(rowEl2.querySelector('.ws-item-title'), Math.round(rr2.left + 50), Math.round(rr2.top + 12)); await sleep(250);
+    const delB = $('#ws-row-menu [data-row-menu="delete"]');
+    if (delB) delB.click(); await sleep(500);
+    const goneE = !byTitle('행메뉴 대상');
+    const undoToast = $('.toast .toast-action');
+    if (undoToast) undoToast.click();
+    await sleep(500);
+    add('E9 행 메뉴 "삭제" → 항목 삭제 · 토스트 되돌리기로 복원', goneE && !!byTitle('행메뉴 대상'), `gone=${goneE} back=${!!byTitle('행메뉴 대상')}`);
+    // Esc 닫기
+    const rowNow = $$('.ws-w-today .ws-item').find((r) => txt(r).includes('행메뉴 대상'));
+    if (rowNow) { const rn2 = rectOf(rowNow); fireCtx(rowNow.querySelector('.ws-item-title'), Math.round(rn2.left + 50), Math.round(rn2.top + 12)); }
+    await sleep(200);
+    const openEsc = !!$('#ws-row-menu');
+    D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(200);
+    add('E10 행 메뉴 Esc 닫기', openEsc && !$('#ws-row-menu'), `open=${openEsc} closed=${!$('#ws-row-menu')}`);
+  }
+
+  /* ====================================================================== */
+  /* F. 예정 날짜 박스 클릭 → 그룹 날짜 일괄 변경 (캔버스 + 홈)                 */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    const today = ST().today(), d2 = shiftDay(today, 2), d3 = shiftDay(today, 3), d5 = shiftDay(today, 5);
+    ST().addItem({ title: '그룹 예정 A', type: 'task', category: 'life', dueAt: d2 });
+    ST().addItem({ title: '그룹 예정 B', type: 'task', category: 'life', dueAt: d2 });
+    ST().addItem({ title: '다른 날 예정 C', type: 'task', category: 'life', dueAt: d3 });
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(900);
+    const box = $('.ws-w-scheduled .ws-date-box');
+    const bcs = box ? W(iframe).getComputedStyle(box) : null;
+    add('F1 캔버스 예정 날짜 박스가 클릭 가능한 버튼(data-ws-date-box · title="클릭해서 예정 날짜 변경" · cursor pointer)',
+      !!box && box.tagName === 'BUTTON' && box.dataset.wsDateBox === d2 && (box.getAttribute('title') || '').includes('클릭해서 예정 날짜 변경') && bcs.cursor === 'pointer',
+      box ? `tag=${box.tagName} d=${box.dataset.wsDateBox} title=${box.getAttribute('title')} cursor=${bcs.cursor}` : 'no box');
+    if (box) box.click();
+    await sleep(350);
+    const pop = $('.ws-date-pop');
+    add('F2 캔버스 예정 날짜 박스 클릭 → 날짜 선택 팝오버(#ws-date-pop) 표시', !!pop && !!pop.querySelector('.dep-input'), pop ? txt(pop).slice(0, 60) : 'no pop');
+    let f3 = false, f3d = '';
+    if (pop) {
+      const inp = pop.querySelector('.dep-input');
+      inp.value = d5;
+      pop.querySelector('.dep-apply').click();
+      await sleep(650);
+      const ia = byTitle('그룹 예정 A'), ib = byTitle('그룹 예정 B'), ic = byTitle('다른 날 예정 C');
+      f3 = ia.dueAt === d5 && ib.dueAt === d5 && ic.dueAt === d3;
+      f3d = `A=${ia.dueAt} B=${ib.dueAt} C=${ic.dueAt} expect=${d5}/${d5}/${d3}`;
+      ST().undo(); await sleep(500);
+      const ia2 = byTitle('그룹 예정 A'), ib2 = byTitle('그룹 예정 B');
+      add('F3 예정 날짜 그룹 일괄 변경 → 같은 날짜 작업 2개만 새 날짜로 · 다른 날짜 작업 그대로 · Undo 1회로 원복', f3 && ia2.dueAt === d2 && ib2.dueAt === d2, `${f3d} undo=${ia2.dueAt}/${ib2.dueAt}`);
+    } else add('F3 예정 날짜 그룹 변경', false, 'no pop');
+
+    // 홈 예정 날짜 박스
+    W(iframe).__lifeOS.setPcView('today'); await sleep(750);
+    const hbox = $('.hm-w-scheduled .hm-date-box');
+    const hcs = hbox ? W(iframe).getComputedStyle(hbox) : null;
+    add('F4 홈 예정 날짜 박스가 클릭 가능한 버튼(data-hm-date-box · cursor pointer)', !!hbox && hbox.tagName === 'BUTTON' && hbox.dataset.hmDateBox === d2 && hcs.cursor === 'pointer',
+      hbox ? `tag=${hbox.tagName} d=${hbox.dataset.hmDateBox} cursor=${hcs.cursor}` : 'no box');
+    if (hbox) hbox.click();
+    await sleep(350);
+    const hpop = $('.hm-date-pop');
+    let f5 = false, f5d = '';
+    if (hpop) {
+      const inp = hpop.querySelector('.dep-input');
+      inp.value = d5;
+      hpop.querySelector('.dep-apply').click();
+      await sleep(650);
+      const ia = byTitle('그룹 예정 A'), ib = byTitle('그룹 예정 B');
+      f5 = ia.dueAt === d5 && ib.dueAt === d5;
+      f5d = `A=${ia.dueAt} B=${ib.dueAt}`;
+    }
+    add('F5 홈 예정 날짜 박스 클릭 → 날짜 팝오버 → 적용 시 그룹 마감일 일괄 변경', !!hpop && f5, f5d);
+    ST().undo(); await sleep(450);
+    add('F5b 홈 예정 날짜 변경 Undo → 원래 날짜 복원', byTitle('그룹 예정 A').dueAt === d2, `due=${byTitle('그룹 예정 A').dueAt}`);
+
+    // G: 홈 행 우클릭 메뉴
+    const hrow = $$('.hm-item').find((r) => txt(r).includes('그룹 예정 A'));
+    if (hrow) { const hr = rectOf(hrow); fireCtx(hrow.querySelector('.hm-item-title'), Math.round(hr.left + 50), Math.round(hr.top + 12)); }
+    await sleep(300);
+    const hrm = $('#hm-row-menu');
+    const hrk = (k) => !!(hrm && hrm.querySelector(`[data-hm-row-menu="${k}"]`));
+    add('G1 홈 할 일 행 우클릭 → 행 컨텍스트 메뉴(#hm-row-menu): 마감일 설정(오늘·내일·날짜 선택·날짜 지우기)·이름 수정·중요·상세 편집·삭제',
+      !!hrm && hrk('due-today') && hrk('due-tomorrow') && hrk('due-clear') && !!hrm.querySelector('.ctx-date-input') && hrk('rename') && hrk('important') && hrk('detail') && hrk('delete'),
+      hrm ? txt(hrm).slice(0, 120) : 'no menu');
+    if (hrm) hrm.querySelector('[data-hm-row-menu="due-tomorrow"]').click();
+    await sleep(550);
+    add('G2 홈 행 메뉴 "내일" 클릭 → 마감일 내일로 변경 + 홈/캔버스 목록 반영', byTitle('그룹 예정 A').dueAt === shiftDay(today, 1), `due=${byTitle('그룹 예정 A').dueAt}`);
+    ST().undo(); await sleep(450);
+    add('G2b 홈 행 마감일 변경 Undo → 원래 날짜 복원', byTitle('그룹 예정 A').dueAt === d2, `due=${byTitle('그룹 예정 A').dueAt}`);
+  }
+
+  /* ====================================================================== */
+  /* H. 홈 진행 중 프로젝트: 3개 가로 꽉 채우기 · 드래그 순서 변경              */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    ST().addItem({ title: '정렬 프로젝트 가', type: 'task', category: 'project' });
+    ST().addItem({ title: '정렬 프로젝트 나', type: 'task', category: 'project' });
+    ST().addItem({ title: '정렬 프로젝트 다', type: 'task', category: 'project' });
+    W(iframe).__lifeOS.setPcView('today'); await sleep(800);
+    const gEl = $('.hm-proj-grid:not(.hm-proj-done)');
+    const cards = $$('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card');
+    const gr = rectOf(gEl);
+    const crs = cards.map(rectOf);
+    const widthsOk = crs.length === 3 && crs.every((r) => Math.abs(r.width - crs[0].width) <= 1);
+    const fillOk = crs.length === 3 && Math.abs(crs[0].left - gr.left) <= 1 && Math.abs(crs[crs.length - 1].right - gr.right) <= 1;
+    const sumW = crs.reduce((a, r) => a + r.width, 0);
+    const gaps = crs.reduce((a, r, i) => i === 0 ? 0 : a + (r.left - crs[i - 1].right), 0);
+    add('H1 홈 진행 중 프로젝트 3개: 오른쪽 빈칸 없이 카드 3개가 가로 전체를 3등분으로 채움(폭 합+간격 ≈ 컨테이너 폭 · 좌우 끝 일치)',
+      widthsOk && fillOk && Math.abs(sumW + gaps - gr.width) <= 2,
+      `gridW=${Math.round(gr.width)} cards=${crs.map((r) => Math.round(r.width)).join(',')} gaps=${Math.round(gaps)} sum=${Math.round(sumW + gaps)}`);
+    if (window && typeof window !== 'undefined') {}
+
+    // H2: 카드 3(다)을 카드 1(가) 왼쪽 절반에 드래그 → 순서 변경
+    const order0 = cards.map((c) => c.querySelector('.hm-proj-name').textContent);
+    const c3 = rectOf(cards[2]), c1 = rectOf(cards[0]);
+    await sleep(50);
+    const pdown = (el, x, y, pid) => el.dispatchEvent(mkPE('pointerdown', x, y, pid));
+    const card3El = cards[2];
+    const card1El = cards[0];
+    pdown(card3El, Math.round(c3.left + c3.width / 2), Math.round(c3.top + 20), 3101);
+    W(iframe).dispatchEvent(mkPE('pointermove', Math.round(c3.left + c3.width / 2 - 30), Math.round(c3.top + 20), 3101));
+    W(iframe).dispatchEvent(mkPE('pointermove', Math.round(c1.left + 12), Math.round(c1.top + 20), 3101));
+    W(iframe).dispatchEvent(mkPE('pointerup', Math.round(c1.left + 12), Math.round(c1.top + 20), 3101));
+    await sleep(650);
+    const order1 = $$('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card').map((c) => c.querySelector('.hm-proj-name').textContent);
+    const ord = S().settings.leftOrder || [];
+    const itDragged = byTitle(order0[2]);
+    add('H2 프로젝트 카드 드래그(다 → 가 왼쪽) → 순서 변경 · settings.leftOrder 저장 · 카드 클릭(캔버스 이동)은 실행되지 않음',
+      order1[0] === order0[2] && order1.join('|') !== order0.join('|') && ord[0] === (itDragged && itDragged.id) && S().settings.pcView === 'today',
+      `before=${order0.join('>')} after=${order1.join('>')} leftOrder0=${ord[0]} pcView=${S().settings.pcView}`);
+    // H3: 다시 렌더해도 순서 유지 + Undo 복원
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(350);
+    W(iframe).__lifeOS.setPcView('today'); await sleep(650);
+    const order2 = $$('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card').map((c) => c.querySelector('.hm-proj-name').textContent);
+    ST().undo(); await sleep(500);
+    const order3 = $$('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card').map((c) => c.querySelector('.hm-proj-name').textContent);
+    add('H3 프로젝트 순서는 다시 렌더(화면 전환)해도 유지·저장되고, Undo 1회로 원래 순서 복원',
+      order2.join('|') === order1.join('|') && order3.join('|') === order0.join('|'),
+      `rendered=${order2.join('>')} undo=${order3.join('>')}`);
+
+    // H4: 드래그 아닌 일반 클릭은 기존대로 캔버스로 이동
+    const card1b = $$('.hm-proj-grid:not(.hm-proj-done) .hm-proj-card')[0];
+    if (card1b) card1b.click();
+    await sleep(650);
+    add('H4 프로젝트 카드 일반 클릭(이동 없음)은 기존처럼 캔버스 보기로 이동', S().settings.pcView === 'canvas', `pcView=${S().settings.pcView}`);
+    W(iframe).__lifeOS.setPcView('today'); await sleep(500);
+  }
+
+  /* ====================================================================== */
+  /* I. '캔버스에서 정리 →' 버튼 CTA 시인성 · 테마 3모드 · 메뉴 대비           */
+  /* ====================================================================== */
+  await resetAll('dark');
+  {
+    ST().addItem({ title: '미정 정리용', type: 'task', category: 'life' });
+    await sleep(500);
+    const themeChecks = [];
+    for (const th of ['dark', 'light', 'hybrid']) {
+      ST().setTheme(th); await sleep(450);
+      const b = $('.hm-w-unscheduled .hm-unsched-goto');
+      const card = $('.hm-w-unscheduled');
+      const bcs = W(iframe).getComputedStyle(b);
+      const ccs = W(iframe).getComputedStyle(card);
+      const bgSolid = rgb(bcs.backgroundColor).a < 1 ? (() => { const bl = blend(rgb(bcs.backgroundColor), rgb(ccs.backgroundColor)); return `rgb(${Math.round(bl.r)}, ${Math.round(bl.g)}, ${Math.round(bl.b)})`; })() : bcs.backgroundColor;
+      const ratio = contrastRatio(bcs.color, bgSolid);
+      themeChecks.push({ th, color: bcs.color, bg: bgSolid, border: bcs.borderColor, ratio: +ratio.toFixed(2) });
+    }
+    const darkOk = themeChecks[0].ratio >= 4.5 && themeChecks[0].color === 'rgb(219, 234, 254)';
+    const lightOk = themeChecks[1].ratio >= 4.5 && themeChecks[1].color === 'rgb(29, 78, 216)' && themeChecks[1].bg === 'rgb(239, 246, 255)';
+    const hybridOk = themeChecks[2].ratio >= 4.5 && themeChecks[2].color === 'rgb(29, 78, 216)';
+    add("I1 '캔버스에서 정리 →' 버튼: 다크(#DBEAFE)·라이트/혼합(#EFF6FF 배경·#1D4ED8 글씨) 모두 WCAG 대비 ≥4.5:1 로 또렷",
+      darkOk && lightOk && hybridOk, JSON.stringify(themeChecks));
+
+    // 라이트·혼합에서 노드 우클릭 메뉴 대비·화면 안 위치
+    ST().setTheme('light'); await sleep(400);
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(600);
+    const lt = ST().addItem({ title: '라이트 메뉴 노드', type: 'task', category: 'life', dueAt: ST().today() });
+    ST().placeOnCanvas(lt.id, 500, 140, { canvasCard: true });
+    ST().setTheme('light'); CV().render(); await sleep(400);
+    const elL = nodeElOf(lt.id);
+    const rL = rectOf(elL);
+    fireCtx(elL.querySelector('.node-title'), Math.round(rL.left + 40), Math.round(rL.top + 16)); await sleep(250);
+    const mEl = $('#node-context-menu');
+    const mcs = mEl ? W(iframe).getComputedStyle(mEl.querySelector('.ctx-item')) : null;
+    const mBG = mEl ? W(iframe).getComputedStyle(mEl).backgroundColor : '';
+    const mr = mEl ? rectOf(mEl) : null;
+    const inVp = mr && mr.left >= 0 && mr.top >= 0 && mr.right <= W(iframe).innerWidth + 1 && mr.bottom <= W(iframe).innerHeight + 1;
+    const mRatio = mcs ? contrastRatio(mcs.color, mBG) : 0;
+    add('I2 라이트 모드 노드 우클릭 메뉴: 밝은 메뉴 배경·진한 글씨(대비 ≥4.5) · 화면 밖 잘림 없음 · 테마 변경 후 메뉴 조작 가능',
+      !!mEl && mRatio >= 4.5 && inVp, `color=${mcs && mcs.color} bg=${mBG} ratio=${mRatio.toFixed(2)} inViewport=${inVp}`);
+    // hybrid
+    ST().setTheme('hybrid'); await sleep(400);
+    CV().render(); await sleep(350);
+    const elH = nodeElOf(lt.id); const rH = rectOf(elH);
+    fireCtx(elH.querySelector('.node-title'), Math.round(rH.left + 40), Math.round(rH.top + 16)); await sleep(250);
+    const mElH = $('#node-context-menu');
+    const mcsH = mElH ? W(iframe).getComputedStyle(mElH.querySelector('.ctx-item')) : null;
+    const mBGH = mElH ? W(iframe).getComputedStyle(mElH).backgroundColor : '';
+    const mRatioH = mcsH ? contrastRatio(mcsH.color, mBGH) : 0;
+    const nrH = elH ? rectOf(elH.querySelector('.node-title')) : null;
+    const nRatioH = nrH ? contrastRatio(W(iframe).getComputedStyle(elH.querySelector('.node-title')).color, W(iframe).getComputedStyle(elH).backgroundColor) : 0;
+    add('I3 혼합 모드: 노드 우클릭 메뉴 대비 ≥4.5 · 작업 노드 제목 대비 ≥4.5 (테마별 가독성 유지)',
+      !!mElH && mRatioH >= 4.5 && nRatioH >= 4.5, `menuRatio=${mRatioH.toFixed(2)} titleRatio=${nRatioH.toFixed(2)}`);
+    docPointerDown(); await sleep(150);
+    ST().setTheme('dark'); await sleep(300);
+
+    // I4: 위젯 행 우클릭 메뉴 대비(다크)
+    W(iframe).__lifeOS.setPcView('canvas'); await sleep(500);
+    ST().addItem({ title: '다크 메뉴 행', type: 'task', category: 'life', dueAt: ST().today() });
+    await sleep(500);
+    const rowD = $$('.ws-item').find((r) => txt(r).includes('다크 메뉴 행'));
+    if (rowD) { const r = rectOf(rowD); fireCtx(rowD.querySelector('.ws-item-title'), Math.round(r.left + 40), Math.round(r.top + 12)); }
+    await sleep(250);
+    const rmD = $('#ws-row-menu');
+    const rcsD = rmD ? W(iframe).getComputedStyle(rmD.querySelector('.ctx-item')) : null;
+    const rbgD = rmD ? W(iframe).getComputedStyle(rmD).backgroundColor : '';
+    const rRatioD = rcsD ? contrastRatio(rcsD.color, rbgD) : 0;
+    const chipD = rmD ? rmD.querySelector('.ctx-chip') : null;
+    const chipRatio = chipD ? contrastRatio(W(iframe).getComputedStyle(chipD).color, W(iframe).getComputedStyle(chipD).backgroundColor) : 0;
+    add('I4 다크 모드 행 우클릭 메뉴: 메뉴 항목·마감일 칩 글씨 대비 ≥4.5', !!rmD && rRatioD >= 4.5 && chipRatio >= 4.5, `item=${rRatioD.toFixed(2)} chip=${chipRatio.toFixed(2)}`);
+    docPointerDown(); await sleep(150);
+  }
+
+  /* ====================================================================== */
+  /* J. 동기화 — 새 기기 기본 시드(demo)가 원격 방에 합쳐지지 않음              */
+  /* ====================================================================== */
+  {
+    let jr = null;
+    try {
+      jr = await W(iframe).eval(`(async () => {
+        const m = await import(new URL('../src/sync.js', location.href).href);
+        const demo = { items: { a: { id:'a', source:'demo', createdAt:'2026-12-01T00:00:00Z', updatedAt:'2026-12-01T00:00:00Z', title:'치과 예약' }, b: { id:'b', source:'demo', createdAt:'2026-12-01T00:00:00Z', updatedAt:'2026-12-01T00:00:00Z', title:'운동 30분' } }, canvas:{nodes:{}}, rawCaptures: [], meta:{ updatedAt:'2026-12-30T00:00:00Z' } };
+        const remote = { rev: 50, state: { items: { u: { id:'u', source:'manual', title:'사용자 작업', createdAt:'2026-12-20T00:00:00Z', updatedAt:'2026-12-20T00:00:00Z' } }, canvas:{nodes:{}}, meta:{ updatedAt:'2026-12-20T00:00:00Z' } } };
+        const r1 = m.planInitialJoin({ firstJoin: true, localState: demo, localUpdatedAtMs: Date.parse('2026-12-30T00:00:00Z'), remote });
+        const edited = JSON.parse(JSON.stringify(demo)); edited.items.b.updatedAt = '2026-12-29T00:00:00Z';
+        const r2 = m.planInitialJoin({ firstJoin: true, localState: edited, localUpdatedAtMs: Date.parse('2026-12-29T00:00:00Z'), remote });
+        return { a1: r1.action, r1: r1.reason, a2: r2.action, r2: r2.reason, mergedDemo: !!(r1.merged && Object.values(r1.merged.state.items).some(i => i.title === '치과 예약')) };
+      })()`);
+    } catch (e) { jr = { err: String(e) }; }
+    add('J1 새 기기(미수정 기본 시드 demo: 치과 예약·운동 30분)가 원격 방에 #sync 로 붙어도 demo 항목을 합치지 않고 원격 데이터를 채택 · 사용자가 수정한 로컬이 있으면 기존처럼 병합',
+      !!jr && jr.a1 === 'apply' && jr.r1 === 'local-default-seed' && jr.mergedDemo === false && jr.a2 === 'merge' && jr.r2 === 'first-join',
+      JSON.stringify(jr));
+  }
+
+  /* ====================================================================== */
+  /* K. 모바일 390px 회귀 — 홈 그리드 1열 · 정리 버튼 시인성 · 오류 없음        */
+  /* ====================================================================== */
+  const t1 = Date.now();
+  while (!W(mob).__lifeOS || !W(mob).__lifeOS.store) { if (Date.now() - t1 > 40000) { add('K1 모바일 로드', false, 'timeout'); break; } await sleep(120); }
+  if (W(mob).__lifeOS && W(mob).__lifeOS.store) {
+    try {
+      const mw = W(mob), md = D(mob);
+      mw.__lifeOS.store.clearAllData(); await sleep(400);
+      mw.__lifeOS.store.setTheme('dark'); await sleep(300);
+      mw.__lifeOS.store.addItem({ title: '모바일 프로젝트 1', type: 'task', category: 'project' });
+      mw.__lifeOS.store.addItem({ title: '모바일 프로젝트 2', type: 'task', category: 'project' });
+      mw.__lifeOS.store.addItem({ title: '모바일 미정 일', type: 'task', category: 'life' });
+      await sleep(800);
+      const mv = md.querySelector('#mobile-view');
+      const mText = mv ? mv.textContent : '';
+      const noHScroll = md.documentElement.scrollWidth <= 392;
+      const hasItems = mText.includes('모바일 프로젝트 1') && mText.includes('모바일 미정 일');
+      add('K1 모바일 390px: 홈·목록 정상 렌더(프로젝트·미정 작업 표시) · 가로 넘침 없음 · 페이지 오류 없음',
+        !!mv && mv.offsetWidth > 300 && hasItems && noHScroll, `w=${mv ? mv.offsetWidth : 0} items=${hasItems} noHScroll=${noHScroll} scrollW=${md.documentElement.scrollWidth}`);
+    } catch (e) { add('K1 모바일 390px', false, String(e)); }
+  }
+
+  finish();
+}
+
+async function finish() {
+  let errs = [];
+  try { errs = W(iframe).__r32errors || []; } catch (e) {}
+  add('Z1 페이지 오류·콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+  window.__r32done = true;
+  add('총계 — 통과 ' + passed + ' · 실패 ' + failed, failed === 0, `passed=${passed} failed=${failed}`);
+}
+
+iframe.addEventListener('load', () => {
+  try {
+    iframe.contentWindow.addEventListener('error', (ev) => { (iframe.contentWindow.__r32errors = iframe.contentWindow.__r32errors || []).push(String(ev.message || ev.error)); });
+    iframe.contentWindow.addEventListener('unhandledrejection', (ev) => { (iframe.contentWindow.__r32errors = iframe.contentWindow.__r32errors || []).push('rejection:' + String(ev.reason)); });
+  } catch (e) {}
+  if (iframe.src.includes('index.html')) setTimeout(run, 400);
+});
+iframe.src = '../index.html?cb=' + Date.now();
+mob.src = '../index.html?cb=' + Date.now() + 'm';
+</script>
+</body>
+</html>

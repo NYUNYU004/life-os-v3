@@ -15,7 +15,7 @@
  * - 충돌: 문서 단위 last-write-wins(rev = epoch ms, 단조 증가). 자기 클라이언트의 에코는 무시.
  */
 
-import { VERSION, validateImportedState, clone } from './store.js?v=r17-20261230b';
+import { VERSION, validateImportedState, clone } from './store.js?v=r17-20261230c';
 
 /* 공개 클라이언트 설정 (anon 키는 공개용 — 관리자 비밀 키 아님) */
 export const SUPABASE_URL = 'https://kircwomsiuqncxdrnvcs.supabase.co';
@@ -330,12 +330,31 @@ export function syncJoinKey(code) {
   return `pplan-sync-joined:${code}`;
 }
 
+/** r32: 사용자가 손대지 않은 기본 시드(demo·subtask 만 있고 편집 흔적·수동 배치·원문 캡처 없음)인지 판별.
+ *  새 기기/새 브라우저에서 #sync= 원격 방에 처음 붙을 때, 이 기본 시드(치과 예약·운동 30분 등)를
+ *  원격 방에 합쳐 넣지 않고 원격 데이터를 그대로 따르게 하는 데 쓴다. */
+export function isUntouchedDemoSeedState(state) {
+  const st = state || {};
+  const items = Object.values(st.items || {});
+  if (!items.length) return true;
+  if (!items.every((i) => i && (i.source === 'demo' || i.source === 'subtask'))) return false;
+  if (!items.every((i) => !i.updatedAt || i.updatedAt === i.createdAt)) return false;
+  if ((st.rawCaptures || []).length > 0) return false;
+  const nodes = Object.values((st.canvas && st.canvas.nodes) || {});
+  if (!nodes.every((n) => n && !n.manual && !n.locked)) return false;
+  return true;
+}
+
 /** 최조 연결 판단(순수 함수) — r29: 코드당 기기당 최초 연결이면 합집합 병합, 아니면 기존 rev 비교. */
 export function planInitialJoin(options) {
   const o = options || {};
   if (!o.remote) return { action: 'push', reason: 'empty-remote' };
   if (o.remote.state) {
     const localCount = countLocalRecords(o.localState);
+    // r32: 원격 방에 이미 사용자 데이터가 있고 로컬이 미수정 기본 시드뿐이면 합치지 않고 원격을 채택한다
+    if (o.firstJoin !== false && countLocalRecords(o.remote.state) > 0 && isUntouchedDemoSeedState(o.localState)) {
+      return { action: 'apply', reason: 'local-default-seed' };
+    }
     if (o.firstJoin !== false && localCount > 0) {
       const merged = mergeSyncStates(o.localState, o.remote.state);
       if (merged.changed) return { action: 'merge', reason: 'first-join', merged };

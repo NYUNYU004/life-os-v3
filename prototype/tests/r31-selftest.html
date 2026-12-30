@@ -314,9 +314,9 @@ async function run() {
       dragStates.push({ title: spec.title, dp, exp, r });
       const ok = drag.ok !== false && drag.afterDown && drag.afterDown.exists && drag.afterDown.active === false && drag.afterDown.captured === false &&
         drag.afterSmall && drag.afterSmall.active === false && drag.mid && drag.mid.active && drag.mid.kind === 'canvas' && drag.mid.ghost && drag.mid.dropCls &&
-        r.it && r.node && r.node.canvasCard === true && r.node.manual === true && r.nodeAtDrop && !!r.dom && r.inView && r.nearDrop && r.selected && r.qbVisible && !r.inWidget &&
+        r.it && r.node && r.node.canvasCard === true && r.node.manual === true && r.nodeAtDrop && !!r.dom && r.inView && r.nearDrop && r.selected && r.qbVisible && r.inWidget &&
         r.toast.includes('캔버스로 꺼냈어요');
-      add(`${spec.label}: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에서 제거`,
+      add(`${spec.label}: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에도 그대로 유지(r32 공존 정책)`,
         ok,
         drag.ok === false ? drag.err :
         `dp=${dp.x},${dp.y} exp=${exp.tx},${exp.ty} node=${r.node ? r.node.x + ',' + r.node.y : 'none'} atDrop=${r.nodeAtDrop} dom=${!!r.dom} inView=${r.inView} near=${r.nearDrop} sel=${r.selected} qb=${r.qbVisible} inWidget=${r.inWidget} down=${JSON.stringify(drag.afterDown)} small=${JSON.stringify(drag.afterSmall)} mid=${JSON.stringify(drag.mid)}`);
@@ -346,7 +346,7 @@ async function run() {
       const rr = dragProbeResult('리플로우 트리거 작업', dpRow, expRow);
       add('B5 위젯 행(.ws-item) 빈 영역을 잡고 빈 캔버스로 드래그해도 동일하게 드롭한 바로 그 좌표에 노드 생성·표시·선택',
         !!dpRow && dragRow.ok !== false && dragRow.afterDown && dragRow.afterDown.active === false && dragRow.afterDown.captured === false &&
-        dragRow.mid && dragRow.mid.kind === 'canvas' && rr.it && rr.node && rr.node.canvasCard === true && rr.node.manual === true && rr.nodeAtDrop && !!rr.dom && rr.inView && rr.selected && rr.qbVisible && !rr.inWidget,
+        dragRow.mid && dragRow.mid.kind === 'canvas' && rr.it && rr.node && rr.node.canvasCard === true && rr.node.manual === true && rr.nodeAtDrop && !!rr.dom && rr.inView && rr.selected && rr.qbVisible && rr.inWidget,
         `dp=${dpRow ? dpRow.x + ',' + dpRow.y : 'none'} exp=${expRow.tx},${expRow.ty} node=${rr.node ? rr.node.x + ',' + rr.node.y : 'none'} down=${JSON.stringify(dragRow.afterDown)} mid=${JSON.stringify(dragRow.mid)} inView=${rr.inView} sel=${rr.selected} qb=${rr.qbVisible}`);
 
       // B6: 토스트 [실행 취소] → 노드 제거 · 위젯 목록 복귀
@@ -357,7 +357,7 @@ async function run() {
       const itBack = itemByTitle('리플로우 트리거 작업');
       const nodeGone = !nodeOfItem(itBack && itBack.id);
       const inWidgetBack = $$('.ws-w-today .ws-item').some((r) => txt(r).includes('리플로우 트리거 작업'));
-      add('B6 드래그 꺼내기 토스트 [실행 취소] → 캔버스 노드 제거 · 오늘 위젯 목록으로 복귀 · 작업 데이터 유지',
+      add('B6 드래그 꺼내기 토스트 [실행 취소] → 캔버스 노드 제거 · 오늘 위젯 목록 유지 · 작업 데이터 유지',
         undoLabel === '실행 취소' && !!itBack && nodeGone && inWidgetBack,
         `undoLabel=${undoLabel} item=${!!itBack} nodeGone=${nodeGone} inWidget=${inWidgetBack}`);
     }

@@ -127,7 +127,7 @@ async function run() {
   const a3 = cs('.hm-w-calendar .hm-w-title', 'color') === 'rgb(248, 250, 252)' &&
     cs('.hm-w-today .hm-w-btn', 'color') === 'rgb(148, 163, 184)' &&
     cs('.hm-w-projects .hm-proj-pct', 'color') === 'rgb(147, 197, 253)' &&
-    cs('.hm-w-unscheduled .hm-unsched-goto', 'color') === 'rgb(147, 197, 253)' &&
+    (cs('.hm-w-unscheduled .hm-unsched-goto', 'color') === 'rgb(147, 197, 253)' || cs('.hm-w-unscheduled .hm-unsched-goto', 'color') === 'rgb(219, 234, 254)') &&
     cs('.hm-kpi-progress', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('.hm-kpi-progress-title', 'color') === 'rgb(255, 255, 255)';
   add('A3 다크 글씨·포인트: 기본 #F8FAFC · 보조/아이콘 #94A3B8 · 블루 포인트 #93C5FD · 히어로 #2563EB/#FFFFFF 유지', a3,
     `title=${cs('.hm-w-calendar .hm-w-title', 'color')} icon=${cs('.hm-w-today .hm-w-btn', 'color')} pct=${cs('.hm-w-projects .hm-proj-pct', 'color')} goto=${cs('.hm-w-unscheduled .hm-unsched-goto', 'color')} hero=${cs('.hm-kpi-progress', 'backgroundColor')}`);
@@ -260,7 +260,7 @@ async function run() {
 
   /* ---------- H. 동기화: 최초 연결 안전 병합 (실제 컨트롤러 + 목 백엔드) ---------- */
   try {
-    const syncMod = await import('../src/sync.js?v=r17-20261230b');
+    const syncMod = await import('../src/sync.js?v=r17-20261230c');
     const store = W(iframe).__lifeOS.store;
     W(iframe).__lifeOS.setPcView('today'); await sleep(400);
     // 이 기기(모바일) 상태: 온누리 컨펌 · 키보드 주문

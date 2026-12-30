@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230b';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230b';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230c';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230c';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -1875,23 +1875,9 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
   const visible = (it) => !!it && activeListItem(it) && (!hideDone || keepVisibleByDoneFilter(state, it));
   const order = state.settings && Array.isArray(state.settings.leftOrder) ? state.settings.leftOrder : [];
   const nodeItemIds = new Set(Object.values((state && state.canvas && state.canvas.nodes) || {}).map((n) => n.itemId));
-  // r12: 캔버스에 직접 만든 '일반 작업 노드'(canvasCard)와 그 하위 작업은 위젯 목록에서 제외한다(노드로 관리)
-  const cardItemIds = new Set();
-  for (const n of Object.values((state && state.canvas && state.canvas.nodes) || {})) {
-    if (!n.canvasCard || !state.items[n.itemId]) continue;
-    cardItemIds.add(n.itemId);
-    const queue = [n.itemId];
-    const seenC = new Set([n.itemId]);
-    while (queue.length) {
-      const cur = queue.shift();
-      for (const cid of getChildrenIds(state, cur)) {
-        if (seenC.has(cid) || !state.items[cid]) continue;
-        seenC.add(cid);
-        cardItemIds.add(cid);
-        queue.push(cid);
-      }
-    }
-  }
+  // r32: 캔버스로 꺼낸 일반 작업 노드(canvasCard)도 할 일 목록(오늘·예정·미정·홈)에 그대로 남는다.
+  //      같은 itemId 를 쓰므로 캔버스 노드와 목록이 함께 표시되고 완료·제목·날짜가 즉시 양쪽에 동기화된다.
+  //      (프로젝트 소속 작업은 아래 프로젝트 트리 규칙이 그대로 처리한다)
 
   // ---- 프로젝트: 최상위 프로젝트부터 parent_child 계층 트리 ----
   const hasActiveProjectAncestor = (id) => {
@@ -1947,7 +1933,6 @@ export function buildUnifiedLeftModel(state, todayStr, filterRows) {
     if (!visible(i)) return false;
     if (projectRootIds.has(i.id) || projectOwned.has(i.id)) return false;
     if (isProjectOwnedItem(state, i.id)) return false;
-    if (cardItemIds.has(i.id)) return false; // 캔버스 일반 작업 노드(노드로 표시)
     const hasParent = getParentIds(state, i.id).length > 0;
     if (hasParent && !nodeItemIds.has(i.id)) return false; // 내부 체크리스트(부모 행 아래에 표시)
     if (filtered) return filtered.has(i.id);
@@ -3177,6 +3162,8 @@ export function createStore(options) {
       rawCaptures: state.rawCaptures || [],
       todayLayout: (state.settings && state.settings.todayLayout) || {},
       homeWorkspace: (state.settings && state.settings.homeWorkspace) || null,
+      // r32: 프로젝트·작업 수동 순서(settings.leftOrder)도 Undo 대상에 포함
+      leftOrder: (state.settings && Array.isArray(state.settings.leftOrder)) ? state.settings.leftOrder : [],
     });
   }
   function applySnapshot(snap) {
@@ -3186,6 +3173,9 @@ export function createStore(options) {
     state.questions = snap.questions;
     state.stickies = snap.stickies || {};
     if (Array.isArray(snap.rawCaptures)) state.rawCaptures = clone(snap.rawCaptures);
+    if (state.settings && Object.prototype.hasOwnProperty.call(snap, 'leftOrder')) {
+      state.settings.leftOrder = Array.isArray(snap.leftOrder) ? snap.leftOrder.slice() : [];
+    }
     if (state.settings && Object.prototype.hasOwnProperty.call(snap, 'todayLayout')) {
       state.settings.todayLayout = clone(snap.todayLayout || {});
     }
@@ -6117,6 +6107,125 @@ export function createStore(options) {
           return { ok: true, itemId: node.itemId };
         },
         { label: '작업을 내부 체크리스트로 전환' }
+      );
+    },
+    /** r32: 노드 우클릭 '프로젝트로 변환' — 같은 itemId 로 category 를 project 로 바꾸고 프로젝트 노드/홈 카드로 즉시 반영(Undo 1단계) */
+    convertNodeToProject(nodeId) {
+      const node0 = state.canvas.nodes[nodeId];
+      const item0 = node0 && state.items[node0.itemId];
+      if (!node0 || !item0) return { ok: false, reason: '노드를 찾을 수 없습니다.' };
+      if (isProjectItem(item0)) return { ok: false, reason: '이미 프로젝트입니다.' };
+      if (item0.type === 'note') return { ok: false, reason: '메모는 프로젝트로 변환할 수 없어요.' };
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          const it = n && s.items[n.itemId];
+          if (!n || !it) return { ok: false, reason: '노드를 찾을 수 없습니다.' };
+          // 다른 프로젝트의 하위 작업이었다면 상위 연결을 해제해 최상위 프로젝트로 만든다
+          const removed = s.edges.filter((e) => e.type === 'parent_child' && e.to === it.id);
+          if (removed.length) {
+            s.edges = s.edges.filter((e) => !(e.type === 'parent_child' && e.to === it.id));
+            for (const e of removed) recomputeAncestorsFrom(e.from);
+          }
+          it.category = 'project';
+          it.type = 'task';
+          it.updatedAt = clock().toISOString();
+          delete n.canvasCard;
+          n.manual = false;
+          recomputeAncestorsFrom(it.id);
+          return { ok: true, itemId: it.id };
+        },
+        { label: '프로젝트로 변환' }
+      );
+    },
+    /** r32: 노드 우클릭 '일반 작업으로 변환' — 하위 작업이 있는 프로젝트는 안내 후 거부(안전) · 하위가 없으면 일반 작업 카드 노드로 */
+    convertProjectToTask(nodeId) {
+      const node0 = state.canvas.nodes[nodeId];
+      const item0 = node0 && state.items[node0.itemId];
+      if (!node0 || !item0) return { ok: false, reason: '노드를 찾을 수 없습니다.' };
+      if (!isProjectItem(item0)) return { ok: false, reason: '프로젝트가 아닙니다.' };
+      const kids = getChildrenIds(state, item0.id).filter((cid) => state.items[cid]);
+      if (kids.length) return { ok: false, reason: `하위 작업 ${kids.length}개가 있는 프로젝트는 일반 작업으로 바꿀 수 없어요. 하위 작업을 먼저 정리해 주세요.` };
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          const it = n && s.items[n.itemId];
+          if (!n || !it) return { ok: false, reason: '노드를 찾을 수 없습니다.' };
+          it.category = 'life';
+          it.updatedAt = clock().toISOString();
+          n.canvasCard = true;
+          n.manual = true;
+          return { ok: true, itemId: it.id };
+        },
+        { label: '일반 작업으로 변환' }
+      );
+    },
+    /** r32: 노드 우클릭 '포스트잇으로 변환' — 제목·메모·체크리스트(하위 작업)를 담은 연한 라임 포스트잇을 그 자리에 만들고 작업 노드는 정리(Undo 1단계) */
+    convertNodeToSticky(nodeId) {
+      const node0 = state.canvas.nodes[nodeId];
+      const item0 = node0 && state.items[node0.itemId];
+      if (!node0 || !item0) return { ok: false, reason: '노드를 찾을 수 없습니다.' };
+      if (item0.type === 'note') return { ok: false, reason: '이미 메모입니다.' };
+      const kids0 = getChildrenIds(state, item0.id).filter((cid) => state.items[cid]);
+      if (kids0.some((cid) => getChildrenIds(state, cid).length > 0)) return { ok: false, reason: '하위 작업 아래에 또 하위 작업이 있어 포스트잇으로 바꿀 수 없어요.' };
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          const it = n && s.items[n.itemId];
+          if (!n || !it) return { ok: false, reason: '노드를 찾을 수 없습니다.' };
+          const kidIds = getChildrenIds(s, it.id).filter((cid) => s.items[cid]);
+          const isDone = (x) => x && x.status === 'done';
+          let memo;
+          if (kidIds.length) {
+            const rows = [noteFormatCheckLine(it.title, isDone(it))].concat(kidIds.map((cid) => noteFormatCheckLine(s.items[cid].title, isDone(s.items[cid]))));
+            if (it.memo && String(it.memo).trim()) {
+              String(it.memo).split('\n').map((l) => l.trim()).filter(Boolean).forEach((l) => rows.push(noteFormatCheckLine(l, false)));
+            }
+            memo = rows.join('\n');
+          } else {
+            memo = String(it.memo || '').trim() ? `${it.title}\n${it.memo}` : it.title;
+          }
+          const nowIso = clock().toISOString();
+          const note = blankItem({ type: 'note', title: it.title, memo, category: 'idea', source: 'canvas', noteColor: 'lime' }, clock);
+          note.updatedAt = nowIso;
+          s.items[note.id] = note;
+          const st = blankSticky({ id: note.id, x: n.x, y: n.y, w: STICKY_DEFAULT_SIZE.w, h: STICKY_DEFAULT_SIZE.h, collapsed: false, autoH: true, color: 'lime' }, clock);
+          st.fromNote = true;
+          delete st.title;
+          delete st.items;
+          s.stickies[note.id] = st;
+          const removeIds = new Set([it.id].concat(kidIds));
+          for (const nn of Object.values(s.canvas.nodes)) {
+            if (!removeIds.has(nn.itemId)) continue;
+            detachStickiesFromNodeInState(s, nn.id);
+            delete s.canvas.nodes[nn.id];
+            for (const g of s.canvas.groups) g.nodeIds = g.nodeIds.filter((nid) => nid !== nn.id);
+          }
+          s.canvas.groups = s.canvas.groups.filter((g) => g.nodeIds.length > 0);
+          const parents = getParentIds(s, it.id);
+          s.edges = s.edges.filter((e) => !removeIds.has(e.from) && !removeIds.has(e.to));
+          for (const rid of removeIds) {
+            delete s.items[rid];
+            for (const q of s.questions) if (q.linkedItemId === rid) q.linkedItemId = null;
+          }
+          for (const pid of parents) recomputeAncestorsFrom(pid);
+          return { ok: true, noteId: note.id, sticky: st };
+        },
+        { label: '포스트잇으로 변환' }
+      );
+    },
+    /** r32: 홈 '진행 중 프로젝트' 카드 드래그 순서 변경 — settings.leftOrder 에 저장(좌측 목록·홈 공통 · Undo) */
+    reorderProjects(orderedIds, meta) {
+      const ids = (Array.isArray(orderedIds) ? orderedIds : []).filter((id) => state.items[id]);
+      if (!ids.length) return false;
+      return commit(
+        (s) => {
+          const prev = s.settings && Array.isArray(s.settings.leftOrder) ? s.settings.leftOrder.slice() : [];
+          const rest = prev.filter((id) => !ids.includes(id));
+          s.settings.leftOrder = ids.concat(rest);
+          return s.settings.leftOrder;
+        },
+        { label: (meta && meta.label) || '프로젝트 순서 변경' }
       );
     },
     /** 캔버스 노드의 작업을 상위 프로젝트에서 분리(연결 해제) — 작업·노드는 독립 작업으로 유지 (5-6) */

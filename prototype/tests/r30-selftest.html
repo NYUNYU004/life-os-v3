@@ -302,9 +302,9 @@ async function run() {
   add('F1 빈 캔버스 위로 드래그 중 드롭 표시(ws-canvas-drop 클래스 · targetKind="canvas")',
     !!dpF && Fmid.kind === 'canvas' && Fmid.cls === true,
     `dp=${dpF ? dpF.x + ',' + dpF.y : 'none'} targetKind=${Fmid.kind} cls=${Fmid.cls}`);
-  add('F2 빈 캔버스에 드롭 → 캔버스 노드(canvasCard) 생성·독립 작업 영역 그리드에 배치 · 선택(selected)·화면 안 포커스 · 오늘 위젯 목록에서 즉시 빠짐 · 안내 토스트',
+  add('F2 빈 캔버스에 드롭 → 캔버스 노드(canvasCard) 생성·선택(selected)·화면 안 포커스 · 오늘 위젯 목록에도 그대로 유지(r32 공존 정책) · 안내 토스트',
     !!itF && !!nodeF && nodeF.canvasCard === true && nodeF.itemId === itF.id && Number.isFinite(nodeF.x) && Number.isFinite(nodeF.y) &&
-    cvApiF.selection.nodes.has(nodeIdF) && !!domNodeF && domNodeF.classList.contains('selected') && nodeInViewF && !inWidgetF && toastF.indexOf('캔버스로 꺼냈어요') >= 0,
+    cvApiF.selection.nodes.has(nodeIdF) && !!domNodeF && domNodeF.classList.contains('selected') && nodeInViewF && inWidgetF && toastF.indexOf('캔버스로 꺼냈어요') >= 0,
     nodeF ? `node=${nodeF.x},${nodeF.y} card=${nodeF.canvasCard} sel=${cvApiF.selection.nodes.has(nodeIdF)} dom=${!!domNodeF} selClass=${domNodeF ? domNodeF.classList.contains('selected') : false} inView=${nodeInViewF} inWidget=${inWidgetF} toast=${toastF}` : 'no node');
   // 토스트 [실행 취소] → 캔버스 배치 원복(노드 삭제 · 위젯 목록 복귀 · 항목 자체는 유지)
   const undoF = $('.toast .toast-action');
@@ -313,7 +313,7 @@ async function run() {
   const nodeGoneF = itF ? !Object.values(S().canvas.nodes || {}).some((n) => n && n.itemId === itF.id) : false;
   const backInWidgetF = txt($('.ws-w-today')).indexOf('캔버스로 꺼낼 작업') >= 0;
   const stillItemF = !!itemByTitle('캔버스로 꺼낼 작업');
-  add('F3 토스트 [실행 취소] → 캔버스 배치 원복(노드 제거 · 오늘 위젯 목록으로 복귀 · 작업 데이터 유지)',
+  add('F3 토스트 [실행 취소] → 캔버스 배치 원복(노드 제거 · 오늘 위젯 목록 유지 · 작업 데이터 유지)',
     !!undoF && nodeGoneF && backInWidgetF && stillItemF,
     `undoBtn=${!!undoF} nodeGone=${nodeGoneF} backInWidget=${backInWidgetF} itemStill=${stillItemF}`);
 

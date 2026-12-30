@@ -201,10 +201,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230b'
+    ver_r = 'r17-20261230c'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r31 자산 버전 r17-20261230b 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r31/r32 자산 버전 r17-20261230c 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1301,8 +1301,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230b",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230b' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230c",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230c' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1515,6 +1515,51 @@ def main():
           bool(r31_selftest) and all(k in r31_selftest for k in ["A1 홈 진행 중 프로젝트", "A2 캔버스 전환", "A3 홈 프로젝트 추가", "A4 NLP 빠른 추가",
                                                                "B0 오늘·예정·미정", "B1 오늘 위젯", "B2 예정 위젯", "B3 미정 위젯", "B4 노드를 놓은 뒤", "B5 위젯 행", "B6 드래그 꺼내기", "B7 제목 일반 클릭", "B7b 제목 더블클릭",
                                                                "C1 캔버스 노드", "C1b 노드를 선택", "C2 작업 노드", "C3 삭제 확인 설정", "D1 오늘·예정·미정 모든 행", "D2 오늘 위젯 행", "D3 예정 위젯 행", "D4 미정 위젯 행", "E1 모바일 390"]))
+
+    # ---- r32: 독립 노드 자유 이동 · 제목 줄바꿈/폭/축소 · 우클릭 변환 메뉴 · 연필 인라인 · 날짜 박스 · 프로젝트 순서 · 시드 보호 ----
+    r32_canvas = read(os.path.join(SRC, "canvas.js"))
+    r32_store = read(os.path.join(SRC, "store.js"))
+    r32_home = read(os.path.join(SRC, "home.js"))
+    r32_sync = read(os.path.join(SRC, "sync.js"))
+    r32_css = read(os.path.join(PROTO, "styles.css"))
+    r32_selftest = read(os.path.join(PROTO, "tests", "r32-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r32-selftest.html")) else ""
+    check("r32 canvas.js: 독립 작업 노드 자유 이동 — 5차 03절 '제자리 복귀+차단 토스트' 제거 · 모든 이동 노드를 moveNodes 로 저장(manual:true) · 잠금 노드는 건너뜀",
+          "anyIndependent" not in r32_canvas and "제자리 복귀 + 차단 토스트" not in r32_canvas and "moves.push({ nodeId: id, x: st.x + dl.dx, y: st.y + dl.dy });" in r32_canvas and "if (!dl || st.locked) continue;" in r32_canvas)
+    check("r32 canvas.js: 노드 우클릭 컨텍스트 메뉴(#node-context-menu) — 프로젝트로 변환·일반 작업으로 변환·포스트잇으로 변환·상세 편집·하위 작업 추가·위치 잠금·삭제 · 바깥 클릭/Esc 닫기",
+          all(k in r32_canvas for k in ["function showNodeMenu(", "function handleNodeMenuAction(", "id: 'node-context-menu'", "data-node-menu=\"${k}\"", "convert-project", "convert-task", "convert-sticky", "convert-task-note", "hideNodeMenu()"]) and
+          "const nodeCtx = t.closest('#node-layer .node[data-node-id]');" in r32_canvas)
+    check("r32 store.js: convertNodeToProject(같은 itemId · category project · canvasCard 정리) / convertProjectToTask(하위 있으면 안내 거부 · canvasCard 노드) / convertNodeToSticky(그 자리 연한 라임 포스트잇 · memo 제목/메모/체크리스트)",
+          all(k in r32_store for k in ["convertNodeToProject(nodeId)", "convertProjectToTask(nodeId)", "convertNodeToSticky(nodeId)", "isProjectItem(item0)) return { ok: false, reason: '이미 프로젝트입니다.' }",
+                                       "하위 작업 ${kids.length}개가 있는 프로젝트는 일반 작업으로 바꿀 수 없어요", "noteColor: 'lime'", "st.fromNote = true;"]))
+    check("r32 store.js: 캔버스 카드(canvasCard) 작업도 할 일 목록(오늘·예정·미정)에 공존(cardItemIds 제외 규칙 제거) · 프로젝트 소속 제외 규칙 유지 · leftOrder 스냅샷(Undo) 포함 · reorderProjects",
+          "cardItemIds" not in r32_store and "if (isProjectOwnedItem(state, i.id)) return false;" in r32_store and "reorderProjects(orderedIds, meta)" in r32_store and "leftOrder: (state.settings && Array.isArray(state.settings.leftOrder))" in r32_store)
+    check("r32 sync.js: planInitialJoin — 원격에 사용자 데이터가 있고 로컬이 미수정 기본 시드(demo·subtask, 편집·수동배치 없음)면 합치지 않고 apply(local-default-seed) · 사용자가 수정했으면 기존처럼 merge",
+          "export function isUntouchedDemoSeedState(state)" in r32_sync and "action: 'apply', reason: 'local-default-seed'" in r32_sync and "o.firstJoin !== false && countLocalRecords(o.remote.state) > 0 && isUntouchedDemoSeedState(o.localState)" in r32_sync)
+    check("r32 canvas.js: 위젯 행(.ws-item) 우클릭 → 행 컨텍스트 메뉴(#ws-row-menu, 마감일 오늘/내일/날짜 선택/지우기·이름 수정·중요·상세 편집·삭제) + 위젯 배율 전환 차단(stopPropagation · .ws-w-body 우클릭 무시 · root contextmenu 가드)",
+          all(k in r32_canvas for k in ["function showRowMenu(", "id: 'ws-row-menu'", "data-row-menu=\"due-today\"", "data-row-menu=\"due-tomorrow\"", "data-row-menu=\"due-clear\"", "data-row-date=\"1\"",
+                                       "e.stopPropagation();\n      showRowMenu(wsRowCtx.dataset.wsItem", "if (t.closest('.ws-w-body') && !t.closest('.ws-w-head')) return;",
+                                       "tgt.closest('.ws-item') || tgt.closest('.ws-w-body')"]) and
+          "function startWsRowRename(itemId)" in r32_canvas and "function applyWsRowDue(itemId, dateStr)" in r32_canvas)
+    check("r32 canvas.js: 연필(✎) = 그 자리 인라인 제목 수정 — 노드 data-action edit/퀵바 detail → startTitleEdit · 위젯 행 edit → startWsRowRename · 상세 패널은 우클릭/'⋯ detail-full' 만",
+          "startTitleEdit(nodeId);\n    } else if (action === 'delete') {" in r32_canvas and "startTitleEdit(nodeId);\n    } else if (act === 'detail-full')" in r32_canvas and
+          "data-nqb=\"detail-full\"" in r32_canvas and "if (id) startWsRowRename(id);" in r32_canvas)
+    check("r32 canvas.js: 예정 날짜 박스(data-ws-date-box 버튼) 클릭 → 날짜 팝오버(#ws-date-pop) → 그룹 마감일 일괄 변경(beginBatch/endBatch·Undo 토스트)",
+          "data-ws-date-box=\"${escapeHtml(d)}\" title=\"클릭해서 예정 날짜 변경\"" in r32_canvas and "function openWsDatePop(boxEl, dateStr)" in r32_canvas and "function applyWsDateGroupChange(oldDate, newDate)" in r32_canvas and
+          "store.beginBatch('예정 날짜 변경');" in r32_canvas)
+    check("r32 home.js: 홈 할 일 행 우클릭 메뉴(#hm-row-menu) · 예정 날짜 박스(data-hm-date-box 버튼·팝오버) · 진행 중 프로젝트 드래그 순서 변경(reorderProjects·6px 임계·클릭 억제) · leftOrder 우선 정렬",
+          all(k in r32_home for k in ["function showHomeRowMenu(", "id = 'hm-row-menu'", "data-hm-date-box=\"${esc(d)}\"", "function openHomeDatePop(boxEl, dateStr)", "function finishProjCardDrag(e, cancelled)",
+                                       "store.reorderProjects(rest, { label: '프로젝트 순서 변경' })", "suppressProjClickUntil", "const ra = ord.indexOf(a.item.id)"]))
+    check("r32 CSS: .node-title word-break keep-all·overflow-wrap break-word · .node auto-fit(min 240~max 344 / 프로젝트 340~404) · .node-tools 절대 위치 오버레이 · .compact-due 제목 아래 메타 줄 · zoom-far 도구/배지 숨김+한 줄 말줄임 · 홈 프로젝트 그리드 auto-fit 1fr · 정리 버튼 3모드 CTA",
+          all(k in r32_css for k in [".node-title {\n  word-break: keep-all;", "width: max-content;", "min-width: calc(240px * var(--ui-scale));", ".node-tools {\n  position: absolute;",
+                                     ".node .compact-due {\n  display: block;", ".zoom-far .node .node-tools { display: none !important; }", "grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));",
+                                     "background: rgba(37, 99, 235, 0.24) !important;", "color: #DBEAFE !important;", "color: #1D4ED8 !important;"]))
+    check("r32 app.js: 우클릭 메뉴 '상세 편집' 클릭 직후 편집 패널이 닫히지 않도록 예외 처리(data-node-menu/row-menu/hm-row-menu detail)",
+          "t.closest('[data-node-menu=\"detail\"]') || t.closest('[data-row-menu=\"detail\"]') || t.closest('[data-hm-row-menu=\"detail\"]')" in r24_app)
+    check("r32 실브라우저 셀프테스트 파일 존재 — 자유 이동/Undo/잠금/다중/편입 · 한글 줄바꿈/폭/축소 배율 · 인라인 ✏️ · 노드 우클릭 변환 · 행 우클릭 메뉴/배율 차단 · 날짜 박스 · 프로젝트 그리드/순서 · 3모드 대비 · 시드 보호 · 모바일",
+          bool(r32_selftest) and all(k in r32_selftest for k in ["A1 위젯 행", "A2 독립 작업 노드", "A3 노드 이동 Undo", "A4 잠금", "A5 다중 선택", "A6 독립 노드를 프로젝트", "B1 긴 한글 제목", "B2 노드 폭 auto-fit", "B3 도구 아이콘", "B4 캔버스 축소 배율",
+                                                               "C1 노드 ✏️", "C2 인라인 입력칸", "C3 노드 퀵바", "C5 캔버스 위젯 행", "D1 캔버스 노드 우클릭", "D2 우클릭", "D3 프로젝트 노드", "D4 우클릭", "D4b 포스트잇 변환",
+                                                               "E1 캔버스 위젯 할 일 행 우클릭", "E2 위젯 행 우클릭 시", "E3 행 메뉴", "E9 행 메뉴", "F1 캔버스 예정 날짜 박스", "F3 예정 날짜 그룹", "F4 홈 예정 날짜 박스", "G1 홈 할 일 행 우클릭",
+                                                               "H1 홈 진행 중 프로젝트 3개", "H2 프로젝트 카드 드래그", "H3 프로젝트 순서", "I1 '캔버스에서 정리", "J1 새 기기", "K1 모바일 390px"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

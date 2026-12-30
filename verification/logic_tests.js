@@ -3037,5 +3037,66 @@
     check('시나리오 41 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('42', '[42] r32 독립 노드 자유 이동/변환·캔버스 카드 목록 공존·프로젝트 순서·동기화 기본 시드 보호');
+  try {
+    // 42-1: 캔버스로 꺼낸(canvasCard) 일반 작업도 오늘·예정·미정 목록에 그대로 남는다
+    var s42 = freshEmpty();
+    var t42 = s42.addItem({ title: '공존 작업', type: 'task', category: 'life', dueAt: '2026-12-30' });
+    s42.placeOnCanvas(t42.id, 300, 120, { canvasCard: true });
+    var m42 = buildUnifiedLeftModel(s42.getState(), '2026-12-30');
+    check('42-1 캔버스로 꺼낸 일반 작업(canvasCard)도 오늘 목록에 그대로 공존(같은 itemId)', s42.getState().canvas.nodes[Object.keys(s42.getState().canvas.nodes).find(function (k) { return s42.getState().canvas.nodes[k].itemId === t42.id; })].canvasCard === true && m42.today.some(function (i) { return i.id === t42.id; }));
+    // 42-2: 독립 노드 이동 → manual:true · Undo 직전 위치 복원
+    var n42 = Object.keys(s42.getState().canvas.nodes).find(function (k) { return s42.getState().canvas.nodes[k].itemId === t42.id; });
+    s42.moveNodes([{ nodeId: n42, x: 420, y: 60 }], { checkpoint: true, label: '노드 이동' });
+    check('42-2 독립 노드 이동 → 원하는 좌표 저장 · manual:true', s42.getState().canvas.nodes[n42].x === 420 && s42.getState().canvas.nodes[n42].y === 60 && s42.getState().canvas.nodes[n42].manual === true);
+    check('42-2b reflowIndependentAreas 는 수동(manual) 독립 노드를 끌고 가지 않는다', s42.reflowIndependentAreas({ today: '2026-12-30' }).moved === 0 && s42.getState().canvas.nodes[n42].x === 420);
+    s42.undo();
+    check('42-2c 이동 Undo → 직전 위치 복원', s42.getState().canvas.nodes[n42].x === 300 && s42.getState().canvas.nodes[n42].y === 120);
+    s42.undo(); // placeOnCanvas 되돌리기
+    // 42-3: 프로젝트로 변환 · 일반 작업으로 변환 · 포스트잇 변환 + Undo
+    var s43 = freshEmpty();
+    var t43 = s43.addItem({ title: '변환 테스트', type: 'task', category: 'life', dueAt: '2026-12-30' });
+    var n43 = s43.placeOnCanvas(t43.id, 320, 140, { canvasCard: true });
+    var rp43 = s43.convertNodeToProject(n43.id);
+    check('42-3 노드 → 프로젝트 변환: category=project · 같은 itemId · canvasCard 정리 · isProjectItem 참', rp43.ok === true && s43.getState().items[t43.id].category === 'project' && isProjectItem(s43.getState().items[t43.id]) && !s43.getState().canvas.nodes[n43.id].canvasCard);
+    s43.undo();
+    check('42-3b 프로젝트 변환 Undo → 일반 작업(canvasCard) 복원', s43.getState().items[t43.id].category === 'life' && s43.getState().canvas.nodes[n43.id].canvasCard === true);
+    var rp43b = s43.convertNodeToProject(n43.id);
+    var rp43c = s43.convertProjectToTask(n43.id);
+    check('42-4 프로젝트 → 일반 작업 변환(하위 없음): category=life · canvasCard 노드로 유지', rp43b.ok === true && rp43c.ok === true && s43.getState().items[t43.id].category === 'life' && s43.getState().canvas.nodes[n43.id].canvasCard === true);
+    s43.undo();
+    var sub43 = s43.addSubtask(t43.id, '하위 하나');
+    var rp43d = s43.convertProjectToTask(n43.id);
+    check('42-5 하위 작업이 있는 프로젝트는 일반 작업으로 변환 거부(안내)', rp43d.ok === false && String(rp43d.reason || '').indexOf('하위 작업') >= 0 && s43.getState().items[t43.id].category === 'project');
+    s43.undo(); // 하위 추가 되돌리기
+    var st43 = s43.convertNodeToSticky(n43.id);
+    var stk43 = st43.ok ? s43.getState().stickies[st43.noteId] : null;
+    check('42-6 노드 → 포스트잇 변환: 그 자리(320,140)에 연한 라임 포스트잇 · 제목/메모 담김 · 작업·노드 정리', st43.ok === true && !!stk43 && stk43.x === 320 && stk43.y === 140 && stk43.color === 'lime' && stk43.fromNote === true && !s43.getState().items[t43.id] && !s43.getState().canvas.nodes[n43.id] && String(s43.getState().items[st43.noteId].memo || '').indexOf('변환 테스트') >= 0);
+    s43.undo();
+    check('42-6b 포스트잇 변환 Undo 1회 → 작업·노드·위치 복원', s43.getState().items[t43.id].type === 'task' && s43.getState().canvas.nodes[n43.id].x === 320 && !s43.getState().stickies[st43.noteId]);
+    // 42-7: 프로젝트 순서(leftOrder) 저장 · Undo
+    var s44 = freshEmpty();
+    var pa44 = s44.addItem({ title: '프로젝트 가', type: 'task', category: 'project' });
+    var pb44 = s44.addItem({ title: '프로젝트 나', type: 'task', category: 'project' });
+    s44.reorderProjects([pb44.id, pa44.id], { label: '프로젝트 순서 변경' });
+    var lo44 = s44.getState().settings.leftOrder || [];
+    check('42-7 홈 프로젝트 순서 변경 → settings.leftOrder 저장', lo44[0] === pb44.id && lo44[1] === pa44.id);
+    s44.undo();
+    var lo44u = s44.getState().settings.leftOrder || [];
+    check('42-7b 프로젝트 순서 Undo 1회 → 원래 순서 복원', lo44u[0] !== pb44.id);
+    // 42-8: 동기화 최초 연결에서 미수정 기본 시드(demo)는 원격에 합치지 않고 원격 채택
+    var demo42 = { items: { a: { id: 'a', title: '치과 예약', source: 'demo', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' }, b: { id: 'b', title: '운동 30분', source: 'demo', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z' } }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: { updatedAt: '2026-12-30T00:00:00.000Z' } };
+    var remote42 = { rev: 100, state: { items: { u: { id: 'u', title: '사용자 작업', source: 'manual', createdAt: '2026-12-20T00:00:00.000Z', updatedAt: '2026-12-20T00:00:00.000Z' } }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: { updatedAt: '2026-12-20T00:00:00.000Z' } } };
+    var p42a = planInitialJoin({ firstJoin: true, localState: demo42, localUpdatedAtMs: Date.parse('2026-12-30T00:00:00.000Z'), remote: remote42 });
+    check('42-8 새 기기 기본 시드(치과 예약·운동 30분)가 원격 방에 붙어도 demo 를 합치지 않고 원격 채택(apply)', p42a.action === 'apply' && p42a.reason === 'local-default-seed' && !p42a.merged);
+    var edited42 = JSON.parse(JSON.stringify(demo42)); edited42.items.b.updatedAt = '2026-12-29T00:00:00.000Z';
+    var p42b = planInitialJoin({ firstJoin: true, localState: edited42, localUpdatedAtMs: Date.parse('2026-12-29T00:00:00.000Z'), remote: remote42 });
+    check('42-8b 사용자가 수정한 로컬이 있으면 기존처럼 최초 연결 병합(merge)', p42b.action === 'merge' && !!p42b.merged.state.items.u);
+  } catch (e) {
+    check('시나리오 42 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

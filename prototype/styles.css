@@ -16497,3 +16497,242 @@ html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-item:f
 html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-widget:hover .ws-item-grip,
 html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-widget.selected .ws-item-grip,
 html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-item-grip:hover { color: #1D4ED8; }
+
+/* ==========================================================================
+   r32 — 노드 제목 줄바꿈·폭·도구 오버레이 · 축소 배율 안정 · 우클릭 메뉴 ·
+         예정 날짜 박스 변경 · 홈 프로젝트 그리드/순서 · 정리 버튼 CTA
+   ========================================================================== */
+
+/* ---------- 1) 노드: 한글 단어 중간 끊김 방지 + 제목 길이에 맞는 auto-fit 폭 ---------- */
+.node {
+  width: max-content;
+  min-width: calc(240px * var(--ui-scale));
+  max-width: calc(344px * var(--ui-scale));
+  height: auto;
+}
+.node.project-node, .node.is-project {
+  width: max-content;
+  min-width: calc(340px * var(--ui-scale));
+  max-width: calc(404px * var(--ui-scale));
+}
+.node-title {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  min-width: 0;
+  flex: 1 1 auto;
+  max-width: 100%;
+}
+.node-title-input {
+  width: calc(220px * var(--ui-scale));
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.node .node-sub .sub-title,
+.node .node-memo { word-break: keep-all; overflow-wrap: break-word; }
+body.canvas-mode .ws-item-title,
+body.canvas-mode .hm-item-title { word-break: keep-all; overflow-wrap: break-word; }
+
+/* ---------- 2) 도구 아이콘(.node-tools) = 제목 흐름 밖 절대 위치 오버레이 ---------- */
+.node .node-head { position: relative; }
+.node .node-title-wrap { flex: 1 1 auto; min-width: 0; }
+.node-tools {
+  position: absolute;
+  top: calc(6px * var(--ui-scale));
+  right: calc(6px * var(--ui-scale));
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 2px;
+  border-radius: 8px;
+  background: transparent;
+  z-index: 4;
+  pointer-events: none;
+  width: max-content;
+}
+.node-tools .node-icon { display: none; pointer-events: auto; }
+.node:hover .node-tools .node-icon,
+.node.selected .node-tools .node-icon,
+.node:focus-within .node-tools .node-icon,
+.node.locked .node-tools .node-icon[data-action="lock"],
+.node-tools .compact-sub-add { display: inline-flex; }
+.node:hover .node-tools,
+.node.selected .node-tools,
+.node:focus-within .node-tools,
+.node.locked .node-tools {
+  background: #263349;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .35);
+  pointer-events: auto;
+}
+.node.is-project:hover .node-tools,
+.node.is-project.selected .node-tools,
+.node.is-project:focus-within .node-tools,
+.node.is-project.locked .node-tools { background: #1F3558; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .node:hover .node-tools,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node.selected .node-tools,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node:focus-within .node-tools,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node.locked .node-tools {
+  background: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, .14);
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .node.is-project:hover .node-tools,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node.is-project.selected .node-tools,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node.is-project:focus-within .node-tools,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node.is-project.locked .node-tools { background: #EFF6FF; }
+html[data-theme="hybrid"] .node.is-project:hover .node-tools,
+html[data-theme="hybrid"] .node.is-project.selected .node-tools,
+html[data-theme="hybrid"] .node.is-project:focus-within .node-tools,
+html[data-theme="hybrid"] .node.is-project.locked .node-tools { background: #161B24; }
+
+/* ---------- 3) 날짜 배지(compact-due)는 제목 아래 메타 줄로 분리 ---------- */
+.node .compact-due {
+  display: block;
+  margin: calc(3px * var(--ui-scale)) 0 0 calc(29px * var(--ui-scale));
+  font-size: calc(12px * var(--ui-scale));
+  line-height: 1.3;
+  color: #94A3B8;
+  white-space: nowrap;
+  text-align: left;
+  flex: none;
+}
+.node .compact-due .node-date { font-size: calc(12px * var(--ui-scale)); color: #94A3B8; }
+.node .compact-due .node-date.is-today { color: #93C5FD; }
+.node .compact-due .node-date.is-overdue { color: #E07A7A; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .node .compact-due,
+html:is([data-theme="light"], [data-theme="hybrid"]) .node .compact-due .node-date { color: #1D4ED8; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .node .compact-due .node-date.is-overdue { color: #B91C1C; }
+html[data-theme="hybrid"] .node.is-task .compact-due,
+html[data-theme="hybrid"] .node.is-task .compact-due .node-date { color: #1D4ED8; }
+
+/* ---------- 4) 축소 배율(zoom-far): 아이콘·날짜 배지를 숨기고 제목 한 줄 말줄임 ---------- */
+.zoom-far .node .node-tools { display: none !important; }
+.zoom-far .node .compact-due { display: none; }
+.zoom-far .node .node-title-wrap { min-width: 0; flex: 1 1 auto; }
+.zoom-far .node .node-title {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: unset;
+  min-width: 0;
+  word-break: keep-all;
+}
+.zoom-mid .node .compact-due { display: block; }
+
+/* ---------- 5) 노드·행 우클릭 컨텍스트 메뉴 추가 요소 ---------- */
+.canvas-context-menu.row-context-menu { min-width: 218px; gap: 1px; }
+.canvas-context-menu .ctx-menu-title { padding: 4px 8px 2px; font-size: calc(11.5px * var(--ui-scale)); font-weight: 700; color: #93C5FD; letter-spacing: .02em; }
+.canvas-context-menu .ctx-date-row { display: flex; flex-wrap: wrap; gap: 4px; padding: 2px 6px 4px; }
+.canvas-context-menu .ctx-chip {
+  border: 1px solid rgba(148, 163, 184, 0.34); background: #1E293B; color: #CBD5E1;
+  border-radius: 999px; padding: 4px 9px; font-size: calc(12px * var(--ui-scale)); font-weight: 600;
+  cursor: pointer; white-space: nowrap; font-family: inherit;
+}
+.canvas-context-menu .ctx-chip:hover { border-color: #60A5FA; color: #DBEAFE; background: rgba(37, 99, 235, 0.24); }
+.canvas-context-menu .ctx-date-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 3px 8px 5px; font-size: calc(12.5px * var(--ui-scale)); color: #94A3B8; }
+.canvas-context-menu .ctx-date-input {
+  flex: 0 1 132px; min-width: 0; background: #1E293B; border: 1px solid rgba(148, 163, 184, 0.34);
+  border-radius: 6px; color: #E2E8F0; font-size: calc(12px * var(--ui-scale)); padding: 3px 5px; color-scheme: dark;
+}
+.canvas-context-menu .ctx-item.ctx-danger { color: #F2A0A0; }
+.canvas-context-menu .ctx-item.ctx-danger:hover { background: rgba(255, 140, 140, 0.14); color: #FF9A9A; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-menu-title { color: #1D4ED8; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-chip { background: #FFFFFF; border-color: #CBD5E1; color: #334155; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-chip:hover { border-color: #2563EB; color: #1D4ED8; background: #EFF6FF; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-date-label { color: #475569; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-date-input { background: #FFFFFF; border-color: #CBD5E1; color: #0F172A; color-scheme: light; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-item.ctx-danger { color: #B91C1C; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-context-menu .ctx-item.ctx-danger:hover { background: rgba(220, 38, 38, 0.10); color: #DC2626; }
+
+/* ---------- 6) 예정 날짜 변경 팝오버 ---------- */
+.date-edit-pop {
+  position: fixed; z-index: 420; width: 232px; padding: 10px 12px; border-radius: 10px;
+  background: #1E293B; border: 1px solid rgba(148, 163, 184, 0.34);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .5); color: #E2E8F0;
+  font-size: calc(12.5px * var(--ui-scale)); display: flex; flex-direction: column; gap: 8px;
+}
+.date-edit-pop .dep-title { font-size: calc(12.5px * var(--ui-scale)); font-weight: 700; color: #93C5FD; }
+.date-edit-pop .dep-row { display: flex; align-items: center; gap: 8px; color: #CBD5E1; }
+.date-edit-pop .dep-input {
+  flex: 1 1 auto; min-width: 0; height: 30px; border-radius: 6px; border: 1px solid rgba(148, 163, 184, 0.4);
+  background: #263349; color: #F8FAFC; padding: 0 6px; font-size: calc(12.5px * var(--ui-scale)); color-scheme: dark;
+}
+.date-edit-pop .dep-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.date-edit-pop .dep-apply, .date-edit-pop .dep-cancel {
+  height: 28px; padding: 0 10px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+  border: 1px solid rgba(148, 163, 184, 0.34); background: transparent; color: #CBD5E1; font-family: inherit;
+}
+.date-edit-pop .dep-apply { background: #2563EB; border-color: #3B82F6; color: #FFFFFF; }
+.date-edit-pop .dep-apply:hover { background: #1D4ED8; }
+.date-edit-pop .dep-cancel:hover { border-color: #94A3B8; color: #F8FAFC; }
+.date-edit-pop .dep-hint { font-size: 11.5px; color: #94A3B8; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-edit-pop { background: #FFFFFF; border-color: #CBD5E1; color: #0F172A; box-shadow: 0 12px 28px rgba(15, 23, 42, .18); }
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-edit-pop .dep-title { color: #1D4ED8; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-edit-pop .dep-row { color: #334155; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-edit-pop .dep-input { background: #FFFFFF; border-color: #CBD5E1; color: #0F172A; color-scheme: light; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-edit-pop .dep-cancel { color: #334155; border-color: #CBD5E1; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .date-edit-pop .dep-hint { color: #475569; }
+
+/* ---------- 7) 캔버스 위젯 행 인라인 제목 수정 · 예정 날짜 박스 클릭 ---------- */
+.ws-item-rename {
+  flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 7px; border-radius: 6px;
+  border: 1px solid #93C5FD; background: #121A29; color: #F8FAFC;
+  font-size: calc(15px * var(--ui-scale)); font-weight: 500; outline: none; font-family: inherit;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-rename { border-color: #2563EB; background: #FFFFFF; color: #0F172A; }
+.ws-date-box {
+  cursor: pointer; border: 0; padding: 0; font-family: inherit; transition: background .15s ease, box-shadow .15s ease;
+}
+.ws-date-box:hover, .ws-date-box:focus-visible {
+  background: rgba(37, 99, 235, 0.24); box-shadow: 0 0 0 1px #60A5FA; outline: none;
+}
+.hm-date-box { cursor: pointer; font-family: inherit; box-sizing: border-box; transition: background .15s ease, border-color .15s ease; }
+.hm-date-box:hover, .hm-date-box:focus-visible { border-color: #60A5FA; background: rgba(37, 99, 235, 0.2); outline: none; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .ws-date-box:hover,
+html:is([data-theme="light"], [data-theme="hybrid"]) .ws-date-box:focus-visible { background: #DBEAFE; box-shadow: 0 0 0 1px #2563EB; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-date-box:hover,
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-date-box:focus-visible { border-color: #2563EB; background: #DBEAFE; }
+
+/* ---------- 8) 홈 진행 중 프로젝트: 카드 수와 무관하게 가로 전체 채우기 + 드래그 순서 ---------- */
+.hm-proj-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+  gap: 10px;
+}
+.hm-proj-grid .hm-proj-card {
+  flex: initial; width: 100%; max-width: none; min-width: 0;
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+}
+.hm-proj-grid .hm-proj-card.is-dragging { opacity: 0.55; transform: scale(0.98); cursor: grabbing; }
+@media (max-width: 768px) {
+  .hm-proj-grid { grid-template-columns: 1fr !important; }
+}
+
+/* ---------- 9) 미정 '캔버스에서 정리 →' 버튼 — 3모드 모두 또렷한 애저 블루 CTA ---------- */
+.hm-w-unscheduled .hm-unsched-goto, .hm-organize-canvas-btn {
+  border: 1px solid rgba(96, 165, 250, 0.58) !important;
+  background: rgba(37, 99, 235, 0.24) !important;
+  color: #DBEAFE !important;
+  font-weight: 800 !important;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+.hm-w-unscheduled .hm-unsched-goto:hover, .hm-organize-canvas-btn:hover {
+  background: rgba(37, 99, 235, 0.38) !important;
+  border-color: #93C5FD !important;
+  color: #FFFFFF !important;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-w-unscheduled .hm-unsched-goto,
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-organize-canvas-btn {
+  background: #EFF6FF !important;
+  border-color: #93C5FD !important;
+  color: #1D4ED8 !important;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-w-unscheduled .hm-unsched-goto:hover,
+html:is([data-theme="light"], [data-theme="hybrid"]) .hm-organize-canvas-btn:hover {
+  background: #DBEAFE !important;
+  border-color: #60A5FA !important;
+  color: #1E40AF !important;
+}
+
+/* r32: 제목 인라인 편집 중에는 도구 아이콘 오버레이를 숨겨 입력칸 글씨를 가리지 않는다 */
+.node.is-editing .node-tools { display: none !important; }
