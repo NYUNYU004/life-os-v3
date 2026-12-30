@@ -15,7 +15,7 @@
  * - 충돌: 문서 단위 last-write-wins(rev = epoch ms, 단조 증가). 자기 클라이언트의 에코는 무시.
  */
 
-import { VERSION, validateImportedState, clone } from './store.js?v=r17-20261229w';
+import { VERSION, validateImportedState, clone } from './store.js?v=r17-20261229x';
 
 /* 공개 클라이언트 설정 (anon 키는 공개용 — 관리자 비밀 키 아님) */
 export const SUPABASE_URL = 'https://kircwomsiuqncxdrnvcs.supabase.co';
@@ -202,6 +202,153 @@ export function resolveInitialJoin(options) {
 
 export function nextRev(nowMs, lastRev) {
   return Math.max(Number(nowMs) || 0, (Number(lastRev) || 0) + 1);
+}
+
+/* ------------------------------------------------------------------ */
+/* r29 — 최초 연결 시 양쪽 기기 데이터 안전 병합 (id 기준 합집합)          */
+/* ------------------------------------------------------------------ */
+
+function recordTimeMs(rec) {
+  if (!rec || typeof rec !== 'object') return 0;
+  const t = Date.parse(rec.updatedAt || rec.createdAt || rec.completedAt || rec.archivedAt || '');
+  return isFinite(t) ? t : 0;
+}
+
+function pickNewerRecord(a, b) {
+  // a=로컬, b=원격. updatedAt/createdAt 이 더 최신인 쪽을 고른다(같으면 원격 유지).
+  if (!a) return clone(b);
+  if (!b) return clone(a);
+  return recordTimeMs(a) > recordTimeMs(b) ? clone(a) : clone(b);
+}
+
+function mergeRecordMap(localMap, remoteMap, stats, kind) {
+  const out = {};
+  const a = localMap && typeof localMap === 'object' ? localMap : {};
+  const b = remoteMap && typeof remoteMap === 'object' ? remoteMap : {};
+  const keys = Object.keys(a).concat(Object.keys(b).filter((k) => !Object.prototype.hasOwnProperty.call(a, k)));
+  for (const k of keys) {
+    const x = a[k];
+    const y = b[k];
+    if (x && y) {
+      out[k] = pickNewerRecord(x, y);
+      if (recordTimeMs(x) > recordTimeMs(y)) stats.updated += 1;
+    } else if (x) {
+      out[k] = clone(x);
+      stats.addedLocal += 1;
+    } else {
+      out[k] = clone(y);
+      stats.addedRemote += 1;
+    }
+  }
+  void kind;
+  return out;
+}
+
+function recordListKey(rec, fallback) {
+  if (rec && typeof rec === 'object') {
+    if (rec.id) return `id:${rec.id}`;
+    if (rec.from && rec.to) return `e:${rec.from}>${rec.to}:${rec.type || ''}`;
+  }
+  return `raw:${fallback}:${JSON.stringify(rec)}`;
+}
+
+function mergeRecordList(localList, remoteList, stats) {
+  const out = [];
+  const seen = new Map();
+  const a = Array.isArray(localList) ? localList : [];
+  const b = Array.isArray(remoteList) ? remoteList : [];
+  b.forEach((rec, i) => {
+    const k = recordListKey(rec, `r${i}`);
+    seen.set(k, out.length);
+    out.push(clone(rec));
+  });
+  a.forEach((rec, i) => {
+    const k = recordListKey(rec, `l${i}`);
+    if (seen.has(k)) {
+      const idx = seen.get(k);
+      const cur = out[idx];
+      out[idx] = pickNewerRecord(rec, cur);
+      if (recordTimeMs(rec) !== recordTimeMs(cur)) stats.updated += 1;
+    } else {
+      seen.set(k, out.length);
+      out.push(clone(rec));
+      stats.addedLocal += 1;
+    }
+  });
+  return out;
+}
+
+/**
+ * 최초 동기화 연결에서 로컬 문서와 원격 문서를 id 기준으로 합집합 병합한다.
+ *  - 항목(items) · 포스트잇(stickies) · 프로젝트(project 항목) · 연결(edges) · 알림(questions) · 원문(rawCaptures)을 합친다.
+ *  - 같은 id 가 양쪽에 있으면 수정 시각(updatedAt/createdAt)이 더 최신인 쪽을 남긴다.
+ *  - 명시적 삭제(완료 비우기·초기화·삭제)가 다시 살아나지 않도록 이 병합은 '코드당 기기당 최초 1회'만 수행한다.
+ * 반환: { state, changed, stats }
+ */
+export function mergeSyncStates(localState, remoteState) {
+  const L = localState || {};
+  const R = remoteState || {};
+  const stats = { addedLocal: 0, addedRemote: 0, updated: 0 };
+  const items = mergeRecordMap(L.items, R.items, stats, 'items');
+  const stickies = mergeRecordMap(L.stickies, R.stickies, stats, 'stickies');
+  const edges = mergeRecordList(L.edges, R.edges, stats);
+  const questions = mergeRecordList(L.questions, R.questions, stats);
+  const rawCaptures = mergeRecordList(L.rawCaptures, R.rawCaptures, stats);
+  const lc = (L.canvas && typeof L.canvas === 'object') ? L.canvas : {};
+  const rc = (R.canvas && typeof R.canvas === 'object') ? R.canvas : {};
+  const ln = (lc.nodes && typeof lc.nodes === 'object') ? lc.nodes : {};
+  const rn = (rc.nodes && typeof rc.nodes === 'object') ? rc.nodes : {};
+  const localHasCanvas = Object.keys(ln).length > 0;
+  const canvasBase = localHasCanvas ? clone(lc) : clone(rc);
+  const canvas = Object.assign({}, canvasBase);
+  canvas.nodes = mergeRecordMap(lc.nodes, rc.nodes, stats, 'nodes');
+  canvas.groups = mergeRecordList(lc.groups, rc.groups, stats);
+  const lm = (L.meta && typeof L.meta === 'object') ? L.meta : {};
+  const rm = (R.meta && typeof R.meta === 'object') ? R.meta : {};
+  const localNewer = recordTimeMs(lm) > recordTimeMs(rm);
+  const meta = Object.assign({}, clone(rm), clone(lm));
+  const baseMs = Math.max(recordTimeMs(lm), recordTimeMs(rm));
+  meta.updatedAt = new Date(baseMs || Date.now()).toISOString();
+  meta.editSeq = Math.max(Number(lm.editSeq) || 0, Number(rm.editSeq) || 0);
+  const state = {
+    version: L.version || R.version,
+    items,
+    edges,
+    stickies,
+    canvas,
+    questions,
+    rawCaptures,
+    settings: Object.assign({}, clone(R.settings || {}), clone(L.settings || {})),
+    meta,
+  };
+  const changed = stats.addedLocal > 0 || stats.addedRemote > 0 || stats.updated > 0;
+  void localNewer;
+  return { state, changed, stats };
+}
+
+export function syncJoinKey(code) {
+  return `pplan-sync-joined:${code}`;
+}
+
+/** 최조 연결 판단(순수 함수) — r29: 코드당 기기당 최초 연결이면 합집합 병합, 아니면 기존 rev 비교. */
+export function planInitialJoin(options) {
+  const o = options || {};
+  if (!o.remote) return { action: 'push', reason: 'empty-remote' };
+  if (o.remote.state) {
+    const localCount = countLocalRecords(o.localState);
+    if (o.firstJoin !== false && localCount > 0) {
+      const merged = mergeSyncStates(o.localState, o.remote.state);
+      if (merged.changed) return { action: 'merge', reason: 'first-join', merged };
+    }
+  }
+  const localMs = Number(o.localUpdatedAtMs) || 0;
+  if (localMs > o.remote.rev) return { action: 'push', reason: 'local-newer' };
+  return { action: 'apply', reason: 'remote-newer' };
+}
+
+export function countLocalRecords(state) {
+  const st = state || {};
+  return Object.keys(st.items || {}).length + Object.keys(st.stickies || {}).length;
 }
 
 /* ------------------------------------------------------------------ */
@@ -496,6 +643,48 @@ export function createSyncController(options) {
     }
   }
 
+  /* r29: 코드당 기기당 '최초 연결' 여부 — 최초 1회만 합집합 병합하고, 이후에는 기존 LWW/rev 규칙을 따른다. */
+  const joinedMem = new Set();
+  let joinedStorage = null;
+  try {
+    joinedStorage = o.storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+  } catch (e) {
+    joinedStorage = null;
+  }
+  function hasJoined(c) {
+    if (joinedMem.has(c)) return true;
+    try {
+      if (joinedStorage && typeof joinedStorage.getItem === 'function' && joinedStorage.getItem(syncJoinKey(c)) === '1') {
+        joinedMem.add(c);
+        return true;
+      }
+    } catch (e) {
+      /* 저장소 접근 불가 → 메모리 플래그만 사용 */
+    }
+    return false;
+  }
+  function markJoined(c) {
+    joinedMem.add(c);
+    try {
+      if (joinedStorage && typeof joinedStorage.setItem === 'function') joinedStorage.setItem(syncJoinKey(c), '1');
+    } catch (e) {
+      /* 무시 */
+    }
+  }
+
+  function applyMergedState(mergedState, remote) {
+    applyingRemote = true;
+    try {
+      store.applyRemoteState(mergedState, { rev: remote.rev, clientId: remote.clientId });
+      lastEditStamp = currentEditStamp();
+      lastRev = Math.max(lastRev, remote.rev);
+      lastSyncedAt = getNow();
+      lastError = null;
+    } finally {
+      applyingRemote = false;
+    }
+  }
+
   async function pullNow(initial) {
     if (!code || !backend) return { ok: false, reason: 'inactive' };
     const gen = generation;
@@ -505,6 +694,7 @@ export function createSyncController(options) {
       if (gen !== generation) return { ok: false, reason: 'stale' };
       if (!row) {
         if (initial) {
+          markJoined(myCode);
           ready = true;
           return await pushNow();
         }
@@ -520,8 +710,20 @@ export function createSyncController(options) {
       if (initial) {
         const st = store.getState();
         const localMs = Date.parse((st.meta && st.meta.updatedAt) || '') || 0;
-        const action = resolveInitialJoin({ localUpdatedAtMs: localMs, remote });
-        if (action === 'push') {
+        const plan = planInitialJoin({
+          firstJoin: !hasJoined(myCode) && o.mergeOnFirstJoin !== false,
+          localState: st,
+          localUpdatedAtMs: localMs,
+          remote,
+        });
+        if (plan.action === 'merge') {
+          applyMergedState(plan.merged.state, remote);
+          markJoined(myCode);
+          ready = true;
+          return await pushNow();
+        }
+        markJoined(myCode);
+        if (plan.action === 'push') {
           lastRev = Math.max(lastRev, remote.rev);
           ready = true;
           return await pushNow();
@@ -624,6 +826,7 @@ export function createSyncController(options) {
     isReady: () => ready,
     getCode: () => code,
     getStatus: snapshot,
+    hasJoined: (c) => hasJoined(c || code),
     unsubscribeStore: () => unsubStore(),
     _internal: () => ({ generation, applyingRemote, pushInFlight, dirty }),
   };

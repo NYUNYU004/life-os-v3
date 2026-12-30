@@ -100,19 +100,19 @@ async function run() {
     cs('.hm-kpi-progress .tv-ring-num', 'color') === 'rgb(255, 255, 255)' && cs('.hm-kpi-progress .tv-ring-fg', 'stroke') === 'rgb(255, 255, 255)' &&
     cr(rgb('rgb(255, 255, 255)'), heroLight) >= 4.5,
     `bg=${cs('.hm-kpi-progress', 'backgroundColor')} img=${cs('.hm-kpi-progress', 'backgroundImage')} title=${cs('.hm-kpi-progress-title', 'color')} r=${cr(rgb('rgb(255, 255, 255)'), heroLight).toFixed(2)}`);
-  add('A2 다크 KPI \'이전 미완료\' 강조 = 애저 블루 #60A5FA (주황 #FFB77A 아님)',
-    cs('.hm-kpi-stat.is-amber .hm-kpi-stat-num', 'color') === 'rgb(96, 165, 250)', `amber=${cs('.hm-kpi-stat.is-amber .hm-kpi-stat-num', 'color')}`);
+  add('A2 다크 KPI \'이전 미완료\' 강조 = 밝은 애저 블루 #93C5FD (주황 #FFB77A 아님 · r29)',
+    cs('.hm-kpi-stat.is-amber .hm-kpi-stat-num', 'color') === 'rgb(147, 197, 253)', `amber=${cs('.hm-kpi-stat.is-amber .hm-kpi-stat-num', 'color')}`);
   const alertElForA = $('#today-alert'); const alertClsForA = alertElForA ? alertElForA.className : '';
   if (alertElForA) alertElForA.classList.remove('is-glow-required', 'is-glow-decision');
   await sleep(60);
-  add('A3 다크 알림 배너 딥 네이비 틴트: bg #141D2E · border #2B4066 · 태그 #93C5FD · 본문 대비 ≥4.5',
-    cs('#today-alert', 'backgroundColor') === 'rgb(20, 29, 46)' && cs('#today-alert', 'borderTopColor') === 'rgb(43, 64, 102)' &&
+  add('A3 다크 알림 배너 딥 네이비 틴트(r29): bg #1C2D4C · border #3A5A8D · 태그 #93C5FD · 본문 대비 ≥4.5',
+    cs('#today-alert', 'backgroundColor') === 'rgb(28, 45, 76)' && cs('#today-alert', 'borderTopColor') === 'rgb(58, 90, 141)' &&
     cs('#today-alert .hm-alert-tag.is-required', 'color') === 'rgb(147, 197, 253)' &&
     ratioOf('#today-alert .tv-q-text') >= 4.5 && ratioOf('#today-alert .hm-alert-tag.is-required') >= 4.5,
     `bg=${cs('#today-alert', 'backgroundColor')} border=${cs('#today-alert', 'borderTopColor')} tag=${cs('#today-alert .hm-alert-tag.is-required', 'color')} r=${ratioOf('#today-alert .tv-q-text').toFixed(2)}`);
   if (alertElForA) alertElForA.className = alertClsForA;
-  add('A4 다크 차트/집중 도구 등 기존 다크 톤 유지(#161B24 카드 · #60A5FA 아크) · 캘린더 오늘 #2563EB',
-    cs('.hm-widget.hm-w-today', 'backgroundColor') === 'rgb(22, 27, 36)' && cs('.hm-w-focus .tw-ring-arc', 'stroke') === 'rgb(96, 165, 250)' &&
+  add('A4 다크 r29 톤: 카드 #1E293B · 타이머 아크 #93C5FD · 캘린더 오늘 #2563EB',
+    cs('.hm-widget.hm-w-today', 'backgroundColor') === 'rgb(30, 41, 59)' && cs('.hm-w-focus .tw-ring-arc', 'stroke') === 'rgb(147, 197, 253)' &&
     cs('.hm-w-calendar .tw-cal-day.is-today', 'backgroundColor') === 'rgb(37, 99, 235)', `today=${cs('.hm-widget.hm-w-today', 'backgroundColor')}`);
 
   /* ---------- B. 라이트 (v29 완성형: 화이트 카드 + 블루 히어로 + 딥 네이비 프로젝트) ---------- */

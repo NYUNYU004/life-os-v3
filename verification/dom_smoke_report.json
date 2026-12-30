@@ -219,7 +219,7 @@
       "ok": true
     }
   ],
-  "elapsedMs": 832.7,
+  "elapsedMs": 730.3,
   "note": "가짜 DOM 스텁(QuickJS) 스모크 테스트 — 실제 브라우저 렌더/이벤트/IndexedDB 검증 아님",
-  "verifiedAt": "2026-12-30 00:38:42"
+  "verifiedAt": "2026-12-30 10:23:30"
 }

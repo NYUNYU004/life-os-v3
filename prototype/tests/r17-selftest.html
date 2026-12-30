@@ -311,7 +311,7 @@ async function runPc() {
   const toggleBtn = timerPane.querySelector('[data-tw-act="toggle"]');
   const rw = rectIn(resetBtn).w, twr = rectIn(toggleBtn).w;
   add('D1b r19 통합 바 직접 입력 적용 버튼은 차분한 다크 아웃라인(형광 블루 아님) · 하단 초기화|시작 50:50 균등 너비',
-    !!applyBtn && applyBorder === 'rgb(38,47,63)' && applyBg !== 'rgb(37,99,235)' && Math.abs(rw - twr) <= 3 && rectIn(toggleBtn).h >= 36,
+    !!applyBtn && (applyBorder === 'rgba(148,163,184,0.24)' || applyBorder === 'rgb(38,47,63)') && applyBg !== 'rgb(37,99,235)' && Math.abs(rw - twr) <= 3 && rectIn(toggleBtn).h >= 36,
     `applyBorder=${applyBorder} applyBg=${applyBg} resetW=${rw.toFixed(1)} toggleW=${twr.toFixed(1)}`);
   // 1분으로 설정해 실제 진행에 따른 링 아크 감소를 확인
   const ciArc = timerPane.querySelector('[data-tw-custom-input]');
@@ -346,7 +346,7 @@ async function runPc() {
   const tRunColor = W(iframe).getComputedStyle(focusW.querySelector('[data-tw-time="timer"]')).color;
   focusW.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(250);
   const swTime2 = focusW.querySelector('[data-tw-time="stopwatch"]').textContent.trim();
-  add('D3 P1.5 실행 중 숫자 애저 블루(#60A5FA) · 탭 전환에도 각 측정 상태 유지', cssColor(swRunColor) === cssColor('rgb(96, 165, 250)') && cssColor(tRunColor) === cssColor('rgb(96, 165, 250)') && swTime2 !== '00:00' && swTime2 >= swTime1, `sw=${swTime1}->${swTime2} color=${swRunColor} tColor=${tRunColor}`);
+  add('D3 P1.5 실행 중 숫자 밝은 애저 블루(#93C5FD · r29) · 탭 전환에도 각 측정 상태 유지', cssColor(swRunColor) === cssColor('rgb(147, 197, 253)') && cssColor(tRunColor) === cssColor('rgb(147, 197, 253)') && swTime2 !== '00:00' && swTime2 >= swTime1, `sw=${swTime1}->${swTime2} color=${swRunColor} tColor=${tRunColor}`);
   // r19: 스톱워치 50:50 버튼 비율(타이머와 동일)
   const swRB = rectIn(focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="reset"]')).w;
   const swTB = rectIn(focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="toggle"]')).w;
@@ -361,7 +361,7 @@ async function runPc() {
   focusW.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(150);
   focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="reset"]').click(); await sleep(150);
   focusW.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(200);
-  add('D4 P1.5 일시정지 상태 숫자 기본 흰색', cssColor(swPauseColor) === cssColor('rgb(243, 246, 250)'), swPauseColor);
+  add('D4 P1.5 일시정지 상태 숫자 기본 흰색', cssColor(swPauseColor) === cssColor('rgb(248, 250, 252)'), swPauseColor);
   // 직접 입력 → Enter
   const ci = focusW.querySelector('[data-tw-custom-input]');
   ci.value = '30';
@@ -382,7 +382,7 @@ async function runPc() {
   const selBg = W(iframe).getComputedStyle(selCell).backgroundColor;
   const todayAfter = calW.querySelector('.tw-cal-day.is-today');
   add('D7 P1.6 오늘 = 애저 블루 배경(#2563EB) · 오늘 외 선택 날짜 = 테두리 구분(배경 아님) · 둘 구분',
-    cssColor(todayBg) === cssColor('rgb(37, 99, 235)') && selCell.classList.contains('is-selected') && cssColor(selBorder) === cssColor('rgb(96, 165, 250)') && (cssColor(selBg) === 'rgba(0,0,0,0)' || cssColor(selBg) === 'transparent') && todayAfter && !todayAfter.classList.contains('is-selected'),
+    cssColor(todayBg) === cssColor('rgb(37, 99, 235)') && selCell.classList.contains('is-selected') && cssColor(selBorder) === cssColor('rgb(147, 197, 253)') && (cssColor(selBg) === 'rgba(0,0,0,0)' || cssColor(selBg) === 'transparent') && todayAfter && !todayAfter.classList.contains('is-selected'),
     `todayBg=${todayBg} selBorder=${selBorder} selBg=${selBg}`);
   add('D8 P1.6 선택 시 일정 개수·상세 목록 표시', !!calW.querySelector('.tw-cal-sel') && calW.querySelector('.tw-cal-sel-count') && calW.querySelector('.tw-cal-sel-count').textContent.includes('2'), calW.querySelector('.tw-cal-sel-count') ? calW.querySelector('.tw-cal-sel-count').textContent : '');
   const calScrollOk = calW.querySelector('.tw-cal-grid').scrollWidth <= calW.querySelector('.tw-cal-grid').clientWidth + 1;
@@ -976,7 +976,7 @@ async function runPc() {
     const hybOk = S().settings.theme === 'hybrid' && D(iframe).documentElement.dataset.theme === 'hybrid';
     if (dBtn2) dBtn2.click(); await sleep(350); // r27: hybrid → dark
     const darkBg = W(iframe).getComputedStyle(D(iframe).body).backgroundColor;
-    const darkOk = hybOk && S().settings.theme === 'dark' && !D(iframe).documentElement.dataset.theme && (darkBg === 'rgb(13, 17, 23)' || darkBg === 'rgb(17, 23, 32)');
+    const darkOk = hybOk && S().settings.theme === 'dark' && !D(iframe).documentElement.dataset.theme && (darkBg === 'rgb(18, 26, 41)' || darkBg === 'rgb(30, 41, 59)' || darkBg === 'rgb(13, 17, 23)' || darkBg === 'rgb(17, 23, 32)');
     add('L15 테마 3단 순환(혼합 → 다크) → 기본 다크 테마 복귀(html data-theme 제거 · 배경 #0D1117)', darkOk, `theme=${S().settings.theme} ds=${D(iframe).documentElement.dataset.theme || 'none'}`);
     const lBtn2 = $('#canvas-nav [data-theme-toggle]');
     if (lBtn2) lBtn2.click(); await sleep(350);

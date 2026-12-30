@@ -2989,5 +2989,53 @@
     check('시나리오 40 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('41', '[41] r29 동기화 최초 연결 안전 병합 — id 기준 합집합·수정 시각 우선·삭제 비부활·최초 1회');
+  try {
+    var mk = function (id, title, updatedAt) { return { id: id, title: title, type: 'task', status: 'todo', updatedAt: updatedAt || '2026-12-29T10:00:00.000Z' }; };
+    var loc41 = { items: { a1: mk('a1', '연말정산 체크'), a2: mk('a2', '오늘 남은 작업') }, stickies: { s1: { id: 's1', updatedAt: '2026-12-29T09:00:00.000Z' } }, edges: [{ id: 'e1', from: 'a1', to: 'a2', type: 'related' }], questions: [], rawCaptures: [], canvas: { nodes: { n1: { id: 'n1', itemId: 'a1' } }, groups: [] }, settings: {}, meta: { updatedAt: '2026-12-29T10:00:00.000Z', editSeq: 3 } };
+    var rem41 = { items: { b1: mk('b1', '온누리 컨펌'), b2: mk('b2', '키보드 주문') }, stickies: { s2: { id: 's2', updatedAt: '2026-12-29T09:30:00.000Z' } }, edges: [{ id: 'e2', from: 'b1', to: 'b2', type: 'related' }], questions: [{ id: 'q1' }], rawCaptures: [], canvas: { nodes: { n2: { id: 'n2', itemId: 'b1' } }, groups: [] }, settings: { theme: 'dark' }, meta: { updatedAt: '2026-12-29T09:30:00.000Z', editSeq: 1 } };
+    var m41 = mergeSyncStates(loc41, rem41);
+    var ids41 = Object.keys(m41.state.items).sort().join(',');
+    check('41-1 최초 연결 병합: 로컬(a1,a2) + 원격(b1,b2) 항목 합집합 = 4개', ids41 === 'a1,a2,b1,b2' && m41.changed === true && m41.stats.addedLocal >= 2 && m41.stats.addedRemote >= 2, ids41 + ' ' + JSON.stringify(m41.stats));
+    check('41-2 포스트잇·연결·알림·캔버스 노드도 합집합으로 유지', Object.keys(m41.state.stickies).length === 2 && m41.state.edges.length === 2 && m41.state.questions.length === 1 && Object.keys(m41.state.canvas.nodes).length === 2);
+    var loc41b = { items: { a1: mk('a1', '로컬이 더 최신', '2026-12-29T12:00:00.000Z') }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: {} };
+    var rem41b = { items: { a1: mk('a1', '원격이 오래됨', '2026-12-29T08:00:00.000Z') }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: {} };
+    eq('41-3 같은 id 충돌 → 수정 시각이 더 최신인 로컬 항목 유지', mergeSyncStates(loc41b, rem41b).state.items.a1.title, '로컬이 더 최신');
+    eq('41-4 같은 id 충돌 → 원격이 더 최신이면 원격 항목 유지', mergeSyncStates(rem41b, loc41b).state.items.a1.title, '로컬이 더 최신');
+    var sub41 = mergeSyncStates({ items: { a1: mk('a1', 'x') }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: {} }, { items: { a1: mk('a1', 'x') }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: {} });
+    check('41-5 양쪽이 같은 항목만 있으면 changed=false (불필요한 업로드 없음)', sub41.changed === false && Object.keys(sub41.state.items).length === 1);
+
+    var remote41 = { clientId: 'PC', rev: 1798160000000, updatedAt: '2026-12-29T10:00:00.000Z', state: rem41 };
+    var planMerge41 = planInitialJoin({ firstJoin: true, localState: loc41, localUpdatedAtMs: 0, remote: remote41 });
+    check('41-6 최초 연결(firstJoin=true) + 로컬 항목 있음 → merge (원격 rev 가 더 커도 덮어쓰지 않음)', planMerge41.action === 'merge' && Object.keys(planMerge41.merged.state.items).length === 4 && planMerge41.merged.changed === true);
+    var planAgain41 = planInitialJoin({ firstJoin: false, localState: loc41, localUpdatedAtMs: 0, remote: remote41 });
+    check('41-7 이미 연결했던 기기(firstJoin=false)는 기존 rev 비교 → 원격 적용(apply) · 병합 안 함', planAgain41.action === 'apply');
+    var planPush41 = planInitialJoin({ firstJoin: false, localState: loc41, localUpdatedAtMs: 1798160005000, remote: remote41 });
+    check('41-8 firstJoin=false + 로컬이 더 최근 → 기존처럼 push', planPush41.action === 'push');
+    var planEmpty41 = planInitialJoin({ firstJoin: true, localState: loc41, localUpdatedAtMs: 0, remote: null });
+    check('41-9 원격 문서 없음 → 내 상태 업로드(push)', planEmpty41.action === 'push');
+    eq('41-10 연결 플래그 키 형식(코드별)', syncJoinKey('AbCd2345xy'), 'pplan-sync-joined:AbCd2345xy');
+
+    // 실제 스토어 상태로: PC(로컬) · 모바일(원격) 각각 다른 항목 → 병합 → 한쪽 삭제 후 재연결 시 삭제가 되살아나지 않음
+    var s41a = freshEmpty();
+    var a1 = s41a.addItem({ title: '연말정산 체크' }).id;
+    var s41b = freshEmpty();
+    var b1 = s41b.addItem({ title: '온누리 컨펌' }).id;
+    var b2 = s41b.addItem({ title: '키보드 주문' }).id;
+    var payload41a = buildSyncPayload(s41a.getState(), { clientId: 'PC', rev: 1798160000000 });
+    var merged41 = mergeSyncStates(s41b.getState(), payload41a.state);
+    check('41-11 실제 스토어: 모바일(온누리 컨펌·키보드 주문) + PC(연말정산 체크) 병합 → 3개 모두 생존', Object.keys(merged41.state.items).length === 3 && !!merged41.state.items[a1] && !!merged41.state.items[b1] && !!merged41.state.items[b2]);
+    var s41c = freshEmpty();
+    s41c.applyRemoteState(merged41.state, { rev: 1798160000001 });
+    s41c.deleteItem(a1, { label: '삭제' });
+    var payload41c = buildSyncPayload(s41c.getState(), { clientId: 'PC', rev: 1798160005000 });
+    var planAfterDel41 = planInitialJoin({ firstJoin: false, localState: merged41.state, localUpdatedAtMs: Date.parse('2026-12-01T00:00:00.000Z'), remote: { clientId: 'PC', rev: payload41c.rev, state: payload41c.state } });
+    check('41-12 병합 후 명시적 삭제가 있는 원격 → 다시 병합하지 않고 원격 적용(apply) → 삭제 유지(부활 없음)', planAfterDel41.action === 'apply' && !payload41c.state.items[a1]);
+  } catch (e) {
+    check('시나리오 41 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

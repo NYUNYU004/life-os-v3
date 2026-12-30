@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r29 — 다크모드 시인성·밝기 개선 · 모바일 390 레이아웃 · 프로젝트 빈 상태 · 동기화 최초 병합 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 440px minmax(1060px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .mob { width: 390px; height: 844px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .stack { display: flex; flex-direction: column; gap: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r29 — 다크 시인성·밝기 · 모바일 390 · 프로젝트 빈 상태 · 동기화 최초 병합</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <div class="stack">
+    <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+    <iframe id="appMob" class="mob" title="P.Plan 모바일 390×844"></iframe>
+  </div>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r29results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const iframe = document.getElementById('appPc');
+const mob = document.getElementById('appMob');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const $ = (s, r) => (r || D(iframe)).querySelector(s);
+const $$ = (s, r) => Array.from((r || D(iframe)).querySelectorAll(s));
+const S = () => W(iframe).__lifeOS.store.getState();
+const cs = (sel, prop, el) => { const e = el || $(sel); return e ? W(iframe).getComputedStyle(e)[prop] : null; };
+function rgb(s) { const m = String(s).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map((x) => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+function lum(c) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+function cr(a, b) { const l1 = lum(a), l2 = lum(b); const hi = Math.max(l1, l2), lo = Math.min(l1, l2); return (hi + 0.05) / (lo + 0.05); }
+function bgOf(el, win) {
+  const w = win || W(iframe);
+  const stack = []; let e = el;
+  while (e && e.nodeType === 1) { const c = rgb(w.getComputedStyle(e).backgroundColor); if (c && c.a > 0.01) { stack.push(c); if (c.a >= 0.99) break; } e = e.parentElement; }
+  let base = rgb(w.getComputedStyle(w.document.body).backgroundColor) || { r: 255, g: 255, b: 255, a: 1 };
+  for (let i = stack.length - 1; i >= 0; i--) { const c = stack[i]; base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a), a: 1 }; }
+  return base;
+}
+function ratioOf(sel, el, win) { const w = win || W(iframe); const e = el || w.document.querySelector(sel); if (!e) return 0; return cr(rgb(w.getComputedStyle(e).color), bgOf(e, w)); }
+function shiftDay(today, delta) { const d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() + delta); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function seed() {
+  const s = W(iframe).__lifeOS.store;
+  s.clearAllData(); s.resetHomeLayout(); s.resetWorkspaceLayout();
+  const today = s.today();
+  s.addItem({ title: '기획서 초안 정리', category: 'life', type: 'task', dueAt: today, important: true });
+  s.addItem({ title: '완료된 작업 하나', category: 'life', type: 'task', dueAt: today, status: 'done' });
+  s.addItem({ title: '오늘 남은 작업', category: 'life', type: 'task', dueAt: today });
+  s.addItem({ title: '어제 마감 놓친 일', category: 'life', type: 'task', dueAt: shiftDay(today, -3) });
+  s.addItem({ title: '내일 예정 작업', category: 'work', type: 'task', dueAt: shiftDay(today, 1) });
+  s.addItem({ title: '미정 작업 메모', category: 'idea', type: 'task' });
+  const p1 = s.addItem({ title: '브랜딩 디자인', category: 'project' }).id;
+  s.addSubtask(p1, '로고 시안', {});
+  s.addSticky({ x: 420, y: 220, w: 260, h: 190, title: '포스트잇 메모', color: 'lime' });
+  try { s.generateLocalQuestions(); } catch (e) { window.__seedErr = String(e); }
+  window.__seedIds = { p1 };
+  try { W(iframe).__lifeOS.setPcView('today'); } catch (e) {}
+}
+function fakeStorage() {
+  const m = {};
+  return { getItem: (k) => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: (k) => { delete m[k]; }, _m: m };
+}
+function mockBackend(syncMod, initialRow) {
+  const rows = {};
+  if (initialRow) rows[initialRow.id] = initialRow;
+  return {
+    rows,
+    pull: (code) => Promise.resolve(rows[syncMod.docIdForCode(code)] || null),
+    push: (code, row) => { rows[row.id] = row; return Promise.resolve(true); },
+    subscribe: () => null,
+  };
+}
+
+async function run() {
+  const t0 = Date.now();
+  while (!W(iframe).__lifeOS || !W(iframe).__lifeOS.store) { if (Date.now() - t0 > 40000) { add('앱 로드', false, 'timeout'); return finish(); } await sleep(120); }
+  await sleep(900);
+  seed(); await sleep(1000);
+
+  /* ---------- A. 다크 모드 밝기·시인성 (3단 표면 계층) ---------- */
+  W(iframe).__lifeOS.store.setTheme('dark'); await sleep(800);
+  const a1 = cs('body', 'backgroundColor') === 'rgb(18, 26, 41)' &&
+    cs('.hm-widget.hm-w-today', 'backgroundColor') === 'rgb(30, 41, 59)' &&
+    cs('.hm-w-projects .hm-proj-card', 'backgroundColor') === 'rgb(38, 51, 73)' &&
+    cs('.topbar', 'backgroundColor') === 'rgb(28, 38, 56)' &&
+    cs('#home-nav', 'backgroundColor') === 'rgb(28, 38, 56)';
+  add('A1 다크 3단 표면 계층: 바탕 #121A29 · 카드 #1E293B · 내부 카드 #263349 · 상단바/내비 #1C2638', a1,
+    `body=${cs('body', 'backgroundColor')} card=${cs('.hm-widget.hm-w-today', 'backgroundColor')} inner=${cs('.hm-w-projects .hm-proj-card', 'backgroundColor')} top=${cs('.topbar', 'backgroundColor')} nav=${cs('#home-nav', 'backgroundColor')}`);
+  const rootVar = (n) => String(W(iframe).getComputedStyle(D(iframe).documentElement).getPropertyValue(n)).trim();
+  const btnBorder = cs('#settings-popup .btn', 'borderTopColor');
+  const a2 = cs('.hm-widget.hm-w-today', 'borderTopColor') === 'rgba(148, 163, 184, 0.24)' &&
+    cs('.hm-w-projects .hm-proj-card', 'borderTopColor') === 'rgba(148, 163, 184, 0.24)' &&
+    rootVar('--line') === 'rgba(148, 163, 184, 0.24)' && rootVar('--line-strong') === 'rgba(148, 163, 184, 0.34)' &&
+    btnBorder === 'rgba(148, 163, 184, 0.34)';
+  add('A2 다크 테두리: 카드 rgba(148,163,184,.24) · 입력창/버튼 rgba(148,163,184,.34)', a2,
+    `cardBorder=${cs('.hm-widget.hm-w-today', 'borderTopColor')} innerBorder=${cs('.hm-w-projects .hm-proj-card', 'borderTopColor')} --line=${rootVar('--line')} --line-strong=${rootVar('--line-strong')} btnBorder=${btnBorder}`);
+  const a3 = cs('.hm-w-calendar .hm-w-title', 'color') === 'rgb(248, 250, 252)' &&
+    cs('.hm-w-today .hm-w-btn', 'color') === 'rgb(148, 163, 184)' &&
+    cs('.hm-w-projects .hm-proj-pct', 'color') === 'rgb(147, 197, 253)' &&
+    cs('.hm-w-unscheduled .hm-unsched-goto', 'color') === 'rgb(147, 197, 253)' &&
+    cs('.hm-kpi-progress', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('.hm-kpi-progress-title', 'color') === 'rgb(255, 255, 255)';
+  add('A3 다크 글씨·포인트: 기본 #F8FAFC · 보조/아이콘 #94A3B8 · 블루 포인트 #93C5FD · 히어로 #2563EB/#FFFFFF 유지', a3,
+    `title=${cs('.hm-w-calendar .hm-w-title', 'color')} icon=${cs('.hm-w-today .hm-w-btn', 'color')} pct=${cs('.hm-w-projects .hm-proj-pct', 'color')} goto=${cs('.hm-w-unscheduled .hm-unsched-goto', 'color')} hero=${cs('.hm-kpi-progress', 'backgroundColor')}`);
+  const a4 = ratioOf('.hm-w-projects .hm-proj-meta') >= 4.5 && ratioOf('.hm-w-today .hm-w-btn') >= 4.5 && ratioOf('.hm-w-unscheduled .hm-unsched-goto') >= 4.5 && ratioOf('.hm-w-projects .hm-proj-pct') >= 4.5;
+  add('A4 다크 보조·흐림·포인트 텍스트 WCAG AA ≥4.5 (메타·아이콘·정리 버튼·진행률)', a4,
+    `meta=${ratioOf('.hm-w-projects .hm-proj-meta').toFixed(2)} icon=${ratioOf('.hm-w-today .hm-w-btn').toFixed(2)} goto=${ratioOf('.hm-w-unscheduled .hm-unsched-goto').toFixed(2)} pct=${ratioOf('.hm-w-projects .hm-proj-pct').toFixed(2)}`);
+
+  /* ---------- B. 다크 캔버스 ---------- */
+  W(iframe).__lifeOS.setPcView('canvas'); await sleep(900);
+  const taskForCanvas = Object.values(S().items || {}).find((i) => i && i.type === 'task' && i.category !== 'project' && i.status !== 'done');
+  if (taskForCanvas) { W(iframe).__lifeOS.store.placeOnCanvas(taskForCanvas.id, 140, 380); await sleep(400); }
+  W(iframe).__lifeOS.openItemOnCanvas(window.__seedIds.p1); await sleep(500);
+  const edge = Object.values(S().edges || {}).find((e) => e && e.type === 'parent_child' && e.from === window.__seedIds.p1);
+  if (edge) { W(iframe).__lifeOS.openItemOnCanvas(edge.to); await sleep(500); }
+  if (W(iframe).__lifeOS.canvas && W(iframe).__lifeOS.canvas.clearSelection) W(iframe).__lifeOS.canvas.clearSelection();
+  D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true, cancelable: true })); await sleep(400);
+  const cvBg = cs('#canvas-viewport', 'backgroundColor');
+  const cvDots = String(cs('#canvas-viewport', 'backgroundImage'));
+  const taskNode = $('.node.is-task');
+  const projNode = $('.node.is-project');
+  const b1 = cvBg === 'rgb(18, 26, 41)' && cvDots.indexOf('rgba(226, 232, 240, 0.16)') >= 0 &&
+    !!taskNode && W(iframe).getComputedStyle(taskNode).backgroundColor === 'rgb(30, 41, 59)' &&
+    W(iframe).getComputedStyle(taskNode).borderTopColor === 'rgb(107, 127, 158)' &&
+    !!projNode && W(iframe).getComputedStyle(projNode).backgroundColor === 'rgb(31, 53, 88)' &&
+    W(iframe).getComputedStyle(projNode).borderTopColor === 'rgb(59, 130, 246)';
+  add('B1 다크 캔버스: 바탕 #121A29 · 도트 rgba(226,232,240,.16) · 할 일 노드 #1E293B + 1px #6B7F9E · 프로젝트 노드 #1F3558 + 1.5px #3B82F6', b1,
+    `bg=${cvBg} dots=${cvDots.slice(0, 70)} task=${taskNode ? W(iframe).getComputedStyle(taskNode).backgroundColor + '/' + W(iframe).getComputedStyle(taskNode).borderTopColor : 'none'} proj=${projNode ? W(iframe).getComputedStyle(projNode).backgroundColor + '/' + W(iframe).getComputedStyle(projNode).borderTopColor : 'none'}`);
+  const b2 = !!$('.edge-parent_child .edge-line') && cs('.edge-parent_child .edge-line', 'stroke') === 'rgb(59, 130, 246)' && parseFloat(cs('.edge-parent_child .edge-line', 'strokeWidth')) >= 2 &&
+    cs('.ws-widget.ws-w-today', 'backgroundColor') === 'rgb(38, 51, 73)' &&
+    cs('.ws-widget.ws-w-today .ws-w-head', 'backgroundColor') === 'rgb(34, 58, 97)' &&
+    ratioOf('.node.is-task .node-title') >= 4.5;
+  add('B2 다크 캔버스 연결선 #3B82F6 2px · 캔버스 위젯 #263349/헤더 #223A61 · 노드 제목 대비 ≥4.5', b2,
+    $('.edge-parent_child .edge-line') ? `stroke=${cs('.edge-parent_child .edge-line', 'stroke')} w=${cs('.edge-parent_child .edge-line', 'strokeWidth')} widget=${cs('.ws-widget.ws-w-today', 'backgroundColor')}/${cs('.ws-widget.ws-w-today .ws-w-head', 'backgroundColor')} r=${ratioOf('.node.is-task .node-title').toFixed(2)}` : 'no edge');
+  const stickyLime = $('.sticky[data-color="lime"]') || $('.sticky');
+  const b3 = !!stickyLime && W(iframe).getComputedStyle(stickyLime).backgroundColor === 'rgb(245, 255, 199)' && ratioOf(null, stickyLime.querySelector('.sticky-note-text') || stickyLime) >= 4.5;
+  add('B3 다크 캔버스 연한 라임 포스트잇(#F5FFC7 · #1A2E05) 유지 · 대비 ≥4.5', b3, stickyLime ? `bg=${W(iframe).getComputedStyle(stickyLime).backgroundColor}` : 'no sticky');
+
+  /* ---------- C. 진행 중 프로젝트 빈 상태 문구 (다크·혼합·라이트) ---------- */
+  W(iframe).__lifeOS.setPcView('today'); await sleep(700);
+  const emptyRes = [];
+  for (const mode of ['dark', 'hybrid', 'light']) {
+    W(iframe).__lifeOS.store.setTheme(mode); await sleep(500);
+    const st = W(iframe).__lifeOS.store;
+    st.clearAllData(); await sleep(500);
+    W(iframe).__lifeOS.setPcView('today'); await sleep(500);
+    const el = $('.hm-w-projects .hm-empty');
+    const col = el ? W(iframe).getComputedStyle(el).color : '';
+    const r = el ? ratioOf(null, el) : 0;
+    emptyRes.push({ mode, col, r: +r.toFixed(2), ok: col === 'rgb(203, 213, 225)' && r >= 4.5 });
+  }
+  add('C1 진행 중 프로젝트 빈 상태 문구 = #CBD5E1 · 다크·혼합·라이트 모두 대비 ≥4.5', emptyRes.every((x) => x.ok), JSON.stringify(emptyRes));
+
+  /* ---------- D. 혼합·라이트 회귀 (다크 토큰 변경으로 틀어지지 않음) ---------- */
+  seed(); await sleep(900);
+  W(iframe).__lifeOS.store.setTheme('light'); await sleep(700);
+  const d1 = cs('body', 'backgroundColor') === 'rgb(237, 242, 247)' && cs('.hm-widget.hm-w-today', 'backgroundColor') === 'rgb(255, 255, 255)' &&
+    cs('.hm-widget.hm-w-today', 'borderTopColor') === 'rgb(220, 228, 240)' && cs('#home-nav', 'backgroundColor') === 'rgb(248, 250, 252)' &&
+    cs('#home-nav .tv-nav-item.is-active', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('.hm-widget.hm-w-projects', 'backgroundColor') === 'rgb(15, 23, 42)' &&
+    cs('.hm-w-projects .hm-w-head', 'backgroundColor') === 'rgb(22, 27, 36)' && cs('.hm-w-projects .hm-proj-card', 'backgroundColor') === 'rgb(28, 35, 48)';
+  add('D1 라이트 회귀: 바탕 #EDF2F7 · 카드 #FFFFFF/#DCE4F0 · 내비 #F8FAFC/활성 #2563EB · 프로젝트 딥 네이비(#0F172A/#161B24/#1C2330)', d1,
+    `body=${cs('body', 'backgroundColor')} card=${cs('.hm-widget.hm-w-today', 'backgroundColor')} nav=${cs('#home-nav', 'backgroundColor')} proj=${cs('.hm-widget.hm-w-projects', 'backgroundColor')}`);
+  W(iframe).__lifeOS.store.setTheme('hybrid'); await sleep(700);
+  const d2c = [cs('body', 'backgroundColor') === 'rgb(241, 245, 249)', cs('.topbar', 'backgroundColor') === 'rgb(29, 78, 216)', cs('.hm-widget.hm-w-today', 'backgroundColor') === 'rgb(255, 255, 255)', cs('#home-nav', 'backgroundColor') === 'rgb(15, 23, 42)', cs('#home-nav .tv-nav-item.is-active', 'backgroundColor') === 'rgb(37, 99, 235)', cs('.hm-widget.hm-w-projects', 'backgroundColor') === 'rgb(15, 23, 42)', cs('#home-nav .tv-nav-item:not(.is-active)', 'color') === 'rgb(148, 163, 184)'];
+  add('D2 혼합 회귀: 바탕 #F1F5F9 · 상단 #1D4ED8 · 화이트 카드 · 딥 네이비 내비/프로젝트 · 활성 #2563EB', d2c.every(Boolean),
+    `body=${cs('body', 'backgroundColor')} top=${cs('.topbar', 'backgroundColor')} card=${cs('.hm-widget.hm-w-today', 'backgroundColor')} nav=${cs('#home-nav', 'backgroundColor')} active=${cs('#home-nav .tv-nav-item.is-active', 'backgroundColor')} proj=${cs('.hm-widget.hm-w-projects', 'backgroundColor')} itemColor=${cs('#home-nav .tv-nav-item:not(.is-active)', 'color')} c=${JSON.stringify(d2c)}`);
+  const searchColor = cs('#search-open', 'color');
+  const searchBg = cs('#search-open', 'backgroundColor');
+  add('D3 혼합 상단 검색 버튼: 흰 아이콘(#FFFFFF) + 반투명 흰 배경(다른 상단 버튼과 동일) — 흰 바탕에 묻힘 수정', searchColor === 'rgb(255, 255, 255)' && searchBg === 'rgba(255, 255, 255, 0.16)', `color=${searchColor} bg=${searchBg}`);
+  W(iframe).__lifeOS.setPcView('canvas'); await sleep(800);
+  const projIdForHybrid = Object.values(S().items || {}).find((i) => i && i.category === 'project');
+  if (projIdForHybrid && !Object.values(S().canvas.nodes || {}).some((n) => n && n.itemId === projIdForHybrid.id)) { W(iframe).__lifeOS.store.placeOnCanvas(projIdForHybrid.id, 220, 220); await sleep(500); }
+  if (W(iframe).__lifeOS.canvas && W(iframe).__lifeOS.canvas.clearSelection) W(iframe).__lifeOS.canvas.clearSelection();
+  await sleep(200);
+  const hProj = $('.node.is-project');
+  const d4 = cs('#canvas-viewport', 'backgroundColor') === 'rgb(233, 238, 245)' && cs('#canvas-nav', 'backgroundColor') === 'rgb(15, 23, 42)' && cs('#canvas-nav .tv-nav-item.is-active', 'backgroundColor') === 'rgb(37, 99, 235)' &&
+    !!hProj && W(iframe).getComputedStyle(hProj).backgroundColor === 'rgb(22, 27, 36)' && /rgb\(147, 197, 253\)|rgb\(59, 130, 246\)/.test(W(iframe).getComputedStyle(hProj).borderTopColor);
+  add('D4 혼합 캔버스 회귀: 바탕 #E9EEF5 · 딥 네이비 레일/활성 #2563EB · 프로젝트 노드 #161B24 + #3B82F6', d4,
+    `cv=${cs('#canvas-viewport', 'backgroundColor')} rail=${cs('#canvas-nav', 'backgroundColor')} proj=${hProj ? W(iframe).getComputedStyle(hProj).backgroundColor + '/' + W(iframe).getComputedStyle(hProj).borderTopColor : 'none'} nodes=${$$('.node').length} body=${D(iframe).body.className} items=${Object.keys(S().items).length}`);
+
+  /* ---------- E. 모바일 390×844 (iframe) ---------- */
+  const t1 = Date.now();
+  while (!W(mob).__lifeOS || !W(mob).__lifeOS.store) { if (Date.now() - t1 > 40000) { add('모바일 iframe 로드', false, 'timeout'); break; } await sleep(120); }
+  await sleep(900);
+  const mw = W(mob), md = D(mob);
+  const mDoc = md.documentElement;
+  const e1 = md.body.classList.contains('mobile-mode') && md.body.classList.contains('mobile-real') && mw.getComputedStyle(md.querySelector('#mobile-view')).display !== 'none' && mw.getComputedStyle(md.querySelector('#app-shell')).display === 'none';
+  add('E1 모바일 390: mobile-mode 활성 · 전용 모바일 뷰 표시 · PC 셸 숨김', e1, `class=${md.body.className} mv=${mw.getComputedStyle(md.querySelector('#mobile-view')).display} app=${mw.getComputedStyle(md.querySelector('#app-shell')).display}`);
+  const e2 = mDoc.scrollWidth <= mw.innerWidth && md.body.scrollWidth <= mw.innerWidth && mw.innerWidth === 390;
+  add('E2 모바일 390: 가로 오버플로 없음 (scrollWidth ≤ innerWidth)', e2, `innerWidth=${mw.innerWidth} scrollWidth=${mDoc.scrollWidth} bodyScrollWidth=${md.body.scrollWidth}`);
+  const headEls = Array.from(md.querySelectorAll('.m-head > *, .m-head-right > *, .m-nlp, #m-nlp-form')).filter((e) => e.getBoundingClientRect().width > 0);
+  const outOfView = headEls.filter((e) => { const r = e.getBoundingClientRect(); return r.left < -0.5 || r.right > mw.innerWidth + 0.5; }).map((e) => (e.className || e.id) + ':' + Math.round(e.getBoundingClientRect().left) + '~' + Math.round(e.getBoundingClientRect().right));
+  const e3 = outOfView.length === 0 && !!md.querySelector('.m-head .m-title') && !!md.querySelector('.m-head [data-m-open="search"]');
+  add('E3 모바일 390 상단 바: 로고(PPLAN)·날짜·동기화·알림·검색 모두 화면 안(0~390)에 배치 · 잘림 0', e3, outOfView.join(' | ') || `head items=${headEls.length}`);
+  const cards = Array.from(md.querySelectorAll('.m-bento-card')).filter((e) => e.getBoundingClientRect().width > 0).map((e) => e.getBoundingClientRect());
+  const sameX = cards.length >= 2 && cards.every((r) => Math.abs(r.left - cards[0].left) < 1 && Math.abs(r.width - cards[0].width) < 1 && r.width >= 340);
+  let stacked = true;
+  for (let i = 1; i < cards.length; i++) { if (!(cards[i].top >= cards[i - 1].bottom - 1)) stacked = false; }
+  add('E4 모바일 390 홈 카드: 오늘·예정·미정 등 카드가 세로 1열 스택(같은 x·전체 폭 ≥340·겹침 없음)', sameX && stacked, cards.map((r) => `${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)}`).join(' | '));
+
+  /* ---------- F. 좁은 화면(≤768px) PC 셸 안전 CSS 규칙 존재 ---------- */
+  let cssRulesOk = false, cssDetail = '';
+  try {
+    const sheet = Array.from(md.styleSheets).find((ss) => (ss.href || '').includes('styles.css'));
+    const rules = Array.from(sheet.cssRules);
+    const mqs = rules.filter((r) => r.conditionText && r.conditionText.includes('768px') && r.cssRules);
+    mqs.forEach((mq, mi) => {
+      const inner = Array.from(mq.cssRules);
+      const layerRule = inner.find((x) => (x.selectorText || '').includes('.hm-layer') && x.style && x.style.display === 'flex' && x.style.flexDirection === 'column');
+      const widgetRule = inner.find((x) => (x.selectorText || '').includes('.hm-widget') && x.style && String(x.style.position).includes('relative'));
+      const navRule = inner.find((x) => (x.selectorText || '').includes('.hm-nav') && x.style && x.style.display === 'none');
+      const topRule = inner.find((x) => (x.selectorText || '').includes('.topbar') && x.style && x.style.flexWrap === 'wrap');
+      if (layerRule && widgetRule && navRule && topRule) { cssRulesOk = true; cssDetail = `media#${mi} rules=${inner.length} layer/widget/nav/topbar ok`; }
+      else if (!cssDetail) cssDetail = `media#${mi} layer=${!!layerRule} widget=${!!widgetRule} nav=${!!navRule} topbar=${!!topRule} rules=${inner.length}`;
+    });
+  } catch (e) { cssDetail = String(e); }
+  add('F1 좁은 화면(≤768px) PC 셸 안전 규칙: 상단 바 줄바꿈 · 좌측 내비 숨김 · 카드 세로 1열 스택', cssRulesOk, cssDetail);
+
+  /* ---------- G. 모바일 다크 가독성 ---------- */
+  mw.__lifeOS.store.setTheme('dark'); await sleep(600);
+  const mFrameBg = mw.getComputedStyle(md.querySelector('#mobile-frame')).backgroundColor;
+  const mCard = md.querySelector('.m-bento-card');
+  const mCardBg = mCard ? mw.getComputedStyle(mCard).backgroundColor : '';
+  const lowMob = [];
+  for (const sel of ['.m-title', '.m-date', '.m-bento-title', '.m-sec-title', '.m-item-title', '.m-kpi-num', '.m-kpi-label', '.m-empty', '.m-tab']) {
+    const els = Array.from(md.querySelectorAll(sel)).filter((e) => e.getBoundingClientRect().width > 0).slice(0, 3);
+    for (const e of els) { const r = ratioOf(null, e, mw); if (r < 4.5) lowMob.push(sel + '=' + r.toFixed(2)); }
+  }
+  add('G1 모바일 다크: 프레임 #121A29 · 카드 #1E293B · 주요 텍스트 WCAG AA ≥4.5', mFrameBg === 'rgb(18, 26, 41)' && mCardBg === 'rgb(30, 41, 59)' && lowMob.length === 0, `frame=${mFrameBg} card=${mCardBg} low=${lowMob.slice(0, 5).join(',')}`);
+  mw.__lifeOS.store.setTheme('hybrid'); await sleep(400);
+
+  /* ---------- H. 동기화: 최초 연결 안전 병합 (실제 컨트롤러 + 목 백엔드) ---------- */
+  try {
+    const syncMod = await import('../src/sync.js?v=r17-20261229x');
+    const store = W(iframe).__lifeOS.store;
+    W(iframe).__lifeOS.setPcView('today'); await sleep(400);
+    // 이 기기(모바일) 상태: 온누리 컨펌 · 키보드 주문
+    store.clearAllData(); await sleep(400);
+    const bItem1 = store.addItem({ title: '온누리 컨펌' }).id;
+    const bItem2 = store.addItem({ title: '키보드 주문' }).id;
+    W(iframe).__lifeOS.setPcView('today'); await sleep(500);
+    const localStateB = JSON.parse(JSON.stringify(store.getState()));
+    // 다른 기기(PC) 문서: 연말정산 체크 · 오늘 남은 작업
+    const aState = JSON.parse(JSON.stringify(localStateB));
+    aState.items = {
+      pcA1: { id: 'pcA1', title: '연말정산 체크', type: 'task', category: 'life', status: 'todo', createdAt: '2026-12-29T01:00:00.000Z', updatedAt: '2026-12-29T01:00:00.000Z' },
+      pcA2: { id: 'pcA2', title: '오늘 남은 작업', type: 'task', category: 'life', status: 'todo', createdAt: '2026-12-29T02:00:00.000Z', updatedAt: '2026-12-29T02:00:00.000Z' },
+    };
+    aState.meta = { createdAt: '2026-12-29T01:00:00.000Z', updatedAt: '2026-12-29T02:00:00.000Z', editSeq: 2 };
+    const revA = Date.now() - 60000;
+    const payloadA = syncMod.buildSyncPayload(aState, { clientId: 'pc-device', rev: revA, updatedAt: new Date(revA).toISOString() });
+    const rowA = syncMod.buildDocRow('r29merge' + String(Date.now()).slice(-6), payloadA, revA);
+    const code = rowA.id.replace('pplan_doc:', '');
+    const backend = mockBackend(syncMod, rowA);
+    const storage = fakeStorage();
+    const ctrl = syncMod.createSyncController({ store, backend, clientId: 'mobile-device', pollMs: 0, debounceMs: 30, storage });
+    const act = ctrl.activate(code);
+    await act.ready; await sleep(120);
+    const idsAfter = Object.keys(store.getState().items).map((k) => store.getState().items[k].title).sort();
+    const pushed = syncMod.rowToSyncPayload(backend.rows[syncMod.docIdForCode(code)]);
+    const pushedTitles = pushed.ok ? Object.values(pushed.payload.state.items).map((i) => i.title).sort() : [];
+    add('H1 최초 연결 병합: PC(연말정산 체크·오늘 남은 작업) + 모바일(온누리 컨펌·키보드 주문) → 4개 모두 생존 · 병합본 업로드',
+      idsAfter.join(',') === ['오늘 남은 작업', '연말정산 체크', '온누리 컨펌', '키보드 주문'].sort().join(',') && pushedTitles.join(',') === idsAfter.join(','),
+      `local=${idsAfter.join(',')} pushed=${pushedTitles.join(',')}`);
+    add('H2 최초 연결 플래그 기록(코드별) · 이후에는 병합하지 않고 rev 규칙', ctrl.hasJoined(code) === true && storage.getItem(syncMod.syncJoinKey(code)) === '1', `flag=${storage.getItem(syncMod.syncJoinKey(code))}`);
+    // 이 기기에서 항목 하나 삭제 → 업로드 → 같은 기기 재연결(새 컨트롤러) 시 삭제된 항목이 되살아나지 않음
+    store.deleteItem(bItem2, { label: '삭제' }); await sleep(60);
+    await ctrl.pushNow(); await sleep(80);
+    const pushed2 = syncMod.rowToSyncPayload(backend.rows[syncMod.docIdForCode(code)]);
+    const hasDeleted = !!pushed2.payload.state.items[bItem2];
+    ctrl.unsubscribeStore();
+    const ctrl2 = syncMod.createSyncController({ store, backend, clientId: 'mobile-device', pollMs: 0, debounceMs: 30, storage });
+    const act2 = ctrl2.activate(code);
+    await act2.ready; await sleep(150);
+    const titles2 = Object.values(store.getState().items).map((i) => i.title).sort();
+    add('H3 병합 후 명시적 삭제 → 업로드에 반영 · 재연결(최초 1회 병합 플래그 유지) 시 삭제 항목이 되살아나지 않음',
+      hasDeleted === false && !titles2.includes('키보드 주문') && titles2.length === 3, `pushedHasDeleted=${hasDeleted} titles=${titles2.join(',')}`);
+    ctrl2.unsubscribeStore();
+    // 같은 id 충돌: 수정 시각이 더 최신인 쪽 유지
+    const m1 = syncMod.mergeSyncStates({ items: { x: { id: 'x', title: '로컬 최신', updatedAt: '2026-12-29T12:00:00.000Z' } }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: {} }, { items: { x: { id: 'x', title: '원격 옛것', updatedAt: '2026-12-29T08:00:00.000Z' } }, stickies: {}, edges: [], questions: [], rawCaptures: [], canvas: { nodes: {}, groups: [] }, settings: {}, meta: {} });
+    add('H4 같은 id 충돌 시 updatedAt 이 더 최신인 항목이 남음', m1.state.items.x.title === '로컬 최신' && m1.stats.updated === 1, `title=${m1.state.items.x.title} updated=${m1.stats.updated}`);
+    // 기본 상태(코드 없음)는 로컬 전용 off 유지
+    const appSync = W(iframe).__lifeOS.sync.getStatus();
+    add('H5 기본 URL(동기화 코드 없음)에서는 로컬 전용(off) 유지 — 타인 노출 없음', appSync.status === 'off' && !appSync.code, `status=${appSync.status} code=${appSync.code || ''}`);
+  } catch (e) {
+    add('H 동기화 병합 테스트 예외 없음', false, e && e.stack ? e.stack : String(e));
+  }
+
+  finish();
+}
+
+async function finish() {
+  let errs = [];
+  try { errs = W(iframe).__r29errors || []; } catch (e) {}
+  add('Z1 페이지 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+  window.__r29done = true;
+  add('총계 — 통과 ' + passed + ' · 실패 ' + failed, failed === 0, `passed=${passed} failed=${failed}`);
+}
+
+iframe.addEventListener('load', () => {
+  try { iframe.contentWindow.addEventListener('error', (ev) => { (iframe.contentWindow.__r29errors = iframe.contentWindow.__r29errors || []).push(String(ev.message || ev.error)); }); } catch (e) {}
+  if (iframe.src.includes('index.html')) setTimeout(run, 400);
+});
+iframe.src = '../index.html?cb=' + Date.now();
+mob.src = '../index.html?cb=' + Date.now() + 'm';
+</script>
+</body>
+</html>

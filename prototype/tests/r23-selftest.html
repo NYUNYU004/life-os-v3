@@ -180,9 +180,9 @@ async function runPc() {
     Math.round(ovR.left) === 0 && Math.round(ovR.top) === 0 && Math.round(ovR.w) === 1440 && Math.round(ovR.h) === 900 &&
     Math.abs((pR.left + pR.w / 2) - 720) <= 1.5 && Math.abs(pR.top - 126) <= 2 && Math.round(pR.w) === 640,
     `overlay=${Math.round(ovR.left)},${Math.round(ovR.top)},${Math.round(ovR.w)}x${Math.round(ovR.h)} panel centerX=${(pR.left + pR.w / 2).toFixed(1)} top=${pR.top.toFixed(1)} w=${pR.w.toFixed(0)} scrollTop=${homeScrollBefore}`);
-  add('B4 다크 테마 톤(#161B24 패널 · #1C2330 입력 · #2563EB 포인트) + 검색(120) 위 z-index(140)',
-    cs('.qi-panel', 'backgroundColor') === 'rgb(22, 27, 36)' && cs('#quick-input', 'backgroundColor') === 'rgb(28, 35, 48)' &&
-    cs('.qi-submit', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('#quick-input', 'borderTopColor') === 'rgb(96, 165, 250)' &&
+  add('B4 다크 테마 톤(r29: #1E293B 패널 · #263349 입력 · #93C5FD 포커스 · #2563EB 포인트) + 검색(120) 위 z-index(140)',
+    cs('.qi-panel', 'backgroundColor') === 'rgb(30, 41, 59)' && cs('#quick-input', 'backgroundColor') === 'rgb(38, 51, 73)' &&
+    cs('.qi-submit', 'backgroundColor') === 'rgb(37, 99, 235)' && cs('#quick-input', 'borderTopColor') === 'rgb(147, 197, 253)' &&
     Number(cs('#quick-input-overlay', 'zIndex')) === 140 && Number(cs('#search-overlay', 'zIndex')) === 120,
     `panel=${cs('.qi-panel', 'backgroundColor')} input=${cs('#quick-input', 'backgroundColor')} submit=${cs('.qi-submit', 'backgroundColor')} focusBorder=${cs('#quick-input', 'borderTopColor')} z=${cs('#quick-input-overlay', 'zIndex')}`);
 

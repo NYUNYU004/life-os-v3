@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261229w';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229w';
+} from './store.js?v=r17-20261229x';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261229x';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261229w';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229w';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229w';
-import { createMobileView } from './mobile.js?v=r17-20261229w';
-import { createHome } from './home.js?v=r17-20261229w';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261229w';
+} from './sync.js?v=r17-20261229x';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261229x';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261229x';
+import { createMobileView } from './mobile.js?v=r17-20261229x';
+import { createHome } from './home.js?v=r17-20261229x';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261229x';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -4323,9 +4323,26 @@ function writeStoredLeftWidth(pct) {
   }
 }
 
+/** r29: 좁은 화면/휴대폰 판별 — 모바일 브라우저가 데스크톱 레이아웃(980px)으로 열려도 터치 휴대폰이면 모바일 뷰로 들어간다. */
+function isNarrowViewport() {
+  try {
+    if (typeof window === 'undefined') return false;
+    if ((window.innerWidth || 0) <= 768) return true;
+    const de = typeof document !== 'undefined' ? document.documentElement : null;
+    if (de && de.clientWidth && de.clientWidth <= 768) return true;
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    const coarse = typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    if (coarse && /Android|iPhone|iPod/i.test(ua)) return true;
+    if (typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 768px)').matches) return true;
+    return false;
+  } catch (e) {
+    return false;
+  }
+}
+
 function applyLayout() {
   const st = store.getState();
-  const isNarrow = window.innerWidth <= 768;
+  const isNarrow = isNarrowViewport();
   const mobileMode = !!st.settings.mobilePreview || isNarrow;
   const view0 = st.settings.pcView === 'today' ? 'today' : 'canvas';
   const canvasActive = view0 === 'canvas' && !mobileMode;
@@ -5206,6 +5223,15 @@ $('#settings-open-sync').addEventListener('click', () => {
   settingsPopup.hidden = true;
   openSyncPopup();
 });
+// r29: 주소가 #sync=<code> 로 바뀌면 그 코드로 바로 연결한다.
+window.addEventListener('hashchange', () => {
+  try {
+    const c = currentSyncHashFromLocation();
+    if (c && c !== sync.getCode()) activateSync(c, { silent: true });
+  } catch (e) {
+    /* 무시 */
+  }
+});
 
 /* ----------------------------------------------------------------------------
    Canvas toolbar buttons
@@ -5393,6 +5419,21 @@ window.addEventListener('resize', () => {
   // 리사이즈 시 뷰포트 크기 변경 → 미니맵만 갱신
   void saved;
 });
+// r29: 회전·모바일 주소창 변화·미디어쿼리 전환·로드 직후에도 좁은 화면 판별을 다시 확인한다(모바일에서 PC 셸이 남지 않도록)
+try {
+  if (typeof window.matchMedia === 'function') {
+    const narrowMq = window.matchMedia('(max-width: 768px)');
+    const onNarrowChange = () => { try { applyLayout(); canvas.render(); } catch (e) { /* 무시 */ } };
+    if (narrowMq && typeof narrowMq.addEventListener === 'function') narrowMq.addEventListener('change', onNarrowChange);
+    else if (narrowMq && typeof narrowMq.addListener === 'function') narrowMq.addListener(onNarrowChange);
+  }
+  window.addEventListener('orientationchange', () => setTimeout(() => { try { applyLayout(); canvas.render(); } catch (e) { /* 무시 */ } }, 80));
+  if (document.readyState !== 'complete') {
+    window.addEventListener('load', () => setTimeout(() => { try { applyLayout(); canvas.render(); } catch (e) { /* 무시 */ } }, 120));
+  }
+} catch (e) {
+  /* 리스너 등록 불가 환경 무시 */
+}
 
 /* ----------------------------------------------------------------------------
    Render root & boot
@@ -5499,6 +5540,13 @@ async function boot() {
     console.warn('[PPLAN] ensureIndependentNodes skipped', err);
   }
   renderSync();
+  // r29: #sync=<code> 링크나 이전에 연결했던 저장 코드가 있으면 자동으로 다시 연결한다(코드가 없으면 로컬 전용 유지)
+  try {
+    const initialSync = currentSyncHashFromLocation() || loadSavedSyncCode();
+    if (initialSync && extractSyncCode(initialSync)) activateSync(initialSync, { silent: true });
+  } catch (e) {
+    /* 동기화 초기화 실패가 앱을 막지 않는다 */
+  }
   // r11: 앱을 닫아둔 사이 포커스 타이머가 끝났거나 실행 중이면 이어서 처리
   // r15: 포커스 타이머/스톱워치는 timewidgets.js 가 단일 상태로 관리한다(레거시 focusTimer 초기화 생략)
   // 초기 안내 (한 번만)

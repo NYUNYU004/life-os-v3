@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 00:33:51",
-  "total": 552,
+  "generatedAt": "2026-12-30 10:24:06",
+  "total": 594,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229w",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261229x",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229w",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261229x",
       "ok": true,
       "detail": ""
     },
@@ -204,12 +204,12 @@
       "detail": ""
     },
     {
-      "name": "Boltshift Azure Blue 배경 토큰(--bg #0D1117)",
+      "name": "r29 다크 배경 토큰(--bg #121A29 · --canvas #121A29)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "Boltshift Azure Blue 강조 토큰(--accent #3B82F6 · --accent-text #60A5FA) · 보라 강조 토큰 제거",
+      "name": "r29 다크 강조 토큰(--accent #3B82F6 · --accent-text #93C5FD) · 보라 강조 토큰 제거",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r28 자산 버전 r17-20261229w 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v 잔존 0)",
+      "name": "r29 자산 버전 r17-20261229x 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -629,7 +629,7 @@
       "detail": "LAYOUT = {\n  nodeW: 264, // r17 P4.11: 일반 작업 노드 기본 너비 240~280\n  nodeH: 150,\n  gapX: 72, // 연결 노드 간 가로 여백 60~80\n  gapY: 28"
     },
     {
-      "name": "Boltshift Azure Blue 연결선(애저 블루 #3B82F6 · 강조 #60A5FA · 1.6~2px)",
+      "name": "r29 연결선(애저 블루 #3B82F6 · 강조 #93C5FD · 1.6~2px)",
       "ok": true,
       "detail": ""
     },
@@ -999,7 +999,7 @@
       "detail": ""
     },
     {
-      "name": "Boltshift Azure Blue 핵심 토큰(캔버스 #0D1117 · 카드 #161B24 · 서브 #1C2330 · 테두리 #262F3F · 노드 경계 #5B6B85 · 선택 #3B82F6 · 텍스트 #F3F6FA · 보조 #94A3B8)",
+      "name": "r29 다크 3단 표면 토큰(바탕 #121A29 · 카드 #1E293B · 내부 #263349 · 상단바 #1C2638 · 선 rgba(148,163,184,.24)/.34 · 노드 경계 #6B7F9E · 선택 #3B82F6 · 텍스트 #F8FAFC · 보조 #94A3B8 · 포인트 #93C5FD)",
       "ok": true,
       "detail": ""
     },
@@ -1274,89 +1274,89 @@
       "detail": ""
     },
     {
-      "name": "WCAG 대비 본문 text / bg: 17.46:1 (≥4.5)",
+      "name": "WCAG 대비 본문 text / bg: 16.65:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #0D1117"
+      "detail": "#F8FAFC on #121A29"
     },
     {
-      "name": "WCAG 대비 text / panel: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 text / panel: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 text / node: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 text / node: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 text-2 / panel: 11.63:1 (≥4.5)",
+      "name": "WCAG 대비 text-2 / panel: 9.85:1 (≥4.5)",
       "ok": true,
-      "detail": "#CBD5E1 on #161B24"
+      "detail": "#CBD5E1 on #1E293B"
     },
     {
-      "name": "WCAG 대비 text-2 / node: 11.63:1 (≥4.5)",
+      "name": "WCAG 대비 text-2 / node: 9.85:1 (≥4.5)",
       "ok": true,
-      "detail": "#CBD5E1 on #161B24"
+      "detail": "#CBD5E1 on #1E293B"
     },
     {
-      "name": "WCAG 대비 text-2 / top: 12.12:1 (≥4.5)",
+      "name": "WCAG 대비 text-2 / top: 10.22:1 (≥4.5)",
       "ok": true,
-      "detail": "#CBD5E1 on #111720"
+      "detail": "#CBD5E1 on #1C2638"
     },
     {
-      "name": "WCAG 대비 muted / panel: 6.73:1 (≥4.5)",
+      "name": "WCAG 대비 muted / panel: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 muted / top: 7.02:1 (≥4.5)",
+      "name": "WCAG 대비 muted / top: 5.92:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #111720"
+      "detail": "#94A3B8 on #1C2638"
     },
     {
-      "name": "WCAG 대비 muted / node: 6.73:1 (≥4.5)",
+      "name": "WCAG 대비 muted / node: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 muted / canvas: 7.38:1 (≥4.5)",
+      "name": "WCAG 대비 muted / canvas: 6.79:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #0D1117"
+      "detail": "#94A3B8 on #121A29"
     },
     {
-      "name": "WCAG 대비 faint / panel: 5.59:1 (≥4.5)",
+      "name": "WCAG 대비 faint / panel: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#8494AB on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 faint / node: 5.59:1 (≥4.5)",
+      "name": "WCAG 대비 faint / node: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#8494AB on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 accent-text / panel: 6.79:1 (≥4.5)",
+      "name": "WCAG 대비 accent-text / panel: 8.11:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #161B24"
+      "detail": "#93C5FD on #1E293B"
     },
     {
-      "name": "WCAG 대비 accent-text / accent-soft: 5.74:1 (≥4.5)",
+      "name": "WCAG 대비 accent-text / accent-soft: 6.94:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #1B2941"
+      "detail": "#93C5FD on #24344F"
     },
     {
-      "name": "WCAG 대비 accent-text / top: 7.08:1 (≥4.5)",
+      "name": "WCAG 대비 accent-text / top: 8.42:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #111720"
+      "detail": "#93C5FD on #1C2638"
     },
     {
-      "name": "WCAG 대비 accent-text / node: 6.79:1 (≥4.5)",
+      "name": "WCAG 대비 accent-text / node: 8.11:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #161B24"
+      "detail": "#93C5FD on #1E293B"
     },
     {
-      "name": "WCAG 대비 accent-text / canvas: 7.44:1 (≥4.5)",
+      "name": "WCAG 대비 accent-text / canvas: 9.66:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #0D1117"
+      "detail": "#93C5FD on #121A29"
     },
     {
       "name": "WCAG 대비 on-accent / accent-deep (채움 버튼 #FFFFFF on #2563EB): 5.17:1 (≥4.5)",
@@ -1379,9 +1379,9 @@
       "detail": "#C9B27C on #2E2A1E"
     },
     {
-      "name": "WCAG 대비 urgent / panel: 6.72:1 (≥4.5)",
+      "name": "WCAG 대비 urgent / panel: 5.69:1 (≥4.5)",
       "ok": true,
-      "detail": "#E08A8A on #161B24"
+      "detail": "#E08A8A on #1E293B"
     },
     {
       "name": "WCAG 대비 urgent / urgent-soft: 5.55:1 (≥4.5)",
@@ -1389,64 +1389,69 @@
       "detail": "#E08A8A on #3B242B"
     },
     {
-      "name": "WCAG 대비 urgent / node (기한 초과 날짜): 6.72:1 (≥4.5)",
+      "name": "WCAG 대비 urgent / node (기한 초과 날짜): 5.69:1 (≥4.5)",
       "ok": true,
-      "detail": "#E08A8A on #161B24"
+      "detail": "#E08A8A on #1E293B"
     },
     {
-      "name": "WCAG 대비 text / fill (버튼): 13.14:1 (≥4.5)",
+      "name": "WCAG 대비 text / fill (버튼): 12.15:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #222B3A"
+      "detail": "#F8FAFC on #263349"
     },
     {
-      "name": "WCAG 대비 text-2 / panel-2: 10.62:1 (≥4.5)",
+      "name": "WCAG 대비 text-2 / panel-2: 8.56:1 (≥4.5)",
       "ok": true,
-      "detail": "#CBD5E1 on #1C2330"
+      "detail": "#CBD5E1 on #263349"
     },
     {
-      "name": "WCAG 대비 node border / canvas (#5B6B85 on #0D1117): 3.5:1 (≥3.0)",
+      "name": "WCAG 대비 node border / canvas (#6B7F9E on #121A29): 4.28:1 (≥3.0)",
       "ok": true,
-      "detail": "#5B6B85 on #0D1117"
+      "detail": "#6B7F9E on #121A29"
     },
     {
-      "name": "WCAG 대비 node border / node (#5B6B85 on #161B24): 3.2:1 (≥3.0)",
+      "name": "WCAG 대비 node border / node (#6B7F9E on #1E293B): 3.59:1 (≥3.0)",
       "ok": true,
-      "detail": "#5B6B85 on #161B24"
+      "detail": "#6B7F9E on #1E293B"
     },
     {
-      "name": "WCAG 대비 control / panel (체크박스 경계): 5.59:1 (≥3.0)",
+      "name": "WCAG 대비 control / panel (체크박스 경계): 5.71:1 (≥3.0)",
       "ok": true,
-      "detail": "#8494AB on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 accent / panel (선택 경계): 4.69:1 (≥3.0)",
+      "name": "WCAG 대비 accent / panel (선택 경계): 3.98:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #161B24"
+      "detail": "#3B82F6 on #1E293B"
     },
     {
-      "name": "WCAG 대비 accent-deep / panel (채움 경계): 3.34:1 (≥3.0)",
+      "name": "WCAG 대비 r29 채움 버튼 경계 #3B82F6(테두리) / panel: 3.98:1 (≥3.0)",
       "ok": true,
-      "detail": "#2563EB on #161B24"
+      "detail": "#3B82F6 on #1E293B"
     },
     {
-      "name": "WCAG 대비 accent-line / panel (소프트 경계): 3.31:1 (≥3.0)",
+      "name": "WCAG 대비 r29 채움 버튼 잉크 #FFFFFF / #2563EB: 5.17:1 (≥4.5)",
       "ok": true,
-      "detail": "#4A6DA5 on #161B24"
+      "detail": "#FFFFFF on #2563EB"
     },
     {
-      "name": "WCAG 대비 기본 연결선 #3B82F6 / canvas: 5.15:1 (≥3.0)",
+      "name": "WCAG 대비 accent-line / panel (소프트 경계): 4.12:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #0D1117"
+      "detail": "#5D89CC on #1E293B"
     },
     {
-      "name": "WCAG 대비 기본 연결선 #3B82F6 / node: 4.69:1 (≥3.0)",
+      "name": "WCAG 대비 기본 연결선 #3B82F6 / canvas: 4.74:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #161B24"
+      "detail": "#3B82F6 on #121A29"
     },
     {
-      "name": "WCAG 대비 연결 포트 #F3F6FA / canvas: 17.46:1 (≥4.5)",
+      "name": "WCAG 대비 기본 연결선 #3B82F6 / node: 3.98:1 (≥3.0)",
       "ok": true,
-      "detail": "#F3F6FA on #0D1117"
+      "detail": "#3B82F6 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 연결 포트 #F8FAFC / canvas: 16.65:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F8FAFC on #121A29"
     },
     {
       "name": "WCAG 대비 포스트잇 연한 라임(다크) 텍스트 #1A2E05 / #F5FFC7: 13.93:1 (≥4.5)",
@@ -1499,34 +1504,34 @@
       "detail": "#777777 on #292929"
     },
     {
-      "name": "WCAG 대비 진행률 바 done / track: 3.22:1 (≥3.0)",
+      "name": "WCAG 대비 진행률 바 done / track: 3.11:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #2D3849"
+      "detail": "#3B82F6 on #2E3A50"
     },
     {
-      "name": "WCAG 대비 P4 벤토 본문 text / card: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 P4 벤토 본문 text / card: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 P4 벤토 보조 muted / card: 6.73:1 (≥4.5)",
+      "name": "WCAG 대비 P4 벤토 보조 muted / card: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 P4 벤토 희미한 faint / card: 5.59:1 (≥4.5)",
+      "name": "WCAG 대비 P4 벤토 희미한 faint / card: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#8494AB on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 P4 보기 스위치 활성 accent-text / accent-soft: 5.74:1 (≥4.5)",
+      "name": "WCAG 대비 P4 보기 스위치 활성 accent-text / accent-soft: 6.94:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #1B2941"
+      "detail": "#93C5FD on #24344F"
     },
     {
-      "name": "WCAG 대비 P4 보기 스위치 비활성 muted / panel-2: 6.15:1 (≥4.5)",
+      "name": "WCAG 대비 P4 보기 스위치 비활성 muted / panel-2: 4.96:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #1C2330"
+      "detail": "#94A3B8 on #263349"
     },
     {
       "name": "WCAG 대비 알림 주요 버튼 on-accent / accent-deep: 5.17:1 (≥4.5)",
@@ -1534,19 +1539,19 @@
       "detail": "#FFFFFF on #2563EB"
     },
     {
-      "name": "WCAG 대비 2차 오늘 위젯 본문 text / widget(#161B24): 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 2차 오늘 위젯 본문 text / widget(#1E293B): 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 2차 오늘 위젯 보조 muted / widget(#161B24): 6.73:1 (≥4.5)",
+      "name": "WCAG 대비 2차 오늘 위젯 보조 muted / widget(#1E293B): 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 2차 오늘 완료율 보조 faint / summary(#161B24): 5.59:1 (≥4.5)",
+      "name": "WCAG 대비 2차 오늘 완료율 보조 faint / summary(#1E293B): 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#8494AB on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
       "name": "WCAG 대비 2차 확인 필요 주요 선택지 on-accent / accent-deep: 5.17:1 (≥4.5)",
@@ -1554,99 +1559,99 @@
       "detail": "#FFFFFF on #2563EB"
     },
     {
-      "name": "WCAG 대비 2차 선택지 text / #1C2330: 14.54:1 (≥4.5)",
+      "name": "WCAG 대비 2차 선택지 text / #263349: 12.15:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #1C2330"
+      "detail": "#F8FAFC on #263349"
     },
     {
-      "name": "WCAG 대비 2차 저장 상태 muted / top: 7.02:1 (≥4.5)",
+      "name": "WCAG 대비 2차 저장 상태 muted / top: 5.92:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #111720"
+      "detail": "#94A3B8 on #1C2638"
     },
     {
-      "name": "WCAG 대비 2차 연결선 강조 #60A5FA / canvas: 7.44:1 (≥3.0)",
+      "name": "WCAG 대비 2차 연결선 강조 #60A5FA / canvas: 6.85:1 (≥3.0)",
       "ok": true,
-      "detail": "#60A5FA on #0D1117"
+      "detail": "#60A5FA on #121A29"
     },
     {
-      "name": "WCAG 대비 4차 프로젝트 제목 #F3F6FA / #1B2C47: 12.93:1 (≥4.5)",
+      "name": "WCAG 대비 4차 프로젝트 제목 #F8FAFC / #1F3558: 11.75:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #1B2C47"
+      "detail": "#F8FAFC on #1F3558"
     },
     {
-      "name": "WCAG 대비 4차 프로젝트 보조 #A8B6C8 / #1B2C47: 6.8:1 (≥4.5)",
+      "name": "WCAG 대비 4차 프로젝트 보조 #B6C4D6 / #1F3558: 6.94:1 (≥4.5)",
       "ok": true,
-      "detail": "#A8B6C8 on #1B2C47"
+      "detail": "#B6C4D6 on #1F3558"
     },
     {
-      "name": "WCAG 대비 4차 프로젝트 포인트 #60A5FA / #1B2C47: 5.51:1 (≥4.5)",
+      "name": "WCAG 대비 4차 프로젝트 포인트 #60A5FA / #1F3558: 4.83:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #1B2C47"
+      "detail": "#60A5FA on #1F3558"
     },
     {
-      "name": "WCAG 대비 4차 프로젝트 진행률 바 #3B82F6 / #22385C: 3.19:1 (≥3.0)",
+      "name": "WCAG 대비 4차 프로젝트 진행률 바 #3B82F6 / #223A61: 3.09:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #22385C"
+      "detail": "#3B82F6 on #223A61"
     },
     {
-      "name": "WCAG 대비 4차 프로젝트 테두리 #3B82F6 / #0D1117: 5.15:1 (≥3.0)",
+      "name": "WCAG 대비 4차 프로젝트 테두리 #3B82F6 / #121A29: 4.74:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #0D1117"
+      "detail": "#3B82F6 on #121A29"
     },
     {
-      "name": "WCAG 대비 4차 PROJECT 라벨 #60A5FA / #22385C: 4.62:1 (≥4.5)",
+      "name": "WCAG 대비 4차 PROJECT 라벨 #93C5FD / #223A61: 6.31:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #22385C"
+      "detail": "#93C5FD on #223A61"
     },
     {
-      "name": "WCAG 대비 4차 일반 작업 제목 #F3F6FA / #161B24: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 4차 일반 작업 제목 #F8FAFC / #1E293B: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 4차 일반 작업 날짜 #94A3B8 / #161B24: 6.73:1 (≥4.5)",
+      "name": "WCAG 대비 4차 일반 작업 날짜 #94A3B8 / #1E293B: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
-      "name": "WCAG 대비 4차 기한 초과 날짜 #E07A7A / #161B24: 5.95:1 (≥4.5)",
+      "name": "WCAG 대비 4차 기한 초과 날짜 #E07A7A / #1E293B: 5.04:1 (≥4.5)",
       "ok": true,
-      "detail": "#E07A7A on #161B24"
+      "detail": "#E07A7A on #1E293B"
     },
     {
-      "name": "WCAG 대비 4차 체크리스트 바 #3B82F6 / #2D3849: 3.22:1 (≥3.0)",
+      "name": "WCAG 대비 4차 체크리스트 바 #3B82F6 / #2E3A50: 3.11:1 (≥3.0)",
       "ok": true,
-      "detail": "#3B82F6 on #2D3849"
+      "detail": "#3B82F6 on #2E3A50"
     },
     {
-      "name": "WCAG 대비 4차 영역 제목 오늘 #60A5FA / canvas: 7.44:1 (≥4.5)",
+      "name": "WCAG 대비 4차 영역 제목 오늘 #60A5FA / canvas: 6.85:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #0D1117"
+      "detail": "#60A5FA on #121A29"
     },
     {
-      "name": "WCAG 대비 4차 영역 제목 예정 #CBD5E1 / canvas: 12.75:1 (≥4.5)",
+      "name": "WCAG 대비 4차 영역 제목 예정 #CBD5E1 / canvas: 11.73:1 (≥4.5)",
       "ok": true,
-      "detail": "#CBD5E1 on #0D1117"
+      "detail": "#CBD5E1 on #121A29"
     },
     {
-      "name": "WCAG 대비 4차 영역 제목 미정 #94A3B8 / canvas: 7.38:1 (≥4.5)",
+      "name": "WCAG 대비 4차 영역 제목 미정 #94A3B8 / canvas: 6.79:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #0D1117"
+      "detail": "#94A3B8 on #121A29"
     },
     {
-      "name": "WCAG 대비 4차 영역 제목 기한 초과 #E07A7A / canvas: 6.52:1 (≥4.5)",
+      "name": "WCAG 대비 4차 영역 제목 기한 초과 #E07A7A / canvas: 6.0:1 (≥4.5)",
       "ok": true,
-      "detail": "#E07A7A on #0D1117"
+      "detail": "#E07A7A on #121A29"
     },
     {
-      "name": "WCAG 대비 4차 좌측 작업 제목 #F3F6FA / panel: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 4차 좌측 작업 제목 #F8FAFC / panel: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 4차 좌측 프로젝트 제목 #60A5FA / panel: 6.79:1 (≥4.5)",
+      "name": "WCAG 대비 4차 좌측 프로젝트 제목 #60A5FA / panel: 5.75:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #161B24"
+      "detail": "#60A5FA on #1E293B"
     },
     {
       "name": "WCAG 대비 r28 라이트 본문 #0F172A / 페이지 #EDF2F7: 15.85:1 (≥4.5)",
@@ -1784,39 +1789,39 @@
       "detail": "#CBD5E1 on #E9EEF5"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 제목·입력 글씨 #F3F6FA / 패널 #161B24: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 제목·입력 글씨 #F8FAFC / 패널 #1E293B: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 입력 글씨 #F3F6FA / #1C2330: 14.54:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 입력 글씨 #F8FAFC / #263349: 12.15:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #1C2330"
+      "detail": "#F8FAFC on #263349"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 플레이스홀더 #94A3B8 / #1C2330: 6.15:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 플레이스홀더 #94A3B8 / #263349: 4.96:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #1C2330"
+      "detail": "#94A3B8 on #263349"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 배지 #CBD5E1 / #161B24: 11.63:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 배지 #CBD5E1 / #1E293B: 9.85:1 (≥4.5)",
       "ok": true,
-      "detail": "#CBD5E1 on #161B24"
+      "detail": "#CBD5E1 on #1E293B"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 포인트 #60A5FA / #161B24: 6.79:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 포인트 #60A5FA / #1E293B: 5.75:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #161B24"
+      "detail": "#60A5FA on #1E293B"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 날짜 배지 #9CC8F0 / #161B24: 9.81:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 날짜 배지 #9CC8F0 / #1E293B: 8.31:1 (≥4.5)",
       "ok": true,
-      "detail": "#9CC8F0 on #161B24"
+      "detail": "#9CC8F0 on #1E293B"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi 확인필요 배지 #F0C674 / #161B24: 10.72:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi 확인필요 배지 #F0C674 / #1E293B: 9.08:1 (≥4.5)",
       "ok": true,
-      "detail": "#F0C674 on #161B24"
+      "detail": "#F0C674 on #1E293B"
     },
     {
       "name": "WCAG 대비 r27 다크 qi 버튼 잉크 #FFFFFF / #2563EB: 5.17:1 (≥4.5)",
@@ -1824,9 +1829,9 @@
       "detail": "#FFFFFF on #2563EB"
     },
     {
-      "name": "WCAG 대비 r27 다크 qi footer #94A3B8 / #161B24: 6.73:1 (≥4.5)",
+      "name": "WCAG 대비 r27 다크 qi footer #94A3B8 / #1E293B: 5.71:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #161B24"
+      "detail": "#94A3B8 on #1E293B"
     },
     {
       "name": "WCAG 대비 r27 라이트 qi 입력 글씨 #0F172A / #F1F4F8: 16.18:1 (≥4.5)",
@@ -1904,44 +1909,44 @@
       "detail": "#FFFFFF on #2563EB"
     },
     {
-      "name": "WCAG 대비 r28 알림 다크 본문 #F3F6FA / #141D2E: 15.56:1 (≥4.5)",
+      "name": "WCAG 대비 r28 알림 다크 본문 #F8FAFC / #1C2D4C: 13.13:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #141D2E"
+      "detail": "#F8FAFC on #1C2D4C"
     },
     {
-      "name": "WCAG 대비 r28 알림 다크 태그 #93C5FD / #1B2C47: 7.77:1 (≥4.5)",
+      "name": "WCAG 대비 r28 알림 다크 태그 #93C5FD / #1F3558: 6.82:1 (≥4.5)",
       "ok": true,
-      "detail": "#93C5FD on #1B2C47"
+      "detail": "#93C5FD on #1F3558"
     },
     {
-      "name": "WCAG 대비 r28 알림 다크 힌트 #94A3B8 / #141D2E: 6.58:1 (≥4.5)",
+      "name": "WCAG 대비 r28 알림 다크 힌트 #94A3B8 / #1C2D4C: 5.36:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #141D2E"
+      "detail": "#94A3B8 on #1C2D4C"
     },
     {
-      "name": "WCAG 대비 r28 프로젝트 카드 제목 #F3F6FA / #161B24: 15.93:1 (≥4.5)",
+      "name": "WCAG 대비 r28 프로젝트 카드 제목 #F8FAFC / #1E293B: 13.98:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #161B24"
+      "detail": "#F8FAFC on #1E293B"
     },
     {
-      "name": "WCAG 대비 r28 프로젝트 카드 내부 #F3F6FA / #1C2330: 14.54:1 (≥4.5)",
+      "name": "WCAG 대비 r28 프로젝트 카드 내부 #F8FAFC / #263349: 12.15:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #1C2330"
+      "detail": "#F8FAFC on #263349"
     },
     {
-      "name": "WCAG 대비 r28 프로젝트 카드 포인트 #60A5FA / #1C2330: 6.2:1 (≥4.5)",
+      "name": "WCAG 대비 r28 프로젝트 카드 포인트 #60A5FA / #263349: 5.0:1 (≥4.5)",
       "ok": true,
-      "detail": "#60A5FA on #1C2330"
+      "detail": "#60A5FA on #263349"
     },
     {
-      "name": "WCAG 대비 r28 프로젝트 카드 메타 #94A3B8 / #1C2330: 6.15:1 (≥4.5)",
+      "name": "WCAG 대비 r28 프로젝트 카드 메타 #94A3B8 / #263349: 4.96:1 (≥4.5)",
       "ok": true,
-      "detail": "#94A3B8 on #1C2330"
+      "detail": "#94A3B8 on #263349"
     },
     {
-      "name": "WCAG 대비 r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F3F6FA: 16.47:1 (≥4.5)",
+      "name": "WCAG 대비 r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F8FAFC: 17.06:1 (≥4.5)",
       "ok": true,
-      "detail": "#F3F6FA on #0F172A"
+      "detail": "#F8FAFC on #0F172A"
     },
     {
       "name": "WCAG 대비 r28 연한 라임 포스트잇 글씨 #1A2E05 / #F5FFC7: 13.93:1 (≥4.5)",
@@ -2044,6 +2049,161 @@
       "detail": "#DCE4F0 on #FFFFFF"
     },
     {
+      "name": "WCAG 대비 r29 다크 본문 #F8FAFC / 카드 #1E293B: 13.98:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F8FAFC on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 본문 #F8FAFC / 바탕 #121A29: 16.65:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F8FAFC on #121A29"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 보조 #CBD5E1 / 카드 #1E293B: 9.85:1 (≥4.5)",
+      "ok": true,
+      "detail": "#CBD5E1 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 흐림 #94A3B8 / 카드 #1E293B: 5.71:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 흐림 #94A3B8 / 내부 #263349: 4.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #263349"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 흐림 #94A3B8 / 상단바 #1C2638: 5.92:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #1C2638"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 보조 #CBD5E1 / 내부 #263349: 8.56:1 (≥4.5)",
+      "ok": true,
+      "detail": "#CBD5E1 on #263349"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 포인트 #93C5FD / 카드 #1E293B: 8.11:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 포인트 #93C5FD / 내부 #263349: 7.05:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #263349"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 포인트 #93C5FD / 바탕 #121A29: 9.66:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #121A29"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 포인트 #93C5FD / 상단바 #1C2638: 8.42:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #1C2638"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 포인트 #93C5FD / 선택 배경 #24344F: 6.94:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #24344F"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 노드 경계 #6B7F9E / 캔버스 #121A29: 4.28:1 (≥3.0)",
+      "ok": true,
+      "detail": "#6B7F9E on #121A29"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 노드 경계 #6B7F9E / 노드 #1E293B: 3.59:1 (≥3.0)",
+      "ok": true,
+      "detail": "#6B7F9E on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 선택 경계 #3B82F6 / 카드 #1E293B: 3.98:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 연결선 #3B82F6 / 캔버스 #121A29: 4.74:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #121A29"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 연결선 #3B82F6 / 노드 #1E293B: 3.98:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 연결선 강조 #93C5FD / 캔버스 #121A29: 9.66:1 (≥3.0)",
+      "ok": true,
+      "detail": "#93C5FD on #121A29"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 진행률 바 #3B82F6 / 트랙 #2E3A50: 3.11:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #2E3A50"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 프로젝트 노드 제목 #F8FAFC / #1F3558: 11.75:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F8FAFC on #1F3558"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 프로젝트 노드 보조 #B6C4D6 / #1F3558: 6.94:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B6C4D6 on #1F3558"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 프로젝트 라벨 #93C5FD / #223A61: 6.31:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #223A61"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 프로젝트 진행률 바 #3B82F6 / #223A61: 3.09:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #223A61"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 알림 배너 본문 #F8FAFC / #1C2D4C: 13.13:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F8FAFC on #1C2D4C"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 알림 배너 태그 #93C5FD / #1F3558: 6.82:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #1F3558"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 알림 배너 힌트 #94A3B8 / #1C2D4C: 5.36:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #1C2D4C"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 프로젝트 빈 상태 #CBD5E1 / 딥 네이비 #0F172A(혼합·라이트): 12.02:1 (≥4.5)",
+      "ok": true,
+      "detail": "#CBD5E1 on #0F172A"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 프로젝트 빈 상태 #CBD5E1 / 카드 #1E293B: 9.85:1 (≥4.5)",
+      "ok": true,
+      "detail": "#CBD5E1 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 포스트잇 연한 라임 글씨 #1A2E05 / #F5FFC7: 13.93:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1A2E05 on #F5FFC7"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 지연 날짜 #E07A7A / 카드 #1E293B: 5.04:1 (≥4.5)",
+      "ok": true,
+      "detail": "#E07A7A on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r29 다크 지연 날짜 #E07A7A / 바탕 #121A29: 6.0:1 (≥4.5)",
+      "ok": true,
+      "detail": "#E07A7A on #121A29"
+    },
+    {
       "name": "r12 파일 존재: prototype/src/workspace.js",
       "ok": true,
       "detail": ""
@@ -2124,37 +2284,37 @@
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #0D1117",
+      "name": "r12/r29 디자인 토큰 styles.css: #121A29",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #161B24",
+      "name": "r12/r29 디자인 토큰 styles.css: #1E293B",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #1C2330",
+      "name": "r12/r29 디자인 토큰 styles.css: #263349",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #262F3F",
+      "name": "r12/r29 디자인 토큰 styles.css: rgba(148, 163, 184, 0.24)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #F3F6FA",
+      "name": "r12/r29 디자인 토큰 styles.css: #F8FAFC",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #94A3B8",
+      "name": "r12/r29 디자인 토큰 styles.css: #94A3B8",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 디자인 토큰 styles.css: #3B82F6",
+      "name": "r12/r29 디자인 토큰 styles.css: #3B82F6",
       "ok": true,
       "detail": ""
     },
@@ -2226,7 +2386,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261229w'}"
+      "detail": "{'r17-20261229x'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2334,7 +2494,7 @@
       "detail": ""
     },
     {
-      "name": "r15 디자인 토큰(#0D1117/#161B24/#1C2330/#3B82F6/#F3F6FA)",
+      "name": "r15/r29 디자인 토큰(#121A29/#1E293B/#263349/#3B82F6/#F8FAFC)",
       "ok": true,
       "detail": ""
     },
@@ -2429,7 +2589,7 @@
       "detail": ""
     },
     {
-      "name": "r16 디자인 시스템 권장 팔레트(#0D1117/#161B24/#1C2330/#262F3F/#F3F6FA/#94A3B8/#60A5FA/#1B2941/#FFB77A)",
+      "name": "r16/r29 디자인 시스템 팔레트(#121A29/#1E293B/#263349/#F8FAFC/#94A3B8/#93C5FD/#24344F/#FFB77A)",
       "ok": true,
       "detail": ""
     },
@@ -2634,12 +2794,12 @@
       "detail": ""
     },
     {
-      "name": "r27 CSS: 링 트랙 #262F3F / 아크 #60A5FA · 라이트 트랙 #E2E8F0 / 아크 #2563EB · 통합 바·50:50 버튼·차분한 적용 버튼 스타일",
+      "name": "r27/r29 CSS: 링 트랙 rgba(148,163,184,.24) / 아크 #93C5FD · 라이트 트랙 #E2E8F0 / 아크 #2563EB · 통합 바·50:50 버튼·차분한 적용 버튼 스타일",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r27 CSS 다크 토큰: Boltshift 애저 블루(#0D1117/#161B24/#1C2330/#262F3F/#F3F6FA/#94A3B8/#3B82F6/#60A5FA/#2563EB/#1B2941)",
+      "name": "r27/r29 CSS 다크 토큰: 밝은 딥 슬레이트 네이비(#121A29/#1C2638/#1E293B/#263349/#F8FAFC/#94A3B8/#3B82F6/#93C5FD/#2563EB/#24344F)",
       "ok": true,
       "detail": ""
     },
@@ -2669,7 +2829,7 @@
       "detail": ""
     },
     {
-      "name": "r27 CSS: 홈/캔버스 주요 포인트 애저 블루 — 타이머 아크 #60A5FA · 시작 버튼 #2563EB/#FFFFFF · 캘린더 오늘 #2563EB/#FFFFFF · '캔버스에서 정리 →' #60A5FA/#1D4ED8 · 새 노드 버튼 #2563EB",
+      "name": "r27/r29 CSS: 홈/캔버스 주요 포인트 — 타이머 아크 #93C5FD · 시작 버튼 #2563EB/#FFFFFF · 캘린더 오늘 #2563EB/#93C5FD/#FFFFFF · '캔버스에서 정리 →' #93C5FD/#1D4ED8 · 새 노드 버튼 #2563EB",
       "ok": true,
       "detail": ""
     },
@@ -2679,7 +2839,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229w",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261229x",
       "ok": true,
       "detail": ""
     },
@@ -2699,7 +2859,7 @@
       "detail": ""
     },
     {
-      "name": "r28 알림 배너: 라이트·혼합 소프트 아이스 블루(#EFF6FF · #BFDBFE · #0F172A · 태그 #DBEAFE/#1E40AF) · 다크 딥 네이비 틴트(#141D2E · #2B4066 · #93C5FD 태그)",
+      "name": "r28/r29 알림 배너: 라이트·혼합 소프트 아이스 블루(#EFF6FF · #BFDBFE · #0F172A · 태그 #DBEAFE/#1E40AF) · 다크 딥 네이비 틴트(#1C2D4C · #3A5A8D · 태그 #1F3558/#93C5FD)",
       "ok": true,
       "detail": ""
     },
@@ -2719,7 +2879,7 @@
       "detail": ""
     },
     {
-      "name": "r28 CSS KPI: '이전 미완료' 등 주황/갈색 강조 → 애저 블루(#60A5FA 다크 · #2563EB 라이트/혼합)",
+      "name": "r28/r29 CSS KPI: '이전 미완료' 등 주황/갈색 강조 → 애저 블루(#93C5FD 다크 · #2563EB 라이트/혼합)",
       "ok": true,
       "detail": ""
     },
@@ -2762,32 +2922,82 @@
       "name": "r28 실브라우저 셀프테스트 파일 존재 — 3모드 히어로·알림·프로젝트·로고·메모·그림자·캔버스·혼합 배너",
       "ok": true,
       "detail": ""
+    },
+    {
+      "name": "r29 CSS 다크 안전 블록: 캔버스 도트 rgba(226,232,240,.16) · 다크 프로젝트 빈 상태 #CBD5E1(3테마) · 다크 캔버스 노드 경계(#6B7F9E/#1F3558/#3B82F6)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 CSS 좁은 화면(≤768px) PC 셸 안전 레이아웃: 상단 바 줄바꿈 wrap · 좌측 내비 숨김 · 홈 카드 세로 1열(flex column, full width) · 캔버스 레일 숨김",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 CSS 혼합 상단 검색 버튼: 흰 아이콘 + 반투명 흰 버튼(흰 바탕에 묻힘 수정)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 app.js: isNarrowViewport(innerWidth≤768 · clientWidth≤768 · 터치 휴대폰 UA(coarse) · matchMedia 768) + 회전/미디어쿼리/로드 재확인",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 app.js: #sync=<code> 링크·저장 코드가 있을 때만 자동 재연결(initialSync) · hashchange 연결 · 코드 없으면 로컬 전용(off)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 보안: 고정 기본 동기화 코드 없음(pplan-jenyu 등 기본 자동 연결 코드 없음) — 기본은 로컬 전용",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 sync.js: 최초 연결 안전 병합 — mergeSyncStates(id 기준 합집합·updatedAt 우선) · planInitialJoin · 코드별 최초 1회 플래그(syncJoinKey) · 이후 LWW/rev",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 logic_tests 시나리오 41(동기화 최초 병합 12검사): 합집합·최신 우선·최초 1회·삭제 비부활",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 실브라우저 셀프테스트 파일 존재 — 다크 3단 표면·캔버스·빈 상태·혼합/라이트 회귀·모바일 390·동기화 병합",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r29 기존 셀프테스트 색 기대값 갱신(r17 darkBg·r22 버튼·r23 qi·r27 A1~A5/I1·r28 A2~A4)",
+      "ok": true,
+      "detail": ""
     }
   ],
   "contrast": [
     {
       "label": "본문 text / bg",
-      "fg": "#F3F6FA",
-      "bg": "#0D1117",
-      "ratio": 17.46,
+      "fg": "#F8FAFC",
+      "bg": "#121A29",
+      "ratio": 16.65,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / panel",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / node",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2795,8 +3005,8 @@
     {
       "label": "text-2 / panel",
       "fg": "#CBD5E1",
-      "bg": "#161B24",
-      "ratio": 11.63,
+      "bg": "#1E293B",
+      "ratio": 9.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2804,8 +3014,8 @@
     {
       "label": "text-2 / node",
       "fg": "#CBD5E1",
-      "bg": "#161B24",
-      "ratio": 11.63,
+      "bg": "#1E293B",
+      "ratio": 9.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2813,8 +3023,8 @@
     {
       "label": "text-2 / top",
       "fg": "#CBD5E1",
-      "bg": "#111720",
-      "ratio": 12.12,
+      "bg": "#1C2638",
+      "ratio": 10.22,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2822,8 +3032,8 @@
     {
       "label": "muted / panel",
       "fg": "#94A3B8",
-      "bg": "#161B24",
-      "ratio": 6.73,
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2831,8 +3041,8 @@
     {
       "label": "muted / top",
       "fg": "#94A3B8",
-      "bg": "#111720",
-      "ratio": 7.02,
+      "bg": "#1C2638",
+      "ratio": 5.92,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2840,8 +3050,8 @@
     {
       "label": "muted / node",
       "fg": "#94A3B8",
-      "bg": "#161B24",
-      "ratio": 6.73,
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2849,71 +3059,71 @@
     {
       "label": "muted / canvas",
       "fg": "#94A3B8",
-      "bg": "#0D1117",
-      "ratio": 7.38,
+      "bg": "#121A29",
+      "ratio": 6.79,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "faint / panel",
-      "fg": "#8494AB",
-      "bg": "#161B24",
-      "ratio": 5.59,
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "faint / node",
-      "fg": "#8494AB",
-      "bg": "#161B24",
-      "ratio": 5.59,
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / panel",
-      "fg": "#60A5FA",
-      "bg": "#161B24",
-      "ratio": 6.79,
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / accent-soft",
-      "fg": "#60A5FA",
-      "bg": "#1B2941",
-      "ratio": 5.74,
+      "fg": "#93C5FD",
+      "bg": "#24344F",
+      "ratio": 6.94,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / top",
-      "fg": "#60A5FA",
-      "bg": "#111720",
-      "ratio": 7.08,
+      "fg": "#93C5FD",
+      "bg": "#1C2638",
+      "ratio": 8.42,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / node",
-      "fg": "#60A5FA",
-      "bg": "#161B24",
-      "ratio": 6.79,
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "accent-text / canvas",
-      "fg": "#60A5FA",
-      "bg": "#0D1117",
-      "ratio": 7.44,
+      "fg": "#93C5FD",
+      "bg": "#121A29",
+      "ratio": 9.66,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2957,8 +3167,8 @@
     {
       "label": "urgent / panel",
       "fg": "#E08A8A",
-      "bg": "#161B24",
-      "ratio": 6.72,
+      "bg": "#1E293B",
+      "ratio": 5.69,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2975,17 +3185,17 @@
     {
       "label": "urgent / node (기한 초과 날짜)",
       "fg": "#E08A8A",
-      "bg": "#161B24",
-      "ratio": 6.72,
+      "bg": "#1E293B",
+      "ratio": 5.69,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "text / fill (버튼)",
-      "fg": "#F3F6FA",
-      "bg": "#222B3A",
-      "ratio": 13.14,
+      "fg": "#F8FAFC",
+      "bg": "#263349",
+      "ratio": 12.15,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -2993,35 +3203,35 @@
     {
       "label": "text-2 / panel-2",
       "fg": "#CBD5E1",
-      "bg": "#1C2330",
-      "ratio": 10.62,
+      "bg": "#263349",
+      "ratio": 8.56,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "node border / canvas (#5B6B85 on #0D1117)",
-      "fg": "#5B6B85",
-      "bg": "#0D1117",
-      "ratio": 3.5,
+      "label": "node border / canvas (#6B7F9E on #121A29)",
+      "fg": "#6B7F9E",
+      "bg": "#121A29",
+      "ratio": 4.28,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "node border / node (#5B6B85 on #161B24)",
-      "fg": "#5B6B85",
-      "bg": "#161B24",
-      "ratio": 3.2,
+      "label": "node border / node (#6B7F9E on #1E293B)",
+      "fg": "#6B7F9E",
+      "bg": "#1E293B",
+      "ratio": 3.59,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
       "label": "control / panel (체크박스 경계)",
-      "fg": "#8494AB",
-      "bg": "#161B24",
-      "ratio": 5.59,
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -3029,26 +3239,35 @@
     {
       "label": "accent / panel (선택 경계)",
       "fg": "#3B82F6",
-      "bg": "#161B24",
-      "ratio": 4.69,
+      "bg": "#1E293B",
+      "ratio": 3.98,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "accent-deep / panel (채움 경계)",
-      "fg": "#2563EB",
-      "bg": "#161B24",
-      "ratio": 3.34,
+      "label": "r29 채움 버튼 경계 #3B82F6(테두리) / panel",
+      "fg": "#3B82F6",
+      "bg": "#1E293B",
+      "ratio": 3.98,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 채움 버튼 잉크 #FFFFFF / #2563EB",
+      "fg": "#FFFFFF",
+      "bg": "#2563EB",
+      "ratio": 5.17,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     },
     {
       "label": "accent-line / panel (소프트 경계)",
-      "fg": "#4A6DA5",
-      "bg": "#161B24",
-      "ratio": 3.31,
+      "fg": "#5D89CC",
+      "bg": "#1E293B",
+      "ratio": 4.12,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -3056,8 +3275,8 @@
     {
       "label": "기본 연결선 #3B82F6 / canvas",
       "fg": "#3B82F6",
-      "bg": "#0D1117",
-      "ratio": 5.15,
+      "bg": "#121A29",
+      "ratio": 4.74,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -3065,17 +3284,17 @@
     {
       "label": "기본 연결선 #3B82F6 / node",
       "fg": "#3B82F6",
-      "bg": "#161B24",
-      "ratio": 4.69,
+      "bg": "#1E293B",
+      "ratio": 3.98,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "연결 포트 #F3F6FA / canvas",
-      "fg": "#F3F6FA",
-      "bg": "#0D1117",
-      "ratio": 17.46,
+      "label": "연결 포트 #F8FAFC / canvas",
+      "fg": "#F8FAFC",
+      "bg": "#121A29",
+      "ratio": 16.65,
       "min": 4.5,
       "kind": "ui",
       "ok": true
@@ -3173,17 +3392,17 @@
     {
       "label": "진행률 바 done / track",
       "fg": "#3B82F6",
-      "bg": "#2D3849",
-      "ratio": 3.22,
+      "bg": "#2E3A50",
+      "ratio": 3.11,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
       "label": "P4 벤토 본문 text / card",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3191,26 +3410,26 @@
     {
       "label": "P4 벤토 보조 muted / card",
       "fg": "#94A3B8",
-      "bg": "#161B24",
-      "ratio": 6.73,
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "P4 벤토 희미한 faint / card",
-      "fg": "#8494AB",
-      "bg": "#161B24",
-      "ratio": 5.59,
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
       "label": "P4 보기 스위치 활성 accent-text / accent-soft",
-      "fg": "#60A5FA",
-      "bg": "#1B2941",
-      "ratio": 5.74,
+      "fg": "#93C5FD",
+      "bg": "#24344F",
+      "ratio": 6.94,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3218,8 +3437,8 @@
     {
       "label": "P4 보기 스위치 비활성 muted / panel-2",
       "fg": "#94A3B8",
-      "bg": "#1C2330",
-      "ratio": 6.15,
+      "bg": "#263349",
+      "ratio": 4.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3234,28 +3453,28 @@
       "ok": true
     },
     {
-      "label": "2차 오늘 위젯 본문 text / widget(#161B24)",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "label": "2차 오늘 위젯 본문 text / widget(#1E293B)",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "2차 오늘 위젯 보조 muted / widget(#161B24)",
+      "label": "2차 오늘 위젯 보조 muted / widget(#1E293B)",
       "fg": "#94A3B8",
-      "bg": "#161B24",
-      "ratio": 6.73,
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "2차 오늘 완료율 보조 faint / summary(#161B24)",
-      "fg": "#8494AB",
-      "bg": "#161B24",
-      "ratio": 5.59,
+      "label": "2차 오늘 완료율 보조 faint / summary(#1E293B)",
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3270,10 +3489,10 @@
       "ok": true
     },
     {
-      "label": "2차 선택지 text / #1C2330",
-      "fg": "#F3F6FA",
-      "bg": "#1C2330",
-      "ratio": 14.54,
+      "label": "2차 선택지 text / #263349",
+      "fg": "#F8FAFC",
+      "bg": "#263349",
+      "ratio": 12.15,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3281,8 +3500,8 @@
     {
       "label": "2차 저장 상태 muted / top",
       "fg": "#94A3B8",
-      "bg": "#111720",
-      "ratio": 7.02,
+      "bg": "#1C2638",
+      "ratio": 5.92,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3290,98 +3509,98 @@
     {
       "label": "2차 연결선 강조 #60A5FA / canvas",
       "fg": "#60A5FA",
-      "bg": "#0D1117",
-      "ratio": 7.44,
+      "bg": "#121A29",
+      "ratio": 6.85,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "4차 프로젝트 제목 #F3F6FA / #1B2C47",
-      "fg": "#F3F6FA",
-      "bg": "#1B2C47",
-      "ratio": 12.93,
+      "label": "4차 프로젝트 제목 #F8FAFC / #1F3558",
+      "fg": "#F8FAFC",
+      "bg": "#1F3558",
+      "ratio": 11.75,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 프로젝트 보조 #A8B6C8 / #1B2C47",
-      "fg": "#A8B6C8",
-      "bg": "#1B2C47",
-      "ratio": 6.8,
+      "label": "4차 프로젝트 보조 #B6C4D6 / #1F3558",
+      "fg": "#B6C4D6",
+      "bg": "#1F3558",
+      "ratio": 6.94,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 프로젝트 포인트 #60A5FA / #1B2C47",
+      "label": "4차 프로젝트 포인트 #60A5FA / #1F3558",
       "fg": "#60A5FA",
-      "bg": "#1B2C47",
-      "ratio": 5.51,
+      "bg": "#1F3558",
+      "ratio": 4.83,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 프로젝트 진행률 바 #3B82F6 / #22385C",
+      "label": "4차 프로젝트 진행률 바 #3B82F6 / #223A61",
       "fg": "#3B82F6",
-      "bg": "#22385C",
-      "ratio": 3.19,
+      "bg": "#223A61",
+      "ratio": 3.09,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "4차 프로젝트 테두리 #3B82F6 / #0D1117",
+      "label": "4차 프로젝트 테두리 #3B82F6 / #121A29",
       "fg": "#3B82F6",
-      "bg": "#0D1117",
-      "ratio": 5.15,
+      "bg": "#121A29",
+      "ratio": 4.74,
       "min": 3.0,
       "kind": "ui",
       "ok": true
     },
     {
-      "label": "4차 PROJECT 라벨 #60A5FA / #22385C",
-      "fg": "#60A5FA",
-      "bg": "#22385C",
-      "ratio": 4.62,
+      "label": "4차 PROJECT 라벨 #93C5FD / #223A61",
+      "fg": "#93C5FD",
+      "bg": "#223A61",
+      "ratio": 6.31,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 일반 작업 제목 #F3F6FA / #161B24",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "label": "4차 일반 작업 제목 #F8FAFC / #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 일반 작업 날짜 #94A3B8 / #161B24",
+      "label": "4차 일반 작업 날짜 #94A3B8 / #1E293B",
       "fg": "#94A3B8",
-      "bg": "#161B24",
-      "ratio": 6.73,
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 기한 초과 날짜 #E07A7A / #161B24",
+      "label": "4차 기한 초과 날짜 #E07A7A / #1E293B",
       "fg": "#E07A7A",
-      "bg": "#161B24",
-      "ratio": 5.95,
+      "bg": "#1E293B",
+      "ratio": 5.04,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 체크리스트 바 #3B82F6 / #2D3849",
+      "label": "4차 체크리스트 바 #3B82F6 / #2E3A50",
       "fg": "#3B82F6",
-      "bg": "#2D3849",
-      "ratio": 3.22,
+      "bg": "#2E3A50",
+      "ratio": 3.11,
       "min": 3.0,
       "kind": "ui",
       "ok": true
@@ -3389,8 +3608,8 @@
     {
       "label": "4차 영역 제목 오늘 #60A5FA / canvas",
       "fg": "#60A5FA",
-      "bg": "#0D1117",
-      "ratio": 7.44,
+      "bg": "#121A29",
+      "ratio": 6.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3398,8 +3617,8 @@
     {
       "label": "4차 영역 제목 예정 #CBD5E1 / canvas",
       "fg": "#CBD5E1",
-      "bg": "#0D1117",
-      "ratio": 12.75,
+      "bg": "#121A29",
+      "ratio": 11.73,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3407,8 +3626,8 @@
     {
       "label": "4차 영역 제목 미정 #94A3B8 / canvas",
       "fg": "#94A3B8",
-      "bg": "#0D1117",
-      "ratio": 7.38,
+      "bg": "#121A29",
+      "ratio": 6.79,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3416,17 +3635,17 @@
     {
       "label": "4차 영역 제목 기한 초과 #E07A7A / canvas",
       "fg": "#E07A7A",
-      "bg": "#0D1117",
-      "ratio": 6.52,
+      "bg": "#121A29",
+      "ratio": 6.0,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "4차 좌측 작업 제목 #F3F6FA / panel",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "label": "4차 좌측 작업 제목 #F8FAFC / panel",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3434,8 +3653,8 @@
     {
       "label": "4차 좌측 프로젝트 제목 #60A5FA / panel",
       "fg": "#60A5FA",
-      "bg": "#161B24",
-      "ratio": 6.79,
+      "bg": "#1E293B",
+      "ratio": 5.75,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3684,64 +3903,64 @@
       "ok": true
     },
     {
-      "label": "r27 다크 qi 제목·입력 글씨 #F3F6FA / 패널 #161B24",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "label": "r27 다크 qi 제목·입력 글씨 #F8FAFC / 패널 #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 다크 qi 입력 글씨 #F3F6FA / #1C2330",
-      "fg": "#F3F6FA",
-      "bg": "#1C2330",
-      "ratio": 14.54,
+      "label": "r27 다크 qi 입력 글씨 #F8FAFC / #263349",
+      "fg": "#F8FAFC",
+      "bg": "#263349",
+      "ratio": 12.15,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 다크 qi 플레이스홀더 #94A3B8 / #1C2330",
+      "label": "r27 다크 qi 플레이스홀더 #94A3B8 / #263349",
       "fg": "#94A3B8",
-      "bg": "#1C2330",
-      "ratio": 6.15,
+      "bg": "#263349",
+      "ratio": 4.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 다크 qi 배지 #CBD5E1 / #161B24",
+      "label": "r27 다크 qi 배지 #CBD5E1 / #1E293B",
       "fg": "#CBD5E1",
-      "bg": "#161B24",
-      "ratio": 11.63,
+      "bg": "#1E293B",
+      "ratio": 9.85,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 다크 qi 포인트 #60A5FA / #161B24",
+      "label": "r27 다크 qi 포인트 #60A5FA / #1E293B",
       "fg": "#60A5FA",
-      "bg": "#161B24",
-      "ratio": 6.79,
+      "bg": "#1E293B",
+      "ratio": 5.75,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 다크 qi 날짜 배지 #9CC8F0 / #161B24",
+      "label": "r27 다크 qi 날짜 배지 #9CC8F0 / #1E293B",
       "fg": "#9CC8F0",
-      "bg": "#161B24",
-      "ratio": 9.81,
+      "bg": "#1E293B",
+      "ratio": 8.31,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r27 다크 qi 확인필요 배지 #F0C674 / #161B24",
+      "label": "r27 다크 qi 확인필요 배지 #F0C674 / #1E293B",
       "fg": "#F0C674",
-      "bg": "#161B24",
-      "ratio": 10.72,
+      "bg": "#1E293B",
+      "ratio": 9.08,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3756,10 +3975,10 @@
       "ok": true
     },
     {
-      "label": "r27 다크 qi footer #94A3B8 / #161B24",
+      "label": "r27 다크 qi footer #94A3B8 / #1E293B",
       "fg": "#94A3B8",
-      "bg": "#161B24",
-      "ratio": 6.73,
+      "bg": "#1E293B",
+      "ratio": 5.71,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -3900,73 +4119,73 @@
       "ok": true
     },
     {
-      "label": "r28 알림 다크 본문 #F3F6FA / #141D2E",
-      "fg": "#F3F6FA",
-      "bg": "#141D2E",
-      "ratio": 15.56,
+      "label": "r28 알림 다크 본문 #F8FAFC / #1C2D4C",
+      "fg": "#F8FAFC",
+      "bg": "#1C2D4C",
+      "ratio": 13.13,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 알림 다크 태그 #93C5FD / #1B2C47",
+      "label": "r28 알림 다크 태그 #93C5FD / #1F3558",
       "fg": "#93C5FD",
-      "bg": "#1B2C47",
-      "ratio": 7.77,
+      "bg": "#1F3558",
+      "ratio": 6.82,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 알림 다크 힌트 #94A3B8 / #141D2E",
+      "label": "r28 알림 다크 힌트 #94A3B8 / #1C2D4C",
       "fg": "#94A3B8",
-      "bg": "#141D2E",
-      "ratio": 6.58,
+      "bg": "#1C2D4C",
+      "ratio": 5.36,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 프로젝트 카드 제목 #F3F6FA / #161B24",
-      "fg": "#F3F6FA",
-      "bg": "#161B24",
-      "ratio": 15.93,
+      "label": "r28 프로젝트 카드 제목 #F8FAFC / #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 프로젝트 카드 내부 #F3F6FA / #1C2330",
-      "fg": "#F3F6FA",
-      "bg": "#1C2330",
-      "ratio": 14.54,
+      "label": "r28 프로젝트 카드 내부 #F8FAFC / #263349",
+      "fg": "#F8FAFC",
+      "bg": "#263349",
+      "ratio": 12.15,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 프로젝트 카드 포인트 #60A5FA / #1C2330",
+      "label": "r28 프로젝트 카드 포인트 #60A5FA / #263349",
       "fg": "#60A5FA",
-      "bg": "#1C2330",
-      "ratio": 6.2,
+      "bg": "#263349",
+      "ratio": 5.0,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 프로젝트 카드 메타 #94A3B8 / #1C2330",
+      "label": "r28 프로젝트 카드 메타 #94A3B8 / #263349",
       "fg": "#94A3B8",
-      "bg": "#1C2330",
-      "ratio": 6.15,
+      "bg": "#263349",
+      "ratio": 4.96,
       "min": 4.5,
       "kind": "text",
       "ok": true
     },
     {
-      "label": "r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F3F6FA",
-      "fg": "#F3F6FA",
+      "label": "r28 프로젝트 카드(딥 네이비 #0F172A) 본문 #F8FAFC",
+      "fg": "#F8FAFC",
       "bg": "#0F172A",
-      "ratio": 16.47,
+      "ratio": 17.06,
       "min": 4.5,
       "kind": "text",
       "ok": true
@@ -4149,6 +4368,285 @@
       "ratio": 1.28,
       "min": 1.1,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 본문 #F8FAFC / 카드 #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 본문 #F8FAFC / 바탕 #121A29",
+      "fg": "#F8FAFC",
+      "bg": "#121A29",
+      "ratio": 16.65,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 보조 #CBD5E1 / 카드 #1E293B",
+      "fg": "#CBD5E1",
+      "bg": "#1E293B",
+      "ratio": 9.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 흐림 #94A3B8 / 카드 #1E293B",
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 흐림 #94A3B8 / 내부 #263349",
+      "fg": "#94A3B8",
+      "bg": "#263349",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 흐림 #94A3B8 / 상단바 #1C2638",
+      "fg": "#94A3B8",
+      "bg": "#1C2638",
+      "ratio": 5.92,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 보조 #CBD5E1 / 내부 #263349",
+      "fg": "#CBD5E1",
+      "bg": "#263349",
+      "ratio": 8.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 포인트 #93C5FD / 카드 #1E293B",
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 포인트 #93C5FD / 내부 #263349",
+      "fg": "#93C5FD",
+      "bg": "#263349",
+      "ratio": 7.05,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 포인트 #93C5FD / 바탕 #121A29",
+      "fg": "#93C5FD",
+      "bg": "#121A29",
+      "ratio": 9.66,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 포인트 #93C5FD / 상단바 #1C2638",
+      "fg": "#93C5FD",
+      "bg": "#1C2638",
+      "ratio": 8.42,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 포인트 #93C5FD / 선택 배경 #24344F",
+      "fg": "#93C5FD",
+      "bg": "#24344F",
+      "ratio": 6.94,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 노드 경계 #6B7F9E / 캔버스 #121A29",
+      "fg": "#6B7F9E",
+      "bg": "#121A29",
+      "ratio": 4.28,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 노드 경계 #6B7F9E / 노드 #1E293B",
+      "fg": "#6B7F9E",
+      "bg": "#1E293B",
+      "ratio": 3.59,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 선택 경계 #3B82F6 / 카드 #1E293B",
+      "fg": "#3B82F6",
+      "bg": "#1E293B",
+      "ratio": 3.98,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 연결선 #3B82F6 / 캔버스 #121A29",
+      "fg": "#3B82F6",
+      "bg": "#121A29",
+      "ratio": 4.74,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 연결선 #3B82F6 / 노드 #1E293B",
+      "fg": "#3B82F6",
+      "bg": "#1E293B",
+      "ratio": 3.98,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 연결선 강조 #93C5FD / 캔버스 #121A29",
+      "fg": "#93C5FD",
+      "bg": "#121A29",
+      "ratio": 9.66,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 진행률 바 #3B82F6 / 트랙 #2E3A50",
+      "fg": "#3B82F6",
+      "bg": "#2E3A50",
+      "ratio": 3.11,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 프로젝트 노드 제목 #F8FAFC / #1F3558",
+      "fg": "#F8FAFC",
+      "bg": "#1F3558",
+      "ratio": 11.75,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 프로젝트 노드 보조 #B6C4D6 / #1F3558",
+      "fg": "#B6C4D6",
+      "bg": "#1F3558",
+      "ratio": 6.94,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 프로젝트 라벨 #93C5FD / #223A61",
+      "fg": "#93C5FD",
+      "bg": "#223A61",
+      "ratio": 6.31,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 프로젝트 진행률 바 #3B82F6 / #223A61",
+      "fg": "#3B82F6",
+      "bg": "#223A61",
+      "ratio": 3.09,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 알림 배너 본문 #F8FAFC / #1C2D4C",
+      "fg": "#F8FAFC",
+      "bg": "#1C2D4C",
+      "ratio": 13.13,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 알림 배너 태그 #93C5FD / #1F3558",
+      "fg": "#93C5FD",
+      "bg": "#1F3558",
+      "ratio": 6.82,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 알림 배너 힌트 #94A3B8 / #1C2D4C",
+      "fg": "#94A3B8",
+      "bg": "#1C2D4C",
+      "ratio": 5.36,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 프로젝트 빈 상태 #CBD5E1 / 딥 네이비 #0F172A(혼합·라이트)",
+      "fg": "#CBD5E1",
+      "bg": "#0F172A",
+      "ratio": 12.02,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 프로젝트 빈 상태 #CBD5E1 / 카드 #1E293B",
+      "fg": "#CBD5E1",
+      "bg": "#1E293B",
+      "ratio": 9.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 포스트잇 연한 라임 글씨 #1A2E05 / #F5FFC7",
+      "fg": "#1A2E05",
+      "bg": "#F5FFC7",
+      "ratio": 13.93,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 지연 날짜 #E07A7A / 카드 #1E293B",
+      "fg": "#E07A7A",
+      "bg": "#1E293B",
+      "ratio": 5.04,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r29 다크 지연 날짜 #E07A7A / 바탕 #121A29",
+      "fg": "#E07A7A",
+      "bg": "#121A29",
+      "ratio": 6.0,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]
