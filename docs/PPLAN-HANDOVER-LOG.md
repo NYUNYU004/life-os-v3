@@ -2338,3 +2338,30 @@ python3 verification/run_dom_smoke.py
   - 캔버스 오늘 `+` → `ㅇㄱㅇㄱ` Enter → 입력창 닫힘(`form=false`) · 4줄 표시 · `bodyScroll 184 = bodyClient 184` · 마지막 줄 bottom 785 ≤ 위젯 bottom 798 ≤ 레이어 bottom 900.
   - 홈 오늘: 헤더 `오늘 5`(내부 진행/완료 요소 없음) · 첫 줄 오프셋 10px = 예정 10px · 최상단 히어로 `0% 오늘 진행률 0 / 5 완료` 유지 · 제출 후 입력창 닫힘.
 - 라이브 캡처: `browser/r35-LIVE-canvas-dark-form.png`, `r35-LIVE-canvas-dark-after.png`, `r35-LIVE-canvas-light-form.png`, `r35-LIVE-canvas-hybrid-form.png`, `r35-LIVE-home-dark-form.png`, `r35-LIVE-home-dark-after.png`, `r35-LIVE-home-light-form.png`, `r35-LIVE-home-hybrid-form.png`.
+
+---
+
+### 55. r36 — 집중 도구 타이머: 숫자 직접 입력 · 링 안 재생/일시정지 · 링 밖 초기화 (PR #24 통합)
+
+#### 55.1 요청
+- 외부(Codex) PR #24(`codex/timer-inline-edit-r36`, `39c4edf`)를 이어받아 검증·병합·운영 배포. 숫자 직접 입력, 링 안 재생·일시정지, 링 밖 초기화.
+
+#### 55.2 변경
+- PR #24 병합(`a47d3c8`) 후 보정 커밋(`9262605`):
+  - `prototype/src/timewidgets.js`: `twParseTimerInput`(숫자=분 · 분:초) · `twSetTimerSeconds`(1초~180분) · `twTimerDurationLabel`(45초/1분 30초/30분 완료 안내) · 입력칸 `inputmode=numeric`·`enterkeyhint=done`.
+  - `prototype/src/canvas.js`·`home.js`: PR이 넣은 `unfreezeFocus*` 조기 반환 제거 — r21/r35 수동 높이 자동 맞춤 유지. 캔버스 위젯 타이머 버튼·입력칸에서 드래그 시작 차단.
+  - `prototype/styles.css` r36 블록: 링 164·스트로크 6 · 입력/재생/초기화 44px · 미니/컴팩트 136 · 라이트·혼합 대비 보정(#2563EB/#60A5FA) · 좁은 폭(≤268/≤228)에서 초기화 버튼 카드 밖 넘침 방지 · `tabular-nums` 유지. 별도 `timer-r36.css`는 styles.css로 통합·삭제.
+  - 자산 버전 `r17-20261230g` (index.html + src 10개 + r29/r33 셀프테스트 import).
+- 테스트 갱신: `r17`(D1·D1b~D1d·D5·K4·K6), `r20`(N4·N6·N15·N16), `r21`(R3 높이 ≈292), 신규 `tests/r36-selftest.html`(32검사), `verification/timer_logic_r36.mjs` 확장, `run_static_checks.py` r36 검사·대비 9쌍.
+
+#### 55.3 검증
+- `run_logic_tests.py` 801/801 · `run_dom_smoke.py` 54/54 · `run_static_checks.py` 679/679(대비 212/212) · `timer_logic_r36.mjs` PASS.
+- 실브라우저(로컬 Headless Chromium): `r36` **33/33** · 회귀 `r35` 21 · `r34` 66 · `r33` 41 · `r32` 61 · `r31` 24 · `r30` 22 · `r29` 25 · `r28` 29 · `r27` 29 · `r26` 31 · `r25` 24 · `r24` 23 · `r23` 42 · `r22` 21 · `r21` 10 · `r20` 25 · `r17` 125 — 전부 통과(오류 0). (`verification/r36_browser_report.json`)
+- PC 1440×900 + iPad 1024×768(홈 레일 188px → 컨테이너 쿼리로 링 136 컴팩트) + iPad 768×1024(모바일 뷰) · 다크/라이트/혼합 3모드 대비 확인.
+
+#### 55.4 배포
+- PR #24 **MERGED** (`a47d3c8`), `main` `9262605` 푸시 · Pages `built` · 라이브 자산 버전 `r17-20261230g`.
+- **SHA-256 로컬=라이브 일치 35 / 35** (`/workspace/downloads/r36-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r36_live_report.json`): `r36-selftest` **33/33** · `r35-selftest` 21/21 · 페이지 오류 0.
+  - 실마우스: 숫자 클릭 → 입력칸 `30:00` → `15` Enter → `15:00` → 재생 → `14:59`·aria "일시정지" → 링 밖 초기화 → `15:00`.
+- 라이브 캡처: `browser/r36-LIVE-home-dark.png`, `r36-LIVE-home-dark-input.png`, `r36-LIVE-home-dark-running.png`, `r36-LIVE-home-light.png`, `r36-LIVE-home-hybrid.png`, `r36-LIVE-canvas-dark.png`.

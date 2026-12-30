@@ -1,0 +1,68 @@
+{
+  "generatedAt": "2026-12-30 17:55:03",
+  "sha256": {},
+  "live": {
+    "r36": {
+      "passed": 33,
+      "failed": 0,
+      "page_errors": [],
+      "failed_names": []
+    },
+    "r35": {
+      "passed": 21,
+      "failed": 0,
+      "page_errors": [],
+      "failed_names": []
+    },
+    "interaction": {
+      "inputValue": "30:00",
+      "after15": "15:00",
+      "running": "14:59",
+      "runLabel": "일시정지",
+      "afterReset": "15:00",
+      "canvasGeo": {
+        "widget": [
+          432,
+          595,
+          280,
+          297,
+          712,
+          892
+        ],
+        "ring": [
+          492,
+          707,
+          164,
+          164,
+          656,
+          871
+        ],
+        "reset": [
+          649,
+          830,
+          44,
+          44,
+          693,
+          874
+        ],
+        "play": [
+          552,
+          788,
+          44,
+          44,
+          596,
+          832
+        ],
+        "time": [
+          518,
+          747,
+          112,
+          38,
+          630,
+          785
+        ]
+      },
+      "page_errors": []
+    }
+  }
+}
