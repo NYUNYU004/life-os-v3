@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230a';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230a';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230b';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230b';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -4283,6 +4283,20 @@ export function createStore(options) {
         persist();
       }
     },
+    /** r31: 캔버스 카드 노드 승격/해제 — NLP 등으로 추가돼 숨김 노드만 있던 위젯 작업을 빈 캔버스로 꺼낼 때 표시 노드로 바꾼다 */
+    setNodeCanvasCard(nodeId, on, meta) {
+      if (!state.canvas.nodes[nodeId]) return null;
+      return commit(
+        (s) => {
+          const n = s.canvas.nodes[nodeId];
+          if (!n) return null;
+          if (on) n.canvasCard = true;
+          else delete n.canvasCard;
+          return n;
+        },
+        { label: (meta && meta.label) || (on ? '캔버스에 배치' : '캔버스 카드 해제') }
+      );
+    },
     setNodeLocked(nodeId, locked) {
       return commit(
         (s) => {
@@ -4650,7 +4664,9 @@ export function createStore(options) {
     reflowIndependentAreas(opts) {
       const o = opts || {};
       const today = o.today || toDateStr(clock());
-      const targets = Object.values(state.canvas.nodes).filter((n) => state.items[n.itemId] && canvasAreaOfItem(state, n.itemId, today) !== 'projects' && !n.locked);
+      // r31: 사용자가 캔버스의 원하는 자리에 직접 놓은 노드(manual:true — 빈 캔버스 드롭·새 노드·좌측 목록에서 끌어 놓기)는
+      //      자동 재배치 대상에서 제외한다. 드롭한 자리에서 딴 데로 끌려가지 않게(위치 고정은 locked, 자동 배치는 manual:false 대상).
+      const targets = Object.values(state.canvas.nodes).filter((n) => state.items[n.itemId] && canvasAreaOfItem(state, n.itemId, today) !== 'projects' && !n.locked && !n.manual);
       if (!targets.length) return { ok: false, moved: 0, res: null };
       const res = computeAutoLayout(state, Object.assign({}, o, { onlyNodeIds: targets.map((n) => n.id), today }));
       let changed = 0;

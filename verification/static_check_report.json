@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 11:19:41",
-  "total": 601,
+  "generatedAt": "2026-12-30 12:01:41",
+  "total": 610,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230a",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230b",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230a",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230b",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r30 자산 버전 r17-20261230a 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x 잔존 0)",
+      "name": "r31 자산 버전 r17-20261230b 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2386,7 +2386,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230a'}"
+      "detail": "{'r17-20261230b'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2839,7 +2839,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230a",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230b",
       "ok": true,
       "detail": ""
     },
@@ -2969,7 +2969,7 @@
       "detail": ""
     },
     {
-      "name": "r30 home.js quickSubmit: key==='projects' 는 category 'project' 프로젝트로 생성(일반 할 일 'life' 아님) · 라벨 '프로젝트 추가'",
+      "name": "r30/r31 home.js quickSubmit: key==='projects' 는 category 'project' 프로젝트로 생성(일반 할 일 'life' 아님) · 라벨 '프로젝트 추가'",
       "ok": true,
       "detail": ""
     },
@@ -2994,7 +2994,7 @@
       "detail": ""
     },
     {
-      "name": "r30 canvas.js finishWsItemDrag: targetKind 'canvas' → 기존 노드 있으면 moveNode(체크포인트·잠금 안내) / 없으면 placeOnCanvas(canvasCard · 라벨 '캔버스에 배치') · selectAndFocusNode 선택·포커스 · 실행 취소 토스트",
+      "name": "r30/r31 canvas.js finishWsItemDrag: targetKind 'canvas' → 기존 노드 있으면 moveNode(체크포인트·잠금 안내) / 없으면 placeOnCanvas(canvasCard · 라벨 '캔버스에 배치') · selectAndFocusNode 선택·포커스 · 실행 취소 토스트",
       "ok": true,
       "detail": ""
     },
@@ -3005,6 +3005,51 @@
     },
     {
       "name": "r29 기존 셀프테스트 색 기대값 갱신(r17 darkBg·r22 버튼·r23 qi·r27 A1~A5/I1·r28 A2~A4)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 store.js: reflowIndependentAreas 는 manual:true(사용자가 직접 놓은) 노드를 자동 재배치 대상에서 제외 · setNodeCanvasCard(숨김 노드→캔버스 카드 승격) 추가",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 home.js: 홈 '진행 중 프로젝트' + 제출 시 beginBatch/endBatch 로 addItem + findOpenNodePosition + placeOnCanvas + reflowArea('projects') 한 번에 묶음(Undo 1단계) · app.js 가 홈 ui 에 getNodeSizes 전달",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 canvas.js 위젯 행: wsRowHtml 에 ✎ 옆 휴지통(.ws-item-del · data-ws-act=\"delete\" · title/aria '삭제') · onWorkspaceClick act==='delete' → deleteWidgetItem(하위 포함 삭제 + 되돌리기 토스트)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 canvas.js 노드 인라인 휴지통: node-head 에 data-action=\"delete\" 🗑 버튼(편집·잠금 옆) · onNodeClick action==='delete' → 이 노드만 선택 후 selectionActions().deleteNodesData() · 삭제 토스트에 [실행 취소]",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 canvas.js 위젯 행/제목 드래그: .ws-item 행(.ws-item-title 포함)에서 pointerdown → startWsItemDrag(deferCapture) · 체크/버튼/입력/data-ws-act 제외 · 임계값 6px 넘을 때만 active·캡처·wsClickSuppressUntil 설정",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 canvas.js finishWsItemDrag(canvas): 드롭한 좌표(tx,ty) 그대로 노드 생성/이동 — reflowIndependentAreas 호출 없음 · 숨김 노드는 setNodeCanvasCard 로 승격 · selectAndFocusNode(선택·퀵바)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 CSS: ⠿ 핸들 기본 opacity 0.55(호버·선택 1) · 미정 위젯 .ws-unsched-scroll 왼쪽 패딩 12px/-12px 로 핸들 잘림 해소(절대 위치·공간 차지 없음 유지) · 행/제목 grab 커서 · .ws-item-del(다크 #FF9A9A · 라이트/혼합 #DC2626) · 노드 휴지통 hover · .node-head [data-action=\"delete\"] 평소 숨김",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 CSS: 핸들은 절대 위치 유지(r20 N23 도킹 위젯 들여쓰기 슬림 회귀 없음 — position: static 덮어쓰기 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r31 실브라우저 셀프테스트 파일 존재 — 홈 프로젝트 캔버스 동시 생성·Undo · 3위젯 핸들/제목·행 드래그 드롭 위치 · 유지 · 클릭/더블클릭 회귀 · 노드/행 휴지통 · 모바일",
       "ok": true,
       "detail": ""
     }

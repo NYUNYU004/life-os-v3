@@ -15,7 +15,9 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261230a';
+  findOpenNodePosition,
+  LAYOUT,
+} from './store.js?v=r17-20261230b';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -40,9 +42,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261230a';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230a';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230a';
+} from './workspace.js?v=r17-20261230b';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230b';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230b';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -1530,10 +1532,26 @@ export function createHome(props) {
     const isProject = key === 'projects';
     const pendingQuick = hmQuick;
     hmQuick = null;
-    const created = store.addItem(
-      isProject ? { title, type: 'task', category: 'project', source: 'manual' } : { title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' },
-      { label: isProject ? '프로젝트 추가' : `${WS_WIDGET_TITLE[key]} 위젯에 추가` }
-    );
+    let created = null;
+    if (isProject) {
+      // r31: 홈에서 만든 프로젝트는 캔버스에도 프로젝트 노드를 즉시 함께 생성한다.
+      //      beginBatch/endBatch 로 묶어 Undo 1단계에 프로젝트 + 캔버스 노드 + 프로젝트 영역 정렬이 함께 되돌려진다.
+      store.beginBatch('프로젝트 추가');
+      try {
+        created = store.addItem({ title, type: 'task', category: 'project', source: 'manual' }, { label: '프로젝트 추가' });
+        if (created) {
+          const s = store.getState();
+          const sizes = typeof ui.getNodeSizes === 'function' ? ui.getNodeSizes() || {} : {};
+          const pos = findOpenNodePosition(s, LAYOUT.originX, LAYOUT.originY + LAYOUT.headH + LAYOUT.headGap, { gap: 16, sizes });
+          store.placeOnCanvas(created.id, pos.x, pos.y, { label: '프로젝트 추가' });
+          if (typeof store.reflowArea === 'function') store.reflowArea('projects', { sizes });
+        }
+      } finally {
+        store.endBatch();
+      }
+    } else {
+      created = store.addItem({ title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' }, { label: `${WS_WIDGET_TITLE[key]} 위젯에 추가` });
+    }
     if (!created) { hmQuick = pendingQuick; render(); return; }
     if (ui.toast) ui.toast(`‘${title}’을(를) ${WS_WIDGET_TITLE[key]}에 추가했어요.`, 'success', {
       actionLabel: '실행 취소',

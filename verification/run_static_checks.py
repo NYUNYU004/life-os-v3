@@ -201,10 +201,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230a'
+    ver_r = 'r17-20261230b'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r30 자산 버전 r17-20261230a 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r31 자산 버전 r17-20261230b 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1301,8 +1301,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230a",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230a' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230b",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230b' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1423,10 +1423,10 @@ def main():
     # ---------- r30: 홈 '진행 중 프로젝트' + 버튼 → 실제 프로젝트(category 'project') 추가 ----------
     r30_home = read(os.path.join(SRC, "home.js"))
     r30_selftest = read(os.path.join(PROTO, "tests", "r30-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r30-selftest.html")) else ""
-    check("r30 home.js quickSubmit: key==='projects' 는 category 'project' 프로젝트로 생성(일반 할 일 'life' 아님) · 라벨 '프로젝트 추가'",
+    check("r30/r31 home.js quickSubmit: key==='projects' 는 category 'project' 프로젝트로 생성(일반 할 일 'life' 아님) · 라벨 '프로젝트 추가'",
           "const isProject = key === 'projects';" in r30_home and
-          "isProject ? { title, type: 'task', category: 'project', source: 'manual' } : { title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' }" in r30_home and
-          "isProject ? '프로젝트 추가' : `${WS_WIDGET_TITLE[key]} 위젯에 추가`" in r30_home)
+          "{ title, type: 'task', category: 'project', source: 'manual' }, { label: '프로젝트 추가' }" in r30_home and
+          "{ title, type: 'task', category: 'life', dueAt, scheduledAt, source: 'manual' }, { label: `${WS_WIDGET_TITLE[key]} 위젯에 추가` }" in r30_home)
     check("r30 home.js quickFormHtml: projects 위젯 + 입력 placeholder '새 프로젝트 이름 입력 후 Enter' · aria-label '새 프로젝트 이름 입력' · 오늘/예정/미정 placeholder 유지",
           "key === 'projects' ? '새 프로젝트 이름 입력 후 Enter' : '날짜 없는 할 일 추가'" in r30_home and
           "key === 'projects' ? '새 프로젝트 이름 입력' : `${WS_WIDGET_TITLE[key]} 작업 빠른 추가`" in r30_home and
@@ -1446,11 +1446,11 @@ def main():
           "viewport.classList.remove('ws-canvas-drop');" in r30_canvas and
           r30_canvas.index("d.targetKind = 'canvas';") > r30_canvas.index("d.targetKind = 'widget';") and
           r30_canvas.index("d.targetKind = 'canvas';") > r30_canvas.index("d.targetKind = 'reorder';"))
-    check("r30 canvas.js finishWsItemDrag: targetKind 'canvas' → 기존 노드 있으면 moveNode(체크포인트·잠금 안내) / 없으면 placeOnCanvas(canvasCard · 라벨 '캔버스에 배치') · selectAndFocusNode 선택·포커스 · 실행 취소 토스트",
+    check("r30/r31 canvas.js finishWsItemDrag: targetKind 'canvas' → 기존 노드 있으면 moveNode(체크포인트·잠금 안내) / 없으면 placeOnCanvas(canvasCard · 라벨 '캔버스에 배치') · selectAndFocusNode 선택·포커스 · 실행 취소 토스트",
           "if (d.targetKind === 'canvas') {" in r30_canvas and
           "const node = store.placeOnCanvas(d.itemId, tx, ty, { label: '캔버스에 배치', canvasCard: card });" in r30_canvas and
           "selectAndFocusNode(node.id);" in r30_canvas and
-          "const moved = store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });" in r30_canvas and
+          "store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });" in r30_canvas and
           "selectAndFocusNode(existingId);" in r30_canvas and
           "if (ex && ex.locked)" in r30_canvas and
           "캔버스로 꺼냈어요" in r30_canvas and
@@ -1465,6 +1465,56 @@ def main():
           "rgb(30, 41, 59)" in read(os.path.join(PROTO, "tests", "r23-selftest.html")) and
           "rgb(28, 45, 76)" in read(os.path.join(PROTO, "tests", "r27-selftest.html")) and
           "rgb(147, 197, 253)" in read(os.path.join(PROTO, "tests", "r28-selftest.html")))
+
+    # ---------- r31: 홈 프로젝트 캔버스 동시 생성 · 위젯 3종 행/제목 드래그 → 드롭 위치에 노드 · 노드/위젯 행 휴지통 ----------
+    r31_store = read(os.path.join(SRC, "store.js"))
+    r31_home = read(os.path.join(SRC, "home.js"))
+    r31_app = read(os.path.join(SRC, "app.js"))
+    r31_canvas = read(os.path.join(SRC, "canvas.js"))
+    r31_css = css[css.find("r31: 캔버스 위젯(오늘·예정·미정) 작업 행"):] if "r31: 캔버스 위젯(오늘·예정·미정) 작업 행" in css else ""
+    r31_selftest = read(os.path.join(PROTO, "tests", "r31-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r31-selftest.html")) else ""
+    check("r31 store.js: reflowIndependentAreas 는 manual:true(사용자가 직접 놓은) 노드를 자동 재배치 대상에서 제외 · setNodeCanvasCard(숨김 노드→캔버스 카드 승격) 추가",
+          "canvasAreaOfItem(state, n.itemId, today) !== 'projects' && !n.locked && !n.manual" in r31_store and
+          "setNodeCanvasCard(nodeId, on, meta)" in r31_store and "if (on) n.canvasCard = true;" in r31_store)
+    check("r31 home.js: 홈 '진행 중 프로젝트' + 제출 시 beginBatch/endBatch 로 addItem + findOpenNodePosition + placeOnCanvas + reflowArea('projects') 한 번에 묶음(Undo 1단계) · app.js 가 홈 ui 에 getNodeSizes 전달",
+          "store.beginBatch('프로젝트 추가');" in r31_home and "store.placeOnCanvas(created.id, pos.x, pos.y, { label: '프로젝트 추가' });" in r31_home and
+          "store.reflowArea('projects', { sizes });" in r31_home and "findOpenNodePosition(s, LAYOUT.originX, LAYOUT.originY + LAYOUT.headH + LAYOUT.headGap, { gap: 16, sizes })" in r31_home and
+          "store.endBatch();" in r31_home and "getNodeSizes: () => (canvas && typeof canvas.getNodeSizes === 'function' ? canvas.getNodeSizes() : {})," in r31_app)
+    check("r31 canvas.js 위젯 행: wsRowHtml 에 ✎ 옆 휴지통(.ws-item-del · data-ws-act=\"delete\" · title/aria '삭제') · onWorkspaceClick act==='delete' → deleteWidgetItem(하위 포함 삭제 + 되돌리기 토스트)",
+          'class="ws-item-edit" data-ws-act="edit"' in r31_canvas and 'class="ws-item-del" data-ws-act="delete" data-item-id="${it.id}" title="삭제" aria-label="삭제"' in r31_canvas and
+          "function wsTrashIcon()" in r31_canvas and "if (act === 'delete') {\n      const id = actEl.dataset.itemId;\n      if (id) deleteWidgetItem(id);" in r31_canvas and
+          "function deleteWidgetItem(itemId)" in r31_canvas and "store.deleteItems([itemId], { label: '삭제', withDescendants: kids.length > 0 })" in r31_canvas and "actionLabel: '되돌리기'" in r31_canvas)
+    check("r31 canvas.js 노드 인라인 휴지통: node-head 에 data-action=\"delete\" 🗑 버튼(편집·잠금 옆) · onNodeClick action==='delete' → 이 노드만 선택 후 selectionActions().deleteNodesData() · 삭제 토스트에 [실행 취소]",
+          "const delBtn = el('button', 'node-icon node-del', { type: 'button', title: '삭제', 'aria-label': '노드 삭제', 'data-action': 'delete' });" in r31_canvas and
+          "delBtn.textContent = '🗑';" in r31_canvas and "} else if (action === 'delete') {" in r31_canvas and
+          "selection.nodes.add(nodeId);\n      updateSelectionClasses();\n      selectionActions().deleteNodesData();" in r31_canvas and
+          "actionLabel: '실행 취소',\n            onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('삭제를 되돌렸어요.'); }," in r31_canvas)
+    check("r31 canvas.js 위젯 행/제목 드래그: .ws-item 행(.ws-item-title 포함)에서 pointerdown → startWsItemDrag(deferCapture) · 체크/버튼/입력/data-ws-act 제외 · 임계값 6px 넘을 때만 active·캡처·wsClickSuppressUntil 설정",
+          "const wsGripEl = target.closest('.ws-item-grip');\n    const wsRowEl = target.closest('.ws-item');" in r31_canvas and
+          "const blocked = !wsGripEl && !titleEl && target.closest('.ws-check, button, input, textarea, select, [data-ws-act], .ws-prev-toggle, .ws-quick-add');" in r31_canvas and
+          "{ deferCapture: !wsGripEl }" in r31_canvas and "if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6) return;" in r31_canvas and
+          "wsClickSuppressUntil = Date.now() + 400;" in r31_canvas and "if (!d.captured) {\n        capturePointer(viewport, e.pointerId);\n        d.captured = true;\n      }" in r31_canvas and
+          "capturePointer(viewport, e.pointerId);\n      wsItemDrag.captured = true;" in r31_canvas)
+    check("r31 canvas.js finishWsItemDrag(canvas): 드롭한 좌표(tx,ty) 그대로 노드 생성/이동 — reflowIndependentAreas 호출 없음 · 숨김 노드는 setNodeCanvasCard 로 승격 · selectAndFocusNode(선택·퀵바)",
+          (lambda b: "store.reflowIndependentAreas(" not in b and "store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });" in b and
+                      "store.setNodeCanvasCard(existingId, true, { label: '캔버스로 이동' })" in b and
+                      "store.placeOnCanvas(d.itemId, tx, ty, { label: '캔버스에 배치', canvasCard: card });" in b and "selectAndFocusNode(node.id);" in b)(
+              r31_canvas[r31_canvas.index("if (d.targetKind === 'canvas') {"):r31_canvas.index("if (d.targetKind === 'reorder') {")]))
+    check("r31 CSS: ⠿ 핸들 기본 opacity 0.55(호버·선택 1) · 미정 위젯 .ws-unsched-scroll 왼쪽 패딩 12px/-12px 로 핸들 잘림 해소(절대 위치·공간 차지 없음 유지) · 행/제목 grab 커서 · .ws-item-del(다크 #FF9A9A · 라이트/혼합 #DC2626) · 노드 휴지통 hover · .node-head [data-action=\"delete\"] 평소 숨김",
+          ".ws-item-grip {\n  width: 16px;\n  height: 24px;" in css and "opacity: 0.55;\n  cursor: grab;\n  touch-action: none;" in css and
+          ".ws-widget.ws-w-unscheduled .ws-unsched-scroll {\n  padding-left: 12px;\n  margin-left: -12px;\n}" in css and
+          ".ws-item-edit, .ws-item-del {" in css and ".ws-item-del:hover { background: rgba(255, 140, 140, 0.14); color: #FF9A9A; }" in css and
+          'html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-del:hover {\n  background: rgba(220, 38, 38, 0.10);\n  color: #DC2626;\n}' in css and
+          ".node-head .node-icon[data-action=\"delete\"] { display: none; }" in css and
+          ".node .node-icon.node-del:hover { background: rgba(255, 140, 140, 0.14); color: #FF9A9A; }" in css and
+          "body.canvas-mode .ws-item { cursor: grab; user-select: none; -webkit-user-select: none; }" in css and
+          "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) body.canvas-mode .ws-item-grip:hover { color: #1D4ED8; }" in css)
+    check("r31 CSS: 핸들은 절대 위치 유지(r20 N23 도킹 위젯 들여쓰기 슬림 회귀 없음 — position: static 덮어쓰기 없음)",
+          "position: static" not in r31_css and "left: -12px" in css)
+    check("r31 실브라우저 셀프테스트 파일 존재 — 홈 프로젝트 캔버스 동시 생성·Undo · 3위젯 핸들/제목·행 드래그 드롭 위치 · 유지 · 클릭/더블클릭 회귀 · 노드/행 휴지통 · 모바일",
+          bool(r31_selftest) and all(k in r31_selftest for k in ["A1 홈 진행 중 프로젝트", "A2 캔버스 전환", "A3 홈 프로젝트 추가", "A4 NLP 빠른 추가",
+                                                               "B0 오늘·예정·미정", "B1 오늘 위젯", "B2 예정 위젯", "B3 미정 위젯", "B4 노드를 놓은 뒤", "B5 위젯 행", "B6 드래그 꺼내기", "B7 제목 일반 클릭", "B7b 제목 더블클릭",
+                                                               "C1 캔버스 노드", "C1b 노드를 선택", "C2 작업 노드", "C3 삭제 확인 설정", "D1 오늘·예정·미정 모든 행", "D2 오늘 위젯 행", "D3 예정 위젯 행", "D4 미정 위젯 행", "E1 모바일 390"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

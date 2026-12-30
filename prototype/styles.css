@@ -6445,7 +6445,8 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .left-panel .row.is-done .row-title { color: var(--muted); }
 /* 노드 헤더의 편집·잠금 아이콘은 호버/선택 시에만 노출 (제목 폭 확보 · 17절 과도한 아이콘 나열 방지) */
 .node-head .node-icon[data-action="edit"],
-.node-head .node-icon[data-action="lock"] { display: none; }
+.node-head .node-icon[data-action="lock"],
+.node-head .node-icon[data-action="delete"] { display: none; }
 .node:hover .node-head .node-icon,
 .node.selected .node-head .node-icon,
 .node.locked .node-head .node-icon[data-action="lock"],
@@ -8411,13 +8412,13 @@ body.canvas-mode .zoom-controls .zoom-btn:hover, body.canvas-mode .zoom-controls
   border: 0;
   background: transparent;
   color: #64748B;
-  opacity: 0;
+  opacity: 0.55;
   cursor: grab;
   touch-action: none;
 }
 .ws-item-grip .lu { width: 13px; height: 13px; }
-.ws-item:hover .ws-item-grip, .ws-widget.selected .ws-item-grip { opacity: 1; }
-@media (hover: none) { .ws-item-grip { opacity: 0.7; } }
+.ws-item:hover .ws-item-grip, .ws-widget.selected .ws-item-grip, .ws-item-grip:hover, .ws-item-grip:focus-visible { opacity: 1; color: #93C5FD; }
+@media (hover: none) { .ws-item-grip { opacity: 0.8; } }
 .ws-check {
   width: 19px;
   height: 19px;
@@ -8455,9 +8456,12 @@ body.canvas-mode .zoom-controls .zoom-btn:hover, body.canvas-mode .zoom-controls
 .ws-item.is-done .ws-item-title { text-decoration: line-through; color: #94A3B8; }
 .ws-star { color: #93C5FD; font-size: 11px; flex-shrink: 0; }
 .ws-item-date { font-size: 12px; font-weight: 600; color: #94A3B8; white-space: nowrap; flex-shrink: 0; }
-.ws-item-edit {
+.ws-item-edit, .ws-item-del {
   width: 24px;
   height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   border-radius: 6px;
   background: transparent;
@@ -8467,8 +8471,16 @@ body.canvas-mode .zoom-controls .zoom-btn:hover, body.canvas-mode .zoom-controls
   flex-shrink: 0;
   opacity: 0;
 }
-.ws-item:hover .ws-item-edit, .ws-widget.selected .ws-item-edit { opacity: 1; }
+.ws-item-del svg { width: 13px; height: 13px; }
+.ws-item:hover .ws-item-edit, .ws-widget.selected .ws-item-edit,
+.ws-item:hover .ws-item-del, .ws-widget.selected .ws-item-del,
+.ws-item:focus-within .ws-item-edit, .ws-item:focus-within .ws-item-del,
+.ws-item-edit:focus-visible, .ws-item-del:focus-visible { opacity: 1; }
 .ws-item-edit:hover { background: rgba(148, 163, 184, 0.24); color: #93C5FD; }
+.ws-item-del:hover { background: rgba(255, 140, 140, 0.14); color: #FF9A9A; }
+@media (hover: none), (pointer: coarse) {
+  .ws-item-edit, .ws-item-del { opacity: 0.7; }
+}
 .ws-empty { padding: 8px 8px 6px; font-size: 13px; color: #94A3B8; }
 
 /* 예정: 작은 날짜 블록 + 같은 날짜 묶음 */
@@ -13117,12 +13129,17 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .ws-star {
 html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-date {
   color: #1D4ED8;
 }
-html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-edit {
+html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-edit,
+html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-del {
   color: #1D4ED8;
 }
 html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-edit:hover {
   background: #E2E8F0;
   color: #1D4ED8;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .ws-item-del:hover {
+  background: rgba(220, 38, 38, 0.10);
+  color: #DC2626;
 }
 html:is([data-theme="light"], [data-theme="hybrid"]) .ws-empty {
   color: #1D4ED8;
@@ -16450,3 +16467,33 @@ html[data-theme="hybrid"] .node.is-project .node-add-sub { color: #93C5FD; }
 html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-viewport.ws-canvas-drop {
   outline-color: #2563EB;
 }
+
+/* ---------- r31: 캔버스 위젯(오늘·예정·미정) 작업 행 — ⠿ 핸들 항상 표시(세 위젯 공통 · 잘림 없음) · 행/제목 드래그 · 휴지통 · 노드 인라인 휴지통 ---------- */
+/* 핸들은 기존처럼 절대 위치(left:-12px · 공간 차지 없음) 유지 — 미정 위젯의 스크롤 상자에서 잘리지 않게 왼쪽 패딩을 확보(행 내용 위치는 그대로) */
+.ws-widget.ws-w-unscheduled .ws-unsched-scroll {
+  padding-left: 12px;
+  margin-left: -12px;
+}
+body.canvas-mode .ws-item-grip,
+body.canvas-mode .ws-widget.is-docked .ws-item-grip {
+  opacity: 0.55;
+  cursor: grab;
+}
+body.canvas-mode .ws-item:hover .ws-item-grip,
+body.canvas-mode .ws-item:focus-within .ws-item-grip,
+body.canvas-mode .ws-widget:hover .ws-item-grip,
+body.canvas-mode .ws-widget.selected .ws-item-grip,
+body.canvas-mode .ws-item-grip:hover,
+body.canvas-mode .ws-item-grip:focus-visible { opacity: 1; color: #93C5FD; }
+body.canvas-mode .ws-item { cursor: grab; user-select: none; -webkit-user-select: none; }
+body.canvas-mode .ws-item-title { cursor: grab; }
+body.canvas-mode .ws-item.is-dragging { cursor: grabbing; }
+
+/* 노드 인라인 휴지통 hover 색 (다크 / 라이트·혼합) */
+.node .node-icon.node-del:hover { background: rgba(255, 140, 140, 0.14); color: #FF9A9A; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .node .node-icon.node-del:hover { background: rgba(220, 38, 38, 0.10); color: #DC2626; }
+html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-item:hover .ws-item-grip,
+html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-item:focus-within .ws-item-grip,
+html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-widget:hover .ws-item-grip,
+html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-widget.selected .ws-item-grip,
+html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-item-grip:hover { color: #1D4ED8; }

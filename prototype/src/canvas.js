@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230a';
+} from './store.js?v=r17-20261230b';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230a';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230a';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230a';
+} from './workspace.js?v=r17-20261230b';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230b';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230b';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -698,6 +698,11 @@ export function createCanvasController({ store, root, ui }) {
       const lockBtn = el('button', 'node-icon', { type: 'button', title: node.locked ? '위치 고정 해제' : '위치 고정', 'aria-label': '위치 고정', 'data-action': 'lock' });
       lockBtn.textContent = node.locked ? '🔒' : '🔓';
       head.appendChild(lockBtn);
+
+      // r31: 노드 인라인 휴지통 — 호버·선택·포커스 시 노출, 클릭 시 기존 노드 데이터 삭제 로직(확인 모달 설정 존중 · Undo)
+      const delBtn = el('button', 'node-icon node-del', { type: 'button', title: '삭제', 'aria-label': '노드 삭제', 'data-action': 'delete' });
+      delBtn.textContent = '🗑';
+      head.appendChild(delBtn);
 
       if (hasAnyChild || hasChecklist || item.type === 'note') {
         const colBtn = el('button', 'node-icon', { type: 'button', title: node.collapsed ? '펼치기' : '접기', 'aria-label': '접기/펼치기', 'data-action': 'collapse' });
@@ -3373,7 +3378,13 @@ export function createCanvasController({ store, root, ui }) {
       ${it.important ? '<span class="ws-star" title="중요 작업" aria-label="중요">★</span>' : ''}
       ${dateHtml}
       <button type="button" class="ws-item-edit" data-ws-act="edit" data-item-id="${it.id}" title="상세 편집" aria-label="상세 편집">✎</button>
+      <button type="button" class="ws-item-del" data-ws-act="delete" data-item-id="${it.id}" title="삭제" aria-label="삭제">${wsTrashIcon()}</button>
     </li>`;
+  }
+
+  /** r31: 위젯 작업 행 휴지통 — 홈 할 일 행과 같은 휴지통 아이콘 */
+  function wsTrashIcon() {
+    return '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14M9 7V4.8h6V7M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/></svg>';
   }
 
   function wsQuickFormHtml(key) {
@@ -3818,6 +3829,11 @@ export function createCanvasController({ store, root, ui }) {
       if (id && ui && ui.openInlineEditor) ui.openInlineEditor(id, 'widget');
       return;
     }
+    if (act === 'delete') {
+      const id = actEl.dataset.itemId;
+      if (id) deleteWidgetItem(id);
+      return;
+    }
     if (act === 'add' || act === 'quick-add') {
       wsForm = { widget: key, draft: '', date: key === 'scheduled' ? addDaysStr(store.today(), 1) : '' };
       renderWidgets();
@@ -3862,6 +3878,25 @@ export function createCanvasController({ store, root, ui }) {
     if (wsTitleTimer) { clearTimeout(wsTitleTimer); wsTitleTimer = null; }
     const id = titleBtn.dataset.itemId;
     if (id && ui && ui.openInlineEditor) ui.openInlineEditor(id, 'widget');
+  }
+
+  /** r31: 위젯(오늘·예정·미정) 목록 행 휴지통 — 홈 할 일 행과 같은 규칙(하위 있으면 함께 삭제 · 즉시 삭제 + 되돌리기 토스트) */
+  function deleteWidgetItem(itemId) {
+    const st = state();
+    const it = st.items[itemId];
+    if (!it) return;
+    if (wsTitleTimer) { clearTimeout(wsTitleTimer); wsTitleTimer = null; }
+    const kids = getChildrenIds(st, itemId);
+    const n = store.deleteItems([itemId], { label: '삭제', withDescendants: kids.length > 0 });
+    if (!n) return;
+    render();
+    const msg = kids.length ? `‘${it.title}’ 및 하위 ${kids.length}개를 삭제했어요.` : `‘${it.title}’을(를) 삭제했어요.`;
+    if (ui && ui.toast) {
+      ui.toast(msg, 'success', {
+        actionLabel: '되돌리기',
+        onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('방금 삭제를 되돌렸어요.'); },
+      });
+    }
   }
 
   function selectWidget(widgetId, additive) {
@@ -4344,8 +4379,9 @@ export function createCanvasController({ store, root, ui }) {
 
   /* ---- 위젯 내부 작업 행 드래그(빈 캔버스로 꺼내기 · 프로젝트 편입 · 위젯 간 날짜 이동 · 순서 변경) ---- */
 
-  function startWsItemDrag(e, widgetId, itemId, gripEl) {
-    const row = gripEl.closest('.ws-item');
+  function startWsItemDrag(e, widgetId, itemId, gripEl, opts) {
+    const o = opts || {};
+    const row = gripEl && gripEl.closest ? gripEl.closest('.ws-item') : null;
     wsItemDrag = {
       widgetId,
       itemId,
@@ -4360,16 +4396,27 @@ export function createCanvasController({ store, root, ui }) {
       targetKind: null,
       targetId: null,
       beforeItemId: null,
+      captured: false,
     };
-    capturePointer(viewport, e.pointerId);
+    // r31: 행·제목 글씨에서 시작한 드래그는 임계값(6px)을 넘어 실제 드래그가 될 때만 포인터를 캡처한다
+    //      (캡처하면 일반 클릭·더블클릭이 제목 버튼으로 전달되지 않으므로). ⠿ 핸들은 기존처럼 즉시 캡처.
+    if (!o.deferCapture) {
+      capturePointer(viewport, e.pointerId);
+      wsItemDrag.captured = true;
+    }
   }
 
   function updateWsItemDrag(e) {
     const d = wsItemDrag;
     if (!d || e.pointerId !== d.pointerId) return;
     if (!d.active) {
-      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 5) return;
+      if (Math.hypot(e.clientX - d.startX, e.clientY - d.startY) < 6) return;
       d.active = true;
+      wsClickSuppressUntil = Date.now() + 400;
+      if (!d.captured) {
+        capturePointer(viewport, e.pointerId);
+        d.captured = true;
+      }
       if (d.row) {
         const gh = d.row.cloneNode(true);
         gh.classList.add('ws-item-ghost');
@@ -4550,7 +4597,9 @@ export function createCanvasController({ store, root, ui }) {
     }
 
     if (d.targetKind === 'canvas') {
-      // r30: 빈 캔버스에 드롭 → 없으면 노드 생성(canvasCard · 위젯 목록에서 빠지고 노드로 관리), 있으면 그 위치로 이동
+      // r31: 빈 캔버스에 드롭 → 사용자가 놓은 바로 그 좌표에 노드를 생성/배치한다.
+      //      (r30의 reflowIndependentAreas 호출은 드롭 위치를 무시하고 하단 그리드로 순간이동시켜 노드가 안 보이게 만들었으므로 제거)
+      //      manual:true 로 저장되어 이후 자동 재정렬(reflowIndependentAreas)에도 끌려가지 않는다.
       const w = screenToWorld(e.clientX, e.clientY);
       const tx = Math.round(w.x - 110);
       const ty = Math.round(w.y - 28);
@@ -4561,10 +4610,16 @@ export function createCanvasController({ store, root, ui }) {
           if (ui && ui.toast) ui.toast(`‘${item.title}’ 노드는 위치가 잠겨 있어 옮길 수 없어요. 잠금을 풀고 다시 시도해 주세요.`, 'warn');
           return;
         }
-        const moved = store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });
-        if (moved === false) return;
-        // 독립 작업 노드는 하단 독립 작업 영역 고정 그리드로 재배치된다(5차 03절) — 최종 위치 기준으로 선택·포커스
-        try { store.reflowIndependentAreas({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), silent: true }); } catch (err) { /* 자동 배치 실패 시 드롭 위치 유지 */ }
+        const areaNow = canvasAreaOfItem(state(), d.itemId, store.today());
+        const needPromote = !!(ex && !ex.canvasCard && areaNow !== 'projects');
+        store.beginBatch('캔버스로 이동');
+        try {
+          store.moveNode(existingId, tx, ty, { checkpoint: true, label: '캔버스로 이동' });
+          // 상단 자연어 입력 등으로 추가돼 숨김 노드만 있던 작업은 캔버스 카드 노드로 승격해야 화면에 보인다
+          if (needPromote && typeof store.setNodeCanvasCard === 'function') store.setNodeCanvasCard(existingId, true, { label: '캔버스로 이동' });
+        } finally {
+          store.endBatch();
+        }
         render();
         selectAndFocusNode(existingId);
         if (ui && ui.toast) {
@@ -4578,8 +4633,6 @@ export function createCanvasController({ store, root, ui }) {
       const card = canvasAreaOfItem(state(), d.itemId, store.today()) !== 'projects';
       const node = store.placeOnCanvas(d.itemId, tx, ty, { label: '캔버스에 배치', canvasCard: card });
       if (!node) return;
-      // 독립 작업 노드는 하단 독립 작업 영역(오늘·예정·미정) 고정 그리드로 자동 정렬된다(5차 03절) — 최종 위치 기준으로 선택·포커스
-      try { store.reflowIndependentAreas({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), silent: true }); } catch (err) { /* 자동 배치 실패 시 드롭 위치 유지 */ }
       render();
       selectAndFocusNode(node.id);
       if (ui && ui.toast) {
@@ -5471,16 +5524,25 @@ export function createCanvasController({ store, root, ui }) {
     if (wsSepEl) {
       e.preventDefault(); e.stopPropagation(); startDockSepDrag(e, wsSepEl); return;
     }
-    // r12: 위젯 내부 작업 행 드래그 핸들 — 개별 작업 이동(프로젝트 편입 · 위젯 간 날짜 이동 · 순서 변경)
+    // r12/r31: 위젯 내부 작업 행 드래그 — ⠿ 핸들뿐 아니라 행 자체·제목 글씨를 잡고 끌어도 캔버스로 꺼낼 수 있다.
+    //          단 완료 체크·상세 편집(✎)·삭제(🗑) 등 버튼/입력/동작 요소는 제외. 6px 임계값 전 일반 클릭(제목 클릭=완료 토글·더블클릭=편집)은 그대로.
     const wsGripEl = target.closest('.ws-item-grip');
-    if (wsGripEl) {
-      const wEl0 = wsGripEl.closest('.ws-widget');
-      const li0 = wsGripEl.closest('.ws-item');
-      if (wEl0 && li0) {
-        e.preventDefault(); e.stopPropagation();
-        wsClickSuppressUntil = Date.now() + 250;
-        startWsItemDrag(e, wEl0.dataset.widgetId, li0.dataset.wsItem, wsGripEl);
-        return;
+    const wsRowEl = target.closest('.ws-item');
+    if (wsRowEl) {
+      const wEl0 = wsRowEl.closest('.ws-widget');
+      if (wEl0 && wEl0.dataset.widgetId && wsRowEl.dataset.wsItem) {
+        const titleEl = !wsGripEl ? target.closest('.ws-item-title') : null;
+        const blocked = !wsGripEl && !titleEl && target.closest('.ws-check, button, input, textarea, select, [data-ws-act], .ws-prev-toggle, .ws-quick-add');
+        if (!blocked) {
+          if (wsGripEl) {
+            e.preventDefault(); e.stopPropagation();
+            wsClickSuppressUntil = Date.now() + 250;
+          } else {
+            e.stopPropagation(); // click/dblclick 은 그대로 (제목 클릭 = 완료 토글 · 더블클릭 = 상세 편집)
+          }
+          startWsItemDrag(e, wEl0.dataset.widgetId, wsRowEl.dataset.wsItem, wsGripEl || wsRowEl.querySelector('.ws-item-grip') || wsRowEl, { deferCapture: !wsGripEl });
+          return;
+        }
       }
     }
     // r12: 위젯 — 제목 영역 드래그 = 위젯 전체 이동/도킹, 본문 클릭은 선택 유지
@@ -7333,6 +7395,16 @@ export function createCanvasController({ store, root, ui }) {
       createChildAt(nodeId);
     } else if (action === 'edit') {
       if (ui && ui.openInlineEditor) ui.openInlineEditor(node.itemId, 'node', nodeId);
+    } else if (action === 'delete') {
+      // r31: 노드 인라인 휴지통 — 이 노드만 선택해 기존 노드 데이터 삭제 로직(삭제 확인 모달 설정 존중 · Ctrl+Z/토스트 Undo)으로 삭제
+      if (nodeClickTimer) { clearTimeout(nodeClickTimer); nodeClickTimer = null; }
+      selection.nodes.clear();
+      selection.edges.clear();
+      selection.stickies.clear();
+      selection.widgets.clear();
+      selection.nodes.add(nodeId);
+      updateSelectionClasses();
+      selectionActions().deleteNodesData();
     } else if (action === 'lock') {
       store.setNodeLocked(nodeId, !node.locked);
     } else if (action === 'collapse') {
@@ -7729,7 +7801,10 @@ export function createCanvasController({ store, root, ui }) {
           selection.nodes.clear();
           selection.stickies.clear();
           render();
-          if (ui && ui.toast) ui.toast('작업을 삭제했어요 · 체크리스트로 되살아나지 않습니다 (Ctrl+Z 로 되돌릴 수 있음).');
+          if (ui && ui.toast) ui.toast('작업을 삭제했어요 · 체크리스트로 되살아나지 않습니다 (Ctrl+Z 로 되돌릴 수 있음).', 'success', {
+            actionLabel: '실행 취소',
+            onAction: () => { store.undo(); render(); if (ui && ui.toast) ui.toast('삭제를 되돌렸어요.'); },
+          });
         };
         if (skipDeleteConfirm()) {
           run();
