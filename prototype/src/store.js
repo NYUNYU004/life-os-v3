@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230g';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230g';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230h';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230h';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -2607,22 +2607,34 @@ export function computeAutoLayout(state, layout) {
 }
 
 /**
- * r33: 제자리 내부 정렬 — 루트(최상위 부모) 노드의 현재 (x, y) 위치는 그대로 두고,
- * 그 루트에서 뻗어 나가는 하위·손자 노드만 오른쪽 열 + 세로 티디 트리로 겹침 없이 재정렬한다.
- *  - 잠긴 노드는 이동하지 않고 장애물로 피한다.
- *  - 부모·자식(parent_child) 관계만 사용한다. 관련(related) 연결선은 건드리지 않는다.
- *  - opts: { sizes, today, gapX, gapY }
- * 반환: { moved: { nodeId: {x,y} }, skipped: [nodeId], roots: [nodeId] }
+ * r37: 제자리 내부 정렬 v2 — 프로젝트 클러스터 단위 정렬.
+ *  1) 각 프로젝트 클러스터(루트 + 하위·손자 노드 + 연결된 포스트잇)를 루트 위치 기준으로
+ *     내부 정렬한다: 하위 노드는 오른쪽 열(깊이별), 연결 포스트잇은 부모 노드 오른쪽 전용 열에
+ *     실제 렌더 크기(w·h)로 쌓고, 잠금 요소·장애물을 피해 아래로 최소 밀기(겹침 0).
+ *  2) 클러스터 내부 정리가 끝나면 클러스터(및 독립 노드·독립 포스트잇)의 바운딩 박스를 구해
+ *     서로 겹치는 클러스터는 통째로 최소 이동량만큼 밀어낸다(다른 프로젝트 사이에 끼어들지 않게).
+ *  - 부모·자식(parent_child) 관계만 사용한다. related 연결선은 건드리지 않는다.
+ *  - opts: { sizes, stickySizes, today, gapX, gapY }
+ *  - 반환: { moved: { nodeId: {x,y} }, movedStickies: { stickyId: {x,y} }, skipped, roots, shiftedRoots, clusters }
  */
 export function computeInPlaceLayout(state, layout) {
   const L = Object.assign({}, LAYOUT, layout || {});
   const nodes = Object.values((state && state.canvas && state.canvas.nodes) || {});
   const sizes = L.sizes || {};
+  const stickySizes = L.stickySizes || {};
   const size = (n) => ({ w: Math.max(1, Number(sizes[n.id] && sizes[n.id].w) || L.nodeW), h: Math.max(1, Number(sizes[n.id] && sizes[n.id].h) || L.nodeH) });
+  const stickySize = (st) => {
+    const ss = stickySizes[st.id];
+    const w = Math.max(1, Number(ss && ss.w) || Number(st.w) || 240);
+    const h = Math.max(1, Number(ss && ss.h) || Number(st.collapsed ? 48 : st.h) || 180);
+    return { w, h };
+  };
   const byItem = new Map(nodes.filter((n) => state.items && state.items[n.itemId]).map((n) => [n.itemId, n]));
   const GAP_X = Math.max(48, Number(L.gapX) || 72);
   const GAP_Y = Math.max(16, Number(L.gapY) || 28);
-  const alive = (n) => { const it = state.items[n.itemId]; return !!it && it.status !== 'archived' && it.status !== 'cancelled'; };
+  const STICKY_GAP = 40;
+  const CLUSTER_GAP = Math.max(16, GAP_Y);
+  const alive = (n) => { const it = state.items && state.items[n.itemId]; return !!it && it.status !== 'archived' && it.status !== 'cancelled'; };
   const parentOf = new Map();
   const kidsOf = new Map();
   for (const e of state.edges || []) {
@@ -2656,10 +2668,34 @@ export function computeInPlaceLayout(state, layout) {
     }
     return out;
   };
-  const roots = nodes.filter((n) => alive(n) && !parentOf.has(n.id) && !hiddenByCollapse(n.id) && activeKids(n.id).length > 0);
+  const visibleNodes = nodes.filter((n) => alive(n) && !hiddenByCollapse(n.id));
+  const visibleNodeIds = new Set(visibleNodes.map((n) => n.id));
+  const allStickies = Object.values((state && state.stickies) || {}).filter(Boolean);
+  const stickyIsVisible = (st) => {
+    if (!st) return false;
+    if (st.attachedNodeId) {
+      const n = state.canvas.nodes[st.attachedNodeId];
+      if (!n) return true;
+      return visibleNodeIds.has(n.id);
+    }
+    return true;
+  };
+  const stickiesByNode = new Map();
+  const freeStickies = [];
+  for (const st of allStickies) {
+    if (!stickyIsVisible(st)) continue;
+    const nid = st.attachedNodeId && state.canvas.nodes[st.attachedNodeId] && visibleNodeIds.has(st.attachedNodeId) ? st.attachedNodeId : null;
+    if (nid) {
+      if (!stickiesByNode.has(nid)) stickiesByNode.set(nid, []);
+      stickiesByNode.get(nid).push(st);
+    } else freeStickies.push(st);
+  }
+  const attachedOf = (nid) => stickiesByNode.get(nid) || [];
+  const roots = visibleNodes.filter((n) => !parentOf.has(n.id) && (activeKids(n.id).length > 0 || attachedOf(n.id).length > 0));
   const memberSet = new Set();
   for (const r of roots) for (const d of descOf(r.id)) memberSet.add(d);
-  const isMovableId = (id) => {
+  const rootSet = new Set(roots.map((r) => r.id));
+  const isMovableNode = (id) => {
     if (!memberSet.has(id)) return false;
     const n = state.canvas.nodes[id];
     if (!n || n.locked) return false;
@@ -2669,109 +2705,326 @@ export function computeInPlaceLayout(state, layout) {
     return true;
   };
   const skipped = [];
-  const obstacles = [];
-  for (const n of nodes) {
-    if (!alive(n) || hiddenByCollapse(n.id)) continue;
-    if (isMovableId(n.id)) { skipped.push(n.id); continue; }
-    const s = size(n);
-    obstacles.push({ x: n.x, y: n.y, w: s.w, h: s.h, id: n.id });
-  }
-  const placed = obstacles.slice();
-  const hit = (r, o, g) => r.x < o.x + o.w + g && r.x + r.w + g > o.x && r.y < o.y + o.h + g && r.y + r.h + g > o.y;
-  const moved = {};
+  for (const n of nodes) if (isMovableNode(n.id)) skipped.push(n.id);
 
-  for (const root of roots) {
+  const hitRect = (a, o, g) => a.x < o.x + o.w + g && a.x + a.w + g > o.x && a.y < o.y + o.h + g && a.y + a.h + g > o.y;
+  const rectOfSticky = (st, x, y) => { const s = stickySize(st); return { x, y, w: s.w, h: s.h }; };
+  const bboxOf = (rects) => {
+    let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+    for (const r of rects) { x1 = Math.min(x1, r.x); y1 = Math.min(y1, r.y); x2 = Math.max(x2, r.x + r.w); y2 = Math.max(y2, r.y + r.h); }
+    if (!Number.isFinite(x1)) return null;
+    return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+  };
+
+  // ---- 1) 클러스터(프로젝트 루트 + 하위 트리 + 연결 포스트잇) 내부 정렬 ----
+  const boxes = [];
+  const clusters = [];
+  const moved = {};
+  const movedStickies = {};
+
+  const buildClusterBox = (root) => {
     const rs = size(root);
     const rx = Math.round(root.x), ry = Math.round(root.y);
+    const desc = descOf(root.id);
+    const memberIds = [root.id].concat(desc);
     const depth = new Map([[root.id, 0]]);
     const queue = [root.id];
     while (queue.length) {
       const cur = queue.shift();
       for (const c of activeKids(cur)) { if (depth.has(c)) continue; depth.set(c, depth.get(cur) + 1); queue.push(c); }
     }
-    const movable = descOf(root.id).filter((id) => depth.has(id) && isMovableId(id));
-    if (!movable.length) continue;
+    const movable = desc.filter((id) => depth.has(id) && isMovableNode(id));
     const movableSet = new Set(movable);
-    const maxDepth = Math.max(...movable.map((id) => depth.get(id)));
-    const colX = new Map([[0, rx]]);
-    let colRight = rx + rs.w;
-    for (let d = 1; d <= maxDepth; d += 1) {
-      const cx = Math.round(colRight + GAP_X);
-      colX.set(d, cx);
-      let right = cx;
+    const movableStickyOf = (st) => {
+      if (!st || st.locked) return false;
+      const nid = st.attachedNodeId;
+      if (!nid || !state.canvas.nodes[nid] || !visibleNodeIds.has(nid)) return false;
+      if (memberIds.indexOf(nid) === -1) return false;
+      const pn = state.canvas.nodes[nid];
+      if (pn.locked) return false;
+      if (memberSet.has(nid)) {
+        let cur = parentOf.get(nid);
+        const seen = new Set();
+        while (cur) { if (seen.has(cur)) break; seen.add(cur); const cn = state.canvas.nodes[cur]; if (cn && cn.locked) return false; cur = parentOf.get(cur); }
+      }
+      return true;
+    };
+    const stickyItems = [];
+    for (const nid of memberIds) for (const st of attachedOf(nid)) stickyItems.push({ st, movable: movableStickyOf(st) });
+    const movableStickies = stickyItems.filter((x) => x.movable).map((x) => x.st);
+    const maxDepth = movable.length ? Math.max(...movable.map((id) => depth.get(id))) : 0;
+
+    const nodePos = new Map();
+    const stickyPos = new Map();
+    nodePos.set(root.id, { x: rx, y: ry });
+    for (const nid of desc) { const n = state.canvas.nodes[nid]; nodePos.set(nid, { x: Math.round(n.x), y: Math.round(n.y) }); }
+    for (const x of stickyItems) stickyPos.set(x.st.id, { x: Math.round(x.st.x), y: Math.round(x.st.y) });
+
+    if (movable.length || movableStickies.length) {
+      const nodeCols = new Map();
       for (const id of movable) {
-        if (depth.get(id) === d) right = Math.max(right, cx + size(state.canvas.nodes[id]).w);
+        const d = depth.get(id);
+        if (!nodeCols.has(d)) nodeCols.set(d, []);
+        nodeCols.get(d).push(id);
       }
-      colRight = right;
-    }
-    // 세로: 티디 트리 — 잎은 위→아래로 쌓고 부모는 자식들의 세로 중앙. 루트는 (rx, ry) 고정.
-    const localY = new Map();
-    const placing = new Set();
-    let rowY = 0;
-    const placeY = (id) => {
-      if (localY.has(id)) return localY.get(id);
-      if (placing.has(id)) return rowY;
-      placing.add(id);
-      const laidKids = activeKids(id).filter((c) => movableSet.has(c) && depth.has(c));
-      let y;
-      if (laidKids.length) {
-        const centers = laidKids.map((c) => placeY(c) + size(state.canvas.nodes[c]).h / 2);
-        y = centers.reduce((a, b) => a + b, 0) / centers.length - size(state.canvas.nodes[id]).h / 2;
-      } else {
-        y = rowY;
-        rowY += size(state.canvas.nodes[id]).h + GAP_Y;
+      const colX = new Map([[0, rx]]);
+      const colW = new Map([[0, rs.w]]);
+      const stickyX = new Map();
+      const stickyCols = new Map();
+      for (const st of movableStickies) {
+        const pn = st.attachedNodeId;
+        const d = depth.has(pn) ? depth.get(pn) : 0;
+        if (!stickyCols.has(d)) stickyCols.set(d, []);
+        stickyCols.get(d).push(st);
       }
-      placing.delete(id);
-      localY.set(id, y);
-      return y;
-    };
-    for (const c of activeKids(root.id)) if (movableSet.has(c) && depth.has(c)) placeY(c);
-    const rootKids = activeKids(root.id).filter((c) => movableSet.has(c));
-    let shiftY = 0;
-    if (rootKids.length) {
-      const centers = rootKids.map((c) => localY.get(c) + size(state.canvas.nodes[c]).h / 2);
-      shiftY = Math.round(ry + rs.h / 2 - centers.reduce((a, b) => a + b, 0) / centers.length);
-    }
-    const positions = new Map();
-    for (const id of movable) positions.set(id, Math.round(localY.get(id) + shiftY));
-    const pushDown = (id, delta) => {
-      if (!delta) return;
-      positions.set(id, positions.get(id) + delta);
-      for (const d of descOf(id)) if (positions.has(d)) positions.set(d, positions.get(d) + delta);
-    };
-    for (let pass = 0; pass < 10; pass += 1) {
-      let changed = false;
-      const ordered = movable.slice().sort((a, b) => positions.get(a) - positions.get(b) || String(a).localeCompare(String(b)));
-      for (const id of ordered) {
+      let right = rx + rs.w;
+      for (let d = 0; d <= maxDepth; d += 1) {
+        const sl = stickyCols.get(d) || [];
+        if (sl.length) {
+          const w = Math.max(...sl.map((st) => stickySize(st).w));
+          const sx = Math.round(right + STICKY_GAP);
+          stickyX.set(d, sx);
+          right = sx + w;
+        }
+        if (d < maxDepth) {
+          const nl = (nodeCols.get(d + 1) || []);
+          const w = nl.length ? Math.max(...nl.map((id) => size(state.canvas.nodes[id]).w)) : 0;
+          const cx = Math.round(right + GAP_X);
+          colX.set(d + 1, cx);
+          colW.set(d + 1, w);
+          right = cx + w;
+        }
+      }
+
+      // 세로 초기 위치 — 티디 트리(잎은 위→아래, 부모는 자식 세로 중앙), 루트 중심에 맞춤
+      const tidyY = new Map();
+      const placing = new Set();
+      let rowY = 0;
+      const placeY = (id) => {
+        if (tidyY.has(id)) return tidyY.get(id);
+        if (placing.has(id)) return rowY;
+        placing.add(id);
+        const laidKids = activeKids(id).filter((c) => movableSet.has(c) && depth.has(c));
+        let y;
+        if (laidKids.length) {
+          const centers = laidKids.map((c) => placeY(c) + size(state.canvas.nodes[c]).h / 2);
+          y = centers.reduce((a, b) => a + b, 0) / centers.length - size(state.canvas.nodes[id]).h / 2;
+        } else {
+          y = rowY;
+          rowY += size(state.canvas.nodes[id]).h + GAP_Y;
+        }
+        placing.delete(id);
+        tidyY.set(id, y);
+        return y;
+      };
+      const rootKids = activeKids(root.id).filter((c) => movableSet.has(c) && depth.has(c));
+      for (const c of rootKids) placeY(c);
+      let shiftY = 0;
+      if (rootKids.length) {
+        const centers = rootKids.map((c) => tidyY.get(c) + size(state.canvas.nodes[c]).h / 2);
+        shiftY = Math.round(ry + rs.h / 2 - centers.reduce((a, b) => a + b, 0) / centers.length);
+      }
+      for (const [id, y] of Array.from(tidyY.entries())) tidyY.set(id, Math.round(y + shiftY));
+
+      // 내부 장애물: 루트(고정) + 잠긴(또는 잠긴 조상 아래) 하위 노드 + 이동하지 않는 부착 포스트잇
+      const placed = [];
+      placed.push({ id: root.id, x: rx, y: ry, w: rs.w, h: rs.h, kind: 'node' });
+      for (const id of desc) {
+        if (movableSet.has(id)) continue;
         const n = state.canvas.nodes[id];
         const s = size(n);
-        const x = colX.get(depth.get(id));
-        let low = 0;
-        for (const o of placed) {
-          if (o.id === id) continue;
-          if (hit({ x, y: positions.get(id), w: s.w, h: s.h }, o, GAP_Y)) low = Math.max(low, o.y + o.h + GAP_Y - positions.get(id));
-        }
-        for (const other of ordered) {
-          if (other === id) continue;
-          const oy = positions.get(other);
-          if (oy >= positions.get(id)) continue;
-          const on = state.canvas.nodes[other];
-          const os = size(on);
-          if (hit({ x, y: positions.get(id), w: s.w, h: s.h }, { x: colX.get(depth.get(other)), y: oy, w: os.w, h: os.h, id: other }, GAP_Y)) low = Math.max(low, oy + os.h + GAP_Y - positions.get(id));
-        }
-        if (low > 0) { pushDown(id, Math.ceil(low)); changed = true; }
+        placed.push({ id, x: Math.round(n.x), y: Math.round(n.y), w: s.w, h: s.h, kind: 'node' });
       }
-      if (!changed) break;
+      for (const x of stickyItems) {
+        if (x.movable) continue;
+        const r = rectOfSticky(x.st, Math.round(x.st.x), Math.round(x.st.y));
+        placed.push({ id: x.st.id, x: r.x, y: r.y, w: r.w, h: r.h, kind: 'sticky' });
+      }
+      const settleY = (x, baseY, w, h) => {
+        let y = Math.round(baseY);
+        for (let guard = 0; guard < 400; guard += 1) {
+          let low = null;
+          for (const o of placed) {
+            if (!hitRect({ x, y, w, h }, o, GAP_Y)) continue;
+            const bottom = o.y + o.h + GAP_Y;
+            if (low == null || bottom > low) low = bottom;
+          }
+          if (low == null) break;
+          y = Math.round(low);
+        }
+        return y;
+      };
+      const nodeDelta = new Map([[root.id, 0]]);
+      const placeStickyCol = (d) => {
+        const sl = (stickyCols.get(d) || []).slice().sort((a, b) => {
+          const pa = nodePos.get(a.attachedNodeId) || { y: 0 };
+          const pb = nodePos.get(b.attachedNodeId) || { y: 0 };
+          return (pa.y - pb.y) || (Number(a.y) - Number(b.y)) || String(a.id).localeCompare(String(b.id));
+        });
+        if (!sl.length) return;
+        const sx = stickyX.get(d);
+        const lastBottom = new Map();
+        for (const st of sl) {
+          const sz = stickySize(st);
+          const pid = st.attachedNodeId;
+          const pp = nodePos.get(pid) || { y: ry };
+          const baseY = lastBottom.has(pid) ? lastBottom.get(pid) + GAP_Y : pp.y;
+          const y = settleY(sx, baseY, sz.w, sz.h);
+          stickyPos.set(st.id, { x: sx, y });
+          lastBottom.set(pid, y + sz.h);
+          placed.push({ id: st.id, x: sx, y, w: sz.w, h: sz.h, kind: 'sticky' });
+        }
+      };
+      // 루트(깊이 0)에 연결된 포스트잇도 루트 오른쪽 전용 열에 배치한다
+      placeStickyCol(0);
+      for (let d = 1; d <= maxDepth; d += 1) {
+        const list = (nodeCols.get(d) || []).slice().sort((a, b) => (tidyY.get(a) - tidyY.get(b)) || String(a).localeCompare(String(b)));
+        for (const id of list) {
+          const n = state.canvas.nodes[id];
+          const s = size(n);
+          const pid = parentOf.get(id);
+          const pDelta = nodeDelta.has(pid) ? nodeDelta.get(pid) : 0;
+          const x = colX.get(d);
+          const y = settleY(x, tidyY.get(id) + pDelta, s.w, s.h);
+          nodePos.set(id, { x, y });
+          nodeDelta.set(id, y - tidyY.get(id));
+          placed.push({ id, x, y, w: s.w, h: s.h, kind: 'node' });
+        }
+        placeStickyCol(d);
+      }
     }
-    for (const id of movable) {
-      const n = state.canvas.nodes[id];
-      const x = Math.round(colX.get(depth.get(id)));
-      const y = Math.round(positions.get(id));
-      moved[id] = { x, y };
-      placed.push({ x, y, w: size(n).w, h: size(n).h, id });
+
+    const items = [];
+    for (const nid of memberIds) {
+      const n = state.canvas.nodes[nid];
+      const p = nodePos.get(nid);
+      const s = size(n);
+      items.push({ type: 'node', id: nid, x: p.x, y: p.y, w: s.w, h: s.h });
+      for (const st of attachedOf(nid)) {
+        const sp = stickyPos.get(st.id);
+        const ss = stickySize(st);
+        items.push({ type: 'sticky', id: st.id, x: sp.x, y: sp.y, w: ss.w, h: ss.h });
+      }
+    }
+    let fixed = !!(root.locked);
+    for (const nid of desc) { const n = state.canvas.nodes[nid]; if (n && n.locked) fixed = true; }
+    for (const x of stickyItems) if (x.st.locked) fixed = true;
+    const box = { kind: 'cluster', id: root.id, rootId: root.id, items, fixed, anchor: { x: rx, y: ry }, movableNodeIds: movable, laidStickyIds: movableStickies.map((st) => st.id) };
+    clusters.push(box);
+    return box;
+  };
+
+  for (const r of roots) boxes.push(buildClusterBox(r));
+
+  // 독립 노드(하위 없는 노드) + 부착 포스트잇 박스
+  for (const n of visibleNodes) {
+    if (rootSet.has(n.id) || memberSet.has(n.id)) continue;
+    const s = size(n);
+    const items = [{ type: 'node', id: n.id, x: Math.round(n.x), y: Math.round(n.y), w: s.w, h: s.h }];
+    let fixed = !!n.locked;
+    for (const st of attachedOf(n.id)) {
+      const ss = stickySize(st);
+      items.push({ type: 'sticky', id: st.id, x: Math.round(st.x), y: Math.round(st.y), w: ss.w, h: ss.h });
+      if (st.locked) fixed = true;
+    }
+    boxes.push({ kind: 'node', id: n.id, items, fixed, anchor: { x: Math.round(n.x), y: Math.round(n.y) } });
+  }
+  // 독립 포스트잇 박스
+  for (const st of freeStickies) {
+    const ss = stickySize(st);
+    boxes.push({ kind: 'sticky', id: st.id, items: [{ type: 'sticky', id: st.id, x: Math.round(st.x), y: Math.round(st.y), w: ss.w, h: ss.h }], fixed: !!st.locked, anchor: { x: Math.round(st.x), y: Math.round(st.y) } });
+  }
+  for (const b of boxes) b.bbox = bboxOf(b.items);
+
+  // ---- 2) 클러스터 바운딩 박스 단위 최소 이동 충돌 해소 ----
+  const shiftBox = (b, dx, dy) => {
+    if (!dx && !dy) return;
+    for (const it of b.items) { it.x += dx; it.y += dy; }
+    b.bbox = { x: b.bbox.x + dx, y: b.bbox.y + dy, w: b.bbox.w, h: b.bbox.h };
+    b.anchor = { x: b.anchor.x + dx, y: b.anchor.y + dy };
+  };
+  const placedBoxes = [];
+  const fixedBoxes = boxes.filter((b) => b.fixed).sort((a, b) => (a.bbox.y - b.bbox.y) || (a.bbox.x - b.bbox.x) || String(a.id).localeCompare(String(b.id)));
+  for (const b of fixedBoxes) placedBoxes.push(b);
+  const movableBoxes = boxes.filter((b) => !b.fixed).sort((a, b) => (a.anchor.y - b.anchor.y) || (a.anchor.x - b.anchor.x) || String(a.id).localeCompare(String(b.id)));
+  const boxHit = (x, y, w, h, o) => x < o.x + o.w + CLUSTER_GAP && x + w + CLUSTER_GAP > o.x && y < o.y + o.h + CLUSTER_GAP && y + h + CLUSTER_GAP > o.y;
+  const shiftedIds = [];
+  for (const b of movableBoxes) {
+    let x = b.bbox.x, y = b.bbox.y;
+    const w = b.bbox.w, h = b.bbox.h;
+    const ox = x, oy = y;
+    for (let iter = 0; iter < 120; iter += 1) {
+      const hits = placedBoxes.filter((pb) => boxHit(x, y, w, h, pb.bbox));
+      if (!hits.length) break;
+      let dyDown = -Infinity, dyUp = Infinity, dxRight = -Infinity, dxLeft = Infinity;
+      for (const pb of hits) {
+        const r = pb.bbox;
+        dyDown = Math.max(dyDown, r.y + r.h + CLUSTER_GAP - y);
+        dyUp = Math.min(dyUp, r.y - CLUSTER_GAP - (y + h));
+        dxRight = Math.max(dxRight, r.x + r.w + CLUSTER_GAP - x);
+        dxLeft = Math.min(dxLeft, r.x - CLUSTER_GAP - (x + w));
+      }
+      const cands = [
+        { dx: 0, dy: dyDown },
+        { dx: dxRight, dy: 0 },
+        { dx: dxLeft, dy: 0 },
+        { dx: 0, dy: dyUp },
+      ].filter((c) => Number.isFinite(c.dx) && Number.isFinite(c.dy) && (c.dx !== 0 || c.dy !== 0));
+      if (!cands.length) break;
+      let best = cands[0], bestScore = Math.abs(best.dx) + Math.abs(best.dy);
+      for (let i = 1; i < cands.length; i += 1) {
+        const sc = Math.abs(cands[i].dx) + Math.abs(cands[i].dy);
+        if (sc < bestScore - 1e-6) { best = cands[i]; bestScore = sc; }
+      }
+      x += best.dx;
+      y += best.dy;
+      if (iter === 119) {
+        let below = y;
+        for (const pb of placedBoxes) {
+          const r = pb.bbox;
+          if (x < r.x + r.w + CLUSTER_GAP && x + w + CLUSTER_GAP > r.x) below = Math.max(below, r.y + r.h + CLUSTER_GAP);
+        }
+        y = below;
+      }
+    }
+    const dx = Math.round(x - ox), dy = Math.round(y - oy);
+    if (dx || dy) { shiftBox(b, dx, dy); if (b.kind !== 'sticky') shiftedIds.push(b.id); }
+    placedBoxes.push(b);
+  }
+
+  // ---- 3) 결과: 이동한 노드·포스트잇 좌표를 원래 상태와 비교해 반환 ----
+  const nodeItemById = new Map();
+  const stickyItemById = new Map();
+  for (const b of boxes) for (const it of b.items) { if (it.type === 'node') nodeItemById.set(it.id, it); else stickyItemById.set(it.id, it); }
+  for (const b of boxes) {
+    if (b.kind !== 'cluster') continue;
+    const root = state.canvas.nodes[b.rootId];
+    const rootItem = nodeItemById.get(b.rootId);
+    const rootShifted = rootItem && (rootItem.x !== Math.round(root.x) || rootItem.y !== Math.round(root.y));
+    if (rootShifted) moved[b.rootId] = { x: rootItem.x, y: rootItem.y };
+    for (const nid of (b.movableNodeIds || [])) {
+      const it = nodeItemById.get(nid);
+      if (it) moved[nid] = { x: it.x, y: it.y };
+    }
+    for (const sid of (b.laidStickyIds || [])) {
+      const it = stickyItemById.get(sid);
+      if (it) movedStickies[sid] = { x: it.x, y: it.y };
     }
   }
-  return { moved, skipped, roots: roots.map((r) => r.id) };
+  for (const b of boxes) {
+    for (const it of b.items) {
+      if (it.type === 'node') {
+        const n = state.canvas.nodes[it.id];
+        if (!n || n.locked) continue;
+        if (it.x !== Math.round(n.x) || it.y !== Math.round(n.y)) moved[it.id] = { x: it.x, y: it.y };
+      } else {
+        const st = state.stickies[it.id];
+        if (!st || st.locked) continue;
+        if (it.x !== Math.round(st.x) || it.y !== Math.round(st.y)) movedStickies[it.id] = { x: it.x, y: it.y };
+      }
+    }
+  }
+  return { moved, movedStickies, skipped, roots: roots.map((r) => r.id), shiftedRoots: shiftedIds, clusters: clusters.map((b) => ({ rootId: b.rootId, bbox: b.bbox, itemCount: b.items.length })) };
 }
 
 
@@ -4586,6 +4839,7 @@ export function createStore(options) {
       return commit(
         (s) => {
           const res = computeInPlaceLayout(s, Object.assign({ today: todayStr }, lay));
+          const stickyMoved = res.movedStickies || {};
           let changed = 0;
           for (const [nid, pos] of Object.entries(res.moved)) {
             const node = s.canvas.nodes[nid];
@@ -4596,10 +4850,34 @@ export function createStore(options) {
             if (!dx && !dy) continue;
             node.x = pos.x;
             node.y = pos.y;
-            translateAttachedStickiesInState(s, nid, dx, dy);
+            // r37: 부착 포스트잇은 정렬 결과(movedStickies)에 있으면 그 좌표로, 없으면 상대 이동만 보정
+            for (const st of Object.values(s.stickies || {})) {
+              if (st.attachedNodeId !== nid) continue;
+              if (stickyMoved[st.id]) continue;
+              if (st.locked) continue;
+              st.x = Math.round(st.x + dx);
+              st.y = Math.round(st.y + dy);
+              st.relX = st.x - node.x;
+              st.relY = st.y - node.y;
+            }
             changed += 1;
           }
+          let stickiesChanged = 0;
+          for (const [sid, pos] of Object.entries(stickyMoved)) {
+            const st = s.stickies[sid];
+            if (!st || st.locked) continue;
+            if (st.x === pos.x && st.y === pos.y) continue;
+            st.x = pos.x;
+            st.y = pos.y;
+            if (st.attachedNodeId && s.canvas.nodes[st.attachedNodeId]) {
+              const pn = s.canvas.nodes[st.attachedNodeId];
+              st.relX = st.x - pn.x;
+              st.relY = st.y - pn.y;
+            }
+            stickiesChanged += 1;
+          }
           res.changed = changed;
+          res.stickiesChanged = stickiesChanged;
           return res;
         },
         { label: '제자리 내부 정렬' }

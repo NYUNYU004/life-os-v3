@@ -703,7 +703,7 @@ export function insertDockTree(tree, key, anchor, edge) {
 }
 export function resizeDockTree(tree,path,ratio) {
   if (!tree || typeof tree==='string') return tree;
-  if (!path) return {...tree,ratio:clampNum(ratio,.15,.85)};
+  if (!path) return {...tree,ratio:clampNum(ratio,.15,.85),manual:true};
   const k=path[0];
   return {...tree,[k]:resizeDockTree(tree[k],path.slice(1),ratio)};
 }

@@ -3142,5 +3142,96 @@
     check('시나리오 43 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('44', '[44] r37 내부 정렬 v2 — 포스트잇 전용 열 · 클러스터 바운딩 박스 겹침 0 · 클러스터 최소 이동');
+  try {
+    var s44 = freshEmpty();
+    var p44a = s44.addItem({ title: 'Ewrr', type: 'task', category: 'project' }).id;
+    var p44b = s44.addItem({ title: '연말정산 체크', type: 'task', category: 'project' }).id;
+    var k44a = s44.addSubtask(p44b, '월세 세액 공제', {}).item.id;
+    var k44b = s44.addSubtask(p44b, '병원 보험금', {}).item.id;
+    var n44a = s44.placeOnCanvas(p44a, 100, 100);
+    var n44b = s44.placeOnCanvas(p44b, 140, 260);
+    var n44k1 = s44.placeOnCanvas(k44a, 800, 40);
+    var n44k2 = s44.placeOnCanvas(k44b, 420, 500);
+    var sizes44 = {};
+    sizes44[n44a.id] = { w: 340, h: 124 }; sizes44[n44b.id] = { w: 340, h: 124 };
+    sizes44[n44k1.id] = { w: 240, h: 56 }; sizes44[n44k2.id] = { w: 240, h: 56 };
+    var st44a = s44.addSticky({ title: '', x: 60, y: 80, w: 220, h: 140, attachedNodeId: n44a.id, autoH: false });
+    var st44b = s44.addSticky({ title: 'long1', x: 500, y: 200, w: 240, h: 320, attachedNodeId: n44b.id, autoH: false });
+    var st44c = s44.addSticky({ title: 'long2', x: 600, y: 400, w: 240, h: 300, attachedNodeId: n44b.id, autoH: false });
+    var st44f = s44.addSticky({ title: 'free', x: 120, y: 480, w: 220, h: 140 });
+    var stickySizes44 = {};
+    stickySizes44[st44a.id] = { w: 220, h: 140 }; stickySizes44[st44b.id] = { w: 240, h: 320 };
+    stickySizes44[st44c.id] = { w: 240, h: 300 }; stickySizes44[st44f.id] = { w: 220, h: 140 };
+    var snap44 = s44.getState();
+    var res44 = computeInPlaceLayout(snap44, { sizes: sizes44, stickySizes: stickySizes44 });
+    var pos44 = {};
+    Object.values(snap44.canvas.nodes).forEach(function (n) {
+      var m = res44.moved[n.id];
+      pos44[n.id] = m ? { x: m.x, y: m.y, w: sizes44[n.id].w, h: sizes44[n.id].h } : { x: n.x, y: n.y, w: sizes44[n.id].w, h: sizes44[n.id].h };
+    });
+    var sp44 = {};
+    Object.values(snap44.stickies).forEach(function (t) {
+      var m = res44.movedStickies[t.id];
+      sp44[t.id] = m ? { x: m.x, y: m.y, w: stickySizes44[t.id].w, h: stickySizes44[t.id].h } : { x: t.x, y: t.y, w: stickySizes44[t.id].w, h: stickySizes44[t.id].h };
+    });
+    var all44 = Object.keys(pos44).map(function (k) { return pos44[k]; }).concat(Object.keys(sp44).map(function (k) { return sp44[k]; }));
+    var ov44 = [];
+    for (var i44 = 0; i44 < all44.length; i44++) for (var j44 = i44 + 1; j44 < all44.length; j44++) {
+      var a44 = all44[i44], b44 = all44[j44];
+      var ox44 = Math.min(a44.x + a44.w, b44.x + b44.w) - Math.max(a44.x, b44.x);
+      var oy44 = Math.min(a44.y + a44.h, b44.y + b44.h) - Math.max(a44.y, b44.y);
+      if (ox44 > 0.5 && oy44 > 0.5) ov44.push([i44, j44]);
+    }
+    check('44-1 모든 노드·포스트잇(긴 글 2장·빈 것·독립 1장) 정렬 후 겹침 0', ov44.length === 0, JSON.stringify({ ov: ov44, pos: pos44, sp: sp44 }));
+    check('44-2 첫 클러스터(Ewrr) 루트는 제자리(100,100) · 부착 포스트잇은 루트 오른쪽 전용 열(x ≥ 루트 오른쪽+8)',
+      pos44[n44a.id].x === 100 && pos44[n44a.id].y === 100 && sp44[st44a.id].x >= pos44[n44a.id].x + 340 + 8,
+      JSON.stringify({ n: pos44[n44a.id], st: sp44[st44a.id] }));
+    check('44-3 연말정산 체크 하위 2개는 루트 오른쪽 같은 열 · 세로 간격 ≥ 28 · 긴 포스트잇 2장은 루트 오른쪽 전용 열에 세로로 쌓임',
+      pos44[n44k1.id].x === pos44[n44k2.id].x && pos44[n44k1.id].x > pos44[n44b.id].x + 340 &&
+      Math.abs(pos44[n44k1.id].y - pos44[n44k2.id].y) >= 56 + 28 &&
+      sp44[st44b.id].x >= pos44[n44b.id].x + 340 + 8 && sp44[st44b.id].x === sp44[st44c.id].x && Math.abs(sp44[st44b.id].y - sp44[st44c.id].y) >= 300 + 28,
+      JSON.stringify({ root: pos44[n44b.id], k1: pos44[n44k1.id], k2: pos44[n44k2.id], s1: sp44[st44b.id], s2: sp44[st44c.id] }));
+    var bb44 = function (idsN, idsS) {
+      var xs = [], ys = [];
+      idsN.forEach(function (id) { var r = pos44[id]; xs.push(r.x, r.x + r.w); ys.push(r.y, r.y + r.h); });
+      idsS.forEach(function (id) { var r = sp44[id]; xs.push(r.x, r.x + r.w); ys.push(r.y, r.y + r.h); });
+      return { x: Math.min.apply(null, xs), y: Math.min.apply(null, ys), w: Math.max.apply(null, xs) - Math.min.apply(null, xs), h: Math.max.apply(null, ys) - Math.min.apply(null, ys) };
+    };
+    var boxA44 = bb44([n44a.id], [st44a.id]);
+    var boxB44 = bb44([n44b.id, n44k1.id, n44k2.id], [st44b.id, st44c.id]);
+    var boxF44 = bb44([], [st44f.id]);
+    var hitB44 = function (a, b) { return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y; };
+    check('44-4 클러스터 바운딩 박스(A: 루트+포스트잇 · B: 루트+하위+긴 포스트잇 · 독립 포스트잇) 서로 겹침 0 · 클러스터 B는 최소 이동으로 분리',
+      !hitB44(boxA44, boxB44) && !hitB44(boxA44, boxF44) && !hitB44(boxB44, boxF44) && res44.shiftedRoots.indexOf(n44b.id) >= 0,
+      JSON.stringify({ boxA: boxA44, boxB: boxB44, boxF: boxF44, shifted: res44.shiftedRoots }));
+    var ap44 = s44.alignSubtreesInPlace({ sizes: sizes44, stickySizes: stickySizes44 });
+    var after44 = s44.getState();
+    check('44-5 store.alignSubtreesInPlace: 포스트잇 좌표·relX/relY 반영 · changed 3(밀린 루트+하위2) · stickiesChanged 4 · Undo 1회 복원',
+      ap44.changed === 3 && after44.stickies[st44b.id].x === sp44[st44b.id].x && after44.stickies[st44b.id].y === sp44[st44b.id].y &&
+      after44.stickies[st44a.id].x === sp44[st44a.id].x && after44.stickies[st44b.id].relX === after44.stickies[st44b.id].x - after44.canvas.nodes[n44b.id].x && ap44.stickiesChanged === 4,
+      JSON.stringify({ changed: ap44.changed, sc: ap44.stickiesChanged, stB: after44.stickies[st44b.id], expect: sp44[st44b.id] }));
+    s44.undo();
+    var undo44 = s44.getState();
+    check('44-6 Undo 1회 → 흩어져 있던 원래 노드·포스트잇 좌표로 복원',
+      undo44.stickies[st44b.id].x === 500 && undo44.stickies[st44b.id].y === 200 && undo44.stickies[st44a.id].x === 60 && undo44.canvas.nodes[n44k1.id].x === 800,
+      JSON.stringify({ sb: undo44.stickies[st44b.id], sa: undo44.stickies[st44a.id], k1: undo44.canvas.nodes[n44k1.id] }));
+    // 잠긴 포스트잇은 이동하지 않음
+    var s44b = freshEmpty();
+    var p44c = s44b.addItem({ title: 'P', type: 'task', category: 'project' }).id;
+    var k44c = s44b.addSubtask(p44c, 'child', {}).item.id;
+    var n44c = s44b.placeOnCanvas(p44c, 200, 200); var n44d = s44b.placeOnCanvas(k44c, 900, 100);
+    var s44lock = s44b.addSticky({ title: 'locked', x: 250, y: 220, w: 240, h: 200, attachedNodeId: n44c.id, autoH: false });
+    s44b.getState().stickies[s44lock.id].locked = true;
+    var res44b = computeInPlaceLayout(s44b.getState(), { sizes: (function () { var o = {}; o[n44c.id] = { w: 300, h: 120 }; o[n44d.id] = { w: 240, h: 56 }; return o; })(), stickySizes: (function () { var o = {}; o[s44lock.id] = { w: 240, h: 200 }; return o; })() });
+    check('44-7 잠긴 포스트잇은 movedStickies 에 없음(제자리 유지) · 하위 노드는 겹치지 않는 자리로 이동',
+      !res44b.movedStickies[s44lock.id] && !!res44b.moved[n44d.id] && res44b.moved[n44d.id].x > 200,
+      JSON.stringify({ ms: res44b.movedStickies, m: res44b.moved }));
+  } catch (e) {
+    check('시나리오 44 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

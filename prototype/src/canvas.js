@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230g';
+} from './store.js?v=r17-20261230h';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230g';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230g';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230g';
+} from './workspace.js?v=r17-20261230h';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230h';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230h';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3901,12 +3901,40 @@ export function createCanvasController({ store, root, ui }) {
         widgetLayer.appendChild(elW);
       }
     }
+    function dockLeafCount(t) {
+      if (typeof t === 'string') return 1;
+      if (!t) return 0;
+      return dockLeafCount(t.a) + dockLeafCount(t.b);
+    }
+    function dockNodeManual(t) {
+      if (!t || typeof t !== 'object') return false;
+      if (t.manual === true) return true;
+      return Math.abs((Number.isFinite(Number(t.ratio)) ? Number(t.ratio) : 0.5) - 0.5) > 0.02;
+    }
+    function dockSingleEvenAxis(t) {
+      if (typeof t === 'string') return '';
+      if (!t || typeof t !== 'object' || dockNodeManual(t)) return null;
+      const axis = t.axis;
+      const walk = (n) => {
+        if (typeof n === 'string') return true;
+        if (!n || typeof n !== 'object' || dockNodeManual(n) || n.axis !== axis) return false;
+        return walk(n.a) && walk(n.b);
+      };
+      return walk(t) ? axis : null;
+    }
     function mountDockTree(tree,side,path='') {
       if (typeof tree === 'string') return dockPanels[tree];
       if (!tree) return null;
       const split = el('div','ws-dock-split axis-'+tree.axis);
       const a = el('div','ws-dock-cell'), b = el('div','ws-dock-cell');
-      a.style.flex = tree.ratio+' 1 0px'; b.style.flex = (1-tree.ratio)+' 1 0px';
+      // r37: 사용자가 구분선을 직접 조절하지 않은 기본 도킹 트리는 리프(위젯) 수 기준으로 균등 분배
+      //      → 1~4개 위젯이 도크 전체 가로/세로 폭을 꽉 채우고 오른쪽 빈 공간이 남지 않는다.
+      let ratioA = Number.isFinite(Number(tree.ratio)) ? Number(tree.ratio) : 0.5;
+      if (!dockNodeManual(tree)) {
+        const la = dockLeafCount(tree.a), lb = dockLeafCount(tree.b);
+        if (la + lb > 0) ratioA = la / (la + lb);
+      }
+      a.style.flex = ratioA+' 1 0px'; b.style.flex = (1-ratioA)+' 1 0px';
       const na=mountDockTree(tree.a,side,path+'a'), nb=mountDockTree(tree.b,side,path+'b');
       if (na) a.appendChild(na); if (nb) b.appendChild(nb);
       const sep = el('div','ws-dock-sep axis-'+tree.axis,{
@@ -3933,7 +3961,28 @@ export function createCanvasController({ store, root, ui }) {
         bar.appendChild(tbtn);
         elD.appendChild(bar);
       }
-      const panel=mountDockTree(tree,side);
+      let panel=null;
+      const flatAxis = tree && typeof tree==='object' ? dockSingleEvenAxis(tree) : null;
+      const leafOrder = ws.dock[side].order || [];
+      if (flatAxis && leafOrder.length >= 2) {
+        // r37: 사용자가 구분선을 조절하지 않은 기본 도킹은 평평한 단일 축 트리로 만들어
+        //      구분선 폭까지 공유해 모든 위젯이 정확히 같은 폭/높이로 도크 끝까지 꽉 채운다.
+        const flat = el('div','ws-dock-split axis-'+flatAxis);
+        leafOrder.forEach((k,i)=>{
+          if (i>0) flat.appendChild(el('div','ws-dock-sep axis-'+flatAxis,{
+            'data-ws-sep':side,'data-ws-path':'','data-ws-axis':flatAxis,
+            role:'separator','aria-orientation':flatAxis==='x'?'vertical':'horizontal',
+            title:'드래그해서 양쪽 패널 크기 조절'
+          }));
+          const cell = el('div','ws-dock-cell');
+          cell.style.flex = '1 1 0';
+          if (dockPanels[k]) cell.appendChild(dockPanels[k]);
+          flat.appendChild(cell);
+        });
+        panel = flat;
+      } else {
+        panel = mountDockTree(tree,side);
+      }
       if(panel) elD.appendChild(panel);
     }
     syncFocusModeDom();
@@ -9350,10 +9399,17 @@ export function createCanvasController({ store, root, ui }) {
     alignSubtreesInPlace(opts) {
       const res = store.alignSubtreesInPlace(Object.assign({ sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) }, opts || {}));
       if (!res) return null;
-      if (res.changed > 0) render();
+      const nNodes = res.changed || 0;
+      const nStickies = res.stickiesChanged || 0;
+      const nShifted = (res.shiftedRoots || []).length;
+      if (nNodes > 0 || nStickies > 0 || nShifted > 0) render();
       if (ui && ui.toast) {
-        if (res.changed > 0) {
-          ui.toast(`내부 정렬: 하위 노드 ${res.changed}개 정돈 — 루트 위치는 그대로`, 'success', {
+        if (nNodes > 0 || nStickies > 0 || nShifted > 0) {
+          const parts = [];
+          if (nNodes > 0) parts.push(`하위 노드 ${nNodes}개`);
+          if (nStickies > 0) parts.push(`포스트잇 ${nStickies}개`);
+          if (nShifted > 0) parts.push(`클러스터 ${nShifted}개 이동`);
+          ui.toast(`내부 정렬: ${parts.join(' · ')} 정돈${nShifted > 0 ? '' : ' — 루트 위치는 그대로'}`, 'success', {
             actionLabel: '실행 취소',
             onAction: () => { store.undo(); render(); },
           });

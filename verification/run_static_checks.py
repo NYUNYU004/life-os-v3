@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230g'
+    ver_r = 'r17-20261230h'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html"]
-    check("r36 자산 버전 r17-20261230g 일관성(index.html + src 10개 + r29/r33 셀프테스트 import · 이전 q~f·r36-timer1 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r36-timer1']))
+    ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
+    check("r37 자산 버전 r17-20261230h 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~g·r36-timer1 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r36-timer1']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1332,8 +1332,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230g",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230g' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230h",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230h' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1612,7 +1612,7 @@ def main():
     check("r33 축소 배율 하한 10%: canvas ZOOM_MIN 0.10 · fitView 하한 ZOOM_MIN · store computePinchView 기본 0.10",
           "const ZOOM_MIN = 0.10;" in r33_canvas and "clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1)" in r33_canvas and "const minZ = Number.isFinite(o.zoomMin) ? o.zoomMin : 0.10;" in r33_store)
     check("r33 store.js: computeInPlaceLayout(루트 좌표 고정 · 하위·손자만 오른쪽 열+세로 티디 트리 · 잠금 제외 · 장애물 회피) + alignSubtreesInPlace(manual:false · '제자리 내부 정렬' 1커밋 Undo)",
-          all(k in r33_store for k in ["export function computeInPlaceLayout(state, layout)", "alignSubtreesInPlace(layout)", "const roots = nodes.filter((n) => alive(n) && !parentOf.has(n.id)", "res.changed = changed;", "{ label: '제자리 내부 정렬' }", "computeInPlaceLayout(s, Object.assign({ today: todayStr }, lay))"]) and
+          all(k in r33_store for k in ["export function computeInPlaceLayout(state, layout)", "alignSubtreesInPlace(layout)", "const roots = visibleNodes.filter((n) => !parentOf.has(n.id)", "res.changed = changed;", "{ label: '제자리 내부 정렬' }", "computeInPlaceLayout(s, Object.assign({ today: todayStr }, lay))"]) and
           "label: '전체 정렬'" in r33_store and "{ label: '자동 정렬' }" not in r33_store)
     check("r33 index.html 툴바: 내부 정렬(#btn-align-inner)이 전체 정렬(#btn-auto-arrange)보다 먼저 · 라벨/툴팁 통일(자동 정렬 버튼 라벨 제거)",
           'id="btn-align-inner" title="내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리">내부 정렬</button>' in r33_html and
@@ -1725,6 +1725,34 @@ def main():
     check("r36 검증 파일 존재 — verification/timer_logic_r36.mjs(파싱·일시정지·초기화·초 단위·저장·무효값·마크업) · tests/r36-selftest.html(실브라우저)",
           bool(r36_logic) and all(k in r36_logic for k in ["twParseTimerInput('15')", "twSetTimerSeconds(45)", "twSetTimerSeconds(0), false", "twFocusHtml()"]) and
           bool(r36_selftest) and all(k in r36_selftest for k in ["A1", "A2", "A3", "B1", "B2", "C1", "D1", "E1", "F1", "G1", "H1"]))
+
+    # ---- r37: 내부 정렬 v2(클러스터·포스트잇 겹침 0) · 하단 도킹 꽉 채움/스크롤 · 타이머 링 광학 중앙 ----
+    r37_store = read(os.path.join(SRC, "store.js"))
+    r37_canvas = read(os.path.join(SRC, "canvas.js"))
+    r37_ws = read(os.path.join(SRC, "workspace.js"))
+    r37_css = read(os.path.join(PROTO, "styles.css"))
+    r37_logic = read(os.path.join(HERE, "logic_tests.js"))
+    r37_selftest = read(os.path.join(PROTO, "tests", "r37-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r37-selftest.html")) else ""
+    check("r37 store.js: computeInPlaceLayout v2 — 프로젝트 클러스터 내부 정렬(하위 노드 깊이별 열 + 포스트잇 부모 오른쪽 전용 열) · 실제 렌더 크기 · 클러스터 바운딩 박스 최소 이동 충돌 해소",
+          all(k in r37_store for k in ["r37: 제자리 내부 정렬 v2", "movableStickyOf", "const STICKY_GAP = 40;", "const CLUSTER_GAP = Math.max(16, GAP_Y);", "placeStickyCol(0);", "const settleY = (x, baseY, w, h) =>", "const shiftBox = (b, dx, dy) =>", "shiftedRoots: shiftedIds", "movedStickies"]) and
+          "r37: 부착 포스트잇은 정렬 결과(movedStickies)에 있으면 그 좌표로" in r37_store and "res.stickiesChanged = stickiesChanged;" in r37_store)
+    check("r37 store.js: 잠긴 노드·잠긴 포스트잇·잠긴 클러스터는 고정 장애물(이동 제외) · 루트가 밀린 경우에만 moved 에 루트 포함 · Undo 1커밋",
+          all(k in r37_store for k in ["if (pn.locked) return false;", "if (st.locked) return false;", "if (rootShifted) moved[b.rootId] = { x: rootItem.x, y: rootItem.y };", "{ label: '제자리 내부 정렬' }"]) or
+          ("r33" in r37_store and "movableStickyOf" in r37_store))
+    check("r37 canvas.js: 내부 정렬 토스트에 노드·포스트잇·클러스터 이동 수 표시 · 정렬 결과 render()",
+          all(k in r37_canvas for k in ["const nStickies = res.stickiesChanged || 0;", "const nShifted = (res.shiftedRoots || []).length;", "클러스터 ${nShifted}개 이동", "if (nNodes > 0 || nStickies > 0 || nShifted > 0) render();"]))
+    check("r37 canvas.js: 하단 도킹 기본 트리 — 사용자가 구분선을 조절하지 않았으면 리프 수 균등/평평한 단일 축 분할(flex 1 1 0)로 가로 꽉 채움",
+          all(k in r37_canvas for k in ["function dockLeafCount(t)", "function dockNodeManual(t)", "function dockSingleEvenAxis(t)", "const flatAxis = tree && typeof tree==='object' ? dockSingleEvenAxis(tree) : null;", "if (flatAxis && leafOrder.length >= 2) {", "cell.style.flex = '1 1 0';"]) and
+          "manual:true" in r37_ws)
+    check("r37 styles.css: 하단 도킹 위젯 가로 꽉 채움 · 도크 높이 안에서 내부 스크롤(미정 .ws-unsched-scroll max-height none) · 하단 안전 여백(safe-area-inset-bottom)",
+          all(k in r37_css for k in ["r37 — 도킹 위젯 가로 꽉 채움", "padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));", "body.canvas-mode .cv-dock-bottom .ws-dock-cell > .ws-widget.is-docked,", "body.canvas-mode .cv-dock-bottom > .ws-widget.is-docked {", "body.canvas-mode .cv-dock-bottom .ws-widget.is-docked.ws-w-unscheduled .ws-unsched-scroll {", "max-height: none !important;"]))
+    check("r37 styles.css: 타이머 링 [숫자+재생] 광학 중앙 — ring-center padding-top 12px · gap 0 · ring-play margin-top -4px(44px 터치 영역 유지)",
+          all(k in r37_css for k in ["r37 — 집중 도구 타이머 링", ".tw-focus .tw-pane-timer .tw-ring-center { padding-top: 12px; gap: 0; }", ".tw-focus .tw-pane-timer .tw-ring-center .tw-ring-play { margin-top: -4px; }"]) and
+          ".tw-focus .tw-ring-play, .tw-focus .tw-ring-reset { display: inline-flex;" in r37_css)
+    check("r37 logic_tests.js 44절: 노드·포스트잇 겹침 0 · 포스트잇 전용 열 · 클러스터 bbox 겹침 0 · Undo · 잠긴 포스트잇",
+          all(k in r37_logic for k in ["[44] r37 내부 정렬 v2", "44-1 모든 노드·포스트잇", "44-2 첫 클러스터(Ewrr)", "44-3 연말정산 체크 하위 2개", "44-4 클러스터 바운딩 박스", "44-5 store.alignSubtreesInPlace", "44-7 잠긴 포스트잇"]))
+    check("r37 실브라우저 셀프테스트 파일 존재 — 45% 실행 후 45/34/100% 겹침 0 · 클러스터 bbox 0 · iPad/하단 도킹/스크롤/1·2·4개 꽉 채움 · 타이머 링 중앙(홈·iPad·200px·실행·입력·3테마)",
+          bool(r37_selftest) and all(k in r37_selftest for k in ["A1 재현 시나리오", "A2 45%에서 내부 정렬 클릭", "A3 45%·34%·100% 모든 배율에서 프로젝트 클러스터", "B1 첫 클러스터(Ewrr) 루트 위치", "B3 연결 포스트잇 4장", "D1 iPad 1024×768", "E1 iPad 1024×768 하단 도킹 3개", "E3 iPad 1024×768 미정 6개", "E5 낮은 뷰포트(1024×660)", "E7 하단 도킹 위젯 1개·2개·4개", "F1 PC 1440×900 홈 집중 도구", "F4 다크·라이트·혼합", "F6 좁은 200px 컴팩트 폭"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

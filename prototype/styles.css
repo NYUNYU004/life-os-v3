@@ -16990,3 +16990,45 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-ring-reset:ho
   .tw-focus .tw-pane-timer .tw-ring-reset { right: -8px; bottom: -1px; }
   .tw-focus .tw-time-input { font-size: 22px; width: 86px; }
 }
+
+/* ============================================================================
+   r37 — 도킹 위젯 가로 꽉 채움 · 도크 높이 안에서 내부 스크롤 · 하단 안전 여백
+   ========================================================================== */
+body.canvas-mode .cv-dock-bottom { align-items: stretch; padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px)); }
+body.canvas-mode .cv-dock-bottom .ws-dock-cell { align-items: stretch; min-width: 0; min-height: 0; }
+body.canvas-mode .cv-dock-bottom .ws-dock-cell > .ws-widget.is-docked,
+body.canvas-mode .cv-dock-bottom > .ws-widget.is-docked {
+  flex: 1 1 0 !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: none;
+  max-height: 100%;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+body.canvas-mode .cv-dock-bottom .ws-widget.is-docked > .ws-w-head { flex: 0 0 auto; }
+body.canvas-mode .cv-dock-bottom .ws-widget.is-docked > .ws-w-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+body.canvas-mode .cv-dock-bottom .ws-widget.is-docked.ws-w-unscheduled > .ws-w-body { display: flex; flex-direction: column; overflow: hidden; }
+body.canvas-mode .cv-dock-bottom .ws-widget.is-docked.ws-w-unscheduled .ws-unsched-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none !important;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+body.canvas-mode .cv-dock-bottom .ws-widget.is-docked.is-collapsed { flex: 0 0 auto !important; max-height: none; }
+
+/* r37 — 집중 도구 타이머 링: [시간 숫자/입력칸 + 재생·일시정지] 묶음을 링 정중앙에 광학 균형
+   44px 터치 영역(재생 버튼)은 그대로 두고, 아래쪽 비가시 패딩만큼 위로 치우쳐 보이던 것을 6px 아래로 보정 */
+.tw-focus .tw-pane-timer .tw-ring-center { padding-top: 12px; gap: 0; }
+.tw-focus .tw-pane-timer .tw-ring-center .tw-ring-play { margin-top: -4px; }

@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r37 — 내부 정렬(클러스터·포스트잇 겹침 0) · 하단 도킹 꽉 채움/스크롤 · 타이머 링 중앙 정렬 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 520px minmax(1080px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .extra { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 14px 30px 546px; }
+  .ipadL { width: 1024px; height: 768px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .hidden-frame { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r37 — 내부 정렬 v2 (프로젝트 클러스터 · 포스트잇 전용 열 · 바운딩 박스 겹침 0) · 하단 도킹 가로 꽉 채움/내부 스크롤 · 타이머 링 광학 중앙</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<div class="extra">
+  <iframe id="ipadL" class="ipadL hidden-frame" title="iPad 가로 1024×768"></iframe>
+</div>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r37results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pc = document.getElementById('appPc');
+const ipadL = document.getElementById('ipadL');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const ST = (f) => W(f).__lifeOS.store;
+const SV = (f) => W(f).__lifeOS.store.getState();
+const CV = (f) => W(f).__lifeOS.canvas;
+const LAPI = (f) => W(f).__lifeOS;
+const $ = (s, f) => D(f).querySelector(s);
+const $$ = (s, f) => Array.from(D(f).querySelectorAll(s));
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 60000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+const LONG1 = '세무서에 물어보는 사항들은 주소지에 따라 달라져서, 차이는 직전 5년을 기준으로 보는 게 맞습니다. 그다음에는 이직·퇴사 관련 서류와 중소기업 취업자 소득세 감면 관련 서류 등을 준비하세요. 해당 서류는 주민등록등본과 함께 제출해야 한다고 합니다.\n\n주민등록등본 제출 기한이 지나면 가산세가 발생할 수 있다고 하니 일정 꼭 확인하세요. 월세 세액 공제는 총급여 기준에 따라 공제율이 달라지니 국세청 홈택스에서 모의계산을 해보세요.';
+const LONG2 = '연말정산 전에 꼭 확인해야 할 것들:\n1. 월세 세액공제 대상 여부 (무주택 세대주, 총급여 8천만원 이하 등)\n2. 중소기업 취업자 소득세 감면 신청서 제출 여부\n3. 의료비·교육비 증빙 누락 없는지 확인\n4. 기부금 영수증 챙기기\n\n준비물은 회사 제출용 서류와 홈택스 간소화 자료를 비교해 누락된 항목을 채우면 됩니다. 기한이 지나면 공제를 못 받을 수 있으니 미리미리 챙겨두세요.';
+
+function ds(offset) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+async function setupScenario(f, zoomBeforeAlign) {
+  const L = LAPI(f), st = ST(f), cv = CV(f);
+  st.clearAllData(); st.resetHomeLayout(); st.resetWorkspaceLayout();
+  L.setPcView('canvas');
+  await sleep(700);
+  cv.setZoom(1); await sleep(150);
+  const ids = {};
+  ids.pE = st.addItem({ title: 'Ewrr', type: 'task', category: 'project' }).id;
+  ids.pY = st.addItem({ title: '연말정산 체크', type: 'task', category: 'project' }).id;
+  ids.pP = st.addItem({ title: 'PPLAN 출시 준비', type: 'task', category: 'project' }).id;
+  ids.pG = st.addItem({ title: 'Ghnj', type: 'task', category: 'project' }).id;
+  ids.c1 = st.addSubtask(ids.pY, '월세 세액 공제', {}).item.id;
+  ids.c2 = st.addSubtask(ids.pY, '병원 보험금', {}).item.id;
+  st.updateItem(ids.c2, { memo: '체크리스트 항목 정리' });
+  ids.g1 = st.addSubtask(ids.pG, '새 작업', {}).item.id;
+  ids.g2 = st.addSubtask(ids.pG, '새 작업 두번째', {}).item.id;
+  ids.g3 = st.addSubtask(ids.pG, 'Wwww', {}).item.id;
+  const nE = st.placeOnCanvas(ids.pE, 980, 760); ids.nE = nE.id;
+  const nY = st.placeOnCanvas(ids.pY, 1060, 900); ids.nY = nY.id;
+  const nP = st.placeOnCanvas(ids.pP, 1120, 1260); ids.nP = nP.id;
+  const nG = st.placeOnCanvas(ids.pG, 1240, 1740); ids.nG = nG.id;
+  const nc1 = st.placeOnCanvas(ids.c1, 1680, 840); ids.nc1 = nc1.id;
+  const nc2 = st.placeOnCanvas(ids.c2, 1320, 1080); ids.nc2 = nc2.id;
+  const ng1 = st.placeOnCanvas(ids.g1, 1650, 1680); ids.ng1 = ng1.id;
+  const ng2 = st.placeOnCanvas(ids.g2, 1860, 1680); ids.ng2 = ng2.id;
+  const ng3 = st.placeOnCanvas(ids.g3, 1600, 1840); ids.ng3 = ng3.id;
+  await sleep(350);
+  const mkNote = (memo) => st.addItem({ title: '메모', type: 'note', category: 'idea', memo: memo, noteColor: 'lime', source: 'canvas' }).id;
+  ids.sE = mkNote('');
+  st.placeNoteOnCanvas(ids.sE, { x: 880, y: 720, w: 220, h: 120, attachedNodeId: ids.nE, autoH: true });
+  ids.sL1 = mkNote(LONG1);
+  st.placeNoteOnCanvas(ids.sL1, { x: 1520, y: 690, w: 240, h: 300, attachedNodeId: ids.nY, autoH: true });
+  ids.sL2 = mkNote(LONG2);
+  st.placeNoteOnCanvas(ids.sL2, { x: 1720, y: 900, w: 240, h: 280, attachedNodeId: ids.nY, autoH: true });
+  ids.sP = mkNote('');
+  st.placeNoteOnCanvas(ids.sP, { x: 860, y: 1240, w: 220, h: 120, attachedNodeId: ids.nP, autoH: true });
+  ids.sF = mkNote('독립 메모');
+  st.placeNoteOnCanvas(ids.sF, { x: 760, y: 1580, w: 220, h: 140, autoH: false });
+  await sleep(950);
+  if (zoomBeforeAlign && zoomBeforeAlign !== 1) { cv.setZoom(zoomBeforeAlign); await sleep(750); }
+  return ids;
+}
+
+function parentItemMap(s) {
+  const nodeByItem = new Map(Object.values(s.canvas.nodes).map((n) => [n.itemId, n]));
+  const m = new Map();
+  for (const e of s.edges || []) {
+    if (e.type !== 'parent_child') continue;
+    if (!nodeByItem.has(e.from) || !nodeByItem.has(e.to)) continue;
+    if (!m.has(e.to)) m.set(e.to, e.from);
+  }
+  return m;
+}
+
+function collectRects(f) {
+  const s = SV(f), doc = D(f);
+  const items = s.items;
+  const rects = [];
+  for (const n of Object.values(s.canvas.nodes)) {
+    const it = items[n.itemId];
+    if (!it || it.status === 'archived' || it.status === 'cancelled') continue;
+    const el = doc.querySelector(`.node[data-node-id="${n.id}"]`);
+    if (el && el.style.display === 'none') continue;
+    const w = el ? el.offsetWidth : 0, h = el ? el.offsetHeight : 0;
+    if (!w || !h) continue;
+    const r = el.getBoundingClientRect();
+    rects.push({ type: 'node', id: n.id, itemId: n.itemId, title: it.title, x: n.x, y: n.y, w, h, sr: { x: r.left, y: r.top, w: r.width, h: r.height }, attachedNodeId: null });
+  }
+  for (const t of Object.values(s.stickies || {})) {
+    const el = doc.querySelector(`.sticky[data-sticky-id="${t.id}"]`);
+    if (el && el.style.display === 'none') continue;
+    const w = el ? el.offsetWidth : 0, h = el ? el.offsetHeight : 0;
+    if (!w || !h) continue;
+    const r = el.getBoundingClientRect();
+    const it = items[t.id];
+    rects.push({ type: 'sticky', id: t.id, itemId: t.id, title: (it && it.title) || t.title || 'sticky', x: t.x, y: t.y, w, h, sr: { x: r.left, y: r.top, w: r.width, h: r.height }, attachedNodeId: t.attachedNodeId || null });
+  }
+  return rects;
+}
+
+function overlapPairs(rects, screen) {
+  const out = [];
+  const rr = (r) => (screen ? r.sr : { x: r.x, y: r.y, w: r.w, h: r.h });
+  for (let i = 0; i < rects.length; i++) {
+    for (let j = i + 1; j < rects.length; j++) {
+      const a = rr(rects[i]), b = rr(rects[j]);
+      const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (ox > 0.5 && oy > 0.5) out.push(`${rects[i].title}(${rects[i].type})↔${rects[j].title}(${rects[j].type}) ${ox.toFixed(1)}x${oy.toFixed(1)}`);
+    }
+  }
+  return out;
+}
+
+function clusterBoxes(f, ids) {
+  const s = SV(f), rects = collectRects(f);
+  const pm = parentItemMap(s);
+  const projItems = [ids.pE, ids.pY, ids.pP, ids.pG];
+  const boxes = [];
+  const itemToNode = new Map(Object.values(s.canvas.nodes).map((n) => [n.itemId, n]));
+  for (const pid of projItems) {
+    const members = new Set([pid]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const [child, parent] of pm.entries()) { if (members.has(parent) && !members.has(child)) { members.add(child); changed = true; } }
+    }
+    const memberNodeIds = new Set();
+    for (const iid of members) { const n = itemToNode.get(iid); if (n) memberNodeIds.add(n.id); }
+    const rs = rects.filter((r) => (r.type === 'node' && memberNodeIds.has(r.id)) || (r.type === 'sticky' && r.attachedNodeId && memberNodeIds.has(r.attachedNodeId)));
+    const box = (screen) => {
+      let x1 = Infinity, y1 = Infinity, x2 = -Infinity, y2 = -Infinity;
+      for (const r of rs) { const q = screen ? r.sr : r; x1 = Math.min(x1, q.x); y1 = Math.min(y1, q.y); x2 = Math.max(x2, q.x + q.w); y2 = Math.max(y2, q.y + q.h); }
+      return { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
+    };
+    const rootItem = s.items[pid];
+    boxes.push({ title: rootItem ? rootItem.title : pid, world: box(false), screen: box(true), count: rs.length });
+  }
+  const free = rects.find((r) => r.type === 'sticky' && r.id === ids.sF);
+  if (free) boxes.push({ title: '독립 메모', world: { x: free.x, y: free.y, w: free.w, h: free.h }, screen: { x: free.sr.x, y: free.sr.y, w: free.sr.w, h: free.sr.h }, count: 1 });
+  return boxes;
+}
+
+function clusterOverlap(boxes, screen) {
+  const out = [];
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const a = screen ? boxes[i].screen : boxes[i].world, b = screen ? boxes[j].screen : boxes[j].world;
+    const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    if (ox > 0.5 && oy > 0.5) out.push(`${boxes[i].title}↔${boxes[j].title} ${ox.toFixed(1)}x${oy.toFixed(1)}`);
+  }
+  return out;
+}
+
+function nodePosByItem(f, itemId) {
+  const s = SV(f);
+  const n = Object.values(s.canvas.nodes).find((x) => x.itemId === itemId);
+  return n ? { x: n.x, y: n.y, id: n.id } : null;
+}
+
+function zoomState(f) { return SV(f).canvas.view.zoom; }
+
+function ringMetrics(f) {
+  const doc = D(f);
+  const winR = W(f);
+  const wraps = Array.from(doc.querySelectorAll('.tw-pane-timer .tw-ring-wrap')).filter((w) => {
+    if (!w.getClientRects().length || !(w.offsetWidth > 0)) return false;
+    const cs = winR.getComputedStyle(w);
+    return cs.visibility !== 'hidden' && cs.display !== 'none';
+  });
+  if (!wraps.length) return null;
+  const wrap = wraps[0];
+  const wr = wrap.getBoundingClientRect();
+  const time = wrap.querySelector('.tw-time-input:not([hidden])') || wrap.querySelector('.tw-time-lg');
+  const play = wrap.querySelector('.tw-ring-play');
+  if (!time || !play) return null;
+  const tr = time.getBoundingClientRect();
+  const pr = play.getBoundingClientRect();
+  const icon = play.querySelector('svg') || play;
+  const ir = icon.getBoundingClientRect();
+  return {
+    ringW: wr.width, ringH: wr.height,
+    topGap: tr.top - wr.top,
+    bottomGap: wr.bottom - ir.bottom,
+    midGap: ir.top - tr.bottom,
+    cxOff: ((tr.left + tr.right) / 2) - ((wr.left + wr.right) / 2),
+    playW: pr.width, playH: pr.height,
+    timeH: tr.height,
+  };
+}
+function ringBalanced(m, tol) {
+  return !!m && Math.abs(m.topGap - m.bottomGap) <= (tol || 2.5) && m.midGap >= 3 && m.midGap <= 12 && Math.abs(m.cxOff) <= 1.5 && m.playW >= 44 && m.playH >= 44;
+}
+
+function dockMetrics(f) {
+  const doc = D(f), win = W(f);
+  const dock = doc.querySelector('#dock-bottom');
+  if (!dock || dock.hidden) return null;
+  const dr = dock.getBoundingClientRect();
+  const widgets = Array.from(dock.querySelectorAll('.ws-widget.is-docked')).map((el) => {
+    const r = el.getBoundingClientRect();
+    const sc = el.querySelector('.ws-unsched-scroll') || el.querySelector('.ws-w-body');
+    const last = sc ? sc.querySelector('.ws-item:last-child') : null;
+    const lr = last ? last.getBoundingClientRect() : null;
+    return {
+      key: el.dataset.widgetId, x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom,
+      scClientH: sc ? sc.clientHeight : 0, scScrollH: sc ? sc.scrollHeight : 0,
+      scTop: sc ? sc.getBoundingClientRect().top : 0, scBottom: sc ? sc.getBoundingClientRect().bottom : 0,
+      scrollable: !!sc && sc.scrollHeight > sc.clientHeight + 1,
+      lastBottom: lr ? lr.bottom : null,
+    };
+  });
+  return { vw: win.innerWidth, vh: win.innerHeight, dock: { x: dr.x, y: dr.y, w: dr.width, h: dr.height, right: dr.right, bottom: dr.bottom }, widgets };
+}
+
+// ======================= PC 1440×900 =======================
+async function runPc() {
+  const errs = [];
+  pc.src = '../index.html?r37test=1&cb=' + Date.now();
+  await waitStableApi(pc, 95000);
+  W(pc).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(pc).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+
+  /* ---------- A. 내부 정렬: 45% 배율에서 실행 → 45%/34%/100% 모두 겹침 0 ---------- */
+  const ids = await setupScenario(pc, 0.45);
+  const before = collectRects(pc);
+  const beforeOverlap = overlapPairs(before, false);
+  add('A1 재현 시나리오: 정렬 전 긴 포스트잇이 하위 노드를 덮고 Ewrr 포스트잇이 노드와 겹침(제보 재현)', beforeOverlap.length >= 3, JSON.stringify(beforeOverlap.slice(0, 6)));
+  const rootE0 = nodePosByItem(pc, ids.pE);
+  const rootY0 = nodePosByItem(pc, ids.pY);
+  // 45% 배율에서 툴바 버튼 클릭 (사용자 동작 재현)
+  $('#btn-align-inner', pc).click();
+  await sleep(1100);
+  const toastTxt = ($('.toast .toast-msg', pc) && $('.toast .toast-msg', pc).textContent) || '';
+  const zChecks = [];
+  for (const z of [0.45, 0.34, 1.0]) {
+    CV(pc).setZoom(z);
+    await sleep(z === 1.0 ? 650 : 750);
+    const rects = collectRects(pc);
+    const wo = overlapPairs(rects, false);
+    const so = overlapPairs(rects, true);
+    const boxes = clusterBoxes(pc, ids);
+    const cw = clusterOverlap(boxes, false);
+    const cs = clusterOverlap(boxes, true);
+    zChecks.push({ z, zoom: zoomState(pc), nodes: rects.filter((r) => r.type === 'node').length, stickies: rects.filter((r) => r.type === 'sticky').length, world: wo, screen: so, clusterWorld: cw, clusterScreen: cs });
+  }
+  add('A2 45%에서 내부 정렬 클릭 → 45%·34%·100% 모든 배율에서 노드·포스트잇 렌더 바운딩 박스 교차 0(월드·화면)',
+    zChecks.every((r) => r.world.length === 0 && r.screen.length === 0),
+    JSON.stringify(zChecks.map((r) => ({ z: r.z, w: r.world.slice(0, 3), s: r.screen.slice(0, 3) }))));
+  add('A3 45%·34%·100% 모든 배율에서 프로젝트 클러스터(루트+하위+연결 포스트잇, 독립 포스트잇 포함) 바운딩 박스 교차 0',
+    zChecks.every((r) => r.clusterWorld.length === 0 && r.clusterScreen.length === 0),
+    JSON.stringify(zChecks.map((r) => ({ z: r.z, cw: r.clusterWorld, cs: r.clusterScreen }))));
+  add('A4 45% 배율에서 노드 9·포스트잇 5 모두 렌더됨 · 정렬 토스트 표시', zChecks[0].nodes === 9 && zChecks[0].stickies === 5 && /내부 정렬/.test(toastTxt), JSON.stringify({ nodes: zChecks[0].nodes, stickies: zChecks[0].stickies, toast: toastTxt }));
+
+  /* ---------- B. 루트 최대한 유지 · 열 정렬 · 포스트잇 전용 열 ---------- */
+  CV(pc).setZoom(1); await sleep(500);
+  const rootE1 = nodePosByItem(pc, ids.pE);
+  add('B1 첫 클러스터(Ewrr) 루트 위치는 그대로 유지(사용자가 잡은 큰 틀 보존)', rootE1.x === rootE0.x && rootE1.y === rootE0.y, JSON.stringify({ before: rootE0, after: rootE1 }));
+  const rootY1 = nodePosByItem(pc, ids.pY);
+  const rects1 = collectRects(pc);
+  const byItem = (iid) => rects1.find((r) => r.itemId === iid);
+  const c1 = byItem(ids.c1), c2 = byItem(ids.c2);
+  const sameCol = c1 && c2 && c1.x === c2.x && c1.x > rootY1.x + 340;
+  const ys = [c1.y, c2.y].sort((a, b) => a - b);
+  add('B2 하위 작업 2개(월세 세액 공제·병원 보험금)가 루트 오른쪽 같은 열(x 동일)에 실제 렌더 높이로 세로 간격 ≥ 28', sameCol && ys[1] - (ys[0] + c1.h) >= 28, JSON.stringify({ c1: { x: c1.x, y: c1.y, h: c1.h }, c2: { x: c2.x, y: c2.y, h: c2.h }, gap: ys[1] - (ys[0] + c1.h) }));
+  // 연결 포스트잇: 부모 오른쪽 전용 열 + 실제 글 분량 높이
+  const stickyOk = [];
+  for (const [sid, pidItem] of [[ids.sE, ids.pE], [ids.sL1, ids.pY], [ids.sL2, ids.pY], [ids.sP, ids.pP]]) {
+    const stR = rects1.find((r) => r.id === sid);
+    const pn = Object.values(SV(pc).canvas.nodes).find((n) => n.itemId === pidItem);
+    const pr = rects1.find((r) => r.id === pn.id);
+    stickyOk.push({ sid: sid.slice(-4), x: stR.x, pRight: pr.x + pr.w, rightOfParent: stR.x >= pr.x + pr.w + 8, h: stR.h });
+  }
+  const longH = rects1.find((r) => r.id === ids.sL1).h;
+  add('B3 연결 포스트잇 4장 모두 부모 노드의 오른쪽 전용 열(겹침 0) · 긴 포스트잇 2장은 실제 글 분량 높이(≥250px) 반영', stickyOk.every((r) => r.rightOfParent) && longH >= 250, JSON.stringify({ rows: stickyOk, longH }));
+  // Ghnj 하위 3개 열 정렬
+  const g1 = byItem(ids.g1), g2 = byItem(ids.g2), g3 = byItem(ids.g3);
+  const gs = [g1, g2, g3].sort((a, b) => a.y - b.y);
+  add('B4 Ghnj 하위 3개도 같은 열 + 세로 간격 ≥ 28(겹침 0)', g1.x === g2.x && g2.x === g3.x && gs[1].y - (gs[0].y + gs[0].h) >= 28 && gs[2].y - (gs[1].y + gs[1].h) >= 28,
+    JSON.stringify(gs.map((r) => ({ x: r.x, y: r.y, h: r.h }))));
+
+  /* ---------- C. Undo 1회 복원 · 잠금 유지 ---------- */
+  // 잠금 테스트 먼저: 현재 정렬 상태에서 c2 잠그고 다시 정렬 → c2 위치 불변 + 겹침 0
+  const c2node = Object.values(SV(pc).canvas.nodes).find((n) => n.itemId === ids.c2);
+  ST(pc).setNodeLocked(c2node.id, true); await sleep(300);
+  const lockPos = { x: c2node.x, y: c2node.y };
+  CV(pc).alignSubtreesInPlace(); await sleep(900);
+  const c2after = nodePosByItem(pc, ids.c2);
+  const afterLockRects = collectRects(pc);
+  add('C1 잠근 하위 노드는 내부 정렬에서도 제자리 · 나머지 재정렬 후에도 겹침 0',
+    c2after.x === lockPos.x && c2after.y === lockPos.y && overlapPairs(afterLockRects, false).length === 0 && overlapPairs(afterLockRects, true).length === 0,
+    JSON.stringify({ lockPos, after: c2after, wo: overlapPairs(afterLockRects, false).slice(0, 3) }));
+  ST(pc).undo(); await sleep(500);
+  ST(pc).setNodeLocked(c2node.id, false); await sleep(250);
+
+  /* ---------- D. iPad 1024×768 ---------- */
+  ipadL.classList.remove('hidden-frame');
+  ipadL.src = '../index.html?r37test=ipad&cb=' + Date.now();
+  await waitStableApi(ipadL, 95000);
+  const idsI = await setupScenario(ipadL, 0.45);
+  $('#btn-align-inner', ipadL).click();
+  await sleep(1100);
+  const ipadRows = [];
+  for (const z of [0.45, 0.34, 1.0]) {
+    CV(ipadL).setZoom(z);
+    await sleep(z === 1.0 ? 650 : 750);
+    const rr = collectRects(ipadL);
+    const boxes = clusterBoxes(ipadL, idsI);
+    ipadRows.push({ z, n: rr.filter((x) => x.type === 'node').length, s: rr.filter((x) => x.type === 'sticky').length, world: overlapPairs(rr, false), screen: overlapPairs(rr, true), cw: clusterOverlap(boxes, false), cs: clusterOverlap(boxes, true) });
+  }
+  add('D1 iPad 1024×768: 45% 내부 정렬 후 45%·34%·100% 모두 노드 9·포스트잇 5 렌더 · 교차 0(월드·화면)', ipadRows.every((r) => r.n === 9 && r.s === 5 && r.world.length === 0 && r.screen.length === 0),
+    JSON.stringify(ipadRows.map((r) => ({ z: r.z, w: r.world.slice(0, 2), s: r.screen.slice(0, 2) }))));
+  add('D2 iPad 1024×768: 클러스터 바운딩 박스 교차 0(월드·화면)', ipadRows.every((r) => r.cw.length === 0 && r.cs.length === 0),
+    JSON.stringify(ipadRows.map((r) => ({ z: r.z, cw: r.cw, cs: r.cs }))));
+
+  /* ---------- E. iPad 하단 도킹: 가로 꽉 채움 · 내부 스크롤 · 낮은 뷰포트 ---------- */
+  await setupDock(ipadL);
+  let dm = dockMetrics(ipadL);
+  add('E1 iPad 1024×768 하단 도킹 3개(오늘·예정·미정): 가로 폭 균등(±3px) · 도크 오른쪽 끝까지 꽉 채움(빈 공간 없음)',
+    !!dm && dm.widgets.length === 3 && Math.max(...dm.widgets.map((w) => w.w)) - Math.min(...dm.widgets.map((w) => w.w)) <= 3 && Math.max(...dm.widgets.map((w) => w.right)) >= dm.dock.right - 8 && dm.widgets.every((w) => w.w >= 200),
+    JSON.stringify(dm && { dockW: dm.dock.w, ws: dm.widgets.map((w) => ({ k: w.key, x: Math.round(w.x), w: +w.w.toFixed(1), right: +w.right.toFixed(1) })) }));
+  add('E2 iPad 1024×768: 도킹 카드 전체가 뷰포트 안(하단 잘림 0) · 카드 높이가 도크 높이에 맞춰짐',
+    !!dm && dm.widgets.every((w) => w.bottom <= dm.vh - 2 && w.bottom <= dm.dock.bottom + 1) && dm.dock.bottom <= dm.vh + 1,
+    JSON.stringify(dm && { vh: dm.vh, dockBottom: dm.dock.bottom, cards: dm.widgets.map((w) => ({ k: w.key, y: Math.round(w.y), bottom: +w.bottom.toFixed(1), h: +w.h.toFixed(1) })) }));
+  const scInfo = await scrollUnscheduledToEnd(ipadL);
+  add('E3 iPad 1024×768 미정 6개: 카드 내부 리스트 스크롤(scrollHeight>clientHeight) · 끝까지 스크롤하면 마지막 항목이 카드 안에 온전히 보임',
+    !!scInfo && scInfo.scrollable && scInfo.lastBottom <= scInfo.scBottom + 1.5 && scInfo.scBottom <= scInfo.vh - 1 && scInfo.lastText.indexOf('미정 작업 6') === 0,
+    JSON.stringify(scInfo));
+  add('E4 iPad 1024×768: 오늘·예정 카드도 내부 스크롤 컨테이너(overflow auto) · 목록이 짧으면 스크롤 없음', !!dm && dm.widgets.filter((w) => w.key !== 'unscheduled').every((w) => w.scScrollH <= w.scClientH + 1),
+    JSON.stringify(dm && dm.widgets.map((w) => ({ k: w.key, sh: w.scScrollH, ch: w.scClientH }))));
+
+  // 낮은 뷰포트 1024×660
+  ipadL.style.height = '660px';
+  await sleep(600);
+  dm = dockMetrics(ipadL);
+  const sc660 = await scrollUnscheduledToEnd(ipadL);
+  add('E5 낮은 뷰포트(1024×660): 도킹 카드 전체가 화면 안 · 도크 높이 제한(≤42% 캔버스 영역) · 카드 하단 잘림 0',
+    !!dm && dm.vh === 660 && dm.widgets.every((w) => w.bottom <= dm.vh - 2) && dm.dock.bottom <= dm.vh + 1 && dm.dock.h <= 300,
+    JSON.stringify(dm && { vh: dm.vh, dockH: +dm.dock.h.toFixed(1), dockBottom: dm.dock.bottom, cards: dm.widgets.map((w) => ({ k: w.key, bottom: +w.bottom.toFixed(1), h: +w.h.toFixed(1) })) }));
+  add('E6 낮은 뷰포트(1024×660): 미정 6개 내부 스크롤로 마지막 항목까지 도달 · 폭 균등 유지',
+    !!sc660 && sc660.scrollable && sc660.lastBottom <= sc660.scBottom + 1.5 && !!dm && Math.max(...dm.widgets.map((w) => w.w)) - Math.min(...dm.widgets.map((w) => w.w)) <= 3,
+    JSON.stringify(sc660));
+  ipadL.style.height = '768px';
+  await sleep(500);
+
+  // 1개 / 2개 / 4개 위젯일 때도 꽉 채움
+  const fillRows = await testFillCounts(ipadL);
+  add('E7 하단 도킹 위젯 1개·2개·4개 모두 가로 폭 균등(±3px) · 오른쪽 빈 공간 없이 도크 끝까지 채움',
+    fillRows.every((r) => r.ok),
+    JSON.stringify(fillRows));
+
+  /* ---------- F. 타이머 링 광학 중앙 균형 (PC 홈·iPad 홈·좁은 200px·실행 중·입력 모드·3테마) ---------- */
+  const L = LAPI(pc), stp = ST(pc);
+  stp.clearAllData(); stp.resetHomeLayout(); stp.resetWorkspaceLayout();
+  L.setPcView('today');
+  await sleep(1000);
+  let rm = ringMetrics(pc);
+  add('F1 PC 1440×900 홈 집중 도구: 숫자(30:00)+▷ 아이콘 묶음이 링 정중앙 광학 균형(위·아래 여백 차 ≤2.5px · 숫자-아이콘 간격 3~12px · 재생 44px)',
+    ringBalanced(rm), JSON.stringify(rm));
+  // 실행 중(‖)
+  const playBtn = $('.tw-pane-timer .tw-ring-play', pc);
+  if (playBtn) playBtn.click();
+  await sleep(450);
+  const runM = ringMetrics(pc);
+  const runningCls = /is-timer-running/.test(($('.tw-focus', pc) || {}).className || '');
+  add('F2 실행 중(‖ 일시정지 아이콘) 상태에서도 링 중앙 균형 유지', runningCls && ringBalanced(runM), JSON.stringify({ runningCls, runM }));
+  if (playBtn) $('.tw-pane-timer .tw-ring-play', pc).click();
+  await sleep(300);
+  // 입력 모드
+  const timeBtn = $('.tw-pane-timer .tw-time-edit', pc);
+  if (timeBtn) timeBtn.click();
+  await sleep(350);
+  const editM = ringMetrics(pc);
+  const hasInput = !!$('.tw-pane-timer .tw-time-input:not([hidden])', pc);
+  add('F3 시간 클릭 입력 모드(시간 입력칸+재생 버튼)에서도 링 중앙 균형 유지', hasInput && ringBalanced(editM, 3), JSON.stringify({ hasInput, editM }));
+  D(pc).dispatchEvent(new (W(pc).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+  await sleep(350);
+  // 3테마
+  const themeRows = [];
+  for (const th of ['dark', 'light', 'hybrid']) {
+    stp.setTheme(th); await sleep(350);
+    themeRows.push({ th, m: ringMetrics(pc) });
+  }
+  stp.setTheme('dark'); await sleep(250);
+  add('F4 다크·라이트·혼합 3테마 모두 링 중앙 균형 유지(숫자·아이콘 위치 동일)',
+    themeRows.every((r) => ringBalanced(r.m)),
+    JSON.stringify(themeRows.map((r) => ({ th: r.th, top: r.m && +r.m.topGap.toFixed(1), bottom: r.m && +r.m.bottomGap.toFixed(1), mid: r.m && +r.m.midGap.toFixed(1) }))));
+
+  // iPad 1024×768 홈 (좁은 레일 136px 컴팩트 자동)
+  CV(ipadL).setZoom(1);
+  LAPI(ipadL).setPcView('today'); await sleep(900);
+  const ipadRing = ringMetrics(ipadL);
+  add('F5 iPad 1024×768 홈(좁은 레일 136px 링): 링 중앙 균형 유지(위·아래 여백 차 ≤2.5px · 재생 44px)', ringBalanced(ipadRing), JSON.stringify(ipadRing));
+
+  // 좁은 200px 컴팩트 폭 캔버스 위젯
+  LAPI(pc).setPcView('canvas'); await sleep(700);
+  if (!ST(pc).getState().canvas.workspace.widgets.focus) { ST(pc).showWidgetOnCanvas('focus'); await sleep(900); }
+  ST(pc).setWidgetState('focus', { docked: false, dockSide: null, x: 120, y: 140, w: 200, h: 0, autoH: true, collapsed: false }, { label: 'test compact' });
+  await sleep(900);
+  const compM = ringMetrics(pc);
+  add('F6 좁은 200px 컴팩트 폭(캔버스 고정 위젯): 136px 링 중앙 균형 유지 + 가로 넘침 없음',
+    ringBalanced(compM) && compM.ringW === 136, JSON.stringify(compM));
+
+  /* ---------- G. 콘솔/페이지 오류 ---------- */
+  add('G1 페이지·콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+}
+
+async function setupDock(f) {
+  const L = LAPI(f), st = ST(f);
+  st.clearAllData(); st.resetHomeLayout(); st.resetWorkspaceLayout();
+  L.setPcView('canvas');
+  await sleep(700);
+  for (let i = 1; i <= 6; i++) st.addItem({ title: '미정 작업 ' + i, category: 'life' });
+  for (let i = 1; i <= 2; i++) st.addItem({ title: '오늘 할 일 ' + i, category: 'life', scheduledAt: st.today() });
+  for (let i = 1; i <= 2; i++) st.addItem({ title: '예정 할 일 ' + i, category: 'life', dueAt: ds(1 + i) });
+  await sleep(350);
+  st.setWidgetState('today', { docked: true, dockSide: 'bottom' }, { dockTarget: { side: 'bottom', anchor: null, edge: 'right' }, label: 'dock' });
+  st.setWidgetState('scheduled', { docked: true, dockSide: 'bottom' }, { dockTarget: { side: 'bottom', anchor: 'today', edge: 'right' }, label: 'dock' });
+  st.setWidgetState('unscheduled', { docked: true, dockSide: 'bottom' }, { dockTarget: { side: 'bottom', anchor: 'scheduled', edge: 'right' }, label: 'dock' });
+  if (st.setDockState) st.setDockState('bottom', { size: 260 }, { label: 'dock size' });
+  await sleep(900);
+}
+
+async function scrollUnscheduledToEnd(f) {
+  const doc = D(f), win = W(f);
+  const el = doc.querySelector('#dock-bottom .ws-widget.ws-w-unscheduled .ws-unsched-scroll');
+  if (!el) return null;
+  el.scrollTop = el.scrollHeight;
+  await sleep(250);
+  const r = el.getBoundingClientRect();
+  const last = el.querySelector('.ws-item:last-child');
+  const lr = last ? last.getBoundingClientRect() : null;
+  return {
+    scrollable: el.scrollHeight > el.clientHeight + 1,
+    scrollH: el.scrollHeight, clientH: el.clientHeight, scrollTop: el.scrollTop,
+    scTop: +r.top.toFixed(1), scBottom: +r.bottom.toFixed(1), vh: win.innerHeight,
+    lastBottom: lr ? +lr.bottom.toFixed(1) : null,
+    lastText: last ? String(last.textContent || '').replace(/\s+/g, ' ').trim() : '',
+  };
+}
+
+async function testFillCounts(f) {
+  const st = ST(f);
+  const rows = [];
+  const reset = async () => {
+    for (const k of ['today', 'scheduled', 'unscheduled', 'focus']) st.setWidgetState(k, { docked: false, dockSide: null }, { label: 'undock' });
+    await sleep(700);
+  };
+  const dock = async (key, anchor) => {
+    st.setWidgetState(key, { docked: true, dockSide: 'bottom' }, { dockTarget: { side: 'bottom', anchor: anchor || null, edge: 'right' }, label: 'dock' });
+    await sleep(650);
+  };
+  await reset();
+  await dock('today', null);
+  let dm = dockMetrics(f);
+  rows.push({ n: 1, ok: !!dm && dm.widgets.length === 1 && dm.widgets[0].right >= dm.dock.right - 8 && dm.widgets[0].w >= dm.dock.w * 0.72, ws: dm && dm.widgets.map((w) => ({ k: w.key, w: Math.round(w.w), right: Math.round(w.right), dockR: Math.round(dm.dock.right) })) });
+  await reset();
+  await dock('today', null); await dock('scheduled', 'today');
+  dm = dockMetrics(f);
+  rows.push({ n: 2, ok: !!dm && dm.widgets.length === 2 && Math.abs(dm.widgets[0].w - dm.widgets[1].w) <= 3 && Math.max(...dm.widgets.map((w) => w.right)) >= dm.dock.right - 8, ws: dm && dm.widgets.map((w) => ({ k: w.key, w: Math.round(w.w), right: Math.round(w.right) })) });
+  await reset();
+  if (!st.getState().canvas.workspace.widgets.focus) { st.showWidgetOnCanvas('focus'); await sleep(800); }
+  await dock('today', null); await dock('scheduled', 'today'); await dock('unscheduled', 'scheduled'); await dock('focus', 'unscheduled');
+  dm = dockMetrics(f);
+  rows.push({ n: 4, ok: !!dm && dm.widgets.length === 4 && Math.max(...dm.widgets.map((w) => w.w)) - Math.min(...dm.widgets.map((w) => w.w)) <= 3 && Math.max(...dm.widgets.map((w) => w.right)) >= dm.dock.right - 8, ws: dm && dm.widgets.map((w) => ({ k: w.key, w: Math.round(w.w), right: Math.round(w.right) })) });
+  return rows;
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r37 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r37done = true;
+})();
+</script>
+</body>
+</html>

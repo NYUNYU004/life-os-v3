@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 17:37:49",
-  "total": 679,
+  "generatedAt": "2026-12-30 20:09:59",
+  "total": 687,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230g",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230h",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230g",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230h",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r36 자산 버전 r17-20261230g 일관성(index.html + src 10개 + r29/r33 셀프테스트 import · 이전 q~f·r36-timer1 잔존 0)",
+      "name": "r37 자산 버전 r17-20261230h 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~g·r36-timer1 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2516,7 +2516,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230g'}"
+      "detail": "{'r17-20261230h'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2969,7 +2969,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230g",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230h",
       "ok": true,
       "detail": ""
     },
@@ -3395,6 +3395,46 @@
     },
     {
       "name": "r36 검증 파일 존재 — verification/timer_logic_r36.mjs(파싱·일시정지·초기화·초 단위·저장·무효값·마크업) · tests/r36-selftest.html(실브라우저)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 store.js: computeInPlaceLayout v2 — 프로젝트 클러스터 내부 정렬(하위 노드 깊이별 열 + 포스트잇 부모 오른쪽 전용 열) · 실제 렌더 크기 · 클러스터 바운딩 박스 최소 이동 충돌 해소",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 store.js: 잠긴 노드·잠긴 포스트잇·잠긴 클러스터는 고정 장애물(이동 제외) · 루트가 밀린 경우에만 moved 에 루트 포함 · Undo 1커밋",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 canvas.js: 내부 정렬 토스트에 노드·포스트잇·클러스터 이동 수 표시 · 정렬 결과 render()",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 canvas.js: 하단 도킹 기본 트리 — 사용자가 구분선을 조절하지 않았으면 리프 수 균등/평평한 단일 축 분할(flex 1 1 0)로 가로 꽉 채움",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 styles.css: 하단 도킹 위젯 가로 꽉 채움 · 도크 높이 안에서 내부 스크롤(미정 .ws-unsched-scroll max-height none) · 하단 안전 여백(safe-area-inset-bottom)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 styles.css: 타이머 링 [숫자+재생] 광학 중앙 — ring-center padding-top 12px · gap 0 · ring-play margin-top -4px(44px 터치 영역 유지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 logic_tests.js 44절: 노드·포스트잇 겹침 0 · 포스트잇 전용 열 · 클러스터 bbox 겹침 0 · Undo · 잠긴 포스트잇",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r37 실브라우저 셀프테스트 파일 존재 — 45% 실행 후 45/34/100% 겹침 0 · 클러스터 bbox 0 · iPad/하단 도킹/스크롤/1·2·4개 꽉 채움 · 타이머 링 중앙(홈·iPad·200px·실행·입력·3테마)",
       "ok": true,
       "detail": ""
     }
