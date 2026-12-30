@@ -2054,3 +2054,41 @@ python3 verification/run_dom_smoke.py
   - 모바일 390×844 (Android UA·터치): `mobile-mode`, `scrollWidth 390 = innerWidth 390`, 카드 4장 세로 1열(x 14 · 폭 362), 상단 바 요소 화면 밖 0개, 프레임 `rgb(18,26,41)` · 카드 `rgb(30,41,59)`.
   - Android UA 980(데스크톱 사이트 레이아웃) → 모바일 뷰 전환 확인.
 - 라이브 캡처(`read_file` 확인): `browser/r29-LIVE-dark-home.png`, `r29-LIVE-dark-canvas.png`, `r29-LIVE-hybrid-home.png`, `r29-LIVE-hybrid-canvas.png`, `r29-LIVE-light-home.png`, `r29-LIVE-light-canvas.png`, `r29-LIVE-mobile-home.png`, `r29-LIVE-mobile-hybrid.png`.
+
+---
+
+### 49. r30 — 홈 '진행 중 프로젝트' + 추가 수정 · 캔버스 위젯 목록 → 빈 캔버스로 드래그해 노드로 꺼내기
+
+#### 49.1 요청 (제뉴님 제보)
+- 홈 화면 `진행 중 프로젝트` 위젯에서 `+` 버튼을 눌러 프로젝트를 추가해도 추가되지 않음 → 원인: `home.js` `quickSubmit(key)` 가 `key === 'projects'` 일 때도 `category: 'life'` 일반 할 일로 생성해 `미정` 위젯으로 들어가고, `quickFormHtml(key)` 의 placeholder 도 `날짜 없는 할 일 추가` 였음.
+- `"그리고 캔버스에서 할일 목록에서 캔버스로 빼지게 하기로 했는데 그거 안되네."` → 캔버스 위젯(`오늘`·`예정`·`미정`)의 `.ws-item` 을 빈 캔버스 공간에 드롭해도 `targetKind` 가 없어 아무 일도 일어나지 않았음.
+
+#### 49.2 변경 파일과 구현
+- `prototype/src/home.js`
+  - `quickSubmit(key)`: `key === 'projects'` 는 `store.addItem({ title, type: 'task', category: 'project', source: 'manual' }, { label: '프로젝트 추가' })` 로 생성(일반 할 일 `category: 'life'` 는 오늘·예정·미정만 유지). 제출 시 폼이 남던 문제도 함께 수정 — `addItem` 이 동기로 render 를 부르기 전에 `hmQuick = null` 로 닫고(`!created` 시 복원), 토스트 `실행 취소` 그대로.
+  - `quickFormHtml(key)`: `projects` 위젯 입력 placeholder `새 프로젝트 이름 입력 후 Enter`, aria-label `새 프로젝트 이름 입력` (오늘/예정/미정 placeholder 유지).
+- `prototype/src/canvas.js`
+  - `startWsItemDrag`: `pointerType` 저장 · 핸들 툴팁 `드래그해서 캔버스로 꺼내기 · 프로젝트 편입 · 다른 위젯으로 옮기기`.
+  - `updateWsItemDrag`: 기존 우선순위(프로젝트 노드 `node` → 다른 위젯 `widget` / 같은 위젯 `reorder`) 유지 후, `!wEl && !nodeEl && isEmptyCanvasTarget(over)` + 캔버스 뷰포트 내부이면 `targetKind = 'canvas'` · `viewport.classList.add('ws-canvas-drop')`(`clearWidgetMarks` 에서 해제).
+  - `finishWsItemDrag`: `targetKind === 'canvas'` 처리 — 기존 노드가 있으면 `moveNode`(체크포인트 · 잠긴 노드 안내), 없으면 `store.placeOnCanvas(itemId, wx-110, wy-28, { label: '캔버스에 배치', canvasCard })` → 독립 작업 노드는 5차 03절 고정 그리드 규칙대로 `store.reflowIndependentAreas({ silent: true })` 로 오늘/예정/미정 영역에 최종 배치한 뒤 `render()` · `selectAndFocusNode(node.id)`(선택·화면 안으로 포커스) · 안내 토스트(`실행 취소` → `store.undo()` 로 위젯 목록 복귀).
+  - `renderWidgets` 갱신 서명(sig)에 캔버스 노드 요약(`id·itemId·canvasCard·collapsed·locked`)과 `settings.leftOrder` 추가 — 위젯→캔버스로 꺼낸 작업이 위젯 목록에서 즉시 빠지고, 위젯 내 순서 변경 드롭 결과가 바로 반영됨.
+- `prototype/styles.css`: `r30` 블록 — `.canvas-viewport.ws-canvas-drop` 점선 드롭 표시(다크 `#93C5FD` · 라이트/혼합 `#2563EB`).
+- 자산 버전 `r17-20261229x` → **`r17-20261230a`** (`index.html` + `src/*.js` 10개 · `tests/r29-selftest.html` 동적 import).
+- `prototype/tests/r30-selftest.html`(신규 21검사) — A1~A7 홈 프로젝트 `+`(폼·placeholder·제출→`category: 'project'`·카드/KPI 카운트 1→2·미정/오늘/예정 미포함·닫힘/빈 값/Esc·Undo), B1~B3 오늘/미정/예정 위젯 빠른 추가 회귀, D1 새 프로젝트 카드→캔버스 열림, E1 빈 상태에서 `+` 추가, F1~F3 `.ws-item` → 빈 캔버스 드래그(`targetKind='canvas'`·`ws-canvas-drop` → canvasCard 노드 생성·선택/화면 안 포커스·위젯 목록 제거 → Undo 원복), F4~F6 우선순위 회귀(위젯 위 드롭=날짜 이동 · 프로젝트 노드 위=편입 · 같은 위젯=순서 변경), C1 모바일 390 `진행 중 프로젝트 ＋ 추가`.
+- `verification/run_static_checks.py` — r30 정적 검사 7개 추가(총 594 → **601**): 자산 버전 `a`·`x` 잔존 0(검사명 r30 으로 갱신), home.js 프로젝트 분기·placeholder, 다른 프로젝트 추가 경로(좌측 내비·모바일 NLP·캔버스) 회귀, 셀프테스트 파일, canvas.js `canvas` 타깃·finish 처리·우선순위 순서, CSS `ws-canvas-drop`·툴팁.
+
+#### 49.3 검증 (로컬 Headless Chromium · PC 1440×900)
+- `run_logic_tests.py`: **778 / 778** · `run_static_checks.py`: **601 / 601**, WCAG 대비 **186 / 186** · `run_dom_smoke.py`: **54 / 54**.
+- 실브라우저 `tests/r30-selftest.html`: **21 / 21** (페이지 오류 0, `verification/r30_browser_report.json`).
+- 회귀: `r17` 124/124 · `r20` 25/25 · `r21` 10/10 · `r22` 21/21 · `r23` 42/42 · `r24` 23/23 · `r25` 24/24 · `r26` 31/31 · `r27` 29/29 · `r28` 29/29 · `r29` 25/25 (오류 0).
+- 좌측 목록(사이드바) → 캔버스 드래그 기존 경로(`canvas.placeItemAtScreen`) 별도 프로브 확인: canvasCard 노드 생성·자동 영역 배치·선택 정상(변경 없음).
+- (참고: 구 `r12-selftest.html`·`r16-selftest.html` 는 r28~r29 팔레트·UI 변경으로 기존부터 기대값 미갱신 상태 — r29 회귀 목록과 동일하게 대상 외.)
+
+#### 49.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 라이브 버전 `r17-20261230a` 확인.
+- 배포 커밋: **`70ca7f7`** (`r30: 홈 '진행 중 프로젝트' + 추가 → 실제 프로젝트(category 'project') 생성 · 캔버스 위젯 목록 작업을 빈 캔버스로 드래그해 노드로 꺼내기 · 위젯 목록 갱신(노드·순서) · 자산 버전 r17-20261230a`).
+- **SHA-256 로컬=라이브 일치 26 / 26**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r30/r29/r28/r27/r26/r22/r15/r17/r24/r23-selftest.html` (기록 `/workspace/downloads/r30-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r30_live_report.json`): `tests/r30-selftest.html` **21 / 21 통과**, 페이지 오류 0 · 버전 `['r17-20261230a']`.
+  - 홈 `진행 중 프로젝트` `+` → placeholder `새 프로젝트 이름 입력 후 Enter` → `라이브 프로젝트` 제출 → `type=task · category=project · status=todo · dueAt=null` · 프로젝트 카드·카운트 1→2·KPI 1→2 · 미정 카운트 1 유지.
+  - 캔버스 위젯 → 빈 캔버스 드래그(다크·라이트): 드래그 중 `targetKind=canvas`·`ws-canvas-drop` → canvasCard 노드 `(88,172)` 생성·`selected`·화면 안 표시·`오늘` 위젯 0(목록에서 제거)·토스트 `캔버스로 꺼냈어요` 확인.
+- 라이브 캡처(`read_file` 확인): `browser/r30-LIVE-home-project-add.png`, `browser/r30-LIVE-canvas-dragged-node-dark.png`, `browser/r30-LIVE-canvas-dragged-node-light.png`.

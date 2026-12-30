@@ -1,0 +1,113 @@
+{
+ "passed": 21,
+ "failed": 0,
+ "total": 21,
+ "results": [
+  {
+   "name": "A1 진행 중 프로젝트 헤더 + 버튼 클릭 → 프로젝트 위젯 안에 빠른 입력 폼 열림(placeholder \"새 프로젝트 이름 입력 후 Enter\" · aria-label \"새 프로젝트 이름 입력\")",
+   "ok": true,
+   "detail": "btn=true form=true ph=새 프로젝트 이름 입력 후 Enter aria=새 프로젝트 이름 입력"
+  },
+  {
+   "name": "A2 이름 입력 후 제출 → 실제 프로젝트로 생성(type task · category \"project\" · status todo · 날짜 없음) · 토스트 표시",
+   "ok": true,
+   "detail": "type=task category=project status=todo due=null sched=null toast=‘출시 캠페인’을(를) 진행 중 프로젝트에 추가했어요."
+  },
+  {
+   "name": "A3 제출 직후 진행 중 프로젝트 카드에 새 프로젝트 등장 · 헤더 카운트 1→2 · 상단 KPI 프로젝트 1→2",
+   "ok": true,
+   "detail": "cards=브랜딩 디자인0% 0/1 완료 | 출시 캠페인0% 하위 작업 없음 count=1→2 kpi=1→2 items=1→2"
+  },
+  {
+   "name": "A4 새 프로젝트가 미정·오늘·예정 위젯에는 들어가지 않음(이름 미표시 · 각 카운트 그대로)",
+   "ok": true,
+   "detail": "uns=\"1\" today=\"3\" sched=\"1\""
+  },
+  {
+   "name": "A5 제출 후 입력 폼이 닫히고 다시 + 를 누르면 입력칸이 비어 있음",
+   "ok": true,
+   "detail": "closedAfterSubmit=true reopened=true value=\"\""
+  },
+  {
+   "name": "A6 빈 값/공백만 제출 시 추가되지 않고 입력칸 유지 · Esc 로 닫기(추가 없음)",
+   "ok": true,
+   "detail": "stillOpen=true projItems=2 closedByEsc=true projAfterEsc=2"
+  },
+  {
+   "name": "A7 두 번째 프로젝트 추가 후 토스트 [실행 취소] → 프로젝트·카드·카운트 원복(2개)",
+   "ok": true,
+   "detail": "added=true undoLabel=실행 취소 gone=true count=2 kpi=2"
+  },
+  {
+   "name": "B1 오늘 위젯 + : placeholder \"오늘 할 일 추가\" 유지 · 제출 → 일반 할 일(category life · dueAt 오늘)로 오늘 위젯에 들어가고 프로젝트 아님",
+   "ok": true,
+   "detail": "ph=오늘 할 일 추가 item=life/2026-12-30 count=4"
+  },
+  {
+   "name": "B2 미정 위젯 + : placeholder \"날짜 없는 할 일 추가\" 유지 · 제출 → 일반 할 일(category life · 날짜 없음)로 미정 위젯에 들어가고 프로젝트 아님",
+   "ok": true,
+   "detail": "ph=날짜 없는 할 일 추가 item=life/due:null count=2"
+  },
+  {
+   "name": "B3 예정 위젯 + : placeholder \"예정 작업 추가\" 유지 · 날짜 입력(내일 기본값) · 제출 → 일반 할 일(dueAt 내일)로 예정 위젯에 들어가고 프로젝트 아님",
+   "ok": true,
+   "detail": "ph=예정 작업 추가 date=2026-12-31 item=life/2026-12-31 count=2"
+  },
+  {
+   "name": "D1 새 프로젝트 카드를 누르면 캔버스 보기로 전환되고 프로젝트 노드가 배치·표시됨",
+   "ok": true,
+   "detail": "pcView=canvas stateNode=true domNode=true"
+  },
+  {
+   "name": "E1 프로젝트가 하나도 없는 빈 상태: \"진행 중인 프로젝트가 없어요.\" 표시 중에도 + 폼이 열리고 · 제출 시 프로젝트 카드 등장·빈 문구 사라짐·카운트 1",
+   "ok": true,
+   "detail": "emptyBefore=\"진행 중인 프로젝트가 없어요.\" btn=true ph=새 프로젝트 이름 입력 후 Enter cat=project emptyAfter=false count=1"
+  },
+  {
+   "name": "F1 빈 캔버스 위로 드래그 중 드롭 표시(ws-canvas-drop 클래스 · targetKind=\"canvas\")",
+   "ok": true,
+   "detail": "dp=154,197 targetKind=canvas cls=true"
+  },
+  {
+   "name": "F2 빈 캔버스에 드롭 → 캔버스 노드(canvasCard) 생성·독립 작업 영역 그리드에 배치 · 선택(selected)·화면 안 포커스 · 오늘 위젯 목록에서 즉시 빠짐 · 안내 토스트",
+   "ok": true,
+   "detail": "node=88,172 card=true sel=true dom=true selClass=true inView=true inWidget=false toast=‘캔버스로 꺼낼 작업’을(를) 캔버스로 꺼냈어요 — 이제 노드로 옮기고 연결할 수 있어요."
+  },
+  {
+   "name": "F3 토스트 [실행 취소] → 캔버스 배치 원복(노드 제거 · 오늘 위젯 목록으로 복귀 · 작업 데이터 유지)",
+   "ok": true,
+   "detail": "undoBtn=true nodeGone=true backInWidget=true itemStill=true"
+  },
+  {
+   "name": "F4 우선순위 · 위젯 위 드롭: 오늘 위젯 작업을 미정 위젯 위에 놓으면 캔버스 노드가 아니라 위젯 간 날짜 이동(미정으로 이동 · 노드 생성 안 함)",
+   "ok": true,
+   "detail": "did=true due=null inUns=true node=false"
+  },
+  {
+   "name": "F5 우선순위 · 프로젝트 노드 위 드롭: 위젯 작업을 프로젝트 노드에 놓으면 기존처럼 하위로 편입(계층 연결 생성 · 위젯에서 제거)",
+   "ok": true,
+   "detail": "nodeEl=true did=true edge=true inWidget=false"
+  },
+  {
+   "name": "F6 우선순위 · 같은 위젯 안 순서 변경 유지: 미정 위젯에서 순서 B 를 순서 A 위로 드래그 → 순서 변경(캔버스 노드 생성 아님)",
+   "ok": true,
+   "detail": "did=true order=순서 B ✎ | 순서 A ✎ nodeCreated=false mid={\"kind\":\"reorder\",\"before\":\"itm_my9ihy26_eaxjts16\",\"A\":\"itm_my9ihy26_eaxjts16\",\"B\":\"itm_my9ihy2b_3qx46k17\"} leftOrder=[\"itm_my9ihy2b_3qx46k17\",\"itm_my9ihy26_eaxjts16\"]"
+  },
+  {
+   "name": "C1 모바일 390 진행 중 프로젝트 ＋ 추가: placeholder \"새 프로젝트 이름 입력 후 Enter\" · 제출 → category \"project\" 프로젝트로 생성되어 카드에 표시",
+   "ok": true,
+   "detail": "btn=true form=true ph=새 프로젝트 이름 입력 후 Enter item=task/project card=true"
+  },
+  {
+   "name": "Z1 페이지 오류 없음",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "총계 — 통과 20 · 실패 0",
+   "ok": true,
+   "detail": "passed=20 failed=0"
+  }
+ ],
+ "page_errors": []
+}
