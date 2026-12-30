@@ -2301,3 +2301,40 @@ python3 verification/run_dom_smoke.py
   - 예정 날짜 박스 실제 클릭 → `.ws-date-native`(`type=date` · 값 `2026-12-31` · 포커스 · `.ws-date-pop` 없음) · 날짜 `2027-01-08` 선택 → 같은 날짜 2건만 변경 + `실행 취소` 토스트 → Undo 원복 · 홈도 동일(`2027-01-09` → 2건 변경).
   - 캔버스 미정 `bottomQuickAdd=false`·`headPlus=true` · 빠른 추가 제출(홈 예정/캔버스 오늘/예정) 후 입력칸 `""` · 생성 확인 · 접힌 포스트잇 `preview="중소기업 취업자 소득세 감면"`(`빈 메모` 아님).
 - 라이브 캡처: `browser/r34-LIVE-home-dark.png`, `r34-LIVE-home-dark-hover-project.png`, `r34-LIVE-home-dark-project-menu.png`, `r34-LIVE-home-renamed.png`, `r34-LIVE-home-project-delete-confirm.png`, `r34-LIVE-home-dark-sched-form.png`, `r34-LIVE-home-light.png`, `r34-LIVE-home-hybrid.png`, `r34-LIVE-canvas-dark-collapsed-sticky.png`, `r34-LIVE-canvas-dark-sched-form.png`, `r34-LIVE-canvas-dark-date-native.png`, `r34-LIVE-canvas-date-changed.png`, `r34-LIVE-home-date-changed.png`.
+
+---
+
+### 54. r35 — 위젯 빠른 추가 제출 즉시 닫힘 · 슬림 인라인 입력창 · 하단 잘림 자동 보정 · 오늘 위젯 내부 진행률/완료 제거
+
+#### 54.1 요청 (제뉴님 스크린샷 + 지시)
+- 캔버스 `오늘` 위젯 스크린샷과 함께 `"추가 후 입력창이 계속 열려 있지 않고 즉시 닫히기"`, `"추가된 항목(ㅇㄱㅇㄱ)이 위젯 아래에서 잘리지 않고 위젯 높이가 자동 맞춤"`, `"+ 입력창 디자인 자체도 더 깔끔한 스타일로 개선"` — `"둘다 그렇게 바꿔"`.
+- `"그리고 오늘만 위에 공간이 너무 남는듯"`, `"이런건 좀 알아서 바꾸자"` → 이어서 `"ㅇㅇ 오늘 목록 안에 진행률이랑 완료는 따로 안보여줘도 될듯"`.
+  - 홈·캔버스 `오늘` 위젯 내부의 `완료 N/M` 줄과 진행 바 제거, `예정`·`미정`처럼 헤더 바로 아래에서 첫 할 일 줄 시작(홈 최상단 `오늘 진행률` 히어로 카드는 유지).
+
+#### 54.2 변경 파일과 구현
+- `prototype/src/canvas.js`
+  - `wsQuickSubmit`: 항목 추가 성공 시 `wsForm = null; renderWidgets();` — 입력창 즉시 닫힘(실패 시 초안 복원 유지). `add/quick-add` 핸들러에서 `wsGrowKey = key`.
+  - `오늘` 위젯: `.ws-today-progress`(완료 N/M + 진행 바) 생성 제거 — 헤더 아래 첫 자식이 `.ws-list`.
+  - `fitWsWidgetsInViewport()` (renderWidgets 끝 rAF): 화면 고정 위젯이 레이어 밖으로 넘치면 `style.top`을 올려 화면 안에 맞추고, 뷰포트보다 길면 `maxHeight`+`is-vscroll`로 본문만 스크롤. 상태 저장은 **항목 수가 늘어난 위젯·빠른 추가 폼이 열린 위젯·`wsGrowKey`** 일 때만 `setWidgetState({x,y},{history:false, silent:true})` (재렌더 없음 → `ws-focus-glow`·`캔버스에서 정리 →` 배치 불변 유지). 수동 높이(`autoH:false`) 위젯은 폼 열기/항목 추가 시 내용 높이까지 자동 확장(`h`, silent).
+- `prototype/src/home.js`
+  - `quickSubmit`: 성공 시 `hmQuick = null; render();` — 입력창 즉시 닫힘.
+  - `오늘` 위젯: `.hm-progress-row`(진행 바 + `완료 N/M`) 제거.
+- `prototype/styles.css` (r35 블록): 슬림 인라인 입력 바 — 입력칸 32px·radius 10px·`rgba(15,23,42,0.34)` 배경·은은한 포커스 보더+링(`rgba(96,165,250,.6)` / `0 0 0 2px rgba(96,165,250,.14)`), `추가` 칩 28px `#2A4266`/`#DBEAFE`(라이트 `#E4EEFD`/`#1D4ED8`), `✕` 고스트 26×28, 예정 2행 그리드 유지. `is-vscroll` 본문 스크롤.
+- 자산 버전 `r17-20261230e` → **`r17-20261230f`** (index.html + src 10개 + r29/r33 셀프테스트 import).
+- `prototype/tests/r35-selftest.html`(신규 21검사): A 캔버스(오늘 내부 진행/완료 없음·첫 줄 오프셋·슬림 바·포커스 링·Enter 즉시 닫힘·4번째 줄 잘림 없음·예정 2행·좁은 폭·예정/미정 닫힘·1440×700 짧은 화면 자동 이동·수동 높이 자동 확장) / B 홈(오늘 상단 정리·첫 줄 오프셋·히어로 유지·슬림 바·제출 닫힘·예정/미정/프로젝트 닫힘·3모드 대비 ≥4.5).
+- 기존 테스트 갱신: `r34` F12(칩 실제 글자 대비 `ratioOf`), H7(닫힌 폼을 + 로 다시 열어 연속 추가) · `r30` A5(제출 후 폼 닫힘) · `r12` B2/B3 · `r15` 6-5 · `r16` B4(오늘 위젯 내부 진행/완료 없음).
+- `verification/run_static_checks.py`: r35 검사 6개 + WCAG 대비 9쌍 추가(664개 · 대비 203/203), 버전 검사 `r17-20261230f`.
+
+#### 54.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **801 / 801** · `run_static_checks.py` **664 / 664**(대비 203/203) · `run_dom_smoke.py` **54 / 54**.
+- `tests/r35-selftest.html` **21 / 21**(오류 0) · `r34` 66 · `r30` 22 · `r26` 31 · `r17` 124 · `r20` 25 · `r22` 21 · `r23` 42 · `r24` 23 · `r25` 24 · `r27` 29 · `r28` 29 · `r29` 25 · `r31` 24 · `r32` 61 · `r33` 41 — 통과.
+- 로컬 QA 캡처(`browser/r35-QA-*`): canvas·home × dark/light/hybrid `-form`/`-after`, canvas `-sched-form`.
+
+#### 54.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — Pages `built` · 라이브 자산 버전 `r17-20261230f` 확인.
+- 배포 커밋: **`e0e8fa5`** (r35 코드·테스트) · 후속 커밋(리포트·문서).
+- **SHA-256 로컬=라이브 일치 25 / 25** (`index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon*.svg`·`src/*.js` 12개·`tests/r35·r34·r33·r32·r31·r30·r29·r26-selftest.html`, 기록 `/workspace/downloads/r35-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r35_live_report.json`): `tests/r35-selftest.html` **21 / 21** · `r34-selftest.html` **66 / 66** · 페이지 오류 0.
+  - 캔버스 오늘 `+` → `ㅇㄱㅇㄱ` Enter → 입력창 닫힘(`form=false`) · 4줄 표시 · `bodyScroll 184 = bodyClient 184` · 마지막 줄 bottom 785 ≤ 위젯 bottom 798 ≤ 레이어 bottom 900.
+  - 홈 오늘: 헤더 `오늘 5`(내부 진행/완료 요소 없음) · 첫 줄 오프셋 10px = 예정 10px · 최상단 히어로 `0% 오늘 진행률 0 / 5 완료` 유지 · 제출 후 입력창 닫힘.
+- 라이브 캡처: `browser/r35-LIVE-canvas-dark-form.png`, `r35-LIVE-canvas-dark-after.png`, `r35-LIVE-canvas-light-form.png`, `r35-LIVE-canvas-hybrid-form.png`, `r35-LIVE-home-dark-form.png`, `r35-LIVE-home-dark-after.png`, `r35-LIVE-home-light-form.png`, `r35-LIVE-home-hybrid-form.png`.

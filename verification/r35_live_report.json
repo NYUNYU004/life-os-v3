@@ -1,0 +1,191 @@
+{
+  "pagesBuilt": true,
+  "sha256": {
+    "matched": 25,
+    "total": 25,
+    "rows": [
+      {
+        "file": "index.html",
+        "local": "3d21003ee98b854da2445ccebc2c78ba45c3efc23b60f7279181ff581f5976c3",
+        "live": "3d21003ee98b854da2445ccebc2c78ba45c3efc23b60f7279181ff581f5976c3",
+        "match": true
+      },
+      {
+        "file": "styles.css",
+        "local": "fb4d6cf82124f7652a9f15f3045dfd1ee72b832bbd89c6370aafe9b0dcb42203",
+        "live": "fb4d6cf82124f7652a9f15f3045dfd1ee72b832bbd89c6370aafe9b0dcb42203",
+        "match": true
+      },
+      {
+        "file": "favicon.svg",
+        "local": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+        "live": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+        "match": true
+      },
+      {
+        "file": "assets/pplan-icon.svg",
+        "local": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+        "live": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+        "match": true
+      },
+      {
+        "file": "assets/pplan-icon-bright.svg",
+        "local": "381f367475d3b70ad2a69fb4eb0086cb3592fc2ce97e62c594d21af99f682eb4",
+        "live": "381f367475d3b70ad2a69fb4eb0086cb3592fc2ce97e62c594d21af99f682eb4",
+        "match": true
+      },
+      {
+        "file": "src/app.js",
+        "local": "c4d04502ff1b68b9da940a8cafc571532d334ef7c488e97bf6b07dbfd835e849",
+        "live": "c4d04502ff1b68b9da940a8cafc571532d334ef7c488e97bf6b07dbfd835e849",
+        "match": true
+      },
+      {
+        "file": "src/bento.js",
+        "local": "914470be125ac2bcbad3cadf15784847e20b9a6f7bf829e49ffed50a79e37f3a",
+        "live": "914470be125ac2bcbad3cadf15784847e20b9a6f7bf829e49ffed50a79e37f3a",
+        "match": true
+      },
+      {
+        "file": "src/canvas.js",
+        "local": "52370475ecf9a68e852872bc2dc6e05e61ac6a387573a9185a2f30d56e43d10b",
+        "live": "52370475ecf9a68e852872bc2dc6e05e61ac6a387573a9185a2f30d56e43d10b",
+        "match": true
+      },
+      {
+        "file": "src/home.js",
+        "local": "f17d8ad48c217d7815fa49a58088ff38745cbf89f7a7b64b25676969c784d577",
+        "live": "f17d8ad48c217d7815fa49a58088ff38745cbf89f7a7b64b25676969c784d577",
+        "match": true
+      },
+      {
+        "file": "src/memo-panel.js",
+        "local": "46a9d88781a4f3adaa5e3cdbce4610d94127ac19e9a4ab15d5968b4cac0ab2ca",
+        "live": "46a9d88781a4f3adaa5e3cdbce4610d94127ac19e9a4ab15d5968b4cac0ab2ca",
+        "match": true
+      },
+      {
+        "file": "src/mobile.js",
+        "local": "39e1bf2a4eb63f29a333f4761463d803e33e5899f3578e9507da05e552246a0a",
+        "live": "39e1bf2a4eb63f29a333f4761463d803e33e5899f3578e9507da05e552246a0a",
+        "match": true
+      },
+      {
+        "file": "src/nlp.js",
+        "local": "f6c70527cc0bdfe691f335858e9e6a2ccd07b16940efa6e0892c77728881329e",
+        "live": "f6c70527cc0bdfe691f335858e9e6a2ccd07b16940efa6e0892c77728881329e",
+        "match": true
+      },
+      {
+        "file": "src/store.js",
+        "local": "64902bb99a92d78a4e9349ff4c5daf708f038c4835704ed103fd75921804b186",
+        "live": "64902bb99a92d78a4e9349ff4c5daf708f038c4835704ed103fd75921804b186",
+        "match": true
+      },
+      {
+        "file": "src/sync.js",
+        "local": "3715cc1e9c97791262eeedd4862b15743883af941611448d465ee199f630935a",
+        "live": "3715cc1e9c97791262eeedd4862b15743883af941611448d465ee199f630935a",
+        "match": true
+      },
+      {
+        "file": "src/timewidgets.js",
+        "local": "b68aa4b99160914849cbf23bcb7616916cf8042d7a803b1a1d9e041c99793817",
+        "live": "b68aa4b99160914849cbf23bcb7616916cf8042d7a803b1a1d9e041c99793817",
+        "match": true
+      },
+      {
+        "file": "src/workspace.js",
+        "local": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+        "live": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+        "match": true
+      },
+      {
+        "file": "src/question-generator.js",
+        "local": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+        "live": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+        "match": true
+      },
+      {
+        "file": "tests/r35-selftest.html",
+        "local": "bf35388db960acbed8ca6fb0733fa60c14be9e6a23a4043bb6d72691d824d2c3",
+        "live": "bf35388db960acbed8ca6fb0733fa60c14be9e6a23a4043bb6d72691d824d2c3",
+        "match": true
+      },
+      {
+        "file": "tests/r34-selftest.html",
+        "local": "e49fa0ba53b0f8fa997248e6dd1b9be8df80ca2f461332a880b02d69e29f613b",
+        "live": "e49fa0ba53b0f8fa997248e6dd1b9be8df80ca2f461332a880b02d69e29f613b",
+        "match": true
+      },
+      {
+        "file": "tests/r33-selftest.html",
+        "local": "055ab61b157236d2de52a9aa22b2523bc3e5b5a42497f155481cefb47e79d088",
+        "live": "055ab61b157236d2de52a9aa22b2523bc3e5b5a42497f155481cefb47e79d088",
+        "match": true
+      },
+      {
+        "file": "tests/r32-selftest.html",
+        "local": "18b4275ce5f6cac3497a82c099649b7aeb2bd3cea7292cb94ec92266ff14ff09",
+        "live": "18b4275ce5f6cac3497a82c099649b7aeb2bd3cea7292cb94ec92266ff14ff09",
+        "match": true
+      },
+      {
+        "file": "tests/r31-selftest.html",
+        "local": "99daef75c12be63438c0d8ba5e557360c0040ecb7f2feaeb52450e3feb4b6656",
+        "live": "99daef75c12be63438c0d8ba5e557360c0040ecb7f2feaeb52450e3feb4b6656",
+        "match": true
+      },
+      {
+        "file": "tests/r30-selftest.html",
+        "local": "cee02382ee4b741e626d932eef49c643e5eac4e78f07666ea4c7acefbc877900",
+        "live": "cee02382ee4b741e626d932eef49c643e5eac4e78f07666ea4c7acefbc877900",
+        "match": true
+      },
+      {
+        "file": "tests/r29-selftest.html",
+        "local": "750bd90f11177f00a1e17ef4e0071f201ac26b406cdf578e9564563041c3baa8",
+        "live": "750bd90f11177f00a1e17ef4e0071f201ac26b406cdf578e9564563041c3baa8",
+        "match": true
+      },
+      {
+        "file": "tests/r26-selftest.html",
+        "local": "873d2c5cc0bfbb2b8a87ae09f5fb072aa990f7d57099d4d55a056684cbe8b8cd",
+        "live": "873d2c5cc0bfbb2b8a87ae09f5fb072aa990f7d57099d4d55a056684cbe8b8cd",
+        "match": true
+      }
+    ]
+  },
+  "selftest35": {
+    "passed": 21,
+    "failed": 0,
+    "page_errors": [],
+    "failed_items": []
+  },
+  "selftest34_regression": {
+    "passed": 66,
+    "failed": 0,
+    "page_errors": []
+  },
+  "canvas_after_add": {
+    "version": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261230f",
+    "form": false,
+    "items": 4,
+    "bodyScroll": 184,
+    "bodyClient": 184,
+    "lastBottom": 785,
+    "widgetBottom": 798,
+    "layerBottom": 900,
+    "txt": "오늘4 피플랜 디자인 색 지정 ✎ 피플랜 자연어 추가수정 ✎ Logo2 ✎ ㅇㄱㅇㄱ ✎"
+  },
+  "home_after_add": {
+    "form": false,
+    "headTxt": "오늘 5",
+    "hasProgress": false,
+    "items": 5,
+    "todayOffset": 10,
+    "schedOffset": 10,
+    "hero": "0% 오늘 진행률 0 / 5 완료 남은 5개 5오늘1예정0프로젝트0이전 "
+  },
+  "page_errors": []
+}
