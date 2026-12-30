@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r33 — 포스트잇 크기 조절 시 본문 영역 채움 · 글 쓴 만큼 세로 자동 확장 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 480px minmax(1060px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r33 — 포스트잇 본문 영역 채움(resize:none · flex) · 크기 조절 · 글 쓴 만큼 세로 자동 확장 · 3모드 · 체크리스트 · autoFit</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r33results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const iframe = document.getElementById('appPc');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const $ = (s, r) => (r || D(iframe)).querySelector(s);
+const $$ = (s, r) => Array.from((r || D(iframe)).querySelectorAll(s));
+const S = () => W(iframe).__lifeOS.store.getState();
+const ST = () => W(iframe).__lifeOS.store;
+const CV = () => W(iframe).__lifeOS.canvas;
+const stEl = (id) => $(`.sticky[data-sticky-id="${id}"]`);
+const taEl = (id) => $(`.sticky[data-sticky-id="${id}"] .sticky-note-text`);
+const rect = (el) => (el ? el.getBoundingClientRect() : null);
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 60000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+/* DOM 상태 측정: 카드·본문·textarea 의 높이와 아래 빈틈 */
+function geo(id) {
+  const st = stEl(id);
+  if (!st) return null;
+  const ta = st.querySelector('.sticky-note-text');
+  const body = st.querySelector('.sticky-body');
+  const list = st.querySelector('.sticky-list');
+  const sr = rect(st);
+  const tr = ta ? rect(ta) : null;
+  const br = body ? rect(body) : null;
+  const lr = list ? rect(list) : null;
+  return {
+    stH: st.offsetHeight, stW: st.offsetWidth, top: parseFloat(st.style.top), left: parseFloat(st.style.left),
+    taH: ta ? ta.offsetHeight : null, taW: ta ? ta.offsetWidth : null,
+    taClient: ta ? ta.clientHeight : null, taScroll: ta ? ta.scrollHeight : null,
+    gapBottom: tr ? +(sr.bottom - tr.bottom).toFixed(1) : null,
+    bodyGapBottom: br ? +(sr.bottom - br.bottom).toFixed(1) : null,
+    listH: list ? list.offsetHeight : null, listScroll: list ? list.scrollHeight : null, listClient: list ? list.clientHeight : null,
+    listGapBottom: lr ? +(sr.bottom - lr.bottom).toFixed(1) : null,
+    hasTa: !!ta, itemCount: st.querySelectorAll('.sticky-item').length,
+    addBtn: st.querySelector('.sticky-add') ? st.querySelector('.sticky-add').offsetHeight : 0,
+    cls: st.className,
+  };
+}
+
+function fireInput(ta, value) {
+  ta.value = value;
+  ta.dispatchEvent(new (W(iframe).Event)('input', { bubbles: true }));
+}
+
+async function runPc() {
+  const errs = [];
+  iframe.src = '../index.html?r33test=1&cb=' + Date.now();
+  await waitStableApi(iframe, 95000);
+  W(iframe).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(iframe).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const store = ST();
+  store.clearAllData(); store.resetHomeLayout(); store.resetWorkspaceLayout();
+  await sleep(320);
+  store.setTheme('dark');
+  W(iframe).__lifeOS.setPcView('canvas');
+  await sleep(700);
+  CV().setZoom(1);
+  await sleep(200);
+
+  /* ============ A. 텍스트 포스트잇: 본문이 카드 높이를 끝까지 채움 ============ */
+  const n1 = store.addItem({ title: '메모', type: 'note', category: 'idea', memo: '짧은 메모' }).id;
+  store.placeNoteOnCanvas(n1, { x: 320, y: 80, w: 240, h: 180 });
+  await sleep(350);
+  // 수동 세로 340px
+  store.updateSticky(n1, { h: 340, autoH: false });
+  await sleep(400);
+  let g = geo(n1);
+  const csTa = (() => { const ta = taEl(n1); const cs = W(iframe).getComputedStyle(ta); const bs = W(iframe).getComputedStyle(stEl(n1).querySelector('.sticky-body')); return { resize: cs.resize, maxH: cs.maxHeight, flexGrow: cs.flexGrow, height: cs.height, bsDir: bs.flexDirection, bsGrow: bs.flexGrow, bsMinH: bs.minHeight }; })();
+  add('A1 텍스트 포스트잇 height 340px → .sticky-note-text 높이 ≥ 260px 로 꽉 참(빈 아래 공간 없음)', g && g.stH === 340 && g.taH >= 260 && g.gapBottom >= 8 && g.gapBottom <= 18,
+    JSON.stringify({ stH: g.stH, taH: g.taH, gapBottom: g.gapBottom, bodyGapBottom: g.bodyGapBottom }));
+  add('A2 CSS: .sticky-note-text resize:none · max-height:none · flex-grow 1 · .sticky-body column/flex-grow 1/min-height 0', csTa.resize === 'none' && csTa.maxH === 'none' && csTa.flexGrow === '1' && csTa.bsDir === 'column' && csTa.bsGrow === '1' && csTa.bsMinH === '0px',
+    JSON.stringify(csTa));
+  add('A3 네이티브 textarea 리사이즈 핸들 없음(resize:none) + 포스트잇 자체 8방향 핸들 8개 유지', csTa.resize === 'none' && $$('.sticky-resize', stEl(n1)).length === 8, `handles=${$$('.sticky-resize', stEl(n1)).length}`);
+
+  // 가로도 함께: w 420 · h 340
+  store.updateSticky(n1, { w: 420, h: 340, autoH: false });
+  await sleep(350);
+  g = geo(n1);
+  const expectTaW = g.stW - 2 - 24; // border 1×2 + body padding 12×2
+  add('A4 가로 420px 로 늘리면 textarea 폭도 카드 안쪽 끝까지 함께 늘어남(좌우 빈틈 없음)', g.stW === 420 && Math.abs(g.taW - expectTaW) <= 1.5 && g.taH >= 260,
+    JSON.stringify({ stW: g.stW, taW: g.taW, expectTaW, taH: g.taH }));
+
+  // 세로 최소 120px 로 줄이면 textarea 도 함께 줄어듦
+  store.updateSticky(n1, { h: 120, autoH: false });
+  await sleep(350);
+  const gMin = geo(n1);
+  add('A5 세로 120px 로 줄이면 textarea 높이도 함께 줄어듦(카드 안에 머무름 · 빈 공간 없음)', gMin.stH === 120 && gMin.taH >= 70 && gMin.taH <= 80 && gMin.gapBottom >= 8 && gMin.gapBottom <= 18,
+    JSON.stringify({ stH: gMin.stH, taH: gMin.taH, gapBottom: gMin.gapBottom }));
+
+  // 실제 포인터로 남쪽(s) 핸들 드래그 → +120px
+  store.updateSticky(n1, { h: 200, autoH: false });
+  await sleep(300);
+  const sHandle = stEl(n1).querySelector('.sticky-resize.rh-s');
+  const hr = rect(sHandle);
+  const PE = W(iframe).PointerEvent;
+  const mk = (type, x, y) => new PE(type, { bubbles: true, cancelable: true, pointerId: 91, pointerType: 'mouse', isPrimary: true, button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y });
+  const sx = hr.left + hr.width / 2, sy = hr.top + hr.height / 2;
+  sHandle.dispatchEvent(mk('pointerdown', sx, sy));
+  W(iframe).dispatchEvent(mk('pointermove', sx, sy + 40));
+  W(iframe).dispatchEvent(mk('pointermove', sx, sy + 120));
+  W(iframe).dispatchEvent(mk('pointerup', sx, sy + 120));
+  await sleep(450);
+  const gDrag = geo(n1);
+  add('A6 포스트잇 남쪽 핸들 실제 드래그(+120px) → 카드 320px · textarea 가 다시 끝까지 채움 · 저장 autoH:false', Math.abs(gDrag.stH - 320) <= 2 && gDrag.taH >= 250 && gDrag.gapBottom >= 8 && gDrag.gapBottom <= 18 && S().stickies[n1].autoH === false && Math.abs(S().stickies[n1].h - gDrag.stH) <= 1,
+    JSON.stringify({ stH: gDrag.stH, taH: gDrag.taH, gapBottom: gDrag.gapBottom, savedH: S().stickies[n1].h, autoH: S().stickies[n1].autoH }));
+
+  /* ============ B. 다크·라이트·혼합 3모드 · 축소 배율 ============ */
+  store.updateSticky(n1, { w: 240, h: 340, autoH: false });
+  const themeRows = [];
+  for (const th of ['dark', 'light', 'hybrid']) {
+    store.setTheme(th); await sleep(220);
+    const gg = geo(n1);
+    const ta = taEl(n1); const cs = W(iframe).getComputedStyle(ta);
+    themeRows.push({ th, taH: gg.taH, gap: gg.gapBottom, resize: cs.resize, bg: W(iframe).getComputedStyle(stEl(n1)).backgroundColor });
+  }
+  add('B1 다크·라이트·혼합 3모드 모두 height 340px 에서 textarea 높이 ≥ 260px · 아래 빈틈 8~18px · resize none',
+    themeRows.every((r) => r.taH >= 260 && r.gap >= 8 && r.gap <= 18 && r.resize === 'none'),
+    JSON.stringify(themeRows));
+  store.setTheme('dark'); await sleep(200);
+
+  const zoomRows = [];
+  for (const z of [0.45, 0.6, 1]) {
+    CV().setZoom(z); await sleep(350);
+    const gg = geo(n1);
+    zoomRows.push({ z, taH: gg.taH, gap: gg.gapBottom, stH: gg.stH, gapWorld: +(gg.gapBottom / z).toFixed(1) });
+  }
+  add('B2 축소 배율 0.45 · 0.6 · 1 모두 카드 높이 340px · textarea 높이 ≥ 260px(레이아웃 px) · 빈틈 유지',
+    zoomRows.every((r) => r.taH >= 260 && r.gapWorld >= 8 && r.gapWorld <= 18 && r.stH === 340),
+    JSON.stringify(zoomRows));
+
+  /* ============ C. 체크리스트 포스트잇 호환 ============ */
+  const c1 = store.addItem({ title: '체크', type: 'note', memo: '- [ ] 우유\n- [ ] 빵\n- [x] 계란' }).id;
+  store.placeNoteOnCanvas(c1, { x: 600, y: 80, w: 240, h: 300 });
+  store.updateSticky(c1, { h: 300, autoH: false });
+  await sleep(400);
+  let gc = geo(c1);
+  add('C1 체크리스트 포스트잇: textarea 없음 · 항목 3개 · 목록·항목 추가 버튼이 카드 안에 표시 · 아래 빈틈 없음',
+    !gc.hasTa && gc.itemCount === 3 && gc.listH > 0 && gc.addBtn > 0 && gc.listGapBottom >= 30 && gc.listGapBottom <= 70 && gc.stH === 300,
+    JSON.stringify({ hasTa: gc.hasTa, items: gc.itemCount, listH: gc.listH, addBtn: gc.addBtn, listGap: gc.listGapBottom, stH: gc.stH }));
+  const listH0 = gc.listH;
+  store.updateSticky(c1, { h: 420, autoH: false });
+  await sleep(350);
+  gc = geo(c1);
+  add('C2 체크리스트 카드를 420px 로 키우면 목록 영역(.sticky-list)도 함께 늘어남(글자 영역 채움)', gc.stH === 420 && gc.listH > listH0 + 80 && gc.listGapBottom < listH0 * 0 + 70,
+    JSON.stringify({ listH0, listH: gc.listH, listGap: gc.listGapBottom, stH: gc.stH }));
+  store.updateSticky(c1, { h: 150, autoH: false });
+  await sleep(300);
+  const gcShort = geo(c1);
+  add('C3 체크리스트: 내용이 넘치면(150px) 자동 확장 없음 · 목록은 내부 스크롤', gcShort.stH === 150 && gcShort.listScroll > gcShort.listClient,
+    JSON.stringify({ stH: gcShort.stH, listScroll: gcShort.listScroll, listClient: gcShort.listClient }));
+  store.updateSticky(c1, { h: 180, autoH: false });
+  await sleep(250);
+
+  /* ============ D. autoFitSticky 더블클릭 ============ */
+  const longText = Array.from({ length: 9 }, (_, i) => `${i + 1}번째 줄 — 더블클릭하면 글 분량에 맞춰져요`).join('\n');
+  const n2 = store.addItem({ title: '긴 메모', type: 'note', memo: longText }).id;
+  store.placeNoteOnCanvas(n2, { x: 920, y: 80, w: 240, h: 420 });
+  store.updateSticky(n2, { h: 420, autoH: false });
+  await sleep(400);
+  const beforeFit = geo(n2);
+  const se = stEl(n2).querySelector('.sticky-resize.rh-se');
+  se.dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true }));
+  await sleep(500);
+  const afterFit = geo(n2);
+  add('D1 긴 글 포스트잇(420px)에서 핸들 더블클릭 → 글 내용 자연 높이로 줄여 맞춤 · 넘침 0 · autoH:false',
+    afterFit.stH < beforeFit.stH && afterFit.stH >= 120 && afterFit.taScroll <= afterFit.taClient + 2 && afterFit.gapBottom >= 8 && afterFit.gapBottom <= 18 && S().stickies[n2].autoH === false,
+    JSON.stringify({ before: beforeFit.stH, after: afterFit.stH, taH: afterFit.taH, scroll: afterFit.taScroll, client: afterFit.taClient, gap: afterFit.gapBottom, autoH: S().stickies[n2].autoH }));
+  // 짧은 글: 더블클릭 → 4줄 기본 높이(≈133)
+  store.updateSticky(n1, { h: 360, autoH: false });
+  await sleep(300);
+  stEl(n1).querySelector('.sticky-resize.rh-se').dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true }));
+  await sleep(450);
+  const fitShort = geo(n1);
+  add('D2 짧은 글 포스트잇(360px) 더블클릭 → 4줄 기본 높이(≈133px)로 맞춤 · textarea 가 카드 끝까지 채움', fitShort.stH >= 120 && fitShort.stH <= 145 && fitShort.taH >= 80 && fitShort.gapBottom >= 8 && fitShort.gapBottom <= 18,
+    JSON.stringify({ stH: fitShort.stH, taH: fitShort.taH, gap: fitShort.gapBottom }));
+
+  /* ============ E. r33: 글 쓴 만큼 세로 자동 확장 ============ */
+  const n3 = store.addItem({ title: '자동 확장', type: 'note', memo: '' }).id;
+  store.placeNoteOnCanvas(n3, { x: 320, y: 470, w: 240, h: 180, autoH: true });
+  await sleep(400);
+  const e0 = geo(n3);
+  let ta3 = taEl(n3);
+  ta3.focus();
+  const text8 = Array.from({ length: 8 }, (_, i) => `${i + 1}번째 줄: 글을 쓰면 포스트잇이 세로로 알아서 늘어나요`).join('\n');
+  fireInput(ta3, text8);
+  await sleep(80);
+  const e1 = geo(n3);
+  const ae1 = D(iframe).activeElement;
+  add('E1 긴 여러 줄(8줄) 입력 → input 직후 포스트잇 카드 높이가 세로로 자동 확장 · 스크롤 잘림 0(ta.scrollHeight ≤ ta.clientHeight + 2)',
+    e1.stH > e0.stH + 60 && e1.taScroll <= e1.taClient + 2 && e1.gapBottom >= 8 && e1.gapBottom <= 18,
+    JSON.stringify({ before: e0.stH, after: e1.stH, taH: e1.taH, scroll: e1.taScroll, client: e1.taClient, gap: e1.gapBottom }));
+  add('E2 입력 직후 포커스가 textarea 에 유지(카드 위치·왼쪽 위 좌표 그대로 · 값 유지)', ae1 === ta3 && e1.top === e0.top && e1.left === e0.left && ta3.value === text8,
+    JSON.stringify({ active: ae1 === ta3, top: [e0.top, e1.top], left: [e0.left, e1.left] }));
+
+  // 디바운스 저장(450ms) 후: 상태 memo·h 저장 · 재렌더에도 포커스/커서 유지
+  const curTa = taEl(n3);
+  curTa.focus();
+  curTa.setSelectionRange(curTa.value.length, curTa.value.length);
+  await sleep(750);
+  const e2 = geo(n3);
+  const ae2 = D(iframe).activeElement;
+  const st3 = S().stickies[n3];
+  add('E3 디바운스 저장 후: memo 저장 · st.h = DOM 높이 · autoH:false · 스크롤 잘림 0', S().items[n3].memo === text8 && Math.abs(st3.h - e2.stH) <= 1 && st3.autoH === false && e2.taScroll <= e2.taClient + 2,
+    JSON.stringify({ memoOk: S().items[n3].memo === text8, stH: st3.h, domH: e2.stH, autoH: st3.autoH, scroll: e2.taScroll, client: e2.taClient }));
+  add('E4 저장(재렌더) 뒤에도 textarea 포커스와 커서 위치(끝)가 그대로 유지', ae2 === taEl(n3) && typeof ae2.selectionStart === 'number' && ae2.selectionStart === text8.length,
+    JSON.stringify({ active: ae2 === taEl(n3), sel: ae2 && ae2.selectionStart, len: text8.length }));
+
+  // 수동으로 키운 높이는 유지(줄이지 않음), 넘치면 그 위로 더 늘어남
+  store.updateSticky(n3, { h: 460, autoH: false });
+  await sleep(350);
+  const e3 = geo(n3);
+  const ta3b = taEl(n3);
+  ta3b.focus();
+  fireInput(ta3b, '짧게 고침');
+  await sleep(80);
+  const e4 = geo(n3);
+  add('E5 수동으로 키워 둔 높이(460px)는 짧은 글로 바꿔도 유지(줄이지 않음)', e4.stH === 460 && Math.abs(e3.stH - 460) <= 1,
+    JSON.stringify({ manual: e3.stH, afterShort: e4.stH }));
+  const text16 = Array.from({ length: 16 }, (_, i) => `${i + 1}번째 줄: 아주 긴 내용을 계속 입력하면 카드가 계속 세로로 늘어나요`).join('\n');
+  const ta3c = taEl(n3);
+  ta3c.focus();
+  fireInput(ta3c, text16);
+  await sleep(80);
+  const e5 = geo(n3);
+  add('E6 수동 높이(460px)를 넘치는 16줄 입력 → 460px 위로 추가 확장 · 스크롤 잘림 0', e5.stH > 460 && e5.taScroll <= e5.taClient + 2 && e5.gapBottom >= 8 && e5.gapBottom <= 18,
+    JSON.stringify({ stH: e5.stH, taH: e5.taH, scroll: e5.taScroll, client: e5.taClient, gap: e5.gapBottom }));
+
+  // 초기/재렌더 시 자동 확장: 처음부터 긴 메모를 가진 포스트잇(기본 4줄 높이/autoH)도 렌더하면 넘침 없이 늘어남
+  const longMemo = Array.from({ length: 10 }, (_, i) => `기존 메모 ${i + 1}번째 줄 — 처음 렌더할 때도 내용만큼 펼쳐져요`).join('\n');
+  const n4 = store.addItem({ title: '기존 긴 메모', type: 'note', memo: longMemo }).id;
+  store.placeNoteOnCanvas(n4, { x: 600, y: 470, w: 240, h: 140, autoH: true });
+  await sleep(500);
+  const e6 = geo(n4);
+  add('E7 처음부터 긴 메모(10줄) 포스트잇도 초기 렌더 시 내용 분량만큼 자동 확장 · 스크롤 잘림 0 · 아래 빈틈 없음',
+    e6.stH > 200 && e6.taScroll <= e6.taClient + 2 && e6.gapBottom >= 8 && e6.gapBottom <= 18,
+    JSON.stringify({ stH: e6.stH, taH: e6.taH, scroll: e6.taScroll, client: e6.taClient, gap: e6.gapBottom }));
+  await sleep(350);
+  const e7 = geo(n4);
+  add('E8 초기 렌더 확장 뒤 저장 상태(st.h·autoH)도 갱신', Math.abs(S().stickies[n4].h - e7.stH) <= 1 && S().stickies[n4].autoH === false,
+    JSON.stringify({ stH: e7.stH, savedH: S().stickies[n4].h, autoH: S().stickies[n4].autoH }));
+
+  // 체크리스트는 입력 자동 확장 규칙과 무관(기존 동작 유지)
+  const gcAfter = geo(c1);
+  add('E9 체크리스트 포스트잇은 영향 없음(textarea 없음 · 180px 유지)', !gcAfter.hasTa && gcAfter.stH === 180, JSON.stringify({ hasTa: gcAfter.hasTa, stH: gcAfter.stH }));
+
+  add('F1 페이지·콘솔 오류 없음', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+  /* ============ G. 새로고침 후에도 늘어난 높이 유지 ============ */
+  const savedBefore = { h3: S().stickies[n3].h, h4: S().stickies[n4].h };
+  await sleep(500);
+  iframe.src = '../index.html?r33test=2&cb=' + Date.now();
+  await waitStableApi(iframe, 95000);
+  await sleep(700);
+  W(iframe).__lifeOS.setPcView('canvas');
+  await sleep(900);
+  CV().setZoom(1);
+  await sleep(250);
+  const r3 = geo(n3), r4 = geo(n4);
+  add('G1 새로고침(IndexedDB 복원) 후에도 늘어난 세로 높이 유지 · 스크롤 잘림 0 · 빈 공간 없음',
+    !!r3 && !!r4 && Math.abs(r3.stH - savedBefore.h3) <= 2 && Math.abs(r4.stH - savedBefore.h4) <= 2 && r3.taScroll <= r3.taClient + 2 && r4.taScroll <= r4.taClient + 2 && r3.gapBottom >= 8 && r3.gapBottom <= 18 && r4.gapBottom >= 8 && r4.gapBottom <= 18,
+    JSON.stringify({ saved: savedBefore, reloaded: r3 && r3.stH, reloaded4: r4 && r4.stH, scroll3: r3 && r3.taScroll, client3: r3 && r3.taClient, gap3: r3 && r3.gapBottom }));
+  const g1 = geo(n1);
+  add('G2 새로고침 후 수동 크기 조절 포스트잇도 그대로(높이 유지 · 본문 꽉 참)', !!g1 && Math.abs(g1.stH - 133) <= 12 && g1.taH >= 80 && g1.gapBottom >= 8 && g1.gapBottom <= 18,
+    JSON.stringify(g1));
+
+  /* ============ H. 축소 배율에서 프로젝트 하위 노드 겹침 0 ============ */
+  const st2 = ST();
+  st2.clearAllData(); st2.resetHomeLayout(); st2.resetWorkspaceLayout(); await sleep(350);
+  st2.setTheme('dark'); CV().setZoom(1); await sleep(250);
+  const nodeOf = (iid) => Object.values(S().canvas.nodes).find((n) => n.itemId === iid) || null;
+  const proj = st2.addItem({ title: 'P.Plan(피플랜)', type: 'task', category: 'project' }).id;
+  const chA = st2.addSubtask(proj, '자연어', {}).item.id; st2.addSubtask(chA, '자연어 인식', {}); st2.updateItem(chA, { memo: '자연어 처리 메모' });
+  const chB = st2.addSubtask(proj, '디자인', {}).item.id; st2.addSubtask(chB, '디자인/호버모드', {}); st2.updateItem(chB, { memo: '디자인 메모' });
+  const chC = st2.addSubtask(proj, '모바일 ui', {}).item.id;
+  st2.placeOnCanvas(proj, 700, 480);
+  st2.placeOnCanvas(chA, 1050, 100);
+  st2.placeOnCanvas(chB, 1000, 560);
+  st2.placeOnCanvas(chC, 1250, 300);
+  await sleep(400);
+  CV().runAutoArrange(); await sleep(1000);
+  CV().setZoom(1); await sleep(400);
+
+  const overlapInfo = () => {
+    const stt = S();
+    const ids = [proj, chA, chB, chC].map((iid) => nodeOf(iid)).filter(Boolean);
+    const world = ids.map((n) => { const el = $(`.node[data-node-id="${n.id}"]`); return { t: stt.items[n.itemId].title, x: n.x, y: n.y, w: el ? el.offsetWidth : 0, h: el ? el.offsetHeight : 0 }; });
+    const screen = ids.map((n) => { const el = $(`.node[data-node-id="${n.id}"]`); const r = el ? el.getBoundingClientRect() : null; return { t: stt.items[n.itemId].title, x: r ? r.left : 0, y: r ? r.top : 0, w: r ? r.width : 0, h: r ? r.height : 0 }; });
+    const pairs = (arr) => { const out = []; for (let i = 0; i < arr.length; i += 1) for (let j = i + 1; j < arr.length; j += 1) { const a = arr[i], b = arr[j]; const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x); const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); if (ox > 0.5 && oy > 0.5) out.push(`${a.t}↔${b.t}`); } return out; };
+    return { world: pairs(world), screen: pairs(screen), children: world.filter((r) => r.t !== 'P.Plan(피플랜)') };
+  };
+  const zoomSteps = [1, 0.7, 0.6, 0.55, 0.45, 0.25, 0.1, 1];
+  const zRows = [];
+  for (const z of zoomSteps) {
+    CV().setZoom(z); await sleep(560);
+    const oi = overlapInfo();
+    zRows.push({ z: +(S().canvas.view.zoom).toFixed(2), lv: $('[data-zoom-level]') ? $('[data-zoom-level]').dataset.zoomLevel : '', world: oi.world.length, screen: oi.screen.length, wp: oi.world, sp: oi.screen, children: oi.children, n: oi.children.length });
+  }
+  add('H1 체크리스트 펼친 프로젝트 하위 노드 3개(자연어·디자인·모바일 ui) — 전체 정렬 후 100%→70%→60%→55%→45%→25%→10%→100% 모든 배율에서 world 겹침 0',
+    zRows.every((r) => r.world === 0 && r.n === 3), JSON.stringify(zRows.map((r) => ({ z: r.z, lv: r.lv, w: r.world, n: r.n, wp: r.wp }))));
+  add('H2 화면 좌표(screen getBoundingClientRect)에서도 모든 배율 겹침 0 · 하위 노드 3개 표시',
+    zRows.every((r) => r.screen === 0), JSON.stringify(zRows.map((r) => ({ z: r.z, s: r.screen, sp: r.sp }))));
+  const at100 = zRows.find((r) => r.z === 1), at45 = zRows.find((r) => r.z === 0.45);
+  const gapMin = (r) => { const cs = r.children.slice().sort((a, b) => a.y - b.y); let g = Infinity; for (let i = 1; i < cs.length; i += 1) g = Math.min(g, cs[i].y - (cs[i - 1].y + cs[i - 1].h)); return g; };
+  add('H3 45% 축소(far 표시)에서 노드가 전체 내용(메모·+ 하위 작업)으로 100%보다 커져도 형제 세로 간격 16px 이상 유지',
+    at45 && at100 && gapMin(at45) >= 16 && at45.children.some((c, i) => c.h > at100.children[i].h),
+    JSON.stringify({ gap45: gapMin(at45), gap100: gapMin(at100), h100: at100.children.map((c) => c.h), h45: at45.children.map((c) => c.h) }));
+
+  // 예전 배치(100%에선 안 겹치고 축소 시만 겹치는 좌표)로 돌린 뒤 45% → 자동 겹침 정리
+  CV().setZoom(1); await sleep(350);
+  const rn = nodeOf(proj);
+  st2.moveNodes([
+    { nodeId: nodeOf(chA).id, x: rn.x + 420, y: 120 },
+    { nodeId: nodeOf(chB).id, x: rn.x + 420, y: 285 },
+    { nodeId: nodeOf(chC).id, x: rn.x + 420, y: 450 },
+  ], { manual: false });
+  await sleep(450);
+  const stale100 = overlapInfo();
+  CV().setZoom(0.45); await sleep(1100);
+  const stale45 = overlapInfo();
+  add('H4 예전 배치(100%에선 안 겹침·축소 시 겹침) 상태로 45% 축소 → 자동으로 아래로 밀어 겹침 0(배율 때문에 생긴 겹침만 정리)',
+    stale100.world.length === 0 && stale45.world.length === 0 && stale45.screen.length === 0,
+    JSON.stringify({ at100: stale100.world, at45: stale45.world, w45: stale45.world, s45: stale45.screen, y: stale45.children.map((c) => c.y) }));
+  CV().setZoom(1); await sleep(400);
+
+  /* ============ I. 최소 축소 배율 10% ============ */
+  CV().setZoom(0.05); await sleep(300);
+  add('I1 zoom 0.05 요청 → 하한 10%(0.10)로 고정 · 라벨 10%', Math.abs(S().canvas.view.zoom - 0.10) < 1e-6 && $('#zoom-label').textContent === '10%',
+    JSON.stringify({ z: S().canvas.view.zoom, label: $('#zoom-label').textContent }));
+  CV().setZoom(1); await sleep(200);
+  CV().zoomBy(0.01); await sleep(200);
+  add('I2 zoomBy 축소도 10% 하한', Math.abs(S().canvas.view.zoom - 0.10) < 1e-6, String(S().canvas.view.zoom));
+  CV().setZoom(0.2); await sleep(200);
+  const vpEl = $('#canvas-viewport'); const vpr = vpEl.getBoundingClientRect();
+  vpEl.dispatchEvent(new (W(iframe).WheelEvent)('wheel', { deltaY: 4000, clientX: vpr.left + 300, clientY: vpr.top + 300, bubbles: true, cancelable: true }));
+  await sleep(300);
+  add('I3 마우스 휠 축소도 10% 하한', Math.abs(S().canvas.view.zoom - 0.10) < 1e-6, String(S().canvas.view.zoom));
+  let pinchDefault = null, pinchMin = null;
+  try {
+    const storeMod = await import('../src/store.js?v=r17-20261230d');
+    pinchDefault = storeMod.computePinchView({ zoom: 0.5, panX: 0, panY: 0 }, { x: 100, y: 100 }, 400, { x: 100, y: 100 }, 20, { left: 0, top: 0 });
+    pinchMin = storeMod.computePinchView({ zoom: 2.0, panX: 0, panY: 0 }, { x: 100, y: 100 }, 400, { x: 100, y: 100 }, 20, { left: 0, top: 0 }, { zoomMin: 0.10, zoomMax: 2.0 });
+  } catch (e) { errs.push('import: ' + String(e)); }
+  add('I4 핀치 줌 하한 10% (computePinchView 기본 zoomMin = 0.10)', !!pinchDefault && !!pinchMin && Math.abs(pinchDefault.zoom - 0.10) < 1e-9 && Math.abs(pinchMin.zoom - 0.10) < 1e-9,
+    JSON.stringify({ d: pinchDefault && pinchDefault.zoom, m: pinchMin && pinchMin.zoom }));
+  // 한눈에 보기(fit) — 프로젝트가 많으면 55% 아래로도 내려가 10% 하한까지 전체를 한 화면에
+  CV().setZoom(1); await sleep(200);
+  st2.clearAllData(); st2.resetHomeLayout(); st2.resetWorkspaceLayout(); await sleep(300);
+  for (let r = 0; r < 4; r += 1) for (let c = 0; c < 4; c += 1) {
+    const pid = st2.addItem({ title: `프로젝트 ${r * 4 + c + 1}`, type: 'task', category: 'project' }).id;
+    st2.placeOnCanvas(pid, 72 + c * 900, 72 + r * 760);
+  }
+  await sleep(600);
+  CV().fitView(); await sleep(600);
+  const zf = S().canvas.view.zoom;
+  add('I5 한눈에 보기(fit): 프로젝트 16개가 55% 아래로도 축소되어 전체가 한 화면에(10% 하한) · 라벨 일치',
+    zf < 0.55 && zf >= 0.10 - 1e-9 && $('#zoom-label').textContent === Math.round(zf * 100) + '%',
+    JSON.stringify({ zoom: zf, label: $('#zoom-label').textContent }));
+  CV().setZoom(1); await sleep(250);
+
+  /* ============ J. 내부 정렬 (루트 고정 · 하위 트리만 정렬) + 툴바/우클릭 메뉴 이름·순서 ============ */
+  const tbInner = $('#btn-align-inner'), tbAll = $('#btn-auto-arrange');
+  const tbTexts = $$('#canvas-toolbar .tb-btn').map((b) => b.textContent.trim());
+  add('J1 상단 툴바: 내부 정렬이 전체 정렬보다 왼쪽(먼저) · 라벨/툴팁 문구 통일',
+    !!tbInner && !!tbAll && tbInner.textContent.trim() === '내부 정렬' && tbAll.textContent.trim() === '전체 정렬' &&
+    tbTexts.indexOf('내부 정렬') >= 0 && tbTexts.indexOf('전체 정렬') === tbTexts.indexOf('내부 정렬') + 1 &&
+    /루트 위치는 그대로/.test(tbInner.title) && /큰 틀 위치까지/.test(tbAll.title),
+    JSON.stringify({ first: tbTexts.slice(0, 6), ti: tbInner ? tbInner.title : '', ta: tbAll ? tbAll.title : '' }));
+  const vp2 = $('#canvas-viewport'); const vpr2 = vp2.getBoundingClientRect();
+  vp2.dispatchEvent(new (W(iframe).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, clientX: vpr2.left + 30, clientY: vpr2.top + 30, button: 2 }));
+  await sleep(180);
+  const ctxEl = $('#canvas-context-menu');
+  const ctxItems = ctxEl ? Array.from(ctxEl.querySelectorAll('.ctx-item')).map((b) => ({ act: b.dataset.ctxAction, t: b.textContent.trim(), title: b.title })) : [];
+  D(iframe).dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Escape', bubbles: true }));
+  const ciInner = ctxItems.findIndex((x) => x.act === 'align-inner'), ciAll = ctxItems.findIndex((x) => x.act === 'auto-arrange');
+  add('J2 빈 캔버스 우클릭 메뉴: 내부 정렬이 전체 정렬보다 먼저 · 문구/툴팁 일치',
+    ciInner >= 0 && ciAll === ciInner + 1 && /내부 정렬/.test(ctxItems[ciInner].t) && /전체 정렬/.test(ctxItems[ciAll].t) && /루트 위치는 그대로/.test(ctxItems[ciInner].title) && /큰 틀 위치까지/.test(ctxItems[ciAll].title),
+    JSON.stringify(ctxItems));
+
+  // 사용자가 멀리 옮겨 둔 루트 + 어긋난 하위 3개 → 내부 정렬
+  st2.clearAllData(); st2.resetHomeLayout(); st2.resetWorkspaceLayout(); await sleep(300);
+  CV().setZoom(1); await sleep(200);
+  const p2 = st2.addItem({ title: 'P.Plan(피플랜)', type: 'task', category: 'project' }).id;
+  const a2 = st2.addSubtask(p2, '자연어', {}).item.id; st2.addSubtask(a2, '자연어 인식', {}); st2.updateItem(a2, { memo: '자연어 처리 메모' });
+  const b2 = st2.addSubtask(p2, '디자인', {}).item.id; st2.addSubtask(b2, '디자인/호버모드', {}); st2.updateItem(b2, { memo: '디자인 메모' });
+  const c2 = st2.addSubtask(p2, '모바일 ui', {}).item.id;
+  st2.placeOnCanvas(p2, 700, 480);
+  st2.placeOnCanvas(a2, 1050, 100);
+  st2.placeOnCanvas(b2, 1000, 560);
+  st2.placeOnCanvas(c2, 1250, 300);
+  await sleep(400);
+  const posOf = (iid) => { const n = nodeOf(iid); return n ? { x: n.x, y: n.y, manual: n.manual } : null; };
+  const beforeInner = { p: posOf(p2), a: posOf(a2), b: posOf(b2), c: posOf(c2) };
+  $('#btn-align-inner').click(); await sleep(700);
+  const afterInner = { p: posOf(p2), a: posOf(a2), b: posOf(b2), c: posOf(c2) };
+  const rootFixed = afterInner.p.x === beforeInner.p.x && afterInner.p.y === beforeInner.p.y;
+  const sameCol = afterInner.a.x === afterInner.b.x && afterInner.b.x === afterInner.c.x && afterInner.a.x > afterInner.p.x + 300;
+  const ys = [afterInner.a.y, afterInner.b.y, afterInner.c.y].sort((m, n) => m - n);
+  const mono = ys[0] < ys[1] && ys[1] < ys[2];
+  const innerOi = overlapInfo();
+  CV().setZoom(0.45); await sleep(650);
+  const inner45 = overlapInfo();
+  CV().setZoom(1); await sleep(400);
+  const toastTxt = ($('.toast .toast-msg') && $('.toast .toast-msg').textContent) || '';
+  add('J3 내부 정렬 클릭 → 루트 좌표 불변 · 하위 3개 같은 열(x)에 세로 반듯 · 겹침 0(100%·45%) · manual:false · 토스트',
+    rootFixed && sameCol && mono && innerOi.world.length === 0 && inner45.world.length === 0 && inner45.screen.length === 0 &&
+    afterInner.a.manual === false && afterInner.b.manual === false && afterInner.c.manual === false && /내부 정렬/.test(toastTxt),
+    JSON.stringify({ rootFixed, sameCol, mono, before: beforeInner, after: afterInner, o100: innerOi.world, o45: inner45.wp, toast: toastTxt }));
+  // Undo 1회 → 원래 흩어진 좌표로 복원
+  st2.undo(); await sleep(600);
+  const undoInner = { p: posOf(p2), a: posOf(a2), b: posOf(b2), c: posOf(c2) };
+  add('J4 내부 정렬 Undo 1회 → 원래 흩어져 있던 좌표로 복원',
+    undoInner.p.x === beforeInner.p.x && undoInner.p.y === beforeInner.p.y && undoInner.a.x === beforeInner.a.x && undoInner.a.y === beforeInner.a.y && undoInner.b.x === beforeInner.b.x && undoInner.b.y === beforeInner.b.y && undoInner.c.x === beforeInner.c.x && undoInner.c.y === beforeInner.c.y,
+    JSON.stringify({ before: beforeInner, undo: undoInner }));
+  // 잠긴 하위 노드는 움직이지 않음
+  st2.setNodeLocked(nodeOf(c2).id, true); await sleep(350);
+  const cLockPos = posOf(c2);
+  CV().alignSubtreesInPlace(); await sleep(600);
+  const lockAfter = { a: posOf(a2), b: posOf(b2), c: posOf(c2) };
+  add('J5 잠근 하위 노드는 내부 정렬에서도 제자리(잠금 유지) · 나머지 하위는 정렬',
+    lockAfter.c.x === cLockPos.x && lockAfter.c.y === cLockPos.y && lockAfter.a.x === lockAfter.b.x && lockAfter.a.x > beforeInner.p.x + 300,
+    JSON.stringify({ cLock: cLockPos, after: lockAfter }));
+  st2.setNodeLocked(nodeOf(c2).id, false); await sleep(250);
+
+  add('Z1 페이지·콘솔 오류 없음(최종)', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r33 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r33done = true;
+})();
+</script>
+</body>
+</html>

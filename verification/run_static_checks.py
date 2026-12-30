@@ -201,10 +201,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230c'
+    ver_r = 'r17-20261230d'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r31/r32 자산 버전 r17-20261230c 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r33 자산 버전 r17-20261230d 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) and 'r17-20261230c' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1164,7 +1164,7 @@ def main():
     check("r16 NLP 등록 직후 확인/수정/되돌리기 스트립", all(k in app_js for k in ["showNlpResult", "nlp-result", "data-nlp-res=\"edit\"", "data-nlp-res=\"undo\""]) and 'id="nlp-result"' in html)
     check("r16 자연어 날짜 규칙: 이번 주 내로(일요일)·부터(시작일)·까지(마감일)·연말정산/오늘의집 오인 금지·반복 일정", all(k in nlp_js for k in ["이번\\s*주\\s*(?:내로|안에|내|까지|중으로)", "bound: recurrence", "매주|매\\s*주", "매월|매\\s*달", "오늘(?!의|날)", "연말까지", "weekdayInWeek"]))
     check("r16 캔버스 화면 고정 위젯 vs 배율 연동 위젯 분리(zoomLinked·우클릭 전환)", all(k in canvas_js for k in ["widgetWorldLayer", "is-screen-fixed", "is-zoom-linked", "zoomLinked", "화면 고정으로 전환", "dataset.zoomLinked"]) and "widget-fixed-layer" in css)
-    check("r16 자동 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외·최소 55%", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "Math.max(ZOOM_MIN, 0.55)" in canvas_js)
+    check("r16 전체 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외 · 최소 배율 10%(r33)", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1)" in canvas_js and "const ZOOM_MIN = 0.10;" in canvas_js)
     check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
     check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
     check("r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["TIMER_PRESETS = [10, 30, 60]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "tw-presets", "tw-custom-input", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
@@ -1301,8 +1301,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230c",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230c' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230d",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230d' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1560,6 +1560,42 @@ def main():
                                                                "C1 노드 ✏️", "C2 인라인 입력칸", "C3 노드 퀵바", "C5 캔버스 위젯 행", "D1 캔버스 노드 우클릭", "D2 우클릭", "D3 프로젝트 노드", "D4 우클릭", "D4b 포스트잇 변환",
                                                                "E1 캔버스 위젯 할 일 행 우클릭", "E2 위젯 행 우클릭 시", "E3 행 메뉴", "E9 행 메뉴", "F1 캔버스 예정 날짜 박스", "F3 예정 날짜 그룹", "F4 홈 예정 날짜 박스", "G1 홈 할 일 행 우클릭",
                                                                "H1 홈 진행 중 프로젝트 3개", "H2 프로젝트 카드 드래그", "H3 프로젝트 순서", "I1 '캔버스에서 정리", "J1 새 기기", "K1 모바일 390px"]))
+
+    # ---- r33: 포스트잇 본문 채움·세로 자동 확장 · 축소 배율 노드 겹침 0 · 최소 배율 10% · 제자리 내부 정렬 ----
+    r33_canvas = read(os.path.join(SRC, "canvas.js"))
+    r33_store = read(os.path.join(SRC, "store.js"))
+    r33_css = read(os.path.join(PROTO, "styles.css"))
+    r33_app = read(os.path.join(SRC, "app.js"))
+    r33_html = read(os.path.join(PROTO, "index.html"))
+    r33_selftest = read(os.path.join(PROTO, "tests", "r33-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r33-selftest.html")) else ""
+    check("r33 CSS: .sticky-note-text flex 1 1 auto · height 100% · min-height 72px · max-height none · resize none · .sticky-body flex 1 1 auto/min-height 0",
+          all(k in r33_css for k in ["flex: 1 1 auto; width: 100%; height: 100%; box-sizing: border-box; min-height: 72px; max-height: none; resize: none;", ".sticky-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;", "flex: 1 1 auto;\n  min-height: 0;\n  padding: 0 12px 12px;"]) and ".sticky-note-text {\n  flex: 1 1 auto;" in r33_css)
+    check("r33 canvas.js: 텍스트 포스트잇 세로 자동 확장(growStickyTextToFit: scrollHeight > clientHeight → 카드 높이 증가·autoH:false defer) · input 이벤트 즉시 반영 · 렌더 시 자동 확장 + 늦게 저장",
+          all(k in r33_canvas for k in ["function growStickyTextToFit(elSt, stickyId)", "function stickyTextOverflowPx(ta)", "return extra > 1 ? Math.ceil(extra) : 0;", "store.resizeSticky(stickyId, { h: nextH, autoH: false }, { defer: true, checkpoint: false, label: '메모 높이 자동 확장' });", "growStickyTextToFit(elStNow, sid);", "growStickyTextToFit(elSt, st.id);", "grownIds.push(st.id);"]) and
+          "if (keepFocus && keepFocus.sid)" in r33_canvas and "focus({ preventScroll: true })" in r33_canvas)
+    check("r33 canvas.js: autoFitSticky — textarea 는 내용 자연 높이(stickyTextNaturalHeight · 4줄 기본)로 맞춤 · 텍스트 포스트잇은 autoH:false",
+          "stickyTextNaturalHeight(k)" in r33_canvas and "function stickyTextNaturalHeight(ta)" in r33_canvas and "autoH: hasTextArea ? false : true" in r33_canvas and "const base4 = Math.ceil(4 * lh + padV);" in r33_canvas)
+    check("r33 canvas.js: 배율 독립 레이아웃 크기(layoutSizes: far/mid/current 최대) 로 자동 정렬 sizes 대체 · measureLayoutSizes · 축소 배율 겹침 자동 정리(fixSiblingOverlapsAtFar)",
+          all(k in r33_canvas for k in ["const layoutSizes = new Map();", "const midSizes = new Map();", "function layoutSizesObj()", "function measureLayoutSizes()", "function scheduleSiblingOverlapFix()", "function fixSiblingOverlapsAtFar()", "measureLayoutSizes();", "scheduleSiblingOverlapFix();", "store.moveNodes(moves, { manual: false, label: '축소 배율 겹침 정리' });", "const GAP = 16;"])
+          and "sizes: layoutSizesObj()" in r33_canvas and "sizes: Object.fromEntries(sizes)" not in r33_canvas.replace("getNodeSizes: () => Object.fromEntries(sizes)", ""))
+    check("r33 축소 배율 하한 10%: canvas ZOOM_MIN 0.10 · fitView 하한 ZOOM_MIN · store computePinchView 기본 0.10",
+          "const ZOOM_MIN = 0.10;" in r33_canvas and "clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1)" in r33_canvas and "const minZ = Number.isFinite(o.zoomMin) ? o.zoomMin : 0.10;" in r33_store)
+    check("r33 store.js: computeInPlaceLayout(루트 좌표 고정 · 하위·손자만 오른쪽 열+세로 티디 트리 · 잠금 제외 · 장애물 회피) + alignSubtreesInPlace(manual:false · '제자리 내부 정렬' 1커밋 Undo)",
+          all(k in r33_store for k in ["export function computeInPlaceLayout(state, layout)", "alignSubtreesInPlace(layout)", "const roots = nodes.filter((n) => alive(n) && !parentOf.has(n.id)", "res.changed = changed;", "{ label: '제자리 내부 정렬' }", "computeInPlaceLayout(s, Object.assign({ today: todayStr }, lay))"]) and
+          "label: '전체 정렬'" in r33_store and "{ label: '자동 정렬' }" not in r33_store)
+    check("r33 index.html 툴바: 내부 정렬(#btn-align-inner)이 전체 정렬(#btn-auto-arrange)보다 먼저 · 라벨/툴팁 통일(자동 정렬 버튼 라벨 제거)",
+          'id="btn-align-inner" title="내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리">내부 정렬</button>' in r33_html and
+          'id="btn-auto-arrange" title="전체 정렬 — 큰 틀 위치까지 캔버스 전체 정리' in r33_html and
+          r33_html.index('id="btn-align-inner"') < r33_html.index('id="btn-auto-arrange"') and '>자동 정렬</button>' not in r33_html and
+          "$('#btn-align-inner').addEventListener('click'" in r33_app and "canvas.alignSubtreesInPlace();" in r33_app)
+    check("r33 canvas.js 빈 캔버스 우클릭 메뉴: 내부 정렬(align-inner)이 전체 정렬(auto-arrange)보다 먼저 · 문구/툴팁 일치",
+          'data-ctx-action="align-inner" title="루트 위치는 그대로 두고 하위 노드·선만 정리">▤ 내부 정렬</button>' in r33_canvas and
+          'data-ctx-action="auto-arrange" title="큰 틀 위치까지 캔버스 전체 정리">▦ 전체 정렬</button>' in r33_canvas and
+          r33_canvas.index('data-ctx-action="align-inner"') < r33_canvas.index('data-ctx-action="auto-arrange"') and
+          "} else if (act === 'align-inner') {\n      api.alignSubtreesInPlace();" in r33_canvas and
+          "ui.toast(`전체 정렬: ${nMoved}개 요소 정돈" in r33_canvas)
+    check("r33 실브라우저 셀프테스트 파일 존재 — 포스트잇 본문 채움/리사이즈/3모드/체크리스트/autoFit/자동 확장/새로고침 유지 · 축소 배율 겹침 0 · 10% 하한 · 내부 정렬/툴바/메뉴",
+          bool(r33_selftest) and all(k in r33_selftest for k in ["A1 텍스트 포스트잇 height 340px", "A2 CSS: .sticky-note-text resize:none", "A6 포스트잇 남쪽 핸들", "B1 다크·라이트·혼합 3모드", "B2 축소 배율 0.45", "C1 체크리스트 포스트잇", "D1 긴 글 포스트잇", "D2 짧은 글 포스트잇", "E1 긴 여러 줄(8줄) 입력", "E3 디바운스 저장 후", "E5 수동으로 키워 둔 높이", "E7 처음부터 긴 메모(10줄)", "G1 새로고침(IndexedDB 복원) 후에도", "H1 체크리스트 펼친 프로젝트 하위 노드 3개", "H2 화면 좌표", "H3 45% 축소(far 표시)", "H4 예전 배치", "I1 zoom 0.05 요청", "I3 마우스 휠 축소도 10% 하한", "I4 핀치 줌 하한 10%", "I5 한눈에 보기(fit)", "J1 상단 툴바", "J2 빈 캔버스 우클릭 메뉴", "J3 내부 정렬 클릭", "J4 내부 정렬 Undo", "J5 잠근 하위 노드"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

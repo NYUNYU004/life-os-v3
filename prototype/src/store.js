@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230c';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230c';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230d';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230d';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -2606,6 +2606,174 @@ export function computeAutoLayout(state, layout) {
   return { moved, movedStickies, attachedMoved, skipped, columns: maxDepth + 1, areas, areaColumns, indepTop };
 }
 
+/**
+ * r33: 제자리 내부 정렬 — 루트(최상위 부모) 노드의 현재 (x, y) 위치는 그대로 두고,
+ * 그 루트에서 뻗어 나가는 하위·손자 노드만 오른쪽 열 + 세로 티디 트리로 겹침 없이 재정렬한다.
+ *  - 잠긴 노드는 이동하지 않고 장애물로 피한다.
+ *  - 부모·자식(parent_child) 관계만 사용한다. 관련(related) 연결선은 건드리지 않는다.
+ *  - opts: { sizes, today, gapX, gapY }
+ * 반환: { moved: { nodeId: {x,y} }, skipped: [nodeId], roots: [nodeId] }
+ */
+export function computeInPlaceLayout(state, layout) {
+  const L = Object.assign({}, LAYOUT, layout || {});
+  const nodes = Object.values((state && state.canvas && state.canvas.nodes) || {});
+  const sizes = L.sizes || {};
+  const size = (n) => ({ w: Math.max(1, Number(sizes[n.id] && sizes[n.id].w) || L.nodeW), h: Math.max(1, Number(sizes[n.id] && sizes[n.id].h) || L.nodeH) });
+  const byItem = new Map(nodes.filter((n) => state.items && state.items[n.itemId]).map((n) => [n.itemId, n]));
+  const GAP_X = Math.max(48, Number(L.gapX) || 72);
+  const GAP_Y = Math.max(16, Number(L.gapY) || 28);
+  const alive = (n) => { const it = state.items[n.itemId]; return !!it && it.status !== 'archived' && it.status !== 'cancelled'; };
+  const parentOf = new Map();
+  const kidsOf = new Map();
+  for (const e of state.edges || []) {
+    if (e.type !== 'parent_child') continue;
+    const p = byItem.get(e.from), c = byItem.get(e.to);
+    if (!p || !c || p === c) continue;
+    if (!alive(p) || !alive(c)) continue;
+    if (parentOf.has(c.id)) continue;
+    parentOf.set(c.id, p.id);
+    if (!kidsOf.has(p.id)) kidsOf.set(p.id, []);
+    kidsOf.get(p.id).push(c.id);
+  }
+  const collapsed = new Set(nodes.filter((n) => n.collapsed).map((n) => n.id));
+  const hiddenByCollapse = (id) => {
+    let cur = parentOf.get(id);
+    const seen = new Set([id]);
+    while (cur) { if (seen.has(cur)) break; seen.add(cur); if (collapsed.has(cur)) return true; cur = parentOf.get(cur); }
+    return false;
+  };
+  const activeKids = (id) => (kidsOf.get(id) || []).filter((c) => state.canvas.nodes[c] && !hiddenByCollapse(c));
+  const descOf = (id) => {
+    const out = [];
+    const stack = activeKids(id).slice();
+    const seen = new Set([id]);
+    while (stack.length) {
+      const c = stack.pop();
+      if (seen.has(c)) continue;
+      seen.add(c);
+      out.push(c);
+      for (const k of activeKids(c)) stack.push(k);
+    }
+    return out;
+  };
+  const roots = nodes.filter((n) => alive(n) && !parentOf.has(n.id) && !hiddenByCollapse(n.id) && activeKids(n.id).length > 0);
+  const memberSet = new Set();
+  for (const r of roots) for (const d of descOf(r.id)) memberSet.add(d);
+  const isMovableId = (id) => {
+    if (!memberSet.has(id)) return false;
+    const n = state.canvas.nodes[id];
+    if (!n || n.locked) return false;
+    let cur = parentOf.get(id);
+    const seen = new Set();
+    while (cur) { if (seen.has(cur)) break; seen.add(cur); const cn = state.canvas.nodes[cur]; if (cn && cn.locked) return false; cur = parentOf.get(cur); }
+    return true;
+  };
+  const skipped = [];
+  const obstacles = [];
+  for (const n of nodes) {
+    if (!alive(n) || hiddenByCollapse(n.id)) continue;
+    if (isMovableId(n.id)) { skipped.push(n.id); continue; }
+    const s = size(n);
+    obstacles.push({ x: n.x, y: n.y, w: s.w, h: s.h, id: n.id });
+  }
+  const placed = obstacles.slice();
+  const hit = (r, o, g) => r.x < o.x + o.w + g && r.x + r.w + g > o.x && r.y < o.y + o.h + g && r.y + r.h + g > o.y;
+  const moved = {};
+
+  for (const root of roots) {
+    const rs = size(root);
+    const rx = Math.round(root.x), ry = Math.round(root.y);
+    const depth = new Map([[root.id, 0]]);
+    const queue = [root.id];
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const c of activeKids(cur)) { if (depth.has(c)) continue; depth.set(c, depth.get(cur) + 1); queue.push(c); }
+    }
+    const movable = descOf(root.id).filter((id) => depth.has(id) && isMovableId(id));
+    if (!movable.length) continue;
+    const movableSet = new Set(movable);
+    const maxDepth = Math.max(...movable.map((id) => depth.get(id)));
+    const colX = new Map([[0, rx]]);
+    let colRight = rx + rs.w;
+    for (let d = 1; d <= maxDepth; d += 1) {
+      const cx = Math.round(colRight + GAP_X);
+      colX.set(d, cx);
+      let right = cx;
+      for (const id of movable) {
+        if (depth.get(id) === d) right = Math.max(right, cx + size(state.canvas.nodes[id]).w);
+      }
+      colRight = right;
+    }
+    // 세로: 티디 트리 — 잎은 위→아래로 쌓고 부모는 자식들의 세로 중앙. 루트는 (rx, ry) 고정.
+    const localY = new Map();
+    const placing = new Set();
+    let rowY = 0;
+    const placeY = (id) => {
+      if (localY.has(id)) return localY.get(id);
+      if (placing.has(id)) return rowY;
+      placing.add(id);
+      const laidKids = activeKids(id).filter((c) => movableSet.has(c) && depth.has(c));
+      let y;
+      if (laidKids.length) {
+        const centers = laidKids.map((c) => placeY(c) + size(state.canvas.nodes[c]).h / 2);
+        y = centers.reduce((a, b) => a + b, 0) / centers.length - size(state.canvas.nodes[id]).h / 2;
+      } else {
+        y = rowY;
+        rowY += size(state.canvas.nodes[id]).h + GAP_Y;
+      }
+      placing.delete(id);
+      localY.set(id, y);
+      return y;
+    };
+    for (const c of activeKids(root.id)) if (movableSet.has(c) && depth.has(c)) placeY(c);
+    const rootKids = activeKids(root.id).filter((c) => movableSet.has(c));
+    let shiftY = 0;
+    if (rootKids.length) {
+      const centers = rootKids.map((c) => localY.get(c) + size(state.canvas.nodes[c]).h / 2);
+      shiftY = Math.round(ry + rs.h / 2 - centers.reduce((a, b) => a + b, 0) / centers.length);
+    }
+    const positions = new Map();
+    for (const id of movable) positions.set(id, Math.round(localY.get(id) + shiftY));
+    const pushDown = (id, delta) => {
+      if (!delta) return;
+      positions.set(id, positions.get(id) + delta);
+      for (const d of descOf(id)) if (positions.has(d)) positions.set(d, positions.get(d) + delta);
+    };
+    for (let pass = 0; pass < 10; pass += 1) {
+      let changed = false;
+      const ordered = movable.slice().sort((a, b) => positions.get(a) - positions.get(b) || String(a).localeCompare(String(b)));
+      for (const id of ordered) {
+        const n = state.canvas.nodes[id];
+        const s = size(n);
+        const x = colX.get(depth.get(id));
+        let low = 0;
+        for (const o of placed) {
+          if (o.id === id) continue;
+          if (hit({ x, y: positions.get(id), w: s.w, h: s.h }, o, GAP_Y)) low = Math.max(low, o.y + o.h + GAP_Y - positions.get(id));
+        }
+        for (const other of ordered) {
+          if (other === id) continue;
+          const oy = positions.get(other);
+          if (oy >= positions.get(id)) continue;
+          const on = state.canvas.nodes[other];
+          const os = size(on);
+          if (hit({ x, y: positions.get(id), w: s.w, h: s.h }, { x: colX.get(depth.get(other)), y: oy, w: os.w, h: os.h, id: other }, GAP_Y)) low = Math.max(low, oy + os.h + GAP_Y - positions.get(id));
+        }
+        if (low > 0) { pushDown(id, Math.ceil(low)); changed = true; }
+      }
+      if (!changed) break;
+    }
+    for (const id of movable) {
+      const n = state.canvas.nodes[id];
+      const x = Math.round(colX.get(depth.get(id)));
+      const y = Math.round(positions.get(id));
+      moved[id] = { x, y };
+      placed.push({ x, y, w: size(n).w, h: size(n).h, id });
+    }
+  }
+  return { moved, skipped, roots: roots.map((r) => r.id) };
+}
+
 
 /* ------------------------------------------------------------------ */
 /* 21절 노드/포스트잇 복사 페이로드 (순수 함수)                          */
@@ -2732,7 +2900,7 @@ export function payloadBounds(payload, sizes) {
  */
 export function computePinchView(baseView, startMid, startDist, curMid, curDist, rect, opts) {
   const o = opts || {};
-  const minZ = Number.isFinite(o.zoomMin) ? o.zoomMin : 0.25;
+  const minZ = Number.isFinite(o.zoomMin) ? o.zoomMin : 0.10; // r33: 핀치 줌 하한 10%
   const maxZ = Number.isFinite(o.zoomMax) ? o.zoomMax : 2.0;
   const bz = baseView && Number.isFinite(baseView.zoom) ? baseView.zoom : 1;
   const bpanX = baseView && Number.isFinite(baseView.panX) ? baseView.panX : 0;
@@ -4412,6 +4580,31 @@ export function createStore(options) {
         { label: '그룹 접기/펼치기' }
       );
     },
+    alignSubtreesInPlace(layout) {
+      const lay = layout || {};
+      const todayStr = toDateStr(clock());
+      return commit(
+        (s) => {
+          const res = computeInPlaceLayout(s, Object.assign({ today: todayStr }, lay));
+          let changed = 0;
+          for (const [nid, pos] of Object.entries(res.moved)) {
+            const node = s.canvas.nodes[nid];
+            if (!node || node.locked) continue;
+            const dx = pos.x - node.x;
+            const dy = pos.y - node.y;
+            node.manual = false; // 자동 배치 결과 — 다음 내부 정렬에서도 따라 움직인다
+            if (!dx && !dy) continue;
+            node.x = pos.x;
+            node.y = pos.y;
+            translateAttachedStickiesInState(s, nid, dx, dy);
+            changed += 1;
+          }
+          res.changed = changed;
+          return res;
+        },
+        { label: '제자리 내부 정렬' }
+      );
+    },
     autoArrange(layout) {
       const lay = layout || {};
       const todayStr = toDateStr(clock());
@@ -4574,7 +4767,7 @@ export function createStore(options) {
           }
           return total;
         },
-        { label: '자동 정렬' }
+        { label: '전체 정렬' }
       );
     },
     /** 4차 9절: 영역 접기/펼치기 상태 저장 */

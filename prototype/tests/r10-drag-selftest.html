@@ -293,7 +293,7 @@ try {
     check('⑦ 종료 후 줌 60% 그대로', S().canvas.view.zoom === 0.6, 'zoom=' + S().canvas.view.zoom);
     check('⑦ 잔여 임시 요소 없음(.dragging 0 · 삽입 가이드 숨김)', document.querySelectorAll('.node.dragging').length === 0 && document.querySelectorAll('.sub-drag-ghost').length === 0);
 
-    // 정상 핀치(손가락 두 개를 내려놓기만 함)는 최소 25% 아래로 내려가지 않는다
+    // 정상 핀치(손가락 두 개를 내려놓기만 함)는 최소 10% 아래로 내려가지 않는다(r33)
     store.setView({ zoom: 0.6, panX: 20, panY: 20 });
     canvas.render();
     pev('pointerdown', vp, 300, 300, 81, 'touch', true);
@@ -301,7 +301,7 @@ try {
     check('⑦ 정상 핀치 시작', !!canvas._internal.getPinch());
     window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: 480, clientY: 300, pointerId: 81, pointerType: 'touch', isPrimary: true, button: 0, buttons: 1 }));
     window.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: 500, clientY: 300, pointerId: 82, pointerType: 'touch', isPrimary: false, button: 0, buttons: 1 }));
-    check('⑦ 핀치로 좁혀도 줌 하한 25% (3% 이탈 없음)', S().canvas.view.zoom >= 0.25 && S().canvas.view.zoom < 0.6, 'zoom=' + S().canvas.view.zoom);
+    check('⑦ 핀치로 좁혀도 줌 하한 10% (r33)', S().canvas.view.zoom >= 0.10 && S().canvas.view.zoom < 0.6, 'zoom=' + S().canvas.view.zoom);
     window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: 480, clientY: 300, pointerId: 81, pointerType: 'touch', isPrimary: true, button: 0, buttons: 0 }));
     window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: 500, clientY: 300, pointerId: 82, pointerType: 'touch', isPrimary: false, button: 0, buttons: 0 }));
     check('⑦ 핀치 종료 후 상태 정리', !canvas._internal.getPinch() && canvas._internal.getPointerCount() === 0);

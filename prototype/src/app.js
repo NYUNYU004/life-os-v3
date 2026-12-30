@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261230c';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230c';
+} from './store.js?v=r17-20261230d';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230d';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261230c';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230c';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230c';
-import { createMobileView } from './mobile.js?v=r17-20261230c';
-import { createHome } from './home.js?v=r17-20261230c';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230c';
+} from './sync.js?v=r17-20261230d';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230d';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230d';
+import { createMobileView } from './mobile.js?v=r17-20261230d';
+import { createHome } from './home.js?v=r17-20261230d';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230d';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -5252,8 +5252,12 @@ $('#btn-add-sticky').addEventListener('click', () => {
   const st = canvas.createStickyAtCenter();
   if (st) toast('새 포스트잇을 만들었어요. 항목을 입력하고 Enter 로 연속 추가하세요.');
 });
+// r33: 내부 정렬 — 루트(큰 틀) 위치는 그대로 두고 하위 노드·연결선만 정리
+$('#btn-align-inner').addEventListener('click', () => {
+  canvas.alignSubtreesInPlace();
+});
 $('#btn-auto-arrange').addEventListener('click', () => {
-  // 6-6절: 자동 정렬은 현재 줌 배율을 변경하지 않는다(전체 보기와 분리)
+  // 6-6절: 전체 정렬은 현재 줌 배율을 변경하지 않는다(전체 보기와 분리)
   canvas.runAutoArrange();
 });
 $('#btn-undo').addEventListener('click', () => {

@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230c';
+} from './store.js?v=r17-20261230d';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230c';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230c';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230c';
+} from './workspace.js?v=r17-20261230d';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230d';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230d';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -86,7 +86,7 @@ export function chooseProjectDropTarget(point, draggedRect, candidates) {
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const ZOOM_MIN = 0.25;
+const ZOOM_MIN = 0.10; // r33: 프로젝트가 많아도 한눈에 담을 수 있게 최소 10%까지 축소
 const ZOOM_MAX = 2.0;
 export const SKIP_DELETE_CONFIRM_KEY = 'pplan:skip-delete-confirm';
 
@@ -172,6 +172,136 @@ export function createCanvasController({ store, root, ui }) {
 
   const sizes = new Map(); // nodeId -> {w,h}
   const stickySizes = new Map(); // stickyId -> {w,h}
+  // r33: 자동 정렬용 '전체 표시' 기준 크기 — 배율(far/mid)에 따라 노드 DOM 높이가 달라져도
+  //      레이아웃은 항상 가장 큰(far 표시) 높이로 계산해 어떤 배율에서도 형제 노드가 겹치지 않게 한다.
+  const layoutSizes = new Map(); // nodeId -> {w,h} (far/mid 중 큰 값)
+  const midSizes = new Map(); // nodeId -> {w,h} (100% 표시 기준 — 축소 배율 겹침이 배율 때문에 생겼는지 판단용)
+  function layoutSizesObj() {
+    const o = Object.fromEntries(sizes);
+    for (const [id, sz] of layoutSizes) o[id] = sz;
+    return o;
+  }
+  function measureLayoutSizes() {
+    if (!nodeLayer || !nodeLayer.querySelectorAll || !root || !root.classList) return;
+    const els = Array.from(nodeLayer.querySelectorAll('.node[data-node-id]')).filter((el) => el && el.dataset && el.dataset.nodeId && el.style.display !== 'none');
+    if (!els.length) return;
+    const hadFar = root.classList.contains('zoom-far');
+    const hadNear = root.classList.contains('zoom-near');
+    const snap = () => {
+      const m = new Map();
+      for (const el of els) {
+        const w = el.offsetWidth, h = el.offsetHeight;
+        if (!(w > 1 && h > 1)) continue;
+        m.set(el.dataset.nodeId, { w, h });
+      }
+      return m;
+    };
+    const cur = snap();
+    root.classList.remove('zoom-near'); root.classList.add('zoom-far');
+    const far = snap();
+    root.classList.remove('zoom-far'); root.classList.remove('zoom-near');
+    const mid = snap();
+    root.classList.toggle('zoom-far', hadFar);
+    root.classList.toggle('zoom-near', hadNear);
+    for (const el of els) {
+      const id = el.dataset.nodeId;
+      const cand = [cur.get(id), far.get(id), mid.get(id)].filter(Boolean);
+      if (!cand.length) continue;
+      layoutSizes.set(id, { w: Math.max(...cand.map((x) => x.w)), h: Math.max(...cand.map((x) => x.h)) });
+      const mm = mid.get(id) || cur.get(id) || cand[0];
+      midSizes.set(id, { w: mm.w, h: mm.h });
+    }
+  }
+  /** r33: 축소 배율(far, <60%)에서 CSS 로 노드가 전체 표시되어 높이가 커지며 형제끼리 겹치면,
+   *  배율 때문에 새로 생긴 겹침만 아래로 밀어 없앤다. 100% 에서도 겹치는(사용자가 일부로 겹쳐 둔) 쌍은 건드리지 않는다. */
+  let overlapFixScheduled = false;
+  function scheduleSiblingOverlapFix() {
+    if (overlapFixScheduled || typeof requestAnimationFrame !== 'function') return;
+    overlapFixScheduled = true;
+    requestAnimationFrame(() => {
+      overlapFixScheduled = false;
+      if (drag || stickyDrag || stickyResize || areaDrag || subDrag || stickyItemDrag || editing) return;
+      if (!(currentView().zoom < 0.6)) return;
+      fixSiblingOverlapsAtFar();
+    });
+  }
+  function fixSiblingOverlapsAtFar() {
+    const s = state();
+    const byItem = new Map();
+    for (const n of Object.values(s.canvas.nodes)) if (s.items[n.itemId]) byItem.set(n.itemId, n);
+    const parentOf = new Map();
+    for (const e of s.edges || []) {
+      if (e.type !== 'parent_child') continue;
+      const p = byItem.get(e.from), c = byItem.get(e.to);
+      if (!p || !c || p === c || parentOf.has(c.id)) continue;
+      parentOf.set(c.id, p.id);
+    }
+    if (!parentOf.size) return;
+    const rects = new Map();
+    for (const n of byItem.values()) {
+      if (!isRenderedNode(s, n) || isHiddenByGroup(n)) continue;
+      const el = nodeLayer.querySelector(`.node[data-node-id="${n.id}"]`);
+      if (!el || el.style.display === 'none') continue;
+      const w = el.offsetWidth, h = el.offsetHeight;
+      if (!(w > 1 && h > 1)) continue;
+      rects.set(n.id, { x: n.x, y: n.y, w, h });
+    }
+    const kidsOf = new Map();
+    for (const [cid, pid] of parentOf) {
+      if (!rects.has(cid) || !rects.has(pid)) continue;
+      if (!kidsOf.has(pid)) kidsOf.set(pid, []);
+      kidsOf.get(pid).push(cid);
+    }
+    if (!kidsOf.size) return;
+    const GAP = 16;
+    const shifts = new Map();
+    const shiftOf = (id) => shifts.get(id) || 0;
+    const descOf = (id) => {
+      const out = [];
+      const stack = (kidsOf.get(id) || []).slice();
+      const seen = new Set([id]);
+      while (stack.length) {
+        const c = stack.pop();
+        if (seen.has(c)) continue;
+        seen.add(c);
+        out.push(c);
+        for (const k of kidsOf.get(c) || []) stack.push(k);
+      }
+      return out;
+    };
+    let any = false;
+    for (let pass = 0; pass < 6; pass += 1) {
+      let changed = false;
+      for (const kids of kidsOf.values()) {
+        const list = kids.slice().sort((a, b) => (rects.get(a).y + shiftOf(a)) - (rects.get(b).y + shiftOf(b)) || String(a).localeCompare(String(b)));
+        for (let i = 1; i < list.length; i += 1) {
+          const a = rects.get(list[i - 1]), b = rects.get(list[i]);
+          if (!(a.x < b.x + b.w && a.x + a.w > b.x)) continue; // 가로로 떨어져 있으면 세로 겹침 아님
+          const ay = a.y + shiftOf(list[i - 1]);
+          const by = b.y + shiftOf(list[i]);
+          const need = ay + a.h + GAP - by;
+          if (need <= 0) continue;
+          // 100% 표시 기준으로도 이미 겹치면 배율 때문이 아님 → 사용자 배치 존중
+          const ma = midSizes.get(list[i - 1]) || a;
+          if (a.y + ma.h + 1 > b.y) continue;
+          const sub = [list[i], ...descOf(list[i])];
+          if (sub.some((id) => { const n = s.canvas.nodes[id]; return !n || n.locked; })) continue;
+          for (const id of sub) shifts.set(id, shiftOf(id) + Math.ceil(need));
+          changed = true; any = true;
+        }
+      }
+      if (!changed) break;
+    }
+    if (!any) return;
+    const moves = [];
+    for (const [id, dy] of shifts) {
+      const n = s.canvas.nodes[id];
+      if (!n || n.locked || !dy) continue;
+      moves.push({ nodeId: id, x: n.x, y: n.y + dy });
+    }
+    if (!moves.length) return;
+    store.moveNodes(moves, { manual: false, label: '축소 배율 겹침 정리' });
+  }
   const selection = { nodes: new Set(), edges: new Set(), stickies: new Set(), widgets: new Set() };
   let editing = null; // {nodeId, kind:'title'|'subtask'}
   let drag = null; // {kind:'nodes'|'pan'|'connect', pointerId, ...}
@@ -859,6 +989,7 @@ export function createCanvasController({ store, root, ui }) {
     updateEmptyHint();
     updateToolbarState();
     observeNodeResize();
+    measureLayoutSizes();
     if (editing) focusEditor();
   }
 
@@ -1002,9 +1133,84 @@ export function createCanvasController({ store, root, ui }) {
     </div>`;
   }
 
+  /* ------------------------- r33: 텍스트 포스트잇 높이 자동 확장 -------------------------
+     글을 입력하다 현재 포스트잇 높이를 넘치면(scrollHeight > clientHeight) 카드 높이를 내용 분량만큼 늘린다.
+     사용자가 수동으로 키운 높이는 그대로 두고(줄이지 않음) 넘치는 만큼만 더한다.
+     입력 중에는 DOM 스타일만 즉시 바꾸고(포커스·커서 유지), 상태에는 defer 로 조용히 반영해
+     기존 디바운스 메모 저장(updateItem)이 함께 persist 하도록 한다. */
+  function stickyTextOverflowPx(ta) {
+    if (!ta) return 0;
+    const sh = Number(ta.scrollHeight) || 0;
+    const ch = Number(ta.clientHeight) || 0;
+    if (!(sh > 0 && ch > 0)) return 0;
+    const extra = sh - ch;
+    return extra > 1 ? Math.ceil(extra) : 0;
+  }
+
+  /** 텍스트 포스트잇이 내용보다 작으면 카드 높이를 내용만큼 키운다. 키운 높이(px)를 반환, 변화 없으면 0. */
+  function growStickyTextToFit(elSt, stickyId) {
+    if (!elSt) return 0;
+    const ta = elSt.querySelector('.sticky-note-text');
+    const extra = stickyTextOverflowPx(ta);
+    if (!extra) return 0;
+    const curH = elSt.offsetHeight || 0;
+    if (!(curH > 0)) return 0;
+    const curW = elSt.offsetWidth || 240;
+    const nextH = clampStickySize(curW, curH + extra).h;
+    if (!(nextH > curH)) return 0;
+    // DOM 스타일만 즉시 반영 — textarea value/포커스/커서를 건드리지 않는다
+    elSt.style.height = nextH + 'px';
+    elSt.classList.remove('is-auto-h');
+    stickySizes.set(stickyId, { w: curW, h: nextH });
+    const st = state().stickies[stickyId];
+    if (st && !(st.h === nextH && st.autoH === false)) {
+      // defer: emit/persist 없이 상태만 갱신(입력 중 재렌더 금지) — 디바운스 저장이 이어서 persist 한다
+      store.resizeSticky(stickyId, { h: nextH, autoH: false }, { defer: true, checkpoint: false, label: '메모 높이 자동 확장' });
+    }
+    return nextH;
+  }
+
+  /** autoFitSticky 용 — textarea 의 내용 자연 높이(패딩 포함, 최소 72px). DOM 은 건드리지 않고 복제본으로 잰다. */
+  function stickyTextNaturalHeight(ta) {
+    if (!ta) return 0;
+    const MinH = 72;
+    if (typeof document === 'undefined' || !document.body || !document.createElement) return MinH;
+    try {
+      const cs = getComputedStyle(ta);
+      const w = ta.offsetWidth || 200;
+      const probe = document.createElement('textarea');
+      probe.className = 'sticky-note-text';
+      probe.value = String(ta.value || '');
+      probe.style.cssText = `position:absolute;left:-9999px;top:-9999px;visibility:hidden;pointer-events:none;display:block;width:${w}px;height:1px;min-height:0;max-height:none;overflow:hidden;resize:none;box-sizing:border-box;`;
+      if (cs) {
+        probe.style.fontSize = cs.fontSize;
+        probe.style.fontFamily = cs.fontFamily;
+        probe.style.lineHeight = cs.lineHeight;
+        probe.style.letterSpacing = cs.letterSpacing;
+        probe.style.padding = cs.padding;
+      }
+      document.body.appendChild(probe);
+      const h = probe.scrollHeight || 0;
+      document.body.removeChild(probe);
+      // 기본 rows="4" 높이(4줄)는 짧은 글에서도 유지 — 내용이 그보다 짧으면 4줄 높이를 돌려준다
+      const lh = cs ? (parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.5 || 20.25) : 20.25;
+      const padV = cs ? ((parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0)) : 6;
+      const base4 = Math.ceil(4 * lh + padV);
+      return Math.max(MinH, base4, Math.ceil(h));
+    } catch (e) {
+      return Math.max(MinH, Number(ta.scrollHeight) || MinH);
+    }
+  }
+
   function renderStickies() {
     if (!stickyLayer) return;
     const s = state();
+    // r33: 입력 중 디바운스 저장으로 재렌더되어도 textarea 포커스·커서 위치가 날아가지 않게 복원용으로 기억
+    const prevActive = typeof document !== 'undefined' ? document.activeElement : null;
+    const keepFocus = prevActive && prevActive.classList && prevActive.classList.contains('sticky-note-text')
+      ? { sid: prevActive.dataset.stickyNoteText, start: prevActive.selectionStart, end: prevActive.selectionEnd, dir: prevActive.selectionDirection, scrollTop: prevActive.scrollTop }
+      : null;
+    const grownIds = [];
     stickyLayer.innerHTML = '';
     const stickies = Object.values(s.stickies || {});
     for (const st of stickies) {
@@ -1129,6 +1335,11 @@ export function createCanvasController({ store, root, ui }) {
       }
 
       stickyLayer.appendChild(elSt);
+      // r33: 텍스트 포스트잇 — 저장된 높이(또는 4줄 기본 높이)에 내용이 넘치면 내용 분량만큼 세로로 늘린다
+      if (!collapsed) {
+        const g = growStickyTextToFit(elSt, st.id);
+        if (g > 0) grownIds.push(st.id);
+      }
       stickySizes.set(st.id, { w: elSt.offsetWidth || st.w, h: elSt.offsetHeight || (collapsed ? 48 : st.h) });
       if (isFocusRevealed(st.attachedNodeId || '') || isStickyFocusRevealed(st.id)) elSt.classList.add('focus-temp');
       if (focusState && focusState.glowStickyIds && focusState.glowStickyIds.has(st.id)) elSt.classList.add('focus-glow');
@@ -1143,10 +1354,34 @@ export function createCanvasController({ store, root, ui }) {
         ta.focus();
         try { const len = String(ta.value || '').length; if (ta.setSelectionRange) ta.setSelectionRange(len, len); } catch (e) { /* 무시 */ }
       }
+    } else if (keepFocus && keepFocus.sid) {
+      const ta = stickyLayer.querySelector(`.sticky-note-text[data-sticky-note-text="${keepFocus.sid}"]`);
+      if (ta && ta.focus) {
+        try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+        try {
+          const len = String(ta.value || '').length;
+          const st0 = Number.isFinite(keepFocus.start) ? Math.min(keepFocus.start, len) : len;
+          const en0 = Number.isFinite(keepFocus.end) ? Math.min(keepFocus.end, len) : len;
+          if (ta.setSelectionRange) ta.setSelectionRange(st0, en0, keepFocus.dir || 'none');
+        } catch (e) { /* 무시 */ }
+        if (Number.isFinite(keepFocus.scrollTop)) ta.scrollTop = keepFocus.scrollTop;
+      }
     }
     if (stickyHighlightId) {
       const hel = stickyLayer.querySelector(`.sticky[data-sticky-id="${stickyHighlightId}"]`);
       if (hel) hel.classList.add('sticky-locate-flash');
+    }
+    // 렌더 중 자란 높이는 렌더가 끝난 뒤 한 번만 저장(emit → 재렌더되어도 이제 넘침이 없어 멈춘다)
+    if (grownIds.length && typeof setTimeout === 'function') {
+      setTimeout(() => {
+        for (const gid of grownIds) {
+          const stG = state().stickies[gid];
+          if (stG && stG.autoH === false) {
+            if (stickyResize && stickyResize.stickyId === gid) continue;
+            store.resizeSticky(gid, { h: stG.h, autoH: false }, { checkpoint: false, label: '메모 높이 자동 확장' });
+          }
+        }
+      }, 0);
     }
   }
 
@@ -1653,6 +1888,7 @@ export function createCanvasController({ store, root, ui }) {
     const headH = (head && head.offsetHeight) || 32;
     const body = elSt.querySelector('.sticky-body');
     let contentH = 0;
+    let hasTextArea = false;
     if (body) {
       const bcs = typeof getComputedStyle === 'function' ? getComputedStyle(body) : null;
       const padT = bcs ? parseFloat(bcs.paddingTop) || 0 : 0;
@@ -1669,6 +1905,10 @@ export function createCanvasController({ store, root, ui }) {
             if (j) lh += gap;
           });
           sum += lh;
+        } else if (k.classList && k.classList.contains('sticky-note-text')) {
+          // r33: textarea 는 카드 높이를 채우도록 늘어나 offsetHeight 가 아니라 글 내용의 자연 높이로 맞춘다
+          hasTextArea = true;
+          sum += stickyTextNaturalHeight(k);
         } else {
           sum += k.offsetHeight || 0;
         }
@@ -1678,7 +1918,8 @@ export function createCanvasController({ store, root, ui }) {
     }
     const needed = Math.max(STICKY_MIN_SIZE.h, headH + contentH + 2);
     const sz = clampStickySize(st.w, needed);
-    store.resizeSticky(stickyId, { w: sz.w, h: sz.h, autoH: true }, { checkpoint: true, label: '메모 크기 자동 맞춤' });
+    // r33: 텍스트 포스트잇은 글 분량으로 높이를 고정(autoH:false) — 이후 입력은 자동 확장으로 다시 늘어난다
+    store.resizeSticky(stickyId, { w: sz.w, h: sz.h, autoH: hasTextArea ? false : true }, { checkpoint: true, label: '메모 크기 자동 맞춤' });
     renderStickies();
   }
 
@@ -1830,7 +2071,7 @@ export function createCanvasController({ store, root, ui }) {
       }
       const host = state().items[node.itemId];
       if (ui && ui.toast) ui.toast(`‘${res.item.title}’을(를) ‘${host ? host.title : '프로젝트'}’ 내부 체크리스트로 옮겼어요`);
-      store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
+      store.reflowArea('projects', { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) });
       render();
       return;
     }
@@ -2702,7 +2943,7 @@ export function createCanvasController({ store, root, ui }) {
     for (const n of Object.values(s.canvas.nodes)) if (isHiddenByGroup(n)) hiddenIds.add(n.id);
     const filterRows = currentFilterRows(s);
     const geo = computeAreaGeometry(s, {
-      sizes: Object.fromEntries(sizes),
+      sizes: layoutSizesObj(),
       stickySizes: Object.fromEntries(stickySizes),
       hiddenIds,
       today,
@@ -2861,7 +3102,7 @@ export function createCanvasController({ store, root, ui }) {
       }
       dueAt = d;
     }
-    const opts = { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) };
+    const opts = { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) };
     store.beginBatch(label);
     let node = null;
     try {
@@ -2898,7 +3139,7 @@ export function createCanvasController({ store, root, ui }) {
       if (ui && ui.toast) ui.toast('정렬할 노드가 없어요.');
       return null;
     }
-    const res = animateArrange({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), onlyNodeIds: ids });
+    const res = animateArrange({ sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes), onlyNodeIds: ids });
     if (res && ui && ui.toast) {
       ui.toast(`${CANVAS_AREA_LABEL[areaKey]} 영역 정렬 — 노드 ${Object.keys(res.moved).length}개`, 'success', {
         actionLabel: '실행 취소',
@@ -3017,7 +3258,7 @@ export function createCanvasController({ store, root, ui }) {
       if (drag || stickyDrag || stickyResize || areaDrag || subDrag || stickyItemDrag || editing || !viewport.offsetWidth || !viewport.offsetHeight) return;
       if (typeof store.reflowIndependentAreas !== 'function') return;
       store.reflowIndependentAreas({
-        sizes: Object.fromEntries(sizes),
+        sizes: layoutSizesObj(),
         stickySizes: Object.fromEntries(stickySizes),
         silent: true,
       });
@@ -3044,7 +3285,7 @@ export function createCanvasController({ store, root, ui }) {
       return;
     }
     const applyDate = (patch, label, msg) => {
-      const opts = { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) };
+      const opts = { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) };
       store.beginBatch(label);
       if (typeof preAction === 'function') preAction();
       const oldArea = canvasAreaOfItem(store.getState(), itemId, store.today());
@@ -3167,6 +3408,7 @@ export function createCanvasController({ store, root, ui }) {
     if (toggleMap) toggleMap.classList.toggle('active', s.canvas.showMinimap !== false);
     if (editing) focusEditor();
     scheduleIndependentReflow();
+    scheduleSiblingOverlapFix();
   }
 
   function focusEditor() {
@@ -4517,7 +4759,7 @@ export function createCanvasController({ store, root, ui }) {
       const targetNode = s.canvas.nodes[d.targetId];
       const targetItem = targetNode && s.items[targetNode.itemId];
       if (!targetNode || !targetItem) return;
-      const sizesObj = Object.fromEntries(sizes);
+      const sizesObj = layoutSizesObj();
       store.beginBatch('프로젝트에 편입');
       let ok = false;
       let res = null;
@@ -5236,7 +5478,7 @@ export function createCanvasController({ store, root, ui }) {
     const item = node && state().items[node.itemId];
     const tItem = targetNode && state().items[targetNode.itemId];
     if (!node || !targetNode || !item || !tItem) return;
-    const opts = { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) };
+    const opts = { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) };
     if (choice === 'child') {
       store.beginBatch('프로젝트 하위 노드로 연결');
       let res;
@@ -6228,7 +6470,7 @@ export function createCanvasController({ store, root, ui }) {
           const res = store.nodeToChecklist(d.primary, targetNode.itemId);
           if (res && res.ok) {
             selection.nodes.clear();
-            store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
+            store.reflowArea('projects', { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) });
             render();
             scheduleIndependentReflow();
             const host = state().items[targetNode.itemId];
@@ -6342,7 +6584,7 @@ export function createCanvasController({ store, root, ui }) {
       try {
         res = store.tryAddEdge(fromItem, toItem, edgeType);
         if (res.ok && edgeType === 'parent_child' && isProjectOwnedItem(state(), fromItem)) {
-          store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
+          store.reflowArea('projects', { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) });
         }
       } finally { store.endBatch(); }
       if (!res.ok) {
@@ -7000,7 +7242,7 @@ export function createCanvasController({ store, root, ui }) {
     if (!nodeIds.length && !stickyIds.length) return false;
     const payload = store.copyPayload(nodeIds, stickyIds);
     if (!payload) return false;
-    const res = store.pastePayload(payload, { sizes: Object.fromEntries(sizes), label: '복제' });
+    const res = store.pastePayload(payload, { sizes: layoutSizesObj(), label: '복제' });
     if (!res || !res.ok) return false;
     selection.nodes.clear();
     selection.edges.clear();
@@ -7014,7 +7256,7 @@ export function createCanvasController({ store, root, ui }) {
   function pasteInternal(opts) {
     if (!clipboard || !clipboard.payload) return false;
     const o = opts || {};
-    const res = store.pastePayload(clipboard.payload, { sizes: Object.fromEntries(sizes), at: o.world || undefined, label: '붙여넣기' });
+    const res = store.pastePayload(clipboard.payload, { sizes: layoutSizesObj(), at: o.world || undefined, label: '붙여넣기' });
     if (!res || !res.ok) return false;
     selection.nodes.clear();
     selection.edges.clear();
@@ -7064,7 +7306,7 @@ export function createCanvasController({ store, root, ui }) {
       const w = screenToWorld(r.left + r.width / 2 - 160, r.top + r.height / 2 - 50);
       at = { x: w.x, y: w.y };
     }
-    const res = store.pasteLines(lines, Object.assign({}, tgt, { at, sizes: Object.fromEntries(sizes), nodeW: 320, nodeH: 110, label: '텍스트 붙여넣기' }));
+    const res = store.pasteLines(lines, Object.assign({}, tgt, { at, sizes: layoutSizesObj(), nodeW: 320, nodeH: 110, label: '텍스트 붙여넣기' }));
     if (res && res.ok && res.count) {
       if (res.nodeIds.length) {
         selection.nodes.clear();
@@ -7204,7 +7446,8 @@ export function createCanvasController({ store, root, ui }) {
       '<button type="button" class="ctx-item" role="menuitem" data-ctx-action="new-sticky">▤ 새 포스트잇</button>' +
       '<button type="button" class="ctx-item" role="menuitem" data-ctx-action="paste">⎘ 붙여넣기</button>' +
       '<div class="ctx-sep" aria-hidden="true"></div>' +
-      '<button type="button" class="ctx-item" role="menuitem" data-ctx-action="auto-arrange">▦ 자동 정렬</button>';
+      '<button type="button" class="ctx-item" role="menuitem" data-ctx-action="align-inner" title="루트 위치는 그대로 두고 하위 노드·선만 정리">▤ 내부 정렬</button>' +
+      '<button type="button" class="ctx-item" role="menuitem" data-ctx-action="auto-arrange" title="큰 틀 위치까지 캔버스 전체 정리">▦ 전체 정렬</button>';
     document.body.appendChild(menu);
     const mw = menu.offsetWidth || 172;
     const mh = menu.offsetHeight || 190;
@@ -7277,7 +7520,7 @@ export function createCanvasController({ store, root, ui }) {
       let res;
       try {
         res = store.convertNodeToProject(nodeId);
-        if (res && res.ok) store.reflowArea('projects', { sizes: Object.fromEntries(sizes) });
+        if (res && res.ok) store.reflowArea('projects', { sizes: layoutSizesObj() });
       } finally { store.endBatch(); }
       if (res && res.ok) {
         selection.nodes.clear(); selection.edges.clear(); selection.stickies.clear(); selection.widgets.clear();
@@ -7632,6 +7875,8 @@ export function createCanvasController({ store, root, ui }) {
       if (ui && ui.toast) ui.toast('새 포스트잇을 만들었어요. 항목을 입력해 보세요.');
     } else if (act === 'paste') {
       pasteFromMenu(pos.x + 10, pos.y + 6);
+    } else if (act === 'align-inner') {
+      api.alignSubtreesInPlace();
     } else if (act === 'auto-arrange') {
       api.runAutoArrange();
     }
@@ -7939,8 +8184,8 @@ export function createCanvasController({ store, root, ui }) {
     const bw = Math.max(1, maxX - minX);
     const bh = Math.max(1, maxY - minY);
     const availH = Math.max(120, r.height - pad * 2 - topPad);
-    // 기본/전체 보기 배율은 한눈에 구조가 들어오는 75~85%대 유지 · 읽을 수 있는 최소 배율(55%) 아래로는 내리지 않는다
-    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), Math.max(ZOOM_MIN, 0.55), 1);
+    // r33: 한눈에 보기(fit) — 프로젝트가 많아도 전체가 들어오도록 최소 10%(ZOOM_MIN)까지 축소 허용
+    const zoom = clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1);
     const panX = (r.width - bw * zoom) / 2 - minX * zoom;
     const panY = topPad + pad + Math.max(0, (availH - bh * zoom) / 2) - minY * zoom;
     store.setView({ zoom, panX, panY });
@@ -8066,7 +8311,7 @@ export function createCanvasController({ store, root, ui }) {
           store.beginBatch('상위 연결 해제');
           try {
             store.detachItems(itemIds);
-            store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
+            store.reflowArea('projects', { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) });
           } finally {
             store.endBatch();
           }
@@ -8087,7 +8332,7 @@ export function createCanvasController({ store, root, ui }) {
       arrangeSelected() {
         const ids = Array.from(selection.nodes);
         if (!ids.length) return;
-        const res = animateArrange({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), onlyNodeIds: ids });
+        const res = animateArrange({ sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes), onlyNodeIds: ids });
         if (res) {
           if (ui && ui.toast) ui.toast(`선택한 노드 ${Object.keys(res.moved).length}개를 정렬했어요 · 잠금 ${res.skipped.length}개 유지`);
         }
@@ -8590,8 +8835,8 @@ export function createCanvasController({ store, root, ui }) {
       try {
         res = store.trySetEdgeType(edgeMenuEdgeId, etype.dataset.edgeType);
         if (res.ok && (wasHierarchy || etype.dataset.edgeType === 'parent_child')) {
-          store.reflowArea('projects', { sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes) });
-          store.reflowIndependentAreas({ sizes: Object.fromEntries(sizes), stickySizes: Object.fromEntries(stickySizes), silent: true });
+          store.reflowArea('projects', { sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) });
+          store.reflowIndependentAreas({ sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes), silent: true });
         }
       } finally { store.endBatch(); }
       if (!res.ok) ui && ui.toast && ui.toast(res.reason, 'warn');
@@ -8712,14 +8957,24 @@ export function createCanvasController({ store, root, ui }) {
     stickyLayer.addEventListener('keydown', onStickyKeyDown);
     stickyLayer.addEventListener('focusout', onStickyFocusOut);
     // r17 P0.1: 텍스트 메모 포스트잇 편집 → 메모 항목(memo)에 즉시 동기화(포커스 유지를 위해 입력 중 재렌더 금지)
+    // r33: 입력할 때마다 넘치는 글 분량만큼 카드 높이를 DOM 스타일로 즉시 늘린다(포커스·커서 유지)
     stickyLayer.addEventListener('input', (e) => {
       const ta = e.target && e.target.closest ? e.target.closest('.sticky-note-text') : null;
       if (!ta) return;
       const sid = ta.dataset.stickyNoteText;
       const it = state().items[sid];
       if (!it) return;
+      const elStNow = ta.closest ? ta.closest('.sticky') : null;
+      if (elStNow) {
+        growStickyTextToFit(elStNow, sid);
+        renderStickyLinks();
+      }
       if (noteTextTimer) clearTimeout(noteTextTimer);
-      noteTextTimer = setTimeout(() => { noteTextTimer = null; const cur = ta.value; if (state().items[sid] && state().items[sid].memo !== cur) store.updateItem(sid, { memo: cur }, { label: '메모 편집' }); }, 450);
+      noteTextTimer = setTimeout(() => {
+        noteTextTimer = null;
+        const cur = ta.value;
+        if (state().items[sid] && state().items[sid].memo !== cur) store.updateItem(sid, { memo: cur }, { label: '메모 편집' });
+      }, 450);
     });
     stickyLayer.addEventListener('change', (e) => {
       const ta = e.target && e.target.closest ? e.target.closest('.sticky-note-text') : null;
@@ -8918,6 +9173,24 @@ export function createCanvasController({ store, root, ui }) {
     /** 8-4절 노드 외부 + 버튼 — 비겹침 위치에 하위 작업 생성 + 자동 연결 + 즉시 제목 입력 */
     createChildAt,
 
+    /** r33: 내부 정렬 — 루트(큰 틀) 위치는 그대로 두고 하위·손자 노드와 연결선만 반듯하게 재정렬 (Undo 1회) */
+    alignSubtreesInPlace(opts) {
+      const res = store.alignSubtreesInPlace(Object.assign({ sizes: layoutSizesObj(), stickySizes: Object.fromEntries(stickySizes) }, opts || {}));
+      if (!res) return null;
+      if (res.changed > 0) render();
+      if (ui && ui.toast) {
+        if (res.changed > 0) {
+          ui.toast(`내부 정렬: 하위 노드 ${res.changed}개 정돈 — 루트 위치는 그대로`, 'success', {
+            actionLabel: '실행 취소',
+            onAction: () => { store.undo(); render(); },
+          });
+        } else {
+          ui.toast('내부 정렬: 하위 노드가 이미 반듯해요.');
+        }
+      }
+      return res;
+    },
+
     /**
      * 자동 정렬 r16 — 프로젝트 계층 · 독립 작업(오늘/예정/미정) · 독립 포스트잇 · 화면 고정 위젯까지 정렬.
      *  - 잠긴 요소·도킹된 위젯은 그대로 두고, 사용자가 정한 위젯 크기를 유지한다.
@@ -8968,7 +9241,7 @@ export function createCanvasController({ store, root, ui }) {
       for (const w of fixedWidgets) fixedPos[w.id] = { x: Math.round(w.x), y: Math.round(w.y) };
       const extraObstacles = linkedWidgets.map((w) => ({ id: 'ws:' + w.id, x: w.x, y: w.y, w: w.w, h: w.h }));
       const res = animateArrange(Object.assign({
-        sizes: Object.fromEntries(sizes),
+        sizes: layoutSizesObj(),
         stickySizes: Object.fromEntries(stickySizes),
         widgets: linkedWidgets,
         extraObstacles,
@@ -8978,12 +9251,12 @@ export function createCanvasController({ store, root, ui }) {
       if (res) {
         if (ui && ui.toast) {
           const nMoved = Object.keys(res.moved).length + Object.keys(res.widgets || {}).length + Object.keys(res.stickies || {}).length;
-          ui.toast(`자동 정렬: ${nMoved}개 요소 정돈 · 잠금 ${res.skipped.length}개 유지`, 'success', {
+          ui.toast(`전체 정렬: ${nMoved}개 요소 정돈 · 잠금 ${res.skipped.length}개 유지`, 'success', {
             actionLabel: '실행 취소',
             onAction: () => {
               store.undo();
               render();
-              if (ui && ui.toast) ui.toast('자동 정렬을 되돌렸어요.');
+              if (ui && ui.toast) ui.toast('전체 정렬을 되돌렸어요.');
             },
           });
         }

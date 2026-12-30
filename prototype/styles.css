@@ -5667,7 +5667,8 @@ body.sticky-resizing .sticky { transform: none !important; box-shadow: none; tra
 .sticky-more:hover { background: rgba(255, 255, 255, .1); opacity: 1; }
 .sticky-more .lu { width: 15px; height: 15px; }
 
-.sticky-body { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 0 8px 8px; gap: 4px; }
+/* r33: 본문 영역이 포스트잇의 남은 높이를 전부 채운다(카드를 키우면 textarea 도 같이 늘어남) */
+.sticky-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; padding: 0 8px 8px; gap: 4px; }
 .sticky-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin; }
 .sticky-list::-webkit-scrollbar { width: 6px; }
 .sticky-list::-webkit-scrollbar-thumb { background: var(--sticky-border, #6E8F24); border-radius: 3px; }
@@ -7136,7 +7137,7 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
 .sticky-body {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   padding: 0 12px 12px;
   gap: 8px;
@@ -9798,10 +9799,13 @@ body:is(.canvas-mode, .today-mode) .topbar #search-open { width: 38px; height: 3
 .memo-placed-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #CFE1F2; background: rgba(143, 184, 224, 0.14); border: 1px solid #3E5B75; border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
 .memo-locate-link { background: none; border: 0; color: #9FC0DF; font-size: 11px; font-weight: 700; cursor: pointer; padding: 0; white-space: nowrap; }
 .memo-locate-link:hover { color: #E2E8F0; text-decoration: underline; }
+/* r33: 텍스트 포스트잇 본문 — 포스트잇 카드 높이를 끝까지 채우고(빈 공간 없음) 카드 리사이즈 핸들과 겹치던
+   네이티브 textarea 리사이즈 핸들(resize: vertical)을 제거. 내용이 넘치면 JS(canvas.js growStickyTextToFit)가 카드 높이를 늘린다. */
 .sticky-note-text {
-  width: 100%; box-sizing: border-box; min-height: 72px; max-height: 40vh; resize: vertical;
+  flex: 1 1 auto; width: 100%; height: 100%; box-sizing: border-box; min-height: 72px; max-height: none; resize: none;
   border: 0; background: transparent; color: var(--sticky-text, #1A2E05); font-family: inherit;
   font-size: 13.5px; line-height: 1.5; outline: none; padding: 2px 2px 4px;
+  overflow-y: auto; overflow-x: hidden;
 }
 .sticky-note-text::placeholder { color: rgba(202, 217, 232, 0.45); }
 .sticky.sticky-locate-flash { animation: stickyLocateFlash 1.3s ease; }

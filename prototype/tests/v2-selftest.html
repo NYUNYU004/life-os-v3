@@ -497,7 +497,7 @@
           await sleep(40);
           const menu = $('#canvas-context-menu');
           const labels = menu ? [...menu.querySelectorAll('.ctx-item')].map((b) => b.textContent.trim()) : [];
-          add('F3 빈 캔버스 우클릭 메뉴 5종(새 작업·새 프로젝트·새 포스트잇·붙여넣기·자동 정렬)', labels.length === 5 && /새 작업/.test(labels.join()) && /새 프로젝트/.test(labels.join()) && /새 포스트잇/.test(labels.join()) && /붙여넣기/.test(labels.join()) && /자동 정렬/.test(labels.join()), labels.join(' | '));
+          add('F3 빈 캔버스 우클릭 메뉴 6종(새 작업·새 프로젝트·새 포스트잇·붙여넣기·내부 정렬·전체 정렬) · 내부 정렬이 전체 정렬보다 왼쪽(먼저)', labels.length === 6 && /새 작업/.test(labels.join()) && /새 프로젝트/.test(labels.join()) && /새 포스트잇/.test(labels.join()) && /붙여넣기/.test(labels.join()) && /내부 정렬/.test(labels.join()) && /전체 정렬/.test(labels.join()) && labels.findIndex((t) => /내부 정렬/.test(t)) < labels.findIndex((t) => /전체 정렬/.test(t)), labels.join(' | '));
           menu.querySelector('[data-ctx-action="new-task"]').click();
           await sleep(60);
           add('F4 우클릭 새 작업 → 즉시 제목 입력', !!$('.node-title-input'));

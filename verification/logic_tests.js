@@ -3098,5 +3098,49 @@
     check('시나리오 42 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ====================================================================== */
+  section('43', '[43] r33 제자리 내부 정렬(루트 고정·하위 트리만) · 핀치 줌 하한 10%');
+  try {
+    var s43b = freshEmpty();
+    var p43 = s43b.addItem({ title: 'P.Plan(피플랜)', type: 'task', category: 'project' }).id;
+    var a43 = s43b.addSubtask(p43, '자연어', {}).item.id;
+    var b43 = s43b.addSubtask(p43, '디자인', {}).item.id;
+    var c43 = s43b.addSubtask(p43, '모바일 ui', {}).item.id;
+    var d43 = s43b.addSubtask(a43, '자연어 인식', {}).item.id; // 손자(체크리스트로는 안 올리고 노드로)
+    var nP = s43b.placeOnCanvas(p43, 700, 480);
+    var nA = s43b.placeOnCanvas(a43, 1050, 100);
+    var nB = s43b.placeOnCanvas(b43, 1000, 560);
+    var nC = s43b.placeOnCanvas(c43, 1250, 300);
+    var nD = s43b.placeOnCanvas(d43, 1300, 120);
+    var sizes43 = {};
+    sizes43[nP.id] = { w: 340, h: 124 }; sizes43[nA.id] = { w: 240, h: 206 }; sizes43[nB.id] = { w: 240, h: 206 };
+    sizes43[nC.id] = { w: 240, h: 88 }; sizes43[nD.id] = { w: 240, h: 90 };
+    var res43 = computeInPlaceLayout(s43b.getState(), { sizes: sizes43 });
+    var mA = res43.moved[nA.id], mB = res43.moved[nB.id], mC = res43.moved[nC.id], mD = res43.moved[nD.id];
+    check('43-1 제자리 내부 정렬: 루트는 moved 에 없음(좌표 불변)', !res43.moved[nP.id] && !!mA && !!mB && !!mC && !!mD, JSON.stringify(res43.moved));
+    check('43-2 하위 3개가 루트 오른쪽 같은 열(x 동일 · 루트 오른쪽+gapX)에 정렬', mA.x === mB.x && mB.x === mC.x && mA.x === 700 + 340 + 72, JSON.stringify([mA, mB, mC]));
+    var ys43 = [mA.y, mB.y, mC.y].sort(function (x, y) { return x - y; });
+    check('43-3 형제 세로 간격 ≥ gapY(28) — 겹침 0', ys43[1] - (ys43[0] + 206) >= 28 && ys43[2] - (ys43[1] + 206) >= 28, JSON.stringify(ys43));
+    check('43-4 손자(자연어 인식)는 오른쪽 다음 열 + 부모 세로 중앙', mD.x > mA.x + 240 && Math.abs((mD.y + 45) - (mA.y + 103)) <= 2, JSON.stringify(mD) + ' A=' + JSON.stringify(mA));
+    check('43-5 하위들은 루트(700,480)와 겹치지 않음', mA.x >= 700 + 340 && mC.x >= 700 + 340, JSON.stringify([mA, mC]));
+    // store.alignSubtreesInPlace: manual:false · changed · Undo 복원
+    var st43r = s43b.alignSubtreesInPlace({ sizes: sizes43 });
+    check('43-6 store.alignSubtreesInPlace: changed 4 · 하위 manual:false · 루트 좌표 불변', st43r.changed === 4 && s43b.getState().canvas.nodes[nA.id].manual === false && s43b.getState().canvas.nodes[nB.id].manual === false && s43b.getState().canvas.nodes[nP.id].x === 700 && s43b.getState().canvas.nodes[nP.id].y === 480, JSON.stringify({ changed: st43r.changed, manual: s43b.getState().canvas.nodes[nA.id].manual }));
+    s43b.undo();
+    check('43-7 Undo 1회 → 흩어진 원래 좌표로 복원', s43b.getState().canvas.nodes[nA.id].x === 1050 && s43b.getState().canvas.nodes[nB.id].y === 560 && s43b.getState().canvas.nodes[nC.id].x === 1250 && s43b.getState().canvas.nodes[nD.id].x === 1300);
+    // 잠긴 하위는 움직이지 않음
+    s43b.setNodeLocked(nC.id, true);
+    var res43b = s43b.alignSubtreesInPlace({ sizes: sizes43 });
+    check('43-8 잠긴 하위 노드는 이동하지 않음(제자리 · 다른 하위는 정렬)', s43b.getState().canvas.nodes[nC.id].x === 1250 && s43b.getState().canvas.nodes[nC.id].y === 300 && !res43b.moved[nC.id] && !!res43b.moved[nA.id]);
+    // 핀치 줌 하한 10%
+    var pv43 = computePinchView({ zoom: 0.5, panX: 0, panY: 0 }, { x: 100, y: 100 }, 400, { x: 100, y: 100 }, 20, { left: 0, top: 0 });
+    var pv43b = computePinchView({ zoom: 2.0, panX: 0, panY: 0 }, { x: 100, y: 100 }, 400, { x: 100, y: 100 }, 20, { left: 0, top: 0 }, { zoomMin: 0.10, zoomMax: 2.0 });
+    var pv43c = computePinchView({ zoom: 1, panX: 0, panY: 0 }, { x: 100, y: 100 }, 200, { x: 100, y: 100 }, 400, { left: 0, top: 0 });
+    check('43-9 핀치 줌 하한 10% (기본 zoomMin = 0.10) · 상한 2.0 유지', Math.abs(pv43.zoom - 0.10) < 1e-9 && Math.abs(pv43b.zoom - 0.10) < 1e-9 && pv43c.zoom === 2, JSON.stringify([pv43.zoom, pv43b.zoom, pv43c.zoom]));
+  } catch (e) {
+    check('시나리오 43 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

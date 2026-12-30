@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 13:04:42",
-  "total": 622,
+  "generatedAt": "2026-12-30 14:52:17",
+  "total": 631,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230c",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230d",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230c",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230d",
       "ok": true,
       "detail": ""
     },
@@ -149,7 +149,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (129개 참조)",
+      "name": "DOM id 존재: app.js (130개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r31/r32 자산 버전 r17-20261230c 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b 잔존 0)",
+      "name": "r33 자산 버전 r17-20261230d 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2386,7 +2386,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230c'}"
+      "detail": "{'r17-20261230d'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2549,7 +2549,7 @@
       "detail": ""
     },
     {
-      "name": "r16 자동 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외·최소 55%",
+      "name": "r16 전체 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외 · 최소 배율 10%(r33)",
       "ok": true,
       "detail": ""
     },
@@ -2839,7 +2839,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230c",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230d",
       "ok": true,
       "detail": ""
     },
@@ -3110,6 +3110,51 @@
     },
     {
       "name": "r32 실브라우저 셀프테스트 파일 존재 — 자유 이동/Undo/잠금/다중/편입 · 한글 줄바꿈/폭/축소 배율 · 인라인 ✏️ · 노드 우클릭 변환 · 행 우클릭 메뉴/배율 차단 · 날짜 박스 · 프로젝트 그리드/순서 · 3모드 대비 · 시드 보호 · 모바일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 CSS: .sticky-note-text flex 1 1 auto · height 100% · min-height 72px · max-height none · resize none · .sticky-body flex 1 1 auto/min-height 0",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 canvas.js: 텍스트 포스트잇 세로 자동 확장(growStickyTextToFit: scrollHeight > clientHeight → 카드 높이 증가·autoH:false defer) · input 이벤트 즉시 반영 · 렌더 시 자동 확장 + 늦게 저장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 canvas.js: autoFitSticky — textarea 는 내용 자연 높이(stickyTextNaturalHeight · 4줄 기본)로 맞춤 · 텍스트 포스트잇은 autoH:false",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 canvas.js: 배율 독립 레이아웃 크기(layoutSizes: far/mid/current 최대) 로 자동 정렬 sizes 대체 · measureLayoutSizes · 축소 배율 겹침 자동 정리(fixSiblingOverlapsAtFar)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 축소 배율 하한 10%: canvas ZOOM_MIN 0.10 · fitView 하한 ZOOM_MIN · store computePinchView 기본 0.10",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 store.js: computeInPlaceLayout(루트 좌표 고정 · 하위·손자만 오른쪽 열+세로 티디 트리 · 잠금 제외 · 장애물 회피) + alignSubtreesInPlace(manual:false · '제자리 내부 정렬' 1커밋 Undo)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 index.html 툴바: 내부 정렬(#btn-align-inner)이 전체 정렬(#btn-auto-arrange)보다 먼저 · 라벨/툴팁 통일(자동 정렬 버튼 라벨 제거)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 canvas.js 빈 캔버스 우클릭 메뉴: 내부 정렬(align-inner)이 전체 정렬(auto-arrange)보다 먼저 · 문구/툴팁 일치",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r33 실브라우저 셀프테스트 파일 존재 — 포스트잇 본문 채움/리사이즈/3모드/체크리스트/autoFit/자동 확장/새로고침 유지 · 축소 배율 겹침 0 · 10% 하한 · 내부 정렬/툴바/메뉴",
       "ok": true,
       "detail": ""
     }
