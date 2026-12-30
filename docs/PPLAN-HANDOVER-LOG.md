@@ -2041,3 +2041,16 @@ python3 verification/run_dom_smoke.py
 - 실브라우저 WCAG 텍스트 대비 자동 감사(다크·라이트·혼합 × 홈/알림 2안/설정/캔버스 = 12화면): **위반 0건**.
 - 휴대폰(Android UA·터치) 390×844 → 모바일 뷰(`scrollWidth 390 = innerWidth`), 980(데스크톱 사이트 레이아웃) → 모바일 뷰(430px 중앙), 데스크톱 1440 → PC 셸 유지 확인.
 - PC 셸 안전 CSS(390): `scrollWidth 390` · 상단 바 3행(로고·날짜·↶↷ / 🔍·완료 비우기 / 자연어 입력) 모두 0~390 안 · 카드 세로 1열(전 폭 370px).
+
+#### 48.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 라이브 버전 `r17-20261229x` 확인.
+- 배포 커밋: **`6023275`** (`r29: 다크모드 시인성·밝기 개선(3단 표면 #121A29/#1E293B/#263349) · 모바일 390 레이아웃 복구 · 프로젝트 빈 상태 #CBD5E1 · 동기화 최초 연결 안전 병합 · 자산 버전 r17-20261229x`) — `main` 푸시 완료.
+- **SHA-256 로컬=라이브 일치 25 / 25**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r29/r28/r27/r26/r22/r15/r17/r24/r23-selftest.html` (기록 `/workspace/downloads/r29-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r29_live_report.json`): `tests/r29-selftest.html` **25 / 25 통과**, 페이지 오류 0 · 버전 `['r17-20261229x']`.
+  - 다크: body `rgb(18,26,41)` · 카드 `rgb(30,41,59)` · 내부 `rgb(38,51,73)` · 카드 테두리 `rgba(148,163,184,0.24)` · 상단바/내비 `rgb(28,38,56)` · 포인트 `rgb(147,197,253)` · 흐림 `rgb(148,163,184)` · 히어로 `rgb(37,99,235)`/흰 글씨 · 알림 `rgb(28,45,76)`.
+  - 다크 캔버스: 바탕 `rgb(18,26,41)` · 도트 `rgba(226,232,240,0.16)` · 할 일 노드 `rgb(30,41,59)`/경계 `rgb(107,127,158)` · 프로젝트 노드 `rgb(31,53,88)`/경계 `rgb(59,130,246)`.
+  - 라이트: body `rgb(237,242,247)` · 카드 `rgb(255,255,255)`/테두리 `rgb(220,228,240)` · 내비 `rgb(248,250,252)` · 프로젝트 `rgb(15,23,42)` · 캔버스 `rgb(233,238,245)` (회귀 없음).
+  - 혼합: 상단 `rgb(29,78,216)` · 내비 `rgb(15,23,42)` · 카드 `rgb(255,255,255)` · 프로젝트 `rgb(15,23,42)` · 캔버스 `rgb(233,238,245)` · 프로젝트 노드 `rgb(22,27,36)`/`rgb(59,130,246)` · 상단 검색 버튼 흰 아이콘 `rgb(255,255,255)` + `rgba(255,255,255,0.16)` (회귀 없음).
+  - 모바일 390×844 (Android UA·터치): `mobile-mode`, `scrollWidth 390 = innerWidth 390`, 카드 4장 세로 1열(x 14 · 폭 362), 상단 바 요소 화면 밖 0개, 프레임 `rgb(18,26,41)` · 카드 `rgb(30,41,59)`.
+  - Android UA 980(데스크톱 사이트 레이아웃) → 모바일 뷰 전환 확인.
+- 라이브 캡처(`read_file` 확인): `browser/r29-LIVE-dark-home.png`, `r29-LIVE-dark-canvas.png`, `r29-LIVE-hybrid-home.png`, `r29-LIVE-hybrid-canvas.png`, `r29-LIVE-light-home.png`, `r29-LIVE-light-canvas.png`, `r29-LIVE-mobile-home.png`, `r29-LIVE-mobile-hybrid.png`.

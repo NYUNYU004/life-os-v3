@@ -1,0 +1,282 @@
+{
+ "sha256": {
+  "match": 25,
+  "total": 25,
+  "rows": [
+   {
+    "file": "index.html",
+    "local": "7e208d2c16028895d3242790196013830f2f607cc6c009dad88715f761b5b82f",
+    "live": "7e208d2c16028895d3242790196013830f2f607cc6c009dad88715f761b5b82f",
+    "ok": true
+   },
+   {
+    "file": "styles.css",
+    "local": "c9cbc6d5584bbc05553e54a417273f61d1e58fdbee4581b8c406816fd925ea9e",
+    "live": "c9cbc6d5584bbc05553e54a417273f61d1e58fdbee4581b8c406816fd925ea9e",
+    "ok": true
+   },
+   {
+    "file": "favicon.svg",
+    "local": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+    "live": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+    "ok": true
+   },
+   {
+    "file": "assets/pplan-icon.svg",
+    "local": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+    "live": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+    "ok": true
+   },
+   {
+    "file": "src/app.js",
+    "local": "f1fa4fad285f1a2c817da185f3f7af8d1093ee57b85d28f544cd675be218c6cc",
+    "live": "f1fa4fad285f1a2c817da185f3f7af8d1093ee57b85d28f544cd675be218c6cc",
+    "ok": true
+   },
+   {
+    "file": "src/bento.js",
+    "local": "388bdd53900b0d6b441bcf27f56670d3a20906e0c0bdeaf6f0b34288d738953d",
+    "live": "388bdd53900b0d6b441bcf27f56670d3a20906e0c0bdeaf6f0b34288d738953d",
+    "ok": true
+   },
+   {
+    "file": "src/canvas.js",
+    "local": "c0254488f11b8b7083152e64cda16c9deb47b3047bcfb80a7523ffbb2eeab462",
+    "live": "c0254488f11b8b7083152e64cda16c9deb47b3047bcfb80a7523ffbb2eeab462",
+    "ok": true
+   },
+   {
+    "file": "src/home.js",
+    "local": "3bfaa6656904061e5bee71fa1ce5863e335d7ad882b50b2e2c6a61f58cc4d90b",
+    "live": "3bfaa6656904061e5bee71fa1ce5863e335d7ad882b50b2e2c6a61f58cc4d90b",
+    "ok": true
+   },
+   {
+    "file": "src/memo-panel.js",
+    "local": "dab98d6907e046a2914ca95a7cf6c50d1fa08e01206be06edfdf83d38be82dd0",
+    "live": "dab98d6907e046a2914ca95a7cf6c50d1fa08e01206be06edfdf83d38be82dd0",
+    "ok": true
+   },
+   {
+    "file": "src/mobile.js",
+    "local": "62144df31e3c38b0ccaac2351a4cbf7ef092f1516258ef4eb47b5227e1cab6f4",
+    "live": "62144df31e3c38b0ccaac2351a4cbf7ef092f1516258ef4eb47b5227e1cab6f4",
+    "ok": true
+   },
+   {
+    "file": "src/nlp.js",
+    "local": "fddc4201dd9fb62136096d82ae0543905d1b253dda2a338b315e6d28adb7cee4",
+    "live": "fddc4201dd9fb62136096d82ae0543905d1b253dda2a338b315e6d28adb7cee4",
+    "ok": true
+   },
+   {
+    "file": "src/question-generator.js",
+    "local": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+    "live": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+    "ok": true
+   },
+   {
+    "file": "src/store.js",
+    "local": "19b5c2d1fd6b8a5a9fe25cd43e1f9facb3eeed3afe9289978a5c25607efdd3d4",
+    "live": "19b5c2d1fd6b8a5a9fe25cd43e1f9facb3eeed3afe9289978a5c25607efdd3d4",
+    "ok": true
+   },
+   {
+    "file": "src/sync.js",
+    "local": "1f99755accca58f3bdd1e0adabb92e4b40f12e2141b14aae1b9a60e961ade5fb",
+    "live": "1f99755accca58f3bdd1e0adabb92e4b40f12e2141b14aae1b9a60e961ade5fb",
+    "ok": true
+   },
+   {
+    "file": "src/timewidgets.js",
+    "local": "fa9b8b8848dce309c8417e3a59a414a3437b78c927c6057d9df1d1f1010253c5",
+    "live": "fa9b8b8848dce309c8417e3a59a414a3437b78c927c6057d9df1d1f1010253c5",
+    "ok": true
+   },
+   {
+    "file": "src/workspace.js",
+    "local": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+    "live": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+    "ok": true
+   },
+   {
+    "file": "tests/r29-selftest.html",
+    "local": "af55f7e6ae0e27043217448a2ad9096d4f371c97d09ce4d95d65da012b4ecc9d",
+    "live": "af55f7e6ae0e27043217448a2ad9096d4f371c97d09ce4d95d65da012b4ecc9d",
+    "ok": true
+   },
+   {
+    "file": "tests/r28-selftest.html",
+    "local": "58ade24ac37813a4ff1cc612c87adaf5c770cf64f936a9d4bb30f024df864d6b",
+    "live": "58ade24ac37813a4ff1cc612c87adaf5c770cf64f936a9d4bb30f024df864d6b",
+    "ok": true
+   },
+   {
+    "file": "tests/r27-selftest.html",
+    "local": "b983f3a963d059f60bc8230fca942b2f28bd9de7ba2cd78acf055a79065dcc7e",
+    "live": "b983f3a963d059f60bc8230fca942b2f28bd9de7ba2cd78acf055a79065dcc7e",
+    "ok": true
+   },
+   {
+    "file": "tests/r26-selftest.html",
+    "local": "bccea4724fede69f83d0ecd3f0af27da85814c0eac5165424734c4bca1b97dbd",
+    "live": "bccea4724fede69f83d0ecd3f0af27da85814c0eac5165424734c4bca1b97dbd",
+    "ok": true
+   },
+   {
+    "file": "tests/r22-selftest.html",
+    "local": "0912f257f3d0452fee5881bf2f227c0fcaca3073c3e5337ca771030b509d9568",
+    "live": "0912f257f3d0452fee5881bf2f227c0fcaca3073c3e5337ca771030b509d9568",
+    "ok": true
+   },
+   {
+    "file": "tests/r15-selftest.html",
+    "local": "6bdbc6459d371093d9f3dcdf5f59e327fdbe4eebb986823aeeb33a9e661ce82d",
+    "live": "6bdbc6459d371093d9f3dcdf5f59e327fdbe4eebb986823aeeb33a9e661ce82d",
+    "ok": true
+   },
+   {
+    "file": "tests/r17-selftest.html",
+    "local": "eff45b37e0740e8da1c3ff256ad41533194a9fe2f5974aeeb8391e4fc9bdd55e",
+    "live": "eff45b37e0740e8da1c3ff256ad41533194a9fe2f5974aeeb8391e4fc9bdd55e",
+    "ok": true
+   },
+   {
+    "file": "tests/r24-selftest.html",
+    "local": "e98d9095b7df7c766a60d26f5872bc39e617d37de0dc5e5966f5e5408a6563ea",
+    "live": "e98d9095b7df7c766a60d26f5872bc39e617d37de0dc5e5966f5e5408a6563ea",
+    "ok": true
+   },
+   {
+    "file": "tests/r23-selftest.html",
+    "local": "33ab4a81baf2fdc495da6984ed5d79c104e30f8eb781865dba0683f508e32ed0",
+    "live": "33ab4a81baf2fdc495da6984ed5d79c104e30f8eb781865dba0683f508e32ed0",
+    "ok": true
+   }
+  ]
+ },
+ "live_selftest": {
+  "passed": 25,
+  "failed": 0,
+  "total": 25,
+  "page_errors": [],
+  "failed_names": []
+ },
+ "version": [
+  "r17-20261229x"
+ ],
+ "snapshots": {
+  "dark": {
+   "attr": null,
+   "body": "rgb(18, 26, 41)",
+   "card": "rgb(30, 41, 59)",
+   "inner": "rgb(38, 51, 73)",
+   "cardBorder": "rgba(148, 163, 184, 0.24)",
+   "topbar": "rgb(28, 38, 56)",
+   "nav": "rgb(28, 38, 56)",
+   "accentInk": "rgb(147, 197, 253)",
+   "mutedInk": "rgb(148, 163, 184)",
+   "heroBg": "rgb(37, 99, 235)",
+   "heroInk": "rgb(255, 255, 255)",
+   "proj": "rgb(30, 41, 59)",
+   "alert": "rgb(28, 45, 76)"
+  },
+  "hybrid": {
+   "attr": "hybrid",
+   "body": "rgb(241, 245, 249)",
+   "card": "rgb(255, 255, 255)",
+   "inner": "rgb(28, 35, 48)",
+   "cardBorder": "rgb(220, 228, 240)",
+   "topbar": "rgb(29, 78, 216)",
+   "nav": "rgb(15, 23, 42)",
+   "accentInk": "rgb(96, 165, 250)",
+   "mutedInk": "rgb(29, 78, 216)",
+   "heroBg": "rgb(37, 99, 235)",
+   "heroInk": "rgb(255, 255, 255)",
+   "proj": "rgb(15, 23, 42)",
+   "alert": "rgb(239, 246, 255)"
+  },
+  "light": {
+   "attr": "light",
+   "body": "rgb(237, 242, 247)",
+   "card": "rgb(255, 255, 255)",
+   "inner": "rgb(28, 35, 48)",
+   "cardBorder": "rgb(220, 228, 240)",
+   "topbar": "rgb(255, 255, 255)",
+   "nav": "rgb(248, 250, 252)",
+   "accentInk": "rgb(96, 165, 250)",
+   "mutedInk": "rgb(29, 78, 216)",
+   "heroBg": "rgb(37, 99, 235)",
+   "heroInk": "rgb(255, 255, 255)",
+   "proj": "rgb(15, 23, 42)",
+   "alert": "rgb(239, 246, 255)"
+  },
+  "hybrid_search_btn": {
+   "color": "rgb(255, 255, 255)",
+   "bg": "rgba(255, 255, 255, 0.16)"
+  },
+  "dark_canvas": {
+   "cv": "rgb(18, 26, 41)",
+   "dots": "radial-gradient(circle, rgba(226, 232, 240, 0.16) 1px, rgba(",
+   "task": "rgb(30, 41, 59)",
+   "taskBorder": "rgb(107, 127, 158)",
+   "proj": "rgb(31, 53, 88)",
+   "projBorder": "rgb(59, 130, 246)"
+  },
+  "hybrid_canvas": {
+   "cv": "rgb(233, 238, 245)",
+   "dots": "radial-gradient(circle, rgb(203, 213, 225) 1px, rgba(0, 0, 0",
+   "task": "rgb(255, 255, 255)",
+   "taskBorder": "rgb(203, 213, 225)",
+   "proj": "rgb(22, 27, 36)",
+   "projBorder": "rgb(59, 130, 246)"
+  },
+  "light_canvas": {
+   "cv": "rgb(233, 238, 245)",
+   "dots": "radial-gradient(circle, rgb(203, 213, 225) 1px, rgba(0, 0, 0",
+   "task": "rgb(255, 255, 255)",
+   "taskBorder": "rgb(203, 213, 225)",
+   "proj": "rgb(239, 246, 255)",
+   "projBorder": "rgb(96, 165, 250)"
+  }
+ },
+ "page_errors_pc": [],
+ "mobile": {
+  "iw": 390,
+  "sw": 390,
+  "bsw": 390,
+  "bc": "mobile-mode mobile-real has-alert-decision",
+  "frameBg": "rgb(18, 26, 41)",
+  "cardBg": "rgb(30, 41, 59)",
+  "cards": [
+   {
+    "x": 14,
+    "y": 289,
+    "w": 362
+   },
+   {
+    "x": 14,
+    "y": 597,
+    "w": 362
+   },
+   {
+    "x": 14,
+    "y": 850,
+    "w": 362
+   },
+   {
+    "x": 14,
+    "y": 973,
+    "w": 362
+   }
+  ],
+  "headOut": 0
+ },
+ "mobile_desktop_site_980": {
+  "iw": 980,
+  "bc": "mobile-mode mobile-real has-alert-decision",
+  "mobileView": "flex",
+  "app": "none"
+ },
+ "page_errors_mobile": []
+}
