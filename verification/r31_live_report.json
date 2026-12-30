@@ -1,0 +1,478 @@
+{
+ "sha256": {
+  "match": 27,
+  "total": 27,
+  "rows": [
+   {
+    "file": "index.html",
+    "local": "6f26964a58c5bee7efeed7ca4bb88263773955de421c5d0a5d9985d55596a3fa",
+    "live": "6f26964a58c5bee7efeed7ca4bb88263773955de421c5d0a5d9985d55596a3fa",
+    "ok": true
+   },
+   {
+    "file": "styles.css",
+    "local": "d3fd7f7b22c1931016e0a790f8bf29c30debd73607877272b6881d448eddd535",
+    "live": "d3fd7f7b22c1931016e0a790f8bf29c30debd73607877272b6881d448eddd535",
+    "ok": true
+   },
+   {
+    "file": "favicon.svg",
+    "local": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+    "live": "f1a914422bfb5f797c6a9a009afb81a37f1c9fbda662447f591f35bc4b381599",
+    "ok": true
+   },
+   {
+    "file": "assets/pplan-icon.svg",
+    "local": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+    "live": "032364903ab42ef575544ca0de886d5c9c84afb0cd32e99f390a9f07708c4f6e",
+    "ok": true
+   },
+   {
+    "file": "src/app.js",
+    "local": "9977cab99e80e6b50433b01bf83f49390c76c186a3c99f5db4b77c7dd754e4a0",
+    "live": "9977cab99e80e6b50433b01bf83f49390c76c186a3c99f5db4b77c7dd754e4a0",
+    "ok": true
+   },
+   {
+    "file": "src/bento.js",
+    "local": "0225338486e47fe2521f28e85bb85ab98c234ddf670ee5ad8e9140f202162f89",
+    "live": "0225338486e47fe2521f28e85bb85ab98c234ddf670ee5ad8e9140f202162f89",
+    "ok": true
+   },
+   {
+    "file": "src/canvas.js",
+    "local": "813044d4fc31db80ff7c1b8a4f7b52fd09489ffd3d886d11498d36891c8f5592",
+    "live": "813044d4fc31db80ff7c1b8a4f7b52fd09489ffd3d886d11498d36891c8f5592",
+    "ok": true
+   },
+   {
+    "file": "src/home.js",
+    "local": "633c82c8e8d497c82f7016fbbf5ccadacffa1673f4bf7a9b0648795a8026fc3c",
+    "live": "633c82c8e8d497c82f7016fbbf5ccadacffa1673f4bf7a9b0648795a8026fc3c",
+    "ok": true
+   },
+   {
+    "file": "src/memo-panel.js",
+    "local": "effcaa54c1110da85779385c66e7221840b004c03165de7c99b50eb2d30fe12f",
+    "live": "effcaa54c1110da85779385c66e7221840b004c03165de7c99b50eb2d30fe12f",
+    "ok": true
+   },
+   {
+    "file": "src/mobile.js",
+    "local": "049678717f602b4f90d3211d78de62b0db3fe210166d92af7b63d85e0e5b54b9",
+    "live": "049678717f602b4f90d3211d78de62b0db3fe210166d92af7b63d85e0e5b54b9",
+    "ok": true
+   },
+   {
+    "file": "src/nlp.js",
+    "local": "61198521fd7061dd54d420e9f02395e90207e8ce4e706ac28e6737c1111ba9a5",
+    "live": "61198521fd7061dd54d420e9f02395e90207e8ce4e706ac28e6737c1111ba9a5",
+    "ok": true
+   },
+   {
+    "file": "src/question-generator.js",
+    "local": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+    "live": "b7f2d75b4444ea747d10ffa6d0936ff82177564f8b0fd324a08f2e8e9e27a84a",
+    "ok": true
+   },
+   {
+    "file": "src/store.js",
+    "local": "a99e6e7c8f5f0eb1ea0cc827e6b07e66579ee05f25d255dac295655bd5768c55",
+    "live": "a99e6e7c8f5f0eb1ea0cc827e6b07e66579ee05f25d255dac295655bd5768c55",
+    "ok": true
+   },
+   {
+    "file": "src/sync.js",
+    "local": "18486ba554e4954896cb9f21364500706c902f454fed02404652472c0c5a06c0",
+    "live": "18486ba554e4954896cb9f21364500706c902f454fed02404652472c0c5a06c0",
+    "ok": true
+   },
+   {
+    "file": "src/timewidgets.js",
+    "local": "6c7c1d0158ea37756bd32c6a2b7c63bcd4e502764f7681cc76db8076c835eed9",
+    "live": "6c7c1d0158ea37756bd32c6a2b7c63bcd4e502764f7681cc76db8076c835eed9",
+    "ok": true
+   },
+   {
+    "file": "src/workspace.js",
+    "local": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+    "live": "9670bb51cec1315faaac6486e4a0fbde7a85242c3a651c3fc17817a651ef4adc",
+    "ok": true
+   },
+   {
+    "file": "tests/r31-selftest.html",
+    "local": "db51e8924a9713b657284c75a871e61ea7a9d2ca6ae249ba3bd560f2b111ba6e",
+    "live": "db51e8924a9713b657284c75a871e61ea7a9d2ca6ae249ba3bd560f2b111ba6e",
+    "ok": true
+   },
+   {
+    "file": "tests/r30-selftest.html",
+    "local": "857d33b0143310bfb1a83494c69a88c43f170889da2400e028dd9dbb12a94de4",
+    "live": "857d33b0143310bfb1a83494c69a88c43f170889da2400e028dd9dbb12a94de4",
+    "ok": true
+   },
+   {
+    "file": "tests/r29-selftest.html",
+    "local": "e7aaa84805a9013d2a8d65a89e68c1a545c1567ab9e2d921e614a13a84ed474c",
+    "live": "e7aaa84805a9013d2a8d65a89e68c1a545c1567ab9e2d921e614a13a84ed474c",
+    "ok": true
+   },
+   {
+    "file": "tests/r28-selftest.html",
+    "local": "58ade24ac37813a4ff1cc612c87adaf5c770cf64f936a9d4bb30f024df864d6b",
+    "live": "58ade24ac37813a4ff1cc612c87adaf5c770cf64f936a9d4bb30f024df864d6b",
+    "ok": true
+   },
+   {
+    "file": "tests/r27-selftest.html",
+    "local": "b983f3a963d059f60bc8230fca942b2f28bd9de7ba2cd78acf055a79065dcc7e",
+    "live": "b983f3a963d059f60bc8230fca942b2f28bd9de7ba2cd78acf055a79065dcc7e",
+    "ok": true
+   },
+   {
+    "file": "tests/r26-selftest.html",
+    "local": "bccea4724fede69f83d0ecd3f0af27da85814c0eac5165424734c4bca1b97dbd",
+    "live": "bccea4724fede69f83d0ecd3f0af27da85814c0eac5165424734c4bca1b97dbd",
+    "ok": true
+   },
+   {
+    "file": "tests/r22-selftest.html",
+    "local": "0912f257f3d0452fee5881bf2f227c0fcaca3073c3e5337ca771030b509d9568",
+    "live": "0912f257f3d0452fee5881bf2f227c0fcaca3073c3e5337ca771030b509d9568",
+    "ok": true
+   },
+   {
+    "file": "tests/r15-selftest.html",
+    "local": "6bdbc6459d371093d9f3dcdf5f59e327fdbe4eebb986823aeeb33a9e661ce82d",
+    "live": "6bdbc6459d371093d9f3dcdf5f59e327fdbe4eebb986823aeeb33a9e661ce82d",
+    "ok": true
+   },
+   {
+    "file": "tests/r17-selftest.html",
+    "local": "eff45b37e0740e8da1c3ff256ad41533194a9fe2f5974aeeb8391e4fc9bdd55e",
+    "live": "eff45b37e0740e8da1c3ff256ad41533194a9fe2f5974aeeb8391e4fc9bdd55e",
+    "ok": true
+   },
+   {
+    "file": "tests/r24-selftest.html",
+    "local": "e98d9095b7df7c766a60d26f5872bc39e617d37de0dc5e5966f5e5408a6563ea",
+    "live": "e98d9095b7df7c766a60d26f5872bc39e617d37de0dc5e5966f5e5408a6563ea",
+    "ok": true
+   },
+   {
+    "file": "tests/r23-selftest.html",
+    "local": "33ab4a81baf2fdc495da6984ed5d79c104e30f8eb781865dba0683f508e32ed0",
+    "live": "33ab4a81baf2fdc495da6984ed5d79c104e30f8eb781865dba0683f508e32ed0",
+    "ok": true
+   }
+  ]
+ },
+ "live_selftest": {
+  "passed": 24,
+  "failed": 0,
+  "total": 24,
+  "page_errors": [],
+  "failed_names": [],
+  "results": [
+   {
+    "name": "A1 홈 진행 중 프로젝트 + 추가 → 프로젝트(item) 생성과 동시에 캔버스 프로젝트 노드도 생성(같은 itemId · manual) · 홈 카드·카운트·KPI 증가",
+    "ok": true,
+    "detail": "item=true cat=project node=72,364 itemMatch=true manual=true count=1→2 kpi=1→2 nodes=1→2"
+   },
+   {
+    "name": "A2 캔버스 전환 시 새 프로젝트 노드가 실제로 렌더링(화면 안)되고 기존 프로젝트 노드와 겹치지 않음 · Undo 1회로 홈 카드·캔버스 노드 모두 사라짐",
+    "ok": true,
+    "detail": "rendered=true domRect=160,487 p0Rect=160,243 noOverlap=true itemGone=true nodeGone=true domGone=true count=1 (before 1)"
+   },
+   {
+    "name": "A3 홈 프로젝트 추가 토스트 [실행 취소] → 프로젝트·캔버스 노드·홈 카드·카운트 모두 1단계로 원복",
+    "ok": true,
+    "detail": "item=true node=true undoLabel=실행 취소 gone=true nodeGone=true count=1"
+   },
+   {
+    "name": "A4 NLP 빠른 추가(projects — 모바일 + 추가 공용 경로)도 캔버스 노드 동시 생성 · Undo 1단계로 항목·노드 함께 원복",
+    "ok": true,
+    "detail": "item=true cat=project node=true gone=true nodeGone=true actions=1"
+   },
+   {
+    "name": "B0 오늘·예정·미정 세 위젯 모두: ⠿ 핸들이 기본 opacity 0.55로 보이고(잘림 없음 · elementFromPoint가 핸들) · 각 행에 ✎ 옆 🗑 삭제 버튼(data-ws-act=\"delete\")",
+    "ok": true,
+    "detail": "[{\"widget\":\"today\",\"title\":\"오늘 작업 알파 ✎\",\"gripOk\":true,\"opacity\":\"0.55\",\"delOk\":true},{\"widget\":\"scheduled\",\"title\":\"예정 작업 베타 ✎\",\"gripOk\":true,\"opacity\":\"0.55\",\"delOk\":true},{\"widget\":\"unscheduled\",\"title\":\"미정 작업 감마 ✎\",\"gripOk\":true,\"opacity\":\"0.55\",\"delOk\":true}]"
+   },
+   {
+    "name": "B1 오늘 위젯: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에서 제거",
+    "ok": true,
+    "detail": "dp=477,277 exp=279,126 node=279,126 atDrop=true dom=true inView=true near=true sel=true qb=true inWidget=false down={\"exists\":true,\"active\":false,\"captured\":false} small={\"active\":false,\"ghost\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true}"
+   },
+   {
+    "name": "B2 예정 위젯: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에서 제거",
+    "ok": true,
+    "detail": "dp=835,277 exp=637,126 node=637,126 atDrop=true dom=true inView=true near=true sel=true qb=true inWidget=false down={\"exists\":true,\"active\":false,\"captured\":false} small={\"active\":false,\"ghost\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true}"
+   },
+   {
+    "name": "B3 미정 위젯: 제목 글씨를 잡고 빈 캔버스로 드래그 → 드롭한 바로 그 좌표에 노드 생성(canvasCard · manual) · 화면에 보이고 선택·퀵바 표시 · 위젯 목록에서 제거",
+    "ok": true,
+    "detail": "dp=1165,277 exp=967,126 node=967,126 atDrop=true dom=true inView=true near=true sel=true qb=true inWidget=false down={\"exists\":true,\"active\":false,\"captured\":false} small={\"active\":false,\"ghost\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true}"
+   },
+   {
+    "name": "B4 노드를 놓은 뒤 시간 경과·render·새 작업 추가(자동 재배치 트리거) 후에도 세 노드 모두 드롭한 좌표 그대로 유지(수동 위치 · reflowIndependentAreas가 끌고 가지 않음)",
+    "ok": true,
+    "detail": "[{\"title\":\"오늘 작업 알파\",\"ok\":true,\"now\":\"279,126\",\"exp\":\"279,126\"},{\"title\":\"예정 작업 베타\",\"ok\":true,\"now\":\"637,126\",\"exp\":\"637,126\"},{\"title\":\"미정 작업 감마\",\"ok\":true,\"now\":\"967,126\",\"exp\":\"967,126\"}]"
+   },
+   {
+    "name": "B5 위젯 행(.ws-item) 빈 영역을 잡고 빈 캔버스로 드래그해도 동일하게 드롭한 바로 그 좌표에 노드 생성·표시·선택",
+    "ok": true,
+    "detail": "dp=477,457 exp=279,306 node=279,306 down={\"exists\":true,\"active\":false,\"captured\":false} mid={\"active\":true,\"kind\":\"canvas\",\"ghost\":true,\"dropCls\":true} inView=true sel=true qb=true"
+   },
+   {
+    "name": "B6 드래그 꺼내기 토스트 [실행 취소] → 캔버스 노드 제거 · 오늘 위젯 목록으로 복귀 · 작업 데이터 유지",
+    "ok": true,
+    "detail": "undoLabel=실행 취소 item=true nodeGone=true inWidget=true"
+   },
+   {
+    "name": "B7 제목 일반 클릭(이동 없음)은 기존처럼 완료 토글로 동작(드래그 시작 안 함 · 노드 생성 안 함)",
+    "ok": true,
+    "detail": "noDrag=true status=done node=false"
+   },
+   {
+    "name": "B7b 제목 더블클릭은 기존처럼 상세 편집 패널 열기(드래그 시작 안 함)",
+    "ok": true,
+    "detail": "edOpen=true ieTitle=더블클릭 유지"
+   },
+   {
+    "name": "C1 캔버스 노드(프로젝트 노드·작업 노드 모두) 헤더에 🗑 삭제 버튼(data-action=\"delete\")이 렌더링됨 · 평소 숨김 → 선택 시 표시",
+    "ok": true,
+    "detail": "pjDel=true/🗑 tkDel=true/🗑 disp=none"
+   },
+   {
+    "name": "C1b 노드를 선택하면 헤더 🗑 버튼이 보이고 누를 수 있음(표시·불투명도)",
+    "ok": true,
+    "detail": "disp=flex opacity=1"
+   },
+   {
+    "name": "C2 작업 노드 🗑 클릭 → 삭제 확인 모달(삭제하시겠습니까?) → 확인 시 항목·노드 제거 · 토스트 [실행 취소] → 항목·노드 복원",
+    "ok": true,
+    "detail": "modal=true gone=true nodeGone=true domGone=true toast=작업을 삭제했어요 · 체크리스트로 되살아나지 않습니다 (Ctrl+Z 로  undoLabel=실행 취소 back=true nodeBack=true"
+   },
+   {
+    "name": "C3 삭제 확인 설정 꺼짐(다음부터 묻지 않기) → 프로젝트 노드 🗑 클릭 시 모달 없이 즉시 삭제 · Ctrl+Z(Undo)로 복원",
+    "ok": true,
+    "detail": "skipModal=true gone=true nodeGone=true back=true"
+   },
+   {
+    "name": "D1 오늘·예정·미정 모든 행에 ✎ 옆 🗑 삭제 버튼 · 평소 opacity 0 → 위젯 선택(호버 동일 규칙) 시 ✎·🗑 함께 opacity 1",
+    "ok": true,
+    "detail": "{\"rowInfo\":[{\"widget\":\"today\",\"title\":\"위젯 삭제 오늘 ✎\",\"hasDel\":true,\"opacity\":\"0\"},{\"widget\":\"scheduled\",\"title\":\"위젯 삭제 예정 ✎\",\"hasDel\":true,\"opacity\":\"0\"},{\"widget\":\"unscheduled\",\"title\":\"위젯 삭제 미정 ✎\",\"hasDel\":true,\"opacity\":\"0\"}],\"afterSelToday\":[{\"widget\":\"today\",\"delOp\":\"1\",\"editOp\":\"1\"},{\"widget\":\"scheduled\",\"delOp\":\"0\",\"editOp\":\"0\"},{\"widget\":\"unscheduled\",\"delOp\":\"0\",\"editOp\":\"0\"}],\"afterSelSched\":[{\"widget\":\"today\",\"delOp\":\"0\"},{\"widget\":\"scheduled\",\"delOp\":\"1\"},{\"widget\":\"unscheduled\",\"delOp\":\"0\"}]}"
+   },
+   {
+    "name": "D2 오늘 위젯 행 🗑 클릭 → 항목·행 즉시 삭제 + 삭제 토스트[되돌리기] → 되돌리기 클릭 시 행 복원",
+    "ok": true,
+    "detail": "did=true gone=true rowGone=true toast=‘위젯 삭제 오늘’을(를) 삭제했어요. undoLabel=되돌리기 back=true"
+   },
+   {
+    "name": "D3 예정 위젯 행 🗑 클릭 → 항목·행 삭제 · Undo(Ctrl+Z) 시 복원",
+    "ok": true,
+    "detail": "did=true gone=true back=true"
+   },
+   {
+    "name": "D4 미정 위젯 행 🗑 클릭 → 항목·행 삭제 · Undo(Ctrl+Z) 시 복원",
+    "ok": true,
+    "detail": "did=true gone=true back=true"
+   },
+   {
+    "name": "E1 모바일 390 진행 중 프로젝트 + 추가 → category \"project\" 생성과 동시에 캔버스 프로젝트 노드도 생성",
+    "ok": true,
+    "detail": "item=task/project node=72,72"
+   },
+   {
+    "name": "Z1 페이지 오류 없음",
+    "ok": true,
+    "detail": ""
+   },
+   {
+    "name": "총계 — 통과 23 · 실패 0",
+    "ok": true,
+    "detail": "passed=23 failed=0"
+   }
+  ]
+ },
+ "version": [
+  "r17-20261230b"
+ ],
+ "home_project_add": {
+  "item": {
+   "type": "task",
+   "category": "project"
+  },
+  "node": {
+   "x": 72,
+   "y": 120,
+   "manual": true
+  },
+  "cards": [
+   "라이브 프로젝트0% 하위 작업 없음"
+  ],
+  "count": "1",
+  "kpi": "1",
+  "toast": "‘라이브 프로젝트’을(를) 진행 중 프로젝트에 추가했어요."
+ },
+ "canvas_project_node": {
+  "node": {
+   "x": 72,
+   "y": 120
+  },
+  "dom": true,
+  "rect": {
+   "l": 160,
+   "t": 243,
+   "w": 340,
+   "h": 124
+  }
+ },
+ "widget_drag_3": {
+  "today": {
+   "mid": {
+    "active": true,
+    "kind": "canvas"
+   },
+   "info": {
+    "node": {
+     "x": 322,
+     "y": 99,
+     "card": true,
+     "manual": true
+    },
+    "dom": true,
+    "rect": {
+     "l": 410,
+     "t": 217,
+     "w": 264,
+     "h": 73
+    },
+    "selected": true,
+    "inView": true,
+    "qbVisible": true,
+    "inWidget": false,
+    "delBtn": true,
+    "toast": "‘오늘 작업 알파’을(를) 캔버스로 꺼냈어요 — 이제 노드로 옮기고 연결할 수 있어요."
+   }
+  },
+  "scheduled": {
+   "mid": {
+    "active": true,
+    "kind": "canvas"
+   },
+   "info": {
+    "node": {
+     "x": 632,
+     "y": 99,
+     "card": true,
+     "manual": true
+    },
+    "dom": true,
+    "rect": {
+     "l": 720,
+     "t": 217,
+     "w": 264,
+     "h": 73
+    },
+    "selected": true,
+    "inView": true,
+    "qbVisible": true,
+    "inWidget": false,
+    "delBtn": true,
+    "toast": "‘예정 작업 베타’을(를) 캔버스로 꺼냈어요 — 이제 노드로 옮기고 연결할 수 있어요."
+   }
+  },
+  "unscheduled": {
+   "mid": {
+    "active": true,
+    "kind": "canvas"
+   },
+   "info": {
+    "node": {
+     "x": 932,
+     "y": 99,
+     "card": true,
+     "manual": true
+    },
+    "dom": true,
+    "rect": {
+     "l": 1020,
+     "t": 217,
+     "w": 264,
+     "h": 73
+    },
+    "selected": true,
+    "inView": true,
+    "qbVisible": true,
+    "inWidget": false,
+    "delBtn": true,
+    "toast": "‘미정 작업 감마’을(를) 캔버스로 꺼냈어요 — 이제 노드로 옮기고 연결할 수 있어요."
+   }
+  }
+ },
+ "settle_after_render": [
+  {
+   "t": "오늘 작업 알파",
+   "node": {
+    "x": 322,
+    "y": 99,
+    "manual": true
+   }
+  },
+  {
+   "t": "예정 작업 베타",
+   "node": {
+    "x": 632,
+    "y": 99,
+    "manual": true
+   }
+  },
+  {
+   "t": "미정 작업 감마",
+   "node": {
+    "x": 932,
+    "y": 99,
+    "manual": true
+   }
+  }
+ ],
+ "node_inline_delete": {
+  "sel_node": "nod_my9jzpro_1iolaio",
+  "del_info": {
+   "id": "nod_my9jzpro_1iolaio",
+   "txt": "🗑",
+   "disp": "flex"
+  },
+  "modal": {
+   "shown": true,
+   "title": "삭제하시겠습니까?"
+  },
+  "after_del": {
+   "itemExists": false,
+   "toast": "작업을 삭제했어요 · 체크리스트로 되살아나지 않습니다 (Ctrl+Z 로 되돌릴 수 있음).",
+   "undoLabel": "실행 취소"
+  },
+  "after_undo": {
+   "itemBack": true,
+   "nodeBack": true,
+   "domBack": true
+  }
+ },
+ "widget_row_delete": {
+  "rowdel": {
+   "op": "1"
+  },
+  "row_after": {
+   "itemExists": false,
+   "toast": "‘위젯 행 삭제 라이브’을(를) 삭제했어요.",
+   "undoLabel": "되돌리기"
+  },
+  "row_undo": {
+   "itemBack": true,
+   "rowBack": true
+  }
+ },
+ "page_errors_pc": []
+}

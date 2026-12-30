@@ -2092,3 +2092,49 @@ python3 verification/run_dom_smoke.py
   - 홈 `진행 중 프로젝트` `+` → placeholder `새 프로젝트 이름 입력 후 Enter` → `라이브 프로젝트` 제출 → `type=task · category=project · status=todo · dueAt=null` · 프로젝트 카드·카운트 1→2·KPI 1→2 · 미정 카운트 1 유지.
   - 캔버스 위젯 → 빈 캔버스 드래그(다크·라이트): 드래그 중 `targetKind=canvas`·`ws-canvas-drop` → canvasCard 노드 `(88,172)` 생성·`selected`·화면 안 표시·`오늘` 위젯 0(목록에서 제거)·토스트 `캔버스로 꺼냈어요` 확인.
 - 라이브 캡처(`read_file` 확인): `browser/r30-LIVE-home-project-add.png`, `browser/r30-LIVE-canvas-dragged-node-dark.png`, `browser/r30-LIVE-canvas-dragged-node-light.png`.
+
+---
+
+### 50. r31 — 홈 프로젝트 추가 시 캔버스 노드 동시 생성 · 위젯(오늘·예정·미정) 행/제목 드래그 → 드롭 위치에 노드 · 노드/위젯 행 휴지통 삭제
+
+#### 50.1 요청 (제뉴님 제보)
+- `"홈에는 생기는데 그게 캔버스에는 안생기네? 프로젝트가?"` — 홈 `진행 중 프로젝트` `+`로 만든 프로젝트가 캔버스에 노드로 없음.
+- `"그리고 빈캔버스에 옮기면 안나오는데"` / `"노드 어디에 생성되는거야 끌어다 옮기면 안보이는데?"` — 위젯 목록 작업을 빈 캔버스로 끌어도 노드가 안 나오거나 놓은 자리에 없음. `"왜 오늘 목록만 그게 있어? 미정이랑 예정은?"` — `⠿` 핸들과 드래그가 오늘 위젯에만 보이는 것처럼 동작(미정은 스크롤 상자에 잘림).
+- `"노드에는 휴지통 삭제 버튼이 없어? 그것도 넣어"` — 캔버스 노드 인라인 도구 줄에 삭제 버튼 없음.
+- `"노드만이 아니라 오늘 할일 말하는거임. 오늘 할일이나 예정 미정 목록에 연필 아이콘만 있음"` — 캔버스 위젯(`오늘`·`예정`·`미정`) `.ws-item` 행에 `✎`만 있고 휴지통 없음.
+
+#### 50.2 변경 파일과 구현
+- `prototype/src/home.js`
+  - `quickSubmit('projects')`: `store.beginBatch('프로젝트 추가')` ~ `endBatch()` 안에서 `addItem(category:'project')` → `findOpenNodePosition(LAYOUT.originX, LAYOUT.originY + LAYOUT.headH + LAYOUT.headGap, { gap:16, sizes })` → `store.placeOnCanvas(created.id, pos.x, pos.y, { label:'프로젝트 추가' })` → `store.reflowArea('projects', { sizes })` (기존 프로젝트 배치 규칙). Undo 1단계 = 프로젝트 + 캔버스 노드 + 영역 정렬 함께 원복.
+  - `findOpenNodePosition`·`LAYOUT` import 추가. `ui.getNodeSizes()`(app.js home ui 연결)로 실제 노드 크기 전달.
+- `prototype/src/app.js`: `createHome` ui 에 `getNodeSizes: () => canvas.getNodeSizes()` 추가. 다른 프로젝트 생성 경로(좌측 내비 `sidebarQuickAddSubmit('projects')` → placeOnCanvas+reflowArea, NLP `applyQuickAddInput('projects')`(모바일 `+ 추가`·카드 빠른 추가 공용) → `addItem(source:'nlp')` 가 자동 노드 생성)는 기존대로 캔버스 노드 동시 생성 확인.
+- `prototype/src/store.js`
+  - `reflowIndependentAreas`: 자동 재배치 대상에서 `manual:true` 노드(사용자가 캔버스에 직접 놓은 노드 — 드롭한 노드·새 노드·목록에서 끌어 놓은 노드) 제외 — `render()` 마다 도는 자동 재정렬이 드롭한 노드를 하단 그리드로 끌고 가지 않는다.
+  - `setNodeCanvasCard(nodeId, on, meta)` 추가 — NLP 등으로 추가돼 숨김 노드만 있던 위젯 작업을 빈 캔버스로 꺼낼 때 표시 노드(canvasCard)로 승격.
+- `prototype/src/canvas.js`
+  - `finishWsItemDrag`(`targetKind === 'canvas'`): r30의 `reflowIndependentAreas` 호출 제거 — 드롭한 월드 좌표 `(tx, ty)` = `(w.x-110, w.y-28)` 그 자리에 노드 생성/이동(`manual:true`) · `render()` → `selectAndFocusNode()` 로 선택 + `#node-quickbar` 즉시 표시. 기존 노드 이동은 `beginBatch('캔버스로 이동')` 안에서 `moveNode(checkpoint)` + 숨김 노드면 `setNodeCanvasCard(id, true)`.
+  - 위젯 행/제목 드래그: `onPointerDown` 에서 `.ws-item-grip` 뿐 아니라 `.ws-item` 행(`.ws-item-title` 포함) 어디를 잡고 끌어도 `startWsItemDrag({ deferCapture })`. `.ws-check`, 그 외 `button`, `input`, `textarea`, `select`, `[data-ws-act]`, `.ws-prev-toggle`, `.ws-quick-add` 는 제외. 임계값 **6px** 을 넘어 `d.active = true` 가 될 때만 포인터 캡처 + `wsClickSuppressUntil` 설정 → 일반 클릭(제목 클릭=완료 토글)·더블클릭(상세 편집)은 그대로.
+  - `.ws-item` 행에 `🗑` 삭제 버튼(`.ws-item-del[data-ws-act="delete"]`, `wsTrashIcon()` — 홈 할 일 행과 같은 아이콘)을 `✎` 옆에 추가. `onWorkspaceClick('delete')` → `deleteWidgetItem(id)`(하위 있으면 함께 삭제 · 즉시 삭제 + `되돌리기` 토스트 — 홈 할 일 행과 같은 규칙).
+  - 노드 헤더 인라인 도구 줄에 `🗑` 삭제 버튼(`.node-icon.node-del[data-action="delete"]`)을 `🔒` 옆에 추가. `onNodeClick('delete')` → 이 노드만 선택 후 기존 `selectionActions().deleteNodesData()` (삭제 확인 모달 설정 `pplan:skip-delete-confirm` 존중 · 확인 모달 · Undo). `deleteNodesData` 토스트에 `실행 취소` 버튼 추가.
+- `prototype/styles.css`: `.ws-item-grip` 기본 `opacity: 0.55`(호버·선택·포커스 1 — 세 위젯 공통), 미정 위젯 `.ws-unsched-scroll` 에 `padding-left:12px; margin-left:-12px` 로 `left:-12px` 핸들 잘림 해소(절대 위치·공간 차지 없음 유지 — r20 N23 들여쓰기 유지), 행/제목 grab 커서·`user-select:none`, `.ws-item-del`(다크 hover `#FF9A9A` · 라이트/혼합 `#DC2626`), 노드 휴지통 hover 색, `.node-head .node-icon[data-action="delete"]` 평소 숨김(호버·선택·포커스 시 표시), 라이트/혼합 핸들 hover `#1D4ED8`.
+- 자산 버전 `r17-20261230a` → **`r17-20261230b`** (`index.html` + `src/*.js` 10개 · `tests/r29-selftest.html`).
+- `prototype/tests/r31-selftest.html`(신규 24검사) — A1~A4 홈 프로젝트 `+` → 캔버스 노드 동시 생성·카드/카운트/KPI · 캔버스 렌더·비겹침 · Undo(과거·토스트) · NLP 빠른 추가 경로 / B0~B7b 3위젯 핸들 표시(0.55·잘림 없음)·`🗑` 버튼 · 제목 드래그 3위젯(오늘·예정·미정) 드롭 좌표 일치·화면 안·선택·퀵바 · render/재정렬 후 유지 · 행 빈 영역 드래그 · 토스트 실행 취소 · 제목 클릭 완료 토글/더블클릭 편집 회귀 / C1~C3 노드 인라인 `🗑`(프로젝트·작업 노드) 표시·확인 모달 삭제·토스트 Undo·확인 끔 즉시 삭제+Ctrl+Z / D1~D4 3위젯 행 `🗑` 표시·hover/선택 노출·삭제+되돌리기/Undo / E1 모바일 390 프로젝트 `+` → 노드 생성.
+- `verification/run_static_checks.py` — r31 정적 검사 9개 추가(610개): 버전 일관성(a 잔존 0), store(`!n.manual`·`setNodeCanvasCard`), home(batch·placeOnCanvas·reflowArea·getNodeSizes), 위젯 행 휴지통, 노드 인라인 휴지통, 행/제목 드래그+6px+deferCapture, finishWsItemDrag(canvas) reflow 호출 없음·승격·드롭 좌표, CSS(r31 블록·절대 위치 유지·색), 셀프테스트. r30 기대값 2건·버전 체크 갱신.
+
+#### 50.3 검증 (로컬 Headless Chromium · PC 1440×900)
+- `run_logic_tests.py`: **778 / 778** · `run_static_checks.py`: **610 / 610**, WCAG 대비 **186 / 186** · `run_dom_smoke.py`: **54 / 54**.
+- 실브라우저 `tests/r31-selftest.html`: **24 / 24** (페이지 오류 0, `verification/r31_browser_report.json`).
+- 회귀: `r17` 124/124 · `r20` 25/25 · `r21` 10/10 · `r22` 21/21 · `r23` 42/42 · `r24` 23/23 · `r25` 24/24 · `r26` 31/31 · `r27` 29/29 · `r28` 29/29 · `r29` 25/25 · `r30` 21/21 (오류 0).
+- 실제 마우스(Playwright mouse) 드래그 확인: 오늘/예정/미정 제목 → (600,300)·(850,260)·(1100,260) 드롭 → 노드 `(402,149)`·`(652,109)`·`(902,109)` (드롭 좌표 그대로) · `manual:true`.
+- 참고: 1차 구현에서 핸들을 `position:static` 으로 바꿨다가 r20 N23(도킹 위젯 체크박스 들여쓰기 ≤20px) 실패 → 절대 위치 유지 + 미정 위젯 스크롤 상자 패딩 보정으로 수정 후 전 회귀 통과.
+
+#### 50.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — `main` 푸시 후 Pages 라이브 버전 `r17-20261230b` 확인.
+- 배포 커밋: **`24f5472`** (`r31: 홈 프로젝트 추가 시 캔버스 노드 동시 생성 · 위젯(오늘·예정·미정) 행/제목 드래그 → 드롭 위치에 노드 · 노드/위젯 행 휴지통 삭제 · 자산 버전 r17-20261230b`).
+- **SHA-256 로컬=라이브 일치 27 / 27**: `index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r31/r30/r29/r28/r27/r26/r22/r15/r17/r24/r23-selftest.html` (기록 `/workspace/downloads/r31-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r31_live_report.json`): `tests/r31-selftest.html` **24 / 24 통과**, 페이지 오류 0 · 버전 `['r17-20261230b']`.
+  - 홈 `진행 중 프로젝트` `+` → `라이브 프로젝트` 제출 → `type=task · category=project` · 캔버스 노드 `(72,120)` · 카드·카운트 1·KPI 1 · 캔버스 전환 시 프로젝트 노드 DOM `(160,243) 340×124` 렌더 확인.
+  - 실제 마우스로 오늘·예정·미정 위젯 제목 드래그 → 빈 캔버스 `(520,250)`·`(830,250)`·`(1130,250)` 드롭 → 노드 `(322,99)`·`(632,99)`·`(932,99)` (드롭 좌표 그대로) · 선택·퀵바 표시·위젯에서 제거 · `canvas.render()` 후에도 위치 유지.
+  - 노드 인라인 `🗑` → `삭제하시겠습니까?` 모달 → 삭제 → 토스트 `실행 취소` → 항목·노드·DOM 복원 확인.
+  - 위젯 행 hover 시 `✎`·`🗑` opacity 1 → `🗑` 클릭 → 즉시 삭제 + 토스트 `되돌리기` → 복원 확인.
+- 라이브 캡처(`read_file` 확인): `browser/r31-LIVE-home-project-add.png`, `browser/r31-LIVE-canvas-project-node-dark.png`, `browser/r31-LIVE-canvas-drag-node-dark.png`, `browser/r31-LIVE-canvas-drag-3widgets-dark.png`, `browser/r31-LIVE-canvas-drag-3widgets-light.png`, `browser/r31-LIVE-node-delete-confirm.png`, `browser/r31-LIVE-node-deleted.png`, `browser/r31-LIVE-widget-row-hover-del.png`.
