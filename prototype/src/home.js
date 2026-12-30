@@ -17,7 +17,7 @@ import {
   isProjectItem,
   findOpenNodePosition,
   LAYOUT,
-} from './store.js?v=r17-20261230e';
+} from './store.js?v=r17-20261230f';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -42,9 +42,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261230e';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230e';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230e';
+} from './workspace.js?v=r17-20261230f';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230f';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230f';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -636,8 +636,7 @@ export function createHome(props) {
       const list = m.todayList;
       const rows = list.map((it) => hmRow(it, {})).join('');
       const prevRows = m.prevIncomplete.map((it) => hmRow(it, { showDate: true })).join('');
-      return `<div class="hm-progress-row"><div class="hm-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${m.pct}" aria-label="오늘 진행률 ${m.pct}%"><i style="width:${m.pct}%"></i></div><span class="hm-progress-txt">완료 ${m.todayDone}/${m.todayTotal}</span></div>
-        ${quickFormHtml('today')}
+      return `${quickFormHtml('today')}
         <ul class="hm-list">${rows}</ul>
         ${list.length ? '' : '<div class="hm-empty">오늘 할 일이 없어요.</div>'}
         ${m.prevIncomplete.length ? `<div class="hm-prev-block">
@@ -1685,6 +1684,9 @@ export function createHome(props) {
       render();
       return;
     }
+    // r35: 항목 추가 성공 시 입력창을 즉시 닫아 목록만 보이게 한다
+    hmQuick = null;
+    render();
     if (ui.toast) ui.toast(`‘${title}’을(를) ${WS_WIDGET_TITLE[key]}에 추가했어요.`, 'success', {
       actionLabel: '실행 취소',
       onAction: () => { store.undo(); },

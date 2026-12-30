@@ -201,10 +201,10 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230e'
+    ver_r = 'r17-20261230f'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r34 자산 버전 r17-20261230e 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) and 'r17-20261230c' not in read(os.path.join(PROTO, f)) and 'r17-20261230d' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    check("r35 자산 버전 r17-20261230f 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d·e 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) and 'r17-20261230c' not in read(os.path.join(PROTO, f)) and 'r17-20261230d' not in read(os.path.join(PROTO, f)) and 'r17-20261230e' not in read(os.path.join(PROTO, f)) for f in ver_files))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1078,6 +1078,15 @@ def main():
         ("r34 다크 로고 눈 #0B1220 / #60A5FA", "#0B1220", "#60A5FA", "ui", 3.0),
         ("r34 프로젝트 카드 아이콘 #E2E8F0 / #263349", "#E2E8F0", "#263349", "ui", 3.0),
         ("r34 프로젝트 카드 아이콘 #E2E8F0 / 혼합 카드 #1C2330", "#E2E8F0", "#1C2330", "ui", 3.0),
+        ("r35 다크 빠른 추가 '추가' 칩 #DBEAFE / #2A4266", "#DBEAFE", "#2A4266", "text", 4.5),
+        ("r35 라이트 빠른 추가 '추가' 칩 #1D4ED8 / #E4EEFD", "#1D4ED8", "#E4EEFD", "text", 4.5),
+        ("r35 다크 빠른 추가 ✕ #94A3B8 / 위젯 #263349", "#94A3B8", "#263349", "text", 4.5),
+        ("r35 다크 홈 위젯 ✕ #94A3B8 / #1E293B", "#94A3B8", "#1E293B", "text", 4.5),
+        ("r35 라이트 빠른 추가 ✕ #475569 / #FFFFFF", "#475569", "#FFFFFF", "text", 4.5),
+        ("r35 다크 입력 placeholder #93A3B8 / 입력 배경 #1E2C43", "#93A3B8", "#1E2C43", "text", 4.5),
+        ("r35 라이트 입력 placeholder #5B6B80 / #F8FAFC", "#5B6B80", "#F8FAFC", "text", 4.5),
+        ("r35 다크 입력 글자 #F1F5F9 / 입력 배경 #1E2C43", "#F1F5F9", "#1E2C43", "text", 4.5),
+        ("r35 라이트 입력 글자 #0F172A / #F8FAFC", "#0F172A", "#F8FAFC", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -1309,8 +1318,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230e",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230e' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230f",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230f' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1652,6 +1661,28 @@ def main():
           bool(r34_selftest) and all(k in r34_selftest for k in ["A1 홈 진행 중 프로젝트 카드", "A4 ✏️ 클릭", "A8 🗑️(하위 없는 프로젝트)", "A10 🗑️(하위 작업 있는 프로젝트)", "A15 프로젝트 카드", "B1 프로젝트 카드 우클릭",
                                                                "C1 다크 확인 필요(빈 상태)", "C3 다크 확인 필요(알림 있음)", "D1 다크모드 .brand-logo", "D2 pplan-icon-bright.svg", "E1 텍스트 메모 포스트잇", "E2 체크리스트 메모 포스트잇", "E3 정말 내용이 비어 있는",
                                                                "F2 캔버스 예정 빠른 추가 폼", "F5 캔버스 미정 위젯", "F9 홈 예정 빠른 추가 폼", "G1 캔버스 예정 날짜 박스 클릭", "G6 showPicker 미지원 폴백", "G7 홈 예정 날짜 박스 클릭", "H1 캔버스 오늘 빠른 추가 제출", "H5 홈 예정 빠른 추가 제출"]))
+
+    # ---- r35: 위젯 빠른 추가 닫힘 · 슬림 입력창 · 하단 잘림 방지 · 오늘 위젯 상단 정리 ----
+    r35_canvas = read(os.path.join(SRC, "canvas.js"))
+    r35_home = read(os.path.join(SRC, "home.js"))
+    r35_css = read(os.path.join(PROTO, "styles.css"))
+    r35_selftest = read(os.path.join(PROTO, "tests", "r35-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r35-selftest.html")) else ""
+    check("r35 canvas.js+home.js: 빠른 추가 제출 성공 시 입력창 즉시 닫힘 — wsForm = null; renderWidgets() / hmQuick = null; render()",
+          "wsForm = null;\n    renderWidgets();\n    if (ui && ui.toast)" in r35_canvas and
+          "hmQuick = null;\n    render();\n    if (ui.toast)" in r35_home)
+    check("r35 canvas.js+home.js: 오늘 위젯 내부 '완료 N/M'·진행 바 제거 — ws-today-progress / hm-progress-row 미생성(예정·미정과 동일하게 헤더 바로 아래 첫 줄)",
+          "ws-today-progress" not in r35_canvas and "hm-progress-row" not in r35_home and "완료 ${doneN}/${total}" not in r35_canvas and "hm-progress-txt" not in r35_home)
+    check("r35 canvas.js: 화면 고정 위젯 하단 잘림 보정 — fitWsWidgetsInViewport · 뷰포트보다 길면 max-height+is-vscroll 본문 스크롤 · 넘치면 위로 이동해 저장(history:false) · 수동 높이 위젯은 빠른 추가/항목 추가 시 내용 높이까지 확장",
+          all(k in r35_canvas for k in ["function fitWsWidgetsInViewport()", "requestAnimationFrame(() => fitWsWidgetsInViewport())", ".ws-widget.is-screen-fixed:not(.is-collapsed)", "elW.classList.add('is-vscroll')",
+                                       "elW.style.maxHeight = Math.round(maxH) + 'px';", "store.setWidgetState(key, { x: Math.round(parseFloat(elW.style.left) || 0), y: newTop }, { history: false", "if (key === growKey && elW.classList.contains('is-manualh'))",
+                                       "wsGrowKey = key;", "const needed = Math.ceil(headEl.offsetHeight + bodyEl.scrollHeight + 2);"]))
+    check("r35 CSS: 빠른 추가 폼 슬림 인라인 바 — 입력칸 32px·radius 10px·은은한 포커스 링 · '추가' 칩 #2A4266/#DBEAFE · ✕ 고스트 · 예정 2행 그리드 유지 · 라이트/혼합 3모드 오버라이드 · is-vscroll 본문 스크롤",
+          all(k in r35_css for k in ["r35: 위젯 '+' 빠른 추가 — 슬림 인라인 입력 바", "height: 32px;\n  border-radius: 10px;", "box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.14);", "background: #2A4266;\n  color: #DBEAFE;",
+                                     "height: 28px;\n  width: 26px;", "background: #E4EEFD;\n  color: #1D4ED8;", ".ws-widget.is-screen-fixed.is-vscroll .ws-w-body { flex: 1 1 auto; min-height: 0; overflow-y: auto;",
+                                     'html:is([data-theme="light"], [data-theme="hybrid"]) .ws-quick-input::placeholder']))
+    check("r35 실브라우저 셀프테스트 파일 존재 — 빠른 추가 닫힘 · 슬림 입력창 · 4번째 항목 하단 잘림 없음 · 짧은 화면 자동 이동 · 수동 높이 자동 확장 · 오늘 위젯 상단 정리 · 3모드 대비",
+          bool(r35_selftest) and all(k in r35_selftest for k in ["A1 캔버스 오늘 위젯", "A2 캔버스 오늘 첫 할 일 줄", "A3 캔버스 오늘 + → 슬림 인라인 입력 바", "A5 캔버스 오늘 빠른 추가 Enter 제출", "A6 4번째 항목 하단 잘림 없음",
+                                                               "A7 캔버스 예정 폼 2행 균형", "A9 캔버스 예정 제출", "A10 캔버스 미정 제출", "A11 짧은 화면(1440×700)", "A12 수동 높이 위젯", "B1 홈 오늘 위젯", "B2 홈 오늘 첫 할 일 줄", "B3 홈 최상단", "B4 홈 오늘 + 슬림 인라인 입력 바", "B5 홈 오늘 제출", "B6 홈 예정·미정·프로젝트", "B7 빠른 추가 입력창 대비"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

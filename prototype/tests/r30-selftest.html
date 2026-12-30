@@ -145,9 +145,9 @@ async function run() {
 
   const formAfter = $('.hm-w-projects .hm-quick-form');
   const inpAfterSubmit = $('.hm-w-projects .hm-quick-input');
-  add('A5 r34: 제출 직후 입력칸에 방금 쓴 글자가 남지 않고 비어 있음(value="") · 빈 입력칸 유지',
-    !!formAfter && !!inpAfterSubmit && inpAfterSubmit.value === '',
-    `form=${!!formAfter} value="${inpAfterSubmit ? inpAfterSubmit.value : 'none'}"`);
+  add('A5 r35: 제출 직후 빠른 추가 입력창(폼)이 즉시 닫힘 — 빈 입력칸이 남지 않는다',
+    !formAfter && !inpAfterSubmit,
+    `form=${!!formAfter} input=${!!inpAfterSubmit}`);
   openProjectsQuick(); await sleep(400);
   const inpRe = $('.hm-w-projects .hm-quick-input');
   const valueAfterReopen = inpRe ? inpRe.value : 'n/a';

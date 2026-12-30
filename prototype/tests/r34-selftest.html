@@ -542,10 +542,11 @@ async function run() {
       ST().setTheme(th); await sleep(320);
       const c = $('.hm-w-scheduled .hm-quick-cancel');
       const sb = $('.hm-w-scheduled .hm-quick-submit');
-      const rc = c ? ratioOf(c) : 0; const rs = sb ? cr(rgb('rgb(255, 255, 255)'), rgb(csStyle(sb, 'backgroundColor'))) : 0;
+      const rc = c ? ratioOf(c) : 0; const rs = sb ? ratioOf(sb) : 0;
       ratios.push(`${th}:${rc.toFixed(1)}/${rs.toFixed(1)}`);
       ratios.ok = (ratios.ok !== false) && rc >= 4.5 && rs >= 4.5;
     }
+    // r35: '추가' 칩은 파란 박스 대신 은은한 틴트 배경 — 실제 글자색 대비 ratioOf 로 측정
     add('F12 빠른 추가 폼 ✕·추가 버튼 대비: 다크·라이트·혼합 3모드 ≥ 4.5:1', ratios.ok !== false, ratios.join(' '));
     ST().setTheme('dark'); await sleep(300);
   }
@@ -689,17 +690,20 @@ async function run() {
     add('H5 홈 예정 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value="") · 날짜 유지', r.ok, r.d);
     r = await tryHome('.hm-w-unscheduled', '홈 미정 제출', null);
     add('H6 홈 미정 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value="")', r.ok, r.d);
-    // 연속 입력: 빈 입력칸에 바로 다음 항목 추가
+    // r35: 연속 입력 — 제출 후 폼이 닫히고, + 를 다시 누르면 빈 입력칸에서 다음 항목을 추가할 수 있다
+    const plusUns = $('.hm-w-unscheduled [data-hm-act="quick-add"]');
+    if (plusUns) plusUns.click(); await sleep(320);
     const hForm = $('.hm-w-unscheduled .hm-quick-form');
     const hInp = hForm ? hForm.querySelector('.hm-quick-input') : null;
     let r2 = { ok: false, d: 'no input' };
     if (hInp) {
+      const freshValue = hInp.value;
       setVal(hInp, '홈 미정 연속 제출');
       submitForm(hForm); await sleep(500);
       const inpAfter2 = $('.hm-w-unscheduled .hm-quick-input');
-      r2 = { ok: !!byTitle('홈 미정 연속 제출') && !!inpAfter2 && inpAfter2.value === '', d: `item=${!!byTitle('홈 미정 연속 제출')} input=${inpAfter2 ? JSON.stringify(inpAfter2.value) : 'closed'}` };
+      r2 = { ok: !!byTitle('홈 미정 연속 제출') && freshValue === '' && !inpAfter2, d: `item=${!!byTitle('홈 미정 연속 제출')} fresh=${JSON.stringify(freshValue)} formAfter=${!!inpAfter2}` };
     }
-    add('H7 빈 입력칸으로 연속 추가도 정상 — 두 번째 항목 생성 후에도 입력칸 비어 있음', r2.ok, r2.d);
+    add('H7 제출 후 닫힌 폼을 + 로 다시 열면 빈 입력칸 · 두 번째 항목도 추가 후 다시 닫힘', r2.ok, r2.d);
   }
 
   await finish();

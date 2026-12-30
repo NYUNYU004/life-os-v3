@@ -188,7 +188,7 @@ async function runPc() {
   t1Title.click(); await sleep(200);
   const t1Row = $$('.hm-w-today .hm-item').find((li) => li.textContent.includes('오늘 할 일 1'));
   add('6-4 제목 클릭=완료 전환 · 완료 작업 즉시 사라지지 않음(취소선/낮은 명도)', !!t1Row && t1Row.classList.contains('is-done') && t1Row.querySelector('.hm-item-title').textContent === '오늘 할 일 1');
-  add('6-5 완료 후 진행률 50% · 상단 1/2', $('.hm-w-today .hm-progress-txt').textContent.includes('1/2') && $('#today-kpis .tv-ring-num').textContent.trim() === '50%', $('.hm-w-today .hm-progress-txt').textContent);
+  add('6-5 완료 후 상단 진행률 50% 유지 · r35부터 오늘 위젯 내부 완료 숫자·진행 바는 없음', !$('.hm-w-today .hm-progress-txt') && !$('.hm-w-today .hm-progress') && $('#today-kpis .tv-ring-num').textContent.trim() === '50%', $('#today-kpis .tv-ring-num').textContent);
   add('6-6 불필요한 분류 배지 없음', !$('.hm-widget .hm-cat-badge') && !$('.hm-widget .node-cat-row'));
   // 체크박스로 해제
   t1Row.querySelector('.hm-check').click(); await sleep(150);

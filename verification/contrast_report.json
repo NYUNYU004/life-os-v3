@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30 15:58:33",
+  "generatedAt": "2026-12-30 16:46:24",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -1745,6 +1745,87 @@
       "ratio": 12.78,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 빠른 추가 '추가' 칩 #DBEAFE / #2A4266",
+      "fg": "#DBEAFE",
+      "bg": "#2A4266",
+      "ratio": 8.32,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 빠른 추가 '추가' 칩 #1D4ED8 / #E4EEFD",
+      "fg": "#1D4ED8",
+      "bg": "#E4EEFD",
+      "ratio": 5.73,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 빠른 추가 ✕ #94A3B8 / 위젯 #263349",
+      "fg": "#94A3B8",
+      "bg": "#263349",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 홈 위젯 ✕ #94A3B8 / #1E293B",
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 빠른 추가 ✕ #475569 / #FFFFFF",
+      "fg": "#475569",
+      "bg": "#FFFFFF",
+      "ratio": 7.58,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 입력 placeholder #93A3B8 / 입력 배경 #1E2C43",
+      "fg": "#93A3B8",
+      "bg": "#1E2C43",
+      "ratio": 5.46,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 입력 placeholder #5B6B80 / #F8FAFC",
+      "fg": "#5B6B80",
+      "bg": "#F8FAFC",
+      "ratio": 5.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 입력 글자 #F1F5F9 / 입력 배경 #1E2C43",
+      "fg": "#F1F5F9",
+      "bg": "#1E2C43",
+      "ratio": 12.81,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 입력 글자 #0F172A / #F8FAFC",
+      "fg": "#0F172A",
+      "bg": "#F8FAFC",
+      "ratio": 17.06,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]

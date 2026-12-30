@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 15:58:33",
-  "total": 650,
+  "generatedAt": "2026-12-30 16:46:24",
+  "total": 664,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230e",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230f",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230e",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230f",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r34 자산 버전 r17-20261230e 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d 잔존 0)",
+      "name": "r35 자산 버전 r17-20261230f 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d·e 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2244,6 +2244,51 @@
       "detail": "#E2E8F0 on #1C2330"
     },
     {
+      "name": "WCAG 대비 r35 다크 빠른 추가 '추가' 칩 #DBEAFE / #2A4266: 8.32:1 (≥4.5)",
+      "ok": true,
+      "detail": "#DBEAFE on #2A4266"
+    },
+    {
+      "name": "WCAG 대비 r35 라이트 빠른 추가 '추가' 칩 #1D4ED8 / #E4EEFD: 5.73:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #E4EEFD"
+    },
+    {
+      "name": "WCAG 대비 r35 다크 빠른 추가 ✕ #94A3B8 / 위젯 #263349: 4.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #263349"
+    },
+    {
+      "name": "WCAG 대비 r35 다크 홈 위젯 ✕ #94A3B8 / #1E293B: 5.71:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r35 라이트 빠른 추가 ✕ #475569 / #FFFFFF: 7.58:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r35 다크 입력 placeholder #93A3B8 / 입력 배경 #1E2C43: 5.46:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93A3B8 on #1E2C43"
+    },
+    {
+      "name": "WCAG 대비 r35 라이트 입력 placeholder #5B6B80 / #F8FAFC: 5.2:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5B6B80 on #F8FAFC"
+    },
+    {
+      "name": "WCAG 대비 r35 다크 입력 글자 #F1F5F9 / 입력 배경 #1E2C43: 12.81:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F1F5F9 on #1E2C43"
+    },
+    {
+      "name": "WCAG 대비 r35 라이트 입력 글자 #0F172A / #F8FAFC: 17.06:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #F8FAFC"
+    },
+    {
       "name": "r12 파일 존재: prototype/src/workspace.js",
       "ok": true,
       "detail": ""
@@ -2426,7 +2471,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230e'}"
+      "detail": "{'r17-20261230f'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2879,7 +2924,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230e",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230f",
       "ok": true,
       "detail": ""
     },
@@ -3250,6 +3295,31 @@
     },
     {
       "name": "r34 실브라우저 셀프테스트 파일 존재 — 프로젝트 카드 호버/우클릭/Rename/삭제/Undo/확인 모달 · 다크 배너·로고 3모드 · 접힌 포스트잇 · 빠른 추가 폼 정렬/비움 · 날짜 박스 네이티브 픽커",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r35 canvas.js+home.js: 빠른 추가 제출 성공 시 입력창 즉시 닫힘 — wsForm = null; renderWidgets() / hmQuick = null; render()",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r35 canvas.js+home.js: 오늘 위젯 내부 '완료 N/M'·진행 바 제거 — ws-today-progress / hm-progress-row 미생성(예정·미정과 동일하게 헤더 바로 아래 첫 줄)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r35 canvas.js: 화면 고정 위젯 하단 잘림 보정 — fitWsWidgetsInViewport · 뷰포트보다 길면 max-height+is-vscroll 본문 스크롤 · 넘치면 위로 이동해 저장(history:false) · 수동 높이 위젯은 빠른 추가/항목 추가 시 내용 높이까지 확장",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r35 CSS: 빠른 추가 폼 슬림 인라인 바 — 입력칸 32px·radius 10px·은은한 포커스 링 · '추가' 칩 #2A4266/#DBEAFE · ✕ 고스트 · 예정 2행 그리드 유지 · 라이트/혼합 3모드 오버라이드 · is-vscroll 본문 스크롤",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r35 실브라우저 셀프테스트 파일 존재 — 빠른 추가 닫힘 · 슬림 입력창 · 4번째 항목 하단 잘림 없음 · 짧은 화면 자동 이동 · 수동 높이 자동 확장 · 오늘 위젯 상단 정리 · 3모드 대비",
       "ok": true,
       "detail": ""
     }
@@ -4999,6 +5069,87 @@
       "ratio": 12.78,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 빠른 추가 '추가' 칩 #DBEAFE / #2A4266",
+      "fg": "#DBEAFE",
+      "bg": "#2A4266",
+      "ratio": 8.32,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 빠른 추가 '추가' 칩 #1D4ED8 / #E4EEFD",
+      "fg": "#1D4ED8",
+      "bg": "#E4EEFD",
+      "ratio": 5.73,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 빠른 추가 ✕ #94A3B8 / 위젯 #263349",
+      "fg": "#94A3B8",
+      "bg": "#263349",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 홈 위젯 ✕ #94A3B8 / #1E293B",
+      "fg": "#94A3B8",
+      "bg": "#1E293B",
+      "ratio": 5.71,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 빠른 추가 ✕ #475569 / #FFFFFF",
+      "fg": "#475569",
+      "bg": "#FFFFFF",
+      "ratio": 7.58,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 입력 placeholder #93A3B8 / 입력 배경 #1E2C43",
+      "fg": "#93A3B8",
+      "bg": "#1E2C43",
+      "ratio": 5.46,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 입력 placeholder #5B6B80 / #F8FAFC",
+      "fg": "#5B6B80",
+      "bg": "#F8FAFC",
+      "ratio": 5.2,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 다크 입력 글자 #F1F5F9 / 입력 배경 #1E2C43",
+      "fg": "#F1F5F9",
+      "bg": "#1E2C43",
+      "ratio": 12.81,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r35 라이트 입력 글자 #0F172A / #F8FAFC",
+      "fg": "#0F172A",
+      "bg": "#F8FAFC",
+      "ratio": 17.06,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]

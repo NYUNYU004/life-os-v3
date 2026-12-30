@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230e';
+} from './store.js?v=r17-20261230f';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230e';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230e';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230e';
+} from './workspace.js?v=r17-20261230f';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230f';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230f';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3497,6 +3497,19 @@ export function createCanvasController({ store, root, ui }) {
   let wsDockResize = null; // {side, pointerId, startX, startY, startSize}
   let wsSepDrag = null; // {side, beforeKey, pointerId, startX, startY, startSize, el}
   let wsForm = null; // {widget, draft, date}
+  let wsGrowKey = null; // r35: 내용이 늘어난 직후 수동 높이 위젯을 내용 높이까지 자동 확장할 위젯 키
+  let wsFitting = false; // r35: 화면 밖 잘림 보정 재진입 방지
+  const wsPrevCounts = new Map(); // r35: 위젯별 직전 항목 수 — 항목이 새로 들어난 위젯만 화면 안으로 자동 이동(배치 저장)
+  let wsPrevCountsReady = false;
+  const wsAutoGrowKeys = new Set(); // r35: 항목 수가 늘어난 위젯 키(다음 fit 에서 소비)
+  function noteWidgetItemGrowth(model) {
+    const map = { today: (model.today || []).length, scheduled: (model.upcoming || []).length, unscheduled: (model.undated || []).length };
+    if (wsPrevCountsReady) {
+      for (const k of Object.keys(map)) if (map[k] > (wsPrevCounts.get(k) || 0)) wsAutoGrowKeys.add(k);
+    }
+    for (const k of Object.keys(map)) wsPrevCounts.set(k, map[k]);
+    wsPrevCountsReady = true;
+  }
   let wsPrevOpen = false;
   // r26: '캔버스에서 정리 →' — 접힘(또는 접힌 도킹) 미정 위젯을 일시적으로 펼쳐 보여주는 표시 상태(저장 안 함)
   let wsPeekKey = null;
@@ -3725,19 +3738,7 @@ export function createCanvasController({ store, root, ui }) {
         else extBody.innerHTML = twFocusHtml();
         elW.appendChild(extBody);
       } else {
-      // 오늘: 완료 진행률 바 + 완료 수
-      if (key === 'today') {
-        const list = model.today || [];
-        const total = list.length;
-        const doneN = list.filter((it) => it.status === 'done').length;
-        const pct = total ? Math.round((doneN / total) * 100) : 0;
-        const prog = el('div', 'ws-today-progress');
-        prog.innerHTML =
-          `<div class="ws-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="오늘 진행률 ${pct}%"><i style="width:${pct}%"></i></div>` +
-          `<span class="ws-progress-txt" title="오늘 작업 개수 · 완료 수">완료 ${doneN}/${total}</span>`;
-        elW.appendChild(prog);
-      }
-
+      // r35: 오늘 위젯 내부의 '완료 N/M' 줄·진행 바 제거 — 예정·미정처럼 헤더 바로 아래에서 첫 할 일 줄이 시작된다(상단 히어로 카드의 오늘 진행률은 유지)
       const body = el('div', 'ws-w-body');
 
       if (wsForm && wsForm.widget === key) {
@@ -3844,6 +3845,7 @@ export function createCanvasController({ store, root, ui }) {
     const model = Object.assign({}, modelAll, {
       today: noNotes(modelAll.today), overdue: noNotes(modelAll.overdue), upcoming: noNotes(modelAll.upcoming), undated: noNotes(modelAll.undated),
     });
+    noteWidgetItemGrowth(model); // r35: 항목이 새로 늘어난 위젯 확인
     const defaults = wsDefaults(s);
     const dockEls = { right: dockRightEl, bottom: dockBottomEl };
     const dockResizers = { right: dockRightResizer, bottom: dockBottomResizer };
@@ -3941,6 +3943,77 @@ export function createCanvasController({ store, root, ui }) {
         if (inp && inp.focus && document.activeElement !== inp) inp.focus();
       });
     }
+    // r35: 내용 높이가 바뀌면 화면 고정 위젯이 뷰포트 아래로 잘리지 않도록 높이·위치를 다시 맞춘다
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => fitWsWidgetsInViewport());
+    else fitWsWidgetsInViewport();
+  }
+
+  /**
+   * r35: 화면 고정 캔버스 위젯(오늘·예정·미정)이 뷰포트 아래로 넘쳐 마지막 줄이 잘리지 않게 맞춘다.
+   *  - 내용이 뷰포트보다 짧으면: 위젯 하단이 레이어 안에 들어오도록 위로 밀어 올린다(위치는 저장, Undo 기록 없음).
+   *  - 내용이 뷰포트보다 크면: 위젯 최대 높이를 레이어에 맞추고 본문만 스크롤한다.
+   *  - 빠른 추가 폼을 열거나 항목을 막 추가해 내용이 늘어난 수동 높이 위젯은 내용 높이까지 높이를 늘린다.
+   */
+  function fitWsWidgetsInViewport() {
+    if (wsFitting || !widgetLayer || !root) return;
+    const layerH = widgetLayer.clientHeight || (viewport && viewport.clientHeight) || 0;
+    if (!layerH) return;
+    const growKey = wsGrowKey;
+    wsGrowKey = null;
+    const grewKeys = new Set(wsAutoGrowKeys);
+    wsAutoGrowKeys.clear();
+    wsFitting = true;
+    try {
+      const list = root.querySelectorAll ? root.querySelectorAll('.ws-widget.is-screen-fixed:not(.is-collapsed)') : [];
+      const ws = workspaceOf(state());
+      const pad = 8;
+      for (let i = 0; i < list.length; i += 1) {
+        const elW = list[i];
+        const key = elW.dataset.widgetId;
+        const w = ws.widgets[key];
+        if (!w || w.docked) continue;
+        // 1) 수동 높이 위젯이라도 빠른 추가/항목 추가 직후에는 내용 높이까지 늘려 마지막 줄을 보여 준다
+        if (key === growKey && elW.classList.contains('is-manualh')) {
+          const headEl = elW.querySelector('.ws-w-head');
+          const bodyEl = elW.querySelector('.ws-w-body');
+          if (headEl && bodyEl) {
+            const needed = Math.ceil(headEl.offsetHeight + bodyEl.scrollHeight + 2);
+            if (needed > (Number(w.h) || 0) + 1) {
+              elW.style.height = needed + 'px';
+              // silent: 재렌더 없이 상태만 갱신 — 옵니다 그려진 하이라이트·포커스 표시를 지우지 않는다
+              store.setWidgetState(key, { h: needed }, { history: false, silent: true, label: '위젯 높이 내용에 맞춤' });
+              continue;
+            }
+          }
+        }
+        // 2) 뷰포트보다 긴 위젯은 최대 높이를 제한하고 본문 스크롤
+        const maxH = Math.max(120, layerH - pad * 2);
+        elW.classList.remove('is-vscroll');
+        elW.style.maxHeight = '';
+        let rect = elW.getBoundingClientRect();
+        if (rect.height > maxH + 0.5) {
+          elW.style.maxHeight = Math.round(maxH) + 'px';
+          elW.classList.add('is-vscroll');
+          if (typeof elW.getBoundingClientRect === 'function') rect = elW.getBoundingClientRect();
+        }
+        const hNow = Math.min(rect.height, maxH);
+        // 3) 하단이 레이어 밖으로 넘치면 위로 올려 화면 안에 맞춘다.
+        //    상태 저장은 내용이 늘어난 경우(빠른 추가 폼 열기·항목 추가)에만 — '캔버스에서 정리 →' 같은 읽기 동작은 배치를 바꾸지 않는다.
+        const formOpen = !!(wsForm && wsForm.widget === key);
+        const allowMove = key === growKey || formOpen || grewKeys.has(key);
+        const top = parseFloat(elW.style.top) || 0;
+        if (top + hNow > layerH - pad) {
+          const newTop = Math.max(pad, Math.round(layerH - pad - hNow));
+          elW.style.top = newTop + 'px';
+          if (allowMove) {
+            // silent: 이 자리에서 다시 렌더하지 않고 상태만 저장 — 방금 그린 강조(ws-focus-glow 등)를 보존한다
+            store.setWidgetState(key, { x: Math.round(parseFloat(elW.style.left) || 0), y: newTop }, { history: false, silent: true, label: '위젯이 화면 밖으로 잘리지 않게 위치 조정' });
+          }
+        }
+      }
+    } finally {
+      wsFitting = false;
+    }
   }
 
   function focusWsInput() {
@@ -3969,12 +4042,17 @@ export function createCanvasController({ store, root, ui }) {
     wsForm.draft = '';
     const quickInpNow = root.querySelector(`[data-ws-input="${key}"]`);
     if (quickInpNow) quickInpNow.value = '';
+    wsGrowKey = key;
     const created = store.addItem({ title, type: 'task', category: 'life', dueAt, scheduledAt: null, source: 'manual' }, { label: `${WS_WIDGET_TITLE[key]} 위젯에 추가` });
     if (!created) {
+      wsGrowKey = null;
       if (wsForm && wsForm.widget === key) wsForm.draft = pendingDraft;
       if (quickInpNow) quickInpNow.value = pendingDraft;
       return;
     }
+    // r35: 항목 추가 성공 시 입력창을 즉시 닫아 목록만 보이게 한다
+    wsForm = null;
+    renderWidgets();
     if (ui && ui.toast) {
       ui.toast(`‘${title}’을(를) ${WS_WIDGET_TITLE[key]}에 추가했어요.`, 'success', {
         actionLabel: '실행 취소',
@@ -4125,6 +4203,7 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (act === 'add' || act === 'quick-add') {
       wsForm = { widget: key, draft: '', date: key === 'scheduled' ? addDaysStr(store.today(), 1) : '' };
+      wsGrowKey = key;
       renderWidgets();
       focusWsInput();
       return;

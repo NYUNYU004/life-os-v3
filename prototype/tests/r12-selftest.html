@@ -177,19 +177,18 @@ async function run() {
     order.join(',') + ' | w=' + rs[0].width + ' top=' + Math.round(rs[0].top) + ' projBottom=' + Math.round(projBottom));
   const todayRows = $$('.ws-w-today > .ws-w-body > .ws-list > .ws-item');
   const todayTitles = todayRows.map((r) => r.querySelector('.ws-item-title').textContent);
-  add('B2. 오늘 위젯: 라임 아이콘/제목 · 진행률 바 · 완료 0/2 · 오늘 작업 2개 · 프로젝트 작업(하위 작업 1, due today) 제외',
+  add('B2. 오늘 위젯: 라임 아이콘/제목 · 오늘 작업 2개 · 프로젝트 작업(하위 작업 1, due today) 제외 · r35부터 내부 완료 숫자·진행 바 없음',
     todayTitles.includes('오늘 할 일') && todayTitles.includes('오늘 두번째') && !todayTitles.includes('하위 작업 1') &&
-    todayRows.length === 2 && /완료 0\/2/.test($('.ws-w-today .ws-progress-txt').textContent) && cs($('.ws-w-today .ws-progress > i')).backgroundColor === 'rgb(212, 248, 117)',
-    todayTitles.join(',') + ' | ' + $('.ws-w-today .ws-progress-txt').textContent);
+    todayRows.length === 2 && !$('.ws-w-today .ws-progress-txt') && !$('.ws-w-today .ws-progress'),
+    todayTitles.join(',') + ' | progressEl=' + !!$('.ws-w-today .ws-progress-txt'));
   // 완료 처리 → 제자리 체크+취소선 (D-day 반복 표시 없음)
   $('.ws-w-today .ws-item[data-ws-item="' + d0.t1 + '"] .ws-check').click();
   await sleep(160);
   const doneRow = $('.ws-w-today .ws-item[data-ws-item="' + d0.t1 + '"]');
-  add('B3. 오늘 작업 완료 → 제자리 체크(라임) + 취소선 유지 · 진행률 1/2',
+  add('B3. 오늘 작업 완료 → 제자리 체크(라임) + 취소선 유지',
     !!doneRow && doneRow.classList.contains('is-done') && doneRow.querySelector('.ws-check').classList.contains('is-on') &&
-    cs(doneRow.querySelector('.ws-item-title')).textDecorationLine.includes('line-through') &&
-    /완료 1\/2/.test($('.ws-w-today .ws-progress-txt').textContent) && S().items[d0.t1].status === 'done',
-    (doneRow ? doneRow.querySelector('.ws-item-title').textContent : 'none') + ' | ' + $('.ws-w-today .ws-progress-txt').textContent);
+    cs(doneRow.querySelector('.ws-item-title')).textDecorationLine.includes('line-through') && S().items[d0.t1].status === 'done',
+    (doneRow ? doneRow.querySelector('.ws-item-title').textContent : 'none'));
   const todayWidgetText = $('.ws-w-today').textContent;
   add('B4. 오늘 작업 행에 D-day 반복 표시 없음 · 이전 미완료 별도 접이식 목록(밀린 일 1)',
     !/D-|D\+/.test($('.ws-w-today .ws-w-body').textContent.replace(/이전 미완료/g, '')) && /이전 미완료 1/.test(todayWidgetText) && $$('.ws-prev-list').length === 0,
