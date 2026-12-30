@@ -211,7 +211,7 @@ async function runPc() {
   fw.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(700);
   fw = focusW();
   const hTimerBack = rectIn(fw).h;
-  add('R3 타이머 탭으로 복귀 시 카드 높이 자연 확대(≈405) · autoH 유지', hTimerBack >= 380 && hTimerBack <= 430 && HW().widgets.focus.autoH === true && fw.classList.contains('is-autoh'), `h=${hTimerBack.toFixed(1)} autoH=${HW().widgets.focus.autoH}`);
+  add('R3 r36 타이머 탭으로 복귀 시 카드 높이 자연 확대(링 164 컴팩트 ≈292) · autoH 유지', hTimerBack >= 270 && hTimerBack <= 330 && HW().widgets.focus.autoH === true && fw.classList.contains('is-autoh'), `h=${hTimerBack.toFixed(1)} autoH=${HW().widgets.focus.autoH}`);
 
   /* ---------- 4. 수동 높이 상태에서 미니 모드 토글(숫자 클릭) → 미니 높이로 축소 ---------- */
   fw = focusW();

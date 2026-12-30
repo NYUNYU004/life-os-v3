@@ -206,16 +206,18 @@ async function runPc() {
   fw = wEl(iframe, 'focus');
   const csM = W(iframe).getComputedStyle(fw);
   const headDisp = W(iframe).getComputedStyle(fw.querySelector('.hm-w-head')).display;
-  const ctrlDisp = W(iframe).getComputedStyle(fw.querySelector('[data-tw-pane="timer"] .tw-controls')).display;
-  const barDisp = W(iframe).getComputedStyle(fw.querySelector('.tw-bar')).display;
   const miniH = rectIn(fw).h;
   const ringR = rectIn(fw.querySelector('.tw-ring-wrap'));
   const timeM = fw.querySelector('[data-tw-time="timer"]').textContent.trim();
-  add('N4 타이머 숫자 클릭 → 간단히 미니: 카드 투명(배경·테두리·그림자 제거)·헤더 숨김·링+숫자만 · 높이 초컴팩트',
+  const miniPlay = fw.querySelector('.tw-pane-timer .tw-ring-play'), miniReset = fw.querySelector('.tw-pane-timer .tw-ring-reset');
+  const miniW = rectIn(fw);
+  const miniBtns = miniPlay && miniReset && W(iframe).getComputedStyle(miniPlay).display !== 'none' && W(iframe).getComputedStyle(miniReset).display !== 'none' &&
+    rectIn(miniReset).right <= miniW.right + 1 && rectIn(miniReset).left >= miniW.left - 1 && rectIn(miniPlay).right <= miniW.right + 1 && rectIn(miniPlay).bottom <= miniW.bottom + 1;
+  add('N4 r36 타이머 링 배경 클릭 → 간단히 미니: 카드 투명(배경·테두리·그림자 제거)·헤더/탭 숨김 · 링 136+숫자+링 안 재생·링 밖 초기화 유지(위젯 안) · 프리셋/통합 바 없음 · 높이 축소',
     fw.classList.contains('is-mini') && fw.querySelector('.tw-focus').classList.contains('is-mini') && headDisp === 'none' && cssColor(csM.backgroundColor) === 'rgba(0,0,0,0)' && cssColor(csM.borderTopColor) === 'rgba(0,0,0,0)' && csM.boxShadow === 'none' &&
-    ctrlDisp === 'none' && barDisp === 'none' && ringR.w >= 110 && /^\d{2}:\d{2}$/.test(timeM) && miniH <= fullH - 90 && fw.querySelector('.tw-focus-top').offsetParent === null &&
+    !fw.querySelector('.tw-pane-timer .tw-bar') && !fw.querySelector('.tw-pane-timer .tw-presets') && ringR.w >= 110 && /^\d{2}:\d{2}$/.test(timeM) && miniH <= fullH - 90 && fw.querySelector('.tw-focus-top').offsetParent === null && miniBtns &&
     W(iframe).localStorage.getItem('pplan:focus-mini') === '1',
-    `mini=${fw.classList.contains('is-mini')} bg=${csM.backgroundColor} border=${csM.borderTopColor} shadow=${csM.boxShadow} head=${headDisp} ctrl=${ctrlDisp} bar=${barDisp} ring=${ringR.w.toFixed(0)} h ${fullH.toFixed(0)}->${miniH.toFixed(0)} ls=${W(iframe).localStorage.getItem('pplan:focus-mini')}`);
+    `mini=${fw.classList.contains('is-mini')} bg=${csM.backgroundColor} border=${csM.borderTopColor} shadow=${csM.boxShadow} head=${headDisp} ring=${ringR.w.toFixed(0)} btns=${miniBtns} h ${fullH.toFixed(0)}->${miniH.toFixed(0)} ls=${W(iframe).localStorage.getItem('pplan:focus-mini')}`);
   // 미니 모드에서 끌어서 이동(위치 변경)
   const beforeLeft = parseFloat(fw.style.left) || 0, beforeTop = parseFloat(fw.style.top) || 0;
   const ord0 = HW().widgets.focus.order;
@@ -236,9 +238,9 @@ async function runPc() {
   // 숫자를 다시 클릭 → 전체 UI 복귀
   fw.querySelector('.tw-ring-center').click(); await sleep(750);
   fw = wEl(iframe, 'focus');
-  add('N6 미니에서 숫자 다시 클릭 → 전체 카드 UI 복귀(헤더·컨트롤 표시 · 높이 복원 · 저장 해제)',
-    !fw.classList.contains('is-mini') && W(iframe).getComputedStyle(fw.querySelector('.hm-w-head')).display !== 'none' && W(iframe).getComputedStyle(fw.querySelector('[data-tw-pane="timer"] .tw-controls')).display !== 'none' && rectIn(fw).h >= fullH - 6 && W(iframe).localStorage.getItem('pplan:focus-mini') === '0',
-    `mini=${fw.classList.contains('is-mini')} h=${rectIn(fw).h.toFixed(0)} (full ${fullH.toFixed(0)})`);
+  add('N6 r36 미니에서 링 배경 다시 클릭 → 전체 카드 UI 복귀(헤더·탭 표시 · 링 164 · 높이 복원 · 저장 해제)',
+    !fw.classList.contains('is-mini') && W(iframe).getComputedStyle(fw.querySelector('.hm-w-head')).display !== 'none' && W(iframe).getComputedStyle(fw.querySelector('.tw-focus-top')).display !== 'none' && rectIn(fw.querySelector('.tw-ring-wrap')).w === 164 && rectIn(fw).h >= fullH - 6 && W(iframe).localStorage.getItem('pplan:focus-mini') === '0',
+    `mini=${fw.classList.contains('is-mini')} ring=${rectIn(fw.querySelector('.tw-ring-wrap')).w.toFixed(0)} h=${rectIn(fw).h.toFixed(0)} (full ${fullH.toFixed(0)})`);
 
   /* ---------- 3. 스톱워치 미니: 숫자만 ---------- */
   fw.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(600);
@@ -320,14 +322,15 @@ async function runPc() {
   // 작게 줄임 → 컨테이너 컴팩트(숫자 위주) 자동 보기
   store.setWidgetState('focus', { w: 220, h: 0, autoH: true }, { label: 'test' }); await sleep(700);
   cw = cf();
-  const compact1 = { top: W(iframe).getComputedStyle(cw.querySelector('.tw-focus-top')).display, bar: W(iframe).getComputedStyle(cw.querySelector('.tw-bar')).display, ctrl: W(iframe).getComputedStyle(cw.querySelector('[data-tw-pane="stopwatch"] .tw-controls')).display, swFont: parseFloat(W(iframe).getComputedStyle(cw.querySelector('[data-tw-pane="stopwatch"] [data-tw-time="stopwatch"]')).fontSize), sw: cw.querySelector('.ws-w-body').scrollWidth - cw.querySelector('.ws-w-body').clientWidth };
+  const compact1 = { top: W(iframe).getComputedStyle(cw.querySelector('.tw-focus-top')).display, ctrl: W(iframe).getComputedStyle(cw.querySelector('[data-tw-pane="stopwatch"] .tw-controls')).display, swFont: parseFloat(W(iframe).getComputedStyle(cw.querySelector('[data-tw-pane="stopwatch"] [data-tw-time="stopwatch"]')).fontSize), sw: cw.querySelector('.ws-w-body').scrollWidth - cw.querySelector('.ws-w-body').clientWidth };
   cw.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(450);
   cw = cf();
   const ringW = rectIn(cw.querySelector('.tw-pane-timer .tw-ring-wrap')).w;
-  add('N15 캔버스에서 작게 줄임(폭 220): 숫자 위주 컴팩트 자동 보기(탭·바 숨김 · 작은 링/숫자·버튼 유지 · 넘침 없음)', compact1.top === 'none' && compact1.bar === 'none' && compact1.ctrl !== 'none' && compact1.swFont <= 44 && compact1.sw <= 2 && ringW >= 90 && ringW <= 118, JSON.stringify(compact1) + ` ringW=${ringW.toFixed(0)}`);
+  const compactReset = cw.querySelector('.tw-pane-timer .tw-ring-reset');
+  add('N15 캔버스에서 작게 줄임(폭 220): 숫자 위주 컴팩트 자동 보기(탭 숨김 · r36 링 136·재생/초기화 위젯 안 · 넘침 없음) · 프리셋/통합 바 없음', compact1.top === 'none' && compact1.ctrl !== 'none' && compact1.swFont <= 44 && compact1.sw <= 2 && ringW >= 130 && ringW <= 140 && !!compactReset && rectIn(compactReset).right <= rectIn(cw).right + 1 && !cw.querySelector('.tw-pane-timer .tw-bar'), JSON.stringify(compact1) + ` ringW=${ringW.toFixed(0)} resetR=${compactReset ? rectIn(compactReset).right.toFixed(0) : '-'} widgetR=${rectIn(cw).right.toFixed(0)}`);
   store.setWidgetState('focus', { w: 280, h: 0, autoH: true }, { label: 'test' }); await sleep(700);
   cw = cf();
-  add('N16 다시 넓히면 전체 UI 복귀(탭·바 표시)', W(iframe).getComputedStyle(cw.querySelector('.tw-focus-top')).display !== 'none' && W(iframe).getComputedStyle(cw.querySelector('.tw-bar')).display !== 'none', `top=${W(iframe).getComputedStyle(cw.querySelector('.tw-focus-top')).display}`);
+  add('N16 다시 넓히면 전체 UI 복귀(탭 표시 · 링 164)', W(iframe).getComputedStyle(cw.querySelector('.tw-focus-top')).display !== 'none' && rectIn(cw.querySelector('.tw-pane-timer .tw-ring-wrap')).w === 164, `top=${W(iframe).getComputedStyle(cw.querySelector('.tw-focus-top')).display} ring=${rectIn(cw.querySelector('.tw-pane-timer .tw-ring-wrap')).w.toFixed(0)}`);
 
   /* ---------- 6. 캔버스 끌기: 잔상(고스트 복제·원본 흐림) 없이 원본이 따라온다 ---------- */
   store.setWidgetState('focus', { x: 120, y: 140, w: 280, h: 0, autoH: true }, { label: 'test' }); await sleep(700);

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 16:46:24",
-  "total": 664,
+  "generatedAt": "2026-12-30 17:37:49",
+  "total": 679,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230f",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230g",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230f",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230g",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r35 자산 버전 r17-20261230f 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d·e 잔존 0)",
+      "name": "r36 자산 버전 r17-20261230g 일관성(index.html + src 10개 + r29/r33 셀프테스트 import · 이전 q~f·r36-timer1 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2289,6 +2289,51 @@
       "detail": "#0F172A on #F8FAFC"
     },
     {
+      "name": "WCAG 대비 r36 다크 타이머 남은 시간 #F8FAFC / 카드 #1E293B: 13.98:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F8FAFC on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r36 다크 타이머 실행 중 #93C5FD / 카드 #1E293B: 8.11:1 (≥4.5)",
+      "ok": true,
+      "detail": "#93C5FD on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r36 다크 재생·초기화 아이콘 #F8FAFC / 카드 #1E293B: 13.98:1 (≥3.0)",
+      "ok": true,
+      "detail": "#F8FAFC on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r36 다크 입력 테두리·포커스 #93C5FD / 카드 #1E293B: 8.11:1 (≥3.0)",
+      "ok": true,
+      "detail": "#93C5FD on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r36 다크 포커스 아웃라인 #60A5FA / 카드 #1E293B: 5.75:1 (≥3.0)",
+      "ok": true,
+      "detail": "#60A5FA on #1E293B"
+    },
+    {
+      "name": "WCAG 대비 r36 라이트 타이머 남은 시간 #0F172A / 카드 #FFFFFF: 17.85:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0F172A on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r36 라이트 타이머 실행 중 #1D4ED8 / 카드 #FFFFFF: 6.7:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r36 라이트 입력 테두리 #2563EB / 카드 #FFFFFF: 5.17:1 (≥3.0)",
+      "ok": true,
+      "detail": "#2563EB on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r36 라이트 포커스 아웃라인 #2563EB / 카드 #FFFFFF: 5.17:1 (≥3.0)",
+      "ok": true,
+      "detail": "#2563EB on #FFFFFF"
+    },
+    {
       "name": "r12 파일 존재: prototype/src/workspace.js",
       "ok": true,
       "detail": ""
@@ -2471,7 +2516,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230f'}"
+      "detail": "{'r17-20261230g'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2649,7 +2694,7 @@
       "detail": ""
     },
     {
-      "name": "r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)",
+      "name": "r17/r36 집중 도구: 타이머·스톱워치 UI 완전 분리(타이머=링 안 숫자 직접 입력·재생/일시정지·링 밖 초기화 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)",
       "ok": true,
       "detail": ""
     },
@@ -2869,7 +2914,7 @@
       "detail": ""
     },
     {
-      "name": "r19 집중 도구 타이머: 통합 가로 바(프리셋 3개+직접 입력+차분한 아웃라인 적용) · 하단 50:50 초기화|시작",
+      "name": "r36 집중 도구 타이머: 프리셋·입력 바 제거 → 링 안 숫자 버튼(edit-timer)+재생/일시정지 버튼(ring-play)+링 밖 초기화 버튼(ring-reset) · Enter/블러 적용·Esc 취소·1초~180분 검증 토스트",
       "ok": true,
       "detail": ""
     },
@@ -2924,7 +2969,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230f",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230g",
       "ok": true,
       "detail": ""
     },
@@ -3320,6 +3365,36 @@
     },
     {
       "name": "r35 실브라우저 셀프테스트 파일 존재 — 빠른 추가 닫힘 · 슬림 입력창 · 4번째 항목 하단 잘림 없음 · 짧은 화면 자동 이동 · 수동 높이 자동 확장 · 오늘 위젯 상단 정리 · 3모드 대비",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r36 timewidgets.js 타이머 마크업: 링 안 숫자 버튼(edit-timer)·재생/일시정지 버튼(ring-play)·링 밖 초기화 버튼(ring-reset) · 링/링 안 빈 곳 클릭 = 미니 토글 · 프리셋·통합 바·하단 컨트롤 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r36 timewidgets.js 직접 입력: 숫자=분 / 분:초 파싱 · 1초~180분 검증 · Enter·포커스 아웃 적용 · Esc 취소 · 잘못된 값 경고 토스트 · 초 단위(분수 분) localStorage 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r36 timewidgets.js 상태 전환: 재생 중 IC.pause·정지 IC.play 아이콘 · aria-label/aria-pressed/title 갱신 · 초기화 버튼 힌트=설정 시간 · 완료 안내 초/분초 표기(twTimerDurationLabel)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r36 canvas.js+home.js: 타이머 버튼·입력칸에서 위젯 드래그 시작 안 함 · r21 수동 높이 자동 맞춤(unfreezeFocus*) 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r36 styles.css 통합: 링 164·스트로크 6 · 입력/재생/초기화 44px 버튼 · 미니/컴팩트 136 · 라이트·혼합 대비 보정(#2563EB/#60A5FA) · 좁은 폭(≤268/≤228) 넘침 방지 · 별도 timer-r36.css 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r36 검증 파일 존재 — verification/timer_logic_r36.mjs(파싱·일시정지·초기화·초 단위·저장·무효값·마크업) · tests/r36-selftest.html(실브라우저)",
       "ok": true,
       "detail": ""
     }
@@ -5150,6 +5225,87 @@
       "ratio": 17.06,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 타이머 남은 시간 #F8FAFC / 카드 #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 타이머 실행 중 #93C5FD / 카드 #1E293B",
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 재생·초기화 아이콘 #F8FAFC / 카드 #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 입력 테두리·포커스 #93C5FD / 카드 #1E293B",
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 포커스 아웃라인 #60A5FA / 카드 #1E293B",
+      "fg": "#60A5FA",
+      "bg": "#1E293B",
+      "ratio": 5.75,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 타이머 남은 시간 #0F172A / 카드 #FFFFFF",
+      "fg": "#0F172A",
+      "bg": "#FFFFFF",
+      "ratio": 17.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 타이머 실행 중 #1D4ED8 / 카드 #FFFFFF",
+      "fg": "#1D4ED8",
+      "bg": "#FFFFFF",
+      "ratio": 6.7,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 입력 테두리 #2563EB / 카드 #FFFFFF",
+      "fg": "#2563EB",
+      "bg": "#FFFFFF",
+      "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 포커스 아웃라인 #2563EB / 카드 #FFFFFF",
+      "fg": "#2563EB",
+      "bg": "#FFFFFF",
+      "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
       "ok": true
     }
   ]

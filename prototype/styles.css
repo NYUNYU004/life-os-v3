@@ -16948,3 +16948,45 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .hm-quick-cancel:hover { ba
 
 /* 4) 화면 고정 캔버스 위젯이 뷰포트보다 길 때만 본문 스크롤 (그 전까지는 내용 높이만큼 자동 확장) */
 .ws-widget.is-screen-fixed.is-vscroll .ws-w-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+
+/* ============================================================================
+   r36 — 집중 도구 타이머: 숫자 직접 입력 · 링 안 재생/일시정지 · 링 밖 초기화
+   (PR #24 통합 · 좁은 폭 보정 · 라이트/혼합 대비 보정)
+   ========================================================================== */
+.tw-focus .tw-pane-timer .tw-ring-wrap { width: 164px; height: 164px; margin: 4px auto 8px; }
+.tw-focus .tw-pane-timer .tw-ring-track,
+.tw-focus .tw-pane-timer .tw-ring-arc { stroke-width: 6; }
+.tw-focus .tw-pane-timer .tw-ring-center { gap: 3px; }
+.tw-focus .tw-time-edit { border: 0; background: transparent; padding: 0 4px; cursor: text; font: inherit; font-weight: 700; font-variant-numeric: tabular-nums; }
+.tw-focus .tw-time-edit[hidden] { display: none !important; }
+.tw-focus .tw-time-edit:hover, .tw-focus .tw-time-edit:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; border-radius: 5px; }
+.tw-focus .tw-time-input { width: 112px; max-width: 85%; height: auto; padding: 0 2px; text-align: center; font: inherit; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; color: inherit; background: transparent; border: 1px solid #93C5FD; border-radius: 6px; outline: none; }
+.tw-focus .tw-time-input:focus { box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.28); }
+.tw-focus .tw-ring-play, .tw-focus .tw-ring-reset { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; border-radius: 50%; color: inherit; background: transparent; cursor: pointer; touch-action: manipulation; }
+.tw-focus .tw-ring-play:hover, .tw-focus .tw-ring-reset:hover { background: rgba(148, 163, 184, 0.16); }
+.tw-focus .tw-ring-reset { position: absolute; right: -37px; bottom: -3px; }
+.tw-focus .tw-ring-play:focus-visible, .tw-focus .tw-ring-reset:focus-visible { outline: 2px solid #60A5FA; outline-offset: 1px; }
+.tw-focus.is-mini .tw-pane-timer .tw-ring-wrap,
+.tw-focus.is-compact .tw-pane-timer .tw-ring-wrap { width: 136px; height: 136px; }
+.tw-focus.is-mini .tw-ring-play, .tw-focus.is-mini .tw-ring-reset { display: inline-flex; }
+
+/* 라이트·혼합(집중 도구 흰 카드): 입력 테두리·포커스 링 3:1 이상 */
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-time-input { border-color: #2563EB; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-time-input:focus { box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2); }
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-ring-play:focus-visible,
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-ring-reset:focus-visible { outline-color: #2563EB; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-ring-play:hover,
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-focus .tw-ring-reset:hover { background: rgba(37, 99, 235, 0.10); }
+
+/* 좁은 폭(캔버스 위젯 200px~240px · 홈 레일 240px): 초기화 버튼이 카드 밖으로 넘치지 않게 */
+@container (max-width: 268px) {
+  .tw-focus .tw-pane-timer .tw-ring-reset { right: -22px; }
+  .tw-focus .tw-time-input { font-size: 26px; width: 98px; }
+}
+@container (max-width: 228px) {
+  .tw-focus .tw-pane-timer .tw-ring-wrap { width: 136px; height: 136px; }
+  .tw-focus .tw-pane-timer .tw-ring-center .tw-time-lg { font-size: 30px; }
+  .tw-focus .tw-pane-timer .tw-ring-center .tw-time-lg.is-long { font-size: 20px; }
+  .tw-focus .tw-pane-timer .tw-ring-reset { right: -8px; bottom: -1px; }
+  .tw-focus .tw-time-input { font-size: 22px; width: 86px; }
+}

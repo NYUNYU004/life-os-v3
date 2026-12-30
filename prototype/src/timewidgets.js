@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261230f';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261230g';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -157,7 +157,7 @@ function completeTimer() {
   updateAll();
   if (wasRunning) {
     beep();
-    if (uiRef && uiRef.toast) uiRef.toast(`집중 도구 타이머 완료 — ${timer.minutes}분을 채웠어요!`, 'success');
+    if (uiRef && uiRef.toast) uiRef.toast(`집중 도구 타이머 완료 — ${twTimerDurationLabel(timer.minutes)}을 채웠어요!`, 'success');
     if (typeof document !== 'undefined' && document.querySelectorAll) {
       document.querySelectorAll('.tw-timer').forEach((el) => {
         const host = el.closest('.hm-widget, .ws-widget') || el;
@@ -223,11 +223,19 @@ export function twFmtStopwatch(ms) {
   if (hh > 0) return `${hh}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
   return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
 }
+/** r36: 설정 시간 안내 문구 — 초 단위 직접 입력(45초·1분 30초 등)을 자연스럽게 표기 */
+export function twTimerDurationLabel(minutes) {
+  const totalSec = Math.max(1, Math.round(Number(minutes) * 60));
+  const mm = Math.floor(totalSec / 60), ss = totalSec % 60;
+  if (mm === 0) return `${ss}초`;
+  if (ss === 0) return `${mm}분`;
+  return `${mm}분 ${ss}초`;
+}
 
 /** r19: 링 안 상태 텍스트 — 남은 시간 / 집중 중… / 일시정지 / 완료 */
 function timerStateText() {
   const rem = twTimerRemainingMs();
-  if (!timer.running && rem <= 0) return `${timer.minutes}분 완료!`;
+  if (!timer.running && rem <= 0) return `${twTimerDurationLabel(timer.minutes)} 완료!`;
   if (timer.running) return '집중 중…';
   if (rem < timer.minutes * 60000) return '일시정지';
   return '남은 시간';
@@ -551,6 +559,7 @@ export function initTimeWidgets(opts) {
       if (timer.running) twToggleTimer();
       const input = document.createElement('input');
       input.type = 'text'; input.inputMode = 'numeric'; input.className = 'tw-time-input';
+      input.setAttribute('inputmode', 'numeric'); input.setAttribute('enterkeyhint', 'done'); input.setAttribute('autocomplete', 'off');
       input.setAttribute('aria-label', '시간 입력, 분 또는 분:초');
       input.value = twFmtTimer(timer.minutes * 60000);
       actEl.hidden = true;

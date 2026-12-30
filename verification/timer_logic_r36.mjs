@@ -1,11 +1,21 @@
 import assert from 'node:assert/strict';
 const storage = new Map();
-globalThis.window = { localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k,v) => storage.set(k,v) } };
+globalThis.window = { localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, v) } };
 globalThis.document = { querySelectorAll: () => [] };
 const t = await import('../prototype/src/timewidgets.js?v=r36-test');
+// r36: 숫자 직접 입력 파싱 — 숫자=분, 분:초
 assert.equal(t.twParseTimerInput('15'), 900);
+assert.equal(t.twParseTimerInput(' 15 '), 900);
 assert.equal(t.twParseTimerInput('00:45'), 45);
+assert.equal(t.twParseTimerInput('1:30'), 90);
+assert.equal(t.twParseTimerInput('30:00'), 1800);
+assert.equal(t.twParseTimerInput('180'), 10800);
+assert.equal(t.twParseTimerInput('180:00'), 10800);
 assert(Number.isNaN(t.twParseTimerInput('0:99')));
+assert(Number.isNaN(t.twParseTimerInput('1:5')));
+assert(Number.isNaN(t.twParseTimerInput('abc')));
+assert(Number.isNaN(t.twParseTimerInput('')));
+// r36: 1초~180분 범위 검증
 assert.equal(t.twSetTimerSeconds(1800), true);
 t.twToggleTimer(); assert.equal(t.twTimerState().running, true);
 t.twToggleTimer(); assert.equal(t.twTimerState().running, false);
@@ -15,10 +25,26 @@ assert.equal(t.twTimerRemainingMs(), 900000);
 assert.equal(t.twSetTimerSeconds(45), true);
 assert.equal(JSON.parse(storage.get(t.TIMER_KEY)).minutes, .75);
 assert.equal(t.twSetTimerSeconds(0), false);
+assert.equal(t.twSetTimerSeconds(10801), false);
+assert.equal(t.twSetTimerSeconds(1.5), false);
 assert.equal(t.twTimerRemainingMs(), 45000);
+assert.equal(t.twSetTimerSeconds(1), true);
+assert.equal(t.twTimerRemainingMs(), 1000);
+// r36: 초/분초 안내 문구
+assert.equal(t.twTimerDurationLabel(30), '30분');
+assert.equal(t.twTimerDurationLabel(1.5), '1분 30초');
+assert.equal(t.twTimerDurationLabel(0.75), '45초');
+// r36: 마크업 — 링 안 숫자 버튼 + 재생/일시정지 + 링 밖 초기화, 프리셋·바·하단 컨트롤 제거
 const html = t.twFocusHtml();
 assert(html.includes('data-tw-act="edit-timer"'));
+assert(html.includes('class="tw-ring-play"'));
 assert(html.includes('class="tw-ring-reset"'));
+assert(html.includes('data-tw-act="mini-toggle"'));
+assert(!html.includes('class="tw-bar"'));
 assert(!html.includes('class="tw-presets"'));
-console.log('PASS timer parse, pause, reset, seconds, persistence, invalid values, markup');
+assert(!html.includes('data-tw-custom-input'));
+assert(!html.includes('tw-pane-timer') === false);
+const timerPane = html.split('<div class="tw-pane tw-pane-timer"')[1].split('<div class="tw-pane tw-pane-stopwatch"')[0];
+assert(!timerPane.includes('tw-controls'));
+console.log('PASS r36 timer parse, pause/resume, reset, seconds range, persistence, invalid values, duration label, markup');
 process.exit(0);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30 16:46:24",
+  "generatedAt": "2026-12-30 17:37:49",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -1826,6 +1826,87 @@
       "ratio": 17.06,
       "min": 4.5,
       "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 타이머 남은 시간 #F8FAFC / 카드 #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 타이머 실행 중 #93C5FD / 카드 #1E293B",
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 재생·초기화 아이콘 #F8FAFC / 카드 #1E293B",
+      "fg": "#F8FAFC",
+      "bg": "#1E293B",
+      "ratio": 13.98,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 입력 테두리·포커스 #93C5FD / 카드 #1E293B",
+      "fg": "#93C5FD",
+      "bg": "#1E293B",
+      "ratio": 8.11,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 다크 포커스 아웃라인 #60A5FA / 카드 #1E293B",
+      "fg": "#60A5FA",
+      "bg": "#1E293B",
+      "ratio": 5.75,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 타이머 남은 시간 #0F172A / 카드 #FFFFFF",
+      "fg": "#0F172A",
+      "bg": "#FFFFFF",
+      "ratio": 17.85,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 타이머 실행 중 #1D4ED8 / 카드 #FFFFFF",
+      "fg": "#1D4ED8",
+      "bg": "#FFFFFF",
+      "ratio": 6.7,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 입력 테두리 #2563EB / 카드 #FFFFFF",
+      "fg": "#2563EB",
+      "bg": "#FFFFFF",
+      "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r36 라이트 포커스 아웃라인 #2563EB / 카드 #FFFFFF",
+      "fg": "#2563EB",
+      "bg": "#FFFFFF",
+      "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
       "ok": true
     }
   ]

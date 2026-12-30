@@ -201,10 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230f'
+    ver_r = 'r17-20261230g'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
-    check("r35 자산 버전 r17-20261230f 일관성(index.html + src 10개 · 이전 q·r·s·t·u·v·w·x·a·b·c·d·e 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files) and all('r17-20261229q' not in read(os.path.join(PROTO, f)) and 'r17-20261229r' not in read(os.path.join(PROTO, f)) and 'r17-20261229s' not in read(os.path.join(PROTO, f)) and 'r17-20261229t' not in read(os.path.join(PROTO, f)) and 'r17-20261229u' not in read(os.path.join(PROTO, f)) and 'r17-20261229v' not in read(os.path.join(PROTO, f)) and 'r17-20261229w' not in read(os.path.join(PROTO, f)) and 'r17-20261229x' not in read(os.path.join(PROTO, f)) and 'r17-20261230a' not in read(os.path.join(PROTO, f)) and 'r17-20261230b' not in read(os.path.join(PROTO, f)) and 'r17-20261230c' not in read(os.path.join(PROTO, f)) and 'r17-20261230d' not in read(os.path.join(PROTO, f)) and 'r17-20261230e' not in read(os.path.join(PROTO, f)) for f in ver_files))
+    ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html"]
+    check("r36 자산 버전 r17-20261230g 일관성(index.html + src 10개 + r29/r33 셀프테스트 import · 이전 q~f·r36-timer1 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r36-timer1']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1087,6 +1088,16 @@ def main():
         ("r35 라이트 입력 placeholder #5B6B80 / #F8FAFC", "#5B6B80", "#F8FAFC", "text", 4.5),
         ("r35 다크 입력 글자 #F1F5F9 / 입력 배경 #1E2C43", "#F1F5F9", "#1E2C43", "text", 4.5),
         ("r35 라이트 입력 글자 #0F172A / #F8FAFC", "#0F172A", "#F8FAFC", "text", 4.5),
+        # ---------- r36: 집중 도구 타이머 직접 입력 · 링 안 재생/일시정지 · 링 밖 초기화 ----------
+        ("r36 다크 타이머 남은 시간 #F8FAFC / 카드 #1E293B", "#F8FAFC", "#1E293B", "text", 4.5),
+        ("r36 다크 타이머 실행 중 #93C5FD / 카드 #1E293B", "#93C5FD", "#1E293B", "text", 4.5),
+        ("r36 다크 재생·초기화 아이콘 #F8FAFC / 카드 #1E293B", "#F8FAFC", "#1E293B", "ui", 3.0),
+        ("r36 다크 입력 테두리·포커스 #93C5FD / 카드 #1E293B", "#93C5FD", "#1E293B", "ui", 3.0),
+        ("r36 다크 포커스 아웃라인 #60A5FA / 카드 #1E293B", "#60A5FA", "#1E293B", "ui", 3.0),
+        ("r36 라이트 타이머 남은 시간 #0F172A / 카드 #FFFFFF", "#0F172A", "#FFFFFF", "text", 4.5),
+        ("r36 라이트 타이머 실행 중 #1D4ED8 / 카드 #FFFFFF", "#1D4ED8", "#FFFFFF", "text", 4.5),
+        ("r36 라이트 입력 테두리 #2563EB / 카드 #FFFFFF", "#2563EB", "#FFFFFF", "ui", 3.0),
+        ("r36 라이트 포커스 아웃라인 #2563EB / 카드 #FFFFFF", "#2563EB", "#FFFFFF", "ui", 3.0),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -1184,7 +1195,7 @@ def main():
     check("r16 전체 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외 · 최소 배율 10%(r33)", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1)" in canvas_js and "const ZOOM_MIN = 0.10;" in canvas_js)
     check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
     check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
-    check("r17 집중 도구: 타이머·스톱워치 UI 완전 분리(프리셋·직접 입력 상시 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["TIMER_PRESETS = [10, 30, 60]", "twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "tw-presets", "tw-custom-input", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
+    check("r17/r36 집중 도구: 타이머·스톱워치 UI 완전 분리(타이머=링 안 숫자 직접 입력·재생/일시정지·링 밖 초기화 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "data-tw-act=\"edit-timer\"", "tw-time-input", "tw-ring-play", "tw-ring-reset", "twParseTimerInput", "twSetTimerSeconds", "twTimerDurationLabel", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
     check("r17 캘린더: 숫자 뱃지 제거 → 도트 · 오늘(라임 배경)/선택(테두리) 구분 · 선택 날짜에 개수·목록·추가", all(k in tw_js for k in ["calendarByDate", "tw-cal-dot", "is-today-selected", "calSelected", "tw-cal-add", "data-tw-cal", "tw-cal-sel-count"]) and "tw-cal-badge" not in tw_js)
     check("r15 store 홈 워크스페이스·캔버스 추가 위젯·보관함 API", all(k in store_js for k in ["homeWorkspace", "setHomeWidgetState", "setHomeWidgetPositions", "setHomeDockState", "resetHomeLayout", "showWidgetOnCanvas", "hideWidgetFromCanvas", "archiveItem", "restoreArchivedItem", "markProjectCelebrated", "HOME_WIDGET_KEYS"]))
     check("r15 app.js createHome 연결(renderToday 위임)", "createHome" in app_js and "homeController.render()" in app_js and "home: homeController" in app_js)
@@ -1274,8 +1285,11 @@ def main():
     check("r19 집중 도구 타이머: 확정 프리셋 10/30/60 · 원형 SVG 링(트랙·아크·남은 비율) · 링 안 시간+상태",
           "TIMER_PRESETS = [10, 30, 60]" in tw_js and "tw-ring-track" in tw_js and "tw-ring-arc" in tw_js and "strokeDashoffset" in tw_js and
           "tw-ring-center" in tw_js and "function timerStateText" in tw_js and "남은 시간" in tw_js and "집중 중…" in tw_js and "일시정지" in tw_js and "timerDefault" in tw_js and "minutes: 30" in tw_js)
-    check("r19 집중 도구 타이머: 통합 가로 바(프리셋 3개+직접 입력+차분한 아웃라인 적용) · 하단 50:50 초기화|시작",
-          "tw-bar" in tw_js and 'class="tw-custom-apply"' in tw_js and "tw-controls" in tw_js and "tw-btn-ghost" in tw_js and "tw-btn-main" in tw_js)
+    _timer_pane_tw = tw_js.split('<div class="tw-pane tw-pane-timer"')[1].split('<div class="tw-pane tw-pane-stopwatch"')[0] if '<div class="tw-pane tw-pane-timer"' in tw_js and '<div class="tw-pane tw-pane-stopwatch"' in tw_js else ""
+    check("r36 집중 도구 타이머: 프리셋·입력 바 제거 → 링 안 숫자 버튼(edit-timer)+재생/일시정지 버튼(ring-play)+링 밖 초기화 버튼(ring-reset) · Enter/블러 적용·Esc 취소·1초~180분 검증 토스트",
+          all(k in _timer_pane_tw for k in ['data-tw-act="edit-timer"', 'tw-ring-play', 'data-tw-act="toggle"', 'tw-ring-reset', 'data-tw-act="reset"', 'data-tw-act="mini-toggle"']) and
+          'tw-bar' not in _timer_pane_tw and 'tw-presets' not in _timer_pane_tw and 'data-tw-custom-input' not in _timer_pane_tw and 'tw-controls' not in _timer_pane_tw and
+          all(k in tw_js for k in ["export function twParseTimerInput(value)", "export function twSetTimerSeconds(seconds)", "value < 1 || value > 180 * 60", "if (ev.key === 'Escape')", "if (ev.key === 'Enter')", "1초부터 180분까지 분 또는 분:초로 입력해 주세요.", "tw-time-input"]) and "tw-time-input" in tw_js)
     _sw_seg = tw_js.split('<div class="tw-pane tw-pane-stopwatch"')[1].split("</div>`;")[0] if '<div class="tw-pane tw-pane-stopwatch"' in tw_js else ""
     check("r19 집중 도구 스톱워치: 원형 링 없이 큰 숫자(tabular-nums)+상태+50:50 초기화|시작/일시정지",
           bool(_sw_seg) and "tw-ring" not in _sw_seg and 'data-tw-time="stopwatch"' in _sw_seg and 'data-tw-state' in _sw_seg and "tw-controls" in _sw_seg and "tw-btn-ghost" in _sw_seg and "tw-btn-main" in _sw_seg)
@@ -1318,8 +1332,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230f",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230f' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230g",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230g' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1683,6 +1697,34 @@ def main():
     check("r35 실브라우저 셀프테스트 파일 존재 — 빠른 추가 닫힘 · 슬림 입력창 · 4번째 항목 하단 잘림 없음 · 짧은 화면 자동 이동 · 수동 높이 자동 확장 · 오늘 위젯 상단 정리 · 3모드 대비",
           bool(r35_selftest) and all(k in r35_selftest for k in ["A1 캔버스 오늘 위젯", "A2 캔버스 오늘 첫 할 일 줄", "A3 캔버스 오늘 + → 슬림 인라인 입력 바", "A5 캔버스 오늘 빠른 추가 Enter 제출", "A6 4번째 항목 하단 잘림 없음",
                                                                "A7 캔버스 예정 폼 2행 균형", "A9 캔버스 예정 제출", "A10 캔버스 미정 제출", "A11 짧은 화면(1440×700)", "A12 수동 높이 위젯", "B1 홈 오늘 위젯", "B2 홈 오늘 첫 할 일 줄", "B3 홈 최상단", "B4 홈 오늘 + 슬림 인라인 입력 바", "B5 홈 오늘 제출", "B6 홈 예정·미정·프로젝트", "B7 빠른 추가 입력창 대비"]))
+
+    # ---- r36: 집중 도구 타이머 — 숫자 직접 입력 · 링 안 재생/일시정지 · 링 밖 초기화 (PR #24 통합) ----
+    r36_tw = read(os.path.join(SRC, "timewidgets.js"))
+    r36_canvas = read(os.path.join(SRC, "canvas.js"))
+    r36_home = read(os.path.join(SRC, "home.js"))
+    r36_css = read(os.path.join(PROTO, "styles.css"))
+    r36_selftest = read(os.path.join(PROTO, "tests", "r36-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r36-selftest.html")) else ""
+    r36_logic = read(os.path.join(HERE, "timer_logic_r36.mjs")) if os.path.isfile(os.path.join(HERE, "timer_logic_r36.mjs")) else ""
+    _timer_seg = r36_tw.split('<div class="tw-pane tw-pane-timer"')[1].split('<div class="tw-pane tw-pane-stopwatch"')[0] if '<div class="tw-pane tw-pane-timer"' in r36_tw and '<div class="tw-pane tw-pane-stopwatch"' in r36_tw else ""
+    check("r36 timewidgets.js 타이머 마크업: 링 안 숫자 버튼(edit-timer)·재생/일시정지 버튼(ring-play)·링 밖 초기화 버튼(ring-reset) · 링/링 안 빈 곳 클릭 = 미니 토글 · 프리셋·통합 바·하단 컨트롤 제거",
+          all(k in _timer_seg for k in ['data-tw-act="edit-timer"', 'tw-ring-play', 'data-tw-act="toggle"', 'tw-ring-reset', 'data-tw-act="reset"', 'data-tw-act="mini-toggle"', 'aria-pressed']) and
+          'tw-bar' not in _timer_seg and 'tw-presets' not in _timer_seg and 'data-tw-custom-input' not in _timer_seg and 'tw-controls' not in _timer_seg)
+    check("r36 timewidgets.js 직접 입력: 숫자=분 / 분:초 파싱 · 1초~180분 검증 · Enter·포커스 아웃 적용 · Esc 취소 · 잘못된 값 경고 토스트 · 초 단위(분수 분) localStorage 유지",
+          all(k in r36_tw for k in ["export function twParseTimerInput(value)", "/^\\d+$/.test(text)", "/^(\\d{1,3}):([0-5]\\d)$/.exec(text)", "export function twSetTimerSeconds(seconds)", "value < 1 || value > 180 * 60", "if (ev.key === 'Escape')", "if (ev.key === 'Enter')", "input.addEventListener('blur'", "1초부터 180분까지 분 또는 분:초로 입력해 주세요.", "Math.max(1 / 60, Number(p.minutes) || 30)"]) and
+          "if (timer.running) twToggleTimer();" in r36_tw and "inputmode', 'numeric'" in r36_tw)
+    check("r36 timewidgets.js 상태 전환: 재생 중 IC.pause·정지 IC.play 아이콘 · aria-label/aria-pressed/title 갱신 · 초기화 버튼 힌트=설정 시간 · 완료 안내 초/분초 표기(twTimerDurationLabel)",
+          all(k in r36_tw for k in ["tToggle.innerHTML = timer.running ? IC.pause : IC.play;", "tToggle.title = toggleLabel(timer.running, tProg);", "tToggle.setAttribute('aria-pressed', timer.running ? 'true' : 'false');", "reset.title = hint; reset.setAttribute('aria-label', hint);", "export function twTimerDurationLabel(minutes)", "twTimerDurationLabel(timer.minutes)}을 채웠어요!"]))
+    check("r36 canvas.js+home.js: 타이머 버튼·입력칸에서 위젯 드래그 시작 안 함 · r21 수동 높이 자동 맞춤(unfreezeFocus*) 유지",
+          "target.closest('[data-tw-act=\"edit-timer\"], [data-tw-act=\"toggle\"], [data-tw-act=\"reset\"], .tw-time-input')" in r36_canvas and
+          "if (!w) return;\n    if (w.autoH === false) {\n      store.setWidgetState('focus', { h: 0, autoH: true }" in r36_canvas and
+          "if (!w) return;\n    if (w.h > 0 || w.autoH === false) {\n      store.setHomeWidgetState('focus', { h: 0, autoH: true }" in r36_home)
+    check("r36 styles.css 통합: 링 164·스트로크 6 · 입력/재생/초기화 44px 버튼 · 미니/컴팩트 136 · 라이트·혼합 대비 보정(#2563EB/#60A5FA) · 좁은 폭(≤268/≤228) 넘침 방지 · 별도 timer-r36.css 제거",
+          all(k in r36_css for k in ["r36 — 집중 도구 타이머: 숫자 직접 입력", ".tw-focus .tw-pane-timer .tw-ring-wrap { width: 164px; height: 164px;", "stroke-width: 6;", ".tw-focus .tw-time-input { width: 112px;", "border: 1px solid #93C5FD;", ".tw-focus .tw-ring-play, .tw-focus .tw-ring-reset { display: inline-flex;", "min-width: 44px;", ".tw-focus .tw-ring-reset { position: absolute; right: -37px; bottom: -3px; }",
+                                     ".tw-focus.is-mini .tw-pane-timer .tw-ring-wrap,", "width: 136px; height: 136px;", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) .tw-focus .tw-time-input { border-color: #2563EB; }", "@container (max-width: 228px) {"]) and
+          "timer-r36.css" not in html and not os.path.isfile(os.path.join(PROTO, "timer-r36.css")))
+    check("r36 검증 파일 존재 — verification/timer_logic_r36.mjs(파싱·일시정지·초기화·초 단위·저장·무효값·마크업) · tests/r36-selftest.html(실브라우저)",
+          bool(r36_logic) and all(k in r36_logic for k in ["twParseTimerInput('15')", "twSetTimerSeconds(45)", "twSetTimerSeconds(0), false", "twFocusHtml()"]) and
+          bool(r36_selftest) and all(k in r36_selftest for k in ["A1", "A2", "A3", "B1", "B2", "C1", "D1", "E1", "F1", "G1", "H1"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

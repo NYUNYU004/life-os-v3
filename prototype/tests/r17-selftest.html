@@ -296,39 +296,31 @@ async function runPc() {
   const focusW = wEl(iframe, 'focus');
   const timerPane = focusW.querySelector('[data-tw-pane="timer"]');
   const timerKids = Array.from(timerPane.children).map((c) => c.className);
-  const barEl = timerPane.querySelector('.tw-bar');
-  const presetsTxt = $$('.tw-presets .tw-preset', D(iframe)).filter((b) => focusW.contains(b)).map((b) => b.textContent.trim()).join(',');
-  add('D1 r19 타이머(1안 링 + 2안 통합 바): 원형 SVG 링(트랙·라임 아크)+링 안 시간·상태 → 프리셋 10/30/60 + 직접 입력이 한 통합 바 → 초기화/시작',
-    !!timerPane.querySelector('.tw-ring-track') && !!timerPane.querySelector('.tw-ring-arc') && !!timerPane.querySelector('.tw-ring-center [data-tw-time="timer"]') && !!timerPane.querySelector('.tw-ring-center [data-tw-state]') &&
-    presetsTxt === '10분,30분,60분' && !!barEl && !!barEl.querySelector('.tw-presets') && !!barEl.querySelector('[data-tw-custom-input]') && !!timerPane.querySelector('[data-tw-act="reset"]') && !!timerPane.querySelector('[data-tw-act="toggle"]') &&
+  const ringEl = timerPane.querySelector('.tw-ring-wrap');
+  const timeBtn = timerPane.querySelector('[data-tw-time="timer"]');
+  const playBtn = timerPane.querySelector('.tw-ring-play');
+  const resetBtn = timerPane.querySelector('.tw-ring-reset');
+  add('D1 r36 타이머: 원형 SVG 링(트랙·아크 164px) 안 숫자 버튼(edit-timer)+재생/일시정지 버튼(ring-play) · 링 밖 초기화 버튼(ring-reset, 위젯 안) · 프리셋·통합 바·하단 버튼 제거 · gear/settings 없음',
+    !!ringEl && !!timerPane.querySelector('.tw-ring-track') && !!timerPane.querySelector('.tw-ring-arc') && !!timeBtn && timeBtn.tagName === 'BUTTON' && timeBtn.dataset.twAct === 'edit-timer' &&
+    !!playBtn && playBtn.dataset.twAct === 'toggle' && !!resetBtn && resetBtn.dataset.twAct === 'reset' && !timerPane.querySelector('.tw-bar') && !timerPane.querySelector('.tw-presets') && !timerPane.querySelector('[data-tw-custom-input]') && !timerPane.querySelector('.tw-controls') &&
     !focusW.querySelector('.tw-gear') && !focusW.querySelector('[data-tw-settings]'),
-    `kids=${timerKids.join(' | ')} presets=${presetsTxt}`);
-  // 통합 바: 차분한 아웃라인 적용 버튼(형광 라임 아님) · 50:50 버튼 · 링 아크가 실행 중 줄어든다
-  const applyBtn = barEl ? barEl.querySelector('.tw-custom-apply') : null;
-  const applyBorder = applyBtn ? cssColor(W(iframe).getComputedStyle(applyBtn).borderColor) : '';
-  const applyBg = applyBtn ? cssColor(W(iframe).getComputedStyle(applyBtn).backgroundColor) : '';
-  const resetBtn = timerPane.querySelector('[data-tw-act="reset"]');
-  const toggleBtn = timerPane.querySelector('[data-tw-act="toggle"]');
-  const rw = rectIn(resetBtn).w, twr = rectIn(toggleBtn).w;
-  add('D1b r19 통합 바 직접 입력 적용 버튼은 차분한 다크 아웃라인(형광 블루 아님) · 하단 초기화|시작 50:50 균등 너비',
-    !!applyBtn && (applyBorder === 'rgba(148,163,184,0.24)' || applyBorder === 'rgb(38,47,63)') && applyBg !== 'rgb(37,99,235)' && Math.abs(rw - twr) <= 3 && rectIn(toggleBtn).h >= 36,
-    `applyBorder=${applyBorder} applyBg=${applyBg} resetW=${rw.toFixed(1)} toggleW=${twr.toFixed(1)}`);
-  // 1분으로 설정해 실제 진행에 따른 링 아크 감소를 확인
-  const ciArc = timerPane.querySelector('[data-tw-custom-input]');
-  ciArc.value = '1';
-  timerPane.querySelector('[data-tw-form="timer"]').dispatchEvent(new (W(iframe).Event)('submit', { bubbles: true, cancelable: true }));
-  await sleep(250);
+    `kids=${timerKids.join(' | ')}`);
+  // 숫자 클릭 → 직접 입력칸 · 1분 입력 적용
+  timeBtn.click(); await sleep(200);
+  let ci = timerPane.querySelector('.tw-time-input');
+  const ciFocus = !!ci && D(iframe).activeElement === ci;
+  add('D1b r36 숫자 클릭 → 링 안 직접 입력칸(현재 30:00 · 포커스) · "1" Enter → 01:00 적용',
+    !!ci && ci.value === '30:00' && ciFocus, `input=${!!ci} value=${ci ? ci.value : '-'} focus=${ciFocus}`);
+  if (ci) { ci.value = '1'; ci.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(250); }
+  const set1 = timerPane.querySelector('[data-tw-time="timer"]').textContent.trim();
+  add('D1c r36 직접 입력 "1" + Enter → 01:00 적용 · 입력칸 닫힘', set1 === '01:00' && !timerPane.querySelector('.tw-time-input'), set1);
+  // 1분으로 설정된 실제 진행에 따른 링 아크 감소
   const arcOff0 = parseFloat(timerPane.querySelector('.tw-ring-arc').style.strokeDashoffset || '0');
-  timerPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(1400);
+  timerPane.querySelector('.tw-ring-play').click(); await sleep(1400);
   const arcOff1 = parseFloat(timerPane.querySelector('.tw-ring-arc').style.strokeDashoffset || '0');
-  timerPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(150);
-  timerPane.querySelector('[data-tw-act="reset"]').click(); await sleep(150);
-  // 원래 30분으로 복원
-  const ciArc2 = timerPane.querySelector('[data-tw-custom-input]');
-  ciArc2.value = '30';
-  timerPane.querySelector('[data-tw-form="timer"]').dispatchEvent(new (W(iframe).Event)('submit', { bubbles: true, cancelable: true }));
-  await sleep(200);
-  add('D1c r19 타이머 실행 중 남은 비율만큼 링 아크가 줄어든다(1분 타이머 1.4초 진행 → dashoffset 증가)', arcOff1 > arcOff0 + 1 && arcOff1 < 2 * Math.PI * 52, `offset ${arcOff0.toFixed(1)} -> ${arcOff1.toFixed(1)}`);
+  timerPane.querySelector('.tw-ring-play').click(); await sleep(150);
+  timerPane.querySelector('.tw-ring-reset').click(); await sleep(150);
+  add('D1d r36 타이머 실행 중 남은 비율만큼 링 아크가 줄어든다(1분 타이머 1.4초 진행 → dashoffset 증가) · 링 밖 초기화 → 01:00 복원', arcOff1 > arcOff0 + 1 && arcOff1 < 2 * Math.PI * 52 && timerPane.querySelector('[data-tw-time="timer"]').textContent.trim() === '01:00', `offset ${arcOff0.toFixed(1)} -> ${arcOff1.toFixed(1)} txt=${timerPane.querySelector('[data-tw-time="timer"]').textContent.trim()}`);
   const focusH0 = rectIn(focusW).h;
   focusW.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(350);
   const swPane = focusW.querySelector('[data-tw-pane="stopwatch"]');
@@ -362,12 +354,11 @@ async function runPc() {
   focusW.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="reset"]').click(); await sleep(150);
   focusW.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(200);
   add('D4 P1.5 일시정지 상태 숫자 기본 흰색', cssColor(swPauseColor) === cssColor('rgb(248, 250, 252)'), swPauseColor);
-  // 직접 입력 → Enter
-  const ci = focusW.querySelector('[data-tw-custom-input]');
-  ci.value = '30';
-  focusW.querySelector('[data-tw-form="timer"]').dispatchEvent(new (W(iframe).Event)('submit', { bubbles: true, cancelable: true }));
-  await sleep(250);
-  add('D5 P1.5 직접 입력 후 적용/Enter 로 시간 설정', focusW.querySelector('[data-tw-time="timer"]').textContent.trim() === '30:00', focusW.querySelector('[data-tw-time="timer"]').textContent.trim());
+  // 직접 입력 → Enter (30분 복원)
+  focusW.querySelector('[data-tw-pane="timer"] [data-tw-time="timer"]').click(); await sleep(200);
+  const ci5 = focusW.querySelector('.tw-pane-timer .tw-time-input');
+  if (ci5) { ci5.value = '30'; ci5.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'Enter', bubbles: true, cancelable: true })); await sleep(250); }
+  add('D5 r36 숫자 직접 입력 "30" + Enter 로 30:00 복원', focusW.querySelector('[data-tw-time="timer"]').textContent.trim() === '30:00', focusW.querySelector('[data-tw-time="timer"]').textContent.trim());
   // 캘린더
   const calW = wEl(iframe, 'calendar');
   add('D6 P1.6 캘린더: 일정 개수 숫자 뱃지 제거 → 도트 표시 · 일정 있는 날 도트 있음',
@@ -727,16 +718,20 @@ async function runPc() {
       const cr = cal.getBoundingClientRect();
       const cellsOk = Array.from(cal.querySelectorAll('.tw-cal-day')).every((c) => { const r = c.getBoundingClientRect(); return r.left >= cr.left - 1 && r.right <= cr.right + 1 && r.width >= 22 && r.height >= 26; });
       const wds = cal.querySelectorAll('.tw-cal-wd').length;
-      const inp = foc.querySelector('[data-tw-custom-input]');
-      const presets = Array.from(foc.querySelectorAll('.tw-preset')).map((b) => b.getBoundingClientRect());
       const fr = foc.getBoundingClientRect();
-      const ir = inp ? inp.getBoundingClientRect() : null;
-      const fit = grid.scrollWidth <= grid.clientWidth + 1 && cellsOk && wds === 7 && cal.scrollWidth <= cal.clientWidth + 2 && rectIn(cal).w === w && rectIn(foc).w === w && !!ir && ir.width >= 30 && ir.right <= fr.right - 4 && presets.length === 3 && presets.every((r) => r.width >= 30 && r.right <= fr.right - 4 && r.left >= fr.left + 4) && foc.scrollWidth <= foc.clientWidth + 2;
-      return { fit, detail: `w=${w} calW=${rectIn(cal).w.toFixed(0)} grid=${grid.scrollWidth}/${grid.clientWidth} cells=${cellsOk} inputW=${inp ? inp.getBoundingClientRect().width.toFixed(0) : 'x'} preset0=${presets[0] ? presets[0].width.toFixed(0) : 'x'}` };
+      const ring = foc.querySelector('.tw-pane-timer .tw-ring-wrap');
+      const play = foc.querySelector('.tw-pane-timer .tw-ring-play');
+      const reset = foc.querySelector('.tw-pane-timer .tw-ring-reset');
+      const time = foc.querySelector('.tw-pane-timer [data-tw-time="timer"]');
+      const rr = ring ? ring.getBoundingClientRect() : null, pr = play ? play.getBoundingClientRect() : null, rsr = reset ? reset.getBoundingClientRect() : null, tr = time ? time.getBoundingClientRect() : null;
+      const inside = (r) => !!r && r.left >= fr.left - 1 && r.right <= fr.right + 1;
+      const fit = grid.scrollWidth <= grid.clientWidth + 1 && cellsOk && wds === 7 && cal.scrollWidth <= cal.clientWidth + 2 && rectIn(cal).w === w && rectIn(foc).w === w &&
+        !!rr && inside(rr) && !!pr && inside(pr) && !!rsr && inside(rsr) && !!tr && inside(tr) && rr.width >= 130 && rr.width <= 170 && rsr.width === 44 && foc.scrollWidth <= foc.clientWidth + 2;
+      return { fit, detail: `w=${w} calW=${rectIn(cal).w.toFixed(0)} grid=${grid.scrollWidth}/${grid.clientWidth} cells=${cellsOk} ringW=${rr ? rr.width.toFixed(0) : 'x'} resetR=${rsr ? (rsr.right - fr.right).toFixed(0) : 'x'} scroll=${foc.scrollWidth}/${foc.clientWidth}` };
     }
     const fit240 = await railFit(240);
     const fit480 = await railFit(480);
-    add('K4 r19 레일 240px·480px에서도 캘린더 7열(숫자·도트)·프리셋 3개(10/30/60)+직접 입력 통합 바 유지(넘침 없음)', fit240.fit && fit480.fit, `${fit240.detail} | ${fit480.detail}`);
+    add('K4 r36 레일 240px·480px에서도 캘린더 7열(숫자·도트) · 집중 도구 타이머 링·재생·링 밖 초기화 모두 위젯 안 유지(넘침 없음)', fit240.fit && fit480.fit, `${fit240.detail} | ${fit480.detail}`);
     // 키보드(←/→) · 더블클릭 초기화
     railR.focus();
     railR.dispatchEvent(new (W(iframe).KeyboardEvent)('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })); await sleep(350);
@@ -744,10 +739,10 @@ async function runPc() {
     railR.dispatchEvent(new (W(iframe).MouseEvent)('dblclick', { bubbles: true, cancelable: true })); await sleep(400);
     const wReset = S().settings.homeWorkspace.railWidth;
     add('K5 r18 리사이저 키보드 →/← 16px 조절 · 더블클릭 → 기본 300px 복원', wKey === 464 && wReset === 300, `key=${wKey} reset=${wReset}`);
-    add('K6 r19 집중 도구 디자인: 탭 글자 선택 배경 없음 · 컴팩트 탭 2등분 · 통합 바(프리셋+직접 입력 한 줄) · 하단 50:50 버튼',
-      (() => { const f = wEl(iframe, 'focus'); const tab = f.querySelector('.tw-tab'); const tabs = f.querySelector('.tw-tabs'); const bar = f.querySelector('.tw-bar'); const inp = f.querySelector('[data-tw-custom-input]'); const b1 = f.querySelector('[data-tw-act="reset"]'); const b2 = f.querySelector('.tw-btn-main'); const cs = W(iframe).getComputedStyle(tab);
-        return cs.userSelect === 'none' && rectIn(tabs).w >= 250 && rectIn(tabs).w <= 285 && !!bar && bar.contains(f.querySelector('.tw-presets')) && bar.contains(inp) && Math.abs(rectIn(b1).w - rectIn(b2).w) <= 3 && rectIn(b2).h >= 38; })(),
-      (() => { const f = wEl(iframe, 'focus'); return `tabUS=${W(iframe).getComputedStyle(f.querySelector('.tw-tab')).userSelect} bar=${!!f.querySelector('.tw-bar')} btnH=${rectIn(f.querySelector('.tw-btn-main')).h.toFixed(0)}`; })());
+    add('K6 r36 집중 도구 디자인: 탭 글자 선택 배경 없음 · 컴팩트 탭 2등분 · 링 164 안 숫자 버튼+재생 44px · 링 밖 초기화 44px(위젯 안) · 프리셋/통합 바 없음',
+      (() => { const f = wEl(iframe, 'focus'); const tab = f.querySelector('.tw-tab'); const tabs = f.querySelector('.tw-tabs'); const ring = f.querySelector('.tw-pane-timer .tw-ring-wrap'); const play = f.querySelector('.tw-pane-timer .tw-ring-play'); const reset = f.querySelector('.tw-pane-timer .tw-ring-reset'); const time = f.querySelector('.tw-pane-timer [data-tw-time="timer"]'); const cs = W(iframe).getComputedStyle(tab); const fr = rectIn(f);
+        return cs.userSelect === 'none' && rectIn(tabs).w >= 250 && rectIn(tabs).w <= 285 && !!ring && rectIn(ring).w === 164 && !!play && rectIn(play).w === 44 && !!reset && rectIn(reset).w === 44 && rectIn(reset).right <= fr.right && !!time && !f.querySelector('.tw-pane-timer .tw-bar') && !f.querySelector('.tw-pane-timer .tw-presets') && !f.querySelector('.tw-pane-timer [data-tw-custom-input]'); })(),
+      (() => { const f = wEl(iframe, 'focus'); const ring = f.querySelector('.tw-pane-timer .tw-ring-wrap'); const reset = f.querySelector('.tw-pane-timer .tw-ring-reset'); return `tabUS=${W(iframe).getComputedStyle(f.querySelector('.tw-tab')).userSelect} ring=${ring ? rectIn(ring).w.toFixed(0) : 'x'} reset=${reset ? rectIn(reset).w.toFixed(0) : 'x'} bar=${!!f.querySelector('.tw-pane-timer .tw-bar')}`; })());
     // 스톱워치 모드 여백 없음
     const focusW2 = wEl(iframe, 'focus');
     const hTimer = rectIn(focusW2).h;

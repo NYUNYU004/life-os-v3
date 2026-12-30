@@ -40,7 +40,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230f';
+} from './store.js?v=r17-20261230g';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +54,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230f';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230f';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r36-timer1';
+} from './workspace.js?v=r17-20261230g';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230g';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230g';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3479,7 +3479,6 @@ export function createCanvasController({ store, root, ui }) {
     const ws = workspaceOf(state());
     const w = ws.widgets.focus;
     if (!w) return;
-    if (w.autoH === false) return;
     if (w.autoH === false) {
       store.setWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
     }

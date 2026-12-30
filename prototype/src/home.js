@@ -17,7 +17,7 @@ import {
   isProjectItem,
   findOpenNodePosition,
   LAYOUT,
-} from './store.js?v=r17-20261230f';
+} from './store.js?v=r17-20261230g';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -42,9 +42,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261230f';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r36-timer1';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230f';
+} from './workspace.js?v=r17-20261230g';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230g';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230g';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -165,7 +165,6 @@ export function createHome(props) {
     const ws = normalizeHomeWorkspace(store.getState().settings.homeWorkspace);
     const w = ws.widgets.focus;
     if (!w) return;
-    if (w.autoH === false) { scheduleRelayout(); return; }
     if (w.h > 0 || w.autoH === false) {
       store.setHomeWidgetState('focus', { h: 0, autoH: true }, { label: '집중 도구 높이 자동 맞춤' });
     }

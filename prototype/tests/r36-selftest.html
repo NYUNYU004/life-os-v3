@@ -1,0 +1,606 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r36 — 집중 도구 타이머 직접 입력·링 안 재생/일시정지·링 밖 초기화 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 500px minmax(1060px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .extra { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 14px 30px 526px; }
+  .ipadL { width: 1024px; height: 768px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .ipadP { width: 768px; height: 1024px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .hidden-frame { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r36 — 타이머 숫자 직접 입력 · 링 안 재생/일시정지 · 링 밖 초기화 (PR #24)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<div class="extra">
+  <iframe id="ipadL" class="ipadL hidden-frame" title="iPad 가로 1024×768"></iframe>
+  <iframe id="ipadP" class="ipadP hidden-frame" title="iPad 세로 768×1024"></iframe>
+</div>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r36results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const iframe = document.getElementById('appPc');
+const ipadL = document.getElementById('ipadL');
+const ipadP = document.getElementById('ipadP');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const $ = (s, root) => (root || D(iframe)).querySelector(s);
+const $$ = (s, root) => Array.from((root || D(iframe)).querySelectorAll(s));
+const rectOf = (el) => (el ? el.getBoundingClientRect() : null);
+const rectIn = (el) => { const r = rectOf(el); return r ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height, x: r.left, y: r.top } : null; };
+const txt = (el) => (el ? String(el.textContent || '').replace(/\s+/g, ' ').trim() : '');
+const sec = (t) => { const m = /^(\d{1,3}):(\d{2})$/.exec(String(t || '').trim()); return m ? Number(m[1]) * 60 + Number(m[2]) : NaN; };
+function rgb(str) { const m = String(str).match(/rgba?\(([^)]+)\)/); if (!m) return null; const p = m[1].split(',').map((x) => parseFloat(x)); return { r: p[0], g: p[1], b: p[2], a: p.length > 3 ? p[3] : 1 }; }
+function lum(c) { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c.r) + 0.7152 * f(c.g) + 0.0722 * f(c.b); }
+function cr(a, b) { const l1 = lum(a), l2 = lum(b); const hi = Math.max(l1, l2), lo = Math.min(l1, l2); return (hi + 0.05) / (lo + 0.05); }
+function bgOf(el, win) {
+  const stack = []; let e = el;
+  while (e && e.nodeType === 1) { const c = rgb(win.getComputedStyle(e).backgroundColor); if (c && c.a > 0.01) { stack.push(c); if (c.a >= 0.99) break; } e = e.parentElement; }
+  let base = rgb(win.getComputedStyle(e && e.ownerDocument ? e.ownerDocument.body : document.body).backgroundColor) || { r: 18, g: 26, b: 41, a: 1 };
+  for (let i = stack.length - 1; i >= 0; i--) { const c = stack[i]; base = { r: c.r * c.a + base.r * (1 - c.a), g: c.g * c.a + base.g * (1 - c.a), b: c.b * c.a + base.b * (1 - c.a), a: 1 }; }
+  return base;
+}
+function ratioOf(el, win) { return el ? cr(rgb(win.getComputedStyle(el).color), bgOf(el, win)) : 0; }
+function colorRatio(colorStr, el, win) { const c = rgb(colorStr); return c ? cr(c, bgOf(el, win)) : 0; }
+function setVal(inp, v) { inp.value = v; }
+function press(inp, key, win) { inp.dispatchEvent(new win.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); }
+function fire(el, type, win, detail) { if (el) el.dispatchEvent(new win.MouseEvent(type, { bubbles: true, cancelable: true, detail: detail || null })); }
+
+function focusParts(scope, win) {
+  const w = scope;
+  const q = (s) => w.querySelector(s);
+  const g = (e) => { const r = rectOf(e); return r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height), Math.round(r.right), Math.round(r.bottom)] : null; };
+  const ring = q('.tw-ring-wrap'), center = q('.tw-ring-center'), time = q('.tw-pane-timer [data-tw-time="timer"]'), play = q('.tw-pane-timer .tw-ring-play'), reset = q('.tw-pane-timer .tw-ring-reset');
+  const wr = rectOf(w), rr = rectOf(ring), pr = rectOf(play), rsr = rectOf(reset), tr = rectOf(time);
+  const cs = (e) => e ? win.getComputedStyle(e) : null;
+  return {
+    w, ring, center, time, play, reset, wr, rr, pr, rsr, tr,
+    ringR: g(ring), timeR: g(time), playR: g(play), resetR: g(reset), widgetR: g(w),
+    timeTxt: txt(time),
+    running: !!(play && play.getAttribute('aria-pressed') === 'true'),
+    playLabel: play ? play.getAttribute('aria-label') : '', playTitle: play ? play.title : '',
+    playHtml: play ? play.innerHTML : '',
+    resetLabel: reset ? reset.getAttribute('aria-label') : '',
+    timeStyle: time ? cs(time) : null, playStyle: cs(play), resetStyle: cs(reset),
+    arcStyle: cs(q('.tw-pane-timer .tw-ring-arc')),
+  };
+}
+function insideRect(inner, outer, margin) { const m = margin || 0; return inner.left >= outer.left - m && inner.right <= outer.right + m && inner.top >= outer.top - m && inner.bottom <= outer.bottom + m; }
+function rectsOverlap(a, b) { return !!a && !!b && a.width > 0 && b.width > 0 && a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1; }
+function outsideCircle(el, ring) { const a = rectOf(el), r = rectOf(ring); if (!a || !r) return false; const cx = r.left + r.width / 2, cy = r.top + r.height / 2, radius = Math.min(r.width, r.height) / 2; const ex = a.left + a.width / 2, ey = a.top + a.height / 2; return Math.hypot(ex - cx, ey - cy) > radius + 4; }
+
+async function openEdit(scope, win) {
+  const t = scope.querySelector('.tw-pane-timer [data-tw-time="timer"]');
+  t.click();
+  await sleep(180);
+  return scope.querySelector('.tw-time-input');
+}
+
+async function resetAll(fr, theme) {
+  const st = W(fr).__lifeOS.store;
+  st.clearAllData(); st.resetHomeLayout(); st.resetWorkspaceLayout();
+  await sleep(260);
+  st.setTheme(theme || 'dark');
+  await sleep(160);
+}
+
+async function runPc() {
+  const t0 = Date.now();
+  while (!W(iframe).__lifeOS || !W(iframe).__lifeOS.store) { if (Date.now() - t0 > 40000) { add('앱 로드', false, 'timeout'); return; } await sleep(120); }
+  await sleep(900);
+  const ST = () => W(iframe).__lifeOS.store;
+  const LS = () => W(iframe).localStorage;
+  await resetAll(iframe, 'dark');
+  W(iframe).__lifeOS.setPcView('today');
+  await sleep(850);
+  const homeSel = '.hm-widget.hm-w-focus';
+
+  /* ===================== A. 홈 — 숫자 직접 입력 ===================== */
+  {
+    // 초기 시간을 30:00으로 고정
+    let scope = $(homeSel);
+    let inp = await openEdit(scope, W(iframe));
+    if (inp) { setVal(inp, '30'); press(inp, 'Enter', W(iframe)); await sleep(300); }
+    scope = $(homeSel);
+    const p = focusParts(scope, W(iframe));
+    const timerPane = scope.querySelector('[data-tw-pane="timer"]');
+    const ringCenterInRing = insideRect(p.center.getBoundingClientRect(), p.ring.getBoundingClientRect(), 1);
+    const timeInRing = insideRect(p.time.getBoundingClientRect(), p.ring.getBoundingClientRect(), 1);
+    const playInRing = insideRect(p.play.getBoundingClientRect(), p.ring.getBoundingClientRect(), 1);
+    const resetOutsideRing = outsideCircle(p.reset, p.ring);
+    const resetInsideWidget = insideRect(p.reset.getBoundingClientRect(), p.w.getBoundingClientRect(), 0);
+    add('A1 홈 타이머 초기 마크업: 링(164px) 안 숫자 버튼(edit-timer)+재생 버튼(ring-play) · 링 밖 초기화(ring-reset 44px, 위젯 안) · 프리셋·통합 바·하단 컨트롤 제거 · 30:00',
+      !!p.ring && p.ringR[2] === 164 && p.ringR[3] === 164 && ringCenterInRing && timeInRing && playInRing && resetOutsideRing && resetInsideWidget &&
+      p.time.tagName === 'BUTTON' && p.play.tagName === 'BUTTON' && p.reset.tagName === 'BUTTON' && p.playR[2] === 44 && p.resetR[2] === 44 &&
+      p.timeTxt === '30:00' && !timerPane.querySelector('.tw-bar') && !timerPane.querySelector('.tw-presets') && !timerPane.querySelector('[data-tw-custom-input]') && !timerPane.querySelector('.tw-controls'),
+      `ring=${p.ringR} time=${p.timeR} play=${p.playR} reset=${p.resetR} resetOutside=${resetOutsideRing} resetInside=${resetInsideWidget}`);
+
+    // A2: 숫자 클릭 → 입력칸 표시 · 포커스 · 전체 선택 · 현재 설정 시간
+    inp = await openEdit(scope, W(iframe));
+    const tb = scope.querySelector('.tw-pane-timer [data-tw-time="timer"]');
+    let focused = false, selected = false;
+    try { focused = D(iframe).activeElement === inp; selected = inp && inp.selectionStart === 0 && inp.selectionEnd === inp.value.length; } catch (e) {}
+    add('A2 숫자 클릭 → 링 안에 직접 입력칸(.tw-time-input) 열림 · 현재 설정 시간(30:00) · 자동 포커스·전체 선택 · 숫자 키패드(inputmode=numeric) · 원래 숫자 버튼 숨김',
+      !!inp && inp.value === '30:00' && focused && selected && inp.getAttribute('inputmode') === 'numeric' && tb.hidden === true && insideRect(inp.getBoundingClientRect(), p.ring.getBoundingClientRect(), 20) && inp.getBoundingClientRect().width >= 60 && inp.getBoundingClientRect().height >= 28,
+      `inp=${inp ? inp.value : null} focused=${focused} selected=${selected} mode=${inp ? inp.getAttribute('inputmode') : null} hidden=${tb.hidden} box=${inp ? JSON.stringify(rectIn(inp)) : null}`);
+
+    // A3: 15 + Enter → 15:00
+    setVal(inp, '15'); press(inp, 'Enter', W(iframe)); await sleep(320);
+    const p3 = focusParts(scope, W(iframe));
+    add('A3 숫자 직접 입력 "15" + Enter → 15분(15:00) 적용 · 입력칸 닫힘 · 숫자 버튼 복귀 · 타이머 정지·리셋 상태 · localStorage minutes=15',
+      p3.timeTxt === '15:00' && !scope.querySelector('.tw-time-input') && !p3.time.hidden && !p3.running && JSON.parse(LS().getItem('pplan:focus-timer')).minutes === 15 && parseFloat(scope.querySelector('.tw-ring-arc').style.strokeDashoffset || '0') <= 0.01,
+      `txt=${p3.timeTxt} input=${!!scope.querySelector('.tw-time-input')} running=${p3.running} stored=${LS().getItem('pplan:focus-timer')}`);
+
+    // A4: 분:초 입력 — 00:45, 1:30
+    inp = await openEdit(scope, W(iframe)); setVal(inp, '00:45'); press(inp, 'Enter', W(iframe)); await sleep(280);
+    const t45 = txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    const m45 = JSON.parse(LS().getItem('pplan:focus-timer')).minutes;
+    inp = await openEdit(scope, W(iframe)); setVal(inp, '1:30'); press(inp, 'Enter', W(iframe)); await sleep(280);
+    const t90 = txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    const m90 = JSON.parse(LS().getItem('pplan:focus-timer')).minutes;
+    add('A4 분:초 직접 입력 — "00:45" → 00:45(0.75분) · "1:30" → 01:30(1.5분) · 초 단위까지 localStorage 저장',
+      t45 === '00:45' && Math.abs(m45 - 0.75) < 1e-9 && t90 === '01:30' && Math.abs(m90 - 1.5) < 1e-9,
+      `00:45→${t45}/${m45} 1:30→${t90}/${m90}`);
+
+    // A5: 무효값 0 / 999 / 1:99 → 경고 토스트 + 시간 유지
+    const beforeT = txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    const badRes = [];
+    for (const bad of ['0', '999', '1:99']) {
+      inp = await openEdit(scope, W(iframe)); setVal(inp, bad); press(inp, 'Enter', W(iframe)); await sleep(320);
+      badRes.push({ bad, after: txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]')), toast: txt($('#toast-container')), closed: !scope.querySelector('.tw-time-input'), btnShown: !scope.querySelector('.tw-pane-timer [data-tw-time="timer"]').hidden });
+      const tcx = $('#toast-container .toast-close, #toast-container [data-toast-close]'); if (tcx) { try { tcx.click(); } catch (e) {} }
+    }
+    add('A5 무효값("0"·"999"·"1:99") → 경고 토스트("1초부터 180분까지 분 또는 분:초로 입력") · 시간·상태 유지 · 입력칸 닫고 숫자 버튼 복귀',
+      badRes.every((r) => r.after === beforeT && r.toast.includes('1초부터 180분까지') && r.closed && r.btnShown),
+      JSON.stringify(badRes.map((r) => [r.bad, r.after, r.toast.slice(0, 22)])));
+
+    // A6: Esc 취소 · 포커스 아웃(블러) 적용
+    const beforeEsc = txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    inp = await openEdit(scope, W(iframe)); setVal(inp, '99'); press(inp, 'Escape', W(iframe)); await sleep(260);
+    const afterEsc = txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    const escClosed = !scope.querySelector('.tw-time-input') && !scope.querySelector('.tw-pane-timer [data-tw-time="timer"]').hidden;
+    inp = await openEdit(scope, W(iframe)); setVal(inp, '2:30'); inp.blur(); await sleep(300);
+    const afterBlur = txt(scope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    add('A6 Esc → 입력 취소(값 유지·입력칸 닫힘) · 포커스 아웃(blur) → "2:30" 적용(02:30)',
+      afterEsc === beforeEsc && escClosed && afterBlur === '02:30',
+      `esc ${beforeEsc}→${afterEsc} closed=${escClosed} blur→${afterBlur}`);
+  }
+
+  /* ===================== B. 홈 — 링 안 재생/일시정지 · 링 밖 초기화 ===================== */
+  {
+    const scope = $(homeSel);
+    // 설정 시간 00:45로
+    let inp = await openEdit(scope, W(iframe)); setVal(inp, '00:45'); press(inp, 'Enter', W(iframe)); await sleep(300);
+    let p = focusParts(scope, W(iframe));
+    const playIconIdle = p.playHtml;
+    p.play.click(); await sleep(1250);
+    p = focusParts(scope, W(iframe));
+    const runningTxt = p.timeTxt, runningSec = sec(runningTxt);
+    const iconChanged = p.playHtml !== playIconIdle && p.playHtml.includes('M9 5v14') && p.playHtml.includes('M15 5v14');
+    add('B1 링 안 재생 버튼 클릭 → 카운트다운 시작(1.2초 후 00:45→00:4x) · 아이콘 재생→일시정지(pause) · aria-label "일시정지"·aria-pressed true·title · 실행 클래스·강조색',
+      p.running && runningSec < 45 && runningSec >= 42 && iconChanged && p.playLabel === '일시정지' && p.playTitle === '일시정지' && p.play.getAttribute('aria-pressed') === 'true' && scope.querySelector('.tw-focus').classList.contains('is-timer-running') && colorRatio(p.timeStyle.color, scope, W(iframe)) >= 4.5,
+      `txt=${runningTxt} label=${p.playLabel} pressed=${p.play.getAttribute('aria-pressed')} html=${p.playHtml.slice(0, 40)} cls=${scope.querySelector('.tw-focus').className} color=${p.timeStyle.color}`);
+
+    // 일시정지
+    p.play.click(); await sleep(300);
+    const pausedTxt = focusParts(scope, W(iframe)).timeTxt;
+    await sleep(650);
+    p = focusParts(scope, W(iframe));
+    const pausedIconBack = p.playHtml === playIconIdle && p.playHtml.includes('M8 5.5v13l11-6.5-11-6.5Z');
+    add('B2 일시정지 클릭 → 카운트다운 멈춤(0.65초 후에도 동일) · 아이콘 재생 복귀 · aria-label "재개"·aria-pressed false · 실행 강조 해제',
+      !p.running && p.timeTxt === pausedTxt && pausedIconBack && p.playLabel === '재개' && p.play.getAttribute('aria-pressed') === 'false' && !scope.querySelector('.tw-focus').classList.contains('is-timer-running'),
+      `paused=${pausedTxt}->${p.timeTxt} label=${p.playLabel} pressed=${p.play.getAttribute('aria-pressed')} cls=${scope.querySelector('.tw-focus').className}`);
+
+    // B3: 링 밖 초기화 → 마지막 설정 시간(00:45)으로 복원
+    const resetOffRing = outsideCircle(p.reset, p.ring);
+    p.reset.click(); await sleep(300);
+    p = focusParts(scope, W(iframe));
+    add('B3 링 밖 초기화 버튼 클릭 → 마지막 설정 시간(00:45)으로 복원 · 링 아크 100% 복원 · 일시정지 상태 해제 · 버튼 힌트 = "설정 시간 00:45으로 초기화"',
+      resetOffRing && p.timeTxt === '00:45' && !p.running && parseFloat(scope.querySelector('.tw-ring-arc').style.strokeDashoffset || '0') <= 0.01 && p.resetLabel.includes('00:45') && insideRect(p.reset.getBoundingClientRect(), p.w.getBoundingClientRect(), 0),
+      `txt=${p.timeTxt} resetLabel=${p.resetLabel} resetOffRing=${resetOffRing} dash=${scope.querySelector('.tw-ring-arc').style.strokeDashoffset}`);
+
+    // B4: 실행 중 숫자 클릭 → 자동 일시정지 후 입력칸 · 새 값 적용 → 정지·리셋
+    p.play.click(); await sleep(600);
+    const runBeforeEdit = focusParts(scope, W(iframe)).running;
+    const inp4 = await openEdit(scope, W(iframe));
+    const stWhileEdit = { running: focusParts(scope, W(iframe)).running, input: !!inp4, cls: scope.querySelector('.tw-focus').className };
+    if (inp4) { setVal(inp4, '3'); press(inp4, 'Enter', W(iframe)); await sleep(320); }
+    const pAfter = focusParts(scope, W(iframe));
+    add('B4 카운트다운 중 숫자 클릭 → 자동 일시정지 후 입력칸 · "3" Enter → 03:00으로 리셋 · 정지 상태',
+      runBeforeEdit && !stWhileEdit.running && stWhileEdit.input && !pAfter.running && pAfter.timeTxt === '03:00' && !scope.querySelector('.tw-time-input'),
+      `runBefore=${runBeforeEdit} during=${JSON.stringify(stWhileEdit)} after=${pAfter.timeTxt}/${pAfter.running}`);
+  }
+
+  /* ===================== C. 홈 — 스톱워치 전환 · 미니 모드 · 좁은 레일 ===================== */
+  {
+    const scope = $(homeSel);
+    const timerH = rectIn(scope).h;
+    scope.querySelector('.tw-tab[data-tab="stopwatch"]').click(); await sleep(600);
+    const swScope = $(homeSel);
+    const swPane = swScope.querySelector('[data-tw-pane="stopwatch"]');
+    const timerPane = swScope.querySelector('[data-tw-pane="timer"]');
+    const swH = rectIn(swScope).h;
+    add('C1 스톱워치 탭 전환 → 스톱워치 패널 표시·타이머 패널 숨김 · 카드 높이 자연 축소(타이머 링 → 스톱워치 숫자, 빈 여백 없음 ≤34px) · 스톱워치 컨트롤 유지',
+      !swPane.hidden && timerPane.hidden && swH <= timerH - 20 && rectIn(swScope).bottom - rectIn(swPane.querySelector('.tw-controls')).bottom <= 34 &&
+      !!swPane.querySelector('[data-tw-act="toggle"]') && !!swPane.querySelector('[data-tw-act="reset"]') && !swPane.querySelector('.tw-preset') && !swPane.querySelector('.tw-ring'),
+      `h ${timerH.toFixed(0)}->${swH.toFixed(0)} gap=${(rectIn(swScope).bottom - rectIn(swPane.querySelector('.tw-controls')).bottom).toFixed(0)}`);
+
+    // 스톱워치 시작 → 시간 진행
+    swPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(1250);
+    const swTxt1 = txt(swScope.querySelector('[data-tw-time="stopwatch"]'));
+    swPane.querySelector('[data-tw-act="toggle"]').click(); await sleep(200);
+    add('C2 스톱워치 시작/일시정지 → 경과 시간 00:0x 진행 · 상태 전환', sec(swTxt1) >= 1 && sec(swTxt1) <= 3, `elapsed=${swTxt1}`);
+    swScope.querySelector('[data-tw-pane="stopwatch"] [data-tw-act="reset"]').click(); await sleep(200);
+
+    // 타이머로 복귀 → 설정 시간 유지
+    swScope.querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(600);
+    const backScope = $(homeSel);
+    const backTxt = txt(backScope.querySelector('.tw-pane-timer [data-tw-time="timer"]'));
+    const backH = rectIn(backScope).h;
+    add('C3 타이머 탭 복귀 → 설정 시간(03:00) 유지 · 카드 높이 자연 확대 · 자동 높이(autoH) 유지',
+      backTxt === '03:00' && backH >= swH + 20 && W(iframe).__lifeOS.store.getState().settings.homeWorkspace.widgets.focus.autoH === true,
+      `txt=${backTxt} h ${swH.toFixed(0)}->${backH.toFixed(0)} autoH=${W(iframe).__lifeOS.store.getState().settings.homeWorkspace.widgets.focus.autoH}`);
+
+    // C4: 미니 모드 — 링 배경(버튼 바깥) 클릭 → 미니 토글
+    const ringWrap = backScope.querySelector('.tw-ring-wrap');
+    ringWrap.click(); await sleep(600);
+    let miniScope = $(homeSel);
+    let mp = focusParts(miniScope, W(iframe));
+    const miniCS = W(iframe).getComputedStyle(miniScope);
+    const miniBtnOk = insideRect(mp.play.getBoundingClientRect(), mp.w.getBoundingClientRect(), 0) && insideRect(mp.reset.getBoundingClientRect(), mp.w.getBoundingClientRect(), 0) && mp.ringR[2] === 136 && mp.playR[2] === 44 && mp.resetR[2] === 44;
+    add('C4 링 배경 클릭 → 간단히(미니) 모드: 카드 투명(배경·테두리·그림자 제거)·헤더/탭 숨김 · 링 136px · 링 안 재생 버튼·링 밖 초기화 44px 유지(위젯 안) · localStorage pplan:focus-mini=1',
+      miniScope.classList.contains('is-mini') && miniScope.querySelector('.tw-focus').classList.contains('is-mini') && rgb(miniCS.backgroundColor) && rgb(miniCS.backgroundColor).a === 0 && rgb(miniCS.borderTopColor).a === 0 && miniCS.boxShadow === 'none' &&
+      W(iframe).getComputedStyle(miniScope.querySelector('.hm-w-head')).display === 'none' && miniBtnOk && LS().getItem('pplan:focus-mini') === '1',
+      `mini=${miniScope.classList.contains('is-mini')} bg=${miniCS.backgroundColor} border=${miniCS.borderTopColor} ring=${mp.ringR} play=${mp.playR} reset=${mp.resetR} ls=${LS().getItem('pplan:focus-mini')}`);
+
+    // C5: 미니 모드에서 숫자 클릭 → 미니 유지 + 직접 입력
+    const miniInp = await openEdit(miniScope, W(iframe));
+    const stillMini = miniScope.classList.contains('is-mini');
+    add('C5 미니 모드에서 숫자 클릭 → 미니 유지한 채 직접 입력칸 열림(입력칸이 위젯 안 136px 링 안에 들어감) · Esc로 닫힘',
+      !!miniInp && stillMini && insideRect(miniInp.getBoundingClientRect(), miniScope.getBoundingClientRect(), 0),
+      `input=${!!miniInp} mini=${stillMini} box=${miniInp ? JSON.stringify(rectIn(miniInp)) : null} widget=${JSON.stringify(rectIn(miniScope))}`);
+    if (miniInp) { press(miniInp, 'Escape', W(iframe)); await sleep(200); }
+
+    // 미니 종료
+    $(homeSel).querySelector('.tw-ring-wrap').click(); await sleep(550);
+    const exitMini = !$(homeSel).classList.contains('is-mini') && LS().getItem('pplan:focus-mini') === '0';
+    add('C5b 링 배경 다시 클릭 → 미니 해제(전체 카드 복귀) · pplan:focus-mini=0', exitMini, `mini=${$(homeSel).classList.contains('is-mini')} ls=${LS().getItem('pplan:focus-mini')}`);
+
+    // C6: 좁은 레일 240px — 초기화 버튼이 카드 밖으로 넘치지 않음 · 가로 넘침 없음
+    ST().setHomeRailWidth(240); await sleep(600);
+    const narrowScope = $(homeSel);
+    const np = focusParts(narrowScope, W(iframe));
+    const ncs = W(iframe).getComputedStyle(narrowScope);
+    add('C6 홈 레일 240px: 타이머 링·재생·링 밖 초기화 버튼 모두 위젯 안 · 가로 넘침 없음 · 레일 밖 문서 가로 스크롤 없음',
+      insideRect(np.reset.getBoundingClientRect(), np.w.getBoundingClientRect(), 0) && insideRect(np.play.getBoundingClientRect(), np.w.getBoundingClientRect(), 0) && narrowScope.scrollWidth <= narrowScope.clientWidth + 4 && D(iframe).documentElement.scrollWidth <= 1440 && np.resetR[2] === 44,
+      `widget=${np.widgetR} ring=${np.ringR} reset=${np.resetR} scrollW=${narrowScope.scrollWidth}/${narrowScope.clientWidth} docW=${D(iframe).documentElement.scrollWidth}`);
+    ST().setHomeRailWidth(300); await sleep(500);
+  }
+
+  /* ===================== D. 홈 — 다크·라이트·혼합 3모드 대비 ===================== */
+  {
+    const rows = []; let okAll = true;
+    for (const th of ['dark', 'light', 'hybrid']) {
+      ST().setTheme(th); await sleep(350);
+      const scope = $(homeSel);
+      let p = focusParts(scope, W(iframe));
+      const cardBg = bgOf(scope, W(iframe));
+      const idleR = cr(rgb(p.timeStyle.color), cardBg);
+      const playR = cr(rgb(p.playStyle.color), cardBg);
+      const resetR = cr(rgb(p.resetStyle.color), cardBg);
+      const arcR = cr(rgb(p.arcStyle.stroke), cardBg);
+      // 실행 중 색
+      p.play.click(); await sleep(260);
+      p = focusParts(scope, W(iframe));
+      const runR = cr(rgb(p.timeStyle.color), cardBg);
+      p.play.click(); await sleep(120);
+      p.reset.click(); await sleep(150);
+      // 입력칸 테두리 대비
+      const inp = await openEdit(scope, W(iframe));
+      const inpCS = inp ? W(iframe).getComputedStyle(inp) : null;
+      const borderCol = inpCS ? inpCS.borderTopColor : '';
+      const borderR = inpCS ? cr(rgb(borderCol), bgOf(inp, W(iframe))) : 0;
+      const inputTextR = inpCS ? cr(rgb(inpCS.color), bgOf(inp, W(iframe))) : 0;
+      if (inp) { press(inp, 'Escape', W(iframe)); await sleep(150); }
+      const expCard = th === 'dark' ? 'rgb(30, 41, 59)' : 'rgb(255, 255, 255)';
+      const cardOk = W(iframe).getComputedStyle(scope).backgroundColor === expCard;
+      const ok = cardOk && idleR >= 4.5 && runR >= 4.5 && inputTextR >= 4.5 && playR >= 3 && resetR >= 3 && arcR >= 3 && borderR >= 3 && borderCol === (th === 'dark' ? 'rgb(147, 197, 253)' : 'rgb(37, 99, 235)');
+      okAll = okAll && ok;
+      rows.push(`${th}:card=${cardOk} idle=${idleR.toFixed(2)} run=${runR.toFixed(2)} play=${playR.toFixed(2)} reset=${resetR.toFixed(2)} arc=${arcR.toFixed(2)} border=${borderR.toFixed(2)}/${borderCol}`);
+    }
+    ST().setTheme('dark'); await sleep(250);
+    add('D1 홈 타이머 3모드 대비: 다크/라이트/혼합 — 카드색(#1E293B/#FFFFFF) · 남은 시간·실행 중·입력 글자 ≥4.5:1 · 재생/초기화/아크/입력 테두리 ≥3:1 (라이트·혼합 입력 테두리 #2563EB)', okAll, rows.join(' | '));
+  }
+  await sleep(200);
+}
+
+async function runCanvas() {
+  const ST = () => W(iframe).__lifeOS.store;
+  const sel = '.ws-widget[data-widget-id="focus"]';
+  const wsFocus = () => $(sel);
+  await resetAll(iframe, 'dark');
+  await sleep(200);
+  ST().setTheme('dark'); W(iframe).__lifeOS.setPcView('canvas'); await sleep(850);
+  if (!wsFocus()) { ST().showWidgetOnCanvas('focus'); await sleep(900); }
+  if (!wsFocus()) { ST().showWidgetOnCanvas('focus'); await sleep(900); }
+
+  /* ===================== F. 캔버스 위젯 — 같은 조작 ===================== */
+  {
+    const scope = wsFocus();
+    let p = focusParts(scope, W(iframe));
+    const inside = insideRect(p.reset.getBoundingClientRect(), p.w.getBoundingClientRect(), 0) && insideRect(p.play.getBoundingClientRect(), p.ring.getBoundingClientRect(), 1) && outsideCircle(p.reset, p.ring);
+    add('F1 캔버스 집중 도구 위젯: 링 안 숫자 버튼·재생, 링 밖 초기화(위젯 안) · 본문 잘림 없음 · 자동 높이(autoH) · 프리셋/통합 바 없음',
+      !!scope && p.ringR[2] === 164 && inside && !!p.time && p.time.tagName === 'BUTTON' && !!p.play && !!p.reset && !scope.querySelector('.tw-pane-timer .tw-bar') && !scope.querySelector('.tw-pane-timer .tw-presets') &&
+      (() => { const b = scope.querySelector('.ws-w-body'); return !b || b.scrollHeight <= b.clientHeight + 2; })(),
+      `widget=${p.widgetR} ring=${p.ringR} time=${p.timeR} play=${p.playR} reset=${p.resetR}`);
+
+    // F2: 캔버스 위젯에서 직접 입력 10 Enter → 10:00, 재생 → 아이콘/진행, 일시정지, 초기화
+    const pos0 = JSON.stringify((() => { const w = ST().getState().canvas.workspace.widgets.focus; return { x: w.x, y: w.y, w: w.w, h: w.h }; })());
+    let inp = await openEdit(scope, W(iframe));
+    if (inp) { setVal(inp, '10'); press(inp, 'Enter', W(iframe)); await sleep(300); }
+    p = focusParts(scope, W(iframe));
+    const afterTen = p.timeTxt;
+    p.play.click(); await sleep(1200);
+    p = focusParts(scope, W(iframe));
+    const runTxt = p.timeTxt, runSec = sec(runTxt);
+    const pauseHtmlOk = p.playHtml.includes('M9 5v14') && p.playLabel === '일시정지';
+    p.play.click(); await sleep(250);
+    const pausedTxt = focusParts(scope, W(iframe)).timeTxt;
+    await sleep(550);
+    const pausedTxt2 = focusParts(scope, W(iframe)).timeTxt;
+    p.reset.click(); await sleep(280);
+    p = focusParts(scope, W(iframe));
+    const pos1 = JSON.stringify((() => { const w = ST().getState().canvas.workspace.widgets.focus; return { x: w.x, y: w.y, w: w.w, h: w.h }; })());
+    add('F2 캔버스 위젯: 숫자 클릭→"10" Enter→10:00 · 재생→카운트다운(10:00→0x:5x)·일시정지 아이콘 · 일시정지→시간 고정 · 링 밖 초기화→10:00 복원 · 버튼 클릭 중 위젯 위치·크기 불변(드래그 시작 없음)',
+      afterTen === '10:00' && runSec < 600 && runSec >= 570 && pauseHtmlOk && pausedTxt === pausedTxt2 && p.timeTxt === '10:00' && !p.running && pos0 === pos1 && !scope.classList.contains('is-dragging'),
+      `ten=${afterTen} run=${runTxt} paused=${pausedTxt}->${pausedTxt2} reset=${p.timeTxt} pos ${pos0}→${pos1}`);
+
+    // F3: 캔버스 미니 토글
+    scope.querySelector('.tw-ring-wrap').click(); await sleep(600);
+    const miniScope = wsFocus();
+    const mp = focusParts(miniScope, W(iframe));
+    const miniFlag = miniScope.classList.contains('is-mini');
+    const miniOk = miniFlag && mp.ringR[2] === 136 && insideRect(mp.play.getBoundingClientRect(), mp.w.getBoundingClientRect(), 0) && insideRect(mp.reset.getBoundingClientRect(), mp.w.getBoundingClientRect(), 0);
+    miniScope.querySelector('.tw-ring-wrap').click(); await sleep(600);
+    const backScope = wsFocus();
+    const backFlag = backScope.classList.contains('is-mini');
+    add('F3 캔버스 위젯 미니 모드: 링 배경 클릭 → 투명 미니(링 136·재생/초기화 위젯 안 유지) → 다시 클릭 → 전체 복귀',
+      miniOk && !backFlag,
+      `mini=${miniFlag} ring=${mp.ringR} play=${mp.playR} reset=${mp.resetR} back=${backFlag}`);
+
+    // F4: 좁은 폭 200px
+    ST().setWidgetState('focus', { w: 200 }); await sleep(700);
+    const narrow = wsFocus();
+    const np = focusParts(narrow, W(iframe));
+    add('F4 캔버스 위젯 200px(최소 폭): 링 136px 자동 축소 · 재생·초기화 버튼 위젯 안 · 가로 넘침 없음(문서·위젯)',
+      np.ringR[2] === 136 && insideRect(np.reset.getBoundingClientRect(), np.w.getBoundingClientRect(), 0) && insideRect(np.play.getBoundingClientRect(), np.w.getBoundingClientRect(), 0) && D(iframe).documentElement.scrollWidth <= 1440 && narrow.scrollWidth <= narrow.clientWidth + 4,
+      `widget=${np.widgetR} ring=${np.ringR} reset=${np.resetR} scroll=${narrow.scrollWidth}/${narrow.clientWidth}`);
+    ST().setWidgetState('focus', { w: 280 }); await sleep(600);
+
+    // F5: 3모드 (캔버스)
+    const rows = []; let okAll = true;
+    for (const th of ['dark', 'light', 'hybrid']) {
+      ST().setTheme(th); await sleep(350);
+      const sc = wsFocus(); const p2 = focusParts(sc, W(iframe));
+      const bg = bgOf(sc, W(iframe));
+      const idleR = cr(rgb(p2.timeStyle.color), bg);
+      const arcR = cr(rgb(p2.arcStyle.stroke), bg);
+      const expCard = th === 'dark' ? 'rgb(38, 51, 73)' : 'rgb(255, 255, 255)';
+      const expArc = th === 'dark' ? 'rgb(147, 197, 253)' : 'rgb(37, 99, 235)';
+      const cardOk = W(iframe).getComputedStyle(sc).backgroundColor === expCard;
+      const arcOk = W(iframe).getComputedStyle(sc.querySelector('.tw-ring-arc')).stroke === expArc;
+      const ok = cardOk && arcOk && idleR >= 4.5 && arcR >= 3;
+      okAll = okAll && ok;
+      rows.push(`${th}:card=${cardOk} arcColor=${arcOk} idle=${idleR.toFixed(2)} arc=${arcR.toFixed(2)}`);
+    }
+    ST().setTheme('dark'); await sleep(250);
+    add('F5 캔버스 타이머 3모드: 카드색(다크 #263349 / 라이트·혼합 #FFFFFF) · 아크색(#93C5FD/#2563EB) · 남은 시간 대비 ≥4.5 · 아크 대비 ≥3', okAll, rows.join(' | '));
+
+    // F6: r35 회귀 — 캔버스 오늘 위젯 빠른 추가 제출 즉시 닫힘 · 4번째 항목 하단 잘림 없음
+    const today = ST().today();
+    ST().setWidgetState('today', { x: 84, y: 300, w: 340, autoH: true }); await sleep(500);
+    for (const t of ['회귀 항목 A', '회귀 항목 B', '회귀 항목 C']) ST().addItem({ title: t, type: 'task', category: 'life', dueAt: today });
+    await sleep(600);
+    const plus = $('.ws-w-today [data-ws-act="add"]');
+    if (plus) plus.click(); await sleep(350);
+    const qinp = $('.ws-w-today .ws-quick-input');
+    const win = W(iframe);
+    if (qinp) { qinp.value = '회귀 항목 D'; qinp.dispatchEvent(new win.Event('input', { bubbles: true })); qinp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); const fm = $('.ws-w-today .ws-quick-form'); if (fm) fm.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true })); }
+    await sleep(700);
+    const tw = wsFocus(); // 존재 확인
+    const wT = $('.ws-w-today');
+    const bodyT = wT ? wT.querySelector('.ws-w-body') : null;
+    const formClosed = wT && !wT.querySelector('.ws-quick-form');
+    const items = wT ? wT.querySelectorAll('.ws-item').length : 0;
+    add('F6 r35 회귀: 캔버스 타이머 위젯은 그대로 있고 오늘 위젯 빠른 추가 Enter 제출 → 입력창 즉시 닫힘 · 항목 추가 · 본문 하단 잘림 없음(scrollHeight ≤ clientHeight)',
+      !!tw && !!wT && formClosed && items >= 3 && (!bodyT || bodyT.scrollHeight <= bodyT.clientHeight + 2),
+      `tw=${!!tw} closed=${formClosed} items=${items} body=${bodyT ? bodyT.scrollHeight + '/' + bodyT.clientHeight : '-'}`);
+  }
+  await sleep(150);
+}
+
+async function runIpadLandscape() {
+  ipadL.classList.remove('hidden-frame');
+  ipadL.src = '../index.html?r36ipadL=1&cb=' + Date.now();
+  const t0 = Date.now();
+  while (!W(ipadL).__lifeOS || !W(ipadL).__lifeOS.store) { if (Date.now() - t0 > 50000) { add('G0 iPad 가로 로드', false, 'timeout'); return; } await sleep(150); }
+  await sleep(1200);
+  const ST = W(ipadL).__lifeOS.store;
+  const LS = () => W(ipadL).localStorage;
+  await resetAll(ipadL, 'dark');
+  W(ipadL).__lifeOS.setPcView('today');
+  await sleep(900);
+  const homeSel = '.hm-widget.hm-w-focus';
+  let scope = $(homeSel, D(ipadL));
+  const sel = (s) => $(s, D(ipadL));
+
+  /* ===================== G. iPad 1024×768 (가로) ===================== */
+  {
+    const p = focusParts(scope, W(ipadL));
+    const resetIn = insideRect(p.reset.getBoundingClientRect(), p.w.getBoundingClientRect(), 0);
+    const touchOk = p.playStyle && p.playStyle.touchAction === 'manipulation' && p.resetStyle && p.resetStyle.touchAction === 'manipulation' && p.playR[2] >= 44 && p.playR[3] >= 44 && p.resetR[2] >= 44 && p.resetR[3] >= 44;
+    add('G1 iPad 1024×768 홈: 집중 도구 타이머 표시 · 좁은 레일(188px) 컨테이너 쿼리로 링 136px 컴팩트 자동 적용 · 링 안 숫자·재생 / 링 밖 초기화(위젯 안) · 터치 타깃 44px·touch-action manipulation · 가로 넘침 없음',
+      !!scope && p.ringR[2] === 136 && p.ringR[3] === 136 && resetIn && touchOk && scope.scrollWidth <= scope.clientWidth + 4 && D(ipadL).documentElement.scrollWidth <= 1024,
+      `widget=${p.widgetR} ring=${p.ringR} play=${p.playR} reset=${p.resetR} scroll=${scope.scrollWidth}/${scope.clientWidth} docW=${D(ipadL).documentElement.scrollWidth}`);
+
+    // G2: iPad 터치 탭 흐름 — 숫자 탭 → 입력 → 10 Enter → 재생 → 일시정지 → 초기화
+    let inp = await openEdit(scope, W(ipadL));
+    const inpBox = inp ? JSON.stringify(rectIn(inp)) : null;
+    const inputFits = inp && insideRect(inp.getBoundingClientRect(), scope.getBoundingClientRect(), 0);
+    if (inp) { setVal(inp, '10'); press(inp, 'Enter', W(ipadL)); await sleep(320); }
+    let p2 = focusParts(scope, W(ipadL));
+    const tenOk = p2.timeTxt === '10:00' && inputFits;
+    p2.play.click(); await sleep(1200);
+    p2 = focusParts(scope, W(ipadL));
+    const runOk = p2.running && sec(p2.timeTxt) < 600 && p2.playHtml.includes('M9 5v14');
+    p2.play.click(); await sleep(250);
+    const pausedOk = !focusParts(scope, W(ipadL)).running;
+    focusParts(scope, W(ipadL)).reset.click(); await sleep(300);
+    p2 = focusParts(scope, W(ipadL));
+    add('G2 iPad 1024×768 타이머 조작: 숫자 탭→입력칸(위젯 안 136px 링에 맞음) · "10" Enter→10:00 · 재생→카운트다운·일시정지 아이콘 · 일시정지→멈춤 · 초기화→10:00 복원',
+      tenOk && runOk && pausedOk && p2.timeTxt === '10:00',
+      `ten=${tenOk} run=${runOk} paused=${pausedOk} reset=${p2.timeTxt} inputFits=${inputFits} inputBox=${inpBox}`);
+
+    // G3: iPad 미니 모드 + 3모드 대비(간단)
+    scope.querySelector('.tw-ring-wrap').click(); await sleep(550);
+    const miniSc = $(homeSel, D(ipadL));
+    const mp = focusParts(miniSc, W(ipadL));
+    const miniFlagG = miniSc.classList.contains('is-mini');
+    const miniOk = miniFlagG && mp.ringR[2] === 136 && insideRect(mp.reset.getBoundingClientRect(), mp.w.getBoundingClientRect(), 0);
+    miniSc.querySelector('.tw-ring-wrap').click(); await sleep(550);
+    const rows = []; let contrastOk = true;
+    for (const th of ['dark', 'light', 'hybrid']) {
+      ST.setTheme(th); await sleep(320);
+      const sc = $(homeSel, D(ipadL)); const p3 = focusParts(sc, W(ipadL));
+      const bg = bgOf(sc, W(ipadL));
+      const rTime = cr(rgb(p3.timeStyle.color), bg);
+      const rPlay = cr(rgb(p3.playStyle.color), bg);
+      const rArc = cr(rgb(p3.arcStyle.stroke), bg);
+      const ok = rTime >= 4.5 && rPlay >= 3 && rArc >= 3;
+      contrastOk = contrastOk && ok;
+      rows.push(`${th}: time=${rTime.toFixed(2)} play=${rPlay.toFixed(2)} arc=${rArc.toFixed(2)}`);
+    }
+    ST.setTheme('dark'); await sleep(250);
+    add('G3 iPad 미니 모드(링 136·초기화 위젯 안) + 다크·라이트·혼합 3모드 대비(시간 ≥4.5 · 재생/아크 ≥3)', miniOk && contrastOk, `mini=${miniFlagG} | ${rows.join(' | ')}`);
+
+    // G4: iPad 캔버스 집중 도구 위젯
+    W(ipadL).__lifeOS.setPcView('canvas'); await sleep(850);
+    if (!sel('.ws-widget[data-widget-id="focus"]')) { ST.showWidgetOnCanvas('focus'); await sleep(900); }
+    const cw = sel('.ws-widget[data-widget-id="focus"]');
+    const cp = focusParts(cw, W(ipadL));
+    let cinp = await openEdit(cw, W(ipadL));
+    if (cinp) { setVal(cinp, '05:30'); press(cinp, 'Enter', W(ipadL)); await sleep(300); }
+    const cp2 = focusParts(cw, W(ipadL));
+    add('G4 iPad 캔버스 집중 도구: 위젯 표시 · 직접 입력 "05:30" → 05:30 · 초기화 위젯 안 · 문서 가로 넘침 없음',
+      !!cw && cp.resetR[2] === 44 && insideRect(cp.reset.getBoundingClientRect(), cp.w.getBoundingClientRect(), 0) && cp2.timeTxt === '05:30' && D(ipadL).documentElement.scrollWidth <= 1024,
+      `widget=${cp.widgetR} ring=${cp.ringR} reset=${cp.resetR} txt=${cp2.timeTxt}`);
+  }
+}
+
+async function runIpadPortrait() {
+  ipadP.classList.remove('hidden-frame');
+  ipadP.src = '../index.html?r36ipadP=1&cb=' + Date.now();
+  const t0 = Date.now();
+  while (!W(ipadP).__lifeOS || !W(ipadP).__lifeOS.store) { if (Date.now() - t0 > 50000) { add('H0 iPad 세로 로드', false, 'timeout'); return; } await sleep(150); }
+  await sleep(1200);
+
+  /* ===================== H. iPad 768×1024 (세로) ===================== */
+  {
+    const d = D(ipadP), w = W(ipadP);
+    const mob = d.querySelector('#mobile-view'), shell = d.querySelector('#app-shell');
+    const mobDisp = w.getComputedStyle(mob).display, shellDisp = w.getComputedStyle(shell).display;
+    const docW = d.documentElement.scrollWidth;
+    const fwEl = d.querySelector('.hm-widget.hm-w-focus, .ws-widget[data-widget-id="focus"]');
+    const hasFocusWidget = !!fwEl && fwEl.offsetParent !== null;
+    add('H1 iPad 768×1024(세로): 기존 모바일 뷰 자동 전환(≤768px) · 앱 로드 · 가로 넘침 없음 · 페이지 오류 0 (집중 도구 타이머는 PC 홈·캔버스 전용이라 모바일 뷰에는 미표시 — 기존 구조)',
+      mobDisp !== 'none' && shellDisp === 'none' && docW <= 768 && !hasFocusWidget && (w.__r36errors || []).length === 0,
+      `mobile=${mobDisp} shell=${shellDisp} docW=${docW} vw=${w.innerWidth} focus=${hasFocusWidget} errs=${(w.__r36errors || []).length}`);
+    // 모바일 뷰 기본 카드 렌더 확인
+    const frame = d.querySelector('#mobile-frame');
+    add('H2 iPad 768×1024 모바일 뷰: 카드 렌더 정상(카드 요소 존재) · 가로 넘침 없음', !!frame && frame.children.length > 0 && docW <= 768, `cards=${frame ? frame.children.length : 0} docW=${docW}`);
+  }
+}
+
+async function runLogicInParent() {
+  /* ===================== E. 타이머 로직 단위 검사 (브라우저 모듈) ===================== */
+  try {
+    const m = await import('../src/timewidgets.js?v=r17-20261230g');
+    const parseOk = m.twParseTimerInput('15') === 900 && m.twParseTimerInput('00:45') === 45 && m.twParseTimerInput('1:30') === 90 && Number.isNaN(m.twParseTimerInput('0:99')) && Number.isNaN(m.twParseTimerInput('abc'));
+    const labelOk = m.twTimerDurationLabel(30) === '30분' && m.twTimerDurationLabel(1.5) === '1분 30초' && m.twTimerDurationLabel(0.75) === '45초';
+    const rangeOk = m.twSetTimerSeconds(0) === false && m.twSetTimerSeconds(10801) === false && m.twSetTimerSeconds(1.5) === false && m.twSetTimerSeconds(1) === true && m.twSetTimerSeconds(45) === true && Math.abs(m.twTimerState().minutes - 0.75) < 1e-9;
+    const html = m.twFocusHtml();
+    const markOk = html.includes('data-tw-act="edit-timer"') && html.includes('class="tw-ring-play"') && html.includes('class="tw-ring-reset"') && !html.includes('class="tw-bar"') && !html.includes('data-tw-custom-input');
+    // 원복
+    m.twSetTimerSeconds(1800);
+    add('E1 타이머 로직(브라우저 모듈): 파싱(분·분:초) · 1초~180분 검증 · 분수 분 저장 · 완료 문구(초/분초) · 마크업(직접입력·재생·초기화, 프리셋/바 없음)', parseOk && labelOk && rangeOk && markOk, `parse=${parseOk} label=${labelOk} range=${rangeOk} mark=${markOk}`);
+  } catch (e) {
+    add('E1 타이머 로직(브라우저 모듈)', false, String(e && e.stack || e).slice(0, 200));
+  }
+}
+
+async function finish() {
+  const errs = [];
+  for (const [n, fr] of [['pc', iframe], ['ipadL', ipadL], ['ipadP', ipadP]]) {
+    try { (W(fr).__r36errors || []).forEach((e) => errs.push(n + ':' + e)); } catch (e) {}
+  }
+  add('Z1 페이지 오류·콘솔 오류 없음(PC·iPad 가로·iPad 세로)', errs.length === 0, errs.slice(0, 4).join(' | '));
+  window.__r36done = true;
+  add('총계 — 통과 ' + passed + ' · 실패 ' + failed, failed === 0, `passed=${passed} failed=${failed}`);
+}
+
+function attachErrors(fr) {
+  try {
+    fr.contentWindow.addEventListener('error', (ev) => { (fr.contentWindow.__r36errors = fr.contentWindow.__r36errors || []).push(String(ev.message || ev.error)); });
+    fr.contentWindow.addEventListener('unhandledrejection', (ev) => { (fr.contentWindow.__r36errors = fr.contentWindow.__r36errors || []).push('rejection:' + String(ev.reason)); });
+  } catch (e) {}
+}
+
+iframe.addEventListener('load', () => {
+  attachErrors(iframe);
+  if (iframe.src.includes('index.html')) setTimeout(async () => {
+    try { await runPc(); } catch (e) { add('PC 홈 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+    try { await runCanvas(); } catch (e) { add('캔버스 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+    try { await runIpadLandscape(); } catch (e) { add('iPad 가로 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+    try { await runIpadPortrait(); } catch (e) { add('iPad 세로 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+    try { await runLogicInParent(); } catch (e) { add('로직 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+    await finish();
+  }, 400);
+});
+ipadL.addEventListener('load', () => attachErrors(ipadL));
+ipadP.addEventListener('load', () => attachErrors(ipadP));
+iframe.src = '../index.html?r36test=1&cb=' + Date.now();
+</script>
+</body>
+</html>
