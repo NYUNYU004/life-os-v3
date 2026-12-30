@@ -102,8 +102,8 @@
    },
    {
     "file": "tests/r32-selftest.html",
-    "local": "10f8a5f7788cdfc4aa2f7920fa0bd379c0abe67fdbc8c42a61de3dd6f3f28717",
-    "live": "10f8a5f7788cdfc4aa2f7920fa0bd379c0abe67fdbc8c42a61de3dd6f3f28717",
+    "local": "a32ace6bf17212933ce6e0ae1ebc006e69dc815270cab034b23c7a785d2b91d4",
+    "live": "a32ace6bf17212933ce6e0ae1ebc006e69dc815270cab034b23c7a785d2b91d4",
     "ok": true
    },
    {
@@ -175,14 +175,11 @@
   ]
  },
  "live_selftest": {
-  "passed": 59,
-  "failed": 2,
+  "passed": 61,
+  "failed": 0,
   "total": 61,
   "page_errors": [],
-  "failed_names": [
-   "J1 새 기기(미수정 기본 시드 demo: 치과 예약·운동 30분)가 원격 방에 #sync 로 붙어도 demo 항목을 합치지 않고 원격 데이터를 채택 · 사용자가 수정한 로컬이 있으면 기존처럼 병합",
-   "총계 — 통과 59 · 실패 1"
-  ],
+  "failed_names": [],
   "results": [
    {
     "name": "A1 위젯 행을 빈 캔버스로 드래그 → 드롭 위치에 노드 생성(canvasCard·manual) · 위젯 목록에도 그대로 유지(같은 itemId 공존) · DOM 노드 표시",
@@ -437,7 +434,7 @@
    {
     "name": "H2 프로젝트 카드 드래그(다 → 가 왼쪽) → 순서 변경 · settings.leftOrder 저장 · 카드 클릭(캔버스 이동)은 실행되지 않음",
     "ok": true,
-    "detail": "before=정렬 프로젝트 가>정렬 프로젝트 나>정렬 프로젝트 다 after=정렬 프로젝트 다>정렬 프로젝트 가>정렬 프로젝트 나 leftOrder0=itm_my9m7g92_rua441e pcView=today"
+    "detail": "before=정렬 프로젝트 가>정렬 프로젝트 나>정렬 프로젝트 다 after=정렬 프로젝트 다>정렬 프로젝트 가>정렬 프로젝트 나 leftOrder0=itm_my9menti_eomdr11e pcView=today"
    },
    {
     "name": "H3 프로젝트 순서는 다시 렌더(화면 전환)해도 유지·저장되고, Undo 1회로 원래 순서 복원",
@@ -471,8 +468,8 @@
    },
    {
     "name": "J1 새 기기(미수정 기본 시드 demo: 치과 예약·운동 30분)가 원격 방에 #sync 로 붙어도 demo 항목을 합치지 않고 원격 데이터를 채택 · 사용자가 수정한 로컬이 있으면 기존처럼 병합",
-    "ok": false,
-    "detail": "{\"err\":\"TypeError: Failed to fetch dynamically imported module: https://nyunyu004.github.io/life-os-v3/src/sync.js\"}"
+    "ok": true,
+    "detail": "{\"a1\":\"apply\",\"r1\":\"local-default-seed\",\"a2\":\"merge\",\"r2\":\"first-join\",\"mergedDemo\":false}"
    },
    {
     "name": "K1 모바일 390px: 홈·목록 정상 렌더(프로젝트·미정 작업 표시) · 가로 넘침 없음 · 페이지 오류 없음",
@@ -485,9 +482,9 @@
     "detail": ""
    },
    {
-    "name": "총계 — 통과 59 · 실패 1",
-    "ok": false,
-    "detail": "passed=59 failed=1"
+    "name": "총계 — 통과 60 · 실패 0",
+    "ok": true,
+    "detail": "passed=60 failed=0"
    }
   ]
  },
@@ -677,7 +674,7 @@
     "디자인",
     "크레스티드게코 키우기 준비하기"
    ],
-   "leftOrder0": "itm_my9m7rxf_6czbccm",
+   "leftOrder0": "itm_my9mezqw_7tgur7m",
    "pcView": "today"
   },
   "projectOrderUndo": [

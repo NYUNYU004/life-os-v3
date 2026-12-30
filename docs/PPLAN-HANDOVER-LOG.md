@@ -2138,3 +2138,59 @@ python3 verification/run_dom_smoke.py
   - 노드 인라인 `🗑` → `삭제하시겠습니까?` 모달 → 삭제 → 토스트 `실행 취소` → 항목·노드·DOM 복원 확인.
   - 위젯 행 hover 시 `✎`·`🗑` opacity 1 → `🗑` 클릭 → 즉시 삭제 + 토스트 `되돌리기` → 복원 확인.
 - 라이브 캡처(`read_file` 확인): `browser/r31-LIVE-home-project-add.png`, `browser/r31-LIVE-canvas-project-node-dark.png`, `browser/r31-LIVE-canvas-drag-node-dark.png`, `browser/r31-LIVE-canvas-drag-3widgets-dark.png`, `browser/r31-LIVE-canvas-drag-3widgets-light.png`, `browser/r31-LIVE-node-delete-confirm.png`, `browser/r31-LIVE-node-deleted.png`, `browser/r31-LIVE-widget-row-hover-del.png`.
+
+---
+
+### 51. r32 — 독립 노드 자유 이동 · 제목 줄바꿈/auto-fit/축소 배율 · 노드·행 우클릭 메뉴(프로젝트/포스트잇 변환) · 연필 인라인 수정 · 예정 날짜 변경 · 캔버스 카드 목록 공존 · 홈 프로젝트 그리드/순서 · 기본 시드 보호
+
+#### 51.1 요청 (제뉴님 제보·지시)
+- `"왜 한번 놓은자리에서 못움직여"` — 캔버스에 꺼낸 독립 작업 노드를 다시 끌면 5차 03절 규칙으로 제자리로 튕겨 돌아감 → 자유 이동 허용.
+- `"이렇게 잘려보이는 글을 어떢할거야"` — 한글 단어 중간 줄바꿈(`연/결해보기`, `감/마`), 좁은 노드 폭, 날짜 배지·도구 아이콘이 제목 폭을 깎음.
+- `"그리고 배율 축소하니까 이따위로 보인다"` — 축소 배율에서 `계란이랑 김 (와마트)` 제목이 세로 1글자로 붕괴해 박스 밖으로 넘침.
+- `"빼내왔어도 그 할일 목록에서 사라지는게 아니야"` — 위젯에서 캔버스로 꺼낸 작업이 목록에서 사라짐 → 목록·캔버스 양쪽 공존 + 상태 동기화.
+- `"오른쪽 버튼 눌러서 얘를 프로젝트로 변경할건지도 기능 넣고"`, `"프로젝트 변환 포스트잇 변환 이런거 넣어"` — 노드 우클릭 컨텍스트 메뉴 + 프로젝트/일반 작업/포스트잇 변환.
+- `"연필 누르면 뭐 이런게 떠? 걍 문구 수정인데?"` — ✎ 클릭 시 상세 패널 대신 그 자리 인라인 제목 수정.
+- `"예정에서는 날짜눌러서 바꿀수 있게 하고"` — 예정 위젯 날짜 박스 클릭 → 날짜 변경.
+- `"목록은 우클릭 눌러서 디데이설정? 마감일 설정 이런거 넣기"`, `"캔버스에서 할일들 우클릭 누르며 왜 작아져"` — 할 일 행 우클릭 메뉴(마감일 설정 등) + `.ws-item` 우클릭 시 위젯 배율 전환 차단.
+- `"긜고 홈 진행중인 프로젝트 내부에서 프로젝트 순서 변경할수 잇게도 만들고. 그리고 3개만 넣을거면 저 넓이도 맞아야지"` — 홈 프로젝트 그리드 3개 가로 꽉 채우기 + 드래그 순서 변경.
+- `"캔버스에서 정리 버튼도 바꿔"` — 미정 위젯 `캔버스에서 정리 →` 버튼 시인성 CTA 개선.
+- `"갑자기 치과예약 운동 30분 이딴거 왜생김"` — 새 기기 기본 시드(demo)가 `#sync=` 원격 방에 합쳐짐.
+
+#### 51.2 변경 파일과 구현
+- `prototype/src/canvas.js`
+  - 독립 노드 자유 이동: `onPointerUp` 의 `anyIndependent` 제자리 복귀 차단 블록 삭제 — 모든 이동 노드를 `store.moveNodes` 로 저장(`manual:true`). 다중 선택 이동에도 독립 노드 포함. 제목 글씨(`data-action="title"`)도 Shift/Ctrl 다중 선택에 참여.
+  - 노드 렌더: 날짜 배지(`.compact-due`)를 head 에서 빼 제목 아래 메타 줄로, 도구 아이콘을 `.node-tools` 절대 위치 오버레이로 묶음, 편집 중 `.is-editing` 클래스(도구 숨김).
+  - 노드 우클릭 메뉴(`#node-context-menu`): 프로젝트로 변환 / 일반 작업으로 변환 / 포스트잇으로 변환 / 할 일로 변환(메모) / 상세 편집 / 하위 작업 추가 / 위치 잠금·해제 / 삭제. 바깥 클릭·Esc 닫기.
+  - 캔버스 위젯 행 우클릭 메뉴(`#ws-row-menu`): 마감일(D-day) 설정(오늘·내일·날짜 선택 input·날짜 지우기(미정)) · 이름 수정 · 중요 표시/해제 · 상세 편집 · 삭제. `.ws-item` contextmenu 는 `preventDefault+stopPropagation` 으로 위젯 배율 전환/위젯 메뉴 차단, `.ws-w-body` 우클릭 무시, root contextmenu 가드.
+  - 연필 = 인라인: 노드 `data-action="edit"`·퀵바 `data-nqb="detail"` → `startTitleEdit`; 퀵바 `⋯` 에 `상세 편집`(`data-nqb="detail-full"`) 추가; 위젯 행 `edit` → `startWsRowRename`(인라인 입력 `.ws-item-rename`).
+  - 예정 날짜 박스 `button[data-ws-date-box]` 클릭 → `#ws-date-pop` 팝오버 → 그룹 일괄 `dueAt` 변경(`beginBatch('예정 날짜 변경')`·Undo 토스트).
+- `prototype/src/store.js`
+  - `buildUnifiedLeftModel` 의 `cardItemIds` 제외 규칙 제거(캔버스 카드 작업이 오늘·예정·미정·홈 목록에 공존, 프로젝트 소속 제외 규칙 유지).
+  - `convertNodeToProject` / `convertProjectToTask`(하위 있으면 안내 거부) / `convertNodeToSticky`(그 자리 연한 라임 포스트잇·제목/메모/체크리스트 → memo) / `reorderProjects`(settings.leftOrder).
+  - Undo 스냅샷에 `settings.leftOrder` 포함.
+- `prototype/src/home.js`
+  - 홈 할 일 행 우클릭 메뉴(`#hm-row-menu`), 예정 날짜 박스 `button[data-hm-date-box]` → `.hm-date-pop`, 진행 중 프로젝트 카드 드래그 순서 변경(6px 임계·클릭 억제·Undo), 홈 프로젝트 정렬에 leftOrder 우선 적용.
+- `prototype/src/sync.js`: `isUntouchedDemoSeedState` 추가 — 원격에 사용자 데이터가 있고 로컬이 미수정 기본 시드(demo/subtask·편집 없음·수동 배치 없음)면 합치지 않고 원격 채택(`apply`, `local-default-seed`).
+- `prototype/src/app.js`: 우클릭 메뉴 `상세 편집` 클릭 직후 패널이 닫히지 않도록 문서 click 예외 추가.
+- `prototype/styles.css` (r32 블록): `.node-title` keep-all/break-word, `.node` auto-fit(min 240~max 344 · 프로젝트 340~404), `.node-tools` 절대 오버레이(테마별 배경), `.compact-due` 메타 줄, zoom-far 도구/배지 숨김+한 줄 말줄임, `.is-editing` 도구 숨김, 컨텍스트 메뉴 추가 요소(칩·날짜 input·위험 색), `.date-edit-pop`, `.ws-item-rename`, 날짜 박스 hover, `.hm-proj-grid` auto-fit 1fr, `캔버스에서 정리 →` 3모드 CTA.
+- 자산 버전 `r17-20261230b` → **`r17-20261230c`**.
+- `prototype/tests/r32-selftest.html`(신규 61검사): A 자유 이동·Undo·잠금·다중(Shift)·편입 / B 한글 keep-all·auto-fit 폭·날짜 메타 줄·도구 오버레이·zoom 0.45/0.6 안정·자동 정렬 / C 노드·퀵바·위젯 행·홈 행 인라인 ✏️·상세 편집 / D 노드 우클릭 변환(프로젝트·일반 작업·포스트잇·하위 있는 프로젝트 거부)·Undo·닫기 / E 행 우클릭 마감일·이름·중요·상세·삭제·배율 차단 / F 예정 날짜 박스(캔버스·홈) 일괄 변경·Undo / G 홈 행 우클릭 / H 프로젝트 3개 가로 채움·드래그 순서·Undo·클릭 회귀 / I 3모드 대비·메뉴 화면 안 / J 동기화 시드 보호 / K 모바일 390px.
+- `verification/run_static_checks.py` r32 검사 12개 추가(622개) · `verification/logic_tests.js` 시나리오 42(r32) 12검사 추가(792개) · r29/r30/r31 셀프테스트 기대값 갱신.
+
+#### 51.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **792 / 792** · `run_static_checks.py` **622 / 622**(WCAG 대비 186/186) · `run_dom_smoke.py` **54 / 54**.
+- 실브라우저 `tests/r32-selftest.html` **61 / 61** (페이지 오류 0) → `verification/r32_browser_report.json`.
+- 회귀: `r17` 124 · `r20` 25 · `r21` 10 · `r22` 21 · `r23` 42 · `r24` 23 · `r25` 24 · `r26` 31 · `r27` 29 · `r28` 29 · `r29` 25 · `r30` 21 · `r31` 24 — 전부 통과(오류 0).
+- 전수 QA(로컬): 다크·라이트·혼합 × 캔버스·홈·모바일 390 스크린샷 캡처, 노드/행/홈행 메뉴·날짜 팝오버·인라인 입력 모두 화면 안(inVp true), `.ws-item` 우클릭 시 위젯 폭·zoomLinked 불변, 페이지·콘솔·네트워크 오류 0.
+
+#### 51.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — 라이브 자산 버전 `r17-20261230c` 확인.
+- 배포 커밋: **`a213ec3`** (r32 코드·테스트) · **`d8b19a8`** (r32 셀프테스트 J1 import 경로 수정).
+- **SHA-256 로컬=라이브 일치 28 / 28** (`index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`src/*.js` 12개·`tests/r32·r31·r30·r29·r28·r27·r26·r22·r15·r17·r24·r23-selftest.html`, 기록 `/workspace/downloads/r32-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r32_live_report.json`): `tests/r32-selftest.html` **61 / 61**, 페이지 오류 0 · 실제 마우스 확인:
+  - 독립 노드 드래그 `(360,380)→(500,310)` 유지(render 후 동일) · Undo `(360,380)` 복원.
+  - 노드 우클릭 메뉴 → 프로젝트로 변환(category project · `.project-node`) → Undo(life) / 포스트잇 변환(`(360,80)` lime fromNote 메모=`뉴모토 뮤즈로 인스타 연결해보기`) → Undo.
+  - 행 우클릭 메뉴 → 내일(`2026-12-31`) · 위젯 `zoomLinked=false`·폭 340 불변 / 예정 날짜 박스 → 그룹 2건 `2026-12-06` 일괄 변경 → Undo.
+  - 노드 ✏️ 인라인 입력(상세 패널 닫힘) → Enter 저장.
+  - 홈 프로젝트 3개 `268px×3` = 그리드 824 가로 채움 · 카드 드래그 순서 변경·leftOrder 저장 → Undo 복원 · `캔버스에서 정리 →` CTA 다크 #DBEAFE / 라이트·혼합 #EFF6FF·#1D4ED8 확인.
+- 라이브 캡처: `browser/r32-LIVE-canvas-dark.png`, `r32-LIVE-node-freemove.png`, `r32-LIVE-zoom-045.png`, `r32-LIVE-node-menu-dark.png`, `r32-LIVE-converted-project.png`, `r32-LIVE-converted-sticky.png`, `r32-LIVE-row-menu-dark.png`, `r32-LIVE-date-pop-dark.png`, `r32-LIVE-inline-edit-dark.png`, `r32-LIVE-home-dark.png`, `r32-LIVE-home-after-project-drag.png`, `r32-LIVE-home-light.png`, `r32-LIVE-home-hybrid.png`, `r32-LIVE-hm-row-menu-dark.png` (QA: `r32-QA-*`).
