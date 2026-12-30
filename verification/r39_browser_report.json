@@ -1,0 +1,125 @@
+{
+  "r39": {
+    "passed": 23,
+    "failed": 0,
+    "page_errors": [],
+    "failed_results": [],
+    "results": [
+      {
+        "name": "A1 다크 2안: 진행 중 프로젝트의 완료 하위 노드 — 초록 체크(#10B981·✓ #062E20) · 카드 #111827/#1F2D3F · 글자 #8090A8 · 1.5px 취소선 · 완료 뱃지(#34D399)",
+        "ok": true,
+        "detail": "{\"cls\":\"node is-task is-done is-done-2 is-done-show\",\"bg\":\"rgb(17, 24, 39)\",\"border\":\"rgb(31, 45, 63)\",\"op\":1,\"titleColor\":\"rgb(128, 144, 168)\",\"deco\":\"line-through\",\"thick\":\"1.5px\",\"dcol\":\"rgb(128, 144, 168)\",\"skip\":\"none\",\"checkBg\":\"rgb(16, 185, 129)\",\"checkBorder\":\"rgb(16, 185, 129)\",\"checkColor\":\"rgb(6, 46, 32)\",\"checkText\":\"✓\",\"hasBadge\":true,\"badgeDisplay\":\"block\",\"badgeColor\":\"rgb(52, 211, 153)\",\"badgeBg\":\"rgba(16, 185, 129, 0.14)\",\"badgeBorder\":\"rgba(16, 185, 129, 0.35)\",\"subCls\":null,\"subBg\":null,\"subBorder\":null,\"subColor\":null,\"subThick\":null,\"subDcol\":null,\"subChkBg\":null,\"subChkColor\":null}"
+      },
+      {
+        "name": "A2 다크 2안 체크리스트: 프로젝트 노드 내부 완료 체크리스트 행 — 초록 체크 · #121A26/#1C2736 · #8090A8 · 1.5px 취소선",
+        "ok": true,
+        "detail": "{\"subCls\":\"node-sub done is-done-2\",\"subBg\":\"rgb(18, 26, 38)\",\"subColor\":\"rgb(128, 144, 168)\",\"subThick\":\"1.5px\",\"subChkBg\":\"rgb(16, 185, 129)\"}"
+      },
+      {
+        "name": "A3 다크 3안(단독 완료 작업): 무채색 체크(#334155/#475569·✓ #E2E8F0) · 카드 #131B28/#2A3649 · #8293AB · 1.8px 수평바 #D6D8DC · 완료 뱃지 없음",
+        "ok": true,
+        "detail": "{\"cls\":\"node is-task is-independent is-done is-done-show\",\"bg\":\"rgb(19, 27, 40)\",\"border\":\"rgb(42, 54, 73)\",\"op\":1,\"titleColor\":\"rgb(130, 147, 171)\",\"deco\":\"line-through\",\"thick\":\"1.8px\",\"dcol\":\"rgb(214, 216, 220)\",\"skip\":\"none\",\"checkBg\":\"rgb(51, 65, 85)\",\"checkBorder\":\"rgb(71, 85, 105)\",\"checkColor\":\"rgb(226, 232, 240)\",\"checkText\":\"✓\",\"hasBadge\":false,\"badgeDisplay\":null,\"badgeColor\":null,\"badgeBg\":null,\"badgeBorder\":null,\"subCls\":\"node-sub done\",\"subBg\":\"rgb(20, 29, 43)\",\"subBorder\":\"rgb(36, 48, 67)\",\"subColor\":\"rgb(130, 147, 171)\",\"subThick\":\"1.8px\",\"subDcol\":\"rgb(214, 216, 220)\",\"subChkBg\":\"rgb(51, 65, 85)\",\"subChkColor\":\"rgb(226, 232, 240)\"}"
+      },
+      {
+        "name": "A4 다크 3안(100% 완료 프로젝트 + 그 하위 전체): 프로젝트 노드·하위 노드·체크리스트 모두 무채색 · 완료 뱃지 없음",
+        "ok": true,
+        "detail": "{\"p2\":{\"bg\":\"rgb(19, 27, 40)\",\"cls\":\"node project-node is-project is-done is-done-show\",\"subCls\":\"node-sub done\",\"subChk\":\"rgb(51, 65, 85)\"},\"d1\":{\"cls\":\"node is-task is-done is-done-show\",\"bg\":\"rgb(19, 27, 40)\"}}"
+      },
+      {
+        "name": "A5 다크 대비: 2안·3안 제목 ≥4.5 · 수평바/취소선 ≥3 (show·dim 모두)",
+        "ok": true,
+        "detail": "{\"cShow\":{\"t\":5.47,\"s\":5.47},\"sShow\":{\"t\":5.52,\"s\":12.11},\"cDim\":{\"t\":5.06,\"s\":5.06},\"sDim\":{\"t\":5.11,\"s\":11.02}}"
+      },
+      {
+        "name": "B1 라이트 2안: 초록 체크(#10B981·✓ 흰색) · 카드 #EEF2F6 · 글자 #52627A · 1.5px · 완료 뱃지 에메랄드 #047857",
+        "ok": true,
+        "detail": "{\"bg\":\"rgb(238, 242, 246)\",\"checkBg\":\"rgb(16, 185, 129)\",\"checkColor\":\"rgb(255, 255, 255)\",\"color\":\"rgb(82, 98, 122)\",\"badge\":\"rgb(4, 120, 87)\"}"
+      },
+      {
+        "name": "B2 라이트 3안: 무채색 체크(#94A3B8/#64748B·✓ 흰색) · 카드 #EEF1F6 · 글자 #52627A · 1.8px #475569 · 뱃지 없음 (단독·완료 프로젝트)",
+        "ok": true,
+        "detail": "{\"s1\":{\"bg\":\"rgb(238, 241, 246)\",\"color\":\"rgb(82, 98, 122)\",\"dcol\":\"rgb(71, 85, 105)\",\"chk\":\"rgb(148, 163, 184)\",\"badge\":false},\"p2\":{\"bg\":\"rgb(238, 241, 246)\",\"color\":\"rgb(82, 98, 122)\"}}"
+      },
+      {
+        "name": "B3 라이트 대비: 3안 제목 ≥4.5 · 수평바 ≥3",
+        "ok": true,
+        "detail": "{\"title\":5.48,\"bar\":6.69}"
+      },
+      {
+        "name": "B4 혼합: 흰 카드 작업 노드는 라이트 2안(초록 체크) · 딥 다크 프로젝트 노드는 다크 3안(#131B28·#8293AB·#D6D8DC·#334155) · 진행 중 프로젝트 체크리스트는 다크 2안(초록)",
+        "ok": true,
+        "detail": "{\"c1\":{\"bg\":\"rgb(238, 242, 246)\",\"chk\":\"rgb(16, 185, 129)\",\"badge\":true},\"p2\":{\"bg\":\"rgb(19, 27, 40)\",\"color\":\"rgb(130, 147, 171)\",\"dcol\":\"rgb(214, 216, 220)\",\"chk\":\"rgb(51, 65, 85)\"},\"p1sub\":{\"bg\":\"rgb(18, 26, 38)\",\"chk\":\"rgb(16, 185, 129)\"}}"
+      },
+      {
+        "name": "C1 프로젝트 100% 완료 전이 → 폭죽 발사(52개) + 완료 팝업 열림 · 시작점 = 완료 팝업(.hm-modal) 정중앙(오차 ≤5px)",
+        "ok": true,
+        "detail": "{\"origin\":{\"x\":720,\"y\":450},\"modalCenter\":{\"x\":720,\"y\":450},\"count\":52,\"quads\":[14,14,11,13]}"
+      },
+      {
+        "name": "C2 100% 완료 후: 프로젝트 노드 + 하위 노드 + 체크리스트가 3안(무채색·1.8px)으로 전환 · 완료 뱃지 제거",
+        "ok": true,
+        "detail": "{\"p\":{\"cls\":\"node project-node is-project is-done is-done-show\",\"bg\":\"rgb(19, 27, 40)\",\"badge\":false,\"subCls\":\"node-sub done\",\"subChk\":\"rgb(51, 65, 85)\"},\"c1\":{\"cls\":\"node is-task is-done is-done-show\",\"chk\":\"rgb(51, 65, 85)\",\"thick\":\"1.8px\"}}"
+      },
+      {
+        "name": "C3 버스트 종료 후 자동 정리(hidden · 잔여 0)",
+        "ok": true,
+        "detail": "{\"hidden\":true,\"count\":0}"
+      },
+      {
+        "name": "D1 완료 상태에서 대표 체크박스 클릭 → 대표 + 하위(노드·체크리스트) 전부 미완료로 해제",
+        "ok": true,
+        "detail": "[\"itm_mya4ergs_7zjbboh:todo\",\"itm_mya4ergw_11yzhni:todo\",\"itm_mya4erh0_els4fnk:todo\",\"itm_mya4erh2_e9lcc1m:todo\",\"itm_mya4erh5_8382cjo:todo\"]"
+      },
+      {
+        "name": "D2 미완료 상태에서 대표 체크박스 클릭 → 대표 + 하위 전부 완료(100%) · 폭죽 2회차 재발사(52개) + 완료 팝업 · 시작점 = 팝업 정중앙",
+        "ok": true,
+        "detail": "{\"statuses\":[\"done\",\"done\",\"done\",\"done\",\"done\"],\"before\":0,\"second\":52,\"origin\":{\"x\":720,\"y\":450},\"modalCenter\":{\"x\":720,\"y\":450}}"
+      },
+      {
+        "name": "D3 대표 해제 → Undo 1회로 대표 + 하위(노드·체크리스트) 전부 완료 상태 복원(단일 Undo 단계)",
+        "ok": true,
+        "detail": "[\"itm_mya4ergs_7zjbboh:done\",\"itm_mya4ergw_11yzhni:done\",\"itm_mya4erh0_els4fnk:done\",\"itm_mya4erh2_e9lcc1m:done\",\"itm_mya4erh5_8382cjo:done\"]"
+      },
+      {
+        "name": "D4 하위 목록 있는 대표 체크박스: 해제(전부 todo) → 재체크(전부 done) 반복 정상 동작 · 각 1 Undo 단계",
+        "ok": true,
+        "detail": "{\"allOff\":true,\"allOn\":true}"
+      },
+      {
+        "name": "F1 100% 완료 프로젝트에서 하위 하나 해제 → 프로젝트 진행 중(<100%) 복귀 · 남은 완료 항목(하위 노드·체크리스트)이 자동으로 2안(초록 체크 + 완료 뱃지)으로 복귀",
+        "ok": true,
+        "detail": "{\"projStatus\":\"done\",\"pCls\":\"node project-node is-project\",\"subCls\":\"node-sub done is-done-2\",\"c2\":{\"cls\":\"node is-task is-done is-done-2 is-done-show\",\"badge\":true,\"chk\":\"rgb(16, 185, 129)\"}}"
+      },
+      {
+        "name": "F2 다시 하위 체크 → 100% 재전이 → 폭죽 3회차 재발사(52개) + 완료 팝업 · 시작점 = 팝업 정중앙 · 다시 3안으로 전환",
+        "ok": true,
+        "detail": "{\"third\":52,\"origin\":{\"x\":720,\"y\":450},\"modalCenter\":{\"x\":720,\"y\":450}}"
+      },
+      {
+        "name": "E1 Ctrl+F → 자연어 입력창이 마우스 커서 위치 근처(수평 중앙 정렬·커서 아래 16px)에 표시",
+        "ok": true,
+        "detail": "{\"rect\":{\"l\":680.2547607421875,\"t\":435.7257080078125,\"w\":639.4903564453125,\"h\":110.91162109375},\"cursor\":{\"x\":1000,\"y\":420}}"
+      },
+      {
+        "name": "E2 좌상단 경계: 커서 (4,3) → 창이 뷰포트 안으로 clamp(좌·상 여백 14px 이상, 잘림 없음)",
+        "ok": true,
+        "detail": "{\"left\":14.254638671875,\"top\":18.725841522216797,\"vw\":1440,\"vh\":900}"
+      },
+      {
+        "name": "E3 우하단 경계: 커서 (vw-2, vh-2) → 창이 뷰포트 안으로 clamp(우·하 여백 14px 이상, 잘림 없음)",
+        "ok": true,
+        "detail": "{\"right\":1425.433349609375,\"bottom\":885.1934204101562,\"left\":786.566650390625,\"top\":774.3899536132812,\"vw\":1440,\"vh\":900}"
+      },
+      {
+        "name": "E4 Esc 닫기 정상 · 페이지 오류 0",
+        "ok": true,
+        "detail": "{\"hidden\":true,\"errs\":[]}"
+      },
+      {
+        "name": "총계",
+        "ok": true,
+        "detail": "통과 22 · 실패 0"
+      }
+    ]
+  }
+}

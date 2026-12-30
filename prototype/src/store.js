@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230i';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230i';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261230j';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261230j';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -844,6 +844,28 @@ export function getProjectProgress(state, itemId) {
   if (!children.length) return { done: 0, total: 0, pct: 0, hasChildren: false, leafIds: [] };
   const pr = getProgress(state, itemId);
   return Object.assign({}, pr, { pct: pr.total > 0 ? pr.pct : 0 });
+}
+
+/** r39: 프로젝트가 100% 완료(또는 done) 상태인가 */
+export function isProjectFullyDone(state, projectId) {
+  const p = state && state.items ? state.items[projectId] : null;
+  if (!p || !isProjectItem(p)) return false;
+  const pr = getProjectProgress(state, projectId);
+  if (pr && pr.hasChildren && pr.total > 0) return pr.pct >= 100;
+  return p.status === 'done';
+}
+
+/**
+ * r39 완료 스타일 2단계:
+ *  - 2안(초록 체크 + 완료 뱃지): 진행 중(<100%) 프로젝트에 속한 완료 하위 작업·체크리스트
+ *  - 3안(무채색 체크 + 중앙 수평바): 그 외 모든 완료(단독 작업, 100% 완료된 프로젝트와 그 하위 전체)
+ */
+export function isDoneStyle2(state, itemId) {
+  const root = projectRootOfItem(state, itemId);
+  if (!root) return false;
+  if (root.id === itemId) return false; // 프로젝트 노드 자체는 100% 완료 시 3안
+  if (isProjectFullyDone(state, root.id)) return false;
+  return true;
 }
 
 /**
@@ -3753,6 +3775,9 @@ export function createStore(options) {
           p.autoDone = false;
           p.completedAt = null;
           p.updatedAt = clock().toISOString();
+          // r39: 100% 아래로 내려가면 완료 연출 기록 초기화 → 다시 100%가 될 때 폭죽 재발사
+          delete p.celebrated;
+          delete p.celebratedAt;
         }
       } else if (isProjectItem(p) && p.autoDone && (!prog || !prog.hasChildren || !prog.total)) {
         p.status = 'todo'; p.autoDone = false; p.completedAt = null; p.updatedAt = clock().toISOString();
@@ -4268,7 +4293,9 @@ export function createStore(options) {
           if (!it) return null;
           if (it.status === 'archived' || it.status === 'cancelled') return it;
           const nowIso = clock().toISOString();
-          if (it.status !== 'done') {
+          const progNow = getProgress(s, id);
+          const allDone = it.status === 'done' || !!(progNow && progNow.hasChildren && progNow.total > 0 && progNow.done === progNow.total);
+          if (!allDone) {
             // 클릭한 항목 자체는 선택(optional) 상태여도 완료로 전환한다.
             it.status = 'done';
             it.autoDone = false;
@@ -4295,10 +4322,31 @@ export function createStore(options) {
             }
             recomputeAncestorsFrom(id);
           } else {
+            // r39: 대표 체크 해제 → 대표 + 하위 전체 체크 해제(진행 중이던 선택·보관·취소 하위는 유지)
             it.status = 'todo';
             it.autoDone = false;
             it.completedAt = null;
             it.updatedAt = nowIso;
+            delete it.celebrated;
+            delete it.celebratedAt;
+            const stackOff = getChildrenIds(s, id).slice();
+            const seenOff = new Set([id]);
+            while (stackOff.length) {
+              const cur = stackOff.pop();
+              if (seenOff.has(cur)) continue;
+              seenOff.add(cur);
+              const ci = s.items[cur];
+              if (!ci) continue;
+              if (ci.status === 'done') {
+                ci.status = 'todo';
+                ci.autoDone = false;
+                ci.completedAt = null;
+                ci.updatedAt = nowIso;
+                delete ci.celebrated;
+                delete ci.celebratedAt;
+              }
+              for (const c of getChildrenIds(s, cur)) stackOff.push(c);
+            }
             recomputeAncestorsFrom(id);
           }
           return it;

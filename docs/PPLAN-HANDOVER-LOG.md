@@ -2447,3 +2447,26 @@ python3 verification/run_dom_smoke.py
 - **SHA-256 로컬=라이브 일치 36 / 36** (`/workspace/downloads/r38-live-sha256.txt`·`.json` · index.html/styles.css/favicon/assets/src 12개/tests r17·r20~r38 18개).
 - 운영 라이브 실브라우저(`verification/r38_live_report.json`): `r38-selftest` **28 / 28** · `r37-selftest` **26 / 26** · 페이지 오류 0 · 캔버스 다크·라이트·혼합 & iPad 완료/미완료 실측 스타일 일치 · 폭죽 라이브 시작점 `(562,511.25)`=노드 중앙·52개·4사분면·종료 후 0개 · reduced-motion 0개 · 홈(오늘 보기) 완료 시 카드 중앙에서 발사.
 - 라이브 캡처: `browser/r38-LIVE-pc-dark-done.png`, `r38-LIVE-pc-light-done.png`, `r38-LIVE-pc-hybrid-done.png`, `r38-LIVE-ipad-dark-done.png`, `r38-LIVE-ipad-light-done.png`, `r38-LIVE-pc-dark-project-done.png`, `r38-LIVE-pc-light-project-done.png`, `r38-LIVE-pc-hybrid-project-done.png`, `r38-LIVE-ipad-hybrid-project-done.png`, `r38-LIVE-burst-dark-1.png`, `r38-LIVE-burst-dark-2.png`, `r38-LIVE-burst-dark-3.png`, `r38-LIVE-burst-light.png`, `r38-LIVE-home-burst.png`.
+
+---
+
+### 58. r39 — 완료 2단계 디자인(2안 초록 진행 중 / 3안 무채색 수평바 100% 완료·모든 목록) · 폭죽 재발사·팝업 정중앙 · 대표 체크박스 전체 토글 · Ctrl+F 커서 위치
+
+#### 58.1 사용자 확정 요구
+- 완료 디자인 최종안: "진행중인 작업은 2번으로하고 프로젝트가 완료됐다는 팝업과 함께 프로젝트가 끝나고 나서는 3으로 바뀌기 하자" + "할일 목록들은 3번 디자인으로 하자".
+  - 캔버스 노드: 진행 중(<100%) 프로젝트의 완료 하위 작업/체크리스트 = **2안**(초록 체크 `#10B981`/`#062E20`, 카드 `#111827`/`#1F2D3F`, 글자·1.5px 취소선 `#8090A8`, `완료` 뱃지 `#34D399`).
+  - 100% 완료된 프로젝트 노드 + 그 하위 전체, 프로젝트 미소속 단독 완료 작업 노드 = **3안**(무채색 체크 `#334155`/`#475569`/`#E2E8F0`, 카드 `#131B28`/`#2A3649`, 글자 `#8293AB`, 1.8px 중앙 수평바 `#D6D8DC`, 뱃지 없음). 다시 <100%가 되면 남은 완료 항목 자동 2안 복귀.
+  - 홈(오늘·예정·미정)·사이드바 목록·캔버스 위젯·모바일 등 모든 할 일 목록 완료 행 = **3안**(라이트 `#52627A`·1.8px `#475569`, 체크 `#94A3B8`/`#64748B`).
+- 체크 해제 후 다시 100% 완료 시 폭죽 매번 재발사 · 폭죽 시작점 = 완료 팝업 정중앙 · 하위 목록 있는 대표 체크박스로 전체 체크/해제 · `Ctrl+F` 자연어 입력창 마우스 커서 위치 표시(+경계 clamp).
+
+#### 58.2 변경
+- `prototype/src/store.js`: `toggleDone` — 완료 상태에서 대표 체크박스를 누르면 대표+하위(완료 상태였던 항목) 모두 해제(1 Undo), 진행 중 프로젝트 하위면 전체 완료(기존). <100% 전이 시 `celebrated` 초기화. `isProjectFullyDone`(하위 있으면 pct 100 기준) · `isDoneStyle2` 헬퍼 export.
+- `prototype/src/canvas.js`: 완료 스타일 클래스 `is-done-2`(2안) 부여, 2안 전용 `.node-done-badge`("완료") 렌더, 프로젝트 노드는 진행률 100%일 때만 완료 표시.
+- `prototype/src/home.js`: `checkCelebrations` 1회 제한(`celebrated`) 제거 → `<100% → 100%` 전이마다 재발사. `confettiOrigin()` = 완료 팝업 `.hm-modal` 정중앙(없으면 뷰포트 중앙).
+- `prototype/src/app.js`: `pointermove`로 마지막 커서 추적 → `openQuickInput` 시 `positionQuickInput()`이 커서 아래 16px·수평 중앙 정렬 + 14px 여백 clamp(터치/미이동 시 기존 중앙 상단).
+- `prototype/styles.css`: r39 완료 2단계 블록(다크/라이트/혼합) + 위젯·목록 체크박스·취소선 3안 통일 + `qi-overlay` overflow hidden.
+- 자산 버전 **`r17-20261230j`**. 신규 `prototype/tests/r39-selftest.html` 23검사.
+
+#### 58.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` 실패 0(대비 227/227) · `tests/r39-selftest.html` **23 / 23**(오류 0) — `verification/r39_browser_report.json`.
+- 실측: 다크 2안/3안·라이트·혼합 스타일 일치 · 대비 2안 제목 5.06/3안 5.52 · 폭죽 시작점 = 팝업 중심(오차 0px) · 대표 체크 해제→전체 todo→재체크 전체 done + 2회차 폭죽 52개 · 하위 하나 해제→2안 복귀→재완료 3회차 폭죽 · Ctrl+F 커서 위치/경계 clamp.

@@ -32,6 +32,7 @@ import {
   resolveCanvasConnectionType,
   isProjectItem,
   isProjectOwnedItem,
+  isDoneStyle2,
   projectRootOfItem,
   canvasAreaOfItem,
   computeAreaGeometry,
@@ -40,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230i';
+} from './store.js?v=r17-20261230j';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -54,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230i';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230i';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230i';
+} from './workspace.js?v=r17-20261230j';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230j';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230j';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -669,6 +670,8 @@ export function createCanvasController({ store, root, ui }) {
         const onCanvas = !!nodeIdOfItem(cid);
         if (onCanvas) continue;
         const li = el('li', 'node-sub' + (child.status === 'done' ? ' done' : '') + (child.status === 'optional' ? ' optional' : ''));
+        // r39: 진행 중(<100%) 프로젝트의 완료 하위 → 2안(초록 체크). 그 외 → 3안(무채색 수평바)
+        if (child.status === 'done' && isDoneStyle2(s, cid)) li.classList.add('is-done-2');
         li.dataset.itemId = cid;
         if (focusState && focusState.checklistItemId === cid) li.classList.add('sub-glow');
         const handle = el('button', 'sub-drag-handle', {
@@ -756,8 +759,12 @@ export function createCanvasController({ store, root, ui }) {
       if (node.collapsed) nodeEl.classList.add('collapsed');
       if (item.status === 'progress') nodeEl.classList.add('is-progress');
       if (item.status === 'hold') nodeEl.classList.add('is-hold');
-      if (item.status === 'done') {
+      // r39: 프로젝트 노드는 '100% 완료'일 때만 완료 스타일(3안) — 진행 중이면 남은 하위가 있어 미완료로 보인다
+      const effectiveDone = isProject ? (progress && progress.hasChildren && progress.total > 0 ? progress.pct >= 100 : item.status === 'done') : item.status === 'done';
+      const doneStyle2 = effectiveDone && isDoneStyle2(s, item.id);
+      if (effectiveDone) {
         nodeEl.classList.add('is-done');
+        if (doneStyle2) nodeEl.classList.add('is-done-2');
         const dm = doneDisplayMode(s);
         if (dm === 'dim') nodeEl.classList.add('is-done-dim');
         else if (dm === 'show') nodeEl.classList.add('is-done-show');
@@ -781,8 +788,8 @@ export function createCanvasController({ store, root, ui }) {
         plabel.textContent = 'PROJECT';
         head.appendChild(plabel);
       }
-      const checkBtn = el('button', 'node-check', { type: 'button', 'aria-label': item.status === 'done' ? '완료 취소' : '완료 처리' });
-      checkBtn.textContent = item.status === 'done' ? '✓' : '';
+      const checkBtn = el('button', 'node-check', { type: 'button', 'aria-label': effectiveDone ? '완료 취소' : '완료 처리' });
+      checkBtn.textContent = effectiveDone ? '✓' : '';
       checkBtn.dataset.action = 'check';
       if (isNote) checkBtn.hidden = true;
       head.appendChild(checkBtn);
@@ -803,6 +810,12 @@ export function createCanvasController({ store, root, ui }) {
         titleWrap.appendChild(h3);
       }
       head.appendChild(titleWrap);
+      // r39: 2안(진행 중 프로젝트의 완료 하위)에만 초록 '완료' 뱃지 — 3안(100% 완료 프로젝트)에서는 숨김
+      if (doneStyle2) {
+        const doneBadge = el('span', 'node-done-badge');
+        doneBadge.textContent = '완료';
+        head.appendChild(doneBadge);
+      }
       // r32: 날짜 배지(12/31(목) · D-1)는 제목 줄이 아니라 제목 아래 메타 줄로 — 제목 폭을 깎지 않는다
       let compactDueEl = null;
       if (compact && effectiveDueAt(item) && effectiveDueAt(item) !== today) {

@@ -17,7 +17,7 @@ import {
   isProjectItem,
   findOpenNodePosition,
   LAYOUT,
-} from './store.js?v=r17-20261230i';
+} from './store.js?v=r17-20261230j';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -42,9 +42,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261230i';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230i';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230i';
+} from './workspace.js?v=r17-20261230j';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230j';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230j';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -1847,7 +1847,7 @@ export function createHome(props) {
       if (!it || it.type !== 'task' || !isProjectItem(it) || it.status === 'archived' || it.status === 'cancelled') continue;
       const pr = getProjectProgress(st, it.id);
       if (!pr || !pr.hasChildren || !(pr.total > 0)) continue;
-      out.set(it.id, { pct: pr.pct, celebrated: it.celebrated === true, title: it.title });
+      out.set(it.id, { pct: pr.pct, title: it.title });
     }
     return out;
   }
@@ -1858,10 +1858,10 @@ export function createHome(props) {
     if (!progressBaseline) { progressBaseline = cur; return; }
     for (const [id, info] of cur) {
       const prev = progressBaseline.get(id);
-      if (info.pct >= 100 && !info.celebrated && prev && prev.pct < 100) {
+      // r39: 최초 1회 제한(celebrated) 제거 — <100% → 100% 전이마다 매번 폭죽·팝업 재발사
+      if (info.pct >= 100 && prev && prev.pct < 100) {
         checkingCelebrations = true;
         pendingCelebration = { id, title: info.title };
-        store.markProjectCelebrated(id);
         checkingCelebrations = false;
         progressBaseline = snapshotProjectProgress(store.getState());
         showCelebration();
@@ -1877,42 +1877,26 @@ export function createHome(props) {
     celebrateEl.hidden = false;
     fireConfetti(pendingCelebration.id);
   }
-  // r38: 방사형 폭죽(burst) — 완료된 프로젝트 노드·카드 중앙(없으면 화면 중앙)에서 사방으로 퍼졌다가 감속·중력·축소 후 사라진다.
-  function confettiOrigin(itemId) {
+  // r39: 방사형 폭죽(burst) 시작점 = 완료 팝업(.hm-modal) 정중앙. 팝업이 없으면 뷰포트 정중앙.
+  function confettiOrigin() {
     const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
     const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    if (itemId) {
-      const id = (window.CSS && CSS.escape) ? CSS.escape(String(itemId)) : String(itemId).replace(/["\\]/g, '\\$&');
-      const selectors = [
-        `.node[data-item-id="${id}"]`,
-        `.hm-proj-card[data-id="${id}"]`,
-        `.hm-item[data-hm-item="${id}"]`,
-        `.ws-item[data-ws-item="${id}"]`,
-        `.tv-row[data-tv-row="${id}"]`,
-        `.m-card[data-m-project="${id}"]`,
-        `.m-row[data-m-item="${id}"]`,
-      ];
-      for (const sel of selectors) {
-        const el = document.querySelector(sel);
-        if (!el) continue;
-        const r = el.getBoundingClientRect();
-        if (r.width < 2 || r.height < 2) continue;
-        if (r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) continue;
-        return {
-          x: Math.max(8, Math.min(vw - 8, r.left + r.width / 2)),
-          y: Math.max(8, Math.min(vh - 8, r.top + r.height / 2)),
-        };
+    const modal = celebrateEl && !celebrateEl.hidden ? celebrateEl.querySelector('.hm-modal') : null;
+    if (modal) {
+      const r = modal.getBoundingClientRect();
+      if (r.width >= 2 && r.height >= 2) {
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
       }
     }
     return { x: vw / 2, y: vh / 2 };
   }
-  function fireConfetti(itemId) {
+  function fireConfetti() {
     if (!confettiEl) return;
     if (confettiCleanupTimer) { clearTimeout(confettiCleanupTimer); confettiCleanupTimer = null; }
     confettiEl.innerHTML = '';
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) { confettiEl.hidden = true; return; }
-    const origin = confettiOrigin(itemId);
+    const origin = confettiOrigin();
     const theme = document.documentElement.getAttribute('data-theme') || 'dark';
     const isLight = theme === 'light' || theme === 'hybrid';
     const colors = isLight

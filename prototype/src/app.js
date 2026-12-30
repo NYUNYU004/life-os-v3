@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261230i';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230i';
+} from './store.js?v=r17-20261230j';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261230j';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261230i';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230i';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230i';
-import { createMobileView } from './mobile.js?v=r17-20261230i';
-import { createHome } from './home.js?v=r17-20261230i';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230i';
+} from './sync.js?v=r17-20261230j';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230j';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230j';
+import { createMobileView } from './mobile.js?v=r17-20261230j';
+import { createHome } from './home.js?v=r17-20261230j';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230j';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -935,6 +935,49 @@ function renderQuickPreview() {
   }
   qiPreview.innerHTML = qiPreviewHtml(text);
   qiPreview.hidden = !qiPreview.innerHTML;
+  if (qiOpen) positionQuickInput();
+}
+
+// r39: 마지막 마우스 커서 좌표 추적 (터치/미이동 시 null → 기존처럼 중앙 상단)
+let qiPointerX = null;
+let qiPointerY = null;
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('pointermove', (e) => {
+    if (!e || e.pointerType === 'touch') return;
+    qiPointerX = e.clientX;
+    qiPointerY = e.clientY;
+  }, { passive: true });
+}
+function positionQuickInput() {
+  const panel = qiForm;
+  if (!qiOverlay || !panel) return;
+  if (qiPointerX == null || qiPointerY == null) {
+    // 기본값: 화면 중앙 상단 (qi-overlay 기본 CSS)
+    qiOverlay.style.padding = '';
+    qiOverlay.style.alignItems = '';
+    qiOverlay.style.justifyContent = '';
+    panel.style.position = '';
+    panel.style.left = '';
+    panel.style.top = '';
+    panel.style.margin = '';
+    return;
+  }
+  const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+  const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+  const pw = panel.offsetWidth || 640;
+  const ph = panel.offsetHeight || 120;
+  const margin = 14;
+  let left = qiPointerX - pw / 2;
+  let top = qiPointerY + 16;
+  left = Math.max(margin, Math.min(vw - pw - margin, left));
+  top = Math.max(margin, Math.min(vh - ph - margin, top));
+  qiOverlay.style.padding = '0';
+  qiOverlay.style.alignItems = 'flex-start';
+  qiOverlay.style.justifyContent = 'flex-start';
+  panel.style.position = 'absolute';
+  panel.style.left = Math.round(left) + 'px';
+  panel.style.top = Math.round(top) + 'px';
+  panel.style.margin = '0';
 }
 
 function openQuickInput() {
@@ -948,6 +991,7 @@ function openQuickInput() {
   qiOverlay.hidden = false;
   document.body.classList.add('qi-open');
   renderQuickPreview();
+  positionQuickInput();
   try { qiInput.focus({ preventScroll: true }); } catch (e) { qiInput.focus(); }
   if (qiInput.value) qiInput.select();
   setTimeout(() => {

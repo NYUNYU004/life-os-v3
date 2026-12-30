@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30 20:57:11",
+  "generatedAt": "2026-12-30 21:37:54",
   "total": 706,
   "failed": 0,
   "checks": [
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230i",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230j",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230i",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230j",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r38 자산 버전 r17-20261230i 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
+      "name": "r39 자산 버전 r17-20261230j 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2591,7 +2591,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230i'}"
+      "detail": "{'r17-20261230j'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2759,7 +2759,7 @@
       "detail": ""
     },
     {
-      "name": "r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)",
+      "name": "r15/r39 프로젝트 100% 완료 연출(컴페티·보관 여부 팝업·전이마다 재발사·보관함 복원)",
       "ok": true,
       "detail": ""
     },
@@ -3044,7 +3044,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230i",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230j",
       "ok": true,
       "detail": ""
     },
@@ -3524,7 +3524,7 @@
       "detail": ""
     },
     {
-      "name": "r38 home.js: 프로젝트 완료 시 방사형 폭죽 — 완료 노드/카드 중앙(없으면 화면 중앙) 시작 · 2발(30+22=52개) · 사방 각도 분포 · 0.7~1.2초 후 DOM 정리(타이머 1개) · reduced-motion 시 생략",
+      "name": "r39 home.js: 프로젝트 완료 방사형 폭죽 — 시작점 = 완료 팝업(.hm-modal) 정중앙(없으면 뷰포트 중앙) · <100%→100% 전이마다 재발사(celebrated 제한 제거) · 2발(30+22=52개) · DOM 정리 · reduced-motion 생략",
       "ok": true,
       "detail": ""
     },

@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230i'
+    ver_r = 'r17-20261230j'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
-    check("r38 자산 버전 r17-20261230i 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1']))
+    check("r39 자산 버전 r17-20261230j 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1209,7 +1209,7 @@ def main():
     check("r16 자연어 날짜 규칙: 이번 주 내로(일요일)·부터(시작일)·까지(마감일)·연말정산/오늘의집 오인 금지·반복 일정", all(k in nlp_js for k in ["이번\\s*주\\s*(?:내로|안에|내|까지|중으로)", "bound: recurrence", "매주|매\\s*주", "매월|매\\s*달", "오늘(?!의|날)", "연말까지", "weekdayInWeek"]))
     check("r16 캔버스 화면 고정 위젯 vs 배율 연동 위젯 분리(zoomLinked·우클릭 전환)", all(k in canvas_js for k in ["widgetWorldLayer", "is-screen-fixed", "is-zoom-linked", "zoomLinked", "화면 고정으로 전환", "dataset.zoomLinked"]) and "widget-fixed-layer" in css)
     check("r16 전체 정렬: 독립 작업·독립 포스트잇·화면 고정 위젯 포함 · 잠금/도킹 유지 · fitView 이상치 제외 · 최소 배율 10%(r33)", all(k in canvas_js for k in ["skipIndependent: false", "fixedWidgets: fixedPos"]) and "movedStickies" in store_js and "clamp(Math.min((r.width - pad * 2) / bw, availH / bh), ZOOM_MIN, 1)" in canvas_js and "const ZOOM_MIN = 0.10;" in canvas_js)
-    check("r15 프로젝트 100% 완료 1회 연출(컴페티·보관 여부 팝업·반복 방지·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "markProjectCelebrated", "celebrated", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]))
+    check("r15/r39 프로젝트 100% 완료 연출(컴페티·보관 여부 팝업·전이마다 재발사·보관함 복원)", all(k in home_js for k in ["checkCelebrations", "fireConfetti", "hm-celebrate", "archiveItem", "restoreArchivedItem"]) and "!info.celebrated" not in home_js and "prev.pct < 100" in home_js)
     check("r15 캘린더·타이머·스톱워치 우클릭/더보기 '캔버스에도 표시'", "캔버스에도 표시" in home_js and "showWidgetOnCanvas" in home_js and "contextmenu" in home_js and "longPressTimer" in home_js)
     check("r17/r36 집중 도구: 타이머·스톱워치 UI 완전 분리(타이머=링 안 숫자 직접 입력·재생/일시정지·링 밖 초기화 · 스톱워치는 설정 UI 없음 · gear 제거 · localStorage 복원)", all(k in tw_js for k in ["twFocusHtml", "data-tw-pane=\"timer\"", "data-tw-pane=\"stopwatch\"", "data-tw-act=\"tab\"", "data-tw-act=\"edit-timer\"", "tw-time-input", "tw-ring-play", "tw-ring-reset", "twParseTimerInput", "twSetTimerSeconds", "twTimerDurationLabel", "tw-btn-label", "pplan:focus-timer", "pplan:stopwatch", "twToggleTimer", "twResetTimer", "twSetTimerMinutes", "twToggleStopwatch", "twResetStopwatch", "twTimerRemainingMs", "visibilitychange"]) and "focus-settings" not in tw_js and "tw-gear" not in tw_js and "tw-settings" not in tw_js)
     check("r17 캘린더: 숫자 뱃지 제거 → 도트 · 오늘(라임 배경)/선택(테두리) 구분 · 선택 날짜에 개수·목록·추가", all(k in tw_js for k in ["calendarByDate", "tw-cal-dot", "is-today-selected", "calSelected", "tw-cal-add", "data-tw-cal", "tw-cal-sel-count"]) and "tw-cal-badge" not in tw_js)
@@ -1348,8 +1348,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230i",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230i' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230j",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230j' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1802,18 +1802,19 @@ def main():
               ".hm-confetti-bit { animation: none !important; opacity: 0 !important; }",
               ".hm-confetti { position: fixed; inset: 0; z-index: 330; pointer-events: none; overflow: hidden; }",
           ]) and "hmConfettiFall" not in r38_css)
-    check("r38 home.js: 프로젝트 완료 시 방사형 폭죽 — 완료 노드/카드 중앙(없으면 화면 중앙) 시작 · 2발(30+22=52개) · 사방 각도 분포 · 0.7~1.2초 후 DOM 정리(타이머 1개) · reduced-motion 시 생략",
+    check("r39 home.js: 프로젝트 완료 방사형 폭죽 — 시작점 = 완료 팝업(.hm-modal) 정중앙(없으면 뷰포트 중앙) · <100%→100% 전이마다 재발사(celebrated 제한 제거) · 2발(30+22=52개) · DOM 정리 · reduced-motion 생략",
           all(k in r38_home for k in [
-              "r38: 방사형 폭죽(burst)",
-              "function confettiOrigin(itemId)",
-              "fireConfetti(pendingCelebration.id)",
+              "r39: 방사형 폭죽(burst) 시작점 = 완료 팝업(.hm-modal) 정중앙",
+              "function confettiOrigin()",
+              "celebrateEl.querySelector('.hm-modal')",
+              "prev.pct < 100",
               "prefers-reduced-motion: reduce",
               "const shells = [",
               "if (confettiCleanupTimer) { clearTimeout(confettiCleanupTimer); confettiCleanupTimer = null; }",
               "const angle = (i / shell.count) * Math.PI * 2",
               "confettiEl.innerHTML = '';",
               "maxEnd + 120",
-          ]) and "hmConfettiFall" not in r38_home and ".node[data-item-id=" in r38_home and ".hm-proj-card[data-id=" in r38_home)
+          ]) and "hmConfettiFall" not in r38_home and "!info.celebrated" not in r38_home)
     check("r38 실브라우저 셀프테스트 파일 존재 — 완료 노드 3모드 대비/스타일·위젯·체크리스트 일관성 · 방사형 폭죽 시작점/4사분면/타이밍/정리/화면중앙/reduced-motion/라이트 색 · iPad",
           bool(r38_selftest) and all(k in r38_selftest for k in ["A1 다크: 완료 노드 카드", "A4 다크: 완료 프로젝트 노드", "B1 라이트: 완료 노드", "C1 혼합:", "D1 위젯 완료 행", "E1 프로젝트 100% 완료", "E2 시작점 = 완료된 프로젝트 노드 중앙", "E3 사방(360도) 방사형", "E6 버스트 종료 후 자동 제거", "F2 완료된 노드가 화면에 없으면 화면 중앙", "F3 prefers-reduced-motion", "H1 iPad 1024×768"]))
 

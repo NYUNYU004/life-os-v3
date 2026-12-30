@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r39 — 2안(진행 중 초록)·3안(100% 무채색 수평바) · 폭죽 재발사·팝업 정중앙 · 대표 체크박스 전체 토글 · Ctrl+F 커서 위치</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 560px minmax(1440px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r39 — 완료 2안/3안 · 폭죽 재발사·정중앙 · 대표 체크박스 전체 토글 · Ctrl+F 커서 위치</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r39results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pc = document.getElementById('appPc');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const ST = (f) => W(f).__lifeOS.store;
+const SV = (f) => W(f).__lifeOS.store.getState();
+const CV = (f) => W(f).__lifeOS.canvas;
+const LAPI = (f) => W(f).__lifeOS;
+const $ = (s, f) => D(f).querySelector(s);
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 60000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+function parseRgb(s) {
+  const m = String(s).match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const p = m[1].split(',').map((x) => parseFloat(x));
+  return [p[0], p[1], p[2], p[3] === undefined ? 1 : p[3]];
+}
+function relLum(rgb) {
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+function contrast(a, b) {
+  const la = relLum(a), lb = relLum(b);
+  return Math.round(((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)) * 100) / 100;
+}
+function blend(fg, bg, a) { return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a)]; }
+const CANVAS_BG = { dark: [18, 26, 41], light: [233, 238, 245], hybrid: [233, 238, 245] };
+function effectiveContrast(fgCss, bgCss, opacity, theme) {
+  const fg = parseRgb(fgCss), bg = parseRgb(bgCss), canvas = CANVAS_BG[theme] || CANVAS_BG.dark;
+  const a = opacity;
+  return contrast(blend(fg, canvas, a), blend(bg, canvas, a));
+}
+
+function nodeProbe(f, itemId) {
+  const el = $(`.node[data-item-id="${itemId}"]`, f);
+  if (!el) return null;
+  const t = el.querySelector('.node-title');
+  const chk = el.querySelector('.node-check');
+  const badge = el.querySelector('.node-done-badge');
+  const cs = getComputedStyle(el), ts = getComputedStyle(t), cks = chk ? getComputedStyle(chk) : null, bs = badge ? getComputedStyle(badge) : null;
+  const subRow = el.querySelector('.node-sub.done');
+  const subTitle = subRow ? subRow.querySelector('.sub-title') : null;
+  const subChk = subRow ? subRow.querySelector('.sub-check') : null;
+  const sts = subTitle ? getComputedStyle(subTitle) : null, srs = subRow ? getComputedStyle(subRow) : null, scs = subChk ? getComputedStyle(subChk) : null;
+  return {
+    cls: el.className, bg: cs.backgroundColor, border: cs.borderColor, op: parseFloat(cs.opacity),
+    titleColor: ts.color, deco: ts.textDecorationLine, thick: ts.textDecorationThickness, dcol: ts.textDecorationColor, skip: ts.textDecorationSkipInk,
+    checkBg: cks && cks.backgroundColor, checkBorder: cks && cks.borderColor, checkColor: cks && cks.color, checkText: chk ? chk.textContent.trim() : '',
+    hasBadge: !!badge, badgeDisplay: bs ? bs.display : null, badgeColor: bs ? bs.color : null, badgeBg: bs ? bs.backgroundColor : null, badgeBorder: bs ? bs.borderColor : null,
+    subCls: subRow ? subRow.className : null, subBg: srs ? srs.backgroundColor : null, subBorder: srs ? srs.borderColor : null,
+    subColor: sts ? sts.color : null, subThick: sts ? sts.textDecorationThickness : null, subDcol: sts ? sts.textDecorationColor : null,
+    subChkBg: scs ? scs.backgroundColor : null, subChkColor: scs ? scs.color : null,
+  };
+}
+
+function confettiMeasure(f) {
+  const el = D(f).getElementById('hm-confetti');
+  const bits = el ? Array.from(el.querySelectorAll('.hm-confetti-bit')) : [];
+  const lefts = [...new Set(bits.map((b) => b.style.left))];
+  const tops = [...new Set(bits.map((b) => b.style.top))];
+  const quads = [0, 0, 0, 0];
+  for (const b of bits) {
+    const dx = parseFloat(b.style.getPropertyValue('--cf-dx'));
+    const dy = parseFloat(b.style.getPropertyValue('--cf-dy'));
+    if (dx >= 0 && dy >= 0) quads[0]++; else if (dx < 0 && dy >= 0) quads[1]++; else if (dx < 0 && dy < 0) quads[2]++; else quads[3]++;
+  }
+  const ox = lefts.length === 1 ? parseFloat(lefts[0]) : null;
+  const oy = tops.length === 1 ? parseFloat(tops[0]) : null;
+  const modal = $('.hm-modal', f);
+  let modalCenter = null;
+  if (modal && !D(f).getElementById('hm-celebrate').hidden) {
+    const r = modal.getBoundingClientRect();
+    modalCenter = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  return {
+    hidden: el ? el.hidden : null, count: bits.length, origin: ox != null ? { x: ox, y: oy } : null, lefts, tops, quads,
+    celebrateOpen: !D(f).getElementById('hm-celebrate').hidden, celebrateTitle: D(f).getElementById('hm-celebrate-title').textContent,
+    modalCenter,
+  };
+}
+
+async function setupPc(f) {
+  const L = LAPI(f), st = ST(f), cv = CV(f);
+  st.clearAllData(); st.resetHomeLayout(); st.resetWorkspaceLayout();
+  st.setTheme('dark'); st.setDoneDisplay('show');
+  L.setPcView('canvas'); await sleep(700);
+  cv.setZoom(1); await sleep(150);
+  const ids = {};
+  // 진행 중 프로젝트 P (2안 대상)
+  ids.p = st.addItem({ title: '진행 프로젝트', type: 'task', category: 'project' }).id;
+  ids.c1 = st.addSubtask(ids.p, '끝난 하위 작업', {}).item.id;   // 캔버스 노드 + 완료 → 2안
+  ids.c2 = st.addSubtask(ids.p, '남은 하위 작업', {}).item.id;   // 캔버스 노드 + 미완료
+  ids.k1 = st.addSubtask(ids.p, '완료 체크리스트', {}).item.id;  // 체크리스트(노드 없음) + 완료 → 2안
+  ids.k2 = st.addSubtask(ids.p, '미완료 체크리스트', {}).item.id;
+  ids.np = st.placeOnCanvas(ids.p, 120, 140).id;
+  ids.nc1 = st.placeOnCanvas(ids.c1, 640, 100).id;
+  ids.nc2 = st.placeOnCanvas(ids.c2, 640, 250).id;
+  // 100% 완료 프로젝트 P2 (3안 대상)
+  ids.p2 = st.addItem({ title: '완료된 프로젝트', type: 'task', category: 'project' }).id;
+  ids.d1 = st.addSubtask(ids.p2, '완료 하위 노드', {}).item.id;
+  ids.d2 = st.addSubtask(ids.p2, '완료 체크리스트', {}).item.id;
+  ids.np2 = st.placeOnCanvas(ids.p2, 120, 480).id;
+  ids.nd1 = st.placeOnCanvas(ids.d1, 640, 480).id;
+  // 단독 완료 작업 (프로젝트 미소속 · 체크리스트 보유 → 캔버스 노드로 렌더 · 3안)
+  ids.s1 = st.addItem({ title: '단독 완료 작업', category: 'life' }).id;
+  ids.s1k = st.addSubtask(ids.s1, '단독 체크리스트', {}).item.id;
+  ids.ns1 = st.placeOnCanvas(ids.s1, 640, 640, { canvasCard: true }).id;
+  await sleep(350);
+  st.toggleDone(ids.c1); st.toggleDone(ids.k1); st.toggleDone(ids.d1); st.toggleDone(ids.d2); st.toggleDone(ids.s1);
+  await sleep(450);
+  const keep = $('#hm-celebrate-keep', f); if (keep) keep.click();
+  await sleep(1800);
+  st.setDoneDisplay('show');
+  cv.fitView(); await sleep(450);
+  return ids;
+}
+
+async function runPc() {
+  const errs = [];
+  pc.src = '../index.html?r39test=1&cb=' + Date.now();
+  await waitStableApi(pc, 95000);
+  W(pc).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(pc).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const ids = await setupPc(pc);
+  const st = ST(pc);
+
+  /* ---------- A. 2안(진행 중 프로젝트 완료 하위) vs 3안(단독·100% 프로젝트) — 다크 ---------- */
+  const c1 = nodeProbe(pc, ids.c1), p1 = nodeProbe(pc, ids.p), s1 = nodeProbe(pc, ids.s1), p2 = nodeProbe(pc, ids.p2), d1 = nodeProbe(pc, ids.d1);
+  add('A1 다크 2안: 진행 중 프로젝트의 완료 하위 노드 — 초록 체크(#10B981·✓ #062E20) · 카드 #111827/#1F2D3F · 글자 #8090A8 · 1.5px 취소선 · 완료 뱃지(#34D399)',
+    !!c1 && c1.cls.includes('is-done-2') && c1.bg === 'rgb(17, 24, 39)' && c1.border === 'rgb(31, 45, 63)' && c1.titleColor === 'rgb(128, 144, 168)' &&
+    c1.deco === 'line-through' && c1.thick === '1.5px' && c1.dcol === 'rgb(128, 144, 168)' && c1.skip === 'none' &&
+    c1.checkBg === 'rgb(16, 185, 129)' && c1.checkColor === 'rgb(6, 46, 32)' && c1.checkText === '✓' &&
+    c1.hasBadge && c1.badgeDisplay !== 'none' && c1.badgeColor === 'rgb(52, 211, 153)',
+    JSON.stringify(c1));
+  add('A2 다크 2안 체크리스트: 프로젝트 노드 내부 완료 체크리스트 행 — 초록 체크 · #121A26/#1C2736 · #8090A8 · 1.5px 취소선',
+    !!p1 && /is-done-2/.test(p1.subCls || '') && p1.subChkBg === 'rgb(16, 185, 129)' && p1.subBg === 'rgb(18, 26, 38)' && p1.subColor === 'rgb(128, 144, 168)' && p1.subThick === '1.5px' && p1.subDcol === 'rgb(128, 144, 168)',
+    JSON.stringify({ subCls: p1 && p1.subCls, subBg: p1 && p1.subBg, subColor: p1 && p1.subColor, subThick: p1 && p1.subThick, subChkBg: p1 && p1.subChkBg }));
+  add('A3 다크 3안(단독 완료 작업): 무채색 체크(#334155/#475569·✓ #E2E8F0) · 카드 #131B28/#2A3649 · #8293AB · 1.8px 수평바 #D6D8DC · 완료 뱃지 없음',
+    !!s1 && s1.cls.includes('is-done') && !s1.cls.includes('is-done-2') && s1.bg === 'rgb(19, 27, 40)' && s1.border === 'rgb(42, 54, 73)' &&
+    s1.titleColor === 'rgb(130, 147, 171)' && s1.thick === '1.8px' && s1.dcol === 'rgb(214, 216, 220)' && s1.skip === 'none' &&
+    s1.checkBg === 'rgb(51, 65, 85)' && s1.checkBorder === 'rgb(71, 85, 105)' && s1.checkColor === 'rgb(226, 232, 240)' && !s1.hasBadge,
+    JSON.stringify(s1));
+  add('A4 다크 3안(100% 완료 프로젝트 + 그 하위 전체): 프로젝트 노드·하위 노드·체크리스트 모두 무채색 · 완료 뱃지 없음',
+    !!p2 && !!d1 && p2.cls.includes('is-done') && !p2.cls.includes('is-done-2') && d1.cls.includes('is-done') && !d1.cls.includes('is-done-2') &&
+    !p2.hasBadge && !d1.hasBadge && p2.bg === 'rgb(19, 27, 40)' && p2.titleColor === 'rgb(130, 147, 171)' && p2.thick === '1.8px' && p2.dcol === 'rgb(214, 216, 220)' &&
+    p2.checkBg === 'rgb(51, 65, 85)' && /(is-done-2)/.test(p2.subCls || '') === false && p2.subChkBg === 'rgb(51, 65, 85)' && p2.subColor === 'rgb(130, 147, 171)',
+    JSON.stringify({ p2: { bg: p2 && p2.bg, cls: p2 && p2.cls, subCls: p2 && p2.subCls, subChk: p2 && p2.subChkBg }, d1: { cls: d1 && d1.cls, bg: d1 && d1.bg } }));
+  const cShow = { t: effectiveContrast(c1.titleColor, c1.bg, c1.op, 'dark'), s: effectiveContrast(c1.dcol, c1.bg, c1.op, 'dark') };
+  const sShow = { t: effectiveContrast(s1.titleColor, s1.bg, s1.op, 'dark'), s: effectiveContrast(s1.dcol, s1.bg, s1.op, 'dark') };
+  st.setDoneDisplay('dim'); await sleep(300);
+  const cDimP = nodeProbe(pc, ids.c1), sDimP = nodeProbe(pc, ids.s1);
+  const cDim = { t: effectiveContrast(cDimP.titleColor, cDimP.bg, cDimP.op, 'dark'), s: effectiveContrast(cDimP.dcol, cDimP.bg, cDimP.op, 'dark') };
+  const sDim = { t: effectiveContrast(sDimP.titleColor, sDimP.bg, sDimP.op, 'dark'), s: effectiveContrast(sDimP.dcol, sDimP.bg, sDimP.op, 'dark') };
+  st.setDoneDisplay('show'); await sleep(250);
+  add('A5 다크 대비: 2안·3안 제목 ≥4.5 · 수평바/취소선 ≥3 (show·dim 모두)',
+    cShow.t >= 4.5 && cShow.s >= 3 && sShow.t >= 4.5 && sShow.s >= 3 && cDim.t >= 4.5 && cDim.s >= 3 && sDim.t >= 4.5 && sDim.s >= 3,
+    JSON.stringify({ cShow, sShow, cDim, sDim }));
+
+  /* ---------- B. 라이트 / 혼합 ---------- */
+  st.setTheme('light'); await sleep(400);
+  const c1L = nodeProbe(pc, ids.c1), s1L = nodeProbe(pc, ids.s1), p2L = nodeProbe(pc, ids.p2);
+  add('B1 라이트 2안: 초록 체크(#10B981·✓ 흰색) · 카드 #EEF2F6 · 글자 #52627A · 1.5px · 완료 뱃지 에메랄드 #047857',
+    c1L.cls.includes('is-done-2') && c1L.bg === 'rgb(238, 242, 246)' && c1L.checkBg === 'rgb(16, 185, 129)' && c1L.checkColor === 'rgb(255, 255, 255)' &&
+    c1L.titleColor === 'rgb(82, 98, 122)' && c1L.thick === '1.5px' && c1L.hasBadge && c1L.badgeColor === 'rgb(4, 120, 87)',
+    JSON.stringify({ bg: c1L.bg, checkBg: c1L.checkBg, checkColor: c1L.checkColor, color: c1L.titleColor, badge: c1L.badgeColor }));
+  add('B2 라이트 3안: 무채색 체크(#94A3B8/#64748B·✓ 흰색) · 카드 #EEF1F6 · 글자 #52627A · 1.8px #475569 · 뱃지 없음 (단독·완료 프로젝트)',
+    s1L.bg === 'rgb(238, 241, 246)' && s1L.titleColor === 'rgb(82, 98, 122)' && s1L.thick === '1.8px' && s1L.dcol === 'rgb(71, 85, 105)' &&
+    s1L.checkBg === 'rgb(148, 163, 184)' && s1L.checkBorder === 'rgb(100, 116, 139)' && s1L.checkColor === 'rgb(255, 255, 255)' &&
+    !s1L.hasBadge && p2L.bg === 'rgb(238, 241, 246)' && p2L.titleColor === 'rgb(82, 98, 122)' && !p2L.hasBadge,
+    JSON.stringify({ s1: { bg: s1L.bg, color: s1L.titleColor, dcol: s1L.dcol, chk: s1L.checkBg, badge: s1L.hasBadge }, p2: { bg: p2L.bg, color: p2L.titleColor } }));
+  const lT = effectiveContrast(s1L.titleColor, s1L.bg, s1L.op, 'light');
+  add('B3 라이트 대비: 3안 제목 ≥4.5 · 수평바 ≥3', lT >= 4.5 && effectiveContrast(s1L.dcol, s1L.bg, s1L.op, 'light') >= 3, JSON.stringify({ title: lT, bar: effectiveContrast(s1L.dcol, s1L.bg, s1L.op, 'light') }));
+
+  st.setTheme('hybrid'); await sleep(400);
+  const c1H = nodeProbe(pc, ids.c1), p2H = nodeProbe(pc, ids.p2), p1H = nodeProbe(pc, ids.p);
+  add('B4 혼합: 흰 카드 작업 노드는 라이트 2안(초록 체크) · 딥 다크 프로젝트 노드는 다크 3안(#131B28·#8293AB·#D6D8DC·#334155) · 진행 중 프로젝트 체크리스트는 다크 2안(초록)',
+    c1H.bg === 'rgb(238, 242, 246)' && c1H.checkBg === 'rgb(16, 185, 129)' && c1H.hasBadge &&
+    p2H.bg === 'rgb(19, 27, 40)' && p2H.titleColor === 'rgb(130, 147, 171)' && p2H.dcol === 'rgb(214, 216, 220)' && p2H.checkBg === 'rgb(51, 65, 85)' && !p2H.hasBadge &&
+    p1H.subChkBg === 'rgb(16, 185, 129)' && p1H.subBg === 'rgb(18, 26, 38)',
+    JSON.stringify({ c1: { bg: c1H.bg, chk: c1H.checkBg, badge: c1H.hasBadge }, p2: { bg: p2H.bg, color: p2H.titleColor, dcol: p2H.dcol, chk: p2H.checkBg }, p1sub: { bg: p1H.subBg, chk: p1H.subChkBg } }));
+  st.setTheme('dark'); st.setDoneDisplay('show'); await sleep(350);
+
+  /* ---------- C. 폭죽: 시작점 = 완료 팝업 정중앙, 체크 해제→재완료 시 매번 재발사 ---------- */
+  CV(pc).fitView(); await sleep(350);
+  // 진행 중 프로젝트 P: 하위 노드 c2 완료(75%) → 마지막 남은 체크리스트 k2 완료 → P 100% 완료
+  $(`.node[data-item-id="${ids.c2}"] .node-check`, pc).click();
+  await sleep(350);
+  $(`.node[data-item-id="${ids.p}"] .node-sub[data-item-id="${ids.k2}"] .sub-check`, pc).click();
+  await sleep(140);
+  const m1 = confettiMeasure(pc);
+  add('C1 프로젝트 100% 완료 전이 → 폭죽 발사(52개) + 완료 팝업 열림 · 시작점 = 완료 팝업(.hm-modal) 정중앙(오차 ≤5px)',
+    m1.count === 52 && m1.hidden === false && m1.celebrateOpen === true && m1.modalCenter && m1.origin &&
+    Math.abs(m1.origin.x - m1.modalCenter.x) <= 5 && Math.abs(m1.origin.y - m1.modalCenter.y) <= 5 && m1.lefts.length === 1 && m1.tops.length === 1 &&
+    m1.quads.every((q) => q >= 5),
+    JSON.stringify({ origin: m1.origin, modalCenter: m1.modalCenter, count: m1.count, quads: m1.quads }));
+  // 100% 완료 후 3안 전환 확인
+  const c1Done = nodeProbe(pc, ids.c1), pDone = nodeProbe(pc, ids.p), s1Still = nodeProbe(pc, ids.s1);
+  add('C2 100% 완료 후: 프로젝트 노드 + 하위 노드 + 체크리스트가 3안(무채색·1.8px)으로 전환 · 완료 뱃지 제거',
+    pDone.cls.includes('is-done') && !pDone.cls.includes('is-done-2') && !pDone.hasBadge && pDone.bg === 'rgb(19, 27, 40)' &&
+    c1Done.cls.includes('is-done') && !c1Done.cls.includes('is-done-2') && !c1Done.hasBadge && c1Done.checkBg === 'rgb(51, 65, 85)' && c1Done.thick === '1.8px' && c1Done.dcol === 'rgb(214, 216, 220)' &&
+    !/is-done-2/.test(pDone.subCls || '') && pDone.subChkBg === 'rgb(51, 65, 85)' && pDone.subColor === 'rgb(130, 147, 171)',
+    JSON.stringify({ p: { cls: pDone.cls, bg: pDone.bg, badge: pDone.hasBadge, subCls: pDone.subCls, subChk: pDone.subChkBg }, c1: { cls: c1Done.cls, chk: c1Done.checkBg, thick: c1Done.thick } }));
+  // 팝업 닫고 폭죽 정리 대기
+  $('#hm-celebrate-keep', pc).click(); await sleep(1800);
+  const mAfter1 = confettiMeasure(pc);
+  add('C3 버스트 종료 후 자동 정리(hidden · 잔여 0)', mAfter1.hidden === true && mAfter1.count === 0, JSON.stringify({ hidden: mAfter1.hidden, count: mAfter1.count }));
+
+  /* ---------- D. 대표(상위) 체크박스로 전체 체크/해제 ---------- */
+  // 100% 상태에서 대표 체크박스 클릭 → 대표 + 하위 전부 해제
+  $(`.node[data-item-id="${ids.p}"] .node-check`, pc).click();
+  await sleep(350);
+  let stNow = SV(pc);
+  const offIds = [ids.p, ids.c1, ids.c2, ids.k1, ids.k2];
+  add('D1 완료 상태에서 대표 체크박스 클릭 → 대표 + 하위(노드·체크리스트) 전부 미완료로 해제',
+    offIds.every((id) => stNow.items[id].status === 'todo') && stNow.items[ids.p].celebrated === undefined,
+    JSON.stringify(offIds.map((id) => id + ':' + stNow.items[id].status)));
+  // 해제 직후 <100% → 남아 있는 완료 항목 없음(모두 todo). 이제 다시 대표 체크박스 클릭 → 전체 완료 + 폭죽 재발사(2회차)
+  const mBefore2 = confettiMeasure(pc);
+  $(`.node[data-item-id="${ids.p}"] .node-check`, pc).click();
+  await sleep(140);
+  const m2 = confettiMeasure(pc);
+  stNow = SV(pc);
+  add('D2 미완료 상태에서 대표 체크박스 클릭 → 대표 + 하위 전부 완료(100%) · 폭죽 2회차 재발사(52개) + 완료 팝업 · 시작점 = 팝업 정중앙',
+    offIds.every((id) => stNow.items[id].status === 'done') && mBefore2.count === 0 && m2.count === 52 && m2.hidden === false && m2.celebrateOpen === true &&
+    m2.modalCenter && m2.origin && Math.abs(m2.origin.x - m2.modalCenter.x) <= 5 && Math.abs(m2.origin.y - m2.modalCenter.y) <= 5,
+    JSON.stringify({ statuses: offIds.map((id) => stNow.items[id].status), before: mBefore2.count, second: m2.count, origin: m2.origin, modalCenter: m2.modalCenter }));
+  $('#hm-celebrate-keep', pc).click(); await sleep(1800);
+
+  // 대표 해제 1회 Undo로 전부 복원되는지
+  $(`.node[data-item-id="${ids.p}"] .node-check`, pc).click();
+  await sleep(300);
+  st.undo();
+  await sleep(300);
+  stNow = SV(pc);
+  add('D3 대표 해제 → Undo 1회로 대표 + 하위(노드·체크리스트) 전부 완료 상태 복원(단일 Undo 단계)',
+    offIds.every((id) => stNow.items[id].status === 'done'),
+    JSON.stringify(offIds.map((id) => id + ':' + stNow.items[id].status)));
+  // 복원으로 다시 100%가 됐으니 팝업이 떴을 수 있음 → 닫고 정리
+  const keep2 = $('#hm-celebrate-keep', pc); if (keep2) keep2.click();
+  await sleep(1700);
+
+  // 하위 있는 대표 체크박스 클릭 (미완료 → 완료) DOM 경로 재확인: 해제 후 다시 완료
+  $(`.node[data-item-id="${ids.p}"] .node-check`, pc).click(); await sleep(300);
+  stNow = SV(pc);
+  const allOff = offIds.every((id) => stNow.items[id].status === 'todo');
+  $(`.node[data-item-id="${ids.p}"] .node-check`, pc).click(); await sleep(300);
+  stNow = SV(pc);
+  const allOn = offIds.every((id) => stNow.items[id].status === 'done');
+  const keep3 = $('#hm-celebrate-keep', pc); if (keep3) keep3.click();
+  await sleep(1700);
+  add('D4 하위 목록 있는 대표 체크박스: 해제(전부 todo) → 재체크(전부 done) 반복 정상 동작 · 각 1 Undo 단계',
+    allOff && allOn, JSON.stringify({ allOff, allOn }));
+
+  /* ---------- F. 100% 완료 → 하위 하나 해제(<100%) → 남은 완료 항목 2안(초록) 복귀 → 재완료 시 3회차 폭죽 ---------- */
+  $(`.node[data-item-id="${ids.c1}"] .node-check`, pc).click();
+  await sleep(400);
+  const pAfterOff = nodeProbe(pc, ids.p), c2Back = nodeProbe(pc, ids.c2);
+  stNow = SV(pc);
+  add('F1 100% 완료 프로젝트에서 하위 하나 해제 → 프로젝트 진행 중(<100%) 복귀 · 남은 완료 항목(하위 노드·체크리스트)이 자동으로 2안(초록 체크 + 완료 뱃지)으로 복귀',
+    stNow.items[ids.c1].status === 'todo' && stNow.items[ids.c2].status === 'done' && stNow.items[ids.k1].status === 'done' &&
+    !pAfterOff.cls.includes('is-done') && /is-done-2/.test(pAfterOff.subCls || '') && pAfterOff.subChkBg === 'rgb(16, 185, 129)' &&
+    c2Back.cls.includes('is-done-2') && c2Back.hasBadge && c2Back.checkBg === 'rgb(16, 185, 129)',
+    JSON.stringify({ projStatus: stNow.items[ids.p].status, pCls: pAfterOff.cls, subCls: pAfterOff.subCls, c2: { cls: c2Back && c2Back.cls, badge: c2Back && c2Back.hasBadge, chk: c2Back && c2Back.checkBg } }));
+  $(`.node[data-item-id="${ids.c1}"] .node-check`, pc).click();
+  await sleep(140);
+  const m3 = confettiMeasure(pc);
+  add('F2 다시 하위 체크 → 100% 재전이 → 폭죽 3회차 재발사(52개) + 완료 팝업 · 시작점 = 팝업 정중앙 · 다시 3안으로 전환',
+    m3.count === 52 && m3.celebrateOpen === true && m3.modalCenter && m3.origin &&
+    Math.abs(m3.origin.x - m3.modalCenter.x) <= 5 && Math.abs(m3.origin.y - m3.modalCenter.y) <= 5 &&
+    nodeProbe(pc, ids.c2).checkBg === 'rgb(51, 65, 85)' && !nodeProbe(pc, ids.c2).hasBadge,
+    JSON.stringify({ third: m3.count, origin: m3.origin, modalCenter: m3.modalCenter }));
+  $('#hm-celebrate-keep', pc).click(); await sleep(1800);
+
+  /* ---------- E. Ctrl+F 자연어 입력창 — 마우스 커서 위치 + 경계 clamp ---------- */
+  const fireMove = (x, y) => { const w = W(pc); w.dispatchEvent(new w.PointerEvent('pointermove', { clientX: x, clientY: y, pointerType: 'mouse', bubbles: true })); };
+  const fireCtrlF = () => { const w = W(pc); D(pc).dispatchEvent(new w.KeyboardEvent('keydown', { key: 'f', code: 'KeyF', ctrlKey: true, bubbles: true, cancelable: true })); };
+  const fireEsc = () => { const w = W(pc); D(pc).dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true })); };
+  const vw = W(pc).innerWidth, vh = W(pc).innerHeight;
+
+  fireMove(1000, 420);
+  fireCtrlF(); await sleep(120);
+  let panel = $('#quick-input-form', pc), pr = panel.getBoundingClientRect();
+  add('E1 Ctrl+F → 자연어 입력창이 마우스 커서 위치 근처(수평 중앙 정렬·커서 아래 16px)에 표시',
+    !$('#quick-input-overlay', pc).hidden && Math.abs((pr.left + pr.width / 2) - 1000) <= 2 && Math.abs(pr.top - (420 + 16)) <= 2,
+    JSON.stringify({ rect: { l: pr.left, t: pr.top, w: pr.width, h: pr.height }, cursor: { x: 1000, y: 420 } }));
+  fireEsc(); await sleep(120);
+
+  fireMove(4, 3);
+  fireCtrlF(); await sleep(120);
+  panel = $('#quick-input-form', pc); pr = panel.getBoundingClientRect();
+  add('E2 좌상단 경계: 커서 (4,3) → 창이 뷰포트 안으로 clamp(좌·상 여백 14px 이상, 잘림 없음)',
+    pr.left >= 14 - 0.5 && pr.top >= 14 - 0.5 && pr.left + pr.width <= vw && pr.top + pr.height <= vh,
+    JSON.stringify({ left: pr.left, top: pr.top, vw, vh }));
+  fireEsc(); await sleep(120);
+
+  fireMove(vw - 2, vh - 2);
+  fireCtrlF(); await sleep(120);
+  panel = $('#quick-input-form', pc); pr = panel.getBoundingClientRect();
+  add('E3 우하단 경계: 커서 (vw-2, vh-2) → 창이 뷰포트 안으로 clamp(우·하 여백 14px 이상, 잘림 없음)',
+    pr.right <= vw - 14 + 0.5 && pr.bottom <= vh - 14 + 0.5 && pr.left >= 0 && pr.top >= 0,
+    JSON.stringify({ right: pr.right, bottom: pr.bottom, left: pr.left, top: pr.top, vw, vh }));
+  fireEsc(); await sleep(120);
+
+  // 초기(마우스 이동 없음) 상태: 기존처럼 중앙 상단
+  const qiOpen2 = W(pc).__lifeOS; // noop
+  add('E4 Esc 닫기 정상 · 페이지 오류 0', $('#quick-input-overlay', pc).hidden === true && errs.length === 0, JSON.stringify({ hidden: $('#quick-input-overlay', pc).hidden, errs: errs.slice(0, 2) }));
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r39 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r39done = true;
+})();
+</script>
+</body>
+</html>
