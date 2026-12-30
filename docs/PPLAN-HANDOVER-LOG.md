@@ -2493,3 +2493,8 @@ python3 verification/run_dom_smoke.py
 - `run_logic_tests.py` **808 / 808** · `run_static_checks.py` 실패 0(대비 227/227) · `tests/r40-selftest.html` **15 / 15**(오류 0) — `verification/r40_browser_report.json` · `tests/r32-selftest.html` 회귀 **61 / 61**.
 - 실측: 임의 위치에 프로젝트 알파(160,130)+하위(520,180) · 베타(150,430)+하위(540,480) · 프로젝트 감마(140,720) · 독립 작업 변환 대상(850,290)+하위 노드(1300,360)+부착 포스트잇(1180,282) · 구경꾼 작업(880,650) 배치 후 우클릭 → `프로젝트로 변환` → 변환 노드 상태·DOM 좌표 변화 **0px** · 다른 모든 노드·포스트잇 변화 **0px** · 1.2초 뒤에도 **0px** · Undo 1회 원복 · 포스트잇 변환도 동일(850,290) · 일반 작업으로 변환도 제자리.
 - 수정 전 코드로 같은 셀프테스트 실행 시 9 / 15(변환 노드 (-778,108), 다른 노드들 -88,-10 등 이동)로 재현 실패 확인.
+
+#### 59.4 배포·라이브 검증
+- `main` **`01c8e2f`** 푸시 · Pages `built` · 라이브 자산 버전 `r17-20261230k` · **SHA-256 로컬=라이브 38 / 38 일치**(`/workspace/downloads/r40-live-sha256.txt`·`.json`).
+- 운영 라이브(`verification/r40_live_report.json`): `tests/r40-selftest.html` **15 / 15** · 오류 0 · 라이브 앱에서 `변환 대상 작업` 우클릭 → `프로젝트로 변환` 실측: 변환 노드 상태·DOM 변화 `0px` · 다른 모든 노드·부착 포스트잇 변화 `0px`(0개) · 1.2초 뒤에도 0개 · `manual:true` · 포스트잇 변환도 그 자리(850,290) 연한 라임 생성 · 다른 노드 이동 0개.
+- 라이브 캡처: `browser/r40-LIVE-before-convert.png`, `r40-LIVE-after-convert.png`, `r40-LIVE-after-sticky.png`.

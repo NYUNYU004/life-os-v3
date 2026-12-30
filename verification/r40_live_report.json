@@ -1,0 +1,149 @@
+{
+  "live_version": "",
+  "selftest": {
+    "passed": 15,
+    "failed": 0,
+    "page_errors": [],
+    "failed_results": [],
+    "results": [
+      {
+        "name": "A1 임의 위치에 프로젝트 2개(하위 노드 포함)·독립 작업 2개(변환 대상은 하위 노드·부착 포스트잇 포함)·부착 포스트잇 배치 완료 — 모든 노드 manual:true · DOM 표시됨",
+        "ok": true,
+        "detail": "{\"nodes\":8,\"stickies\":1,\"allManual\":true,\"domReady\":true}"
+      },
+      {
+        "name": "A2 변환 대상 작업은 프로젝트 영역(projects) 밖의 독립 노드 · 좌표는 자동 정렬 격자가 아닌 임의값(850,290)",
+        "ok": true,
+        "detail": "{\"node\":{\"x\":850,\"y\":290,\"manual\":true},\"cat\":\"life\"}"
+      },
+      {
+        "name": "B1 우클릭 → 프로젝트로 변환: 같은 itemId 가 category=project 로 전환 · DOM 노드가 프로젝트 카드(.project-node.is-project)로 바뀜",
+        "ok": true,
+        "detail": "{\"menu\":{\"ok\":true},\"cat\":\"project\",\"cls\":\"node project-node is-project selected\"}"
+      },
+      {
+        "name": "B2 변환된 노드 좌표 변화 0px — 상태 (x,y) · DOM left/top 모두 그대로 (850,290)",
+        "ok": true,
+        "detail": "{\"delta\":{\"state\":\"0,0\",\"dom\":\"0,0\",\"zero\":true},\"now\":{\"itemId\":\"itm_mya54d7p_ctnmwbr\",\"x\":850,\"y\":290,\"manual\":true,\"locked\":false,\"left\":850,\"top\":290,\"rectLeft\":761.2572021484375,\"rectTop\":324.5057373046875}}"
+      },
+      {
+        "name": "B3 다른 모든 노드·포스트잇 좌표 변화 0px — 프로젝트 알파·베타(하위 포함)·변환 노드의 하위 노드·구경꾼 작업·감마·부착 포스트잇 전부 제자리",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "B4 변환된 노드 manual:true 유지(이후 자동 재정렬 대상에서도 제외) · 부착 포스트잇 절대/상대 좌표 그대로",
+        "ok": true,
+        "detail": "{\"manual\":true,\"sticky\":{\"x\":1180,\"y\":282,\"relX\":330,\"relY\":-8,\"attachedNodeId\":\"nod_mya54d8b_bwez6ju\",\"left\":1180,\"top\":282}}"
+      },
+      {
+        "name": "B5 변환 직후 프로젝트 영역(다른 프로젝트 노드·하위 노드)으로 끌려간 노드 0개 · 프로젝트 소속(projects) 판정만 변경",
+        "ok": true,
+        "detail": "{\"p1\":[160,130],\"p2\":[150,430]}"
+      },
+      {
+        "name": "B6 변환 1.2초 뒤에도 변환 노드·다른 노드·포스트잇 좌표 변화 0px (지연 자동 재정렬 없음)",
+        "ok": true,
+        "detail": "{\"t\":{\"state\":\"0,0\",\"dom\":\"0,0\",\"zero\":true},\"others\":[]}"
+      },
+      {
+        "name": "C1 Undo 1회 → 일반 작업 노드(canvasCard)로 복원 · 좌표 변화 0px · 다른 노드 변화 0px",
+        "ok": true,
+        "detail": "{\"cat\":\"life\",\"node\":{\"itemId\":\"itm_mya54d7p_ctnmwbr\",\"x\":850,\"y\":290,\"manual\":true,\"locked\":false,\"left\":850,\"top\":290,\"rectLeft\":761.2572021484375,\"rectTop\":324.5057373046875},\"diffs\":[]}"
+      },
+      {
+        "name": "D1 우클릭 → 포스트잇으로 변환: 작업 노드가 사라지고 그 자리 (850,290)에 연한 라임 포스트잇 생성",
+        "ok": true,
+        "detail": "{\"menu\":{\"ok\":true},\"newStickies\":[\"itm_mya54gms_7vla2411\"],\"st\":{\"x\":850,\"y\":290,\"color\":\"lime\"}}"
+      },
+      {
+        "name": "D2 포스트잇 변환 시 다른 모든 노드·기존 포스트잇 좌표 변화 0px (상태 · DOM)",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "D3 포스트잇 변환 1.2초 뒤에도 다른 노드 좌표 변화 0px (지연 자동 재정렬 없음)",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "E1 프로젝트 → 일반 작업으로 변환도 제자리 (category=life · canvasCard · 좌표 변화 0px · 다른 노드 변화 0px)",
+        "ok": true,
+        "detail": "{\"menu\":{\"ok\":true},\"cat\":\"life\",\"delta\":{\"state\":\"0,0\",\"dom\":\"0,0\",\"zero\":true},\"diffs\":[]}"
+      },
+      {
+        "name": "F1 페이지 오류 0",
+        "ok": true,
+        "detail": "[]"
+      },
+      {
+        "name": "총계",
+        "ok": true,
+        "detail": "통과 14 · 실패 0"
+      }
+    ]
+  },
+  "checks": {
+    "convert_project": {
+      "result": {
+        "ok": true,
+        "category": "project",
+        "cls": "node project-node is-project selected",
+        "toast": "‘변환 대상 작업’을(를) 프로젝트로 변환했어요 · 홈 진행 중 프로젝트에 바로 반영됩니다실행 취소✕"
+      },
+      "converted_node_delta": {
+        "state": [
+          0,
+          0
+        ],
+        "dom": [
+          0,
+          0
+        ]
+      },
+      "all_deltas": [],
+      "all_deltas_after_1200ms": [],
+      "converted_node_manual": true
+    },
+    "convert_sticky": {
+      "result": {
+        "ok": true,
+        "sticky": {
+          "x": 850,
+          "y": 290,
+          "color": "lime",
+          "fromNote": true
+        },
+        "nodeGone": true,
+        "itemGone": true
+      },
+      "all_deltas": [
+        {
+          "id": "nod_mya54lz4_6hag8hu",
+          "missing": true
+        },
+        {
+          "id": "nod_mya54lzd_bw255uv",
+          "missing": true
+        }
+      ],
+      "all_deltas_after_1200ms": [
+        {
+          "id": "nod_mya54lz4_6hag8hu",
+          "missing": true
+        },
+        {
+          "id": "nod_mya54lzd_bw255uv",
+          "missing": true
+        }
+      ]
+    }
+  },
+  "shots": [
+    "/workspace/browser/r40-LIVE-before-convert.png",
+    "/workspace/browser/r40-LIVE-after-convert.png",
+    "/workspace/browser/r40-LIVE-after-sticky.png"
+  ],
+  "live_version_css": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261230k",
+  "page_errors": []
+}
