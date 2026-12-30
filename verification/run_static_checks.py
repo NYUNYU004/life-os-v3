@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230h'
+    ver_r = 'r17-20261230i'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
-    check("r37 자산 버전 r17-20261230h 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~g·r36-timer1 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r36-timer1']))
+    check("r38 자산 버전 r17-20261230i 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1098,6 +1098,22 @@ def main():
         ("r36 라이트 타이머 실행 중 #1D4ED8 / 카드 #FFFFFF", "#1D4ED8", "#FFFFFF", "text", 4.5),
         ("r36 라이트 입력 테두리 #2563EB / 카드 #FFFFFF", "#2563EB", "#FFFFFF", "ui", 3.0),
         ("r36 라이트 포커스 아웃라인 #2563EB / 카드 #FFFFFF", "#2563EB", "#FFFFFF", "ui", 3.0),
+        # ---------- r38: 완료 노드 완료감(가라앉은 카드·차분한 제목·굵은 취소선) ----------
+        ("r38 다크 완료 노드 제목 #B6C4D6 / 완료 카드 #1C2433", "#B6C4D6", "#1C2433", "text", 4.5),
+        ("r38 다크 완료 노드 취소선 #93C5FD / 완료 카드 #1C2433", "#93C5FD", "#1C2433", "ui", 3.0),
+        ("r38 다크 완료 프로젝트 제목 #B6C4D6 / #16212F", "#B6C4D6", "#16212F", "text", 4.5),
+        ("r38 다크 완료 프로젝트 취소선 #93C5FD / #16212F", "#93C5FD", "#16212F", "ui", 3.0),
+        ("r38 다크 완료 체크리스트 글씨 #94A3B8 / 카드 #263349", "#94A3B8", "#263349", "text", 4.5),
+        ("r38 다크 완료 체크리스트 취소선 #A9B7C9 / 카드 #263349", "#A9B7C9", "#263349", "ui", 3.0),
+        ("r38 라이트 완료 노드 제목 #475569 / #EDF1F6", "#475569", "#EDF1F6", "text", 4.5),
+        ("r38 라이트 완료 노드 취소선 #334155 / #EDF1F6", "#334155", "#EDF1F6", "ui", 3.0),
+        ("r38 라이트 완료 프로젝트 제목 #475569 / #E4EBF5", "#475569", "#E4EBF5", "text", 4.5),
+        ("r38 라이트 완료 프로젝트 취소선 #334155 / #E4EBF5", "#334155", "#E4EBF5", "ui", 3.0),
+        ("r38 라이트 완료 체크리스트 글씨 #64748B / #FFFFFF", "#64748B", "#FFFFFF", "text", 4.5),
+        ("r38 라이트 완료 체크리스트 취소선 #475569 / #FFFFFF", "#475569", "#FFFFFF", "ui", 3.0),
+        ("r38 혼합 완료 프로젝트 제목 #B6C4D6 / #141B26", "#B6C4D6", "#141B26", "text", 4.5),
+        ("r38 혼합 완료 프로젝트 취소선 #93C5FD / #141B26", "#93C5FD", "#141B26", "ui", 3.0),
+        ("r38 폭죽 포인트 라임 #D4F875 / 다크 캔버스 #121A29", "#D4F875", "#121A29", "ui", 3.0),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -1321,7 +1337,7 @@ def main():
     check("r27 메모 패널: 연한 라임 기본(noteColor lime · COLORS[0]='lime' · NOTE_COLOR.lime) · 캔버스 미니맵/홈 컨페티 애저 블루",
           "const COLORS = ['lime', 'amber', 'rose', 'sage', 'charcoal']" in r27_memo and "lime: '#2E3A15'" in r27_memo and
           "ctx.fillStyle = '#60A5FA'" in r27_canvas and "ctx.fillStyle = '#5B6B85'" in r27_canvas and
-          "const colors = ['#3B82F6', '#60A5FA', '#F3F6FA', '#94A3B8']" in r27_home)
+          "const colors = isLight" in r27_home and "['#3B82F6', '#60A5FA', '#93C5FD', '#DBEAFE', '#D4F875', '#F3F6FA']" in r27_home)
     check("r27/r29 CSS: 홈/캔버스 주요 포인트 — 타이머 아크 #93C5FD · 시작 버튼 #2563EB/#FFFFFF · 캘린더 오늘 #2563EB/#93C5FD/#FFFFFF · '캔버스에서 정리 →' #93C5FD/#1D4ED8 · 새 노드 버튼 #2563EB",
           ".tw-focus .tw-ring-arc { fill: none; stroke: #93C5FD" in css and ".tw-focus .tw-btn-main { width: 44px; height: 44px; background: #2563EB; color: #FFFFFF; }" in css and
           ".tw-cal-day.is-today { background: #2563EB; border-color: #93C5FD; color: #FFFFFF;" in css and
@@ -1332,8 +1348,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230h",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230h' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230i",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230i' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1753,6 +1769,53 @@ def main():
           all(k in r37_logic for k in ["[44] r37 내부 정렬 v2", "44-1 모든 노드·포스트잇", "44-2 첫 클러스터(Ewrr)", "44-3 연말정산 체크 하위 2개", "44-4 클러스터 바운딩 박스", "44-5 store.alignSubtreesInPlace", "44-7 잠긴 포스트잇"]))
     check("r37 실브라우저 셀프테스트 파일 존재 — 45% 실행 후 45/34/100% 겹침 0 · 클러스터 bbox 0 · iPad/하단 도킹/스크롤/1·2·4개 꽉 채움 · 타이머 링 중앙(홈·iPad·200px·실행·입력·3테마)",
           bool(r37_selftest) and all(k in r37_selftest for k in ["A1 재현 시나리오", "A2 45%에서 내부 정렬 클릭", "A3 45%·34%·100% 모든 배율에서 프로젝트 클러스터", "B1 첫 클러스터(Ewrr) 루트 위치", "B3 연결 포스트잇 4장", "D1 iPad 1024×768", "E1 iPad 1024×768 하단 도킹 3개", "E3 iPad 1024×768 미정 6개", "E5 낮은 뷰포트(1024×660)", "E7 하단 도킹 위젯 1개·2개·4개", "F1 PC 1440×900 홈 집중 도구", "F4 다크·라이트·혼합", "F6 좁은 200px 컴팩트 폭"]))
+
+    # ---- r38: 완료 노드 완료감(2px 취소선·가라앉은 카드) · 프로젝트 완료 방사형 폭죽 ----
+    r38_css = read(os.path.join(PROTO, "styles.css"))
+    r38_home = read(os.path.join(SRC, "home.js"))
+    r38_selftest = read(os.path.join(PROTO, "tests", "r38-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r38-selftest.html")) else ""
+    check("r38 styles.css: 완료 노드 3모드(다크 #1C2433/#44556F · 라이트 #EDF1F6/#A9B8CC · 혼합 프로젝트 #141B26) · 2px 취소선(다크 #93C5FD · 라이트 #334155) · skip-ink none · 체크박스 링 · dim 투명도(.86/.9) 가독성",
+          all(k in r38_css for k in [
+              "r38 — 완료 노드 완료감 개선",
+              ".node.is-task.is-done { background: #1C2433; border-color: #44556F; }",
+              ".node.is-project.is-done { background: #16212F; border-color: #3B5E9B; }",
+              "text-decoration-thickness: 2px;",
+              "text-decoration-color: #93C5FD;",
+              "text-decoration-color: #334155;",
+              "text-decoration-skip-ink: none;",
+              "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) .node.is-task.is-done,",
+              "background: #EDF1F6;",
+              "background: #E4EBF5;",
+              "html[data-theme=\"hybrid\"] .node.is-project.is-done,",
+              "background: #141B26;",
+              ".node.is-done-dim, .node.is-project.is-done-dim { opacity: .86; }",
+              ".node.is-done .node-check { box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.28); }",
+              ".node-sub.done .sub-title { text-decoration-color: #A9B7C9; }",
+              "text-decoration-thickness: 1.8px;",
+          ]) and ".node.is-done .node-title:hover {" in r38_css and "text-decoration: line-through;" in r38_css[r38_css.index(".node.is-done .node-title:hover {"):r38_css.index(".node.is-done .node-title:hover {")+260])
+    check("r38 styles.css: 방사형 폭죽 키프레임 hmConfettiBurst(감속·중력 +34px·축소 .42·페이드아웃) · 두 발 시차(--cf-delay) · prefers-reduced-motion 비활성 · pointer-events none",
+          all(k in r38_css for k in [
+              "@keyframes hmConfettiBurst",
+              "scale(.42) rotate(var(--cf-rot, 360deg)); opacity: 0;",
+              "animation: hmConfettiBurst var(--cf-dur, 860ms) cubic-bezier(.14, .68, .28, 1) var(--cf-delay, 0ms) forwards;",
+              "@media (prefers-reduced-motion: reduce)",
+              ".hm-confetti-bit { animation: none !important; opacity: 0 !important; }",
+              ".hm-confetti { position: fixed; inset: 0; z-index: 330; pointer-events: none; overflow: hidden; }",
+          ]) and "hmConfettiFall" not in r38_css)
+    check("r38 home.js: 프로젝트 완료 시 방사형 폭죽 — 완료 노드/카드 중앙(없으면 화면 중앙) 시작 · 2발(30+22=52개) · 사방 각도 분포 · 0.7~1.2초 후 DOM 정리(타이머 1개) · reduced-motion 시 생략",
+          all(k in r38_home for k in [
+              "r38: 방사형 폭죽(burst)",
+              "function confettiOrigin(itemId)",
+              "fireConfetti(pendingCelebration.id)",
+              "prefers-reduced-motion: reduce",
+              "const shells = [",
+              "if (confettiCleanupTimer) { clearTimeout(confettiCleanupTimer); confettiCleanupTimer = null; }",
+              "const angle = (i / shell.count) * Math.PI * 2",
+              "confettiEl.innerHTML = '';",
+              "maxEnd + 120",
+          ]) and "hmConfettiFall" not in r38_home and ".node[data-item-id=" in r38_home and ".hm-proj-card[data-id=" in r38_home)
+    check("r38 실브라우저 셀프테스트 파일 존재 — 완료 노드 3모드 대비/스타일·위젯·체크리스트 일관성 · 방사형 폭죽 시작점/4사분면/타이밍/정리/화면중앙/reduced-motion/라이트 색 · iPad",
+          bool(r38_selftest) and all(k in r38_selftest for k in ["A1 다크: 완료 노드 카드", "A4 다크: 완료 프로젝트 노드", "B1 라이트: 완료 노드", "C1 혼합:", "D1 위젯 완료 행", "E1 프로젝트 100% 완료", "E2 시작점 = 완료된 프로젝트 노드 중앙", "E3 사방(360도) 방사형", "E6 버스트 종료 후 자동 제거", "F2 완료된 노드가 화면에 없으면 화면 중앙", "F3 prefers-reduced-motion", "H1 iPad 1024×768"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

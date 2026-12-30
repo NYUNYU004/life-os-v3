@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r38 — 완료 노드 취소선·완료감 개선 · 프로젝트 완료 방사형 폭죽 실브라우저 셀프테스트</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 520px minmax(1080px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .extra { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 14px 30px 546px; }
+  .ipadL { width: 1024px; height: 768px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+  .hidden-frame { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r38 — 완료 노드 굵은 취소선·가라앉은 카드(3모드/3테마) · 프로젝트 완료 방사형 폭죽</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<div class="extra">
+  <iframe id="ipadL" class="ipadL hidden-frame" title="iPad 가로 1024×768"></iframe>
+</div>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r38results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pc = document.getElementById('appPc');
+const ipadL = document.getElementById('ipadL');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const ST = (f) => W(f).__lifeOS.store;
+const SV = (f) => W(f).__lifeOS.store.getState();
+const CV = (f) => W(f).__lifeOS.canvas;
+const LAPI = (f) => W(f).__lifeOS;
+const $ = (s, f) => D(f).querySelector(s);
+const $$ = (s, f) => Array.from(D(f).querySelectorAll(s));
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 60000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+// ---- CSS 색 계산 헬퍼(테스트 페이지 쪽) ----
+function parseRgb(s) {
+  const m = String(s).match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const p = m[1].split(',').map((x) => parseFloat(x));
+  return [p[0], p[1], p[2], p[3] === undefined ? 1 : p[3]];
+}
+function relLum(rgb) {
+  const f = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); };
+  return 0.2126 * f(rgb[0]) + 0.7152 * f(rgb[1]) + 0.0722 * f(rgb[2]);
+}
+function contrast(a, b) {
+  const la = relLum(a), lb = relLum(b);
+  return Math.round(((Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05)) * 100) / 100;
+}
+function blend(fg, bg, a) { return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a)]; }
+const CANVAS_BG = { dark: [18, 26, 41], light: [233, 238, 245], hybrid: [233, 238, 245] };
+
+function nodeProbe(f, itemId) {
+  const el = $(`.node[data-item-id="${itemId}"]`, f);
+  if (!el) return null;
+  const t = el.querySelector('.node-title');
+  const sub = el.querySelector('.node-sub.done .sub-title');
+  const cs = getComputedStyle(el), ts = getComputedStyle(t), ss = sub ? getComputedStyle(sub) : null;
+  const chk = el.querySelector('.node-check');
+  return {
+    cls: el.className,
+    bg: cs.backgroundColor, border: cs.borderColor, bw: cs.borderWidth, opacity: parseFloat(cs.opacity),
+    title: t.textContent.trim(), titleColor: ts.color, deco: ts.textDecorationLine, thick: ts.textDecorationThickness,
+    dcol: ts.textDecorationColor, skip: ts.textDecorationSkipInk,
+    checkText: chk ? chk.textContent.trim() : '', checkShadow: chk ? getComputedStyle(chk).boxShadow : '',
+    subColor: ss ? ss.color : null, subThick: ss ? ss.textDecorationThickness : null, subDcol: ss ? ss.textDecorationColor : null,
+    subDeco: ss ? ss.textDecorationLine : null, subSkip: ss ? ss.textDecorationSkipInk : null,
+  };
+}
+
+function effectiveContrast(probe, theme, kind) {
+  const fg = parseRgb(kind === 'strike' ? probe.dcol : probe.titleColor);
+  const bg = parseRgb(probe.bg);
+  const canvas = CANVAS_BG[theme] || CANVAS_BG.dark;
+  const a = probe.opacity;
+  const efg = blend(fg, canvas, a), ebg = blend(bg, canvas, a);
+  return contrast(efg, ebg);
+}
+
+// ---- 공통 시나리오 ----
+async function setupPc(f) {
+  const L = LAPI(f), st = ST(f), cv = CV(f);
+  st.clearAllData(); st.resetHomeLayout(); st.resetWorkspaceLayout();
+  st.setTheme('dark'); st.setDoneDisplay('show');
+  L.setPcView('canvas'); await sleep(700);
+  cv.setZoom(1); await sleep(150);
+  const ids = {};
+  ids.p = st.addItem({ title: 'Ghnj', type: 'task', category: 'project' }).id;
+  ids.c1 = st.addSubtask(ids.p, '새 작업', {}).item.id;
+  ids.c2 = st.addSubtask(ids.p, '새 작업 둘', {}).item.id;
+  ids.c3 = st.addSubtask(ids.p, 'Wwww', {}).item.id;
+  st.addSubtask(ids.c1, '하위 체크 A', {}); // c1은 하위 체크가 있어 노드 + 체크리스트 모두 확인 가능
+  const np = st.placeOnCanvas(ids.p, 120, 130);
+  const n1 = st.placeOnCanvas(ids.c1, 640, 100);
+  const n2 = st.placeOnCanvas(ids.c2, 960, 100);
+  const n3 = st.placeOnCanvas(ids.c3, 640, 250);
+  ids.np = np.id; ids.n1 = n1.id; ids.n2 = n2.id; ids.n3 = n3.id;
+  // 완료된 프로젝트(하위 체크리스트 2개 → 노드 내부 .node-sub.done)
+  ids.p2 = st.addItem({ title: '완료된 프로젝트', type: 'task', category: 'project' }).id;
+  ids.d1 = st.addSubtask(ids.p2, '끝난 일 1', {}).item.id;
+  ids.d2 = st.addSubtask(ids.p2, '끝난 일 2', {}).item.id;
+  st.placeOnCanvas(ids.p2, 120, 480);
+  // 위젯 완료 행(오늘 위젯)
+  ids.wDone = st.addItem({ title: '위젯 완료 항목', category: 'life', scheduledAt: st.today() }).id;
+  await sleep(350);
+  st.toggleDone(ids.c1); st.toggleDone(ids.c2); st.toggleDone(ids.d1); st.toggleDone(ids.d2); st.toggleDone(ids.wDone);
+  await sleep(450);
+  const keep = $('#hm-celebrate-keep', f); if (keep) keep.click();
+  await sleep(250);
+  st.setDoneDisplay('show');
+  cv.fitView(); await sleep(450);
+  return ids;
+}
+
+async function makeProject(f, title, childTitle, x, y) {
+  const st = ST(f);
+  const p = st.addItem({ title, type: 'task', category: 'project' }).id;
+  const c = st.addSubtask(p, childTitle, {}).item.id;
+  const np = st.placeOnCanvas(p, x, y);
+  const nc = st.placeOnCanvas(c, x + 460, y + 10);
+  await sleep(400);
+  return { p, c, np: np.id, nc: nc.id };
+}
+
+function confettiMeasure(f) {
+  const el = D(f).getElementById('hm-confetti');
+  const bits = el ? Array.from(el.querySelectorAll('.hm-confetti-bit')) : [];
+  const lefts = [...new Set(bits.map((b) => b.style.left))];
+  const tops = [...new Set(bits.map((b) => b.style.top))];
+  const quads = [0, 0, 0, 0];
+  let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, live = 0, maxDist = 0;
+  const colors = new Set(), durs = [], delays = [];
+  const ox = lefts.length === 1 ? parseFloat(lefts[0]) : null;
+  const oy = tops.length === 1 ? parseFloat(tops[0]) : null;
+  let animName = null, timing = null;
+  for (const b of bits) {
+    const dx = parseFloat(b.style.getPropertyValue('--cf-dx'));
+    const dy = parseFloat(b.style.getPropertyValue('--cf-dy'));
+    if (Number.isFinite(dx) && Number.isFinite(dy)) {
+      minX = Math.min(minX, dx); maxX = Math.max(maxX, dx); minY = Math.min(minY, dy); maxY = Math.max(maxY, dy);
+      if (dx >= 0 && dy >= 0) quads[0]++; else if (dx < 0 && dy >= 0) quads[1]++; else if (dx < 0 && dy < 0) quads[2]++; else quads[3]++;
+    }
+    colors.add(b.style.background);
+    durs.push(parseFloat(b.style.getPropertyValue('--cf-dur')));
+    delays.push(parseFloat(b.style.getPropertyValue('--cf-delay')));
+    const cs = getComputedStyle(b);
+    if (!animName) { animName = cs.animationName; timing = cs.animationTimingFunction; }
+    const r = b.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) {
+      live++;
+      if (ox != null && oy != null) {
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        const dist = Math.hypot(cx - ox, cy - oy);
+        if (dist > maxDist) maxDist = dist;
+      }
+    }
+  }
+  return {
+    hidden: el ? el.hidden : null, count: bits.length, lefts, tops, origin: ox != null ? { x: ox, y: oy } : null,
+    quads, minX: Math.round(minX), maxX: Math.round(maxX), minY: Math.round(minY), maxY: Math.round(maxY),
+    live, maxDist: Math.round(maxDist), colors: Array.from(colors), durMin: Math.round(Math.min(...durs)), durMax: Math.round(Math.max(...durs)),
+    delayMin: Math.round(Math.min(...delays)), delayMax: Math.round(Math.max(...delays)), animName, timing,
+    pointerEvents: el ? getComputedStyle(el).pointerEvents : null,
+    celebrateOpen: !D(f).getElementById('hm-celebrate').hidden,
+    celebrateTitle: D(f).getElementById('hm-celebrate-title').textContent,
+  };
+}
+
+// ======================= PC 1440×900 =======================
+async function runPc() {
+  const errs = [];
+  pc.src = '../index.html?r38test=1&cb=' + Date.now();
+  await waitStableApi(pc, 95000);
+  W(pc).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(pc).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const ids = await setupPc(pc);
+  const st = ST(pc);
+
+  /* ---------- A. 완료 노드 스타일 — 다크 ---------- */
+  let dTask = nodeProbe(pc, ids.c1), uTask = nodeProbe(pc, ids.c3), dProj = nodeProbe(pc, ids.p2), uProj = nodeProbe(pc, ids.p);
+  add('A1 다크: 완료 노드 카드·테두리가 미완료 노드와 뚜렷이 구분(배경 #1C2433 vs #263349 · 테두리 #44556F vs #6B7F9E)',
+    !!dTask && !!uTask && dTask.bg === 'rgb(28, 36, 51)' && uTask.bg === 'rgb(30, 41, 59)' && dTask.border === 'rgb(68, 85, 111)' && uTask.border === 'rgb(107, 127, 158)' && dTask.cls.includes('is-done') && !uTask.cls.includes('is-done'),
+    JSON.stringify({ done: { bg: dTask && dTask.bg, border: dTask && dTask.border }, undone: { bg: uTask && uTask.bg, border: uTask && uTask.border } }));
+  add('A2 다크: 완료 노드 제목 취소선 굵기 2px · 연블루(#93C5FD) · skip-ink none · 제목 글씨 한 단계 차분(#B6C4D6 vs 미완료 #F8FAFC)',
+    !!dTask && dTask.deco === 'line-through' && dTask.thick === '2px' && dTask.dcol === 'rgb(147, 197, 253)' && dTask.skip === 'none' && dTask.titleColor === 'rgb(182, 196, 214)' && uTask.titleColor === 'rgb(248, 250, 252)' && uTask.deco === 'none',
+    JSON.stringify({ done: { color: dTask && dTask.titleColor, thick: dTask && dTask.thick, dcol: dTask && dTask.dcol, skip: dTask && dTask.skip }, undone: { color: uTask && uTask.titleColor, deco: uTask && uTask.deco } }));
+  add('A3 다크: 완료 체크박스 체크 표시 + 연블루 링(완료감), 미완료는 링 없음',
+    !!dTask && dTask.checkText === '✓' && /rgba\(59, 130, 246/.test(dTask.checkShadow) && uTask.checkShadow === 'none',
+    JSON.stringify({ check: dTask && dTask.checkText, ring: dTask && dTask.checkShadow, undoneRing: uTask && uTask.checkShadow }));
+  add('A4 다크: 완료 프로젝트 노드(#16212F/#3B5E9B) · 2px 취소선 · 내부 체크리스트 완료 항목 1.8px 취소선(#A9B7C9) · skip-ink none',
+    !!dProj && dProj.bg === 'rgb(22, 33, 47)' && dProj.border === 'rgb(59, 94, 155)' && dProj.thick === '2px' && dProj.deco === 'line-through' && dProj.subDeco === 'line-through' && dProj.subThick === '1.8px' && dProj.subDcol === 'rgb(169, 183, 201)' && dProj.subSkip === 'none',
+    JSON.stringify(dProj && { bg: dProj.bg, border: dProj.border, thick: dProj.thick, subThick: dProj.subThick, subDcol: dProj.subDcol }));
+  // 대비 — show(1) / dim(0.86)
+  const darkShow = { t: effectiveContrast(dTask, 'dark', 'title'), s: effectiveContrast(dTask, 'dark', 'strike') };
+  st.setDoneDisplay('dim'); await sleep(300);
+  const dDim = nodeProbe(pc, ids.c1);
+  const darkDim = { t: effectiveContrast(dDim, 'dark', 'title'), s: effectiveContrast(dDim, 'dark', 'strike'), op: dDim.opacity };
+  st.setDoneDisplay('show'); await sleep(250);
+  add('A5 다크: 제목 대비 ≥4.5 · 취소선 대비 ≥3 (show·dim 모두, dim 투명도 .86으로 가독성 유지)',
+    darkShow.t >= 4.5 && darkShow.s >= 3 && darkDim.t >= 4.5 && darkDim.s >= 3 && Math.abs(dDim.opacity - 0.86) < 0.01,
+    JSON.stringify({ show: darkShow, dim: darkDim }));
+
+  /* ---------- B. 라이트 테마 ---------- */
+  st.setTheme('light'); await sleep(400);
+  dTask = nodeProbe(pc, ids.c1); uTask = nodeProbe(pc, ids.c3); dProj = nodeProbe(pc, ids.p2);
+  add('B1 라이트: 완료 노드 회색빛 카드(#EDF1F6)·테두리(#A9B8CC) vs 미완료 흰 카드(#FFFFFF)·#CBD5E1 · 제목 #475569 · 2px 취소선 #334155 · skip none',
+    dTask.bg === 'rgb(237, 241, 246)' && dTask.border === 'rgb(169, 184, 204)' && uTask.bg === 'rgb(255, 255, 255)' && uTask.border === 'rgb(203, 213, 225)' && dTask.titleColor === 'rgb(71, 85, 105)' && dTask.thick === '2px' && dTask.dcol === 'rgb(51, 65, 85)' && dTask.skip === 'none' && dTask.deco === 'line-through',
+    JSON.stringify({ done: { bg: dTask.bg, border: dTask.border, color: dTask.titleColor, thick: dTask.thick, dcol: dTask.dcol }, undone: { bg: uTask.bg, border: uTask.border, color: uTask.titleColor } }));
+  add('B2 라이트: 완료 프로젝트(#E4EBF5/#94A3B8 · 제목 #475569 · 2px #334155) · 체크리스트 완료(#64748B · 1.8px #475569)',
+    dProj.bg === 'rgb(228, 235, 245)' && dProj.border === 'rgb(148, 163, 184)' && dProj.titleColor === 'rgb(71, 85, 105)' && dProj.dcol === 'rgb(51, 65, 85)' && dProj.subThick === '1.8px' && dProj.subColor === 'rgb(100, 116, 139)' && dProj.subDcol === 'rgb(71, 85, 105)',
+    JSON.stringify({ bg: dProj.bg, border: dProj.border, subColor: dProj.subColor, subThick: dProj.subThick, subDcol: dProj.subDcol }));
+  const lShow = { t: effectiveContrast(dTask, 'light', 'title'), s: effectiveContrast(dTask, 'light', 'strike') };
+  st.setDoneDisplay('dim'); await sleep(300);
+  const lDim = nodeProbe(pc, ids.c1);
+  const lDimC = { t: effectiveContrast(lDim, 'light', 'title'), s: effectiveContrast(lDim, 'light', 'strike'), op: lDim.opacity };
+  st.setDoneDisplay('show'); await sleep(250);
+  add('B3 라이트: 완료 제목 대비 ≥4.5 · 취소선 대비 ≥3 (show·dim 모두, dim 투명도 .9)',
+    lShow.t >= 4.5 && lShow.s >= 3 && lDimC.t >= 4.5 && lDimC.s >= 3 && Math.abs(lDim.opacity - 0.9) < 0.01,
+    JSON.stringify({ show: lShow, dim: lDimC }));
+
+  /* ---------- C. 혼합 테마 ---------- */
+  st.setTheme('hybrid'); await sleep(400);
+  dTask = nodeProbe(pc, ids.c1); dProj = nodeProbe(pc, ids.p2);
+  add('C1 혼합: 일반 작업 완료는 라이트 카드(#EDF1F6·#475569·2px #334155), 프로젝트 완료는 딥 다크(#141B26/#3B5E9B·#B6C4D6·2px #93C5FD)',
+    dTask.bg === 'rgb(237, 241, 246)' && dTask.titleColor === 'rgb(71, 85, 105)' && dTask.dcol === 'rgb(51, 65, 85)' && dProj.bg === 'rgb(20, 27, 38)' && dProj.border === 'rgb(59, 94, 155)' && dProj.titleColor === 'rgb(182, 196, 214)' && dProj.dcol === 'rgb(147, 197, 253)' && dProj.thick === '2px',
+    JSON.stringify({ task: { bg: dTask.bg, color: dTask.titleColor, dcol: dTask.dcol }, proj: { bg: dProj.bg, border: dProj.border, color: dProj.titleColor, dcol: dProj.dcol } }));
+  add('C2 혼합: 프로젝트 체크리스트 완료(#A9B7C9 · 1.8px #93C5FD) · dim 대비 제목 ≥4.5',
+    dProj.subColor === 'rgb(169, 183, 201)' && dProj.subThick === '1.8px' && dProj.subDcol === 'rgb(147, 197, 253)' && effectiveContrast(dProj, 'hybrid', 'title') >= 4.5,
+    JSON.stringify({ subColor: dProj.subColor, subDcol: dProj.subDcol, projTitleContrast: effectiveContrast(dProj, 'hybrid', 'title') }));
+
+  /* ---------- D. 위젯/목록 행 취소선 일관성 ---------- */
+  const wsEl = $('.ws-item.is-done .ws-item-title', pc);
+  const wsCs = wsEl ? getComputedStyle(wsEl) : null;
+  add('D1 위젯 완료 행(오늘 위젯): 취소선 line-through · 1.8px · skip-ink none',
+    !!wsCs && wsCs.textDecorationLine === 'line-through' && wsCs.textDecorationThickness === '1.8px' && wsCs.textDecorationSkipInk === 'none',
+    JSON.stringify(wsCs && { deco: wsCs.textDecorationLine, thick: wsCs.textDecorationThickness, skip: wsCs.textDecorationSkipInk, color: wsCs.color }));
+  // 캔버스 노드의 내부 체크리스트(done) — c1의 하위 체크를 완료로
+  const c1sub = Object.values(SV(pc).items).find((it) => it.parentId === ids.c1 || (it.parentIds || []).includes(ids.c1));
+  if (c1sub) { st.toggleDone(c1sub.id); await sleep(400); if (!$('#hm-celebrate-keep', pc)) {} else { $('#hm-celebrate-keep', pc).click(); await sleep(200); } }
+  const subEl = $(`.node[data-item-id="${ids.c1}"] .node-sub.done .sub-title`, pc);
+  const subCs = subEl ? getComputedStyle(subEl) : null;
+  add('D2 캔버스 노드 내부 체크리스트 완료 행: 취소선 line-through · 1.8px · skip-ink none',
+    !!subCs && subCs.textDecorationLine === 'line-through' && subCs.textDecorationThickness === '1.8px' && subCs.textDecorationSkipInk === 'none',
+    JSON.stringify(subCs && { deco: subCs.textDecorationLine, thick: subCs.textDecorationThickness, skip: subCs.textDecorationSkipInk, color: subCs.color, dcol: subCs.textDecorationColor }));
+
+  /* ---------- E. 프로젝트 완료 방사형 폭죽(다크·캔버스) ---------- */
+  st.setTheme('dark'); st.setDoneDisplay('show'); await sleep(350);
+  CV(pc).fitView(); await sleep(350);
+  const P1 = await makeProject(pc, '폭죽 프로젝트', '마무리 작업', 520, 380);
+  const nEl = $(`.node[data-item-id="${P1.p}"]`, pc);
+  const nr = nEl.getBoundingClientRect();
+  const nodeCenter = { x: Math.round((nr.left + nr.width / 2) * 100) / 100, y: Math.round((nr.top + nr.height / 2) * 100) / 100 };
+  // 사용자 동작: 하위 노드 체크박스 클릭 → 프로젝트 100% 완료
+  $(`.node[data-item-id="${P1.c}"] .node-check`, pc).click();
+  await sleep(130);
+  const m1 = confettiMeasure(pc);
+  add('E1 프로젝트 100% 완료(체크박스 클릭) → 방사형 폭죽 발사 · 폭죽 52개 · pointer-events none · 완료 팝업 열림',
+    m1.count === 52 && m1.hidden === false && m1.pointerEvents === 'none' && m1.celebrateOpen === true && /폭죽 프로젝트/.test(m1.celebrateTitle),
+    JSON.stringify({ count: m1.count, hidden: m1.hidden, pe: m1.pointerEvents, open: m1.celebrateOpen, title: m1.celebrateTitle }));
+  add('E2 시작점 = 완료된 프로젝트 노드 중앙(모든 입자 left/top 동일 = 노드 중심)',
+    m1.origin && Math.abs(m1.origin.x - nodeCenter.x) <= 1 && Math.abs(m1.origin.y - nodeCenter.y) <= 1 && m1.lefts.length === 1 && m1.tops.length === 1,
+    JSON.stringify({ origin: m1.origin, nodeCenter }));
+  add('E3 사방(360도) 방사형: 4사분면 모두 입자 분포 · 좌우/상하 범위가 시작점을 사이에 두고 퍼짐(±80px 이상)',
+    m1.quads.every((q) => q >= 5) && m1.minX <= -80 && m1.maxX >= 80 && m1.minY <= -60 && m1.maxY >= 60,
+    JSON.stringify({ quads: m1.quads, range: { x: [m1.minX, m1.maxX], y: [m1.minY, m1.maxY] } }));
+  add('E4 감속·축소·페이드아웃 키프레임(hmConfettiBurst · cubic-bezier) · 0.7~1.2초 내외 · 두 발 시차(0ms / 120ms대)',
+    m1.animName === 'hmConfettiBurst' && /cubic-bezier/.test(m1.timing) && m1.durMin >= 700 && m1.durMax <= 1250 && m1.delayMin <= 40 && m1.delayMax >= 110 && m1.delayMax <= 170,
+    JSON.stringify({ anim: m1.animName, timing: m1.timing, dur: [m1.durMin, m1.durMax], delay: [m1.delayMin, m1.delayMax] }));
+  await sleep(140); // ~270ms
+  const m2 = confettiMeasure(pc);
+  add('E5 중간 프레임: 입자들이 시작점에서 바깥으로 실제 이동해 퍼져 나감(렌더 입자 52개 · 최대 이동 ≥40px)',
+    m2.live === 52 && m2.maxDist >= 40,
+    JSON.stringify({ live: m2.live, maxDist: m2.maxDist }));
+  await sleep(1500); // ~1.8s
+  const m3 = confettiMeasure(pc);
+  add('E6 버스트 종료 후 자동 제거: 컨테이너 hidden · 잔여 DOM 0개(메모리 누수 0)',
+    m3.hidden === true && m3.count === 0,
+    JSON.stringify({ hidden: m3.hidden, count: m3.count }));
+
+  /* ---------- F. 반복 발사 · 시작점 없음(화면 중앙) · reduced-motion ---------- */
+  $('#hm-celebrate-keep', pc).click(); await sleep(250);
+  const P2 = await makeProject(pc, '두번째 폭죽', '끝내기', 520, 380);
+  $(`.node[data-item-id="${P2.c}"] .node-check`, pc).click();
+  await sleep(130);
+  const m4 = confettiMeasure(pc);
+  await sleep(1600);
+  const m5 = confettiMeasure(pc);
+  add('F1 두 번째 완료에도 입자 수 52개 유지(중복 누적 없음) · 종료 후 잔여 0개',
+    m4.count === 52 && m5.hidden === true && m5.count === 0,
+    JSON.stringify({ second: m4.count, afterHidden: m5.hidden, afterCount: m5.count }));
+  $('#hm-celebrate-keep', pc).click(); await sleep(250);
+
+  // 노드가 화면 밖(위치 없음) → 화면 중앙에서 터짐
+  const P3 = await makeProject(pc, '화면밖 프로젝트', '마무리', 6200, 5200);
+  $(`.node[data-item-id="${P3.c}"] .node-check`, pc).click();
+  await sleep(130);
+  const m6 = confettiMeasure(pc);
+  const center = { x: W(pc).innerWidth / 2, y: W(pc).innerHeight / 2 };
+  add('F2 완료된 노드가 화면에 없으면 화면 중앙(innerWidth/2, innerHeight/2)에서 발사',
+    m6.origin && Math.abs(m6.origin.x - center.x) <= 1 && Math.abs(m6.origin.y - center.y) <= 1,
+    JSON.stringify({ origin: m6.origin, center }));
+  await sleep(1500);
+  $('#hm-celebrate-keep', pc).click(); await sleep(200);
+
+  // reduced-motion 존중
+  const origMM = W(pc).matchMedia.bind(W(pc));
+  W(pc).matchMedia = (q) => (/prefers-reduced-motion/i.test(String(q)) ? { matches: true, media: q, onchange: null, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {}, dispatchEvent() { return false; } } : origMM(q));
+  const P4 = await makeProject(pc, '모션 줄임 프로젝트', '마무리', 520, 380);
+  $(`.node[data-item-id="${P4.c}"] .node-check`, pc).click();
+  await sleep(150);
+  const m7 = confettiMeasure(pc);
+  W(pc).matchMedia = origMM;
+  add('F3 prefers-reduced-motion: reduce → 폭죽 입자 생성 0 · 컨테이너 숨김 · 완료 팝업은 정상 표시',
+    m7.count === 0 && m7.hidden === true && m7.celebrateOpen === true,
+    JSON.stringify({ count: m7.count, hidden: m7.hidden, open: m7.celebrateOpen }));
+  $('#hm-celebrate-keep', pc).click(); await sleep(200);
+
+  // 라이트 테마 폭죽 색(애저·스카이·라임 조화)
+  st.setTheme('light'); await sleep(350);
+  const P5 = await makeProject(pc, '라이트 폭죽', '마무리', 520, 380);
+  $(`.node[data-item-id="${P5.c}"] .node-check`, pc).click();
+  await sleep(130);
+  const m8 = confettiMeasure(pc);
+  add('F4 라이트 테마 폭죽 색: 애저 블루(#2563EB/#3B82F6/#60A5FA)과 라임 포인트(#A3C93A) 조화',
+    m8.count === 52 && m8.colors.includes('rgb(37, 99, 235)') && m8.colors.includes('rgb(163, 201, 58)') && m8.colors.includes('rgb(96, 165, 250)'),
+    JSON.stringify({ colors: m8.colors }));
+  await sleep(1500);
+  $('#hm-celebrate-keep', pc).click(); await sleep(200);
+  add('G1 PC 콘솔·페이지 오류 0', errs.length === 0, errs.slice(0, 3).join(' | '));
+
+  /* ---------- H. iPad 1024×768 ---------- */
+  ipadL.classList.remove('hidden-frame');
+  ipadL.src = '../index.html?r38test=ipad&cb=' + Date.now();
+  await waitStableApi(ipadL, 95000);
+  const errsI = [];
+  W(ipadL).addEventListener('error', (e) => errsI.push(String(e.message || e.error || e)));
+  const idsI = await setupPc(ipadL);
+  const stI = ST(ipadL);
+  const dI = nodeProbe(ipadL, idsI.c1), uI = nodeProbe(ipadL, idsI.c3);
+  add('H1 iPad 1024×768(다크): 완료 노드 카드·2px 연블루 취소선·차분한 제목이 미완료와 구분',
+    dI.bg === 'rgb(28, 36, 51)' && dI.thick === '2px' && dI.dcol === 'rgb(147, 197, 253)' && dI.skip === 'none' && dI.titleColor === 'rgb(182, 196, 214)' && uI.bg === 'rgb(30, 41, 59)' && uI.deco === 'none',
+    JSON.stringify({ done: { bg: dI.bg, thick: dI.thick, dcol: dI.dcol, color: dI.titleColor }, undone: { bg: uI.bg, color: uI.titleColor } }));
+  stI.setTheme('light'); await sleep(350);
+  const dIL = nodeProbe(ipadL, idsI.c1);
+  add('H2 iPad 라이트: 완료 노드 #EDF1F6/#475569 · 2px #334155 취소선',
+    dIL.bg === 'rgb(237, 241, 246)' && dIL.titleColor === 'rgb(71, 85, 105)' && dIL.dcol === 'rgb(51, 65, 85)' && dIL.thick === '2px',
+    JSON.stringify({ bg: dIL.bg, color: dIL.titleColor, dcol: dIL.dcol, thick: dIL.thick }));
+  stI.setTheme('dark'); await sleep(350);
+  CV(ipadL).fitView(); await sleep(350);
+  const PI = await makeProject(ipadL, '아이패드 폭죽', '마무리', 420, 360);
+  const ni = $(`.node[data-item-id="${PI.p}"]`, ipadL);
+  const nir = ni.getBoundingClientRect();
+  const cI = { x: Math.round((nir.left + nir.width / 2) * 100) / 100, y: Math.round((nir.top + nir.height / 2) * 100) / 100 };
+  $(`.node[data-item-id="${PI.c}"] .node-check`, ipadL).click();
+  await sleep(130);
+  const mI = confettiMeasure(ipadL);
+  add('H3 iPad: 프로젝트 완료 → 방사형 폭죽 52개가 프로젝트 노드 중앙에서 4사분면으로 퍼짐',
+    mI.count === 52 && mI.origin && Math.abs(mI.origin.x - cI.x) <= 1 && Math.abs(mI.origin.y - cI.y) <= 1 && mI.quads.every((q) => q >= 5),
+    JSON.stringify({ origin: mI.origin, nodeCenter: cI, quads: mI.quads, range: { x: [mI.minX, mI.maxX], y: [mI.minY, mI.maxY] } }));
+  await sleep(1500);
+  const mI2 = confettiMeasure(ipadL);
+  add('H4 iPad: 버스트 종료 후 자동 제거(숨김 · 잔여 0) · 페이지 오류 0',
+    mI2.hidden === true && mI2.count === 0 && errsI.length === 0,
+    JSON.stringify({ hidden: mI2.hidden, count: mI2.count, errs: errsI.slice(0, 2) }));
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r38 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r38done = true;
+})();
+</script>
+</body>
+</html>

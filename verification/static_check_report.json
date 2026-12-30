@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 20:09:59",
-  "total": 687,
+  "generatedAt": "2026-12-30 20:57:11",
+  "total": 706,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230h",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230i",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230h",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230i",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r37 자산 버전 r17-20261230h 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~g·r36-timer1 잔존 0)",
+      "name": "r38 자산 버전 r17-20261230i 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2334,6 +2334,81 @@
       "detail": "#2563EB on #FFFFFF"
     },
     {
+      "name": "WCAG 대비 r38 다크 완료 노드 제목 #B6C4D6 / 완료 카드 #1C2433: 8.79:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B6C4D6 on #1C2433"
+    },
+    {
+      "name": "WCAG 대비 r38 다크 완료 노드 취소선 #93C5FD / 완료 카드 #1C2433: 8.63:1 (≥3.0)",
+      "ok": true,
+      "detail": "#93C5FD on #1C2433"
+    },
+    {
+      "name": "WCAG 대비 r38 다크 완료 프로젝트 제목 #B6C4D6 / #16212F: 9.17:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B6C4D6 on #16212F"
+    },
+    {
+      "name": "WCAG 대비 r38 다크 완료 프로젝트 취소선 #93C5FD / #16212F: 9.01:1 (≥3.0)",
+      "ok": true,
+      "detail": "#93C5FD on #16212F"
+    },
+    {
+      "name": "WCAG 대비 r38 다크 완료 체크리스트 글씨 #94A3B8 / 카드 #263349: 4.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#94A3B8 on #263349"
+    },
+    {
+      "name": "WCAG 대비 r38 다크 완료 체크리스트 취소선 #A9B7C9 / 카드 #263349: 6.24:1 (≥3.0)",
+      "ok": true,
+      "detail": "#A9B7C9 on #263349"
+    },
+    {
+      "name": "WCAG 대비 r38 라이트 완료 노드 제목 #475569 / #EDF1F6: 6.68:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #EDF1F6"
+    },
+    {
+      "name": "WCAG 대비 r38 라이트 완료 노드 취소선 #334155 / #EDF1F6: 9.13:1 (≥3.0)",
+      "ok": true,
+      "detail": "#334155 on #EDF1F6"
+    },
+    {
+      "name": "WCAG 대비 r38 라이트 완료 프로젝트 제목 #475569 / #E4EBF5: 6.31:1 (≥4.5)",
+      "ok": true,
+      "detail": "#475569 on #E4EBF5"
+    },
+    {
+      "name": "WCAG 대비 r38 라이트 완료 프로젝트 취소선 #334155 / #E4EBF5: 8.63:1 (≥3.0)",
+      "ok": true,
+      "detail": "#334155 on #E4EBF5"
+    },
+    {
+      "name": "WCAG 대비 r38 라이트 완료 체크리스트 글씨 #64748B / #FFFFFF: 4.76:1 (≥4.5)",
+      "ok": true,
+      "detail": "#64748B on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r38 라이트 완료 체크리스트 취소선 #475569 / #FFFFFF: 7.58:1 (≥3.0)",
+      "ok": true,
+      "detail": "#475569 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r38 혼합 완료 프로젝트 제목 #B6C4D6 / #141B26: 9.76:1 (≥4.5)",
+      "ok": true,
+      "detail": "#B6C4D6 on #141B26"
+    },
+    {
+      "name": "WCAG 대비 r38 혼합 완료 프로젝트 취소선 #93C5FD / #141B26: 9.59:1 (≥3.0)",
+      "ok": true,
+      "detail": "#93C5FD on #141B26"
+    },
+    {
+      "name": "WCAG 대비 r38 폭죽 포인트 라임 #D4F875 / 다크 캔버스 #121A29: 14.5:1 (≥3.0)",
+      "ok": true,
+      "detail": "#D4F875 on #121A29"
+    },
+    {
       "name": "r12 파일 존재: prototype/src/workspace.js",
       "ok": true,
       "detail": ""
@@ -2516,7 +2591,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230h'}"
+      "detail": "{'r17-20261230i'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -2969,7 +3044,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230h",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230i",
       "ok": true,
       "detail": ""
     },
@@ -3435,6 +3510,26 @@
     },
     {
       "name": "r37 실브라우저 셀프테스트 파일 존재 — 45% 실행 후 45/34/100% 겹침 0 · 클러스터 bbox 0 · iPad/하단 도킹/스크롤/1·2·4개 꽉 채움 · 타이머 링 중앙(홈·iPad·200px·실행·입력·3테마)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r38 styles.css: 완료 노드 3모드(다크 #1C2433/#44556F · 라이트 #EDF1F6/#A9B8CC · 혼합 프로젝트 #141B26) · 2px 취소선(다크 #93C5FD · 라이트 #334155) · skip-ink none · 체크박스 링 · dim 투명도(.86/.9) 가독성",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r38 styles.css: 방사형 폭죽 키프레임 hmConfettiBurst(감속·중력 +34px·축소 .42·페이드아웃) · 두 발 시차(--cf-delay) · prefers-reduced-motion 비활성 · pointer-events none",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r38 home.js: 프로젝트 완료 시 방사형 폭죽 — 완료 노드/카드 중앙(없으면 화면 중앙) 시작 · 2발(30+22=52개) · 사방 각도 분포 · 0.7~1.2초 후 DOM 정리(타이머 1개) · reduced-motion 시 생략",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r38 실브라우저 셀프테스트 파일 존재 — 완료 노드 3모드 대비/스타일·위젯·체크리스트 일관성 · 방사형 폭죽 시작점/4사분면/타이밍/정리/화면중앙/reduced-motion/라이트 색 · iPad",
       "ok": true,
       "detail": ""
     }
@@ -5344,6 +5439,141 @@
       "fg": "#2563EB",
       "bg": "#FFFFFF",
       "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 노드 제목 #B6C4D6 / 완료 카드 #1C2433",
+      "fg": "#B6C4D6",
+      "bg": "#1C2433",
+      "ratio": 8.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 노드 취소선 #93C5FD / 완료 카드 #1C2433",
+      "fg": "#93C5FD",
+      "bg": "#1C2433",
+      "ratio": 8.63,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 프로젝트 제목 #B6C4D6 / #16212F",
+      "fg": "#B6C4D6",
+      "bg": "#16212F",
+      "ratio": 9.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 프로젝트 취소선 #93C5FD / #16212F",
+      "fg": "#93C5FD",
+      "bg": "#16212F",
+      "ratio": 9.01,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 체크리스트 글씨 #94A3B8 / 카드 #263349",
+      "fg": "#94A3B8",
+      "bg": "#263349",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 체크리스트 취소선 #A9B7C9 / 카드 #263349",
+      "fg": "#A9B7C9",
+      "bg": "#263349",
+      "ratio": 6.24,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 노드 제목 #475569 / #EDF1F6",
+      "fg": "#475569",
+      "bg": "#EDF1F6",
+      "ratio": 6.68,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 노드 취소선 #334155 / #EDF1F6",
+      "fg": "#334155",
+      "bg": "#EDF1F6",
+      "ratio": 9.13,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 프로젝트 제목 #475569 / #E4EBF5",
+      "fg": "#475569",
+      "bg": "#E4EBF5",
+      "ratio": 6.31,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 프로젝트 취소선 #334155 / #E4EBF5",
+      "fg": "#334155",
+      "bg": "#E4EBF5",
+      "ratio": 8.63,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 체크리스트 글씨 #64748B / #FFFFFF",
+      "fg": "#64748B",
+      "bg": "#FFFFFF",
+      "ratio": 4.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 체크리스트 취소선 #475569 / #FFFFFF",
+      "fg": "#475569",
+      "bg": "#FFFFFF",
+      "ratio": 7.58,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 혼합 완료 프로젝트 제목 #B6C4D6 / #141B26",
+      "fg": "#B6C4D6",
+      "bg": "#141B26",
+      "ratio": 9.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 혼합 완료 프로젝트 취소선 #93C5FD / #141B26",
+      "fg": "#93C5FD",
+      "bg": "#141B26",
+      "ratio": 9.59,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 폭죽 포인트 라임 #D4F875 / 다크 캔버스 #121A29",
+      "fg": "#D4F875",
+      "bg": "#121A29",
+      "ratio": 14.5,
       "min": 3.0,
       "kind": "ui",
       "ok": true

@@ -1,0 +1,288 @@
+{
+  "r38": {
+    "passed": 28,
+    "failed": 0,
+    "page_errors": [],
+    "failed_results": [],
+    "results": [
+      {
+        "name": "A1 다크: 완료 노드 카드·테두리가 미완료 노드와 뚜렷이 구분(배경 #1C2433 vs #263349 · 테두리 #44556F vs #6B7F9E)",
+        "ok": true,
+        "detail": "{\"done\":{\"bg\":\"rgb(28, 36, 51)\",\"border\":\"rgb(68, 85, 111)\"},\"undone\":{\"bg\":\"rgb(30, 41, 59)\",\"border\":\"rgb(107, 127, 158)\"}}"
+      },
+      {
+        "name": "A2 다크: 완료 노드 제목 취소선 굵기 2px · 연블루(#93C5FD) · skip-ink none · 제목 글씨 한 단계 차분(#B6C4D6 vs 미완료 #F8FAFC)",
+        "ok": true,
+        "detail": "{\"done\":{\"color\":\"rgb(182, 196, 214)\",\"thick\":\"2px\",\"dcol\":\"rgb(147, 197, 253)\",\"skip\":\"none\"},\"undone\":{\"color\":\"rgb(248, 250, 252)\",\"deco\":\"none\"}}"
+      },
+      {
+        "name": "A3 다크: 완료 체크박스 체크 표시 + 연블루 링(완료감), 미완료는 링 없음",
+        "ok": true,
+        "detail": "{\"check\":\"✓\",\"ring\":\"rgba(59, 130, 246, 0.28) 0px 0px 0px 2px\",\"undoneRing\":\"none\"}"
+      },
+      {
+        "name": "A4 다크: 완료 프로젝트 노드(#16212F/#3B5E9B) · 2px 취소선 · 내부 체크리스트 완료 항목 1.8px 취소선(#A9B7C9) · skip-ink none",
+        "ok": true,
+        "detail": "{\"bg\":\"rgb(22, 33, 47)\",\"border\":\"rgb(59, 94, 155)\",\"thick\":\"2px\",\"subThick\":\"1.8px\",\"subDcol\":\"rgb(169, 183, 201)\"}"
+      },
+      {
+        "name": "A5 다크: 제목 대비 ≥4.5 · 취소선 대비 ≥3 (show·dim 모두, dim 투명도 .86으로 가독성 유지)",
+        "ok": true,
+        "detail": "{\"show\":{\"t\":8.79,\"s\":8.63},\"dim\":{\"t\":6.88,\"s\":6.77,\"op\":0.86}}"
+      },
+      {
+        "name": "B1 라이트: 완료 노드 회색빛 카드(#EDF1F6)·테두리(#A9B8CC) vs 미완료 흰 카드(#FFFFFF)·#CBD5E1 · 제목 #475569 · 2px 취소선 #334155 · skip none",
+        "ok": true,
+        "detail": "{\"done\":{\"bg\":\"rgb(237, 241, 246)\",\"border\":\"rgb(169, 184, 204)\",\"color\":\"rgb(71, 85, 105)\",\"thick\":\"2px\",\"dcol\":\"rgb(51, 65, 85)\"},\"undone\":{\"bg\":\"rgb(255, 255, 255)\",\"border\":\"rgb(203, 213, 225)\",\"color\":\"rgb(15, 23, 42)\"}}"
+      },
+      {
+        "name": "B2 라이트: 완료 프로젝트(#E4EBF5/#94A3B8 · 제목 #475569 · 2px #334155) · 체크리스트 완료(#64748B · 1.8px #475569)",
+        "ok": true,
+        "detail": "{\"bg\":\"rgb(228, 235, 245)\",\"border\":\"rgb(148, 163, 184)\",\"subColor\":\"rgb(100, 116, 139)\",\"subThick\":\"1.8px\",\"subDcol\":\"rgb(71, 85, 105)\"}"
+      },
+      {
+        "name": "B3 라이트: 완료 제목 대비 ≥4.5 · 취소선 대비 ≥3 (show·dim 모두, dim 투명도 .9)",
+        "ok": true,
+        "detail": "{\"show\":{\"t\":6.68,\"s\":9.13},\"dim\":{\"t\":5.26,\"s\":6.95,\"op\":0.9}}"
+      },
+      {
+        "name": "C1 혼합: 일반 작업 완료는 라이트 카드(#EDF1F6·#475569·2px #334155), 프로젝트 완료는 딥 다크(#141B26/#3B5E9B·#B6C4D6·2px #93C5FD)",
+        "ok": true,
+        "detail": "{\"task\":{\"bg\":\"rgb(237, 241, 246)\",\"color\":\"rgb(71, 85, 105)\",\"dcol\":\"rgb(51, 65, 85)\"},\"proj\":{\"bg\":\"rgb(20, 27, 38)\",\"border\":\"rgb(59, 94, 155)\",\"color\":\"rgb(182, 196, 214)\",\"dcol\":\"rgb(147, 197, 253)\"}}"
+      },
+      {
+        "name": "C2 혼합: 프로젝트 체크리스트 완료(#A9B7C9 · 1.8px #93C5FD) · dim 대비 제목 ≥4.5",
+        "ok": true,
+        "detail": "{\"subColor\":\"rgb(169, 183, 201)\",\"subDcol\":\"rgb(147, 197, 253)\",\"projTitleContrast\":9.76}"
+      },
+      {
+        "name": "D1 위젯 완료 행(오늘 위젯): 취소선 line-through · 1.8px · skip-ink none",
+        "ok": true,
+        "detail": "{\"deco\":\"line-through\",\"thick\":\"1.8px\",\"skip\":\"none\",\"color\":\"rgb(29, 78, 216)\"}"
+      },
+      {
+        "name": "D2 캔버스 노드 내부 체크리스트 완료 행: 취소선 line-through · 1.8px · skip-ink none",
+        "ok": true,
+        "detail": "{\"deco\":\"line-through\",\"thick\":\"1.8px\",\"skip\":\"none\",\"color\":\"rgb(100, 116, 139)\",\"dcol\":\"rgb(71, 85, 105)\"}"
+      },
+      {
+        "name": "E1 프로젝트 100% 완료(체크박스 클릭) → 방사형 폭죽 발사 · 폭죽 52개 · pointer-events none · 완료 팝업 열림",
+        "ok": true,
+        "detail": "{\"count\":52,\"hidden\":false,\"pe\":\"none\",\"open\":true,\"title\":\"‘폭죽 프로젝트’\"}"
+      },
+      {
+        "name": "E2 시작점 = 완료된 프로젝트 노드 중앙(모든 입자 left/top 동일 = 노드 중심)",
+        "ok": true,
+        "detail": "{\"origin\":{\"x\":782,\"y\":561.75},\"nodeCenter\":{\"x\":782,\"y\":561.75}}"
+      },
+      {
+        "name": "E3 사방(360도) 방사형: 4사분면 모두 입자 분포 · 좌우/상하 범위가 시작점을 사이에 두고 퍼짐(±80px 이상)",
+        "ok": true,
+        "detail": "{\"quads\":[14,16,9,13],\"range\":{\"x\":[-199,200],\"y\":[-154,180]}}"
+      },
+      {
+        "name": "E4 감속·축소·페이드아웃 키프레임(hmConfettiBurst · cubic-bezier) · 0.7~1.2초 내외 · 두 발 시차(0ms / 120ms대)",
+        "ok": true,
+        "detail": "{\"anim\":\"hmConfettiBurst\",\"timing\":\"cubic-bezier(0.14, 0.68, 0.28, 1)\",\"dur\":[724,1194],\"delay\":[1,148]}"
+      },
+      {
+        "name": "E5 중간 프레임: 입자들이 시작점에서 바깥으로 실제 이동해 퍼져 나감(렌더 입자 52개 · 최대 이동 ≥40px)",
+        "ok": true,
+        "detail": "{\"live\":52,\"maxDist\":191}"
+      },
+      {
+        "name": "E6 버스트 종료 후 자동 제거: 컨테이너 hidden · 잔여 DOM 0개(메모리 누수 0)",
+        "ok": true,
+        "detail": "{\"hidden\":true,\"count\":0}"
+      },
+      {
+        "name": "F1 두 번째 완료에도 입자 수 52개 유지(중복 누적 없음) · 종료 후 잔여 0개",
+        "ok": true,
+        "detail": "{\"second\":52,\"afterHidden\":true,\"afterCount\":0}"
+      },
+      {
+        "name": "F2 완료된 노드가 화면에 없으면 화면 중앙(innerWidth/2, innerHeight/2)에서 발사",
+        "ok": true,
+        "detail": "{\"origin\":{\"x\":720,\"y\":450},\"center\":{\"x\":720,\"y\":450}}"
+      },
+      {
+        "name": "F3 prefers-reduced-motion: reduce → 폭죽 입자 생성 0 · 컨테이너 숨김 · 완료 팝업은 정상 표시",
+        "ok": true,
+        "detail": "{\"count\":0,\"hidden\":true,\"open\":true}"
+      },
+      {
+        "name": "F4 라이트 테마 폭죽 색: 애저 블루(#2563EB/#3B82F6/#60A5FA)과 라임 포인트(#A3C93A) 조화",
+        "ok": true,
+        "detail": "{\"colors\":[\"rgb(37, 99, 235)\",\"rgb(59, 130, 246)\",\"rgb(96, 165, 250)\",\"rgb(147, 197, 253)\",\"rgb(163, 201, 58)\",\"rgb(29, 78, 216)\"]}"
+      },
+      {
+        "name": "G1 PC 콘솔·페이지 오류 0",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "H1 iPad 1024×768(다크): 완료 노드 카드·2px 연블루 취소선·차분한 제목이 미완료와 구분",
+        "ok": true,
+        "detail": "{\"done\":{\"bg\":\"rgb(28, 36, 51)\",\"thick\":\"2px\",\"dcol\":\"rgb(147, 197, 253)\",\"color\":\"rgb(182, 196, 214)\"},\"undone\":{\"bg\":\"rgb(30, 41, 59)\",\"color\":\"rgb(248, 250, 252)\"}}"
+      },
+      {
+        "name": "H2 iPad 라이트: 완료 노드 #EDF1F6/#475569 · 2px #334155 취소선",
+        "ok": true,
+        "detail": "{\"bg\":\"rgb(237, 241, 246)\",\"color\":\"rgb(71, 85, 105)\",\"dcol\":\"rgb(51, 65, 85)\",\"thick\":\"2px\"}"
+      },
+      {
+        "name": "H3 iPad: 프로젝트 완료 → 방사형 폭죽 52개가 프로젝트 노드 중앙에서 4사분면으로 퍼짐",
+        "ok": true,
+        "detail": "{\"origin\":{\"x\":486.963,\"y\":470.148},\"nodeCenter\":{\"x\":486.96,\"y\":470.15},\"quads\":[13,16,12,11],\"range\":{\"x\":[-197,188],\"y\":[-143,160]}}"
+      },
+      {
+        "name": "H4 iPad: 버스트 종료 후 자동 제거(숨김 · 잔여 0) · 페이지 오류 0",
+        "ok": true,
+        "detail": "{\"hidden\":true,\"count\":0,\"errs\":[]}"
+      },
+      {
+        "name": "총계",
+        "ok": true,
+        "detail": "통과 27 · 실패 0"
+      }
+    ]
+  },
+  "r37": {
+    "passed": 26,
+    "failed": 0,
+    "page_errors": [],
+    "failed_results": [],
+    "results": [
+      {
+        "name": "A1 재현 시나리오: 정렬 전 긴 포스트잇이 하위 노드를 덮고 Ewrr 포스트잇이 노드와 겹침(제보 재현)",
+        "ok": true,
+        "detail": "[\"Ewrr(node)↔연말정산 체크(node) 260.0x18.0\",\"Ewrr(node)↔메모(sticky) 120.0x99.0\",\"월세 세액 공제(node)↔메모(sticky) 80.0x88.0\",\"월세 세액 공제(node)↔메모(sticky) 200.0x28.0\",\"새 작업(node)↔새 작업 두번째(node) 30.0x88.0\",\"메모(sticky)↔메모(sticky) 40.0x105.0\"]"
+      },
+      {
+        "name": "A2 45%에서 내부 정렬 클릭 → 45%·34%·100% 모든 배율에서 노드·포스트잇 렌더 바운딩 박스 교차 0(월드·화면)",
+        "ok": true,
+        "detail": "[{\"z\":0.45,\"w\":[],\"s\":[]},{\"z\":0.34,\"w\":[],\"s\":[]},{\"z\":1,\"w\":[],\"s\":[]}]"
+      },
+      {
+        "name": "A3 45%·34%·100% 모든 배율에서 프로젝트 클러스터(루트+하위+연결 포스트잇, 독립 포스트잇 포함) 바운딩 박스 교차 0",
+        "ok": true,
+        "detail": "[{\"z\":0.45,\"cw\":[],\"cs\":[]},{\"z\":0.34,\"cw\":[],\"cs\":[]},{\"z\":1,\"cw\":[],\"cs\":[]}]"
+      },
+      {
+        "name": "A4 45% 배율에서 노드 9·포스트잇 5 모두 렌더됨 · 정렬 토스트 표시",
+        "ok": true,
+        "detail": "{\"nodes\":9,\"stickies\":5,\"toast\":\"내부 정렬: 하위 노드 8개 · 포스트잇 4개 · 클러스터 3개 이동 정돈\"}"
+      },
+      {
+        "name": "B1 첫 클러스터(Ewrr) 루트 위치는 그대로 유지(사용자가 잡은 큰 틀 보존)",
+        "ok": true,
+        "detail": "{\"before\":{\"x\":980,\"y\":760,\"id\":\"nod_mya2z3by_1c2v9hv\"},\"after\":{\"x\":980,\"y\":760,\"id\":\"nod_mya2z3by_1c2v9hv\"}}"
+      },
+      {
+        "name": "B2 하위 작업 2개(월세 세액 공제·병원 보험금)가 루트 오른쪽 같은 열(x 동일)에 실제 렌더 높이로 세로 간격 ≥ 28",
+        "ok": true,
+        "detail": "{\"c1\":{\"x\":1752,\"y\":946,\"h\":48},\"c2\":{\"x\":1752,\"y\":1062,\"h\":48},\"gap\":68}"
+      },
+      {
+        "name": "B3 연결 포스트잇 4장 모두 부모 노드의 오른쪽 전용 열(겹침 0) · 긴 포스트잇 2장은 실제 글 분량 높이(≥250px) 반영",
+        "ok": true,
+        "detail": "{\"rows\":[{\"sid\":\"jt14\",\"x\":1360,\"pRight\":1320,\"rightOfParent\":true,\"h\":133},{\"sid\":\"0615\",\"x\":1440,\"pRight\":1400,\"rightOfParent\":true,\"h\":315},{\"sid\":\"yb16\",\"x\":1440,\"pRight\":1400,\"rightOfParent\":true,\"h\":295},{\"sid\":\"0d17\",\"x\":1500,\"pRight\":1460,\"rightOfParent\":true,\"h\":133}],\"longH\":315}"
+      },
+      {
+        "name": "B4 Ghnj 하위 3개도 같은 열 + 세로 간격 ≥ 28(겹침 0)",
+        "ok": true,
+        "detail": "[{\"x\":1652,\"y\":1830,\"h\":48},{\"x\":1652,\"y\":1946,\"h\":48},{\"x\":1652,\"y\":2062,\"h\":48}]"
+      },
+      {
+        "name": "C1 잠근 하위 노드는 내부 정렬에서도 제자리 · 나머지 재정렬 후에도 겹침 0",
+        "ok": true,
+        "detail": "{\"lockPos\":{\"x\":1752,\"y\":1062},\"after\":{\"x\":1752,\"y\":1062,\"id\":\"nod_mya2z3cr_dum57e10\"},\"wo\":[]}"
+      },
+      {
+        "name": "D1 iPad 1024×768: 45% 내부 정렬 후 45%·34%·100% 모두 노드 9·포스트잇 5 렌더 · 교차 0(월드·화면)",
+        "ok": true,
+        "detail": "[{\"z\":0.45,\"w\":[],\"s\":[]},{\"z\":0.34,\"w\":[],\"s\":[]},{\"z\":1,\"w\":[],\"s\":[]}]"
+      },
+      {
+        "name": "D2 iPad 1024×768: 클러스터 바운딩 박스 교차 0(월드·화면)",
+        "ok": true,
+        "detail": "[{\"z\":0.45,\"cw\":[],\"cs\":[]},{\"z\":0.34,\"cw\":[],\"cs\":[]},{\"z\":1,\"cw\":[],\"cs\":[]}]"
+      },
+      {
+        "name": "E1 iPad 1024×768 하단 도킹 3개(오늘·예정·미정): 가로 폭 균등(±3px) · 도크 오른쪽 끝까지 꽉 채움(빈 공간 없음)",
+        "ok": true,
+        "detail": "{\"dockW\":960,\"ws\":[{\"k\":\"today\",\"x\":123,\"w\":292.7,\"right\":415.6},{\"k\":\"scheduled\",\"x\":425,\"w\":292.7,\"right\":717.3},{\"k\":\"unscheduled\",\"x\":726,\"w\":292.7,\"right\":1019}]}"
+      },
+      {
+        "name": "E2 iPad 1024×768: 도킹 카드 전체가 뷰포트 안(하단 잘림 0) · 카드 높이가 도크 높이에 맞춰짐",
+        "ok": true,
+        "detail": "{\"vh\":768,\"dockBottom\":768,\"cards\":[{\"k\":\"today\",\"y\":514,\"bottom\":763,\"h\":249},{\"k\":\"scheduled\",\"y\":514,\"bottom\":763,\"h\":249},{\"k\":\"unscheduled\",\"y\":514,\"bottom\":763,\"h\":249}]}"
+      },
+      {
+        "name": "E3 iPad 1024×768 미정 6개: 카드 내부 리스트 스크롤(scrollHeight>clientHeight) · 끝까지 스크롤하면 마지막 항목이 카드 안에 온전히 보임",
+        "ok": true,
+        "detail": "{\"scrollable\":true,\"scrollH\":245,\"clientH\":181,\"scrollTop\":64,\"scTop\":569,\"scBottom\":750,\"vh\":768,\"lastBottom\":750,\"lastText\":\"미정 작업 6 ✎\"}"
+      },
+      {
+        "name": "E4 iPad 1024×768: 오늘·예정 카드도 내부 스크롤 컨테이너(overflow auto) · 목록이 짧으면 스크롤 없음",
+        "ok": true,
+        "detail": "[{\"k\":\"today\",\"sh\":195,\"ch\":195},{\"k\":\"scheduled\",\"sh\":195,\"ch\":195},{\"k\":\"unscheduled\",\"sh\":245,\"ch\":181}]"
+      },
+      {
+        "name": "E5 낮은 뷰포트(1024×660): 도킹 카드 전체가 화면 안 · 도크 높이 제한(≤42% 캔버스 영역) · 카드 하단 잘림 0",
+        "ok": true,
+        "detail": "{\"vh\":660,\"dockH\":253.7,\"dockBottom\":660,\"cards\":[{\"k\":\"today\",\"bottom\":655,\"h\":242.7},{\"k\":\"scheduled\",\"bottom\":655,\"h\":242.7},{\"k\":\"unscheduled\",\"bottom\":655,\"h\":242.7}]}"
+      },
+      {
+        "name": "E6 낮은 뷰포트(1024×660): 미정 6개 내부 스크롤로 마지막 항목까지 도달 · 폭 균등 유지",
+        "ok": true,
+        "detail": "{\"scrollable\":true,\"scrollH\":245,\"clientH\":175,\"scrollTop\":70,\"scTop\":467.3,\"scBottom\":642,\"vh\":660,\"lastBottom\":642.3,\"lastText\":\"미정 작업 6 ✎\"}"
+      },
+      {
+        "name": "E7 하단 도킹 위젯 1개·2개·4개 모두 가로 폭 균등(±3px) · 오른쪽 빈 공간 없이 도크 끝까지 채움",
+        "ok": true,
+        "detail": "[{\"n\":1,\"ok\":true,\"ws\":[{\"k\":\"today\",\"w\":896,\"right\":1019,\"dockR\":1024}]},{\"n\":2,\"ok\":true,\"ws\":[{\"k\":\"today\",\"w\":444,\"right\":566},{\"k\":\"scheduled\",\"w\":444,\"right\":1019}]},{\"n\":4,\"ok\":true,\"ws\":[{\"k\":\"today\",\"w\":217,\"right\":340},{\"k\":\"scheduled\",\"w\":217,\"right\":567},{\"k\":\"unscheduled\",\"w\":217,\"right\":793},{\"k\":\"focus\",\"w\":217,\"right\":1019}]}]"
+      },
+      {
+        "name": "F1 PC 1440×900 홈 집중 도구: 숫자(30:00)+▷ 아이콘 묶음이 링 정중앙 광학 균형(위·아래 여백 차 ≤2.5px · 숫자-아이콘 간격 3~12px · 재생 44px)",
+        "ok": true,
+        "detail": "{\"ringW\":164,\"ringH\":164,\"topGap\":49,\"bottomGap\":49,\"midGap\":8,\"cxOff\":-0.0078125,\"playW\":44,\"playH\":44,\"timeH\":38}"
+      },
+      {
+        "name": "F2 실행 중(‖ 일시정지 아이콘) 상태에서도 링 중앙 균형 유지",
+        "ok": true,
+        "detail": "{\"runningCls\":true,\"runM\":{\"ringW\":164,\"ringH\":164,\"topGap\":49,\"bottomGap\":49,\"midGap\":8,\"cxOff\":-0.0078125,\"playW\":44,\"playH\":44,\"timeH\":38}}"
+      },
+      {
+        "name": "F3 시간 클릭 입력 모드(시간 입력칸+재생 버튼)에서도 링 중앙 균형 유지",
+        "ok": true,
+        "detail": "{\"hasInput\":true,\"editM\":{\"ringW\":164,\"ringH\":164,\"topGap\":44.5,\"bottomGap\":44.5,\"midGap\":8,\"cxOff\":0,\"playW\":44,\"playH\":44,\"timeH\":47}}"
+      },
+      {
+        "name": "F4 다크·라이트·혼합 3테마 모두 링 중앙 균형 유지(숫자·아이콘 위치 동일)",
+        "ok": true,
+        "detail": "[{\"th\":\"dark\",\"top\":49,\"bottom\":49,\"mid\":8},{\"th\":\"light\",\"top\":49,\"bottom\":49,\"mid\":8},{\"th\":\"hybrid\",\"top\":49,\"bottom\":49,\"mid\":8}]"
+      },
+      {
+        "name": "F5 iPad 1024×768 홈(좁은 레일 136px 링): 링 중앙 균형 유지(위·아래 여백 차 ≤2.5px · 재생 44px)",
+        "ok": true,
+        "detail": "{\"ringW\":136,\"ringH\":136,\"topGap\":39,\"bottomGap\":39,\"midGap\":8,\"cxOff\":-0.0078125,\"playW\":44,\"playH\":44,\"timeH\":30}"
+      },
+      {
+        "name": "F6 좁은 200px 컴팩트 폭(캔버스 고정 위젯): 136px 링 중앙 균형 유지 + 가로 넘침 없음",
+        "ok": true,
+        "detail": "{\"ringW\":136,\"ringH\":136,\"topGap\":39,\"bottomGap\":39,\"midGap\":8,\"cxOff\":-0.0078125,\"playW\":44,\"playH\":44,\"timeH\":30}"
+      },
+      {
+        "name": "G1 페이지·콘솔 오류 없음",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "총계",
+        "ok": true,
+        "detail": "통과 25 · 실패 0"
+      }
+    ]
+  }
+}

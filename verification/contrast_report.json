@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30 20:09:59",
+  "generatedAt": "2026-12-30 20:57:11",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -1905,6 +1905,141 @@
       "fg": "#2563EB",
       "bg": "#FFFFFF",
       "ratio": 5.17,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 노드 제목 #B6C4D6 / 완료 카드 #1C2433",
+      "fg": "#B6C4D6",
+      "bg": "#1C2433",
+      "ratio": 8.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 노드 취소선 #93C5FD / 완료 카드 #1C2433",
+      "fg": "#93C5FD",
+      "bg": "#1C2433",
+      "ratio": 8.63,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 프로젝트 제목 #B6C4D6 / #16212F",
+      "fg": "#B6C4D6",
+      "bg": "#16212F",
+      "ratio": 9.17,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 프로젝트 취소선 #93C5FD / #16212F",
+      "fg": "#93C5FD",
+      "bg": "#16212F",
+      "ratio": 9.01,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 체크리스트 글씨 #94A3B8 / 카드 #263349",
+      "fg": "#94A3B8",
+      "bg": "#263349",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 다크 완료 체크리스트 취소선 #A9B7C9 / 카드 #263349",
+      "fg": "#A9B7C9",
+      "bg": "#263349",
+      "ratio": 6.24,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 노드 제목 #475569 / #EDF1F6",
+      "fg": "#475569",
+      "bg": "#EDF1F6",
+      "ratio": 6.68,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 노드 취소선 #334155 / #EDF1F6",
+      "fg": "#334155",
+      "bg": "#EDF1F6",
+      "ratio": 9.13,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 프로젝트 제목 #475569 / #E4EBF5",
+      "fg": "#475569",
+      "bg": "#E4EBF5",
+      "ratio": 6.31,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 프로젝트 취소선 #334155 / #E4EBF5",
+      "fg": "#334155",
+      "bg": "#E4EBF5",
+      "ratio": 8.63,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 체크리스트 글씨 #64748B / #FFFFFF",
+      "fg": "#64748B",
+      "bg": "#FFFFFF",
+      "ratio": 4.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 라이트 완료 체크리스트 취소선 #475569 / #FFFFFF",
+      "fg": "#475569",
+      "bg": "#FFFFFF",
+      "ratio": 7.58,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 혼합 완료 프로젝트 제목 #B6C4D6 / #141B26",
+      "fg": "#B6C4D6",
+      "bg": "#141B26",
+      "ratio": 9.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r38 혼합 완료 프로젝트 취소선 #93C5FD / #141B26",
+      "fg": "#93C5FD",
+      "bg": "#141B26",
+      "ratio": 9.59,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r38 폭죽 포인트 라임 #D4F875 / 다크 캔버스 #121A29",
+      "fg": "#D4F875",
+      "bg": "#121A29",
+      "ratio": 14.5,
       "min": 3.0,
       "kind": "ui",
       "ok": true

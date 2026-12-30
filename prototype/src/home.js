@@ -17,7 +17,7 @@ import {
   isProjectItem,
   findOpenNodePosition,
   LAYOUT,
-} from './store.js?v=r17-20261230h';
+} from './store.js?v=r17-20261230i';
 import {
   HOME_WIDGET_KEYS,
   HOME_GRID_GAP,
@@ -42,9 +42,9 @@ import {
   dockPanelEdge,
   pruneDockTree,
   dockLeaves,
-} from './workspace.js?v=r17-20261230h';
-import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230h';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261230h';
+} from './workspace.js?v=r17-20261230i';
+import { twFocusHtml, twCalendarHtml, twRefreshCalendars, initTimeWidgets, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230i';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261230i';
 
 const GAP = HOME_GRID_GAP;
 const DOCK_ZONE = 72;
@@ -1839,6 +1839,7 @@ export function createHome(props) {
   let progressBaseline = null;
   let pendingCelebration = null;
   let checkingCelebrations = false;
+  let confettiCleanupTimer = null;
 
   function snapshotProjectProgress(st) {
     const out = new Map();
@@ -1874,25 +1875,90 @@ export function createHome(props) {
     if (!pendingCelebration || !celebrateEl) return;
     if (celebrateTitleEl) celebrateTitleEl.textContent = `‘${pendingCelebration.title}’`;
     celebrateEl.hidden = false;
-    fireConfetti();
+    fireConfetti(pendingCelebration.id);
   }
-  function fireConfetti() {
-    if (!confettiEl) return;
-    confettiEl.innerHTML = '';
-    const colors = ['#3B82F6', '#60A5FA', '#F3F6FA', '#94A3B8'];
-    for (let i = 0; i < 36; i += 1) {
-      const sp = document.createElement('i');
-      sp.className = 'hm-confetti-bit';
-      sp.style.left = `${5 + Math.random() * 90}%`;
-      sp.style.background = colors[i % colors.length];
-      sp.style.animationDelay = `${Math.random() * 0.25}s`;
-      sp.style.animationDuration = `${0.9 + Math.random() * 0.7}s`;
-      sp.style.width = `${5 + Math.random() * 5}px`;
-      sp.style.height = `${8 + Math.random() * 8}px`;
-      confettiEl.appendChild(sp);
+  // r38: 방사형 폭죽(burst) — 완료된 프로젝트 노드·카드 중앙(없으면 화면 중앙)에서 사방으로 퍼졌다가 감속·중력·축소 후 사라진다.
+  function confettiOrigin(itemId) {
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    if (itemId) {
+      const id = (window.CSS && CSS.escape) ? CSS.escape(String(itemId)) : String(itemId).replace(/["\\]/g, '\\$&');
+      const selectors = [
+        `.node[data-item-id="${id}"]`,
+        `.hm-proj-card[data-id="${id}"]`,
+        `.hm-item[data-hm-item="${id}"]`,
+        `.ws-item[data-ws-item="${id}"]`,
+        `.tv-row[data-tv-row="${id}"]`,
+        `.m-card[data-m-project="${id}"]`,
+        `.m-row[data-m-item="${id}"]`,
+      ];
+      for (const sel of selectors) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2) continue;
+        if (r.right <= 0 || r.bottom <= 0 || r.left >= vw || r.top >= vh) continue;
+        return {
+          x: Math.max(8, Math.min(vw - 8, r.left + r.width / 2)),
+          y: Math.max(8, Math.min(vh - 8, r.top + r.height / 2)),
+        };
+      }
     }
+    return { x: vw / 2, y: vh / 2 };
+  }
+  function fireConfetti(itemId) {
+    if (!confettiEl) return;
+    if (confettiCleanupTimer) { clearTimeout(confettiCleanupTimer); confettiCleanupTimer = null; }
+    confettiEl.innerHTML = '';
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { confettiEl.hidden = true; return; }
+    const origin = confettiOrigin(itemId);
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isLight = theme === 'light' || theme === 'hybrid';
+    const colors = isLight
+      ? ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#A3C93A', '#1D4ED8']
+      : ['#3B82F6', '#60A5FA', '#93C5FD', '#DBEAFE', '#D4F875', '#F3F6FA'];
+    // 두 발을 120ms 시차로 터뜨려 폭죽이 살짝 겹치며 퍼지게 한다(과하지 않게 총 52개)
+    const shells = [
+      { count: 30, delay: 0, speed: 1 },
+      { count: 22, delay: 120, speed: 0.82 },
+    ];
+    let maxEnd = 0;
     confettiEl.hidden = false;
-    setTimeout(() => { confettiEl.hidden = true; confettiEl.innerHTML = ''; }, 1700);
+    for (const shell of shells) {
+      for (let i = 0; i < shell.count; i += 1) {
+        const sp = document.createElement('i');
+        sp.className = 'hm-confetti-bit';
+        const angle = (i / shell.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+        const reach = (90 + Math.random() * 130) * shell.speed;
+        const dx = Math.cos(angle) * reach;
+        const dy = Math.sin(angle) * reach * 0.86 + 18; // 세로는 살짝 눌러 타원형으로 + 아래쪽 중력 편향
+        const dur = Math.round((720 + Math.random() * 260) / shell.speed);
+        const delay = shell.delay + Math.round(Math.random() * 30);
+        const w = 5 + Math.random() * 5;
+        const h = 7 + Math.random() * 8;
+        const rot = Math.round((Math.random() < 0.5 ? -1 : 1) * (220 + Math.random() * 420));
+        sp.style.left = `${origin.x}px`;
+        sp.style.top = `${origin.y}px`;
+        sp.style.width = `${w.toFixed(1)}px`;
+        sp.style.height = `${h.toFixed(1)}px`;
+        sp.style.background = colors[(i + shell.count) % colors.length];
+        sp.style.borderRadius = Math.random() < 0.3 ? '50%' : '2px';
+        sp.style.setProperty('--cf-dx', `${dx.toFixed(1)}px`);
+        sp.style.setProperty('--cf-dy', `${dy.toFixed(1)}px`);
+        sp.style.setProperty('--cf-rot', `${rot}deg`);
+        sp.style.setProperty('--cf-dur', `${dur}ms`);
+        sp.style.setProperty('--cf-delay', `${delay}ms`);
+        confettiEl.appendChild(sp);
+        maxEnd = Math.max(maxEnd, dur + delay);
+      }
+    }
+    // 버스트 종료 후 DOM 잔여물 0 — 타이머도 하나만 유지해 중복 발사 시 누수 없음
+    confettiCleanupTimer = setTimeout(() => {
+      confettiEl.hidden = true;
+      confettiEl.innerHTML = '';
+      confettiCleanupTimer = null;
+    }, maxEnd + 120);
   }
   function closeCelebration() {
     if (celebrateEl) celebrateEl.hidden = true;
