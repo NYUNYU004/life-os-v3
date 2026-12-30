@@ -1,0 +1,466 @@
+{
+  "selftest": {
+    "passed": 66,
+    "failed": 0,
+    "page_errors": [],
+    "results": [
+      {
+        "name": "A1 홈 진행 중 프로젝트 카드: 역할 button·tabindex=0 · 호버 액션 ✏️(.hm-proj-edit) · 🗑️(.hm-proj-del) 존재 · 평소 opacity 0",
+        "ok": true,
+        "detail": "tag=DIV role=button edit=true del=true op=0"
+      },
+      {
+        "name": "A2 프로젝트 카드 액션에 포커스(:focus-within) → ✏️·🗑️ opacity 1 · pointer-events auto",
+        "ok": true,
+        "detail": "edit=1 del=1"
+      },
+      {
+        "name": "A3 카드 레이아웃: ✏️·🗑️ 버튼이 이름·0% 수치·진행바·메타와 겹침 0 · 카드 안쪽에 배치",
+        "ok": true,
+        "detail": "edit=639,544 22x22 nameRight=606 pctLeft=612 inside=true"
+      },
+      {
+        "name": "A4 ✏️ 클릭 → 카드 안에 인라인 이름 입력칸(.hm-proj-rename) 표시·포커스 · 카드 클릭(캔버스 이동) 발동 안 함",
+        "ok": true,
+        "detail": "val=하위 있는 프로젝트 focus=true view=today"
+      },
+      {
+        "name": "A5 Enter 저장 → 프로젝트 이름 변경 · 카드 즉시 갱신 · 되돌리기 토스트 · 캔버스 이동 없음",
+        "ok": true,
+        "detail": "title=이름 바꾼 프로젝트 card=true toast=프로젝트 이름을 ‘이름 바꾼 프로젝트’(으)로 수정했어"
+      },
+      {
+        "name": "A6 이름 수정 되돌리기 → 원래 이름 복원",
+        "ok": true,
+        "detail": "하위 있는 프로젝트"
+      },
+      {
+        "name": "A7 인라인 이름 수정 Escape → 취소(이름 유지 · 입력칸 닫힘)",
+        "ok": true,
+        "detail": "title=하위 있는 프로젝트"
+      },
+      {
+        "name": "A8 🗑️(하위 없는 프로젝트) → 확인 모달 없이 즉시 삭제 · 카드 사라짐 · 되돌리기 토스트 · 캔버스 이동 없음",
+        "ok": true,
+        "detail": "conf=false gone=true toast=‘혼자 프로젝트’ 프로젝트를 삭제했어요.되돌리기✕ view=today"
+      },
+      {
+        "name": "A9 삭제 되돌리기 → 프로젝트·카드 복원",
+        "ok": true,
+        "detail": "item=true"
+      },
+      {
+        "name": "A10 🗑️(하위 작업 있는 프로젝트) → 확인 모달(제목·하위 2개 안내·삭제 버튼) · 실수로 통째로 삭제되지 않음",
+        "ok": true,
+        "detail": "open=true msg=‘하위 있는 프로젝트’ 프로젝트와 하위 작업 2개를 함께 삭제합니다. 캔버스 노드와 연결선도 함께 사라지며,"
+      },
+      {
+        "name": "A11 확인 모달 취소 → 프로젝트·하위 작업 그대로 유지",
+        "ok": true,
+        "detail": "kept=true"
+      },
+      {
+        "name": "A12 확인 모달 [삭제] → 프로젝트 + 하위 작업 2개 + 캔버스 노드 함께 삭제 · 되돌리기 토스트",
+        "ok": true,
+        "detail": "proj=false kidsGone=true nodeGone=true"
+      },
+      {
+        "name": "A13 삭제 Undo 1회 → 프로젝트·하위 작업 2개 복원",
+        "ok": true,
+        "detail": "proj=true"
+      },
+      {
+        "name": "A14 카드 본체 클릭(버튼 아님) → 기존처럼 캔버스에서 보기로 이동",
+        "ok": true,
+        "detail": "view=canvas node=true"
+      },
+      {
+        "name": "A15 프로젝트 카드 ✏️·🗑️ 아이콘 대비: 다크·라이트·혼합 3모드 모두 ≥ 4.5:1",
+        "ok": true,
+        "detail": "dark:10.3/10.3 light:12.8/12.8 hybrid:12.8/12.8"
+      },
+      {
+        "name": "B1 프로젝트 카드 우클릭 → 컨텍스트 메뉴(#hm-proj-menu): 캔버스에서 보기 · 이름 수정 · 삭제 · 화면 안",
+        "ok": true,
+        "detail": "캔버스에서 보기 / 이름 수정 / 삭제"
+      },
+      {
+        "name": "B2 우클릭 메뉴 [이름 수정] → 메뉴 닫힘 · 인라인 이름 입력칸 표시·포커스",
+        "ok": true,
+        "detail": "menu=false input=true"
+      },
+      {
+        "name": "B3 우클릭 메뉴 열림 → Escape 로 닫힘",
+        "ok": true,
+        "detail": "open=true closed=true"
+      },
+      {
+        "name": "B4 우클릭 메뉴 바깥 클릭 → 닫힘",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "B5 우클릭 메뉴 [캔버스에서 보기] → 캔버스 전환 · 프로젝트 노드 표시",
+        "ok": true,
+        "detail": "view=canvas"
+      },
+      {
+        "name": "B6 우클릭 메뉴 [삭제] → 즉시 삭제 + 되돌리기 토스트 + 메뉴 닫힘",
+        "ok": true,
+        "detail": "gone=true"
+      },
+      {
+        "name": "B7 우클릭 메뉴 [삭제](하위 있는 프로젝트) → 확인 모달로 안전 삭제",
+        "ok": true,
+        "detail": "open=true"
+      },
+      {
+        "name": "C1 다크 확인 필요(빈 상태): 배경 #223047(기존 #1E293B보다 밝음) · 블루/스틸 테두리 rgba(96,165,250,0.4)",
+        "ok": true,
+        "detail": "bg=rgb(34, 48, 71) border=rgba(96, 165, 250, 0.4) lum=0.029>0.022"
+      },
+      {
+        "name": "C2 다크 확인 필요(빈 상태): 배지 #DBEAFE(on #2B4166) · 안내문 #E2E8F0 · 알림함 › #93C5FD · 대비 ≥ 4.5",
+        "ok": true,
+        "detail": "none=10.77 hint=7.36 tag=8.39"
+      },
+      {
+        "name": "C3 다크 확인 필요(알림 있음): 배경 #223047 유지 · 안내 문구 .tv-q-text #F1F5F9 대비 ≥ 7 · 배지 색 대비 ≥ 4.5 · 강조(glow) 클래스 적용",
+        "ok": true,
+        "detail": "compact=true text=rgb(241, 245, 249) r=12.12 tagR=9.34 cls=hm-card hm-alert-card is-glow-required"
+      },
+      {
+        "name": "C4 다크 확인 필요(펼침): 본문 .hm-alert-qtext #E2E8F0 대비 ≥ 4.5 · 태그·버튼 시인성",
+        "ok": true,
+        "detail": "color=rgb(226, 232, 240) r=10.77"
+      },
+      {
+        "name": "C5 라이트·혼합 확인 필요 배너는 기존 밝은 아이스 블루(#EFF6FF·#0F172A) 유지 · 대비 ≥ 4.5",
+        "ok": true,
+        "detail": "light:true hybrid:true"
+      },
+      {
+        "name": "D1 다크모드 .brand-logo → 밝은 로고(pplan-icon-bright.svg)로 표시(content url 교체)",
+        "ok": true,
+        "detail": "content=url(\"https://nyunyu004.github.io/life-os-v3/prototype/assets/pplan-ico"
+      },
+      {
+        "name": "D2 pplan-icon-bright.svg: 밝은 애저/스카이 블루 #60A5FA 심볼 + 어두운 눈(#0B1220) · 눈 대비 ≥ 4.5 · 심볼 대비(다크 상단바 #1C2638) ≥ 4.5",
+        "ok": true,
+        "detail": "eye=7.36 topbar=5.97 topbarBg=rgb(28, 38, 56)"
+      },
+      {
+        "name": "D3 라이트 모드: 로고는 기존 #2563EB 원본 유지(content 교체 없음 · img src pplan-icon.svg) · 흰 상단바 대비 ≥ 4.5",
+        "ok": true,
+        "detail": "content=normal srcOk=true"
+      },
+      {
+        "name": "D4 혼합 모드: 흰 칩(#FFFFFF) 위 기존 #2563EB 로고 유지(content 교체 없음) · 대비 ≥ 4.5",
+        "ok": true,
+        "detail": "content=normal bg=rgb(255, 255, 255)"
+      },
+      {
+        "name": "E1 텍스트 메모 포스트잇(앞에 빈 줄이 있어도) 접힘 → 첫 번째 비어 있지 않은 본문 줄 요약 · \"빈 메모\" 아님 · \"0개 항목\" 배지 없음",
+        "ok": true,
+        "detail": "prev=\"연결 포스트잇 본문 첫 줄\" count=\"\""
+      },
+      {
+        "name": "E2 체크리스트 메모 포스트잇 접힘 → 첫 번째 비어 있지 않은 항목 + 전체 개수(4개 항목)",
+        "ok": true,
+        "detail": "prev=\"첫 체크 항목\" count=\"4개 항목\""
+      },
+      {
+        "name": "E3 정말 내용이 비어 있는 텍스트 메모 접힘 → \"빈 메모\"",
+        "ok": true,
+        "detail": "prev=\"빈 메모\""
+      },
+      {
+        "name": "E4 공백·들여쓰기로 시작하는 본문도 trim 후 첫 비어 있지 않은 줄 요약",
+        "ok": true,
+        "detail": "prev=\"제목이 아니라 본문 첫 줄\""
+      },
+      {
+        "name": "E5 펼치면 본문 textarea 에 메모 원문 · 다시 접으면 같은 첫 줄 요약 유지",
+        "ok": true,
+        "detail": "expanded=연결 포스트잇 본문 첫 줄 collapsed=연결 포스트잇 본문 첫 줄"
+      },
+      {
+        "name": "F1 캔버스 오늘 빠른 추가 폼: [입력칸][추가][✕] 한 줄 유지(세로 차 ≤ 4px) · ✕ 가 오른쪽 끝 · 폼 밖 넘침 없음",
+        "ok": true,
+        "detail": "input=101,652,229,32 submit=335,652,43,32 cancel=383,654,28,28"
+      },
+      {
+        "name": "F2 캔버스 예정 빠른 추가 폼: 2행 정렬 — 1행 [입력칸(flex)][✕], 2행 [날짜][추가] · ✕ 혼자 다음 줄로 떨어지지 않음",
+        "ok": true,
+        "detail": "input=457,624,262,32 cancel=739,624,28,32 date=457,661,262,32 submit=724,661,43,32 formW=310"
+      },
+      {
+        "name": "F3 캔버스 예정 예정일 입력칸 폭 넓음(폼 폭의 50% 이상) · 두 행 모두 폼 안쪽 정렬 · 오른쪽 정렬 맞춤",
+        "ok": true,
+        "detail": "dateW=262/310 cancelRight=767 submitRight=767"
+      },
+      {
+        "name": "F4 캔버스 예정 폼이 좁아져도(220px) ✕ 는 1행 오른쪽에 붙어 있고 입력칸과 겹치지 않음",
+        "ok": true,
+        "detail": "narrow input=457,624,262,32 cancel=739,624,28,32"
+      },
+      {
+        "name": "F5 캔버스 미정 위젯: 하단 점선 \"+ 빠른 추가\" 제거 · 오늘·예정과 동일하게 헤더 + 버튼만 존재",
+        "ok": true,
+        "detail": "bottom=false headPlus=true"
+      },
+      {
+        "name": "F6 캔버스 미정 헤더 + → 빠른 추가 폼 한 줄 [입력칸][추가][✕] · ✕ 분리 없음",
+        "ok": true,
+        "detail": "input=813,624,229,32 cancel=1095,626,28,28"
+      },
+      {
+        "name": "F7 홈 미정 위젯: 하단 \"캔버스에서 정리 →\" 버튼 유지 · 헤더 + 로 빠른 추가 폼 열림",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "F8 홈 오늘 빠른 추가 폼: [입력칸][추가][✕] 한 줄 유지 · ✕ 가 오른쪽 끝",
+        "ok": true,
+        "detail": "input=266,342,164,30 submit=435,342,43,30 cancel=483,342,28,30"
+      },
+      {
+        "name": "F9 홈 예정 빠른 추가 폼: 2행 정렬 — 1행 [입력칸][✕], 2행 [날짜][추가] · 입력칸·날짜 폭 넓음 · 넘침 없음",
+        "ok": true,
+        "detail": "input=555,318,197,30 cancel=772,318,28,30 date=555,353,197,30 submit=757,353,43,30"
+      },
+      {
+        "name": "F10 홈 예정 폼이 좁아져도(200px) ✕ 는 1행 오른쪽 · 줄바꿈 분리 없음",
+        "ok": true,
+        "detail": "cancel=772,318,28,30 form=555,318,245,65"
+      },
+      {
+        "name": "F11 홈 미정 빠른 추가 폼: 한 줄 [입력칸][추가][✕] · ✕ 분리 없음",
+        "ok": true,
+        "detail": "input=845,318,164,30 cancel=1062,318,28,30"
+      },
+      {
+        "name": "F12 빠른 추가 폼 ✕·추가 버튼 대비: 다크·라이트·혼합 3모드 ≥ 4.5:1",
+        "ok": true,
+        "detail": "dark:5.7/5.2 light:6.7/5.2 hybrid:6.7/5.2"
+      },
+      {
+        "name": "G1 캔버스 예정 날짜 박스 클릭 → 중간 팝오버(.ws-date-pop) 없음 · 날짜 박스 위치에 <input type=date> 즉시 활성화(포커스 · 값=그 날짜) · showPicker() 즉시 호출",
+        "ok": true,
+        "detail": "type=date val=2027-01-01 focus=true pop=false spy=1"
+      },
+      {
+        "name": "G2 네이티브 date 입력이 클릭한 날짜 박스 바로 아래·화면 안에 앵커됨(showPicker 즉시 호출 가능 상태)",
+        "ok": true,
+        "detail": "input=455,667 boxBottom=661"
+      },
+      {
+        "name": "G3 날짜 선택(change) 즉시 그룹 일괄 변경 — 같은 날짜 2개만 새 날짜로 · 다른 날짜 그대로 · 픽커 닫힘 · Undo 토스트",
+        "ok": true,
+        "detail": "A=2027-01-04 B=2027-01-04 C=2027-01-02 picker=false"
+      },
+      {
+        "name": "G4 날짜 변경 Undo 1회 → 원래 날짜 복원",
+        "ok": true,
+        "detail": "due=2027-01-01"
+      },
+      {
+        "name": "G5 날짜 픽커 Escape → 닫힘 · 날짜 변경 없음",
+        "ok": true,
+        "detail": "due=2027-01-01"
+      },
+      {
+        "name": "G6 showPicker 미지원 폴백 → 기존 예정 날짜 팝오버(.ws-date-pop) 열림 · 적용 시 일괄 변경",
+        "ok": true,
+        "detail": "pop=true applied=true"
+      },
+      {
+        "name": "G7 홈 예정 날짜 박스 클릭 → 중간 팝오버(.hm-date-pop) 없음 · 네이티브 date 입력 즉시 활성화 · showPicker() 즉시 호출",
+        "ok": true,
+        "detail": "val=2027-01-01 focus=true pop=false spy=1"
+      },
+      {
+        "name": "G8 홈 날짜 선택 즉시 그룹 일괄 변경 · 픽커 닫힘",
+        "ok": true,
+        "detail": "applied=true"
+      },
+      {
+        "name": "G9 홈 날짜 변경 Undo → 원복",
+        "ok": true,
+        "detail": "due=2027-01-01"
+      },
+      {
+        "name": "H1 캔버스 오늘 빠른 추가 제출 → 항목 생성 · 입력칸에 방금 쓴 글자 남지 않음(value=\"\")",
+        "ok": true,
+        "detail": "item=true due=2026-12-30 input=\"\""
+      },
+      {
+        "name": "H2 캔버스 예정 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value=\"\") · 날짜 유지",
+        "ok": true,
+        "detail": "item=true due=2026-12-31 input=\"\""
+      },
+      {
+        "name": "H3 캔버스 미정 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value=\"\")",
+        "ok": true,
+        "detail": "item=true due=null input=\"\""
+      },
+      {
+        "name": "H4 홈 오늘 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value=\"\")",
+        "ok": true,
+        "detail": "item=true due=2026-12-30 input=\"\""
+      },
+      {
+        "name": "H5 홈 예정 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value=\"\") · 날짜 유지",
+        "ok": true,
+        "detail": "item=true due=2026-12-31 input=\"\""
+      },
+      {
+        "name": "H6 홈 미정 빠른 추가 제출 → 항목 생성 · 입력칸 비움(value=\"\")",
+        "ok": true,
+        "detail": "item=true due=null input=\"\""
+      },
+      {
+        "name": "H7 빈 입력칸으로 연속 추가도 정상 — 두 번째 항목 생성 후에도 입력칸 비어 있음",
+        "ok": true,
+        "detail": "item=true input=\"\""
+      },
+      {
+        "name": "Z1 페이지 오류·콘솔 오류 없음",
+        "ok": true,
+        "detail": ""
+      },
+      {
+        "name": "총계 — 통과 65 · 실패 0",
+        "ok": true,
+        "detail": "passed=65 failed=0"
+      }
+    ]
+  },
+  "live_version": "https://nyunyu004.github.io/life-os-v3/prototype/src/app.js?v=r17-20261230e",
+  "dark_alert": {
+    "cls": "hm-card hm-alert-card is-glow-required",
+    "bg": "rgb(34, 48, 71)",
+    "border": "rgba(59, 130, 246, 0.83)",
+    "tagColor": "rgb(219, 234, 254)",
+    "tagBg": "rgb(31, 58, 99)",
+    "none": null,
+    "noneText": null,
+    "hint": null,
+    "qText": "rgb(241, 245, 249)",
+    "qTextContent": "마감이 1일 지났는데, 오늘 처리할까요?"
+  },
+  "dark_logo": {
+    "content": "url(\"https://nyunyu004.github.io/life-os-v3/prototype/assets/pplan-icon-bright.svg\")",
+    "src": "./assets/pplan-icon.svg"
+  },
+  "hover": {
+    "editOpacity": "1",
+    "delOpacity": "1",
+    "hov": true
+  },
+  "proj_menu": [
+    "캔버스에서 보기",
+    "이름 수정",
+    "삭제"
+  ],
+  "rename_input_visible": true,
+  "renamed": {
+    "title": "온누리랩 리뉴얼",
+    "view": "today",
+    "input": false
+  },
+  "rename_undo": "온누리랩",
+  "delete_confirm": {
+    "open": true,
+    "title": "프로젝트를 삭제할까요?",
+    "msg": "‘연말정산 체크’ 프로젝트와 하위 작업 3개를 함께 삭제합니다. 캔버스 노드와 연결선도 함께 사라지며, 삭제 후 [되돌리기]나 Ctrl+Z 로 복원할 수 있습니다."
+  },
+  "delete_solo": {
+    "gone": true,
+    "toast": "‘온누리랩’ 프로젝트를 삭제했어요.되돌리기✕"
+  },
+  "delete_undo": true,
+  "home_sched_form": {
+    "input": [
+      555,
+      326,
+      197,
+      30
+    ],
+    "date": [
+      555,
+      361,
+      197,
+      30
+    ],
+    "submit": [
+      757,
+      361,
+      43,
+      30
+    ],
+    "cancel": [
+      772,
+      326,
+      28,
+      30
+    ],
+    "form": [
+      555,
+      326,
+      245,
+      65
+    ]
+  },
+  "home_sched_after_submit": {
+    "input": "",
+    "created": true,
+    "due": "2026-12-31"
+  },
+  "light_logo_content": "normal",
+  "collapsed_sticky": {
+    "preview": "중소기업 취업자 소득세 감면",
+    "count": null,
+    "tab": "메모"
+  },
+  "canvas_unscheduled": {
+    "bottomQuickAdd": false,
+    "headPlus": true
+  },
+  "canvas_today_after_submit": {
+    "input": "",
+    "created": true
+  },
+  "canvas_sched_after_submit": {
+    "input": "",
+    "created": true,
+    "due": "2026-12-31"
+  },
+  "date_box_click": {
+    "native": true,
+    "pop": false,
+    "value": "2026-12-31",
+    "focused": true,
+    "type": "date"
+  },
+  "date_change": {
+    "items": [
+      [
+        "계란이랑 김(와마트)",
+        "2026-12-31"
+      ],
+      [
+        "라이브 홈 예정 추가",
+        "2026-12-31"
+      ],
+      [
+        "라이브 캔버스 예정",
+        "2026-12-31"
+      ]
+    ],
+    "pickerGone": true,
+    "from": null
+  },
+  "date_undo": "2026-12-31",
+  "page_errors": []
+}
