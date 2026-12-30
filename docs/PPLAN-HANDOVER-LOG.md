@@ -2248,3 +2248,56 @@ python3 verification/run_dom_smoke.py
   - 툴바 `내부 정렬` → `전체 정렬` 순서 · 우클릭 메뉴 `새 작업·새 프로젝트·새 포스트잇·붙여넣기·내부 정렬·전체 정렬` 순서 · 툴팁 문구 확인.
   - `setZoom(0.05)` → **10%** 고정 · 16개 프로젝트 `fitView()` → **29%** 한 화면 · 페이지·콘솔 오류 0.
 - 라이브 캡처: `browser/r33-LIVE-sticky-340-dark.png`·`-light`·`-hybrid`, `r33-LIVE-sticky-autogrow.png`, `r33-LIVE-sticky-autogrow-saved.png`, `r33-LIVE-overlap-100.png`, `r33-LIVE-overlap-045.png`, `r33-LIVE-overlap-010.png`, `r33-LIVE-inner-align.png`, `r33-LIVE-inner-align-clear.png`, `r33-LIVE-context-menu.png`, `r33-LIVE-fit-many-projects.png`.
+
+---
+
+### 53. r34 — 홈 프로젝트 카드 호버·우클릭 이름 수정/삭제 · 다크 확인 필요 배너·로고 밝기 · 접힌 포스트잇 첫 줄 요약 · 빠른 추가 폼 정렬/입력칸 비움 · 예정 날짜 박스 네이티브 픽커 · 캔버스 미정 하단 빠른 추가 제거
+
+#### 53.1 요청 (제뉴님 제보·지시)
+- `"홈화면에 진행중이 프로젝트에 이거 프로젝트 삭제하는 기능이 없네"`, `"이거 누르면 바로 노드 넘어가서 삭제할수도 없음"` — 홈 `진행 중 프로젝트` 카드에 이름 수정·삭제 액션이 없고 카드를 누르면 곧장 캔버스 노드로 이동해 삭제할 수 없음.
+- `"확인필요 알림 너무 어두워서 안ㅂ노이고"` — 다크모드 `확인 필요` 알림 배너(`#today-alert`)가 배경과 비슷해 묻힘.
+- `"피플랜 로고 색 너무 어두워서 안보여 더 밝은 팔아으로"` — 다크 상단 바 `P.Plan` 로고 심볼이 어둡게 묻힘.
+- `"포스트잇 접으면 왜 빈메모라고 떠?"` — 본문이 있는 텍스트 메모 포스트잇을 접으면 `빈 메모`로 표시.
+- `"노드에서 이거 추가 누르면 이따위로 할거야?"` — 캔버스 `예정` 위젯 `+` 빠른 추가 폼에서 `✕` 닫기 버튼만 다음 줄로 떨어짐(홈 예정 폼도 동일 위험).
+- `"날짜버튼 두번이나 나와야해?"` — 예정 날짜 박스 클릭 → `예정 날짜 변경` 팝오버 → 그 안의 날짜 입력을 다시 눌러야 달력이 열려 두 번 클릭.
+- `"추가하면 이런식으로 되네?수정해"` — 빠른 추가 제출 후에도 입력칸에 방금 쓴 글자가 남음.
+- `"그리고 미정만 왜 빠른추가가 있어?"` — 캔버스 `미정` 위젯에만 하단 점선 `＋ 빠른 추가` 버튼이 남아 있음.
+
+#### 53.2 변경 파일과 구현
+- `prototype/src/home.js`
+  - 진행 중 프로젝트 카드: `<button>` → `<div class="hm-proj-card" role="button" tabindex="0" data-hm-act="project-open">` + `.hm-proj-row`(좌측 `.hm-proj-main`: 아이콘·이름·0%·진행바·메타 / 우측 `.hm-proj-acts`: `✏️ .hm-proj-edit[data-hm-proj-act="rename"]` · `🗑️ .hm-proj-del[data-hm-proj-act="delete"]`).
+  - `startHomeProjRename(id)` / `attachProjRename(inp,id)` — `.hm-proj-name`을 `.hm-proj-rename` 입력칸으로 교체, Enter 저장(제목 수정 + 되돌리기 토스트)·Escape 취소·blur 저장. `e.stopPropagation()`으로 카드 클릭(캔버스 이동) 차단.
+  - `deleteHomeProject(id)` — 하위 작업 없으면 즉시 삭제 + `되돌리기` 토스트(Undo 1회). 하위 작업 있으면 `ui.confirm` 모달(`프로젝트를 삭제할까요?` · `‘X’ 프로젝트와 하위 N개를 함께 삭제… 되돌리기/Ctrl+Z 복원`) 후 `withDescendants` 삭제 + Undo. `app.js` createHome ui에 `confirm: openConfirm` 전달.
+  - `showHomeProjMenu(projId,x,y)` / `hideHmProjMenu()` — 카드 우클릭 메뉴(`#hm-proj-menu`): `캔버스에서 보기` · `이름 수정` · `삭제`(바깥 클릭·Esc 닫기, 행 메뉴와 상호 배타). 키보드 Enter/Space로 카드 열기.
+  - 홈 `예정` 등 빠른 추가 제출: 초안(`hmQuick.draft=''`)·DOM `.value=''` 즉시 비우고 빈 입력칸 유지(실패 시 복원).
+  - 홈 예정 날짜 박스 클릭 → `openHomeDatePicker(boxEl,dateStr)`: 중간 팝오버 없이 `.hm-date-native`(`<input type=date>`)를 날짜 박스 아래 앵커하고 `showPicker()` 즉시 호출, `change` 즉시 그룹 일괄 변경 + Undo 토스트. `showPicker` 미지원/차단 시 기존 `openHomeDatePop` 팝오버 폴백.
+- `prototype/src/canvas.js`
+  - `stickyCollapsedSummary(view, items)` — 접힌 포스트잇 요약: 체크리스트는 첫 번째 비어 있지 않은 항목 + `N개 항목`, 텍스트 메모는 `textMemo(it.memo)` → `view.text` → `noteTitle` → `title` 순으로 첫 번째 비어 있지 않은 줄(공백 trim, 앞 빈 줄 건너뜀, 자리표시자·기본 제목 제외). 정말 비었을 때만 `빈 메모`. 텍스트 메모에 잘못 붙던 `0개 항목` 배지 제거.
+  - `openWsDatePicker(boxEl,dateStr)` / `hideWsDatePick()` — 캔버스 예정 날짜 박스도 `.ws-date-native` + `showPicker()` 즉시 호출, `change` 즉시 `applyWsDateGroupChange`(실행 취소 토스트), 미지원/차단 시 `openWsDatePop` 폴백. `wsDatePickEl` 바깥 포인터다운·Esc 정리.
+  - `wsQuickSubmit`: 제출 직후 `wsForm.draft=''`·DOM `.value=''` 즉시 비우고 빈 입력칸 유지(실패 시 복원).
+  - 캔버스 `미정` 위젯 하단 `＋ 빠른 추가`(`addMore` 버튼) 제거 — 오늘·예정·미정 모두 헤더 `+` 버튼으로 통일(홈 미정 `캔버스에서 정리 →` 유지).
+- `prototype/src/app.js`: 홈 ui에 `confirm: openConfirm` · 레거시 tv 빠른 추가 제출 시 `inp.value=''`.
+- `prototype/assets/pplan-icon-bright.svg`(신규): 다크모드용 밝은 로고 — 심볼 `#60A5FA`, 눈 `#0B1220`(대비 8.0:1). 다크 `.topbar .brand-logo`에만 `content: url("./assets/pplan-icon-bright.svg")` 교체, 라이트·혼합은 기존 `#2563EB`(혼합은 흰 칩) 유지.
+- `prototype/styles.css` (r34 블록): `.hm-proj-row/.hm-proj-main/.hm-proj-acts` 우측 열(이름·0%·진행바·메타와 겹침 0) · 호버/`:focus-within`/터치 노출 · `.hm-proj-rename` · `.date-native-pick` · 다크 `#today-alert` 배경 `#223047`·테두리 `rgba(96,165,250,0.4)`·태그 `#DBEAFE`/`#2B4166`·안내문 `#E2E8F0`·알림함 `#93C5FD`·본문 `#F1F5F9` · 빠른 추가 폼 `flex-wrap: nowrap` + 예정 2행 그리드(`"input input cancel" / "date date submit"`) + `✕` 우측 정렬(`justify-self: end`).
+- 자산 버전 `r17-20261230d` → **`r17-20261230e`**(index.html + src 10개 + r29/r33 셀프테스트 import).
+- `prototype/tests/r34-selftest.html`(신규 66검사): A 프로젝트 카드 호버/포커스 액션·겹침 0·인라인 수정/저장/취소/Undo·즉시 삭제/확인 모달/Undo·본체 클릭 회귀·3모드 대비 / B 우클릭 메뉴 3종·Esc/바깥 클릭·보기·삭제 안전 규칙 / C 다크 알림 배너(빈 상태·알림 있음·펼침)·라이트·혼합 회귀 / D 다크 로고 교체·밝은 SVG 대비·라이트/혼합 원본 유지 / E 접힌 포스트잇(앞 빈 줄·체크리스트·빈 메모·들여쓰기·펼침/접힘) / F 캔버스·홈 빠른 추가 폼 한 줄·2행 정렬·좁은 폭·미정 하단 제거·3모드 대비 / G 날짜 박스 클릭 즉시 네이티브 date+showPicker·위치·change/Undo·Esc·폴백 팝오버·홈 / H 오늘·예정·미정 캔버스·홈 제출 후 입력칸 `value=""`·연속 추가.
+- 기존 테스트 갱신: `r26` B5(캔버스 미정 하단 빠른 추가 제거·헤더 + 유지) · `r32` F2/F3/F5(날짜 박스 즉시 네이티브 date 픽커 흐름) · `r27` A3/I1·`r28` A3(다크 알림 배너 #223047/#DBEAFE) · `r30` A5/A5b(제출 후 빈 입력칸 유지) · `r12` B7/B8(미정 헤더 + 경로).
+- `verification/run_static_checks.py` r34 검사 11개 + WCAG 대비 8쌍 추가(650개 · 대비 194/194) · r29 기존 테스트 기대값 검사 갱신.
+
+#### 53.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **801 / 801** · `run_static_checks.py` **650 / 650**(WCAG 대비 194/194) · `run_dom_smoke.py` **54 / 54**.
+- 실브라우저 `tests/r34-selftest.html` **66 / 66** (페이지 오류 0) → `verification/r34_browser_report.json`.
+- 회귀: `r17` 124 · `r20` 25 · `r21` 10 · `r22` 21 · `r23` 42 · `r24` 23 · `r25` 24 · `r26` 31 · `r27` 29 · `r28` 29 · `r29` 25 · `r30` 22 · `r31` 24 · `r32` 61 · `r33` 41 — 전부 통과(오류 0).
+- 로컬 QA 캡처(`browser/r34-QA-*`): `home-dark`, `home-dark-hover-project`, `home-dark-project-menu`, `home-dark-sched-form`, `home-light`, `home-hybrid`, `canvas-dark-collapsed-sticky`, `canvas-dark-sched-form`, `canvas-dark-date-native`.
+
+#### 53.4 배포
+- 운영: `https://nyunyu004.github.io/life-os-v3/prototype/` — Pages `built` · 라이브 자산 버전 `r17-20261230e` 확인.
+- 배포 커밋: **`53be008`** (r34 코드·테스트·리포트) · 본 문서 커밋(문서·라이브 기록).
+- **SHA-256 로컬=라이브 일치 31 / 31** (`index.html`·`styles.css`·`favicon.svg`·`assets/pplan-icon.svg`·`assets/pplan-icon-bright.svg`·`src/*.js` 12개·`tests/r34·r33·r32·r31·r30·r29·r28·r27·r26·r22·r15·r17·r24·r23-selftest.html`, 기록 `/workspace/downloads/r34-live-sha256.txt`·`.json`).
+- 운영 라이브 실브라우저(`verification/r34_live_report.json`): `tests/r34-selftest.html` **66 / 66**, 페이지 오류 0 · 실제 마우스 확인:
+  - 프로젝트 카드 hover → ✏️·🗑️ `opacity 1` → ✏️ 클릭 인라인 입력 포커스 → `온누리랩 리뉴얼` Enter 저장(`view=today` 유지) → 토스트 되돌리기 원복.
+  - 카드 우클릭 → `캔버스에서 보기 / 이름 수정 / 삭제` · 하위 3개 프로젝트 삭제 → 확인 모달 `‘연말정산 체크’ 프로젝트와 하위 작업 3개를 함께 삭제…` → 취소 유지 · 혼자 프로젝트 🗑️ 즉시 삭제 + 토스트 되돌리기 복원.
+  - 다크 `#today-alert` `rgb(34,48,71)` · `is-glow-required` 테두리 `rgba(59,130,246,0.83)` · 배지 `#DBEAFE`/`#1F3A63` · 본문 `#F1F5F9`(대비 12.1) · 로고 `content=pplan-icon-bright.svg`(라이트/혼합은 원본).
+  - 예정 날짜 박스 실제 클릭 → `.ws-date-native`(`type=date` · 값 `2026-12-31` · 포커스 · `.ws-date-pop` 없음) · 날짜 `2027-01-08` 선택 → 같은 날짜 2건만 변경 + `실행 취소` 토스트 → Undo 원복 · 홈도 동일(`2027-01-09` → 2건 변경).
+  - 캔버스 미정 `bottomQuickAdd=false`·`headPlus=true` · 빠른 추가 제출(홈 예정/캔버스 오늘/예정) 후 입력칸 `""` · 생성 확인 · 접힌 포스트잇 `preview="중소기업 취업자 소득세 감면"`(`빈 메모` 아님).
+- 라이브 캡처: `browser/r34-LIVE-home-dark.png`, `r34-LIVE-home-dark-hover-project.png`, `r34-LIVE-home-dark-project-menu.png`, `r34-LIVE-home-renamed.png`, `r34-LIVE-home-project-delete-confirm.png`, `r34-LIVE-home-dark-sched-form.png`, `r34-LIVE-home-light.png`, `r34-LIVE-home-hybrid.png`, `r34-LIVE-canvas-dark-collapsed-sticky.png`, `r34-LIVE-canvas-dark-sched-form.png`, `r34-LIVE-canvas-dark-date-native.png`, `r34-LIVE-canvas-date-changed.png`, `r34-LIVE-home-date-changed.png`.
