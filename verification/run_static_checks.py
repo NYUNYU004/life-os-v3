@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230j'
+    ver_r = 'r17-20261230k'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
-    check("r39 자산 버전 r17-20261230j 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~h·r36-timer1 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i']))
+    check("r40 자산 버전 r17-20261230k 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~j·r36-timer1 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1348,8 +1348,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230j",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230j' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230k",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230k' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1817,6 +1817,21 @@ def main():
           ]) and "hmConfettiFall" not in r38_home and "!info.celebrated" not in r38_home)
     check("r38 실브라우저 셀프테스트 파일 존재 — 완료 노드 3모드 대비/스타일·위젯·체크리스트 일관성 · 방사형 폭죽 시작점/4사분면/타이밍/정리/화면중앙/reduced-motion/라이트 색 · iPad",
           bool(r38_selftest) and all(k in r38_selftest for k in ["A1 다크: 완료 노드 카드", "A4 다크: 완료 프로젝트 노드", "B1 라이트: 완료 노드", "C1 혼합:", "D1 위젯 완료 행", "E1 프로젝트 100% 완료", "E2 시작점 = 완료된 프로젝트 노드 중앙", "E3 사방(360도) 방사형", "E6 버스트 종료 후 자동 제거", "F2 완료된 노드가 화면에 없으면 화면 중앙", "F3 prefers-reduced-motion", "H1 iPad 1024×768"]))
+
+    # ---- r40: 프로젝트로 변환 시 자동 전체 정렬 방지 ----
+    r40_canvas = read(os.path.join(SRC, "canvas.js"))
+    r40_store = read(os.path.join(SRC, "store.js"))
+    r40_selftest = read(os.path.join(PROTO, "tests", "r40-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r40-selftest.html")) else ""
+    r40_conv_block = r40_canvas[r40_canvas.index("if (act === 'convert-project')"):r40_canvas.index("if (act === 'convert-task')")]
+    check("r40 canvas.js: 노드 우클릭 '프로젝트로 변환' 처리에서 전체 재정렬(reflowArea / autoLayout / layoutAll / computeLayout) 호출 제거 — 변환만 수행",
+          "store.convertNodeToProject(nodeId)" in r40_conv_block and "reflowArea" not in r40_conv_block and "computeAutoLayout" not in r40_conv_block and "autoLayout" not in r40_conv_block and "layoutAll" not in r40_conv_block and "reflow" not in r40_conv_block)
+    r40_store_conv = r40_store[r40_store.index("convertNodeToProject(nodeId)"):r40_store.index("convertProjectToTask(nodeId)")]
+    check("r40 store.js: convertNodeToProject — 변환 노드 manual:true 로 제자리 고정(이후 자동 재정렬 대상 제외) · 좌표(x,y) 수정 없음 · 전체 정렬 호출 없음",
+          "n.manual = true;" in r40_store_conv and "n.manual = false" not in r40_store_conv and ".x =" not in r40_store_conv and ".y =" not in r40_store_conv and "reflowArea" not in r40_store_conv and "computeAutoLayout" not in r40_store_conv)
+    check("r40 canvas.js: 다른 우클릭 변환 경로(일반 작업으로 변환·포스트잇으로 변환·할 일로 변환)에도 전체 재정렬 호출 없음",
+          "reflowArea" not in r40_canvas[r40_canvas.index("if (act === 'convert-task')"):r40_canvas.index("if (act === 'detail')")])
+    check("r40 실브라우저 셀프테스트 파일 존재 — 임의 위치 프로젝트 2개·독립 작업 배치 후 프로젝트로 변환·포스트잇 변환 시 모든 노드·포스트잇 좌표 변화 0px(상태·DOM) · 지연 재정렬 없음 · Undo",
+          bool(r40_selftest) and all(k in r40_selftest for k in ["프로젝트로 변환", "B2 변환된 노드 좌표 변화 0px", "B3 다른 모든 노드", "B6 변환 1.2초 뒤에도", "C1 Undo 1회", "D1 우클릭 → 포스트잇으로 변환", "D2 포스트잇 변환 시 다른 모든 노드", "D3 포스트잇 변환 1.2초 뒤에도", "E1 프로젝트 → 일반 작업으로 변환도 제자리"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

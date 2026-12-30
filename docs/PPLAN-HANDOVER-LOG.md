@@ -2475,3 +2475,21 @@ python3 verification/run_dom_smoke.py
 - `main` **`29225e5`** 푸시 · Pages `built` · 라이브 자산 버전 `r17-20261230j` · **SHA-256 로컬=라이브 37 / 37 일치**(`/workspace/downloads/r39-live-sha256.txt`·`.json`).
 - 운영 라이브(`verification/r39_live_report.json`): `tests/r39-selftest.html` **23 / 23** · 오류 0 · 2안(진행 중 초록 체크+완료 뱃지)/3안(100% 완료 프로젝트·하위 전체·단독 작업=무채색+수평바) 실측 일치 · 팝업·폭죽 52개 시작점 `(720,450)` = 팝업 중심 · Ctrl+F 창 `left 660 / top 436`(커서 980,420 기준) · 페이지 오류 0.
 - 라이브 캡처: `browser/r39-LIVE-dark-progress-2an.png`, `r39-LIVE-dark-complete-3an-popup.png`, `r39-LIVE-dark-complete-3an.png`, `r39-LIVE-light-complete-3an.png`, `r39-LIVE-light-progress-2an.png`, `r39-LIVE-ctrlf-cursor.png`.
+
+---
+
+### 59. r40 — 프로젝트로 변환 시 자동 전체 정렬 방지 (변환 노드·모든 노드 좌표 변화 0px)
+
+#### 59.1 제보
+- "ㄴㅏ 지금 목록 하나 프로젝트로 변환했는데 자동 전체 정렬됐는데" — 캔버스에서 작업 노드를 우클릭 → `프로젝트로 변환` 시 프로젝트 영역 전체가 자동 재정렬되어 다른 프로젝트·노드 배치가 흩어지는 버그.
+
+#### 59.2 원인과 변경
+- 원인: `canvas.js` `handleNodeMenuAction('convert-project')` 가 변환 직후 `store.reflowArea('projects', …)` 를 호출하고, `store.js` `convertNodeToProject` 가 `n.manual = false` 로 바꿔 변환 노드를 자동 정렬 대상에 넣었음. `reflowArea('projects')` 는 프로젝트 영역의 잠금 아닌 모든 노드(수동 배치 포함)를 `computeAutoLayout` 으로 다시 배치해 전체가 흩어졌다.
+- `prototype/src/canvas.js`: `convert-project` 처리에서 `reflowArea` 호출 제거(변환만 수행). 다른 우클릭 변환(`convert-task` · `convert-sticky` · `convert-task-note`)에는 원래 전체 재정렬 호출이 없음을 함께 확인.
+- `prototype/src/store.js`: `convertNodeToProject` — 변환 노드의 좌표는 그대로 두고 `n.manual = true` 로 고정(이후 자동 재정렬 대상에서도 제외). 하위 노드·부착 포스트잇도 이동 없음.
+- 자산 버전 **`r17-20261230k`**. 신규 `prototype/tests/r40-selftest.html` 15검사.
+
+#### 59.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` 실패 0(대비 227/227) · `tests/r40-selftest.html` **15 / 15**(오류 0) — `verification/r40_browser_report.json` · `tests/r32-selftest.html` 회귀 **61 / 61**.
+- 실측: 임의 위치에 프로젝트 알파(160,130)+하위(520,180) · 베타(150,430)+하위(540,480) · 프로젝트 감마(140,720) · 독립 작업 변환 대상(850,290)+하위 노드(1300,360)+부착 포스트잇(1180,282) · 구경꾼 작업(880,650) 배치 후 우클릭 → `프로젝트로 변환` → 변환 노드 상태·DOM 좌표 변화 **0px** · 다른 모든 노드·포스트잇 변화 **0px** · 1.2초 뒤에도 **0px** · Undo 1회 원복 · 포스트잇 변환도 동일(850,290) · 일반 작업으로 변환도 제자리.
+- 수정 전 코드로 같은 셀프테스트 실행 시 9 / 15(변환 노드 (-778,108), 다른 노드들 -88,-10 등 이동)로 재현 실패 확인.

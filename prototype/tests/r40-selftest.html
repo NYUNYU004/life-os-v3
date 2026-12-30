@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r40 — 프로젝트로 변환 시 자동 전체 정렬 방지 (좌표 변화 0px) · 포스트잇 변환 동일 확인</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 560px minmax(1440px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r40 — 프로젝트로 변환 시 자동 전체 정렬 방지 (모든 노드 좌표 변화 0px)</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r40results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pc = document.getElementById('appPc');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const ST = (f) => W(f).__lifeOS.store;
+const SV = (f) => W(f).__lifeOS.store.getState();
+const CV = (f) => W(f).__lifeOS.canvas;
+const LAPI = (f) => W(f).__lifeOS;
+const $ = (s, f) => D(f).querySelector(s);
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 60000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+function fireCtx(el, x, y) {
+  el.dispatchEvent(new (W(pc).MouseEvent)('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 2 }));
+}
+
+/** 모든 노드·포스트잇의 스토어 좌표 + DOM 위치 스냅샷 */
+function snapshot(f) {
+  const s = SV(f);
+  const nodes = {};
+  for (const [id, n] of Object.entries(s.canvas.nodes || {})) {
+    const el = $(`.node[data-node-id="${id}"]`, f);
+    // 선택 상태의 CSS translateY(-5px) 리프트는 레이아웃 이동이 아니므로 offsetLeft/offsetTop(월드 좌표)으로 측정
+    nodes[id] = { itemId: n.itemId, x: n.x, y: n.y, manual: n.manual === true, locked: n.locked === true, left: el ? el.offsetLeft : null, top: el ? el.offsetTop : null, rectLeft: el ? el.getBoundingClientRect().left : null, rectTop: el ? el.getBoundingClientRect().top : null };
+  }
+  const stickies = {};
+  for (const [id, st] of Object.entries(s.stickies || {})) {
+    const el = $(`.sticky[data-sticky-id="${id}"]`, f);
+    stickies[id] = { x: st.x, y: st.y, relX: st.relX, relY: st.relY, attachedNodeId: st.attachedNodeId || null, left: el ? el.offsetLeft : null, top: el ? el.offsetTop : null };
+  }
+  return { nodes, stickies };
+}
+
+/** 기준 스냅샷 대비 좌표 변화 목록(상태 좌표 + DOM 좌표 모두) */
+function diffs(f, before) {
+  const after = snapshot(f);
+  const out = [];
+  for (const [id, b] of Object.entries(before.nodes)) {
+    const a = after.nodes[id];
+    if (!a) { out.push({ id, missing: true }); continue; }
+    const dx = a.x - b.x, dy = a.y - b.y;
+    const dl = (a.left != null && b.left != null) ? +(a.left - b.left).toFixed(2) : null;
+    const dt = (a.top != null && b.top != null) ? +(a.top - b.top).toFixed(2) : null;
+    if (dx || dy || (dl != null && Math.abs(dl) > 0.5) || (dt != null && Math.abs(dt) > 0.5)) out.push({ id, state: dx + ',' + dy, dom: dl + ',' + dt });
+  }
+  for (const [id, b] of Object.entries(before.stickies)) {
+    const a = after.stickies[id];
+    if (!a) { out.push({ id, stickyMissing: true }); continue; }
+    const dx = a.x - b.x, dy = a.y - b.y;
+    const drx = a.relX == null || b.relX == null ? 0 : a.relX - b.relX;
+    const dry = a.relY == null || b.relY == null ? 0 : a.relY - b.relY;
+    const dl = (a.left != null && b.left != null) ? +(a.left - b.left).toFixed(2) : null;
+    const dt = (a.top != null && b.top != null) ? +(a.top - b.top).toFixed(2) : null;
+    if (dx || dy || drx || dry || (dl != null && Math.abs(dl) > 0.5) || (dt != null && Math.abs(dt) > 0.5)) out.push({ id, sticky: true, state: dx + ',' + dy, rel: drx + ',' + dry, dom: dl + ',' + dt });
+  }
+  return out;
+}
+
+function nodeDelta(before, after, id) {
+  const b = before.nodes[id], a = after.nodes[id];
+  if (!b || !a) return null;
+  return {
+    state: (a.x - b.x) + ',' + (a.y - b.y),
+    dom: (a.left != null && b.left != null ? +(a.left - b.left).toFixed(2) : null) + ',' + (a.top != null && b.top != null ? +(a.top - b.top).toFixed(2) : null),
+    zero: a.x === b.x && a.y === b.y && (a.left == null || b.left == null || Math.abs(a.left - b.left) <= 0.5) && (a.top == null || b.top == null || Math.abs(a.top - b.top) <= 0.5),
+  };
+}
+
+async function openNodeMenuFor(f, itemId, menuKey) {
+  const el = $(`.node[data-item-id="${itemId}"]`, f);
+  if (!el) return { ok: false, reason: 'no node el' };
+  const r = el.getBoundingClientRect();
+  fireCtx(el.querySelector('.node-title') || el, Math.round(r.left + 40), Math.round(r.top + 18));
+  await sleep(220);
+  const menu = $('#node-context-menu', f);
+  const btn = menu && menu.querySelector(`[data-node-menu="${menuKey}"]`);
+  if (!btn) return { ok: false, hasMenu: !!menu, reason: 'no menu item ' + menuKey };
+  btn.click();
+  await sleep(650);
+  return { ok: true };
+}
+
+async function setupPc(f) {
+  const L = LAPI(f), st = ST(f), cv = CV(f);
+  st.clearAllData(); st.resetHomeLayout(); st.resetWorkspaceLayout();
+  st.setTheme('dark'); st.setDoneDisplay('show');
+  L.setPcView('canvas'); await sleep(750);
+  cv.setZoom(1); await sleep(150);
+  const ids = {};
+  // 임의 위치에 둔 프로젝트 2개 (하위 노드 포함)
+  ids.p1 = st.addItem({ title: '프로젝트 알파', type: 'task', category: 'project' }).id;
+  ids.p1c = st.addSubtask(ids.p1, '알파 하위 작업', {}).item.id;
+  ids.np1 = st.placeOnCanvas(ids.p1, 160, 130).id;
+  ids.np1c = st.placeOnCanvas(ids.p1c, 520, 180).id;
+  ids.p2 = st.addItem({ title: '프로젝트 베타', type: 'task', category: 'project' }).id;
+  ids.p2c = st.addSubtask(ids.p2, '베타 하위 작업', {}).item.id;
+  ids.np2 = st.placeOnCanvas(ids.p2, 150, 430).id;
+  ids.np2c = st.placeOnCanvas(ids.p2c, 540, 480).id;
+  // 변환 대상 독립 작업 (캔버스 카드 · 하위 체크리스트 1개 + 부착 포스트잇 1장)
+  ids.t = st.addItem({ title: '변환 대상 작업', category: 'life' }).id;
+  ids.tk = st.addSubtask(ids.t, '변환 대상 체크리스트', {}).item.id;
+  ids.nt = st.placeOnCanvas(ids.t, 850, 290, { canvasCard: true }).id;
+  ids.ntk = st.placeOnCanvas(ids.tk, 1300, 360, { canvasCard: true }).id;
+  ids.stk = st.addSticky({ x: 850 + 330, y: 290 - 8, w: 200, h: 120, color: 'lime', attachedNodeId: ids.nt, title: '변환 노드에 붙은 메모' }).id;
+  // 구경꾼 독립 작업 1개
+  ids.d = st.addItem({ title: '구경꾼 작업', category: 'life' }).id;
+  ids.nd = st.placeOnCanvas(ids.d, 880, 650, { canvasCard: true }).id;
+  // 하위 없는 프로젝트 1개 (일반 작업으로 변환 검증용)
+  ids.p3 = st.addItem({ title: '프로젝트 감마', type: 'task', category: 'project' }).id;
+  ids.np3 = st.placeOnCanvas(ids.p3, 140, 720).id;
+  await sleep(650);
+  cv.fitView(); await sleep(450);
+  return ids;
+}
+
+async function runPc() {
+  const errs = [];
+  pc.src = '../index.html?r40test=1&cb=' + Date.now();
+  await waitStableApi(pc, 95000);
+  W(pc).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(pc).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  const ids = await setupPc(pc);
+  const st = ST(pc);
+
+  /* ---------- A. 기준 배치 확인 ---------- */
+  const snap0 = snapshot(pc);
+  const allManual = Object.values(snap0.nodes).every((n) => n.manual);
+  const domReady = Object.values(snap0.nodes).every((n) => n.left != null && n.top != null);
+  add('A1 임의 위치에 프로젝트 2개(하위 노드 포함)·독립 작업 2개(변환 대상은 하위 노드·부착 포스트잇 포함)·부착 포스트잇 배치 완료 — 모든 노드 manual:true · DOM 표시됨',
+    Object.keys(snap0.nodes).length === 8 && Object.keys(snap0.stickies).length === 1 && allManual && domReady,
+    JSON.stringify({ nodes: Object.keys(snap0.nodes).length, stickies: Object.keys(snap0.stickies).length, allManual, domReady }));
+  const tNode0 = snap0.nodes[ids.nt];
+  add('A2 변환 대상 작업은 프로젝트 영역(projects) 밖의 독립 노드 · 좌표는 자동 정렬 격자가 아닌 임의값(850,290)',
+    !!tNode0 && tNode0.x === 850 && tNode0.y === 290 && SV(pc).items[ids.t].category === 'life',
+    JSON.stringify({ node: tNode0 && { x: tNode0.x, y: tNode0.y, manual: tNode0.manual }, cat: SV(pc).items[ids.t].category }));
+
+  /* ---------- B. 우클릭 → 프로젝트로 변환 ---------- */
+  const menuOpen = await openNodeMenuFor(pc, ids.t, 'convert-project');
+  await sleep(300);
+  const snap1 = snapshot(pc);
+  const itAfter = SV(pc).items[ids.t];
+  const domAfter = $(`.node[data-item-id="${ids.t}"]`, pc);
+  add('B1 우클릭 → 프로젝트로 변환: 같은 itemId 가 category=project 로 전환 · DOM 노드가 프로젝트 카드(.project-node.is-project)로 바뀜',
+    menuOpen.ok && !!itAfter && itAfter.category === 'project' && itAfter.type === 'task' && !!domAfter && domAfter.classList.contains('project-node') && domAfter.classList.contains('is-project'),
+    JSON.stringify({ menu: menuOpen, cat: itAfter && itAfter.category, cls: domAfter ? domAfter.className : null }));
+  const tDelta = nodeDelta(snap0, snap1, ids.nt);
+  add('B2 변환된 노드 좌표 변화 0px — 상태 (x,y) · DOM left/top 모두 그대로 (850,290)',
+    !!tDelta && tDelta.zero && snap1.nodes[ids.nt].x === 850 && snap1.nodes[ids.nt].y === 290,
+    JSON.stringify({ delta: tDelta, now: snap1.nodes[ids.nt] }));
+  const otherDiffs1 = diffs(pc, snap0).filter((d) => d.id !== ids.nt);
+  add('B3 다른 모든 노드·포스트잇 좌표 변화 0px — 프로젝트 알파·베타(하위 포함)·변환 노드의 하위 노드·구경꾼 작업·감마·부착 포스트잇 전부 제자리',
+    otherDiffs1.length === 0,
+    JSON.stringify(otherDiffs1));
+  add('B4 변환된 노드 manual:true 유지(이후 자동 재정렬 대상에서도 제외) · 부착 포스트잇 절대/상대 좌표 그대로',
+    snap1.nodes[ids.nt].manual === true && snap1.stickies[ids.stk] && snap1.stickies[ids.stk].x === snap0.stickies[ids.stk].x && snap1.stickies[ids.stk].y === snap0.stickies[ids.stk].y && snap1.stickies[ids.stk].relX === snap0.stickies[ids.stk].relX && snap1.stickies[ids.stk].relY === snap0.stickies[ids.stk].relY,
+    JSON.stringify({ manual: snap1.nodes[ids.nt].manual, sticky: snap1.stickies[ids.stk] }));
+  add('B5 변환 직후 프로젝트 영역(다른 프로젝트 노드·하위 노드)으로 끌려간 노드 0개 · 프로젝트 소속(projects) 판정만 변경',
+    SV(pc).canvas.nodes[ids.np1].x === 160 && SV(pc).canvas.nodes[ids.np1].y === 130 && SV(pc).canvas.nodes[ids.np2].x === 150 && SV(pc).canvas.nodes[ids.np2].y === 430 && SV(pc).canvas.nodes[ids.np1c].x === 520 && SV(pc).canvas.nodes[ids.np2c].x === 540,
+    JSON.stringify({ p1: [SV(pc).canvas.nodes[ids.np1].x, SV(pc).canvas.nodes[ids.np1].y], p2: [SV(pc).canvas.nodes[ids.np2].x, SV(pc).canvas.nodes[ids.np2].y] }));
+
+  // 지연 rAF 재정렬이 뒤늦게 덮치지 않는지 1.2초 뒤 재확인
+  await sleep(1200);
+  const snap1b = snapshot(pc);
+  const tDelta1b = nodeDelta(snap0, snap1b, ids.nt);
+  const otherDiffs1b = diffs(pc, snap0).filter((d) => d.id !== ids.nt);
+  add('B6 변환 1.2초 뒤에도 변환 노드·다른 노드·포스트잇 좌표 변화 0px (지연 자동 재정렬 없음)',
+    !!tDelta1b && tDelta1b.zero && otherDiffs1b.length === 0 && diffs(pc, snap0).length === 0,
+    JSON.stringify({ t: tDelta1b, others: otherDiffs1b }));
+
+  /* ---------- C. Undo → 원상복구 ---------- */
+  st.undo(); await sleep(600);
+  const snapU = snapshot(pc);
+  const itU = SV(pc).items[ids.t];
+  add('C1 Undo 1회 → 일반 작업 노드(canvasCard)로 복원 · 좌표 변화 0px · 다른 노드 변화 0px',
+    !!itU && itU.category === 'life' && SV(pc).canvas.nodes[ids.nt].canvasCard === true && !!nodeDelta(snap0, snapU, ids.nt) && nodeDelta(snap0, snapU, ids.nt).zero && diffs(pc, snap0).length === 0,
+    JSON.stringify({ cat: itU && itU.category, node: snapU.nodes[ids.nt], diffs: diffs(pc, snap0) }));
+
+  /* ---------- D. 포스트잇으로 변환 (같은 실수 없는지) ---------- */
+  const beforeSticky = snapshot(pc);
+  const stickyIdsBefore = new Set(Object.keys(beforeSticky.stickies));
+  const menuSticky = await openNodeMenuFor(pc, ids.t, 'convert-sticky');
+  await sleep(350);
+  const afterSticky = snapshot(pc);
+  const newStickies = Object.keys(afterSticky.stickies).filter((sid) => !stickyIdsBefore.has(sid));
+  const newSt = newStickies.length === 1 ? SV(pc).stickies[newStickies[0]] : null;
+  add('D1 우클릭 → 포스트잇으로 변환: 작업 노드가 사라지고 그 자리 (850,290)에 연한 라임 포스트잇 생성',
+    menuSticky.ok && newStickies.length === 1 && !!newSt && newSt.x === 850 && newSt.y === 290 && newSt.color === 'lime' && !SV(pc).canvas.nodes[ids.nt] && !SV(pc).items[ids.t],
+    JSON.stringify({ menu: menuSticky, newStickies, st: newSt && { x: newSt.x, y: newSt.y, color: newSt.color } }));
+  const otherDiffs2 = [];
+  {
+    const b = beforeSticky, a = afterSticky;
+    for (const [id, bn] of Object.entries(b.nodes)) {
+      if (id === ids.nt || id === ids.ntk) continue; // 변환되어 포스트잇으로 합쳐진 노드(기존 r32 동작)
+      const an = a.nodes[id];
+      if (!an) { otherDiffs2.push({ id, missing: true }); continue; }
+      const dl = (bn.left != null && an.left != null) ? +(an.left - bn.left).toFixed(2) : null;
+      const dt = (bn.top != null && an.top != null) ? +(an.top - bn.top).toFixed(2) : null;
+      if (an.x !== bn.x || an.y !== bn.y || (dl != null && Math.abs(dl) > 0.5) || (dt != null && Math.abs(dt) > 0.5)) otherDiffs2.push({ id, state: (an.x - bn.x) + ',' + (an.y - bn.y), dom: dl + ',' + dt });
+    }
+    for (const [id, bs] of Object.entries(b.stickies)) {
+      const as = a.stickies[id];
+      if (!as) { otherDiffs2.push({ id, stickyMissing: true }); continue; }
+      const dl = (bs.left != null && as.left != null) ? +(as.left - bs.left).toFixed(2) : null;
+      const dt = (bs.top != null && as.top != null) ? +(as.top - bs.top).toFixed(2) : null;
+      if (as.x !== bs.x || as.y !== bs.y || (dl != null && Math.abs(dl) > 0.5) || (dt != null && Math.abs(dt) > 0.5)) otherDiffs2.push({ id, sticky: true, state: (as.x - bs.x) + ',' + (as.y - bs.y), dom: dl + ',' + dt });
+    }
+  }
+  add('D2 포스트잇 변환 시 다른 모든 노드·기존 포스트잇 좌표 변화 0px (상태 · DOM)',
+    otherDiffs2.length === 0,
+    JSON.stringify(otherDiffs2));
+  await sleep(1200);
+  const lateD = [];
+  {
+    const a = snapshot(pc);
+    for (const [id, bn] of Object.entries(beforeSticky.nodes)) {
+      if (id === ids.nt || id === ids.ntk) continue;
+      const an = a.nodes[id];
+      if (!an || an.x !== bn.x || an.y !== bn.y) lateD.push({ id, now: an && [an.x, an.y], was: [bn.x, bn.y] });
+    }
+  }
+  add('D3 포스트잇 변환 1.2초 뒤에도 다른 노드 좌표 변화 0px (지연 자동 재정렬 없음)',
+    lateD.length === 0, JSON.stringify(lateD));
+
+  /* ---------- E. 일반 작업으로 변환 (역방향)도 제자리 ---------- */
+  const beforeTask = snapshot(pc);
+  const menuTask = await openNodeMenuFor(pc, ids.p3, 'convert-task');
+  await sleep(350);
+  const itT3 = SV(pc).items[ids.p3];
+  const afterTask = snapshot(pc);
+  const p3Delta = nodeDelta(beforeTask, afterTask, ids.np3);
+  add('E1 프로젝트 → 일반 작업으로 변환도 제자리 (category=life · canvasCard · 좌표 변화 0px · 다른 노드 변화 0px)',
+    menuTask.ok && !!itT3 && itT3.category === 'life' && SV(pc).canvas.nodes[ids.np3].canvasCard === true && !!p3Delta && p3Delta.zero && diffs(pc, beforeTask).length === 0,
+    JSON.stringify({ menu: menuTask, cat: itT3 && itT3.category, delta: p3Delta, diffs: diffs(pc, beforeTask) }));
+
+  /* ---------- F. 페이지 오류 0 ---------- */
+  add('F1 페이지 오류 0', errs.length === 0, JSON.stringify(errs.slice(0, 3)));
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r40 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r40done = true;
+})();
+</script>
+</body>
+</html>

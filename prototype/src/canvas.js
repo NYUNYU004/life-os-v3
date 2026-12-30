@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261230j';
+} from './store.js?v=r17-20261230k';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261230j';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261230j';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230j';
+} from './workspace.js?v=r17-20261230k';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261230k';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261230k';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -7699,8 +7699,8 @@ export function createCanvasController({ store, root, ui }) {
       store.beginBatch('프로젝트로 변환');
       let res;
       try {
+        // r40: 변환은 그 자리에서만 — 프로젝트 전체 자동 정렬을 호출하지 않는다
         res = store.convertNodeToProject(nodeId);
-        if (res && res.ok) store.reflowArea('projects', { sizes: layoutSizesObj() });
       } finally { store.endBatch(); }
       if (res && res.ok) {
         selection.nodes.clear(); selection.edges.clear(); selection.stickies.clear(); selection.widgets.clear();
