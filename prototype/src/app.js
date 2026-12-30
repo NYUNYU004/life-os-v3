@@ -74,9 +74,9 @@ import {
   buildSyncLink,
 } from './sync.js?v=r17-20261230f';
 import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261230f';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261230f';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r36-timer1';
 import { createMobileView } from './mobile.js?v=r17-20261230f';
-import { createHome } from './home.js?v=r17-20261230f';
+import { createHome } from './home.js?v=r36-timer1';
 import { createMemoPanel } from './memo-panel.js?v=r17-20261230f';
 
 const $ = (sel) => document.querySelector(sel);
