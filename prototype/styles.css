@@ -17516,8 +17516,8 @@ html[data-theme="light"] {
   --h41-week-dim: #8496B5;
   --h41-hover: #F3F5F9;
   --h41-link: #1D4ED8;
-  --h41-canvas-text: #F3F5F8;
-  --h41-canvas-muted: #98A1AE;
+  --h41-canvas-text: #111827;
+  --h41-canvas-muted: #5B6675;
 }
 html[data-theme="hybrid"] {
   --h41-bg: #0B0F17;

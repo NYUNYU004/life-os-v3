@@ -1,0 +1,179 @@
+{
+ "commit": "35e027e",
+ "live_version": "",
+ "sha256": {
+  "index.html": {
+   "local": "d9b1e68ea7ae9375",
+   "live": "d9b1e68ea7ae9375",
+   "match": true
+  },
+  "styles.css": {
+   "local": "eaccac1645313ba8",
+   "live": "eaccac1645313ba8",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "fe7353862fd77ae4",
+   "live": "fe7353862fd77ae4",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "3137227f8001dee4",
+   "live": "3137227f8001dee4",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "a9f0828bfde3e891",
+   "live": "a9f0828bfde3e891",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "d42096aeef673d46",
+   "live": "d42096aeef673d46",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "207f1ba52998c28f",
+   "live": "207f1ba52998c28f",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "97ce90be064893cd",
+   "live": "97ce90be064893cd",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "53d5a47d2f8b5d21",
+   "live": "53d5a47d2f8b5d21",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "c6f436b109b8bbd9",
+   "live": "c6f436b109b8bbd9",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "449079d8475c8fc4",
+   "live": "449079d8475c8fc4",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "2e86b5cf78b8df7f",
+   "live": "2e86b5cf78b8df7f",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "62c09261c98f250d",
+   "live": "62c09261c98f250d",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "bb4eb43da3f990ac",
+   "live": "bb4eb43da3f990ac",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "selftest": {
+  "passed": 45,
+  "failed": 0,
+  "total": 45,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "checks": {
+  "pill_open": true,
+  "pill_rect": {
+   "l": 363,
+   "t": 48,
+   "w": 714,
+   "h": 48,
+   "blur": "blur(4px)"
+  },
+  "pill_text": "필수 확인 1/1 | · | 피플랜 모바일 와이어프레임 마감이 1일 지났는데, 오늘 처리할까요? | 오늘로 | 내일로 | 미정",
+  "dark": {
+   "canvas": "rgb(4, 5, 7)",
+   "card": "rgb(12, 14, 18)",
+   "hero": "rgb(16, 20, 28)",
+   "heroBorder": "rgb(46, 92, 197)",
+   "ring": "rgb(59, 130, 246)",
+   "railW": 56
+  },
+  "rail_hover": {
+   "innerW": 200,
+   "labelOpacity": "1"
+  },
+  "light": {
+   "canvas": "rgb(245, 247, 250)",
+   "card": "rgb(255, 255, 255)",
+   "border": "rgb(230, 234, 240)",
+   "hero": "rgb(231, 238, 255)",
+   "inner": "rgb(255, 255, 255)",
+   "add": "rgb(17, 19, 26)",
+   "activeNav": "rgb(17, 19, 26)",
+   "todayCell": "rgb(17, 19, 26)"
+  },
+  "pill_reopen": true,
+  "carousel": {
+   "scrollLeft": 305,
+   "max": 535
+  },
+  "page_errors_desktop": [],
+  "ipad": {
+   "overflow": 0,
+   "cols": "420.609px 221.375px 258px",
+   "hero": 421,
+   "side": 258
+  },
+  "page_errors_ipad": [],
+  "mobile": {
+   "mobileMode": true,
+   "overflow": 0,
+   "tabs": 3
+  },
+  "page_errors_mobile": []
+ },
+ "shots": [
+  "/workspace/browser/r41-LIVE-pill-modal.png",
+  "/workspace/browser/r41-LIVE-dark-home.png",
+  "/workspace/browser/r41-LIVE-rail-hover.png",
+  "/workspace/browser/r41-LIVE-light-home.png",
+  "/workspace/browser/r41-LIVE-pill-modal-light.png",
+  "/workspace/browser/r41-LIVE-hybrid-home.png",
+  "/workspace/browser/r41-LIVE-ipad-light.png",
+  "/workspace/browser/r41-LIVE-mobile.png",
+  "/workspace/browser/r41-LIVE-mobile-dark.png"
+ ],
+ "sha256_ok": 20,
+ "sha256_total": 20,
+ "live_version_css": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231a"
+}
