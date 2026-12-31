@@ -2547,9 +2547,19 @@ async function runPc() {
     const sl1 = track.scrollLeft; const tr1 = thumb.getBoundingClientRect(); const prevEnabled = !!prevBtn && !prevBtn.disabled;
     prevBtn.click(); await sleep(660);
     const sl2 = track.scrollLeft;
+    // r53: 썸을 끌면 카드가 함께 끌려가지 않고 가로 스크롤만 움직인다(home41-layout 카드 드래그 제외)
+    const ww = W(pc);
+    const tR0 = thumb.getBoundingClientRect(); const cardL0 = $('#h41-projects', pc).getBoundingClientRect().left;
+    const px0 = tR0.left + tR0.width / 2, py0 = tR0.top + tR0.height / 2;
+    thumb.dispatchEvent(new ww.PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 7, clientX: px0, clientY: py0, button: 0 }));
+    sb.dispatchEvent(new ww.PointerEvent('pointermove', { bubbles: true, pointerId: 7, clientX: px0 + 120, clientY: py0 }));
+    sb.dispatchEvent(new ww.PointerEvent('pointerup', { bubbles: true, pointerId: 7, clientX: px0 + 120, clientY: py0 }));
+    await sleep(420);
+    const slDrag = track.scrollLeft; const tR1 = thumb.getBoundingClientRect(); const cardL1 = $('#h41-projects', pc).getBoundingClientRect().left;
+    const dragOk = slDrag > 1 && Math.abs(cardL1 - cardL0) <= 1 && tR1.left > tR0.left + 1;
     for (const id of added) { stt.deleteItem(id); }
     await sleep(460);
-    add('F75 r53 진행 중 프로젝트 가로 스크롤: 4개 이상이면 .h41-proj-track 이 가로로 넘치고(scrollWidth > clientWidth) · 6px 썸이 카드 아래 또렷한 색으로 보이며 · 다음(›) 화살표로 스크롤하면 썸도 오른쪽으로 움직이고 이전(‹)이 활성화 · 이전 화살표로 0 으로 복귀', sw > cw + 1 && thumbOk && nextEnabled && sl1 > 1 && tr1.left > thumbLeft0 + 1 && prevEnabled && sl2 <= 1, JSON.stringify({ sw, cw, thumbW: tr && Math.round(tr.width), thumbH: tr && Math.round(tr.height), thumbBg, sl1: Math.round(sl1), sl2: Math.round(sl2), thumbMoved: Math.round(tr1.left - thumbLeft0) }));
+    add('F75 r53 진행 중 프로젝트 가로 스크롤: 4개 이상이면 .h41-proj-track 이 가로로 넘치고(scrollWidth > clientWidth) · 6px 썸이 카드 아래 또렷한 색으로 보이며 · 다음(›) 화살표로 스크롤하면 썸도 오른쪽으로 움직이고 이전(‹)이 활성화 · 이전 화살표로 0 으로 복귀 · 썸을 끌면 카드가 아니라 스크롤이 움직인다', sw > cw + 1 && thumbOk && nextEnabled && sl1 > 1 && tr1.left > thumbLeft0 + 1 && prevEnabled && sl2 <= 1 && dragOk, JSON.stringify({ sw, cw, thumbW: tr && Math.round(tr.width), thumbH: tr && Math.round(tr.height), thumbBg, sl1: Math.round(sl1), sl2: Math.round(sl2), thumbMoved: Math.round(tr1.left - thumbLeft0), slDrag: Math.round(slDrag), dragOk, cardShift: Math.round(cardL1 - cardL0) }));
   }
 
 }

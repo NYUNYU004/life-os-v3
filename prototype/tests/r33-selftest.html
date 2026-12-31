@@ -393,7 +393,7 @@ async function runPc() {
   add('I3 마우스 휠 축소도 10% 하한', Math.abs(S().canvas.view.zoom - 0.10) < 1e-6, String(S().canvas.view.zoom));
   let pinchDefault = null, pinchMin = null;
   try {
-    const storeMod = await import('../src/store.js?v=r17-20270101b');
+    const storeMod = await import('../src/store.js?v=r17-20270101c');
     pinchDefault = storeMod.computePinchView({ zoom: 0.5, panX: 0, panY: 0 }, { x: 100, y: 100 }, 400, { x: 100, y: 100 }, 20, { left: 0, top: 0 });
     pinchMin = storeMod.computePinchView({ zoom: 2.0, panX: 0, panY: 0 }, { x: 100, y: 100 }, 400, { x: 100, y: 100 }, 20, { left: 0, top: 0 }, { zoomMin: 0.10, zoomMax: 2.0 });
   } catch (e) { errs.push('import: ' + String(e)); }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01 04:52:34",
+  "generatedAt": "2027-01-01 05:01:31",
   "total": 854,
   "failed": 0,
   "checks": [
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101b",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101c",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101b",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101c",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20270101b'}"
+      "detail": "{'r17-20270101c'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101b) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101c) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4164,7 +4164,7 @@
       "detail": ""
     },
     {
-      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101b",
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101c",
       "ok": true,
       "detail": ""
     },
@@ -4254,7 +4254,7 @@
       "detail": ""
     },
     {
-      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101b",
+      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101c",
       "ok": true,
       "detail": ""
     },
@@ -4264,7 +4264,7 @@
       "detail": ""
     },
     {
-      "name": "r53 home41.js: 진행 중 프로젝트 커스텀 가로 스크롤바(updateProjScrollbar — 썸 폭·위치 동기화 · pointerdown 드래그/트랙 클릭 이동 · is-idle)",
+      "name": "r53 home41.js: 진행 중 프로젝트 커스텀 가로 스크롤바(updateProjScrollbar — 썸 폭·위치 동기화 · pointerdown 드래그/트랙 클릭 이동 · is-idle) · home41-layout 카드 드래그 제외(.h41-proj-sb)",
       "ok": true,
       "detail": ""
     },

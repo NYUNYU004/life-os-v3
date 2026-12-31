@@ -1,5 +1,5 @@
 /*
- * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20270101b)
+ * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20270101c)
  * ----------------------------------------------------------------------------
  * r41 이후 홈(r43 스킨)은 CSS 그리드 고정 배치였다. 이 모듈은 스킨/테마 CSS와
  * 완전히 분리되어, 홈 카드 5개(#h41-today · #h41-unsched · #h41-side ·
@@ -55,7 +55,7 @@ const NO_DRAG_SEL = [
   'button', 'a', 'input', 'textarea', 'select', 'option', 'label',
   '[contenteditable="true"]', '[role="button"]', '[data-h41-resize]', '[data-h41-act]',
   '.h41-item', '.h41-list', '.h41-cal', '.h41-week', '.h41-quick', '.h41-proj-card',
-  '.h41-proj-track', '.h41-check', '.tw-btn', '.tw-tab', '.tw-preset', '.tw-time-edit',
+  '.h41-proj-track', '.h41-proj-sb', '.h41-check', '.tw-btn', '.tw-tab', '.tw-preset', '.tw-time-edit',
 ].join(', ');
 
 function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }

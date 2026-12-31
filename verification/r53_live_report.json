@@ -1,0 +1,880 @@
+{
+ "commit": "1f101c8",
+ "assetVersion": "r17-20270101b",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "bbd219d00fce2c8f",
+   "live": "bbd219d00fce2c8f",
+   "match": true
+  },
+  "styles.css": {
+   "local": "6afdd95a4cbc53e6",
+   "live": "6afdd95a4cbc53e6",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "272543438acb4746",
+   "live": "272543438acb4746",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "f8b93cb62cb93e8c",
+   "live": "f8b93cb62cb93e8c",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "158c08d4fffdc01b",
+   "live": "158c08d4fffdc01b",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "1ec97e0455ef5ebe",
+   "live": "1ec97e0455ef5ebe",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "4c2f0b796545ca10",
+   "live": "4c2f0b796545ca10",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "9bd5cb3fe8404d0a",
+   "live": "9bd5cb3fe8404d0a",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "6fc75093ccc96ace",
+   "live": "6fc75093ccc96ace",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "5ddf9f3c87542f74",
+   "live": "5ddf9f3c87542f74",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "f31bda5c47b9fd4e",
+   "live": "f31bda5c47b9fd4e",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "258fb4b522b9f89e",
+   "live": "258fb4b522b9f89e",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "7a49d7025b0f063d",
+   "live": "7a49d7025b0f063d",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "ac5e3fc7ab5fadf3",
+   "live": "ac5e3fc7ab5fadf3",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "51b0b3aa9720c8e0",
+   "live": "51b0b3aa9720c8e0",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "f26cdd6011376db3",
+   "live": "f26cdd6011376db3",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 120,
+  "failed": 0,
+  "total": 120,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "topbarDelta": {
+  "dark": {
+   "rows": {
+    "brand": {
+     "home": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "canvas": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "drawer": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "maxDelta": 0
+    },
+    "glyph": {
+     "home": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "canvas": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "drawer": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "maxDelta": 0
+    },
+    "divider": {
+     "home": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "canvas": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "drawer": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "maxDelta": 0
+    },
+    "date": {
+     "home": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "canvas": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "drawer": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "undo": {
+     "home": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "redo": {
+     "home": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "theme_sw": {
+     "home": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "canvas": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "drawer": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "maxDelta": 0
+    },
+    "search": {
+     "home": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "clear": {
+     "home": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "canvas": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "drawer": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "maxDelta": 0
+    }
+   },
+   "maxDelta": 0,
+   "heightHome": "56px",
+   "heightCanvas": "56px",
+   "colorsHome": {
+    "glyph": "rgb(76, 141, 246)",
+    "path": "rgb(76, 141, 246)",
+    "eye": "rgb(7, 9, 13)",
+    "name": "rgb(248, 250, 252)",
+    "dot": "rgb(248, 250, 252)",
+    "date": "rgb(248, 250, 252)",
+    "div": "rgba(148, 163, 184, 0.32)",
+    "undoBg": "rgba(0, 0, 0, 0)",
+    "undoBorder": "0px",
+    "searchBg": "rgba(0, 0, 0, 0)",
+    "clearBg": "rgb(18, 21, 28)",
+    "clearColor": "rgb(230, 234, 240)"
+   },
+   "colorsCanvas": {
+    "glyph": "rgb(76, 141, 246)",
+    "path": "rgb(76, 141, 246)",
+    "eye": "rgb(7, 9, 13)",
+    "name": "rgb(248, 250, 252)",
+    "dot": "rgb(248, 250, 252)",
+    "date": "rgb(248, 250, 252)",
+    "div": "rgba(148, 163, 184, 0.32)",
+    "undoBg": "rgba(0, 0, 0, 0)",
+    "undoBorder": "0px",
+    "searchBg": "rgba(0, 0, 0, 0)",
+    "clearBg": "rgb(18, 21, 28)",
+    "clearColor": "rgb(230, 234, 240)"
+   },
+   "tbBgHome": "rgb(7, 9, 13)",
+   "tbBgCanvas": "rgb(7, 9, 13)"
+  },
+  "light": {
+   "rows": {
+    "brand": {
+     "home": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "canvas": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "drawer": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "maxDelta": 0
+    },
+    "glyph": {
+     "home": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "canvas": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "drawer": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "maxDelta": 0
+    },
+    "divider": {
+     "home": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "canvas": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "drawer": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "maxDelta": 0
+    },
+    "date": {
+     "home": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "canvas": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "drawer": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "undo": {
+     "home": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "redo": {
+     "home": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "theme_sw": {
+     "home": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "canvas": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "drawer": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "maxDelta": 0
+    },
+    "search": {
+     "home": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "clear": {
+     "home": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "canvas": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "drawer": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "maxDelta": 0
+    }
+   },
+   "maxDelta": 0,
+   "heightHome": "56px",
+   "heightCanvas": "56px",
+   "colorsHome": {
+    "glyph": "rgb(37, 99, 235)",
+    "path": "rgb(37, 99, 235)",
+    "eye": "rgb(255, 255, 255)",
+    "name": "rgb(15, 23, 42)",
+    "dot": "rgb(37, 99, 235)",
+    "date": "rgb(15, 23, 42)",
+    "div": "rgba(15, 23, 42, 0.14)",
+    "undoBg": "rgba(0, 0, 0, 0)",
+    "undoBorder": "0px",
+    "searchBg": "rgba(0, 0, 0, 0)",
+    "clearBg": "rgb(17, 19, 26)",
+    "clearColor": "rgb(255, 255, 255)"
+   },
+   "colorsCanvas": {
+    "glyph": "rgb(37, 99, 235)",
+    "path": "rgb(37, 99, 235)",
+    "eye": "rgb(255, 255, 255)",
+    "name": "rgb(15, 23, 42)",
+    "dot": "rgb(37, 99, 235)",
+    "date": "rgb(15, 23, 42)",
+    "div": "rgba(15, 23, 42, 0.14)",
+    "undoBg": "rgba(0, 0, 0, 0)",
+    "undoBorder": "0px",
+    "searchBg": "rgba(0, 0, 0, 0)",
+    "clearBg": "rgb(17, 19, 26)",
+    "clearColor": "rgb(255, 255, 255)"
+   },
+   "tbBgHome": "rgb(255, 255, 255)",
+   "tbBgCanvas": "rgb(255, 255, 255)"
+  },
+  "hybrid": {
+   "rows": {
+    "brand": {
+     "home": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "canvas": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "drawer": [
+      16,
+      8,
+      86,
+      40
+     ],
+     "maxDelta": 0
+    },
+    "glyph": {
+     "home": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "canvas": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "drawer": [
+      16,
+      15,
+      20,
+      26
+     ],
+     "maxDelta": 0
+    },
+    "divider": {
+     "home": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "canvas": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "drawer": [
+      112,
+      17,
+      1,
+      22
+     ],
+     "maxDelta": 0
+    },
+    "date": {
+     "home": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "canvas": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "drawer": [
+      125,
+      10,
+      106,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "undo": {
+     "home": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1068,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "redo": {
+     "home": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1106,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "theme_sw": {
+     "home": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "canvas": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "drawer": [
+      1156,
+      11,
+      96,
+      34
+     ],
+     "maxDelta": 0
+    },
+    "search": {
+     "home": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "canvas": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "drawer": [
+      1260,
+      10,
+      36,
+      36
+     ],
+     "maxDelta": 0
+    },
+    "clear": {
+     "home": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "canvas": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "drawer": [
+      1302,
+      10,
+      110,
+      36
+     ],
+     "maxDelta": 0
+    }
+   },
+   "maxDelta": 0,
+   "heightHome": "56px",
+   "heightCanvas": "56px",
+   "colorsHome": {
+    "glyph": "rgb(37, 99, 235)",
+    "path": "rgb(37, 99, 235)",
+    "eye": "rgb(255, 255, 255)",
+    "name": "rgb(15, 23, 42)",
+    "dot": "rgb(37, 99, 235)",
+    "date": "rgb(15, 23, 42)",
+    "div": "rgba(15, 23, 42, 0.14)",
+    "undoBg": "rgba(0, 0, 0, 0)",
+    "undoBorder": "0px",
+    "searchBg": "rgba(0, 0, 0, 0)",
+    "clearBg": "rgb(17, 19, 26)",
+    "clearColor": "rgb(255, 255, 255)"
+   },
+   "colorsCanvas": {
+    "glyph": "rgb(76, 141, 246)",
+    "path": "rgb(76, 141, 246)",
+    "eye": "rgb(29, 78, 216)",
+    "name": "rgb(248, 250, 252)",
+    "dot": "rgb(248, 250, 252)",
+    "date": "rgb(255, 255, 255)",
+    "div": "rgba(255, 255, 255, 0.35)",
+    "undoBg": "rgba(0, 0, 0, 0)",
+    "undoBorder": "0px",
+    "searchBg": "rgba(0, 0, 0, 0)",
+    "clearBg": "rgb(17, 19, 26)",
+    "clearColor": "rgb(255, 255, 255)"
+   },
+   "tbBgHome": "rgb(255, 255, 255)",
+   "tbBgCanvas": "rgb(29, 78, 216)"
+  }
+ },
+ "topbarPixelIdentical": true,
+ "bell": {
+  "bellRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "bellDisplay": "none",
+  "bellInTopbar": true,
+  "railAlertsVisible": true,
+  "popupOpenedByRail": true
+ },
+ "homeHeader": {
+  "topbarDate": "1월 1일 금요일",
+  "h41DateText": "1월 1일 금요일",
+  "h41DateVisible": false,
+  "summary": "오늘 2/4 · 미정 4 · 예정 3 · 프로젝트 6",
+  "summaryRect": [
+   84,
+   66,
+   201,
+   20
+  ]
+ },
+ "projects": {
+  "initial": {
+   "sw": 1815,
+   "cw": 978,
+   "sl": 0,
+   "thumb": [
+    101,
+    790,
+    527,
+    6,
+    "rgba(148, 163, 184, 0.35)"
+   ],
+   "arrows": {
+    "nextDisabled": false,
+    "prevDisabled": true
+   }
+  },
+  "afterNext": {
+   "sl": 304,
+   "thumb": [
+    265,
+    790,
+    527,
+    6,
+    "rgba(148, 163, 184, 0.35)"
+   ]
+  },
+  "afterDrag": {
+   "sl": 600,
+   "thumb": [
+    536,
+    790,
+    516,
+    6,
+    "rgba(148, 163, 184, 0.55)"
+   ]
+  },
+  "afterWheel": {
+   "sl": 400
+  },
+  "afterPrev": {
+   "sl": 0,
+   "thumb": [
+    213,
+    790,
+    516,
+    6,
+    "rgba(148, 163, 184, 0.35)"
+   ]
+  }
+ },
+ "page_errors": [],
+ "console_errors_warnings": []
+}
