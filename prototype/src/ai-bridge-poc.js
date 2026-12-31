@@ -38,16 +38,24 @@ export async function startAiPoc({store,toast}){
   // Never interpret this fragment as a production sync code; remove before network requests.
   const code=new URLSearchParams(location.hash.slice(1)).get('aiPair');
   if(code)history.replaceState(null,'',location.pathname+location.search);
-  let token;
+  let token,role;
   try{
-    token=localStorage.getItem(TOKEN_KEY);
+    token=localStorage.getItem(TOKEN_KEY);role=localStorage.getItem(TOKEN_KEY+'.role');
     if(code){
       const r=await post('pair',{code,label:'P.Plan isolated reader'});
-      if(r.role!=='planner'||typeof r.token!=='string')throw new Error('wrong_role');
-      token=r.token;localStorage.setItem(TOKEN_KEY,token);
+      if(!['planner','sync_owner'].includes(r.role)||typeof r.token!=='string')throw new Error('wrong_role');
+      token=r.token;role=r.role;localStorage.setItem(TOKEN_KEY,token);localStorage.setItem(TOKEN_KEY+'.role',role);
     }
   }catch(e){toast('AI 테스트 연결 실패: '+e.message,'warn');return;}
   if(!token){toast('AI 연동 테스트: 일회용 연결 링크가 필요합니다.','warn');return;}
+  if(role==='sync_owner'){
+    const {createRecordSync}=await import('./sync-v2-client.js?v=1');
+    const controller=createRecordSync({store,post,token,toast,importAiRows});
+    await controller.step();
+    setInterval(()=>controller.step(),5000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)controller.step();});
+    return;
+  }
   // Use one active tab. Web Locks avoids simultaneous ingestion where supported.
   let busy=false;
   const poll=async()=>{
