@@ -1,0 +1,400 @@
+{
+ "commit": "67dcd74",
+ "assetVersion": "r17-20270101a",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "8c543f2b8c2e3e27",
+   "live": "8c543f2b8c2e3e27",
+   "match": true
+  },
+  "styles.css": {
+   "local": "8bdef1ffd07c2e1a",
+   "live": "8bdef1ffd07c2e1a",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "cda231b4f46999d9",
+   "live": "cda231b4f46999d9",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "66e9263d27cb451c",
+   "live": "66e9263d27cb451c",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "93eaf54f6b6dcf21",
+   "live": "93eaf54f6b6dcf21",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "f295cc908585748a",
+   "live": "f295cc908585748a",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "d4c7c8a9bb835842",
+   "live": "d4c7c8a9bb835842",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "2676b9000e3b4649",
+   "live": "2676b9000e3b4649",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "9a0bae81b11b82c6",
+   "live": "9a0bae81b11b82c6",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "a9b56ffb54c5cc81",
+   "live": "a9b56ffb54c5cc81",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "c081beee8cd254f0",
+   "live": "c081beee8cd254f0",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "c08297a6370806d1",
+   "live": "c08297a6370806d1",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "21b0d49d05bc74a0",
+   "live": "21b0d49d05bc74a0",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "6a80f0cecaea797b",
+   "live": "6a80f0cecaea797b",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "51b0b3aa9720c8e0",
+   "live": "51b0b3aa9720c8e0",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "e0bf4b71c0933187",
+   "live": "e0bf4b71c0933187",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 116,
+  "failed": 0,
+  "total": 116,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "hybridHomeBrand": {
+  "dot": "rgb(29, 78, 216)",
+  "name": "rgb(29, 78, 216)"
+ },
+ "calendarDot": {
+  "dark": {
+   "w": "4px",
+   "h": "4px",
+   "bottom": "3px",
+   "gap": 1.4,
+   "inside": true
+  },
+  "light": {
+   "w": "4px",
+   "h": "4px",
+   "bottom": "3px",
+   "gap": 1.4,
+   "inside": true
+  },
+  "hybrid": {
+   "w": "4px",
+   "h": "4px",
+   "bottom": "3px",
+   "gap": 1.4,
+   "inside": true
+  }
+ },
+ "railHome": {
+  "hover": {
+   "innerW": 200,
+   "mainLeft": 56,
+   "mainW": 1384
+  },
+  "pinned": {
+   "innerW": 200,
+   "mainLeft": 200,
+   "mainW": 1240,
+   "gridLeft": 228,
+   "gridRight": 1412,
+   "vw": 1440
+  }
+ },
+ "canvasPlacement": {
+  "focus": [
+   424,
+   249,
+   704,
+   466
+  ],
+  "overlap": false,
+  "inside": true,
+  "others": [
+   [
+    "today",
+    128,
+    627,
+    468,
+    865
+   ],
+   [
+    "scheduled",
+    484,
+    627,
+    824,
+    873
+   ],
+   [
+    "unscheduled",
+    840,
+    627,
+    1180,
+    865
+   ]
+  ]
+ },
+ "pinCanvas": {
+  "beforeLeft": 424,
+  "afterLeft": 568,
+  "delta": 144
+ },
+ "focusCanvas": {
+  "dark": {
+   "w280": {
+    "overlap": false,
+    "gap": 6,
+    "headOpacity": "1",
+    "tabHit": true,
+    "widget": [
+     280,
+     217
+    ],
+    "tabsTop": 286,
+    "headBottom": 280
+   }
+  },
+  "light": {
+   "w280": {
+    "overlap": false,
+    "gap": 6,
+    "headOpacity": "1",
+    "tabHit": true,
+    "widget": [
+     280,
+     217
+    ],
+    "tabsTop": 288,
+    "headBottom": 282
+   }
+  },
+  "w240_light": {
+   "overlap": false,
+   "gap": 6,
+   "w": 240
+  },
+  "hybrid": {
+   "w280": {
+    "overlap": false,
+    "gap": 6,
+    "headOpacity": "1",
+    "tabHit": true,
+    "widget": [
+     280,
+     217
+    ],
+    "tabsTop": 288,
+    "headBottom": 282
+   }
+  },
+  "collapsed_hybrid": {
+   "rect": [
+    424,
+    251,
+    280,
+    50
+   ],
+   "text": "집중 도구"
+  },
+  "mini": {
+   "before": {
+    "cx": 564,
+    "cy": 357.5,
+    "rect": [
+     424,
+     249,
+     280,
+     217
+    ]
+   },
+   "after": {
+    "float": {
+     "cx": 564,
+     "cy": 358,
+     "rect": [
+      478,
+      274,
+      172,
+      168
+     ]
+    },
+    "ring": [
+     490,
+     284,
+     148,
+     148
+    ],
+    "fwBg": "rgba(0, 0, 0, 0)",
+    "fwCls": "ws-widget ws-w-focus is-autoh ws-w-focus-clean is-screen-fixed is-mini",
+    "delta": {
+     "dx": 0,
+     "dy": 0.5
+    }
+   }
+  },
+  "mini_exit_point": {
+   "tag": "DIV",
+   "act": "mini-toggle"
+  },
+  "miniExit": {
+   "floatHidden": true,
+   "miniCls": false,
+   "body": "canvas-mode"
+  }
+ },
+ "filterPopover": {
+  "hidden": false,
+  "btnRight": 1292,
+  "popRight": 1292,
+  "popTop": 105,
+  "btnBottom": 99
+ },
+ "stickyAndMinimap": {
+  "dark": {
+   "stickyTabOpacity": "0.68",
+   "minimapLabelColor": "rgb(167, 176, 191)",
+   "minimapLabelBg": "rgba(13, 17, 23, 0.7)",
+   "minimapHidden": false,
+   "minimapBg": "rgb(10, 13, 18)"
+  },
+  "light": {
+   "stickyTabOpacity": "0.68",
+   "minimapLabelColor": "rgb(52, 64, 84)",
+   "minimapLabelBg": "rgba(37, 99, 235, 0.28)",
+   "minimapHidden": false,
+   "minimapBg": "rgb(248, 250, 252)"
+  },
+  "hybrid": {
+   "stickyTabOpacity": "0.68",
+   "minimapLabelColor": "rgb(52, 64, 84)",
+   "minimapLabelBg": "rgba(37, 99, 235, 0.28)",
+   "minimapHidden": false,
+   "minimapBg": "rgb(248, 250, 252)"
+  }
+ },
+ "toast": {
+  "text": "내부 정렬: 하위 노드 1개 정돈 — 루트 위치는 그대로 | 실행 취소 | ✕",
+  "centerDelta": 0,
+  "top": 112
+ },
+ "wide1920Home": {
+  "nav": [
+   0,
+   58,
+   56,
+   1022
+  ],
+  "grid": [
+   84,
+   159,
+   1808,
+   706
+  ],
+  "today": [
+   84,
+   159,
+   992,
+   540
+  ],
+  "unsched": [
+   1092,
+   159,
+   484,
+   540
+  ],
+  "side": [
+   1592,
+   159,
+   300,
+   540
+  ],
+  "projects": [
+   84,
+   715,
+   1492,
+   150
+  ],
+  "focus": [
+   1592,
+   715,
+   300,
+   150
+  ],
+  "docW": 1920,
+  "vw": 1920
+ },
+ "wide1920Canvas": {
+  "focus": [
+   424,
+   249,
+   280,
+   142
+  ],
+  "overlap": false,
+  "docW": 1920,
+  "vw": 1920
+ },
+ "page_errors": [],
+ "console_errors_warnings": [],
+ "focusCanvasFix_note": "r52 live re-measure: mini exit clicked at floating ring top (previous script clicked float padding)"
+}

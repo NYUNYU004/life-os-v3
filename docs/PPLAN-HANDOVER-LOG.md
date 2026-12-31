@@ -3111,3 +3111,63 @@ python3 verification/run_dom_smoke.py
 - 캔버스 위젯 리사이즈 핸들(z 3)은 이제 각 위젯의 독립 스태킹 컨텍스트 안에서만 쌓인다 — 위젯끼리 겹쳐도 나중에 그려진(위에 보이는) 위젯이 클릭을 받는다.
 - 미니 플로팅 링은 미니 진입 때 위젯 카드 중심, 홈↔캔버스 전환 때 새 화면 위젯 중심으로 다시 맞춘다. 사용자가 링을 6px 이상 끌면 그 세션 동안은 드래그 위치를 유지하며, 미니를 껐다 다시 켜면 다시 위젯 자리에서 시작한다.
 - 달력 점 bottom 3px 에서 숫자와 간격은 약 1.4px(겹침 없음, 맞닿지 않음). 더 올리면 숫자와 붙는다.
+
+### 71. r52 — 자율 QA 전수 점검 & 폴리싱: 캔버스 집중 도구 호버 도구줄·탭 겹침 제거 · 접힘 슬림 바 복원 · 새 위젯 빈자리 자동 배치 · 혼합 홈 P.Plan 점/미니맵/포스트잇 라벨 대비 — 자산 버전 `r17-20270101a`
+
+#### 71.1 요청 (2027-01-01)
+- `"이 외 너가 알아서 컨펌해서 아닌부분 고치고있어"` — `r51` 라이브(`?isolated=1`만 사용, 실제 동기화 문서 `jenyu_il5EkdWuucIH` 쓰기 0)를 데스크톱 1440×900 · 와이드 1920×1080에서 자율 UX/UI QA 전수 점검하고, 발견한 결함을 승인 없이 고쳐 운영 배포.
+- 알려진 결함: `browser/r51-LIVE-canvas-stopwatch.png`에서 캔버스 집중 도구 위젯 호버 도구(`× ⌄ ⋯`)가 `타이머 | 스톱워치` 탭 위에 붙어 겹침.
+- `mobile.js`는 기능 변경 금지(자산 버전 문자열만 갱신). 확정된 `r41~r51` 디자인은 유지하고 실제 버그·겹침·대비·정렬 결함만 수정.
+
+#### 71.2 전수 점검 결과 (라이브 r51 실측 · 1440×900 / 1920×1080 · `?isolated=1`)
+- **테마 × 보기 매트릭스**: dark/light/hybrid × 홈/캔버스/메모 드로어/보관함 — 상단바·통합 레일(`#home-nav` 56px, top 58) 항상 표시, 로고 1개, 텍스트 잘림 0, 페이지 오류 0, 콘솔 error/warning 0. hybrid 홈 바탕 `#F1F5F9`·카드 화이트·레일 `#0F172A` 일관.
+- **레일**: hover 56→200(본문 미밀림) · 고정 시 홈 `main left 200` / 캔버스 위젯 left +144(56→200) 밀림, 드로어 열고 레일 hover 시 `left 200`(레일과 겹침 0).
+- **집중 도구**: 캔버스 탭 전환·재렌더 유지·미니 제자리(Δ 0~0.5px)·복귀 정상. **단, (1) 호버 도구줄이 탭과 8px(280px 폭)~28px(240px) 겹침**, **(2) 접기(`⌄`)를 누르면 위젯이 2px 껍데기로 사라져 복구 불가**, **(3) 캔버스에 새로 올린 위젯이 기존 오늘·예정·미정 위젯과 겹치고 화면 아래로 잘림** 발견.
+- **캘린더·팝오버·홈 카드**: 달력 점 4px·bottom 3px·숫자 간격 1.4px(3테마) · 행 날짜 팝오버(`.h41-date-pop`) 256×295 화면 안 · `보기 설정` 팝오버 버튼 오른쪽 정렬(right 1292 = 버튼 right)·top 105 · 상단 중앙 토스트 centerDelta 0. 홈 `오늘 할 일`(40% 주간 캡슐)·`미정`·`다가오는 일정`·`진행 중 프로젝트` 캐러셀 정상. 1920×1080 홈 좌우 여백·카드 배치 정상(docW = vw, 가로 넘침 0).
+- **캔버스**: 내부 정렬 후 형제 노드 116px 간격·포스트잇 부채꼴 겹침 0·연결선 곧은 `line`(첫 줄 수평)·점선 1.2px · 미니맵 색 구분(다크 `#0A0D12` / 라이트 `#F8FAFC`) 정상. **혼합(hybrid) 홈 상단바 P.Plan 점(`.brand-dot`)이 `#BFDBFE`(대비 1.34:1)로 사라져 "P Plan"으로 보임** · **미니맵 라벨 라이트 대비 ≈3.7:1** · **포스트잇 소속 라벨 opacity .55(11px, ≈3.45:1)** 로 흐림 — 보정 대상.
+- **셀프테스트 결함**: A17 이 `-01-03` 날짜를 하드코딩해 월말(12-31)→월초(01-01)에 캘린더가 다음 달로 안 넘어가면 실패하던 날짜 의존 테스트(A18의 `cal-prev` 가 달력을 한 달 뒤로 밀어 B3까지 연쇄 실패).
+
+#### 71.3 변경
+- `prototype/styles.css` (r52 블록)
+  - `@container (min-width: 233px)` 에서 캔버스 집중 도구 본문 위쪽 `padding-top: 36px`(아래 10px) — 호버 도구줄(× ⌄ ⋯, 상단 4~30px)은 전용 띠에, `타이머 | 스톱워치` 탭은 그 아래 중앙에 놓여 **겹침 0 · 간격 6px**(280px·240px 폭, 3테마 공통). 232px 이하 컴팩트(탭 숨김)는 기존 여백 유지.
+  - `.ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head`: `position: relative` 로 흐름 복귀 + 아이콘·제목("집중 도구")·도구줄 표시, `background: var(--panel-head…)` (라이트/혼합 `#F8FAFC`) → 접힘 상태 높이 50px 슬림 바로 복원(펼치기 버튼 `aria-expanded="false"`).
+  - `html[data-theme="hybrid"] body.today-mode .topbar .brand-dot { color: #1D4ED8; }` — 옅은 하늘색(`#BFDBFE`)은 파란 상단바(캔버스)에서만 쓰도록 홈에서 워드마크와 같은 혼합 블루.
+  - `.minimap-label` 다크 `#A7B0BF` / 라이트·혼합 `#344054`(≈8:1) · `.sticky .sticky-head .sticky-tab { opacity: 0.68; }`(≈5:1).
+  - 자산 버전 `r17-20270101a` (`index.html`·모든 `src/*.js` import·r29/r33/r36 셀프테스트). `mobile.js` 는 버전 문자열 2곳 외 변경 없음.
+- `prototype/src/canvas.js`
+  - `placeNewlyShownExtraWidgets()` · `nudgeExtraWidgetIntoFreeSpot(key, ws)`: 캔버스에서 `present` 가 새로 늘어난 집중 도구·캘린더 위젯을 `fitWsWidgetsInViewport` 다음 rAF에서 실제 DOM 사각형 기준으로 검사해, 다른 화면 고정 위젯·빈 캔버스 안내 문구(`#canvas-empty` 글줄)와 겹치거나 화면 밖이면 빈자리(기본: 위젯 줄 바로 위 → 안내 문구 위 → 16px 격자 스캔)로 한 번만 조용히 이동(`setWidgetState … history:false, silent:true`). 생성 시점 present 스냅샷으로 기존 사용자 배치·수동 드래그는 건드리지 않는다.
+- `prototype/tests/r41-selftest.html`
+  - A17 날짜를 `today+3` 동적 계산 · A18 달력이 항상 오늘 달로 돌아오도록 수정.
+  - F54 기대 opacity 0.68 반영 · **F68~F71** 추가(호버 도구줄·탭 겹침 0/간격 4px 이상/탭 elementFromPoint=탭 · 접힘 슬림 바 40~70px+펼치기 복귀 · 새 위젯 자동 배치 겹침 0·화면 안·상태 저장 · hybrid 홈 P.Plan 점 #1D4ED8) → **116검사**.
+- `verification/run_static_checks.py`: 버전 문자열 갱신 + r52 검사 3건 추가 → **850검사**.
+
+#### 71.4 검증 (로컬 · Headless Chromium)
+- `run_logic_tests.py` **815 / 815** · `run_static_checks.py` **850 / 850**(대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **116 / 116**(페이지 오류 0).
+
+#### 71.5 배포·라이브 검증
+- `main` **`67dcd74`** 푸시 · Pages `built` 확인 · 자산 버전 **`r17-20270101a`**.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r52_live_report.json`) · 라이브 셀프테스트 **116 / 116** · 페이지 오류 0 · 콘솔 error/warning 0. 모든 브라우저 검증은 `?isolated=1`(실제 동기화 문서 쓰기 0).
+- 라이브 실측(1440×900 · `?isolated=1`):
+  - 집중 도구 배치: 신규 위젯 `[424,249,280,217]` · 오늘 `[128,627..865]`·예정 `[484,627..873]`·미정 `[840,627..865]`와 **겹침 false** · 화면 안 · 빈 캔버스 안내 문구 전체 보임.
+  - 호버 도구줄 ↔ 탭: dark/light/hybrid 모두 `overlap false` · `gap 6px` · `headOpacity 1` · 두 탭 `elementFromPoint` = `.tw-tab` (280px) · 라이트 240px `gap 6px` · 위젯 280×217.
+  - 탭 클릭(실제 마우스): 스톱워치 `data-tab="stopwatch"` · 스톱워치 pane 표시 · 타이머 pane 숨김.
+  - 접기: `[424,249,280,50]` · 텍스트 "집중 도구" · `position relative` · `opacity 1` · 제목 표시(다크·하이브리드) → 펼치면 전체 카드 복귀(셀프테스트 F69).
+  - 미니: 진입 전 중심 (564,357.5) → 플로팅 링 중심 (564,358) **Δ(0,0.5)px** · 위젯 배경 `rgba(0,0,0,0)` · 링 위(`mini-toggle`) 클릭 → `floatHidden true` · `is-mini false` · `canvas-mode` 유지(홈 이동 없음).
+  - 레일: 홈 hover innerW 200/mainLeft 56 → 고정 innerW 200/mainLeft 200/grid 228..1412 · 캔버스 고정 위젯 left +144(424→568).
+  - 달력 점 dark/light/hybrid: 4px · bottom 3px · 숫자 간격 1.4px · 오늘 원 안.
+  - 혼합 홈 브랜드 점: dot = name = `rgb(29, 78, 216)`.
+  - 포스트잇 소속 라벨 opacity `0.68`(3테마) · 미니맵 라벨 dark `rgb(167,176,191)` / light·hybrid `rgb(52,64,84)`.
+  - 보기 설정 팝오버 right 1292 = 버튼 right · top 105 = 버튼 bottom 99 + 6 · 상단 토스트 centerDelta 0 · top 112.
+  - 1920×1080: 홈 grid 84..1892(docW 1920=vw) · 캔버스 집중 도구 `[424,249,280,142]` 겹침 0.
+- 라이브 캡처(`browser/`):
+  - 고치기 전: `r51-LIVE-canvas-stopwatch.png`(도구줄·탭 겹침)
+  - 고친 뒤: `r52-LIVE-focus-hover-dark.png` · `r52-LIVE-focus-hover-light.png` · `r52-LIVE-focus-hover-hybrid.png` · `r52-LIVE-canvas-focus-placed.png` · `r52-LIVE-focus-collapsed-dark.png` · `r52-LIVE-focus-collapsed-hybrid.png` · `r52-LIVE-focus-mini.png` · `r52-LIVE-canvas-stopwatch.png`
+  - 테마·매트릭스: `r52-LIVE-home-dark/light/hybrid.png` · `r52-LIVE-canvas-dark/light/hybrid.png` · `r52-LIVE-canvas-nodes-dark/light/hybrid.png` · `r52-LIVE-wide1920-home.png` · `r52-LIVE-wide1920-canvas.png` · `r52-LIVE-hybrid-home-brand.png` · `r52-LIVE-canvas-rail-pinned.png` · `r52-LIVE-home-rail-pinned.png` · `r52-LIVE-filter-popover.png` · `r52-LIVE-toast-arrange.png`
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 71.6 참고·한계
+- 캔버스 집중 도구 카드는 도구줄 전용 띠(상단 36px) 때문에 기본 높이가 187→217px로 30px 커졌다. 232px 이하 컴팩트 폭(탭 숨김)은 기존 크기 유지.
+- 새 위젯 자동 배치는 위젯이 캔버스에 새로 표시(present false→true)되는 순간 한 번만 실행된다. 이후 사용자가 끌어 옮긴 위치는 다시 건드리지 않는다(겹쳐 둔 상태도 유지).
+- 빈 캔버스 안내 문구(`#canvas-empty`)는 장애물로만 쓰고, 문구가 있는 화면에서는 그 위로, 노드가 있어 문구가 사라지면 위젯 줄 바로 위로 놓인다.
+- A17 셀프테스트는 이제 `today+3`을 동적으로 계산해 어느 날짜에 돌려도 통과한다(월초·월말 무관).
+- 와이드 1920 캔버스 스크린샷에 보이는 포스트잇·노드는 점검용 임시 데이터 배치이며 실제 동기화 문서에는 쓰지 않았다.
