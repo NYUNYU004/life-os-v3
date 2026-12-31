@@ -260,7 +260,7 @@ async function run() {
 
   /* ---------- H. 동기화: 최초 연결 안전 병합 (실제 컨트롤러 + 목 백엔드) ---------- */
   try {
-    const syncMod = await import('../src/sync.js?v=r17-20270101d');
+    const syncMod = await import('../src/sync.js?v=r17-20270101e');
     const store = W(iframe).__lifeOS.store;
     W(iframe).__lifeOS.setPcView('today'); await sleep(400);
     // 이 기기(모바일) 상태: 온누리 컨펌 · 키보드 주문

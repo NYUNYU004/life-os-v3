@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01 05:34:18",
-  "total": 857,
+  "generatedAt": "2027-01-01 06:41:27",
+  "total": 861,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101d",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101e",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101d",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101e",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20270101d'}"
+      "detail": "{'r17-20270101e'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101d) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101e) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4164,7 +4164,7 @@
       "detail": ""
     },
     {
-      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101d",
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101e",
       "ok": true,
       "detail": ""
     },
@@ -4224,7 +4224,7 @@
       "detail": ""
     },
     {
-      "name": "r51 timewidgets.js: twFocusHtml 이 현재 탭에 맞게 pane hidden 속성 출력 · 미니 진입 시 위젯 자리(anchorPosFromHost)에 플로팅 링 배치 · 사용자가 끌면 miniUserDragged 로 유지 · twSyncMiniAnchor",
+      "name": "r51/r55 timewidgets.js: twFocusHtml 이 현재 탭에 맞게 pane hidden 속성 출력 · 미니 진입 시 보이던 링/스톱워치 표시 자리(measureFocusAnchor — r55)에 플로팅 링 배치 · 사용자가 끌면 miniUserDragged 로 유지 · twSyncMiniAnchor",
       "ok": true,
       "detail": ""
     },
@@ -4254,7 +4254,7 @@
       "detail": ""
     },
     {
-      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101d",
+      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101e",
       "ok": true,
       "detail": ""
     },
@@ -4285,6 +4285,26 @@
     },
     {
       "name": "r54 셀프테스트(F76~F77) — 미니 플로팅 우클릭 메뉴 · 미니 ON/OFF 프로젝트 카드·트랙 Δ 0px (기본·커스텀 배치)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r55 canvas.js: 캔버스 집중 도구(focus) 위젯 카드 본체 드래그 이동 — 버튼이 아닌 표면(링 둘레·빈 여백) pointerdown 에 startWidgetDrag({ deferCapture, focusBodyClick, focusMiniClick }) · 5px 이상 움직여야 이동 · 움직이지 않은 클릭은 미니 토글(focusMiniClick→click / 빈 여백→twToggleFocusMini)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r55 timewidgets.js: 미니 진입 앵커 = 전환 직전 보이는 링/스톱워치 표시의 실제 화면 중심 — measureFocusAnchor/focusAnchorInner · miniAnchorView 로 실제 화면 전환 때만 재측정(applyLayout 재호출에 앵커 유지) · 플로팅 표시 중심을 앵커에 맞춰 배치(Δ≤1px) · 수동 드래그는 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r55 홈 요약 카운트 줄 제거 + 자연어 입력 바 확장 — index.html #h41-summary 삭제 · home41.js 요약 렌더 제거/헤더 has-reset · styles.css .h41-head 기본 숨김 · 자연어 바 height 60px · 추가 버튼 42px · 세로 가운데 정렬",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r55 셀프테스트(F78~F81) — 캔버스 집중 도구 드래그(타이머·스톱워치) · 캔버스 미니 제자리 Δ≤2px · 홈 미니 제자리 Δ≤2px · 홈 요약 제거·자연어 바 확장",
       "ok": true,
       "detail": ""
     }

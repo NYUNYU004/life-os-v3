@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20270101d';
+} from './store.js?v=r17-20270101e';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20270101d';
-import { parseExternalTextLines } from './nlp.js?v=r17-20270101d';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270101d';
+} from './workspace.js?v=r17-20270101e';
+import { parseExternalTextLines } from './nlp.js?v=r17-20270101e';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270101e';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -4656,6 +4656,8 @@ export function createCanvasController({ store, root, ui }) {
       originDock: null,
       fromMiniClick: !!dragOpts.fromMiniClick,
       hostMiniClick: !!dragOpts.hostMiniClick, // r48: 플로팅 링이 켜져 숫자 영역이 가려진 캔버스 미니 위젯의 호스트 클릭
+      focusBodyClick: !!dragOpts.focusBodyClick, // r55: 집중 도구 카드 본체(버튼이 아닌 표면) 클릭 — 이동 없는 클릭은 미니 전환
+      focusMiniClick: !!dragOpts.focusMiniClick, // r55: 그 클릭이 data-tw-act=mini-toggle 위였는지(click 이벤트로 twToggleFocusMini 가 처리)
       deferCapture: !!dragOpts.deferCapture,
     };
     const gr=wsEl.getBoundingClientRect();
@@ -4814,6 +4816,12 @@ export function createCanvasController({ store, root, ui }) {
       // r48: 플로팅 링(tw-float-on)이 켜져 숫자 영역이 pointer-events:none 으로 가려진 경우에는
       //      호스트(위젯 몸체) 클릭으로 직접 미니를 풀어 제자리에서 카드를 펼친다 — 홈으로 이동하지 않음
       if (d.hostMiniClick) twToggleFocusMini();
+      return;
+    }
+    if (!d.moved && d.focusBodyClick && !cancelledEvt) {
+      // r55: 집중 도구 카드 본체를 움직이지 않고 클릭한 경우 — 링·숫자([data-tw-act=mini-toggle]) 위였으면
+      //      재렌더 없이 click 이벤트가 timewidgets 의 미니 토글로 흐르게 두고, 빈 여백이면 홈 카드처럼 여기서 간단히 보기를 토글한다
+      if (!d.focusMiniClick) twToggleFocusMini();
       return;
     }
     if (d.moved) wsClickSuppressUntil = Date.now() + 250;
@@ -6187,6 +6195,17 @@ export function createCanvasController({ store, root, ui }) {
             if (!selection.widgets.has(wId0) || selection.nodes.size || selection.stickies.size || selection.widgets.size > 1) selectWidget(wId0, false);
           } else if (!selection.widgets.has(wId0)) selectWidget(wId0, true);
           startWidgetDrag(e, wId0, wsEl0, { deferCapture: true, fromMiniClick: true, hostMiniClick: !miniFocus });
+          return;
+        }
+        // r55: 집중 도구(focus) 위젯은 카드 본체의 버튼이 아닌 표면(링 둘레·빈 여백·탭 바깥 여백 등)을 잡고 끌어 이동한다.
+        //      포인터 캡처를 5px 이상 움직일 때까지 미뤄, 이동 없는 클릭은 그대로 click(탭·버튼·미니 토글)으로 흐른다.
+        if (wId0 === 'focus') {
+          e.stopPropagation();
+          const additiveF = !!(e.shiftKey || e.ctrlKey || e.metaKey || multiSelectMode);
+          if (!additiveF) {
+            if (!selection.widgets.has(wId0) || selection.nodes.size || selection.stickies.size || selection.widgets.size > 1) selectWidget(wId0, false);
+          } else if (!selection.widgets.has(wId0)) selectWidget(wId0, true);
+          startWidgetDrag(e, wId0, wsEl0, { deferCapture: true, focusBodyClick: true, focusMiniClick: !!target.closest('[data-tw-act="mini-toggle"]') });
           return;
         }
         e.stopPropagation(); return;

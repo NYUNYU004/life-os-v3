@@ -194,9 +194,9 @@ async function runPc() {
   const nr = nlp ? nlp.getBoundingClientRect() : null;
   const gridR = $('.h41-grid', pc).getBoundingClientRect();
   const dateTxt = ($('#topbar-date-text', pc).textContent || '').trim();
-  add('A11 상단바 날짜(한글) + 홈 요약 카운트(중복 날짜 헤딩 숨김) · 자연어 입력 바가 본문 전체 폭(그리드 폭과 일치) · 추가 버튼',
-    /^\d+월 \d+일 [일월화수목금토]요일$/.test(dateTxt) && /오늘 2\/5/.test($('#h41-summary', pc).textContent) && !vis($('#h41-date', pc)) && !!nr && Math.abs(nr.width - gridR.width) <= 1 && !!$('#nlp-form .nlp-submit', pc),
-    `${dateTxt} | ${$('#h41-summary', pc).textContent} | nlpW=${nr && Math.round(nr.width)} gridW=${Math.round(gridR.width)} | h41DateHidden=${!vis($('#h41-date', pc))}`);
+  add('A11 상단바 날짜(한글) + r55 홈 요약 카운트 줄 제거 · 자연어 입력 바가 본문 전체 폭(그리드 폭과 일치) · 추가 버튼 · 바 높이 60px',
+    /^\d+월 \d+일 [일월화수목금토]요일$/.test(dateTxt) && !$('#h41-summary', pc) && !vis($('#h41-date', pc)) && !!nr && Math.abs(nr.width - gridR.width) <= 1 && !!$('#nlp-form .nlp-submit', pc) && Math.round(nr.height) === 60,
+    `${dateTxt} | summary=${!!$('#h41-summary', pc)} | nlpW=${nr && Math.round(nr.width)} nlpH=${nr && Math.round(nr.height)} gridW=${Math.round(gridR.width)} | h41DateHidden=${!vis($('#h41-date', pc))}`);
 
   // 3열 그리드 구조
   const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
@@ -2297,7 +2297,7 @@ async function runPc() {
     add('F64 r51 캔버스 집중 도구 탭 클릭: 다른 위젯(예정)의 아래 리사이즈 핸들이 탭 위에 겹쳐 있어도 elementFromPoint 가 탭을 가리키고(위젯 isolation) · 스톱워치 탭을 누르면 즉시 data-tab="stopwatch"·스톱워치 화면 표시 · 캔버스가 다시 그려져도 유지 · 타이머 탭을 누르면 타이머로 복귀',
       hitOk && swOk && rebuildOk && backOk, JSON.stringify({ hit: hitInfo, hitOk, swOk, rebuildOk, backOk, tab: twT.dataset.tab }));
   }
-  // F65: r51 미니(간단히 보기) 진입 시 플로팅 링이 캔버스 위젯 제자리(같은 중심)에 뜨고 · 끌지 않았으면 화면을 옮겨도 그 화면의 위젯 자리로 · 짧은 클릭으로 끄면 홈 이동 없이 제자리에서 전체 카드 복귀
+  // F65: r51/r55 미니(간단히 보기) 진입 시 플로팅 링이 캔버스 위젯의 보이던 링 자리와 정확히 같은 중심에 뜨고 · 짧은 클릭으로 끄면 홈 이동 없이 제자리에서 전체 카드 복귀
   {
     const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
     LAPI(pc).setPcView('canvas'); await sleep(700);
@@ -2305,13 +2305,15 @@ async function runPc() {
     if (doc2.body.classList.contains('tw-float-on')) { const f0 = doc2.getElementById('tw-mini-float'); if (f0 && !f0.hidden) { f0.querySelector('.tw-ring-wrap').click(); await sleep(520); } }
     fwOf().querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(300);
     const before = fwOf().getBoundingClientRect();
+    const ringBefore = fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
     fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').click(); await sleep(620);
     const f = doc2.getElementById('tw-mini-float');
     const fr = f && !f.hidden ? f.getBoundingClientRect() : null;
+    const ringFloat = fr ? f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect() : null;
     const wr = fwOf().getBoundingClientRect();
-    const dcx = fr ? Math.abs(Math.round((fr.left + fr.width / 2) - (before.left + before.width / 2))) : 999;
-    const dcy = fr ? Math.abs(Math.round((fr.top + fr.height / 2) - (before.top + before.height / 2))) : 999;
-    const anchoredOk = !!fr && dcx <= 20 && dcy <= 20 && win2.getComputedStyle(f).position === 'fixed';
+    const dcx = ringFloat ? Math.abs((ringFloat.left + ringFloat.width / 2) - (ringBefore.left + ringBefore.width / 2)) : 999;
+    const dcy = ringFloat ? Math.abs((ringFloat.top + ringFloat.height / 2) - (ringBefore.top + ringBefore.height / 2)) : 999;
+    const anchoredOk = !!fr && dcx <= 2 && dcy <= 2 && win2.getComputedStyle(f).position === 'fixed';
     const hostClear = win2.getComputedStyle(fwOf()).backgroundColor === 'rgba(0, 0, 0, 0)' && fwOf().classList.contains('is-mini');
     // 화면을 바꾸지 않고 플로팅 링 짧은 클릭 → 미니 해제 · 캔버스 그대로 · 카드가 제자리(중심 유지)에서 펼쳐진다
     f.querySelector('.tw-ring-wrap').click(); await sleep(620);
@@ -2319,8 +2321,8 @@ async function runPc() {
     const offOk = f.hidden && !fwOf().classList.contains('is-mini') && doc2.body.classList.contains('canvas-mode') && !doc2.body.classList.contains('today-mode')
       && Math.abs(Math.round((after.left + after.width / 2) - (before.left + before.width / 2))) <= 3 && Math.abs(Math.round((after.top + after.height / 2) - (before.top + before.height / 2))) <= 4
       && win2.getComputedStyle(fwOf().querySelector('.tw-focus')).visibility === 'visible' && win2.getComputedStyle(fwOf().querySelector('.tw-focus-top')).display !== 'none';
-    add('F65 r51 미니 제자리 고정: 캔버스 집중 도구 위젯의 링을 눌러 간단히 보기로 바꾸면 플로팅 링이 기본 구석이 아니라 캔버스 위젯과 같은 중심 자리(±20px)에 뜸 · 위젯 배경·테두리는 투명 · 플로팅 링을 짧게 누르면 홈으로 가지 않고 캔버스 그대로 제자리에서 탭 있는 전체 카드로 복귀',
-      anchoredOk && hostClear && offOk, JSON.stringify({ dcx, dcy, anchoredOk, hostClear, offOk, before: [Math.round(before.left), Math.round(before.top)], after: [Math.round(after.left), Math.round(after.top)], wr: [Math.round(wr.left), Math.round(wr.top)] }));
+    add('F65 r51/r55 미니 제자리 고정: 캔버스 집중 도구 위젯의 링을 눌러 간단히 보기로 바꾸면 플로팅 링이 기본 구석이 아니라 전환 직전 링과 같은 중심(Δ≤2px)에 뜸 · 위젯 배경·테두리는 투명 · 플로팅 링을 짧게 누르면 홈으로 가지 않고 캔버스 그대로 제자리에서 탭 있는 전체 카드로 복귀',
+      anchoredOk && hostClear && offOk, JSON.stringify({ dcx: Math.round(dcx * 100) / 100, dcy: Math.round(dcy * 100) / 100, anchoredOk, hostClear, offOk, before: [Math.round(before.left), Math.round(before.top)], after: [Math.round(after.left), Math.round(after.top)], wr: [Math.round(wr.left), Math.round(wr.top)] }));
   }
   // F66: r51 캔버스 → 혼합 모드 → 홈: 상단바(+)·통합 레일(#home-nav)이 사라지지 않고 홈 라이트 바탕 위에 제대로 뜬다
   {
@@ -2648,6 +2650,215 @@ async function runPc() {
     add('F77 r54 미니 전환에도 홈 집중 도구 자리 고정: 간단히 보기 ON/OFF 를 반복해도 #h41-projects rect {x,y,w,h} 와 .h41-proj-track {clientWidth,scrollWidth,scrollLeft} 변화 Δ 0px · 기본 그리드와 커스텀 배치(집중 도구 자동 높이 아래에 프로젝트) 모두 · 미니 중 카드 높이 잠금·해제',
       dDefault <= 0.01 && dCustom <= 0.01 && mini1 && customActive && !!customLock && lockCleared,
       JSON.stringify({ dDefault: Math.round(dDefault * 100) / 100, dCustom: Math.round(dCustom * 100) / 100, mini1, lockOn, customActive, customLock, lockCleared, a0, a1, a2, b0, b1, b2 }));
+  }
+  // F78: r55 캔버스 집중 도구 드래그 이동 — 타이머·스톱워치 탭 모두 카드 본체(버튼 아닌 표면)를 잡고 끌면 위젯이 움직이고, 움직이지 않은 클릭은 미니 토글로 남는다
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(900);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(240); }
+    const fl0 = doc2.getElementById('tw-mini-float');
+    if (fl0 && !fl0.hidden) { fl0.querySelector('.tw-ring-wrap').click(); await sleep(520); }
+    stt.resetWorkspaceLayout(); await sleep(560);
+    stt.showWidgetOnCanvas('focus'); await sleep(560);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(220); }
+    const fwOf = () => doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    fwOf().querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(340);
+    const dragSeq = async (sx, sy, dx, dy, pid) => {
+      const el = doc2.elementFromPoint(sx, sy);
+      const mk = (type, x, y) => new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: pid, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true });
+      el.dispatchEvent(mk('pointerdown', sx, sy));
+      win2.dispatchEvent(mk('pointermove', sx + dx * 0.35, sy + dy * 0.35));
+      win2.dispatchEvent(mk('pointermove', sx + dx * 0.7, sy + dy * 0.7));
+      win2.dispatchEvent(mk('pointermove', sx + dx, sy + dy));
+      win2.dispatchEvent(mk('pointerup', sx + dx, sy + dy));
+      await sleep(540);
+    };
+    const clickSeq = async (sx, sy, pid) => {
+      const el = doc2.elementFromPoint(sx, sy);
+      const mk = (type) => new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: sx, clientY: sy, pointerId: pid, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true });
+      el.dispatchEvent(mk('pointerdown')); await sleep(30);
+      win2.dispatchEvent(mk('pointerup'));
+      el.click();
+      await sleep(560);
+    };
+    // 1) 터이머 탭: 링 둘레(버튼 아닌 표면)를 +90,+70
+    const r0 = fwOf().getBoundingClientRect();
+    const ring0 = fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    await dragSeq(ring0.left + 12, ring0.top + ring0.height / 2, 90, 70, 81);
+    const r1 = fwOf().getBoundingClientRect();
+    const tdx = r1.left - r0.left, tdy = r1.top - r0.top;
+    const tOk = tdx > 60 && tdy > 60 && fwOf().querySelector('.tw-focus').dataset.tab === 'timer' && !fwOf().classList.contains('is-mini') && !LAPI(pc).canvas._internal.getWsDrag();
+    // 2) 스톱워치 탭을 실제 포인터 순서로 클릭 → 탭 전환(드래그로 잡히지 않음)
+    const swTabR = fwOf().querySelector('.tw-tab[data-tab="stopwatch"]').getBoundingClientRect();
+    await clickSeq(swTabR.left + swTabR.width / 2, swTabR.top + swTabR.height / 2, 82);
+    const tabSw = fwOf().querySelector('.tw-focus').dataset.tab === 'stopwatch' && !fwOf().classList.contains('is-mini');
+    // 3) 스톱워치 탭: 스톱워치 영역 빈 표면을 -80,+60
+    const paneSwR = fwOf().querySelector('.tw-pane-stopwatch').getBoundingClientRect();
+    await dragSeq(paneSwR.right - 18, paneSwR.top + paneSwR.height / 2, -80, 60, 83);
+    const r2 = fwOf().getBoundingClientRect();
+    const sdx = r2.left - r1.left, sdy = r2.top - r1.top;
+    const sOk = Math.abs(sdx) > 60 && sdy > 60 && fwOf().querySelector('.tw-focus').dataset.tab === 'stopwatch' && !fwOf().classList.contains('is-mini') && !LAPI(pc).canvas._internal.getWsDrag();
+    // 4) 타이머 탭으로 복귀 후, 움직이지 않은 짧은 클릭(빈 옆 여백) → 위젯은 그대로 미니(간단히 보기) 토글
+    const tmTabR = fwOf().querySelector('.tw-tab[data-tab="timer"]').getBoundingClientRect();
+    await clickSeq(tmTabR.left + tmTabR.width / 2, tmTabR.top + tmTabR.height / 2, 84);
+    const tabBack = fwOf().querySelector('.tw-focus').dataset.tab === 'timer';
+    const r3 = fwOf().getBoundingClientRect();
+    await clickSeq(r3.left + 16, r3.top + r3.height / 2, 85);
+    const fOn = doc2.getElementById('tw-mini-float');
+    const r4 = fwOf().getBoundingClientRect();
+    const clickMiniOk = !!fOn && !fOn.hidden && fwOf().classList.contains('is-mini') && Math.abs(r4.left - r3.left) <= 1 && Math.abs(r4.top - r3.top) <= 1 && fOn.querySelector('.tw-pane-timer .tw-ring-wrap');
+    if (fOn && !fOn.hidden) { fOn.querySelector('.tw-ring-wrap').click(); await sleep(520); }
+    add('F78 r55 캔버스 집중 도구 드래그 이동: 타이머 탭 링 둘레를 끌면 위젯이 +90,+70 이동(Δ>60) · 스톱워치 탭 클릭으로 전환되고 빈 표면을 끌면 -80,+60 이동(Δ>60) · 탭 클릭은 그대로 동작 · 움직이지 않은 클릭은 위젯을 옮기지 않고 간단히 보기를 토글',
+      tOk && tabSw && sOk && tabBack && clickMiniOk,
+      JSON.stringify({ tdx: Math.round(tdx), tdy: Math.round(tdy), tOk, tabSw, sdx: Math.round(sdx), sdy: Math.round(sdy), sOk, tabBack, clickMiniOk }));
+  }
+  // F79: r55 미니 진입 제자리 — 이동한 캔버스 집중 도구 + 비기본 팬/줌 + 낡은 저장 좌표(miniPos)가 있어도 전환 직전 링 중심 그대로(Δ≤2px) · 수동 드래그 위치는 유지, 다음 진입은 다시 위젯 자리
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(860);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(220); }
+    const f0 = doc2.getElementById('tw-mini-float');
+    if (f0 && !f0.hidden) { f0.querySelector('.tw-ring-wrap').click(); await sleep(520); }
+    const fwOf = () => doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    fwOf().querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(320);
+    // 위젯을 한 번 더 옮겨 놓고(기본 자리 아님) 캔버스 배율·팬도 기본값이 아니게
+    const wr0 = fwOf().getBoundingClientRect();
+    const ringMove = fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    const mkE = (el, type, x, y, pid) => el.dispatchEvent(new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: pid, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true }));
+    const sx0 = ringMove.left + 12, sy0 = ringMove.top + ringMove.height / 2;
+    mkE(doc2.elementFromPoint(sx0, sy0), 'pointerdown', sx0, sy0, 86);
+    win2.dispatchEvent(new win2.PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: sx0 + 55, clientY: sy0 + 45, pointerId: 86, pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }));
+    win2.dispatchEvent(new win2.PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: sx0 + 55, clientY: sy0 + 45, pointerId: 86, pointerType: 'mouse', button: 0, buttons: 0, isPrimary: true }));
+    await sleep(560);
+    if (typeof stt.setView === 'function') stt.setView({ zoom: 0.84, panX: -130, panY: 74 });
+    await sleep(340);
+    // 낡은 저장 좌표를 심어 둔다 — 진입 때 이 값을 쓰면 엉뚱한 곳(32,32)으로 튄다
+    win2.localStorage.setItem('pplan:focus-mini-pos', JSON.stringify({ left: 32, top: 32 }));
+    const ringBefore = fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    const cxp = ringBefore.left + 10, cyp = ringBefore.top + ringBefore.height / 2;
+    const hitEl = doc2.elementFromPoint(cxp, cyp);
+    mkE(hitEl, 'pointerdown', cxp, cyp, 87); await sleep(30);
+    mkE(win2, 'pointerup', cxp, cyp, 87);
+    hitEl.click();
+    await sleep(640);
+    const f = doc2.getElementById('tw-mini-float');
+    const fr = f && !f.hidden ? f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect() : null;
+    const d1 = fr ? { dx: Math.abs((fr.left + fr.width / 2) - (ringBefore.left + ringBefore.width / 2)), dy: Math.abs((fr.top + fr.height / 2) - (ringBefore.top + ringBefore.height / 2)) } : { dx: 999, dy: 999 };
+    // 시간이 조금 지난 뒤(applyLayout 재동기화 타이머 후)에도 자리가 그대로
+    await sleep(950);
+    const fr2 = f && !f.hidden ? f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect() : null;
+    const d2 = fr2 ? { dx: Math.abs((fr2.left + fr2.width / 2) - (ringBefore.left + ringBefore.width / 2)), dy: Math.abs((fr2.top + fr2.height / 2) - (ringBefore.top + ringBefore.height / 2)) } : { dx: 999, dy: 999 };
+    const floatBox = f ? f.getBoundingClientRect() : null;
+    const notStale = !!floatBox && Math.abs(floatBox.left - 32) > 40;
+    // 수동 드래그 → 700ms 유지 → 끄고 → 다시 켜면 위젯 링 자리로 재고정
+    const frc = fr2 || ringBefore;
+    const fx = frc.left + 8, fy = frc.top + frc.height / 2;
+    const ringEl = f.querySelector('.tw-pane-timer .tw-ring-wrap');
+    mkE(ringEl, 'pointerdown', fx, fy, 88);
+    win2.dispatchEvent(new win2.PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: fx - 40, clientY: fy - 20, pointerId: 88, pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }));
+    win2.dispatchEvent(new win2.PointerEvent('pointermove', { bubbles: true, cancelable: true, clientX: fx - 110, clientY: fy - 55, pointerId: 88, pointerType: 'mouse', button: 0, buttons: 1, isPrimary: true }));
+    win2.dispatchEvent(new win2.PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: fx - 110, clientY: fy - 55, pointerId: 88, pointerType: 'mouse', button: 0, buttons: 0, isPrimary: true }));
+    await sleep(420);
+    const movedBox = f.getBoundingClientRect();
+    const dragged = Math.abs(movedBox.left - floatBox.left) > 60;
+    await sleep(700);
+    const heldBox = f.getBoundingClientRect();
+    const held = Math.abs(heldBox.left - movedBox.left) <= 1 && Math.abs(heldBox.top - movedBox.top) <= 1;
+    // 끄기(플로팅 링 짧은 클릭) → 캐릭스 그대로 카드 복귀
+    const rb2 = f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    const ox = rb2.left + 8, oy = rb2.top + rb2.height / 2;
+    mkE(f.querySelector('.tw-pane-timer .tw-ring-wrap'), 'pointerdown', ox, oy, 89);
+    win2.dispatchEvent(new win2.PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: ox, clientY: oy, pointerId: 89, pointerType: 'mouse', button: 0, buttons: 0, isPrimary: true }));
+    await sleep(560);
+    const offOk = f.hidden && !fwOf().classList.contains('is-mini') && doc2.body.classList.contains('canvas-mode');
+    // 다시 켜기 → 이번에는 위젯 링 자리에서 다시 잰다(끌어 둔 위치가 아니라)
+    const ringAgain = fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    const ax = ringAgain.left + 10, ay = ringAgain.top + ringAgain.height / 2;
+    const hit2 = doc2.elementFromPoint(ax, ay);
+    mkE(hit2, 'pointerdown', ax, ay, 90); await sleep(30);
+    mkE(win2, 'pointerup', ax, ay, 90);
+    hit2.click();
+    await sleep(620);
+    const fr3 = f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    const d3 = { dx: Math.abs((fr3.left + fr3.width / 2) - (ringAgain.left + ringAgain.width / 2)), dy: Math.abs((fr3.top + fr3.height / 2) - (ringAgain.top + ringAgain.height / 2)) };
+    if (f && !f.hidden) { f.querySelector('.tw-ring-wrap').click(); await sleep(520); }
+    if (typeof stt.setView === 'function') stt.setView({ zoom: 1, panX: 0, panY: 0 });
+    add('F79 r55 캔버스 미니 진입 제자리: 이동한 집중 도구 + 비기본 팬/줌 + 낡은 저장 좌표(32,32)가 있어도 플로팅 링 중심이 전환 직전 링 중심과 Δ≤2px · 950ms 뒤에도 그대로 · 수동 드래그 위치는 유지되고 끄고 다시 켜면 위젯 링 자리로 재고정',
+      fwOf() && wr0 && d1.dx <= 2 && d1.dy <= 2 && d2.dx <= 2 && d2.dy <= 2 && notStale && dragged && held && offOk && d3.dx <= 2 && d3.dy <= 2,
+      JSON.stringify({ d1: { dx: Math.round(d1.dx * 100) / 100, dy: Math.round(d1.dy * 100) / 100 }, d2: { dx: Math.round(d2.dx * 100) / 100, dy: Math.round(d2.dy * 100) / 100 }, notStale, dragged, held, offOk, d3: { dx: Math.round(d3.dx * 100) / 100, dy: Math.round(d3.dy * 100) / 100 } }));
+  }
+  // F80: r55 홈 미니 진입 제자리 — #h41-focus 링 중심 그대로(Δ≤2px) · 끄면 같은 화면(홈) 제자리 복귀
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('today'); await sleep(860);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(240); }
+    LAPI(pc).home.layout.reset(); await sleep(480);
+    const card = $('#h41-focus', pc);
+    const fl0 = doc2.getElementById('tw-mini-float');
+    if (fl0 && !fl0.hidden) { fl0.querySelector('.tw-ring-wrap').click(); await sleep(520); }
+    $('#h41-focus .tw-tab[data-tab="timer"]', pc).click(); await sleep(320);
+    win2.localStorage.setItem('pplan:focus-mini-pos', JSON.stringify({ left: 24, top: 24 }));
+    const ringBefore = $('#h41-focus .tw-pane-timer .tw-ring-wrap', pc).getBoundingClientRect();
+    const cx = ringBefore.left + 10, cy = ringBefore.top + ringBefore.height / 2;
+    const hitEl = doc2.elementFromPoint(cx, cy);
+    const mk = (type) => new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 91, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true });
+    hitEl.dispatchEvent(mk('pointerdown')); await sleep(30);
+    win2.dispatchEvent(mk('pointerup'));
+    hitEl.click();
+    await sleep(640);
+    const f = doc2.getElementById('tw-mini-float');
+    const fr = f && !f.hidden ? f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect() : null;
+    const dx = fr ? Math.abs((fr.left + fr.width / 2) - (ringBefore.left + ringBefore.width / 2)) : 999;
+    const dy = fr ? Math.abs((fr.top + fr.height / 2) - (ringBefore.top + ringBefore.height / 2)) : 999;
+    await sleep(700);
+    const fr2 = f && !f.hidden ? f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect() : null;
+    const dx2 = fr2 ? Math.abs((fr2.left + fr2.width / 2) - (ringBefore.left + ringBefore.width / 2)) : 999;
+    const dy2 = fr2 ? Math.abs((fr2.top + fr2.height / 2) - (ringBefore.top + ringBefore.height / 2)) : 999;
+    // 플로팅 링 짧은 클릭 → 미니 해제 · 홈 그대로 · 카드는 처음 자리 그대로
+    const rb = f.querySelector('.tw-pane-timer .tw-ring-wrap').getBoundingClientRect();
+    const ox = rb.left + 8, oy = rb.top + rb.height / 2;
+    const ringEl = f.querySelector('.tw-pane-timer .tw-ring-wrap');
+    const mk2 = (type) => new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: ox, clientY: oy, pointerId: 92, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, isPrimary: true });
+    ringEl.dispatchEvent(mk2('pointerdown'));
+    win2.dispatchEvent(mk2('pointerup'));
+    await sleep(560);
+    const offOk = f.hidden && !card.classList.contains('is-mini') && doc2.body.classList.contains('today-mode') && win2.getComputedStyle($('#h41-focus .tw-focus', pc)).visibility === 'visible';
+    const ringAfter = $('#h41-focus .tw-pane-timer .tw-ring-wrap', pc).getBoundingClientRect();
+    const hostSame = Math.abs(ringAfter.left - ringBefore.left) <= 1 && Math.abs(ringAfter.top - ringBefore.top) <= 1;
+    add('F80 r55 홈 미니 진입 제자리: #h41-focus 링을 눌러 간단히 보기로 바꾸면 플로팅 링 중심이 전환 직전 #h41-focus 링 중심과 Δ≤2px(낡은 저장 좌표 무시) · 700ms 뒤에도 그대로 · 끄면 홈 그대로 그 링 자리로 복귀',
+      dx <= 2 && dy <= 2 && dx2 <= 2 && dy2 <= 2 && offOk && hostSame,
+      JSON.stringify({ dx: Math.round(dx * 100) / 100, dy: Math.round(dy * 100) / 100, dx2: Math.round(dx2 * 100) / 100, dy2: Math.round(dy2 * 100) / 100, offOk, hostSame, ringBefore: [Math.round(ringBefore.left), Math.round(ringBefore.top)], floatRing: fr && [Math.round(fr.left), Math.round(fr.top)] }));
+  }
+  // F81: r55 홈 요약 카운트 줄 제거 + 그 자리를 자연어 입력 바로 확장(60px) · 추가 버튼·스파크 아이콘·플레이스홀더 세로 가운데
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).setPcView('today'); await sleep(820);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(240); }
+    LAPI(pc).home.layout.reset(); await sleep(460);
+    const head = doc2.querySelector('.h41-head');
+    const headR = head ? head.getBoundingClientRect() : null;
+    const headHidden = !head || win2.getComputedStyle(head).display === 'none' || (headR.height < 1 && win2.getComputedStyle(head).paddingTop === '0px' && win2.getComputedStyle(head).marginBottom === '0px');
+    const form = doc2.querySelector('#h41-nlp-slot #nlp-form');
+    const fr = form ? form.getBoundingClientRect() : null;
+    const tbR = doc2.querySelector('.topbar').getBoundingClientRect();
+    const sub = doc2.querySelector('#nlp-form .nlp-submit');
+    const ico = doc2.querySelector('#nlp-form .nlp-icon');
+    const inp = doc2.querySelector('#nlp-input');
+    const cy = (r) => r.top + r.height / 2;
+    const centerOk = !!fr && Math.abs(cy(sub.getBoundingClientRect()) - cy(fr)) <= 1.5 && Math.abs(cy(ico.getBoundingClientRect()) - cy(fr)) <= 1.5 && Math.abs(cy(inp.getBoundingClientRect()) - cy(fr)) <= 1.5;
+    const gap = fr ? fr.top - tbR.bottom : 999;
+    const summaryGone = !doc2.getElementById('h41-summary') && !doc2.querySelector('#today-view .h41-summary');
+    const nlpOk = !!fr && Math.round(fr.height) === 60 && gap >= 6 && gap <= 24 && centerOk && summaryGone;
+    const cards = ['h41-today', 'h41-unsched', 'h41-side', 'h41-focus', 'h41-projects'].every((id) => { const e = doc2.getElementById(id); return !!e && e.getBoundingClientRect().height > 40; });
+    // 커스텀 배치에서는 '레이아웃 초기화' 버튼이 있는 헤더가 다시 보인다
+    LAPI(pc).home.layout.setLayout({ v: 2, cards: { today: { col: 1, row: 1, w: 6, h: 420 }, unsched: { col: 7, row: 1, w: 3, h: 0 }, side: { col: 10, row: 1, w: 3, h: 0 }, focus: { col: 1, row: 2, w: 3, h: 0 }, projects: { col: 1, row: 3, w: 9, h: 0 } } });
+    await sleep(560);
+    const resetBtn = doc2.getElementById('h41-layout-reset');
+    const resetShown = !!resetBtn && !resetBtn.hidden && head && win2.getComputedStyle(head).display !== 'none' && head.classList.contains('has-reset');
+    LAPI(pc).home.layout.reset(); await sleep(420);
+    add('F81 r55 홈 요약 카운트 줄 제거 + 자연어 입력 바 확장: #h41-summary 없음 · 기본 배치에서 헤더가 자리를 차지하지 않고(상단바~입력 바 간격 6~24px) · 입력 바 높이 60px · 추가 버튼·스파크 아이콘·입력칸이 세로 가운데 정렬(Δ≤1.5px) · 카드 5개 유지 · 커스텀 배치에선 레이아웃 초기화 버튼이 있는 헤더가 다시 보임',
+      nlpOk && cards && resetShown,
+      JSON.stringify({ summaryGone, headHidden, headDisp: head && win2.getComputedStyle(head).display, gap: Math.round(gap * 10) / 10, formH: fr && Math.round(fr.height), centerOk, cards, resetShown }));
   }
 
 }

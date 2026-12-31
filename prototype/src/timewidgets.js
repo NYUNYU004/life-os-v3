@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20270101d';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20270101e';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -35,9 +35,11 @@ const FLOAT_CLICK_MS = 200;
 /* r48: 미니 해제는 절대 화면을 홈으로 강제 전환하지 않는다 — 캔버스/드로어 등 지금 보던 화면 그대로 제자리에서 전체 카드가 돌아온다 */
 let miniPos = loadMiniPos();
 /* r51: 미니 진입 시에는 저장 좌표(기본 구석)가 아니라 "그 자리에서 배경만 사라지는" 자리 — 지금 보고 있는 집중 도구 위젯의 화면 사각형 — 에 플로팅 링을 놓는다.
- *      사용자가 이번 미니 세션에서 직접 끌어 옮기면(miniUserDragged) 그 위치를 탭/화면을 옮겨도 유지한다. */
+ *      사용자가 이번 미니 세션에서 직접 끌어 옮기면(miniUserDragged) 그 위치를 탭/화면을 옮겨도 유지한다.
+ * r55: 앵커는 "미니로 줄어든 뒤의 위젯 중심"이 아니라 전환 직전 눈에 보이던 링(또는 스톱워치 표시)의 실제 화면 중심이다. */
 let miniUserDragged = false;
-let miniAnchor = null; // r51: 미니 진입 순간의 위젯 중심 좌표(미니로 줄어들기 전 카드 자리 그대로)
+let miniAnchor = null; // r55: 미니 진입 순간 보이던 링/스톱워치 표시의 화면 중심 { cx, cy }
+let miniAnchorView = null; // r55: miniAnchor 를 잰 화면('home'|'canvas') — 실제로 화면을 옮겼을 때만 새 화면 자리로 다시 잡는다
 let floatEl = null;
 let floatDrag = null;
 let floatSwallowUntil = 0;
@@ -86,35 +88,55 @@ function focusAnchorHost() {
   if (card && card.getBoundingClientRect().width > 0) return card;
   return null;
 }
-/** r51: 위젯 사각형의 한가운데에 플로팅 링이 오도록 좌표 계산(화면 안으로 부드럽게 clamp) */
-function anchorPosFromHost() {
-  const host = focusAnchorHost();
-  if (!host) return null;
-  const r = host.getBoundingClientRect();
+/** r55: 지금 보이는 화면 키 — 미니 앵커가 홈 기준인지 캔버스 기준인지 구분한다 */
+function focusViewKey() {
+  if (typeof document === 'undefined' || !document.body) return 'home';
+  return document.body.classList.contains('canvas-mode') ? 'canvas' : 'home';
+}
+/** r55: 집중 도구 안에서 "지금 눈에 보이는 기준 요소" — 타이머는 링(.tw-ring-wrap), 스톱워치는 스톱워치 표시 영역 */
+function focusAnchorInner(host, tab) {
+  if (!host || !host.querySelector) return null;
+  const isSw = tab === 'stopwatch';
+  const el = host.querySelector(isSw ? '.tw-pane-stopwatch' : '.tw-pane-timer .tw-ring-wrap');
+  if (!el || !el.getBoundingClientRect) return null;
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? el : null;
+}
+/** r55: 미니 진입 직전 호스트(위젯/카드)의 실제 표시 요소 중심 — 위젯 상자 중심이 아니라 링/스톱워치 표시의 중심 */
+function measureFocusAnchor(host) {
+  const h = host || focusAnchorHost();
+  if (!h || !h.getBoundingClientRect) return null;
+  const inner = focusAnchorInner(h, focusTab) || h;
+  const r = inner.getBoundingClientRect();
   if (!r.width || !r.height) return null;
-  const w = (floatEl && floatEl.offsetWidth) || 172;
-  const h = (floatEl && floatEl.offsetHeight) || 168;
-  return clampFloatPos(r.left + r.width / 2 - w / 2, r.top + r.height / 2 - h / 2);
+  return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 };
 }
 function applyFloatPos() {
   if (!floatEl || floatEl.hidden) return;
+  if (miniUserDragged && miniPos) { applyFloatStyle(clampFloatPos(miniPos.left, miniPos.top)); return; }
+  const viewNow = focusViewKey();
+  // r55: 같은 화면에서 레이아웃이 다시 그려질 때(applyLayout)는 진입 때 잰 앵커를 그대로 유지하고,
+  //      실제로 화면(홈↔캔버스)을 옮겼거나 앵커가 없을 때만 현재 호스트에서 다시 잰다.
+  if (!miniAnchor || (miniAnchorView && miniAnchorView !== viewNow)) {
+    const a = measureFocusAnchor();
+    if (a) { miniAnchor = a; miniAnchorView = viewNow; }
+  }
   let p = null;
-  if (miniUserDragged && miniPos) {
-    p = clampFloatPos(miniPos.left, miniPos.top);
-  } else {
-    if (miniAnchor) {
-      const w = (floatEl && floatEl.offsetWidth) || 172;
-      const h = (floatEl && floatEl.offsetHeight) || 168;
-      p = clampFloatPos(miniAnchor.cx - w / 2, miniAnchor.cy - h / 2);
-    }
-    if (!p) p = anchorPosFromHost();
-    if (!p && miniPos) p = clampFloatPos(miniPos.left, miniPos.top);
-    if (!p) {
-      const { vw, vh } = floatViewport();
-      const w = floatEl.offsetWidth || 172;
-      const h = floatEl.offsetHeight || 168;
-      p = clampFloatPos(vw - w - 28, vh - h - 28);
-    }
+  if (miniAnchor) {
+    // r55: 플로팅 링(또는 스톱워치 표시)의 "렌더된 중심"이 앵커와 정확히 같도록 현재 위치에서 차이만큼만 옮긴다
+    const fr = floatEl.getBoundingClientRect();
+    const inner = focusAnchorInner(floatEl, focusTab);
+    const ir = inner ? inner.getBoundingClientRect() : fr;
+    const icx = ir.left + ir.width / 2;
+    const icy = ir.top + ir.height / 2;
+    p = clampFloatPos(fr.left + (miniAnchor.cx - icx), fr.top + (miniAnchor.cy - icy));
+  }
+  if (!p && miniPos) p = clampFloatPos(miniPos.left, miniPos.top);
+  if (!p) {
+    const { vw, vh } = floatViewport();
+    const w = floatEl.offsetWidth || 172;
+    const h = floatEl.offsetHeight || 168;
+    p = clampFloatPos(vw - w - 28, vh - h - 28);
   }
   applyFloatStyle(p);
 }
@@ -230,20 +252,31 @@ export function twFocusFloatState() {
 
 /** r20: 간단히(미니) 모드 상태 — 숫자(링 가운데 숫자/스톱워치 큰 숫자)를 클릭하면 토글 */
 export function twFocusMini() { return focusMini; }
-/** r51: 화면(홈↔캔버스)이나 레이아웃이 바뀐 직후 — 사용자가 끌지 않았으면 새 화면의 위젯 자리로 플로팅 링을 다시 맞춘다 */
+/** r51/r55: 화면(홈↔캔버스)을 실제로 옮겼을 때만 — 사용자가 끌지 않았으면 새 화면의 위젯 자리로 플로팅 링을 다시 맞춘다.
+ *  같은 화면에서 applyLayout 이 다시 불릴 때(스토어 갱신 등) 미니 진입 때 잰 앵커를 지우지 않는다 — 지우면
+ *  미니로 줄어든 위젯 중심으로 링이 튀어 "딴데로 이동"하게 된다. */
 let miniAnchorTimer = null;
 export function twSyncMiniAnchor() {
   if (typeof document === 'undefined' || !document.body) return;
   if (!shouldFloat()) return;
   if (miniUserDragged) return;
-  if (miniAnchorTimer) { clearTimeout(miniAnchorTimer); miniAnchorTimer = null; }
-  miniAnchor = null; // 화면(홈↔캔버스)을 옮기면 새 화면의 위젯 자리로 다시 잡는다
+  const viewNow = focusViewKey();
+  if (miniAnchorView !== viewNow || !miniAnchor) {
+    const a = measureFocusAnchor();
+    if (a) { miniAnchor = a; miniAnchorView = viewNow; }
+    else if (miniAnchorView !== viewNow) { miniAnchorView = viewNow; miniAnchor = null; }
+  }
   applyFloatPos();
-  // 화면 전환 페이드/자리 맞춤(높이 자동 맞춤·전환 트랜지션)이 끝난 뒤 한 번 더 맞춘다
+  if (miniAnchorTimer) { clearTimeout(miniAnchorTimer); miniAnchorTimer = null; }
+  // 화면 전환 페이드/자리 맞춤(높이 자동 맞춤·전환 트랜지션)이 끝난 뒤 한 번 더 맞춘다(같은 화면이면 앵커는 그대로)
   if (typeof setTimeout === 'function') {
     miniAnchorTimer = setTimeout(() => {
       miniAnchorTimer = null;
       if (!shouldFloat() || miniUserDragged) return;
+      if (!miniAnchor && miniAnchorView === focusViewKey()) {
+        const a = measureFocusAnchor();
+        if (a) { miniAnchor = a; miniAnchorView = focusViewKey(); }
+      }
       applyFloatPos();
       miniAnchorTimer = setTimeout(() => { miniAnchorTimer = null; if (shouldFloat() && !miniUserDragged) applyFloatPos(); }, 500);
     }, 340);
@@ -268,19 +301,17 @@ export function twToggleFocusMini(force) {
   const wasMini = focusMini;
   focusMini = force === undefined ? !focusMini : !!force;
   if (!wasMini && focusMini) {
-    // r51: 미니 진입 — 이전에 끌어 둔 저장 위치를 버리고 지금 화면의 집중 도구 위젯 자리에서 시작한다
+    // r55: 미니 진입 — 이전에 끌어 둔 저장 위치(stale miniPos)를 버리고, 미니로 줄어들기 직전
+    //      눈에 보이던 링(또는 스톱워치 표시)의 실제 화면 중심을 그대로 앵커로 잡는다(제자리에서 배경만 사라지는 느낌).
     miniUserDragged = false;
     miniPos = null;
     saveMiniPos();
-    // 미니로 줄어들기 직전 카드의 화면 중심을 그대로 기준으로 잡는다(제자리에서 배경만 사라지는 느낌)
-    const hostNow = focusAnchorHost();
-    if (hostNow) {
-      const r = hostNow.getBoundingClientRect();
-      miniAnchor = r.width && r.height ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2 } : null;
-    } else miniAnchor = null;
+    miniAnchorView = focusViewKey();
+    miniAnchor = measureFocusAnchor();
   } else if (!focusMini) {
     miniUserDragged = false;
     miniAnchor = null;
+    miniAnchorView = null;
   }
   saveFocusMini();
   updateAll();

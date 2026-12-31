@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20270101d';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101d';
-import { createMemoPanel } from './memo-panel.js?v=r17-20270101d';
-import { createHome41Layout } from './home41-layout.js?v=r17-20270101d';
+} from './store.js?v=r17-20270101e';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101e';
+import { createMemoPanel } from './memo-panel.js?v=r17-20270101e';
+import { createHome41Layout } from './home41-layout.js?v=r17-20270101e';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -101,7 +101,6 @@ export function createHome41(props) {
   const root = document.getElementById('today-view');
   const railEl = document.getElementById('home-nav');
   const dateEl = document.getElementById('h41-date');
-  const summaryEl = document.getElementById('h41-summary');
   const todayEl = document.getElementById('h41-today');
   const unschedEl = document.getElementById('h41-unsched');
   const sideEl = document.getElementById('h41-side');
@@ -130,7 +129,12 @@ export function createHome41(props) {
     root,
     grid: root.querySelector('.h41-grid'),
     onChange: ({ custom }) => {
-      if (layoutResetEl) layoutResetEl.hidden = !custom;
+      if (layoutResetEl) {
+        layoutResetEl.hidden = !custom;
+        // r55: 홈 요약 카운트 줄 제거 — 헤더(.h41-head)는 커스텀 배치일 때 '레이아웃 초기화' 버튼이 보이는 경우에만 자리를 차지한다
+        const headEl = layoutResetEl.closest ? layoutResetEl.closest('.h41-head') : null;
+        if (headEl) headEl.classList.toggle('has-reset', !!custom);
+      }
     },
   });
   /* r45: 설정 팝업 안 “레이아웃 초기화” 버튼 — 헤더의 레이아웃 초기화와 같은 동작(Undo 1단계) */
@@ -366,10 +370,8 @@ export function createHome41(props) {
 
   /* ------------------------------- 헤더/요약 ------------------------------ */
   function renderHead(m, today) {
+    // r55: 홈 자연어 입력 위의 요약 카운트 줄(오늘 N/M · 미정 · 예정 · 프로젝트) 제거 — 날짜 텍스트만 갱신한다
     if (dateEl) dateEl.textContent = dateHeading(today);
-    if (summaryEl) {
-      summaryEl.innerHTML = `오늘 <b>${m.todayDone}/${m.todayTotal}</b> · 미정 <b>${m.undated.length}</b> · 예정 <b>${m.upcoming.length}</b> · 프로젝트 <b>${m.projects.length}</b>`;
-    }
   }
 
   /* ------------------------------ 목록 행 HTML ----------------------------- */

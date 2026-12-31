@@ -19345,10 +19345,24 @@ body:not(.mobile-mode) .topbar #bell-btn { display: none !important; }
 body:not(.mobile-mode) .topbar .bell-wrap > #bell-btn::before { display: none !important; content: none !important; }
 body:not(.mobile-mode) .topbar .bell-wrap > #bell-badge { display: none !important; }
 
-/* 8) 홈 본문 — 상단바가 날짜를 맡으므로 중복 날짜 제거, 요약 카운트만 자연어 바 위에 */
-body:not(.mobile-mode) #today-view .h41-head { padding-top: 10px !important; align-items: center !important; }
+/* 8) 홈 본문 — 상단바가 날짜를 맡는다. r55: 자연어 입력 위의 요약 카운트 줄(오늘 N/M · 미정 · 예정 · 프로젝트) 제거 —
+      헤더는 커스텀 배치 때 '레이아웃 초기화' 버튼이 보이는 경우에만 자리를 차지한다(빈 세로 여백 없음). */
+body:not(.mobile-mode) #today-view .h41-head { display: none !important; }
+body:not(.mobile-mode) #today-view .h41-head.has-reset {
+  display: flex !important; position: fixed; right: 24px; bottom: 18px; z-index: 58;
+  padding: 0 !important; margin: 0 !important; align-items: center !important;
+}
 body:not(.mobile-mode) #today-view .h41-head #h41-date { display: none !important; }
-body:not(.mobile-mode) #today-view .h41-head .h41-summary { font-size: 13px !important; color: var(--h41-muted) !important; }
+/* r55: 요약 줄이 쓰던 만큼 자연어 입력 바를 키운다 — 높이 46 → 60px, 추가 버튼·스파크 아이콘·플레이스홀더를 세로 가운데 정렬 */
+body:not(.mobile-mode) #today-view .h41-nlp-slot { margin: 14px 0 16px; }
+body:not(.mobile-mode) #today-view .h41-nlp-slot #nlp-form {
+  height: 60px; padding: 0 10px 0 18px !important; gap: 12px; border-radius: 14px !important;
+}
+body:not(.mobile-mode) #today-view .h41-nlp-slot #nlp-form .nlp-icon svg { width: 20px; height: 20px; }
+body:not(.mobile-mode) #today-view .h41-nlp-slot #nlp-form #nlp-input { font-size: 15px; }
+body:not(.mobile-mode) #today-view .h41-nlp-slot #nlp-form .nlp-submit {
+  height: 42px; padding: 0 22px; border-radius: 11px; font-size: 14px;
+}
 body.today-mode:not(.mobile-mode) .toast-container { top: 64px !important; }
 
 /* 9) 진행 중 프로젝트 가로 스크롤바 — 다크/라이트/혼합 모두 또렷하게 (항상 보이는 6px 썸) */
