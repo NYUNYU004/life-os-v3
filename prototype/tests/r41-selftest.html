@@ -1167,7 +1167,7 @@ async function runPc() {
       const titleBtn = rowSel(aId).querySelector('button.h41-item-title');
       titleBtn.click(); await sleep(200);
       let inp = rowSel(aId) && rowSel(aId).querySelector('input.h41-item-rename');
-      const opened = !!inp && inp.value === 'r46 단독 기록' && doc.activeElement === inp && SV(pc).items[aId].status === 'done';
+      const opened = !!inp && inp.value === 'r46 단독 기록' && D(pc).activeElement === inp && SV(pc).items[aId].status === 'done';
       const focusedOk = opened;
       if (inp) {
         inp.value = 'r46 단독 기록 수정';
@@ -1292,18 +1292,19 @@ async function runPc() {
     const cm = $('#canvas-main', pc);
     const vp = $('#canvas-viewport', pc);
     const r0 = { nav: cn.getBoundingClientRect(), inner: cin.getBoundingClientRect(), main: cm.getBoundingClientRect(), vp: vp.getBoundingClientRect() };
-    const canvasMode = doc.body.classList.contains('canvas-mode');
+    const doc2 = D(pc); const win2 = W(pc);
+    const canvasMode = doc2.body.classList.contains('canvas-mode');
     cn.classList.add('is-open'); await sleep(340);
     const r1 = { nav: cn.getBoundingClientRect(), inner: cin.getBoundingClientRect(), main: cm.getBoundingClientRect(), vp: vp.getBoundingClientRect() };
     const labelEls = $$('#canvas-nav .cv-nav-label', pc);
-    const labelsVisible = ['홈', '캔버스', '목록', '메모', '보관함', '알림', '설정'].every((t) => labelEls.some((l) => l.textContent.trim() === t && win.getComputedStyle(l).display !== 'none' && l.getBoundingClientRect().width > 4));
+    const labelsVisible = ['홈', '캔버스', '목록', '메모', '보관함', '알림', '설정'].every((t) => labelEls.some((l) => l.textContent.trim() === t && win2.getComputedStyle(l).display !== 'none' && l.getBoundingClientRect().width > 4));
     const itemW = $('#canvas-nav .tv-nav-item', pc).getBoundingClientRect().width;
     const shiftPx = Math.abs(r1.main.left - r0.main.left) + Math.abs(r1.main.width - r0.main.width) + Math.abs(r1.vp.left - r0.vp.left) + Math.abs(r1.vp.width - r0.vp.width);
-    const expandOk = canvasMode && Math.round(r0.inner.width) === 64 && Math.round(r1.inner.width) === 200 && Math.round(r0.nav.width) === 64 && Math.round(r1.nav.width) === 64 && shiftPx < 0.5 && labelsVisible && itemW > 120 && win.getComputedStyle(cin).position === 'absolute';
+    const expandOk = canvasMode && Math.round(r0.inner.width) === 64 && Math.round(r1.inner.width) === 200 && Math.round(r0.nav.width) === 64 && Math.round(r1.nav.width) === 64 && shiftPx < 0.5 && labelsVisible && itemW > 120 && win2.getComputedStyle(cin).position === 'absolute';
     cn.classList.remove('is-open'); await sleep(300);
     // 캔버스 레일에서 알림·설정 → 펼친 레일 오른쪽 옆
     const cr = cn.getBoundingClientRect();
-    const vw = win.innerWidth, vh = win.innerHeight;
+    const vw = win2.innerWidth, vh = win2.innerHeight;
     $('#canvas-nav [data-tvnav="alerts"]', pc).click(); await sleep(420);
     const qp = $('#question-popup', pc);
     const qr = qp.getBoundingClientRect();
@@ -1318,7 +1319,7 @@ async function runPc() {
     const sClosed = sp.hidden;
     add('F27 r46 캔버스 레일 호버 확장: 64px→200px 오버레이 · 홈 레일과 같은 펼침(라벨 홈·캔버스·목록·메모·보관함·알림·설정 표시) · 캔버스 메인·뷰포트 이동 0px · 캔버스 레일 알림·설정도 펼친 레일 오른쪽 바로 옆 팝업 · 다시 누르면 닫힘',
       expandOk && qOk && qClosed && sOk && sClosed,
-      JSON.stringify({ canvasMode, w0: Math.round(r0.inner.width), w1: Math.round(r1.inner.width), navW0: Math.round(r0.nav.width), navW1: Math.round(r1.nav.width), shiftPx, labelsVisible, itemW: Math.round(itemW), position: win.getComputedStyle(cin).position, qOk, qClosed, sOk, sClosed, ql: Math.round(qr.left), sl: Math.round(sr.left) }));
+      JSON.stringify({ canvasMode, w0: Math.round(r0.inner.width), w1: Math.round(r1.inner.width), navW0: Math.round(r0.nav.width), navW1: Math.round(r1.nav.width), shiftPx, labelsVisible, itemW: Math.round(itemW), position: win2.getComputedStyle(cin).position, qOk, qClosed, sOk, sClosed, ql: Math.round(qr.left), sl: Math.round(sr.left) }));
     LAPI(pc).setPcView('today'); await sleep(800);
     if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
   }
@@ -1378,9 +1379,10 @@ async function runPc() {
     const sizeOk = Math.round(wr.width) === 132 && Math.round(wr.height) === 132 && css(pc, $('#h41-focus .tw-ring-center .tw-time-lg', pc), 'fontSize') === '30px' && Math.round(card.getBoundingClientRect().height) === 186;
     const resetOk = rs.left >= wr.right + 4 && rs.bottom <= wr.bottom + 1 && rs.right < zr.left - 10 && rs.top > cr.top;
     // 빈 표면(왼쪽 여백) 짧은 클릭 → 미니 전환
-    const peek = doc.elementFromPoint(cr.left + 10, cr.top + cr.height / 2);
-    const pe = (type, x, y, target) => (target || peek).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 41, pointerType: 'mouse', button: 0, isPrimary: true }));
-    const clickAt = (x, y, target) => { pe('pointerdown', x, y, target); pe('pointerup', x, y, win); (target || peek).dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y })); };
+    const doc2 = D(pc), win2 = W(pc);
+    const peek = doc2.elementFromPoint(cr.left + 10, cr.top + cr.height / 2);
+    const pe = (type, x, y, target) => (target || peek).dispatchEvent(new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 41, pointerType: 'mouse', button: 0, isPrimary: true }));
+    const clickAt = (x, y, target) => { pe('pointerdown', x, y, target); pe('pointerup', x, y, win2); (target || peek).dispatchEvent(new win2.MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y })); };
     const wasMini = card.classList.contains('is-mini');
     if (wasMini) { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(260); }
     const xL = cr.left + 10, yL = cr.top + cr.height / 2;
@@ -1389,16 +1391,16 @@ async function runPc() {
     // 미니 상태에서 다시 빈 곳(오른쪽 여백) 클릭 → 복귀
     const cr2 = card.getBoundingClientRect();
     const xR = cr2.right - 10, yR = cr2.top + cr2.height / 2;
-    const peek2 = doc.elementFromPoint(xR, yR);
+    const peek2 = doc2.elementFromPoint(xR, yR);
     clickAt(xR, yR, peek2); await sleep(300);
     const miniOff = !card.classList.contains('is-mini') && css(pc, card, 'backgroundColor') === 'rgb(12, 14, 18)';
     // 꾹 누르기(>=200ms)는 미니 전환이 아니라 카드 이동으로 남아야 한다
     const cr3 = card.getBoundingClientRect();
-    const peek3 = doc.elementFromPoint(cr3.left + 10, cr3.top + cr3.height / 2);
+    const peek3 = doc2.elementFromPoint(cr3.left + 10, cr3.top + cr3.height / 2);
     pe('pointerdown', cr3.left + 10, cr3.top + cr3.height / 2, peek3);
     await sleep(260);
-    pe('pointerup', cr3.left + 10, cr3.top + cr3.height / 2, win);
-    peek3.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: cr3.left + 10, clientY: cr3.top + cr3.height / 2 }));
+    pe('pointerup', cr3.left + 10, cr3.top + cr3.height / 2, win2);
+    peek3.dispatchEvent(new win2.MouseEvent('click', { bubbles: true, cancelable: true, clientX: cr3.left + 10, clientY: cr3.top + cr3.height / 2 }));
     await sleep(320);
     const holdNoToggle = !card.classList.contains('is-mini');
     // 레이아웃이 기본값인지 확인(꾹 누르기만으로는 옮겨지지 않음 → 기본 배치 유지)
@@ -1412,7 +1414,7 @@ async function runPc() {
   {
     const bar = $('#selection-bar', pc);
     const inVp = !!$('#canvas-viewport > #selection-bar', pc);
-    const cssHasTop = /body\.canvas-mode #selection-bar\.selection-bar \{ top: 10px; bottom: auto; cursor: default; \}/.test(Array.from(doc.styleSheets).map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n'));
+    const cssHasTop = /body\.canvas-mode #selection-bar\.selection-bar \{ top: 10px; bottom: auto; cursor: default; \}/.test(Array.from(D(pc).styleSheets).map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n'));
     add('F31 r46 캔버스 선택 도구 필: #canvas-viewport 바로 아래로 옮겨 뷰포트 상단 중앙(top 10px · bottom auto)에 뜨고 하단 도킹 위젯을 가리지 않는다',
       !!bar && inVp && cssHasTop, JSON.stringify({ bar: !!bar, inVp, cssHasTop }));
   }
