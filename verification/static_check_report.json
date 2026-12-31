@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01 01:59:01",
-  "total": 850,
+  "generatedAt": "2027-01-01 04:52:34",
+  "total": 854,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101a",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101b",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101a",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101b",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20270101a'}"
+      "detail": "{'r17-20270101b'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3854,7 +3854,7 @@
       "detail": ""
     },
     {
-      "name": "r41 styles.css 상단 유틸리티 바: today-mode topbar 우측 고정(투명) · ↶ ↷/🔍/완료 비우기/🔔 표시 · 검색 라벨(⌘K) 없음",
+      "name": "r41/r53 styles.css 상단 유틸리티 바: 홈·캔버스 단일 통합 상단바(56px) · ↶ ↷/🔍/완료 비우기 · 상단바 🔔 숨김(레일 알림) · 검색 라벨(⌘K) 없음",
       "ok": true,
       "detail": ""
     },
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101a) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101b) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4164,7 +4164,7 @@
       "detail": ""
     },
     {
-      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101a",
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101b",
       "ok": true,
       "detail": ""
     },
@@ -4250,6 +4250,26 @@
     },
     {
       "name": "r52 셀프테스트(F68~F71) — 호버 도구줄·탭 겹침 0(280/240px) · 접힘 슬림 바 복원 · 새 위젯 빈자리 자동 배치 · 혼합 홈 P.Plan 점 색 · A17 날짜 동적 계산",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101b",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r53 styles.css: 단일 통합 상단바(높이 56px · padding-left 16px · today/canvas 공통) · 오늘 전용 상단바 오버라이드 제거 · 승인 로고 색(다크 #4C8DF6 P. + #F8FAFC P.Plan / 라이트·혼합 홈 #2563EB + #0F172A / 혼합 캔버스 #4C8DF6 + #F8FAFC) · 상단바 🔔 숨김 · 필수확인 모달 z 90 · 프로젝트 가로 스크롤 썸(다크 rgba(148, 163, 184, 0.35) / 라이트·혼합 rgba(15, 23, 42, 0.22))",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r53 home41.js: 진행 중 프로젝트 커스텀 가로 스크롤바(updateProjScrollbar — 썸 폭·위치 동기화 · pointerdown 드래그/트랙 클릭 이동 · is-idle)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r53 셀프테스트(F72~F75) — 홈·캔버스·드로어 상단바 0px 동일 · 상단바 🔔 제거 · 승인 로고 색 · 프로젝트 가로 스크롤 썸/화살표",
       "ok": true,
       "detail": ""
     }

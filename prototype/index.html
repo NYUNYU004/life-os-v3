@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20270101a" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20270101b" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -21,6 +21,9 @@
           <svg class="brand-logo brand-glyph" viewBox="0 0 444 578" width="23" height="30" aria-hidden="true"><path class="bp-path" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/><circle class="bp-eye" cx="183" cy="85.5" r="27"/><circle class="bp-eye" cx="318" cy="85.5" r="27"/><circle class="bp-dot" cx="267" cy="516" r="62"/></svg>
           <span class="brand-name">P<span class="brand-dot">.</span>Plan</span>
         </button>
+
+        <!-- r53: 단일 통합 상단바 — 로고 | 구분선 | 날짜(좌) · 되돌리기/테마/검색/완료 비우기(우) 가 홈·캔버스에서 같은 픽셀에 놓인다 -->
+        <span class="topbar-divider" aria-hidden="true"></span>
 
         <form id="nlp-form" class="nlp-form" autocomplete="off">
           <span class="nlp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span>
@@ -640,6 +643,6 @@
 <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20270101a"></script>
+    <script type="module" src="./src/app.js?v=r17-20270101b"></script>
   </body>
 </html>

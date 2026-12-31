@@ -7570,32 +7570,6 @@ body.detail-resizing, body.detail-resizing * { user-select: none !important; cur
   font-size: 14px;
 }
 body.today-mode { background: #121A29; }
-/* 오늘 보기에서는 전역 상단바를 0높이로 접어 숨긴다 — 날짜는 중앙 헤더 한 곳에만 표시.
-   (알림함·설정 팝업은 상단바 안에 있으므로 wrapper 는 남기고 팝업만 띄운다) */
-body.today-mode .topbar {
-  height: 0;
-  min-height: 0;
-  padding: 0 10px;
-  border-bottom: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-body.today-mode .topbar > .brand,
-body.today-mode .topbar > #nlp-form,
-body.today-mode .topbar > .view-switch,
-body.today-mode .topbar > #topbar-date,
-body.today-mode .topbar > #summary-strip,
-body.today-mode .topbar .topbar-right > #save-status,
-body.today-mode .topbar .topbar-right > .sync-wrap,
-body.today-mode .topbar .topbar-right > #search-open,
-body.today-mode .topbar .topbar-right > .bell-wrap > #bell-btn,
-body.today-mode .topbar .topbar-right > .settings-wrap > #settings-btn { display: none !important; }
-body.today-mode .topbar .topbar-right { position: absolute; right: 10px; top: 0; height: 0; padding: 0; margin: 0; }
-body.today-mode .topbar .bell-wrap,
-body.today-mode .topbar .settings-wrap { width: 0; height: 0; overflow: visible; }
-body.today-mode .topbar .question-popup,
-body.today-mode .topbar .settings-popup { top: 10px; right: 0; }
 
 .tv-scroll { padding: 24px; }
 .tv-inner.tv-shell {
@@ -17598,69 +17572,6 @@ html[data-theme="hybrid"] {
 /* 이전 r15 벤토 홈 숨김(호환용) */
 .h41-legacy { display: none !important; }
 
-/* ---- r41: 홈은 뷰포트 전체를 쓰고 상단 유틸리티 바는 우측 상단 고정 오버레이 ---- */
-body.today-mode { background: var(--h41-bg); }
-body.today-mode #today-view.r41-home {
-  position: absolute;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  display: block;
-  background: var(--h41-bg);
-  color: var(--h41-text);
-}
-body.today-mode .topbar {
-  position: fixed !important;
-  top: 0; right: max(22px, calc((100vw - 56px - 1440px) / 2 + 22px)); left: auto; bottom: auto;
-  width: auto; height: 48px; min-height: 48px; flex: 0 0 auto;
-  padding: 0 22px 0 0; gap: 8px;
-  display: flex; align-items: center; justify-content: flex-end;
-  background: transparent !important; border: 0 !important; box-shadow: none !important;
-  z-index: 75; pointer-events: none;
-}
-body.today-mode .topbar > * { pointer-events: auto; }
-body.today-mode .topbar > .brand,
-body.today-mode .topbar > #topbar-date,
-body.today-mode .topbar > .view-switch,
-body.today-mode .topbar > #summary-strip,
-body.today-mode .topbar .topbar-right > #save-status,
-body.today-mode .topbar .topbar-right > .sync-wrap { display: none !important; }
-/* r45: 홈(today-mode)에서도 설정 팝업은 살린다 — 래퍼는 0크기로 두고 팝업만 fixed로 띄운다(⚙ 설정 버튼 수정) */
-body.today-mode .topbar .topbar-right > .settings-wrap { width: 0; height: 0; overflow: visible; }
-body.today-mode .topbar .topbar-right > .settings-wrap > #settings-btn { display: none !important; }
-body.today-mode .topbar > .shared-history { display: flex; gap: 4px; align-items: center; flex-shrink: 0; order: 0; margin: 0; }
-body.today-mode .topbar .topbar-right { display: flex; align-items: center; gap: 6px; width: auto; height: auto; margin: 0; flex: 0 0 auto; }
-body.today-mode .topbar .history-btn,
-body.today-mode .topbar #search-open,
-body.today-mode .topbar #bell-btn {
-  width: 34px; height: 34px; min-width: 34px; border-radius: 9px;
-  display: inline-flex !important; align-items: center; justify-content: center;
-  background: transparent !important; border: 1px solid transparent !important; color: var(--h41-muted) !important;
-  cursor: pointer;
-}
-body.today-mode .topbar .history-btn:hover:not(:disabled),
-body.today-mode .topbar #search-open:hover,
-body.today-mode .topbar #bell-btn:hover { background: var(--h41-hover) !important; color: var(--h41-text) !important; }
-body.today-mode .topbar .history-btn svg { width: 18px; height: 18px; }
-body.today-mode .topbar .topbar-done-sep { display: none; }
-body.today-mode .topbar .done-clear-btn {
-  height: 34px; padding: 0 12px; border-radius: 9px;
-  background: var(--h41-btn-bg) !important; border: 1px solid var(--h41-btn-border) !important; color: var(--h41-btn-ink) !important;
-  font-size: 12.5px; font-weight: 650;
-}
-body.today-mode .topbar .done-clear-btn:hover:not(:disabled) { border-color: var(--h41-accent) !important; color: var(--h41-text) !important; }
-body.today-mode .topbar .topbar-right > .bell-wrap { position: relative; width: auto; height: auto; overflow: visible; }
-body.today-mode .topbar .topbar-right > .bell-wrap > #bell-btn { display: inline-flex !important; align-items: center; justify-content: center; width: 34px; height: 34px; background: transparent !important; border: 1px solid transparent !important; color: var(--h41-muted) !important; border-radius: 9px; }
-body.today-mode .topbar .topbar-right > .bell-wrap > #bell-btn:hover { background: var(--h41-hover) !important; color: var(--h41-text) !important; }
-body.today-mode .topbar .topbar-right > .bell-wrap > #bell-btn::before { content: ''; width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg>") center/18px 18px no-repeat; mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'><path d='M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z'/><path d='M10 19a2 2 0 0 0 4 0'/></svg>") center/18px 18px no-repeat; }
-body.today-mode .topbar .bell-wrap #bell-badge {
-  position: absolute; top: 1px; right: 1px; min-width: 15px; height: 15px; padding: 0 4px;
-  border-radius: 8px; background: var(--h41-accent); color: #FFFFFF; font-size: 10px; font-weight: 800;
-  display: inline-flex; align-items: center; justify-content: center; line-height: 1;
-}
-body.today-mode .topbar .bell-wrap #bell-badge[hidden] { display: none !important; }
-body.today-mode .topbar .question-popup, body.today-mode .topbar .settings-popup { position: fixed; top: 54px; right: 16px; }
 
 /* ---- 셸: 레일 + 메인 ---- */
 .h41-shell { display: flex; height: 100%; min-height: 0; position: relative; background: var(--h41-bg); }
@@ -19117,18 +19028,6 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .sticky-link-layer .sticky-
 .ndp-chip:hover { border-color: var(--h41-accent, #3B82F6); color: var(--h41-accent, #7FB0FF); }
 
 
-/* r50: 상단바 P.Plan 잠금 — 홈(today-mode)에서도 왼쪽 위에 항상 보인다(레일 안 중복 로고 제거) */
-body.today-mode .topbar > .brand {
-  display: flex !important; align-items: center; gap: 8px;
-  position: fixed; left: calc(var(--pplan-rail-w, 56px) + 20px); top: 10px;
-  height: 34px; padding: 0; margin: 0; background: transparent; border: 0;
-  z-index: 76; pointer-events: auto;
-}
-body.today-mode .topbar > .brand .brand-name { display: inline !important; font-size: 21px; font-weight: 800; letter-spacing: -0.025em; }
-body.today-mode .topbar > .brand .brand-logo { height: 28px; width: auto; }
-html[data-theme="light"] body.today-mode .topbar > .brand .brand-name { color: #2563EB; }
-html[data-theme="hybrid"] body.today-mode .topbar > .brand .brand-name { color: #60A5FA; }
-
 /* =========================================================================
    r51 — 집중 도구 탭·미니 제자리 고정 · 위젯 리사이즈 핸들 z 누수 수정
          · 혼합(hybrid) 홈 라이트 바탕/가독성 · 캘린더 일정 점 위치 미세 조정
@@ -19209,3 +19108,269 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .minimap-label { color: #34
 
 /* 5) 포스트잇 소속 라벨(↳ …) — 11px 에 opacity .55(≈3.5:1)로 너무 흐리던 것만 살짝 올려 읽히게 */
 .sticky .sticky-head .sticky-tab { opacity: 0.68; }
+
+/* =========================================================================
+   r53 — TRUE 단일 통합 상단바(홈·캔버스·메모/보관함 드로어 0px 동일) ·
+         파란 P. 아이콘 + 화이트/잉크 P.Plan 워드마크 · 진행 중 프로젝트
+         가로 스크롤바 가시성 · 홈 헤더 중복 날짜 제거
+   ========================================================================= */
+html:root { --topbar-h: 56px !important; }
+
+/* 0) r41 이후 남아 있던 today-mode 전용 상단바/오버레이 흔적을 하나의 바로 통일 */
+body.today-mode { background: var(--h41-bg); }
+body.today-mode #today-view.r41-home {
+  position: absolute;
+  top: var(--topbar-h) !important;
+  left: 0 !important; right: 0 !important; bottom: 0 !important;
+  display: block;
+  background: var(--h41-bg);
+  color: var(--h41-text);
+}
+
+body:not(.mobile-mode) .topbar {
+  position: relative !important;
+  top: auto !important; right: auto !important; left: auto !important; bottom: auto !important;
+  width: 100% !important; height: 56px !important; min-height: 56px !important;
+  flex: 0 0 56px !important;
+  display: flex !important; align-items: center !important; justify-content: flex-start !important;
+  gap: 10px !important;
+  padding: 0 16px !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+  z-index: 390 !important;
+  pointer-events: auto !important;
+  background: #07090D !important;
+  border-bottom: 1px solid #1C2029 !important;
+  box-shadow: none !important;
+}
+html[data-theme="light"] body:not(.mobile-mode) .topbar { background: #FFFFFF !important; border-bottom: 1px solid #E2E8F0 !important; }
+/* r53: 필수 확인 알약·타이머 모달(#today-view z 95 안의 고정 오버레이)이 상단바까지 딤으로 덮도록 — 모달 열림 동안 상단바 z 를 90 으로 */
+body.today-mode.h41-modal-open .topbar { z-index: 90 !important; }
+
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar { background: #FFFFFF !important; border-bottom: 1px solid #E2E8F0 !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar { background: #1D4ED8 !important; border-bottom: 1px solid #1D4ED8 !important; }
+
+/* 1) 좌측 — P.Plan 로고(홈·캔버스 모두 같은 자리 · 같은 크기) */
+body:not(.mobile-mode) .topbar > .brand {
+  display: flex !important;
+  position: static !important; left: auto !important; top: auto !important;
+  align-items: center !important; gap: 8px !important;
+  height: 40px !important; min-width: 0 !important; flex: 0 0 auto !important;
+  margin: 0 !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; border-radius: 0 !important;
+  box-shadow: none !important;
+  z-index: auto !important; pointer-events: auto !important; order: 0 !important;
+  color: #F8FAFC !important;
+}
+body:not(.mobile-mode) .topbar > .brand:hover { filter: none !important; background: transparent !important; }
+body:not(.mobile-mode) .topbar > .brand .brand-logo {
+  display: block !important; content: none !important;
+  height: 26px !important; width: auto !important; flex: 0 0 auto !important;
+  background: none !important; padding: 0 !important; border-radius: 0 !important;
+}
+body:not(.mobile-mode) .topbar > .brand .brand-name {
+  display: inline !important;
+  font-size: calc(21px * var(--ui-scale)) !important;
+  font-weight: 800 !important; letter-spacing: -0.025em !important;
+  line-height: 1 !important; white-space: nowrap !important;
+}
+body:not(.mobile-mode) .topbar .brand-glyph { color: #4C8DF6 !important; background: none !important; padding: 0 !important; border-radius: 0 !important; }
+body:not(.mobile-mode) .topbar .brand-glyph .bp-path,
+body:not(.mobile-mode) .topbar .brand-glyph .bp-dot { fill: currentColor !important; }
+body:not(.mobile-mode) .topbar .brand-glyph .bp-eye { fill: #07090D !important; }
+body:not(.mobile-mode) .topbar .brand-name { color: #F8FAFC !important; }
+body:not(.mobile-mode) .topbar .brand-dot { color: #F8FAFC !important; }
+/* 라이트(및 혼합 홈 라이트 상단바): 선명한 블루 P. + 딥 잉크 P.Plan + 블루 점 */
+html[data-theme="light"] body:not(.mobile-mode) .topbar .brand-glyph { color: #2563EB !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .brand-glyph .bp-eye { fill: #FFFFFF !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .brand-name { color: #0F172A !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .brand-dot { color: #2563EB !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .brand-glyph { color: #2563EB !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .brand-glyph .bp-eye { fill: #FFFFFF !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .brand-name { color: #0F172A !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .brand-dot { color: #2563EB !important; }
+/* 혼합 캔버스(파란 상단바): 밝은 파란 P. + 화이트 P.Plan */
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .brand-glyph { color: #4C8DF6 !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .brand-glyph .bp-eye { fill: #1D4ED8 !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .brand-name { color: #F8FAFC !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .brand-dot { color: #F8FAFC !important; }
+
+/* 2) 얇은 세로 구분선 */
+body:not(.mobile-mode) .topbar > .topbar-divider {
+  display: inline-block !important; width: 1px !important; height: 22px !important;
+  margin: 0 2px 0 0 !important; padding: 0 !important; align-self: center !important;
+  background: rgba(148, 163, 184, 0.32) !important; border: 0 !important; flex: 0 0 auto !important;
+  order: 0 !important;
+}
+html[data-theme="light"] body:not(.mobile-mode) .topbar > .topbar-divider { background: rgba(15, 23, 42, 0.14) !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar > .topbar-divider { background: rgba(15, 23, 42, 0.14) !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar > .topbar-divider { background: rgba(255, 255, 255, 0.35) !important; }
+
+/* 3) 상단바로 들어온 자연어 입력 폼은 숨김(홈 본문 슬롯 #h41-nlp-slot 로 이동) */
+body:not(.mobile-mode) .topbar > #nlp-form { display: none !important; }
+
+/* 4) 날짜 라벨 — 홈·캔버스 모두 로고|구분선 바로 오른쪽 같은 좌표 */
+body:not(.mobile-mode) .topbar > #topbar-date {
+  display: inline-flex !important;
+  position: static !important;
+  align-items: center !important; justify-content: flex-start !important;
+  align-self: center !important;
+  gap: 6px !important;
+  height: 36px !important; line-height: 1 !important;
+  margin: 0 !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; box-shadow: none !important;
+  color: #F8FAFC !important;
+  font-size: 14px !important; font-weight: 700 !important; letter-spacing: -0.01em !important;
+  white-space: nowrap !important; flex: 0 0 auto !important; order: 0 !important;
+}
+body:not(.mobile-mode) .topbar > #topbar-date .tb-date-ico {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  flex: 0 0 auto !important; height: 16px !important; line-height: 0 !important; color: #7FB0FF !important;
+}
+body:not(.mobile-mode) .topbar > #topbar-date .tb-date-ico svg { display: block !important; }
+body:not(.mobile-mode) .topbar > #topbar-date .tb-date-text {
+  display: inline-block !important; white-space: nowrap !important; line-height: 1.2 !important; color: inherit !important;
+}
+html[data-theme="light"] body:not(.mobile-mode) .topbar > #topbar-date { color: #0F172A !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar > #topbar-date .tb-date-ico { color: #2563EB !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar > #topbar-date { color: #0F172A !important; }
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar > #topbar-date .tb-date-ico { color: #2563EB !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar > #topbar-date { color: #FFFFFF !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar > #topbar-date .tb-date-ico { color: #DBEAFE !important; }
+
+/* 5) 우측 그룹 — 되돌리기·다시 실행(테두리 없는 담백한 아이콘) */
+body:not(.mobile-mode) .topbar > .shared-history {
+  display: flex !important; align-items: center !important; gap: 2px !important;
+  margin: 0 4px 0 auto !important; padding: 0 !important;
+  flex: 0 0 auto !important; order: 0 !important;
+  position: static !important; width: auto !important; height: auto !important;
+}
+body:not(.mobile-mode) .topbar .history-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important;
+  margin: 0 !important; padding: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important; border: 0 !important;
+  color: #94A3B8 !important; box-shadow: none !important; cursor: pointer !important;
+}
+body:not(.mobile-mode) .topbar .history-btn:hover:not(:disabled) { background: rgba(148, 163, 184, 0.14) !important; color: #F8FAFC !important; }
+body:not(.mobile-mode) .topbar .history-btn:disabled { opacity: 0.35 !important; }
+body:not(.mobile-mode) .topbar .history-btn svg { width: 18px !important; height: 18px !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .history-btn,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .history-btn { color: #64748B !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .history-btn:hover:not(:disabled),
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .history-btn:hover:not(:disabled) { background: rgba(15, 23, 42, 0.06) !important; color: #0F172A !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .history-btn { color: #DBEAFE !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .history-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.16) !important; color: #FFFFFF !important; }
+
+/* 6) 우측 그룹 — 테마 알약 · 검색 · 완료 비우기 */
+body:not(.mobile-mode) .topbar .topbar-right {
+  display: flex !important; align-items: center !important;
+  gap: 6px !important; margin: 0 !important; padding: 0 !important;
+  position: static !important;
+  width: auto !important; height: auto !important; min-width: 0 !important;
+  overflow: visible !important; flex: 0 0 auto !important; order: 0 !important;
+}
+body:not(.mobile-mode) .topbar .topbar-right > .topbar-hidden-hook { display: none !important; }
+body:not(.mobile-mode) .topbar .topbar-right > .sync-wrap,
+body:not(.mobile-mode) .topbar .topbar-right > .settings-wrap,
+body:not(.mobile-mode) .topbar .topbar-right > .bell-wrap {
+  position: static !important; width: 0 !important; height: 0 !important;
+  margin: 0 !important; padding: 0 !important; overflow: visible !important; flex: 0 0 auto !important;
+}
+body:not(.mobile-mode) .topbar .theme-switch {
+  display: inline-flex !important; align-items: center !important; gap: 2px !important;
+  height: 34px !important; padding: 3px !important; margin: 0 2px 0 0 !important;
+  border-radius: 999px !important; flex: 0 0 auto !important;
+  background: rgba(148, 163, 184, 0.12) !important; border: 1px solid rgba(148, 163, 184, 0.22) !important;
+}
+body:not(.mobile-mode) .topbar .theme-switch-btn {
+  width: 28px !important; height: 26px !important; border-radius: 999px !important; border: 0 !important;
+  background: transparent !important; color: #94A3B8 !important; box-shadow: none !important;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  padding: 0 !important; cursor: pointer !important;
+}
+body:not(.mobile-mode) .topbar .theme-switch-btn:hover { color: #F8FAFC !important; background: rgba(148, 163, 184, 0.16) !important; }
+body:not(.mobile-mode) .topbar .theme-switch-btn.is-active { background: #FFFFFF !important; color: #0A0C10 !important; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.28) !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .theme-switch,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .theme-switch { background: rgba(15, 23, 42, 0.05) !important; border-color: rgba(15, 23, 42, 0.10) !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .theme-switch-btn,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .theme-switch-btn { color: #64748B !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .theme-switch-btn:hover,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .theme-switch-btn:hover { color: #11131A !important; background: rgba(15, 23, 42, 0.06) !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .theme-switch-btn.is-active,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .theme-switch-btn.is-active { background: #11131A !important; color: #FFFFFF !important; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12) !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .theme-switch { background: rgba(255, 255, 255, 0.14) !important; border-color: rgba(255, 255, 255, 0.24) !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .theme-switch-btn { color: rgba(255, 255, 255, 0.78) !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .theme-switch-btn:hover { color: #FFFFFF !important; background: rgba(255, 255, 255, 0.14) !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .theme-switch-btn.is-active { background: #FFFFFF !important; color: #0A0C10 !important; }
+
+body:not(.mobile-mode) .topbar #search-open {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 36px !important; height: 36px !important; min-width: 36px !important;
+  margin: 0 !important; padding: 0 !important;
+  background: transparent !important; border: 0 !important; border-radius: 10px !important;
+  color: #94A3B8 !important; box-shadow: none !important;
+}
+body:not(.mobile-mode) .topbar #search-open:hover { background: rgba(148, 163, 184, 0.14) !important; color: #F8FAFC !important; }
+body:not(.mobile-mode) .topbar #search-open svg { width: 18px !important; height: 18px !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar #search-open,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar #search-open { color: #64748B !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar #search-open:hover,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar #search-open:hover { background: rgba(15, 23, 42, 0.06) !important; color: #0F172A !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar #search-open { color: #DBEAFE !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar #search-open:hover { background: rgba(255, 255, 255, 0.16) !important; color: #FFFFFF !important; }
+
+body:not(.mobile-mode) .topbar .topbar-done-sep { display: none !important; }
+body:not(.mobile-mode) .topbar .done-clear-btn {
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  gap: 6px !important; height: 36px !important; padding: 0 14px !important;
+  border-radius: 10px !important;
+  background: #12151C !important; border: 1px solid #242A36 !important; color: #E6EAF0 !important;
+  font-size: calc(13px * var(--ui-scale)) !important; font-weight: 650 !important; line-height: 1 !important;
+  white-space: nowrap !important; flex: 0 0 auto !important; cursor: pointer !important; box-shadow: none !important;
+}
+body:not(.mobile-mode) .topbar .done-clear-btn svg { width: 15px !important; height: 15px !important; flex: 0 0 auto !important; }
+body:not(.mobile-mode) .topbar .done-clear-btn:hover:not(:disabled) { border-color: #4A5B76 !important; color: #F8FAFC !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .done-clear-btn,
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .done-clear-btn { background: #11131A !important; border-color: #11131A !important; color: #FFFFFF !important; }
+html[data-theme="light"] body:not(.mobile-mode) .topbar .done-clear-btn:hover:not(:disabled),
+html[data-theme="hybrid"] body.today-mode:not(.mobile-mode) .topbar .done-clear-btn:hover:not(:disabled) { background: #1F2330 !important; border-color: #1F2330 !important; color: #FFFFFF !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .done-clear-btn { background: #11131A !important; border-color: #11131A !important; color: #FFFFFF !important; }
+html[data-theme="hybrid"] body.canvas-mode:not(.mobile-mode) .topbar .done-clear-btn:hover:not(:disabled) { background: #1F2330 !important; border-color: #1F2330 !important; color: #FFFFFF !important; }
+
+/* 7) 상단바 알림 벨 제거 — 알림은 통합 레일 하단 🔔 하나만 쓴다(팝업 DOM 은 유지) */
+body:not(.mobile-mode) .topbar .bell-wrap > #bell-btn,
+body:not(.mobile-mode) .topbar #bell-btn { display: none !important; }
+body:not(.mobile-mode) .topbar .bell-wrap > #bell-btn::before { display: none !important; content: none !important; }
+body:not(.mobile-mode) .topbar .bell-wrap > #bell-badge { display: none !important; }
+
+/* 8) 홈 본문 — 상단바가 날짜를 맡으므로 중복 날짜 제거, 요약 카운트만 자연어 바 위에 */
+body:not(.mobile-mode) #today-view .h41-head { padding-top: 10px !important; align-items: center !important; }
+body:not(.mobile-mode) #today-view .h41-head #h41-date { display: none !important; }
+body:not(.mobile-mode) #today-view .h41-head .h41-summary { font-size: 13px !important; color: var(--h41-muted) !important; }
+body.today-mode:not(.mobile-mode) .toast-container { top: 64px !important; }
+
+/* 9) 진행 중 프로젝트 가로 스크롤바 — 다크/라이트/혼합 모두 또렷하게 (항상 보이는 6px 썸) */
+body:not(.mobile-mode) .h41-proj-track {
+  overflow-x: auto !important; overflow-y: hidden !important;
+  padding-bottom: 0 !important;
+  scrollbar-width: none !important;
+}
+body:not(.mobile-mode) .h41-proj-track::-webkit-scrollbar { display: none !important; }
+body:not(.mobile-mode) .h41-proj-sb {
+  position: relative; flex: 0 0 6px; width: 100%; height: 6px; margin-top: 8px;
+  border-radius: 999px; background: transparent; overflow: hidden;
+  cursor: pointer; touch-action: none;
+}
+body:not(.mobile-mode) .h41-proj-sb.is-idle { display: none; }
+body:not(.mobile-mode) .h41-proj-sb-thumb {
+  position: absolute; top: 0; left: 0; height: 6px; width: 0;
+  border-radius: 999px; background: rgba(148, 163, 184, 0.35);
+  transition: background 120ms ease;
+}
+body:not(.mobile-mode) .h41-proj-sb:hover .h41-proj-sb-thumb,
+body:not(.mobile-mode) .h41-proj-sb.is-drag .h41-proj-sb-thumb { background: rgba(148, 163, 184, 0.55); }
+html:is([data-theme="light"], [data-theme="hybrid"]) body:not(.mobile-mode) .h41-proj-sb-thumb { background: rgba(15, 23, 42, 0.22); }
+html:is([data-theme="light"], [data-theme="hybrid"]) body:not(.mobile-mode) .h41-proj-sb:hover .h41-proj-sb-thumb,
+html:is([data-theme="light"], [data-theme="hybrid"]) body:not(.mobile-mode) .h41-proj-sb.is-drag .h41-proj-sb-thumb { background: rgba(15, 23, 42, 0.38); }

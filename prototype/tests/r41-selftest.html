@@ -185,18 +185,18 @@ async function runPc() {
   // 상단 유틸리티 바
   const topbar = $('.topbar', pc);
   const vis = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = win.getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
-  add('A10 상단 유틸: ↶ ↷ · 🔍(⌘K 문구 없음) · 완료 비우기 · 🔔 표시 · r50 상단바 왼쪽 P.Plan 잠금은 홈에서도 보임(날짜/자연어는 상단바에서 숨김)',
-    vis($('#btn-undo', pc)) && vis($('#btn-redo', pc)) && vis($('#search-open', pc)) && vis($('#btn-clear-done', pc)) && vis($('#bell-btn', pc)) && vis($('#brand-home', pc)) && $('#brand-home', pc).getBoundingClientRect().left < 140 && !vis($('#topbar-date', pc)) && !($('#search-open', pc).innerText || '').includes('K'),
-    'searchText=' + JSON.stringify($('#search-open', pc).innerText));
+  add('A10 상단 유틸: ↶ ↷ · 🔍(⌘K 문구 없음) · 완료 비우기 · 상단바 왼쪽 P.Plan+날짜 표시 · 상단바 🔔 없음(알림은 레일 하단)',
+    vis($('#btn-undo', pc)) && vis($('#btn-redo', pc)) && vis($('#search-open', pc)) && vis($('#btn-clear-done', pc)) && !vis($('#bell-btn', pc)) && vis($('#brand-home', pc)) && $('#brand-home', pc).getBoundingClientRect().left < 40 && vis($('#topbar-date', pc)) && !($('#search-open', pc).innerText || '').includes('K'),
+    'searchText=' + JSON.stringify($('#search-open', pc).innerText) + ' brandL=' + Math.round($('#brand-home', pc).getBoundingClientRect().left));
 
   // 자연어 입력 바: 본문 슬롯 · 전체 폭
   const nlp = $('#h41-nlp-slot #nlp-form', pc);
   const nr = nlp ? nlp.getBoundingClientRect() : null;
   const gridR = $('.h41-grid', pc).getBoundingClientRect();
-  const dateTxt = $('#h41-date', pc).textContent;
-  add('A11 헤더 날짜(한글) + 요약 카운트 · 자연어 입력 바가 본문 전체 폭(그리드 폭과 일치) · 추가 버튼',
-    /^\d+월 \d+일 [일월화수목금토]요일$/.test(dateTxt) && /오늘 2\/5/.test($('#h41-summary', pc).textContent) && !!nr && Math.abs(nr.width - gridR.width) <= 1 && !!$('#nlp-form .nlp-submit', pc),
-    `${dateTxt} | ${$('#h41-summary', pc).textContent} | nlpW=${nr && Math.round(nr.width)} gridW=${Math.round(gridR.width)}`);
+  const dateTxt = ($('#topbar-date-text', pc).textContent || '').trim();
+  add('A11 상단바 날짜(한글) + 홈 요약 카운트(중복 날짜 헤딩 숨김) · 자연어 입력 바가 본문 전체 폭(그리드 폭과 일치) · 추가 버튼',
+    /^\d+월 \d+일 [일월화수목금토]요일$/.test(dateTxt) && /오늘 2\/5/.test($('#h41-summary', pc).textContent) && !vis($('#h41-date', pc)) && !!nr && Math.abs(nr.width - gridR.width) <= 1 && !!$('#nlp-form .nlp-submit', pc),
+    `${dateTxt} | ${$('#h41-summary', pc).textContent} | nlpW=${nr && Math.round(nr.width)} gridW=${Math.round(gridR.width)} | h41DateHidden=${!vis($('#h41-date', pc))}`);
 
   // 3열 그리드 구조
   const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
@@ -1286,14 +1286,14 @@ async function runPc() {
     const pinOk = !sp.hidden && pinnedW === 200 && srPin.left >= rrPin.left + 200 && srPin.left > rrPin.right;
     $('#h41-date', pc).click(); await sleep(240);
     $('#h41-pin', pc).click(); await sleep(320);
-    // 상단바 🔔 버튼은 기존대로 오른쪽 상단에
-    $('#bell-btn', pc).click(); await sleep(360);
-    const qrBell = qp.getBoundingClientRect();
-    const bellOk = !qp.hidden && Math.abs(qrBell.right - (vw - 16)) <= 3;
+    // r53: 상단바 🔔 제거 — 알림은 통합 레일 하단 🔔 하나만(상단바 벨은 숨김, 훅 클릭은 그대로 동작)
+    const bellHidden = !vis($('#bell-btn', pc)) && !vis($('#bell-badge', pc));
+    $('#bell-btn', pc).click(); await sleep(340);
+    const bellOk = bellHidden && !qp.hidden;
     $('#bell-btn', pc).click(); await sleep(240);
-    add('F26 r46 레일 팝오버 위치: 왼쪽 레일 알림·설정 버튼 클릭 → 팝업이 펼친 레일(200px) 오른쪽 바로 옆(left≈rail.left+210)·화면 안에 머문다 · 바깥 클릭으로 닫힘 · 핀 고정(200px)과도 겹치지 않음 · 상단바 🔔은 오른쪽 상단 그대로',
+    add('F26 r46 레일 팝오버 위치(r53: 상단바 🔔 숨김): 왼쪽 레일 알림·설정 버튼 클릭 → 팝업이 펼친 레일(200px) 오른쪽 바로 옆(left≈rail.left+210)·화면 안에 머문다 · 바깥 클릭으로 닫힘 · 핀 고정(200px)과도 겹치지 않음 · 상단바 🔔 은 숨김(알림은 레일 하단 하나)',
       qOpenOk && qClosed && sOpenOk && sClosed && pinOk && bellOk,
-      JSON.stringify({ rr: { l: Math.round(rr.left), r: Math.round(rr.right) }, q: { l: Math.round(qr.left), t: Math.round(qr.top), r: Math.round(qr.right), b: Math.round(qr.bottom) }, s: { l: Math.round(sr.left), t: Math.round(sr.top), r: Math.round(sr.right), b: Math.round(sr.bottom) }, qOpenOk, qClosed, sOpenOk, sClosed, pinOk, bellOk }));
+      JSON.stringify({ rr: { l: Math.round(rr.left), r: Math.round(rr.right) }, q: { l: Math.round(qr.left), t: Math.round(qr.top), r: Math.round(qr.right), b: Math.round(qr.bottom) }, s: { l: Math.round(sr.left), t: Math.round(sr.top), r: Math.round(sr.right), b: Math.round(sr.bottom) }, qOpenOk, qClosed, sOpenOk, sClosed, pinOk, bellHidden, bellOk }));
   }
 
   // F27: r50 하나뿐인 공통 레일 — 캔버스에서도 홈 레일(#home-nav)이 그대로 남는다(중복 #canvas-nav 없음)
@@ -1676,7 +1676,11 @@ async function runPc() {
     const tr = $('#h41-proj-track', pc);
     const cs = tr ? win2.getComputedStyle(tr) : null;
     const cssText = Array.from(doc2.styleSheets).map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
-    const scrollbarCss = /\.h41-proj-track\s*\{[^}]*scrollbar-width:\s*thin/.test(cssText) && /\.h41-proj-track::-webkit-scrollbar\s*\{[^}]*height:\s*6px/.test(cssText);
+    const scrollbarCss = /\.h41-proj-sb-thumb\s*\{[^}]*background:\s*rgba\(148, 163, 184, 0\.35\)/.test(cssText) && /\.h41-proj-sb\s*\{[^}]*height:\s*6px/.test(cssText);
+    const sbThumb = $('#h41-proj-sb-thumb', pc);
+    const thumbR = sbThumb ? sbThumb.getBoundingClientRect() : null;
+    const thumbBg = sbThumb ? win2.getComputedStyle(sbThumb).backgroundColor : '';
+    const customSbVisible = !!thumbR && thumbR.width >= 28 && thumbR.height >= 5 && thumbR.height <= 8 && /^rgba\((148, 163, 184, 0\.35|15, 23, 42, 0\.22)\)$/.test(thumbBg);
     const overflow = !!tr && tr.scrollWidth > tr.clientWidth + 1;
     const before = tr ? tr.scrollLeft : 0;
     let prevented = false;
@@ -1686,8 +1690,8 @@ async function runPc() {
     if (tr) tr.scrollLeft = 0; await sleep(240);
     const nextBtn = $('#h41-projects [data-h41-act="proj-next"]', pc);
     const arrowsWork = !!nextBtn && !nextBtn.disabled;
-    add('F40 r47 진행 중 프로젝트 가로 스크롤: 얇은 가로 스크롤바 표시(scrollbar-width thin · ::-webkit-scrollbar 6px) · 세로 휠(deltaY)을 가로 스크롤로 전환(preventDefault + scrollLeft 증가) · ‹ › 화살표 유지',
-      !!tr && scrollbarCss && overflow && prevented && after > before && arrowsWork, JSON.stringify({ scrollbarCss, overflow, prevented, before, after, arrowsWork, sw: cs && cs.scrollbarWidth }));
+    add('F40 r47/r53 진행 중 프로젝트 가로 스크롤: 항상 보이는 6px 가로 스크롤 썸(다크 rgba(148,163,184,.35) / 라이트·혼합 rgba(15,23,42,.22)) · 세로 휠(deltaY)을 가로 스크롤로 전환(preventDefault + scrollLeft 증가) · ‹ › 화살표 유지',
+      !!tr && scrollbarCss && customSbVisible && overflow && prevented && after > before && arrowsWork, JSON.stringify({ scrollbarCss, customSbVisible, thumbW: thumbR && Math.round(thumbR.width), thumbBg, overflow, prevented, before, after, arrowsWork }));
   }
   // F41: r47 셀프테스트 격리 — 실제 동기화 문서로 픽스처가 올라가지 않는다
   {
@@ -1758,9 +1762,9 @@ async function runPc() {
     $('#h41-pin', pc).click(); await sleep(480);
     const homeRail = $('#home-nav', pc).getBoundingClientRect();
     const mainP = $('#today-view .h41-main', pc).getBoundingClientRect();
-    const dateR = $('#h41-date', pc).getBoundingClientRect();
+    const dateR = $('#topbar-date', pc).getBoundingClientRect();
     const brandR = $('#brand-home', pc).getBoundingClientRect();
-    const homePinOk = Math.round(homeRail.width) === 200 && Math.round(mainP.left) >= 200 && mainP.left >= homeRail.right - 1 && Math.round(mainP.width) < Math.round(baseMain.width) - 100 && dateR.left >= homeRail.right && brandR.left >= 200;
+    const homePinOk = Math.round(homeRail.width) === 200 && Math.round(mainP.left) >= 200 && mainP.left >= homeRail.right - 1 && Math.round(mainP.width) < Math.round(baseMain.width) - 100 && dateR.width > 0 && dateR.left >= 0 && brandR.width > 0 && brandR.left >= 0 && brandR.left < 40;
     LAPI(pc).setPcView('canvas'); await sleep(800);
     if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(220); }
     const navCv = $('#home-nav', pc).getBoundingClientRect(); const cvMain = $('#canvas-main', pc).getBoundingClientRect(); const vpCv = $('#canvas-viewport', pc).getBoundingClientRect();
@@ -2446,9 +2450,106 @@ async function runPc() {
     stt.setTheme('hybrid'); await sleep(560);
     const dot = doc2.querySelector('#brand-home .brand-dot'), name = doc2.querySelector('#brand-home .brand-name');
     const dc = dot ? win2.getComputedStyle(dot).color : null, nc = name ? win2.getComputedStyle(name).color : null;
-    const ok71 = dc === 'rgb(29, 78, 216)' && dc === nc;
+    const ok71 = dc === 'rgb(37, 99, 235)' && nc === 'rgb(15, 23, 42)';
     stt.setTheme('dark'); await sleep(360);
-    add('F71 r52 혼합(hybrid) 홈 상단바 P.Plan 점(.) 이 옅은 하늘색(#BFDBFE)으로 사라지지 않고 워드마크와 같은 혼합 블루(#1D4ED8)로 보인다', ok71, JSON.stringify({ dc, nc }));
+    add('F71 r52/r53 혼합(hybrid) 홈 상단바 P.Plan 점(.)이 사라지지 않고 선명한 블루(#2563EB)로 보이고 워드마크는 딥 잉크(#0F172A)다', ok71, JSON.stringify({ dc, nc }));
+  }
+
+  // F72: r53 TRUE 단일 통합 상단바 — 홈·캔버스(그리고 메모 드로어)에서 모든 요소가 같은 픽셀 좌표(Δ ≤ 1px)
+  {
+    const sels = ['#brand-home', '#brand-home .brand-logo', '#topbar-date', '#btn-undo', '#btn-redo', '#topbar-theme-switch', '#search-open', '#btn-clear-done'];
+    const rects = () => sels.map((s) => { const el = $(s, pc); if (!el) return null; const r = el.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    let maxD = 0; const perTheme = {};
+    for (const th of ['dark', 'light', 'hybrid']) {
+      ST(pc).setTheme(th); await sleep(430);
+      LAPI(pc).setPcView('today'); await sleep(640);
+      if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+      const h = rects(); const hTb = $('.topbar', pc).getBoundingClientRect();
+      LAPI(pc).setPcView('canvas'); await sleep(720);
+      if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+      const c = rects(); const cTb = $('.topbar', pc).getBoundingClientRect();
+      LAPI(pc).setPcView('today'); await sleep(640);
+      if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+      $('#home-nav [data-h41-nav="notes"]', pc).click(); await sleep(460);
+      const d = rects();
+      const drawerOpen = !!$('#h41-drawer', pc) && $('#h41-drawer', pc).hidden === false;
+      if (drawerOpen) { $('#h41-drawer-close', pc).click(); await sleep(360); }
+      let td = 0;
+      for (let i = 0; i < sels.length; i++) {
+        for (const other of [c[i], d[i]]) {
+          if (!h[i] || !other) { td = Math.max(td, 999); continue; }
+          for (let k = 0; k < 4; k++) td = Math.max(td, Math.abs(h[i][k] - other[k]));
+        }
+      }
+      const tbH = [Math.round(hTb.height), Math.round(cTb.height)];
+      if (tbH[0] !== 56 || tbH[1] !== 56) td = Math.max(td, 99);
+      perTheme[th] = { delta: Math.round(td * 10) / 10, tbH, drawerOpen };
+      maxD = Math.max(maxD, td);
+    }
+    ST(pc).setTheme('dark'); await sleep(340);
+    LAPI(pc).setPcView('today'); await sleep(520);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+    add('F72 r53 단일 통합 상단바: 홈·캔버스·메모 드로어에서 P.Plan 로고·날짜·되돌리기/다시 실행·테마 알약·검색·완료 비우기의 좌표가 3테마 모두 1px 이내로 같다(상단바 높이 56px)', maxD <= 1, JSON.stringify(perTheme));
+  }
+
+  // F73: r53 상단바 중복 🔔 제거 — 알림은 통합 레일 하단 하나(홈·캔버스 공통)
+  {
+    const vis2 = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = W(pc).getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+    const bellH = vis2($('#bell-btn', pc));
+    const railAlerts = vis2($('.h41-rail-foot [data-h41-nav="alerts"]', pc));
+    const bw = $('.bell-wrap', pc) ? $('.bell-wrap', pc).getBoundingClientRect() : null;
+    LAPI(pc).setPcView('canvas'); await sleep(620);
+    const bellC = vis2($('#bell-btn', pc));
+    LAPI(pc).setPcView('today'); await sleep(540);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+    add('F73 r53 상단바 🔔 벨 아이콘 제거(홈·캔버스): .topbar 안 #bell-btn 이 보이지 않고 · 알림은 통합 레일 하단 🔔 하나로 연다', !bellH && !bellC && railAlerts && (!bw || Math.round(bw.width) === 0), JSON.stringify({ bellH, bellC, railAlerts, bellWrapW: bw && Math.round(bw.width) }));
+  }
+
+  // F74: r53 승인 로고 색 — 다크: 밝은 파랑 P.(#4C8DF6) + 화이트 P.Plan(#F8FAFC) / 라이트·혼합 홈: 블루 P.(#2563EB) + 딥 잉크(#0F172A) / 혼합 캔버스: 파랑 P. + 화이트
+  {
+    const readBrand = () => { const d = D(pc), w = W(pc); const g = d.querySelector('#brand-home .brand-glyph'), p = d.querySelector('#brand-home .bp-path'), eye = d.querySelector('#brand-home .bp-eye'), n = d.querySelector('#brand-home .brand-name'), dot = d.querySelector('#brand-home .brand-dot'); return { glyph: w.getComputedStyle(g).color, path: w.getComputedStyle(p).fill, eye: w.getComputedStyle(eye).fill, name: w.getComputedStyle(n).color, dot: w.getComputedStyle(dot).color }; };
+    const outB = {};
+    ST(pc).setTheme('dark'); await sleep(430); LAPI(pc).setPcView('today'); await sleep(540);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+    outB.darkHome = readBrand();
+    LAPI(pc).setPcView('canvas'); await sleep(660); outB.darkCanvas = readBrand();
+    ST(pc).setTheme('light'); await sleep(430); outB.lightCanvas = readBrand();
+    LAPI(pc).setPcView('today'); await sleep(580);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+    outB.lightHome = readBrand();
+    ST(pc).setTheme('hybrid'); await sleep(430); outB.hybridHome = readBrand();
+    LAPI(pc).setPcView('canvas'); await sleep(660); outB.hybridCanvas = readBrand();
+    ST(pc).setTheme('dark'); await sleep(340); LAPI(pc).setPcView('today'); await sleep(520);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+    const BLUE_BRIGHT = 'rgb(76, 141, 246)', WHITE = 'rgb(248, 250, 252)', BLUE = 'rgb(37, 99, 235)', INK = 'rgb(15, 23, 42)';
+    const darkOk = outB.darkHome.glyph === BLUE_BRIGHT && outB.darkHome.path === BLUE_BRIGHT && outB.darkHome.name === WHITE && outB.darkHome.eye !== WHITE && outB.darkCanvas.glyph === BLUE_BRIGHT && outB.darkCanvas.name === WHITE && outB.darkCanvas.path === BLUE_BRIGHT;
+    const lightOk = outB.lightHome.glyph === BLUE && outB.lightHome.path === BLUE && outB.lightHome.name === INK && outB.lightHome.eye === 'rgb(255, 255, 255)' && outB.lightCanvas.glyph === BLUE && outB.lightCanvas.name === INK;
+    const hybOk = outB.hybridHome.glyph === BLUE && outB.hybridHome.name === INK && outB.hybridHome.dot === BLUE && outB.hybridCanvas.glyph === BLUE_BRIGHT && outB.hybridCanvas.name === WHITE;
+    add('F74 r53 승인 P.Plan 로고 색: 다크(홈·캔버스) 밝은 파랑 P.(#4C8DF6)+화이트 P.Plan(#F8FAFC)·눈 크리스프 / 라이트(홈·캔버스) 블루 P.(#2563EB)+딥 잉크(#0F172A)+블루 점 / 혼합 홈 블루+딥 잉크 · 혼합 캔버스 파랑+화이트', darkOk && lightOk && hybOk, JSON.stringify(outB));
+  }
+
+  // F75: r53 진행 중 프로젝트 가로 스크롤 — 4개 이상이면 넘치고 스크롤바 썸이 또렷하게 보이며 화살표로 부드럽게 이동
+  {
+    const stt = ST(pc);
+    const added = [];
+    for (const t of ['가로스크롤 A', '가로스크롤 B', '가로스크롤 C', '가로스크롤 D']) { added.push(stt.addItem({ title: t, type: 'task', category: 'project' }).id); }
+    await sleep(560);
+    const track = $('#h41-proj-track', pc), sb = $('#h41-proj-sb', pc), thumb = $('#h41-proj-sb-thumb', pc);
+    const sw = track.scrollWidth, cw = track.clientWidth;
+    const tr = thumb ? thumb.getBoundingClientRect() : null;
+    const sbr = sb ? sb.getBoundingClientRect() : null;
+    const thumbBg = thumb ? W(pc).getComputedStyle(thumb).backgroundColor : null;
+    const nextBtn = $('[data-h41-act="proj-next"]', pc), prevBtn = $('[data-h41-act="proj-prev"]', pc);
+    const nextEnabled = !!nextBtn && !nextBtn.disabled;
+    const thumbOk = !!tr && tr.height >= 5 && tr.width >= 28 && !!sbr && tr.bottom <= sbr.bottom + 1 && tr.top >= sbr.top - 1;
+    const thumbLeft0 = tr ? tr.left : 0;
+    nextBtn.click(); await sleep(660);
+    const sl1 = track.scrollLeft; const tr1 = thumb.getBoundingClientRect(); const prevEnabled = !!prevBtn && !prevBtn.disabled;
+    prevBtn.click(); await sleep(660);
+    const sl2 = track.scrollLeft;
+    for (const id of added) { stt.deleteItem(id); }
+    await sleep(460);
+    add('F75 r53 진행 중 프로젝트 가로 스크롤: 4개 이상이면 .h41-proj-track 이 가로로 넘치고(scrollWidth > clientWidth) · 6px 썸이 카드 아래 또렷한 색으로 보이며 · 다음(›) 화살표로 스크롤하면 썸도 오른쪽으로 움직이고 이전(‹)이 활성화 · 이전 화살표로 0 으로 복귀', sw > cw + 1 && thumbOk && nextEnabled && sl1 > 1 && tr1.left > thumbLeft0 + 1 && prevEnabled && sl2 <= 1, JSON.stringify({ sw, cw, thumbW: tr && Math.round(tr.width), thumbH: tr && Math.round(tr.height), thumbBg, sl1: Math.round(sl1), sl2: Math.round(sl2), thumbMoved: Math.round(tr1.left - thumbLeft0) }));
   }
 
 }

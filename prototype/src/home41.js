@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20270101a';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101a';
-import { createMemoPanel } from './memo-panel.js?v=r17-20270101a';
-import { createHome41Layout } from './home41-layout.js?v=r17-20270101a';
+} from './store.js?v=r17-20270101b';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101b';
+import { createMemoPanel } from './memo-panel.js?v=r17-20270101b';
+import { createHome41Layout } from './home41-layout.js?v=r17-20270101b';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -658,7 +658,24 @@ export function createHome41(props) {
           <button type="button" class="h41-arrow-btn" data-h41-act="proj-next" aria-label="다음 프로젝트" title="다음 프로젝트">${IC.chevR}</button>
         </div>
       </header>
-      <div class="h41-proj-track" id="h41-proj-track">${cards}</div>`;
+      <div class="h41-proj-track" id="h41-proj-track">${cards}</div>
+      <div class="h41-proj-sb" id="h41-proj-sb" aria-hidden="true"><div class="h41-proj-sb-thumb" id="h41-proj-sb-thumb"></div></div>`;
+  }
+
+  /* r53: 진행 중 프로젝트 가로 스크롤바 — 오버레이 스크롤바(맥·헤드리스)에서도 항상 보이도록
+     직접 그리는 6px 썸. 트랙 스크롤 위치·폭에 맞춰 갱신하고 끌어서 스크롤할 수 있다. */
+  function updateProjScrollbar(track) {
+    const sb = document.getElementById('h41-proj-sb');
+    const thumb = document.getElementById('h41-proj-sb-thumb');
+    if (!track || !sb || !thumb) return;
+    const max = track.scrollWidth - track.clientWidth;
+    const barW = sb.clientWidth;
+    if (max <= 1 || barW <= 0) { sb.classList.add('is-idle'); thumb.style.width = '0px'; thumb.style.left = '0px'; return; }
+    sb.classList.remove('is-idle');
+    const tw = Math.max(28, Math.min(barW, Math.round(barW * (track.clientWidth / track.scrollWidth))));
+    const left = Math.round((barW - tw) * Math.max(0, Math.min(1, track.scrollLeft / max)));
+    thumb.style.width = tw + 'px';
+    thumb.style.left = left + 'px';
   }
 
   function updateProjArrows() {
@@ -669,6 +686,7 @@ export function createHome41(props) {
     const next = projEl.querySelector('[data-h41-act="proj-next"]');
     if (prev) { prev.disabled = track.scrollLeft <= 1; }
     if (next) { next.disabled = max <= 1 || track.scrollLeft >= max - 1; }
+    updateProjScrollbar(track);
   }
 
   /* --------------------------------- 레일 --------------------------------- */
@@ -1648,7 +1666,53 @@ export function createHome41(props) {
     applyPendingDate(pickerFor, '');
   }, true);
 
-  if (projEl) projEl.addEventListener('scroll', updateProjArrows, true);
+  if (projEl) {
+    projEl.addEventListener('scroll', updateProjArrows, true);
+    /* r53: 커스텀 가로 스크롤바 — 썸 드래그 / 트랙 클릭으로 이동 */
+    projEl.addEventListener('pointerdown', (e) => {
+      const sb = e.target && e.target.closest ? e.target.closest('#h41-proj-sb') : null;
+      if (!sb) return;
+      const track = document.getElementById('h41-proj-track');
+      if (!track) return;
+      const max = track.scrollWidth - track.clientWidth;
+      if (max <= 1) return;
+      const barW = sb.clientWidth;
+      const thumbEl = document.getElementById('h41-proj-sb-thumb');
+      const tw = thumbEl ? thumbEl.getBoundingClientRect().width : 28;
+      const rect = sb.getBoundingClientRect();
+      const onThumb = !!(e.target.closest && e.target.closest('#h41-proj-sb-thumb'));
+      if (!onThumb) {
+        const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left - tw / 2) / Math.max(1, barW - tw)));
+        track.scrollTo({ left: ratio * max, behavior: 'smooth' });
+        setTimeout(updateProjArrows, 320);
+        return;
+      }
+      e.preventDefault();
+      const startX = e.clientX; const startLeft = track.scrollLeft;
+      sb.classList.add('is-drag');
+      try { sb.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      const move = (ev) => {
+        const ratio = (ev.clientX - startX) / Math.max(1, barW - tw);
+        const pb = track.style.scrollBehavior;
+        track.style.scrollBehavior = 'auto';
+        track.scrollLeft = Math.max(0, Math.min(max, startLeft + ratio * max));
+        track.style.scrollBehavior = pb;
+        updateProjArrows();
+      };
+      const up = () => {
+        sb.classList.remove('is-drag');
+        sb.removeEventListener('pointermove', move);
+        sb.removeEventListener('pointerup', up);
+        sb.removeEventListener('pointercancel', up);
+      };
+      sb.addEventListener('pointermove', move);
+      sb.addEventListener('pointerup', up);
+      sb.addEventListener('pointercancel', up);
+    });
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('resize', () => { if (projEl && projEl.isConnected) updateProjArrows(); });
+  }
 
   store.subscribe(() => {
     const st = store.getState();
