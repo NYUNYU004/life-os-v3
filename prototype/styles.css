@@ -18724,3 +18724,133 @@ body.canvas-mode #selection-bar.selection-bar { top: 10px; bottom: auto; cursor:
 .canvas-mode .cv-nav .cv-nav-label { visibility: hidden; opacity: 0; pointer-events: none; }
 .canvas-mode .cv-nav:hover .cv-nav-label, .canvas-mode .cv-nav.is-open .cv-nav-label { visibility: visible; opacity: 1; }
 .canvas-mode .cv-nav .tv-nav-item { font-size: 0; }
+
+/* ============================================================================
+   r47 — 간단히 보기(미니) 타이머·스톱워치 전역 플로팅 · 캔버스 레일/팝업 z-order
+         · 캔버스 툴바 오른쪽 정렬 · 홈 카드 1/3 화면 높이 상한 · 프로젝트 가로 스크롤
+         · 카드 크기 조절 스마트 가이드 · 집중 도구 우클릭 메뉴
+   ============================================================================ */
+
+/* 1) 간단히 보기(미니) 전역 플로팅 링 — position: fixed · z-index 390(드로어 380 위, 모달 400 아래)
+      드래그로 화면 안 어디든 이동 · 위치는 JS 가 localStorage 에 저장 */
+.tw-mini-float {
+  position: fixed; z-index: 390; left: 0; top: 0;
+  padding: 10px 12px; margin: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: grab; touch-action: none;
+  user-select: none; -webkit-user-select: none;
+  background: transparent; border: 0;
+  filter: drop-shadow(0 12px 26px rgba(0, 0, 0, .38));
+}
+.tw-mini-float[hidden] { display: none !important; }
+.tw-mini-float.is-dragging { cursor: grabbing; }
+.tw-mini-float .tw-focus, .tw-mini-float .tw-focus.is-mini { margin: 0; gap: 0; background: transparent; border: 0; box-shadow: none; }
+.tw-mini-float .tw-focus.is-mini .tw-focus-top,
+.tw-mini-float .tw-focus.is-mini .tw-tabs { display: none !important; }
+.tw-mini-float .tw-focus.is-mini .tw-pane-timer .tw-ring-wrap { width: 148px; height: 148px; margin: 0; }
+.tw-mini-float .tw-focus.is-mini .tw-ring-wrap::before {
+  content: ''; position: absolute; inset: -7px; border-radius: 50%;
+  background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(148, 163, 184, 0.3);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-mini-float .tw-focus.is-mini .tw-ring-wrap::before {
+  background: rgba(255, 255, 255, 0.78); border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.16);
+}
+.tw-mini-float .tw-focus.is-mini .tw-pane-timer .tw-ring-reset {
+  right: -6px; bottom: 0; width: 32px; height: 32px; min-width: 32px;
+  background: rgba(15, 23, 42, 0.7); border-radius: 50%; color: #CBD5E1;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-mini-float .tw-focus.is-mini .tw-pane-timer .tw-ring-reset {
+  background: rgba(255, 255, 255, 0.86); color: #334155;
+}
+.tw-mini-float .tw-focus.is-mini .tw-ring-reset:hover { background: rgba(30, 41, 59, 0.9); color: #FFFFFF; }
+/* 플로팅 링을 잡고 6px 이상 움직이는 동안 살짝 강조 */
+.tw-mini-float.is-dragging .tw-focus.is-mini .tw-ring-wrap::before { border-color: #60A5FA; box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.32), 0 14px 30px rgba(0, 0, 0, 0.4); }
+
+/* 스톱워치 미니 플로팅 — 큰 숫자 + 초기화/시작 버튼(작은 유리 카드) */
+.tw-mini-float .tw-focus.is-mini .tw-pane-stopwatch {
+  background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 18px;
+  padding: 12px 14px !important; gap: 6px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .tw-mini-float .tw-focus.is-mini .tw-pane-stopwatch {
+  background: rgba(255, 255, 255, 0.8); border-color: rgba(15, 23, 42, 0.1);
+}
+.tw-mini-float .tw-focus.is-mini .tw-pane-stopwatch .tw-controls { display: flex !important; gap: 6px; margin-top: 0; }
+.tw-mini-float .tw-focus.is-mini .tw-pane-stopwatch .tw-btn { height: 30px; min-height: 30px; min-width: 0; padding: 0 12px; font-size: 12px; border-radius: 9px; }
+
+/* 플로팅이 켜져 있는 동안 각 화면 안의 미니 링(홈 카드 · 캔버스 위젯)은 숨겨 중복을 막는다(자리는 유지) */
+html.tw-float-on .h41-focus-card.is-mini .h41-focus-widget .tw-focus,
+html.tw-float-on .ws-widget.is-mini .tw-focus,
+html.tw-float-on .hm-widget.is-mini .tw-focus { visibility: hidden !important; pointer-events: none !important; }
+html.tw-float-on .h41-focus-card.is-mini { cursor: default; }
+
+/* 2) 캔버스 좌측 레일 — 호버/펼침 시 캔버스 위젯·노드·도크(고정 레이어 45)보다 위 */
+.canvas-mode .cv-nav { z-index: 70; }
+.canvas-mode .cv-nav .cv-nav-inner { z-index: 5; }
+/* 알림·설정 팝업이 열려 있는 동안 레일을 펼친 상태로 고정(팝업이 접힌 레일 옆에 남아 떠 보이지 않게) */
+.canvas-mode .cv-nav.is-popover-locked .cv-nav-inner { width: 200px; box-shadow: 14px 0 36px rgba(0, 0, 0, .38); z-index: 5; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-mode .cv-nav.is-popover-locked .cv-nav-inner { box-shadow: 14px 0 36px rgba(15, 23, 42, .16); }
+.canvas-mode .cv-nav.is-popover-locked .tv-nav-list,
+.canvas-mode .cv-nav.is-popover-locked .tv-nav-foot { align-items: stretch; }
+.canvas-mode .cv-nav.is-popover-locked .tv-nav-item { width: 100%; justify-content: flex-start; gap: 10px; padding: 0 12px; font-size: 13.5px; font-weight: 650; }
+.canvas-mode .cv-nav.is-popover-locked .cv-nav-label { display: inline; white-space: nowrap; visibility: visible; opacity: 1; }
+.canvas-mode .cv-nav.is-popover-locked .tv-nav-badge { position: relative; top: auto; right: auto; margin-left: auto; }
+/* 홈 레일도 팝업이 열려 있는 동안 펼침 고정 */
+.h41-rail.is-popover-locked .h41-rail-inner { width: 200px; box-shadow: 14px 0 36px rgba(0, 0, 0, .38); z-index: 5; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .h41-rail.is-popover-locked .h41-rail-inner { box-shadow: 14px 0 36px rgba(15, 23, 42, .16); }
+.h41-rail.is-popover-locked .h41-brand-word { max-width: 120px; opacity: 1; visibility: visible; }
+.h41-rail.is-popover-locked .h41-nav-label { opacity: 1; visibility: visible; }
+.h41-rail.is-popover-locked .h41-pin { opacity: 1; pointer-events: auto; }
+.h41-rail.is-popover-locked .h41-badge { position: relative; top: auto; right: auto; min-width: 18px; width: auto; height: 18px; padding: 0 5px; font-size: 10.5px; border-radius: 9px; }
+
+/* 3) 캔버스 상단 툴바 — 오른쪽 정렬(왼쪽 레일이 펼쳐져도 새 노드·포스트잇이 가리지 않게) */
+body.canvas-mode .canvas-toolstrip { justify-content: flex-end; padding: 7px 22px 7px 12px; }
+body.canvas-mode .canvas-toolstrip #active-filter-chips { order: -1; margin-left: auto; }
+
+/* 4) 홈 카드 높이 — 기본(수동 리사이즈 아님)은 화면 높이의 1/3을 넘지 않는다 · 넘치면 카드 안 스크롤 */
+.h41-grid { grid-template-rows: min(clamp(440px, calc(100vh - 580px), 520px), calc(100vh / 3)) auto; }
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .h41-grid { grid-template-rows: min(clamp(520px, calc(100vh - 560px), 640px), calc(100vh / 3)) auto; }
+}
+.h41-grid:not(.is-custom) > #h41-today,
+.h41-grid:not(.is-custom) > #h41-unsched,
+.h41-grid:not(.is-custom) > #h41-side { max-height: calc(100vh / 3); }
+/* 기본 배치에서 1/3 상한이 걸려 낮아진 카드 높이에 맞춰 목록 내부 스크롤·여백을 촘촘하게 */
+#h41-today.is-compact-h .h41-card-head,
+#h41-unsched.is-compact-h .h41-card-head { margin-bottom: 6px; }
+#h41-unsched.is-compact-h .h41-unsched-foot { margin-top: 6px; padding-top: 6px; }
+#h41-side.is-compact-h { padding: 11px 14px 8px; }
+#h41-side.is-compact-h .h41-cal-head { margin-bottom: 2px; }
+#h41-side.is-compact-h .h41-cal-title { font-size: 13px; }
+#h41-side.is-compact-h .h41-cal-arrow { width: 20px; height: 20px; }
+#h41-side.is-compact-h .h41-cal-dow { height: 15px; font-size: 10px; }
+#h41-side.is-compact-h .h41-cal-day { width: 21px; height: 21px; font-size: 11px; }
+#h41-side.is-compact-h .h41-cal-blank { height: 21px; }
+#h41-side.is-compact-h .h41-cal-grid { row-gap: 1px; }
+#h41-side.is-compact-h .h41-upcoming { padding-top: 6px; }
+#h41-side.is-compact-h .h41-side-head { margin-bottom: 3px; }
+#h41-side.is-compact-h .h41-side-title { font-size: 12.5px; }
+#h41-side.is-compact-h .h41-list-upcoming .h41-item { min-height: 28px; }
+#h41-side.is-compact-h .h41-add-row { margin-top: 2px; }
+#h41-side.is-compact-h .h41-empty { padding: 4px 2px; font-size: 11.5px; }
+
+/* 5) 진행 중 프로젝트 — 가로 스크롤바 표시(얇은 알약 썸) · 휠 가로 스크롤은 JS */
+.h41-proj-track { scrollbar-width: thin; scrollbar-color: var(--h41-border) transparent; padding-bottom: 4px; }
+.h41-proj-track::-webkit-scrollbar { display: block; height: 6px; }
+.h41-proj-track::-webkit-scrollbar-track { background: transparent; }
+.h41-proj-track::-webkit-scrollbar-thumb { background: var(--h41-border); border-radius: 999px; }
+.h41-proj-track::-webkit-scrollbar-thumb:hover { background: var(--h41-muted); }
+
+/* 6) 홈 카드 크기 조절 스마트 가이드(다른 카드 가장자리에 ±10px 자석 정렬) */
+.h41-smart-guide { position: fixed; z-index: 460; pointer-events: none; background: #3B82F6; box-shadow: 0 0 0 1px rgba(96, 165, 250, .35), 0 0 8px rgba(59, 130, 246, .65); border-radius: 1px; }
+.h41-smart-guide[hidden] { display: none !important; }
+.h41-smart-guide.is-v { width: 1px; }
+.h41-smart-guide.is-h { height: 1px; }
+
+/* 7) 집중 도구 카드 우클릭 메뉴(캔버스에 올리기 · 간단히 보기) */
+.h41-focus-menu { z-index: 470; min-width: 172px; padding: 6px; border-radius: 10px; background: var(--h41-card, #1E293B); border: 1px solid var(--h41-border, rgba(148,163,184,.3)); box-shadow: 0 14px 34px rgba(0, 0, 0, .45); }
+.h41-focus-menu .ctx-item { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--h41-text, #F8FAFC); font-size: 12.5px; font-weight: 650; text-align: left; cursor: pointer; white-space: nowrap; }
+.h41-focus-menu .ctx-item:hover, .h41-focus-menu .ctx-item:focus-visible { background: var(--h41-hover, rgba(148, 163, 184, .14)); outline: none; }

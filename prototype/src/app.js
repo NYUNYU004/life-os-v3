@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261231f';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231f';
+} from './store.js?v=r17-20261231g';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231g';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,19 +72,30 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261231f';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231f';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231f';
-import { createMobileView } from './mobile.js?v=r17-20261231f';
-import { createHome41 } from './home41.js?v=r17-20261231f';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231f';
+} from './sync.js?v=r17-20261231g';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231g';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231g';
+import { createMobileView } from './mobile.js?v=r17-20261231g';
+import { createHome41 } from './home41.js?v=r17-20261231g';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231g';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
 const esc = (s) =>
   String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const adapter = createIndexedDbAdapter();
+/* r47: 셀프테스트(?isolated=1|?selftest=1)는 격리된 로컬 상태에서만 실행한다 —
+   실제 동기화 문서(jenyu_il5EkdWuucIH)로 픽스처가 올라가거나 사용자의 로컬 IndexedDB 를 건드리지 않도록
+   별도 DB 이름 + 자동 동기화 연결 없음 + activateSync 차단. */
+const ISOLATED_TEST = (() => {
+  try {
+    const q = new URLSearchParams(window.location.search || '');
+    return q.get('isolated') === '1' || q.get('selftest') === '1';
+  } catch (e) {
+    return false;
+  }
+})();
+const adapter = createIndexedDbAdapter(ISOLATED_TEST ? 'life-os-v3-db-selftest' : undefined);
 const store = createStore({ adapter, now: () => new Date() });
 
 /* ----------------------------------------------------------------------------
@@ -4668,6 +4679,26 @@ function anchorEdgeRight(anchor) {
   }
   return right;
 }
+/* r47: 레일에서 알림·설정 팝업을 열면 그 팝업이 닫힐 때까지 레일을 펼친 상태로 고정한다.
+   (마우스가 팝업으로 옮겨가도 레일이 접혀 팝업만 허공에 남거나 위젯 뒤에 묻히던 문제)
+   팝업 자체는 document.body 로 옮겨(포털) 캔버스 위젯·도크(z 45)보다 위(z 900~950)에 그린다. */
+let popupLockedRail = null;
+function lockRailForPopup(anchor) {
+  const rail = anchor && anchor.closest ? anchor.closest('#home-nav, #canvas-nav') : null;
+  if (popupLockedRail && popupLockedRail !== rail) popupLockedRail.classList.remove('is-popover-locked');
+  popupLockedRail = rail || null;
+  if (popupLockedRail) popupLockedRail.classList.add('is-popover-locked');
+}
+function unlockRailIfPopupsClosed() {
+  if (popupLockedRail && questionPopup.hidden && settingsPopup.hidden) {
+    popupLockedRail.classList.remove('is-popover-locked');
+    popupLockedRail = null;
+  }
+}
+function ensurePopupInBody(popup) {
+  if (typeof document !== 'undefined' && document.body && popup.parentElement !== document.body) document.body.appendChild(popup);
+  popup.classList.remove('mobile-sheet');
+}
 function positionQuestionPopup() {
   if (document.body.classList.contains('mobile-mode')) return;
   if (questionPopup.style.removeProperty) {
@@ -4706,12 +4737,12 @@ function openQuestionPopup(anchorEl) {
   if (document.body.classList.contains('mobile-mode')) {
     if (questionPopup.parentElement !== document.body) document.body.appendChild(questionPopup);
     questionPopup.classList.add('mobile-sheet');
-  } else if (questionPopup.parentElement !== bellWrap) {
-    bellWrap.appendChild(questionPopup);
-    questionPopup.classList.remove('mobile-sheet');
+  } else {
+    ensurePopupInBody(questionPopup);
   }
   questionPopup.hidden = false;
   if (settingsPopup) settingsPopup.hidden = true;
+  lockRailForPopup(anchorEl || null);
   renderQuestionPopup();
   updateBell();
   positionQuestionPopup();
@@ -4720,10 +4751,7 @@ function closeQuestionPopup() {
   qPopupOpen = false;
   qPopupAnchor = null;
   questionPopup.hidden = true;
-  if (!document.body.classList.contains('mobile-mode') && questionPopup.parentElement !== bellWrap) {
-    bellWrap.appendChild(questionPopup);
-    questionPopup.classList.remove('mobile-sheet');
-  }
+  unlockRailIfPopupsClosed();
 }
 function ensureDesktop() {
   if (!document.body.classList.contains('mobile-mode')) return true;
@@ -4791,11 +4819,8 @@ document.addEventListener('submit', (e) => {
 
 /* r18: 설정 팝업 — 홈·캠버스 왼쪽 내비의 설정 버튼 옆에 띄우고, 바깥 클릭·ESC로 닫는다.
  * (CSS의 !important top/right 를 이기기 위해 is-anchored 클래스와 CSS 변수를 쓴다) */
-function openSettingsPopup(anchorEl) {
-  syncSettingsControls();
-  settingsPopup.hidden = false;
-  closeQuestionPopup();
-  if (syncPopupOpen) closeSyncPopup();
+let settingsAnchor = null;
+function positionSettingsPopup(anchorEl) {
   if (anchorEl && anchorEl.getBoundingClientRect) {
     const r = anchorEl.getBoundingClientRect();
     const pw = settingsPopup.offsetWidth || 380;
@@ -4814,11 +4839,26 @@ function openSettingsPopup(anchorEl) {
     settingsPopup.style.removeProperty('--settings-top');
   }
 }
-function toggleSettingsPopup(anchorEl) {
-  if (!settingsPopup.hidden) {
-    settingsPopup.hidden = true;
-    return;
+function hideSettingsPopup() {
+  if (settingsPopup) settingsPopup.hidden = true;
+  settingsAnchor = null;
+  unlockRailIfPopupsClosed();
+}
+function openSettingsPopup(anchorEl) {
+  syncSettingsControls();
+  if (typeof document !== 'undefined' && document.body) {
+    if (settingsPopup.parentElement !== document.body) document.body.appendChild(settingsPopup);
+    settingsPopup.classList.remove('mobile-sheet');
   }
+  settingsPopup.hidden = false;
+  closeQuestionPopup();
+  if (syncPopupOpen) closeSyncPopup();
+  settingsAnchor = anchorEl && anchorEl.getBoundingClientRect ? anchorEl : null;
+  lockRailForPopup(anchorEl || null);
+  positionSettingsPopup(settingsAnchor);
+}
+function toggleSettingsPopup(anchorEl) {
+  if (!settingsPopup.hidden) { hideSettingsPopup(); return; }
   openSettingsPopup(anchorEl || null);
 }
 
@@ -4831,7 +4871,7 @@ document.addEventListener('click', (e) => {
   // r18: 내비의 설정 버튼으로 연 설정 팝업도 같은 클릭에 닫히지 않는다
   const fromSettingsTrigger = !!(e.target.closest && (e.target.closest('.settings-wrap') || e.target.closest('[data-hm-nav="settings"]') || e.target.closest('[data-tvnav="settings"]') || e.target.closest('[data-h41-nav="settings"]')));
   if (qPopupOpen && !fromMobile && !fromAlertTrigger && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
-  if (!settingsPopup.hidden && !fromMobile && !fromSettingsTrigger) settingsPopup.hidden = true;
+  if (!settingsPopup.hidden && !fromMobile && !fromSettingsTrigger && !e.target.closest('#settings-popup')) hideSettingsPopup();
   if (syncPopupOpen && !fromMobile && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();
 });
 
@@ -4841,6 +4881,18 @@ document.addEventListener('click', (e) => {
 
 const settingsBtn = $('#settings-btn');
 const settingsPopup = $('#settings-popup');
+/* r47: 팝업이 어떤 경로로 닫히든(hidden=true 직접 대입 포함) 레일 펼침 고정을 함께 해제 */
+if (typeof MutationObserver !== 'undefined' && typeof window !== 'undefined') {
+  try {
+    const railLockObs = new MutationObserver(() => unlockRailIfPopupsClosed());
+    railLockObs.observe(questionPopup, { attributes: true, attributeFilter: ['hidden'] });
+    railLockObs.observe(settingsPopup, { attributes: true, attributeFilter: ['hidden'] });
+  } catch (e) { /* 무시 */ }
+  window.addEventListener('resize', () => {
+    if (qPopupOpen) positionQuestionPopup();
+    if (settingsPopup && !settingsPopup.hidden && settingsAnchor) positionSettingsPopup(settingsAnchor);
+  });
+}
 const toggleDeleteConfirm = $('#toggle-delete-confirm');
 const settingNotifyMode = $('#setting-notify-mode');
 
@@ -5188,6 +5240,7 @@ function copyText(text) {
 }
 
 async function activateSync(code, opts) {
+  if (ISOLATED_TEST) return false; // r47: 격리(셀프테스트) 모드에서는 원격 동기화에 절대 연결하지 않는다
   const c = extractSyncCode(code);
   if (!c) {
     toast('동기화 코드는 8~64자의 영문·숫자·- _ 만 사용할 수 있어요.', 'warn');
@@ -5614,7 +5667,7 @@ async function boot() {
   renderSync();
   // r29: #sync=<code> 링크나 이전에 연결했던 저장 코드가 있으면 자동으로 다시 연결한다(코드가 없으면 로컬 전용 유지)
   try {
-    const initialSync = currentSyncHashFromLocation() || loadSavedSyncCode();
+    const initialSync = ISOLATED_TEST ? '' : (currentSyncHashFromLocation() || loadSavedSyncCode());
     if (initialSync && extractSyncCode(initialSync)) activateSync(initialSync, { silent: true });
   } catch (e) {
     /* 동기화 초기화 실패가 앱을 막지 않는다 */

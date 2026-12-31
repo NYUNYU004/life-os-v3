@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231f';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231g';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -24,9 +24,186 @@ function saveFocusMini() { try { window.localStorage.setItem(MINI_KEY, focusMini
 let audioCtx = null;
 let layoutCb = null; // 콘텐츠 높이가 바뀐 직후 호출할 재배치 콜백(홈 벤토 등)
 
+/* r47: 간단히 보기(미니) 전역 플로팅 링 — 홈·캔버스·메모·보관함 어디서도 화면 최상단에 떠서 겹쳐 보인다.
+ *  - position: fixed · z-index 390 (드로어 380 위, 모달 400 아래)
+ *  - 링을 6px 이상 끌면 화면 안에서 이동(viewport 안으로 clamp) · 위치는 localStorage 에 저장
+ *  - 200ms 미만 · 6px 미만의 짧은 클릭은 간단히 보기 종료(전체 카드로 복귀)
+ *  - 기본(저장 없음)은 오른쪽 아래 구석. */
+const MINI_POS_KEY = 'pplan:focus-mini-pos';
+const FLOAT_DRAG_DIST = 6;
+const FLOAT_CLICK_MS = 200;
+let expandCb = null; // 미니 해제 시 비-홈 화면이면 홈 카드로 복귀시키는 콜백(app→home41)
+let miniPos = loadMiniPos();
+let floatEl = null;
+let floatDrag = null;
+let floatSwallowUntil = 0;
+function loadMiniPos() {
+  try {
+    const raw = window.localStorage.getItem(MINI_POS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (p && typeof p.left === 'number' && typeof p.top === 'number' && isFinite(p.left) && isFinite(p.top)) return { left: p.left, top: p.top };
+  } catch (e) { /* 저장 접근 불가 무시 */ }
+  return null;
+}
+function saveMiniPos() {
+  try {
+    if (miniPos) window.localStorage.setItem(MINI_POS_KEY, JSON.stringify({ left: Math.round(miniPos.left), top: Math.round(miniPos.top) }));
+    else window.localStorage.removeItem(MINI_POS_KEY);
+  } catch (e) { /* 무시 */ }
+}
+function floatViewport() {
+  return { vw: (typeof window !== 'undefined' && window.innerWidth) || 1280, vh: (typeof window !== 'undefined' && window.innerHeight) || 800 };
+}
+function clampFloatPos(left, top) {
+  const { vw, vh } = floatViewport();
+  const w = (floatEl && floatEl.offsetWidth) || 172;
+  const h = (floatEl && floatEl.offsetHeight) || 168;
+  return {
+    left: Math.max(8, Math.min(vw - w - 8, left)),
+    top: Math.max(8, Math.min(vh - h - 8, top)),
+  };
+}
+function applyFloatStyle(p) {
+  if (!floatEl) return;
+  floatEl.style.left = `${Math.round(p.left)}px`;
+  floatEl.style.top = `${Math.round(p.top)}px`;
+}
+function applyFloatPos() {
+  if (!floatEl || floatEl.hidden) return;
+  let p;
+  if (miniPos) p = clampFloatPos(miniPos.left, miniPos.top);
+  else {
+    const { vw, vh } = floatViewport();
+    const w = floatEl.offsetWidth || 172;
+    const h = floatEl.offsetHeight || 168;
+    p = clampFloatPos(vw - w - 28, vh - h - 28);
+  }
+  applyFloatStyle(p);
+}
+function shouldFloat() {
+  if (!focusMini) return false;
+  if (typeof document === 'undefined' || !document.body) return false;
+  if (document.body.classList.contains('mobile-mode')) return false; // 모바일 화면은 이번 범위 아님
+  return true;
+}
+function ensureFloatEl() {
+  if (floatEl && floatEl.isConnected) return floatEl;
+  if (typeof document === 'undefined' || !document.body) return null;
+  const el = document.createElement('div');
+  el.id = 'tw-mini-float';
+  el.className = 'tw-mini-float';
+  el.setAttribute('data-tw-mini-float', '1');
+  el.setAttribute('role', 'group');
+  el.setAttribute('aria-label', '간단히 보기 타이머 · 끌어서 옮기기');
+  el.innerHTML = twFocusHtml();
+  document.body.appendChild(el);
+  bindFloatEvents(el);
+  floatEl = el;
+  return el;
+}
+function bindFloatEvents(el) {
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button != null && e.button !== 0) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('[data-tw-act="toggle"], [data-tw-act="reset"], [data-tw-act="edit-timer"], [data-tw-act="tab"], input, textarea, select')) return;
+    const r = el.getBoundingClientRect();
+    const onToggle = !!(t && t.closest && t.closest('[data-tw-act="mini-toggle"]'));
+    floatDrag = {
+      pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+      startLeft: r.left, startTop: r.top, moved: false, t: Date.now(), onToggle,
+    };
+    if (typeof window !== 'undefined' && window.addEventListener) {
+      window.addEventListener('pointermove', onFloatMove, true);
+      window.addEventListener('pointerup', onFloatUp, true);
+      window.addEventListener('pointercancel', onFloatUp, true);
+    }
+  });
+  el.addEventListener('click', (e) => {
+    if (Date.now() < floatSwallowUntil) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+function onFloatMove(e) {
+  if (!floatDrag) return;
+  if (floatDrag.pointerId != null && e.pointerId != null && e.pointerId !== floatDrag.pointerId) return;
+  const dx = e.clientX - floatDrag.startX;
+  const dy = e.clientY - floatDrag.startY;
+  if (!floatDrag.moved && Math.hypot(dx, dy) < FLOAT_DRAG_DIST) return;
+  if (!floatDrag.moved) {
+    floatDrag.moved = true;
+    if (floatEl) floatEl.classList.add('is-dragging');
+    if (document.documentElement) document.documentElement.classList.add('tw-float-dragging');
+  }
+  if (e.cancelable) e.preventDefault();
+  const p = clampFloatPos(floatDrag.startLeft + dx, floatDrag.startTop + dy);
+  miniPos = { left: p.left, top: p.top };
+  applyFloatStyle(p);
+}
+function onFloatUp(e) {
+  if (!floatDrag) return;
+  if (e && floatDrag.pointerId != null && e.pointerId != null && e.pointerId !== floatDrag.pointerId) return;
+  window.removeEventListener('pointermove', onFloatMove, true);
+  window.removeEventListener('pointerup', onFloatUp, true);
+  window.removeEventListener('pointercancel', onFloatUp, true);
+  const d = floatDrag;
+  floatDrag = null;
+  if (floatEl) floatEl.classList.remove('is-dragging');
+  if (document.documentElement) document.documentElement.classList.remove('tw-float-dragging');
+  if (d.moved) {
+    saveMiniPos();
+    floatSwallowUntil = Date.now() + 350; // 드래그 뒤 따라오는 click 이 미니 종료를 잘못 누르지 않게
+    return;
+  }
+  if (d.onToggle) {
+    floatSwallowUntil = Date.now() + 350;
+    if ((Date.now() - d.t) < FLOAT_CLICK_MS) twToggleFocusMini(); // 짧은 클릭만 전체 카드로 복귀
+  }
+}
+/** r47: 미니 해제 시 홈 카드(#h41-focus)가 보이는 자리로 복귀 — 비-홈 화면이거나 드로어가 열려 있으면 콜백 */
+function maybeExpandToHome() {
+  if (typeof document === 'undefined' || !document.body) return;
+  try {
+    const homeVisible = document.body.classList.contains('today-mode');
+    const drawer = document.getElementById('h41-drawer');
+    const drawerOpen = !!(drawer && !drawer.hidden);
+    if ((!homeVisible || drawerOpen) && typeof expandCb === 'function') expandCb();
+  } catch (e) { /* 무시 */ }
+}
+/** r47: 플로팅 링 표시 상태를 DOM 과 동기화한다 */
+function syncFocusFloat() {
+  if (typeof document === 'undefined' || !document.body) return;
+  const on = shouldFloat();
+  if (document.documentElement) document.documentElement.classList.toggle('tw-float-on', on);
+  document.body.classList.toggle('tw-float-on', on);
+  if (on) {
+    const el = ensureFloatEl();
+    if (!el) return;
+    if (!el.querySelector('.tw-focus')) el.innerHTML = twFocusHtml();
+    el.hidden = false;
+    applyFloatPos();
+  } else if (floatEl) {
+    floatEl.hidden = true;
+  }
+}
+/** r47: 플로팅 링 상태(테스트·검증용) */
+export function twFocusFloatState() {
+  const el = floatEl && floatEl.isConnected ? floatEl : null;
+  const r = el ? el.getBoundingClientRect() : null;
+  return {
+    active: shouldFloat(),
+    hidden: el ? !!el.hidden : true,
+    left: r ? Math.round(r.left) : null,
+    top: r ? Math.round(r.top) : null,
+    width: r ? Math.round(r.width) : null,
+    height: r ? Math.round(r.height) : null,
+  };
+}
+
 /** r20: 간단히(미니) 모드 상태 — 숫자(링 가운데 숫자/스톱워치 큰 숫자)를 클릭하면 토글 */
 export function twFocusMini() { return focusMini; }
-/** r20: 위젯 호스트(.hm-widget/.ws-widget)와 .tw-focus 에 미니·컴팩트 클래스를 반영한다 */
+/** r20: 위젯 호스트(.hm-widget/.ws-widget)와 .tw-focus 에 미니·컴팩트 클래스를 반영한다
+ *  r47: 미니 모드에서는 호스트의 링을 숨기고 전역 플로팅 링(#tw-mini-float)만 보여준다 */
 export function syncFocusModeDom() {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   document.querySelectorAll('.tw-focus').forEach((root) => {
@@ -36,6 +213,7 @@ export function syncFocusModeDom() {
     const short = !focusMini && !!host && host.classList.contains('is-manualh') && host.clientHeight > 0 && host.clientHeight <= 212;
     root.classList.toggle('is-compact', short);
   });
+  syncFocusFloat();
 }
 export function twToggleFocusMini(force) {
   // r21: 미니 모드 전환 직전 — 탭 전환과 마찬가지로 저장된 수동 높이를 무조건 자동 높이로 풀어 내용에 맞게 축소/확대한다
@@ -45,6 +223,7 @@ export function twToggleFocusMini(force) {
   updateAll();
   syncFocusModeDom();
   notifyLayoutChange();
+  if (!focusMini) maybeExpandToHome();
   return focusMini;
 }
 
@@ -544,6 +723,7 @@ export function initTimeWidgets(opts) {
   storeRef = opts.store;
   uiRef = opts.ui || null;
   if (opts && typeof opts.onLayoutChange === 'function') layoutCb = opts.onLayoutChange;
+  if (opts && typeof opts.onExpandToHome === 'function') expandCb = opts.onExpandToHome;
   if (bound || typeof document === 'undefined') return;
   bound = true;
 
@@ -702,6 +882,13 @@ export function initTimeWidgets(opts) {
     window.addEventListener('storage', (e) => {
       if (e.key === TIMER_KEY) { timer = loadTimer(); updateAll(); }
       if (e.key === STOPWATCH_KEY) { stopwatch = loadSw(); updateAll(); }
+      if (e.key === MINI_POS_KEY) { miniPos = loadMiniPos(); applyFloatPos(); }
+      if (e.key === MINI_KEY) { focusMini = window.localStorage.getItem(MINI_KEY) === '1'; updateAll(); }
+    });
+    window.addEventListener('resize', () => {
+      syncFocusModeDom();
+      applyFloatPos();
+      if (miniPos) { const p = clampFloatPos(miniPos.left, miniPos.top); applyFloatStyle(p); }
     });
   }
   if (timer.running && twTimerRemainingMs() <= 0) {

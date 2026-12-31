@@ -1,5 +1,5 @@
 /*
- * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20261231f)
+ * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20261231g)
  * ----------------------------------------------------------------------------
  * r41 이후 홈(r43 스킨)은 CSS 그리드 고정 배치였다. 이 모듈은 스킨/테마 CSS와
  * 완전히 분리되어, 홈 카드 5개(#h41-today · #h41-unsched · #h41-side ·
@@ -47,6 +47,7 @@ export const H41_MAX_H = 1400;
 export const H41_COMPACT_W = 900;
 export const H41_HOLD_MS = 200;
 export const H41_DRAG_DIST = 6;
+export const H41_SNAP_PX = 10; // r47: 다른 카드 가장자리 ±10px 안이면 자석처럼 일직선 정렬 + 스마트 가이드
 const GAP_DEFAULT = 16;
 
 /* 이동 드래그를 시작하면 안 되는 상호작용 요소 — 이 안에서 누르면 카드 이동이 아니다 */
@@ -220,6 +221,48 @@ export function createHome41Layout(opts) {
   let pending = null;
   let decorated = false;
   let bound = false;
+  /* r47: 리사이즈 스마트 가이드(다른 카드 가장자리에 맞춰질 때 1px 파란 선) — document.body 에 fixed 로 띄운다 */
+  let guideV = null;
+  let guideH = null;
+  function ensureGuides() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!guideV) {
+      guideV = document.createElement('div');
+      guideV.className = 'h41-smart-guide is-v';
+      guideV.setAttribute('data-h41-guide', 'v');
+      guideV.hidden = true;
+      document.body.appendChild(guideV);
+    }
+    if (!guideH) {
+      guideH = document.createElement('div');
+      guideH.className = 'h41-smart-guide is-h';
+      guideH.setAttribute('data-h41-guide', 'h');
+      guideH.hidden = true;
+      document.body.appendChild(guideH);
+    }
+  }
+  function showGuides(g) {
+    ensureGuides();
+    if (!guideV) return;
+    if (g && g.v != null) {
+      guideV.hidden = false;
+      guideV.style.left = `${Math.round(g.v)}px`;
+      guideV.style.top = `${Math.round(g.vTop)}px`;
+      guideV.style.height = `${Math.round(g.vH)}px`;
+      guideV.style.width = '1px';
+    } else guideV.hidden = true;
+    if (g && g.h != null) {
+      guideH.hidden = false;
+      guideH.style.top = `${Math.round(g.h)}px`;
+      guideH.style.left = `${Math.round(g.hLeft)}px`;
+      guideH.style.width = `${Math.round(g.hW)}px`;
+      guideH.style.height = '1px';
+    } else guideH.hidden = true;
+  }
+  function hideGuides() {
+    if (guideV) guideV.hidden = true;
+    if (guideH) guideH.hidden = true;
+  }
 
   function cardEl(key) {
     if (!els[key] || !root || !root.contains(els[key])) els[key] = root ? root.querySelector(CARD_SEL[key]) : null;
@@ -436,10 +479,65 @@ export function createHome41Layout(opts) {
       return;
     }
     // 크기 조절: 가로는 열 칸 스냅, 세로는 px — 레이아웃에 바로 반영해 다른 카드도 즉시 밀려난다
-    const w = snapSpan(drag.base.col, drag.tracks, drag.gap, drag.startW + dx);
-    const h = clamp(Math.round(drag.startH + dy), H41_MIN_H[drag.key] || 120, H41_MAX_H);
+    // r47: 다른 카드의 가장자리(±10px)에 닿으면 일직선으로 자석 정렬하고 1px 파란 가이드를 보여준다
+    const gr = grid.getBoundingClientRect();
+    let others = [];
+    for (const k of H41_CARD_KEYS) {
+      if (k === drag.key) continue;
+      const el = cardEl(k);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) others.push({ key: k, r });
+    }
+    const cardRect = drag.el.getBoundingClientRect();
+    const cardLeft = cardRect.left;
+    const cardTop = cardRect.top;
+    const rawRight = cardLeft + drag.startW + dx;
+    const rawBottom = cardTop + drag.startH + dy;
+    const maxW = Math.min(H41_COLS, drag.tracks.length - drag.base.col + 1);
+    const rightEdgeOf = (wv) => {
+      let sum = 0;
+      for (let i = 0; i < wv; i += 1) sum += drag.tracks[drag.base.col - 1 + i] || 0;
+      return cardLeft + sum + drag.gap * (wv - 1);
+    };
+    let snapX = null;
+    for (const o of others) {
+      for (const ex of [o.r.left, o.r.right]) {
+        const d = Math.abs(rawRight - ex);
+        if (d <= H41_SNAP_PX && (!snapX || d < snapX.d)) snapX = { x: ex, d };
+      }
+    }
+    let w = snapSpan(drag.base.col, drag.tracks, drag.gap, drag.startW + dx);
+    if (snapX) {
+      let bestW = 0, bestD = Infinity;
+      for (let wv = 1; wv <= maxW; wv += 1) {
+        const d = Math.abs(rightEdgeOf(wv) - snapX.x);
+        if (d < bestD) { bestD = d; bestW = wv; }
+      }
+      if (bestW && bestD <= 2) w = bestW; else snapX = null;
+    }
+    let snapY = null;
+    for (const o of others) {
+      for (const ey of [o.r.top, o.r.bottom]) {
+        const d = Math.abs(rawBottom - ey);
+        if (d <= H41_SNAP_PX && (!snapY || d < snapY.d)) snapY = { y: ey, d };
+      }
+    }
+    let h = clamp(Math.round(drag.startH + dy), H41_MIN_H[drag.key] || 120, H41_MAX_H);
+    if (snapY) {
+      const snapped = Math.round(snapY.y - cardTop);
+      if (snapped >= (H41_MIN_H[drag.key] || 120) && snapped <= H41_MAX_H) h = snapped;
+      else snapY = null;
+    }
     resizeCardInLayout(layout, drag.key, w, h);
     apply();
+    // 가이드: 카드가 놓인 뒤의 실제 테두리 위치 기준
+    const placed = drag.el.getBoundingClientRect();
+    showGuides({
+      v: snapX ? snapX.x : null, vTop: gr.top, vH: gr.height,
+      h: snapY ? snapY.y : null, hLeft: gr.left, hW: gr.width,
+    });
+    void placed;
   }
 
   function endDrag(e) {
@@ -451,6 +549,7 @@ export function createHome41Layout(opts) {
     const d = drag;
     drag = null;
     if (grid) grid.classList.remove('is-layout-dragging');
+    hideGuides();
     if (d.el) {
       d.el.classList.remove('is-moving', 'is-resizing');
       d.el.style.transform = '';
@@ -480,6 +579,7 @@ export function createHome41Layout(opts) {
   function startDrag(kind, key, pointerId, startX, startY) {
     const el = cardEl(key);
     if (!el || !grid) return;
+    hideGuides();
     const created = !layout;
     if (created) layout = snapshotFromDom();
     apply();

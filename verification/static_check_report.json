@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 15:55:44",
-  "total": 804,
+  "generatedAt": "2026-12-31 16:22:31",
+  "total": 815,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231f",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231g",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231f",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231g",
       "ok": true,
       "detail": ""
     },
@@ -299,7 +299,7 @@
       "detail": ""
     },
     {
-      "name": "r46 자산 버전 r17-20261231f 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
+      "name": "r46 자산 버전 r17-20261231g 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231f'}"
+      "detail": "{'r17-20261231g'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3224,7 +3224,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231f",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231g",
       "ok": true,
       "detail": ""
     },
@@ -4020,6 +4020,61 @@
     },
     {
       "name": "r46 selftest: F21~F31 마커 — 과거 기록 해제·편집·삭제·Undo·하위 작업·타이머 · 레일 팝오버 · 캔버스 레일 호버 · 레일 타이머 제거 · 빈 상태 숨김 · 타이머 카드 빈칸 클릭 · 선택 필 상단",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 timewidgets.js: 간단히 보기(미니) 전역 플로팅 링 — #tw-mini-float 를 body 에 붙임(position fixed) · MINI_POS_KEY='pplan:focus-mini-pos' 드래그 이동(6px)·viewport clamp·저장 · 200ms 미만 짧은 클릭만 미니 해제 · onExpandToHome 으로 비-홈/드로어에서 홈 카드 복귀 · mobile-mode 에서는 숨김 · twFocusFloatState 노출",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 styles.css: 전역 플로팅 링 — .tw-mini-float { position: fixed; z-index: 390 } (드로어 380 위 · 모달 400 아래) · 스톱워치 미니 컨트롤 표시 · html.tw-float-on 이면 각 화면 안 미니 링 숨김(중복 방지)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 styles.css 캔버스 z-order: .canvas-mode .cv-nav { z-index: 70; } (고정 위젯 레이어 45 · 툴스트립 35 위) · 팝업 열림 동안 레일 펼침 고정(.is-popover-locked — 캔버스·홈 레일 모두)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 styles.css 캔버스 툴바 오른쪽 정렬: .canvas-toolstrip justify-content flex-end · 오른쪽 여백 22px · #active-filter-chips order -1(칩은 툴바 왼쪽으로) — 왼쪽 레일이 펼쳐져도 새 노드·포스트잇을 가리지 않는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 styles.css 홈 카드 1/3 높이 상한: .h41-grid grid-template-rows min(clamp(...), calc(100vh / 3)) auto · 기본 배치(:not(.is-custom)) 오늘·미정·사이드 max-height calc(100vh / 3) · 커스텀(수동 리사이즈)에는 상한 미적용 · 좁아진 카드용 is-compact-h 달력·여백 촘촘 규칙",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 styles.css 스마트 가이드: .h41-smart-guide { position: fixed; z-index: 460 } 1px #3B82F6 선(is-v/is-h) · [hidden] 숨김 · 집중 도구 우클릭 메뉴(.h41-focus-menu)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 styles.css 진행 중 프로젝트 가로 스크롤바: .h41-proj-track scrollbar-width thin · ::-webkit-scrollbar height 6px(display block) · thumb 알약(radius 999px) · hover 시 밝아짐",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 home41-layout.js: 리사이즈 스마트 가이드·자석 정렬 — H41_SNAP_PX=10 · 다른 카드 가장자리(±10px)와 일직선 스냅 · [data-h41-guide=v/h] 1px 가이드 표시 · endDrag/startDrag 에서 hideGuides() · 세로(높이)는 bottom 가장자리 스냅(픽셀) · 가로(폭)는 열 경계 중 가장 가까운 카드 가장자리와 정렬",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 home41.js: 플로팅 미니 onExpandToHome(closeDrawer + setPcView today) · closeDrawer 컨트롤러 노출 · is-compact-h ResizeObserver · 진행 중 프로젝트 세로 휠→가로 스크롤(deltaY · preventDefault · Shift/트랙패드 가로는 유지) · 집중 도구 카드 우클릭 메뉴(캔버스에 올리기 → store.showWidgetOnCanvas('focus') · 간단히 보기/전체 보기 · 바깥 클릭/Esc 닫기)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 app.js: 셀프테스트 격리(ISOLATED_TEST — ?isolated=1|?selftest=1 이면 별도 IndexedDB life-os-v3-db-selftest · 자동 동기화 연결 없음 · activateSync 차단) · 알림·설정 팝업을 document.body 로 포털(z 900/950) · 팝업 열림 동안 레일 is-popover-locked 고정 · MutationObserver 로 닫힘 시 해제 · resize 시 재배치 · Esc/바깥 클릭 hideSettingsPopup",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r47 selftest(격리 + F32~F41): iframe 주소 isolated=1 · 1/3 높이 상한·내부 스크롤 · 수동 리사이즈 초과 허용/초기화 · 스마트 가이드 자석 정렬 · 전역 플로팅(홈·캔버스·메모·보관함) · 드래그 저장·컨트롤·짧은 클릭 종료 · 캔버스 레일 z·툴바 오른쪽 · 캔버스 알림·설정 팝업 최상단 · 우클릭 캔버스에 올리기 · 프로젝트 가로 스크롤 · 격리 검사",
       "ok": true,
       "detail": ""
     }

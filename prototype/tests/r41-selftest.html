@@ -113,7 +113,7 @@ async function setupPc(f) {
 }
 
 async function runPc() {
-  pc.src = '../index.html?r41test=1&cb=' + Date.now();
+  pc.src = '../index.html?r41test=1&isolated=1&cb=' + Date.now();
   await waitStableApi(pc, 95000);
   W(pc).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
   W(pc).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
@@ -1009,7 +1009,7 @@ async function runPc() {
   {
     const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
     const preF = box('h41-focus'), preT = box('h41-today'), preP = box('h41-projects'), preS = box('h41-side');
-    pc.src = '../index.html?r41test=1&reload=' + Date.now();
+    pc.src = '../index.html?r41test=1&isolated=1&reload=' + Date.now();
     await waitStableApi(pc, 95000);
     await sleep(900);
     LAPI(pc).setPcView('today');
@@ -1024,8 +1024,8 @@ async function runPc() {
     await sleep(480);
     const dF = box('h41-focus'), dT = box('h41-today'), dP = box('h41-projects'), dS = box('h41-side'), dU = box('h41-unsched');
     const lsReset = W(pc).localStorage.getItem('pplan.h41.layout.v1');
-    const defaultBack = dS.t === dT.t && dS.l === dU.r + 16 && dF.t === dP.t && dF.l === dS.l && Math.abs(dP.w - (dT.w + 16 + dU.w)) <= 1 && dT.h > 430 && dT.h < 530 && lsReset === null && $('#h41-layout-reset', pc).hidden === true && !$('.h41-grid', pc).classList.contains('is-custom');
-    add('F16 r44 레이아웃 초기화: 버튼 클릭 → r43 기본 배치/크기 픽셀 복원(캘린더 1행 3열 · 타이머 2행 3열 · 프로젝트 2칸 · 16px 간격) · localStorage 제거 · 초기화 버튼 숨김',
+    const defaultBack = dS.t === dT.t && dS.l === dU.r + 16 && dF.t === dP.t && dF.l === dS.l && Math.abs(dP.w - (dT.w + 16 + dU.w)) <= 1 && dT.h <= Math.ceil(W(pc).innerHeight / 3) + 2 && dT.h > 200 && dT.h === dU.h && dT.h === dS.h && lsReset === null && $('#h41-layout-reset', pc).hidden === true && !$('.h41-grid', pc).classList.contains('is-custom');
+    add('F16 r44 레이아웃 초기화: 버튼 클릭 → 기본 배치/크기 복원(캘린더 1행 3열 · 타이머 2행 3열 · 프로젝트 2칸 · 16px 간격 · 1행 카드 높이 vh/3 이하 상한) · localStorage 제거 · 초기화 버튼 숨김',
       defaultBack, JSON.stringify({ dT, dU, dS, dF, dP, lsReset, hidden: $('#h41-layout-reset', pc).hidden }));
   }
   // F17: r45 설정(⚙) 열림 + 초기화 버튼(레이아웃/할 일/데이터/전체) 동작
@@ -1418,6 +1418,263 @@ async function runPc() {
     add('F31 r46 캔버스 선택 도구 필: #canvas-viewport 바로 아래로 옮겨 뷰포트 상단 중앙(top 10px · bottom auto)에 뜨고 하단 도킹 위젯을 가리지 않는다',
       !!bar && inVp && cssHasTop, JSON.stringify({ bar: !!bar, inVp, cssHasTop }));
   }
+  // ================= r47: 전역 플로팅 미니 타이머 · 캔버스 z-order · 1/3 높이 상한 · 스마트 가이드 · 우클릭 메뉴 · 가로 스크롤 =================
+  // F32: r47 홈 카드 1/3 상한 + 내부 스크롤
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).home.layout.reset(); await sleep(360);
+    ST(pc).setDoneDisplay('show');
+    const stt = ST(pc); const tk = stt.today();
+    for (let i = 0; i < 16; i += 1) stt.addItem({ title: 'r47 스크롤 검증 ' + i, dueAt: tk, scheduledAt: tk, category: 'life' });
+    await sleep(480);
+    const vh = win2.innerHeight; const cap = vh / 3;
+    const bt = $('#h41-today', pc).getBoundingClientRect(), bu = $('#h41-unsched', pc).getBoundingClientRect(), bs = $('#h41-side', pc).getBoundingClientRect();
+    const lt = $('#h41-today .h41-list-today', pc);
+    const scrollT = !!lt && lt.scrollHeight > lt.clientHeight + 1 && ['auto', 'scroll'].includes(win2.getComputedStyle(lt).overflowY);
+    const ls = $('#h41-side .h41-list-upcoming', pc);
+    const scrollS = !!ls && ls.scrollHeight > ls.clientHeight + 1 && ['auto', 'scroll'].includes(win2.getComputedStyle(ls).overflowY);
+    const within = bt.height <= cap + 2 && bu.height <= cap + 2 && bs.height <= cap + 2;
+    add('F32 r47 홈 카드 높이 상한: 기본 배치에서 오늘 할 일·미정·캘린더 카드 높이가 화면 높이의 1/3 이하(≤ vh/3+2) · 항목이 넘치면 카드가 커지지 않고 목록이 내부 스크롤(overflow-y auto)',
+      within && scrollT && scrollS, JSON.stringify({ vh, cap: Math.round(cap), today: Math.round(bt.height), unsched: Math.round(bu.height), side: Math.round(bs.height), scrollT, scrollS, lt: lt ? [lt.scrollHeight, lt.clientHeight] : null, ls: ls ? [ls.scrollHeight, ls.clientHeight] : null }));
+  }
+  // F33: r47 수동 리사이즈는 1/3 초과 허용 + 초기화 복귀
+  {
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 47, pointerType: 'mouse', button: 0, isPrimary: true }));
+    const rh = $('#h41-today [data-h41-resize]', pc); const rb = rh.getBoundingClientRect();
+    const hx = rb.left + rb.width / 2, hy = rb.top + rb.height / 2;
+    const h0 = Math.round($('#h41-today', pc).getBoundingClientRect().height);
+    pe('pointerdown', hx, hy, rh);
+    pe('pointermove', hx, hy + 30);
+    pe('pointermove', hx, hy + 70);
+    pe('pointerup', hx, hy + 70); await sleep(420);
+    const h1 = Math.round($('#h41-today', pc).getBoundingClientRect().height);
+    const ls = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const cap = win.innerHeight / 3;
+    const tallOk = h1 > cap + 20 && !!ls && Math.abs(ls.cards.today.h - h1) <= 1;
+    LAPI(pc).home.layout.reset(); await sleep(400);
+    const h2 = Math.round($('#h41-today', pc).getBoundingClientRect().height);
+    const capOk = h2 <= cap + 2 && win.localStorage.getItem('pplan.h41.layout.v1') === null;
+    add('F33 r47 수동 크기 조절은 1/3 상한을 넘길 수 있다: 오늘 카드 핸들을 ↓70px 끌면 저장 높이가 vh/3 초과 · 레이아웃 초기화 → 다시 vh/3 이하 복귀 · 저장값 제거',
+      tallOk && capOk, JSON.stringify({ h0, h1, h2, cap: Math.round(cap), tallOk, capOk }));
+  }
+  // F34: r47 리사이즈 스마트 가이드 + 자석 정렬(세로·가로) + 손을 떼면 숨김
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 48, pointerType: 'mouse', button: 0, isPrimary: true }));
+    LAPI(pc).home.layout.reset(); await sleep(360);
+    // 세로: +4px → 형제 카드 바닥선에 자석 정렬(높이 유지) + 가로 가이드 표시
+    const rh = $('#h41-today [data-h41-resize]', pc); let rb = rh.getBoundingClientRect();
+    let hx = rb.left + rb.width / 2, hy = rb.top + rb.height / 2;
+    pe('pointerdown', hx, hy, rh); pe('pointermove', hx, hy + 4); await sleep(110);
+    const gH = doc2.querySelector('[data-h41-guide="h"]');
+    const hGuideOn = !!gH && !gH.hidden && win2.getComputedStyle(gH).backgroundColor === 'rgb(59, 130, 246)';
+    const hs = Math.round($('#h41-today', pc).getBoundingClientRect().height);
+    const todayB = Math.round($('#h41-today', pc).getBoundingClientRect().bottom);
+    const buB = Math.round($('#h41-unsched', pc).getBoundingClientRect().bottom);
+    pe('pointerup', hx, hy + 4); await sleep(280);
+    const gV0 = doc2.querySelector('[data-h41-guide="v"]');
+    const guidesOff = !!gH && gH.hidden && !!gV0 && gV0.hidden;
+    // 가로: 오늘 카드 오른쪽을 미정 카드 오른쪽 선까지 → 자석 정렬 + 세로 가이드
+    LAPI(pc).home.layout.reset(); await sleep(320);
+    const rh2 = $('#h41-today [data-h41-resize]', pc); rb = rh2.getBoundingClientRect(); hx = rb.left + rb.width / 2; hy = rb.top + rb.height / 2;
+    pe('pointerdown', hx, hy, rh2); await sleep(60); // 첫 리사이즈에서 12열 커스텀 배치로 전환된 뒤 실측
+    const t0 = $('#h41-today', pc).getBoundingClientRect(), uR = $('#h41-unsched', pc).getBoundingClientRect();
+    const dx = (uR.right - t0.left) - t0.width - 4;
+    pe('pointermove', hx + dx * 0.5, hy); pe('pointermove', hx + dx, hy); await sleep(150);
+    const gV = doc2.querySelector('[data-h41-guide="v"]');
+    const vGuideOn = !!gV && !gV.hidden && Math.abs(parseFloat(gV.style.left) - uR.right) <= 2;
+    const tRight = $('#h41-today', pc).getBoundingClientRect().right;
+    const aligned = Math.abs(tRight - uR.right) <= 2;
+    pe('pointerup', hx + dx, hy); await sleep(280);
+    const off2 = gV.hidden && doc2.querySelector('[data-h41-guide="h"]').hidden;
+    LAPI(pc).home.layout.reset(); await sleep(380);
+    add('F34 r47 리사이즈 스마트 가이드: 카드 오른쪽/아래 가장자리가 다른 카드 가장자리 ±10px 안이면 일직선 자석 정렬 · 1px 파란 가이드 선 표시(세로·가로) · 손을 떼면 즉시 숨김',
+      hGuideOn && hs <= win2.innerHeight / 3 + 2 && todayB === buB && guidesOff && vGuideOn && aligned && off2,
+      JSON.stringify({ hGuideOn, hs, todayB, buB, guidesOff, vGuideOn, aligned, off2, tRight: Math.round(tRight), uR: Math.round(uR.right) }));
+  }
+  // F35: r47 간단히 보기(미니) 전역 플로팅 — 홈·캔버스·메모·보관함 어디서도 fixed·최상단
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    const card = $('#h41-focus', pc);
+    if (card.classList.contains('is-mini')) { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(320); }
+    $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(460); // 홈에서 미니 켜기
+    const f = doc2.getElementById('tw-mini-float');
+    const hit = () => { if (!f) return false; const r = f.getBoundingClientRect(); const el = doc2.elementFromPoint(r.left + r.width / 2 - 30, r.top + r.height / 2); return !!(el && el.closest && el.closest('#tw-mini-float')); };
+    const cs0 = f ? win2.getComputedStyle(f) : null;
+    const hostHidden = win2.getComputedStyle($('#h41-focus .tw-focus', pc)).visibility === 'hidden';
+    const homeOk = !!f && !f.hidden && cs0.position === 'fixed' && parseInt(cs0.zIndex, 10) >= 390 && hit() && hostHidden && card.classList.contains('is-mini');
+    LAPI(pc).setPcView('canvas'); await sleep(760);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(220); }
+    const canvasOk = !!f && !f.hidden && win2.getComputedStyle(f).position === 'fixed' && parseInt(win2.getComputedStyle(f).zIndex, 10) >= 390 && hit() && doc2.body.classList.contains('canvas-mode');
+    LAPI(pc).setPcView('today'); await sleep(700);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(240); }
+    $('#home-nav [data-h41-nav="notes"]', pc).click(); await sleep(460);
+    const drawer = $('#h41-drawer', pc);
+    const drawerZ = parseInt(win2.getComputedStyle(drawer).zIndex, 10) || 0;
+    const notesOk = !drawer.hidden && !f.hidden && parseInt(win2.getComputedStyle(f).zIndex, 10) > drawerZ && hit();
+    doc2.dispatchEvent(new win2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(320);
+    $('#home-nav [data-h41-nav="archive"]', pc).click(); await sleep(460);
+    const archiveOk = !$('#h41-drawer', pc).hidden && !f.hidden && parseInt(win2.getComputedStyle(f).zIndex, 10) > drawerZ && hit();
+    doc2.dispatchEvent(new win2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(320);
+    add('F35 r47 간단히 보기 전역 플로팅: 홈에서 미니로 바꾸면 #tw-mini-float(position: fixed · z 390)가 화면 위에 뜨고 카드 안 링은 숨김 · 캔버스 · 메모 드로어(z 380) · 보관함 드로어 위에서도 그대로 떠서 보이고 elementFromPoint 가 플로팅 링을 가리킨다',
+      homeOk && canvasOk && notesOk && archiveOk, JSON.stringify({ homeOk, canvasOk, notesOk, archiveOk, drawerZ, z: cs0 && cs0.zIndex, hostHidden }));
+  }
+  // F36: r47 플로팅 링 드래그 이동·위치 저장·컨트롤 동작·짧은 클릭 종료·캔버스에서 종료 시 홈 복귀
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    const f = doc2.getElementById('tw-mini-float');
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 49, pointerType: 'mouse', button: 0, isPrimary: true }));
+    const r0 = f.getBoundingClientRect();
+    const ring = f.querySelector('.tw-ring-wrap').getBoundingClientRect();
+    const sx = ring.left + 8, sy = ring.top + ring.height / 2;
+    pe('pointerdown', sx, sy, f.querySelector('.tw-ring-wrap'));
+    pe('pointermove', sx - 120, sy - 60);
+    pe('pointermove', sx - 260, sy - 150);
+    pe('pointerup', sx - 260, sy - 150); await sleep(360);
+    const r1 = f.getBoundingClientRect();
+    const pos = JSON.parse(win2.localStorage.getItem('pplan:focus-mini-pos') || 'null');
+    const movedOk = Math.abs(r1.left - r0.left) > 150 && !!pos && Math.abs(pos.left - Math.round(r1.left)) <= 1 && Math.abs(pos.top - Math.round(r1.top)) <= 1;
+    const stillMini = !f.hidden && $('#h41-focus', pc).classList.contains('is-mini');
+    // 플로팅 링에서 재생 → 타이머 실행 · 초기화 → 멈춤·남은 시간 복귀
+    f.querySelector('.tw-ring-play').click(); await sleep(480);
+    const running = (JSON.parse(win2.localStorage.getItem('pplan:focus-timer') || '{}')).running === true;
+    f.querySelector('.tw-ring-reset').click(); await sleep(300);
+    const tState = JSON.parse(win2.localStorage.getItem('pplan:focus-timer') || '{}');
+    const resetOk = running && tState.running === false && tState.remainingMs === tState.minutes * 60000;
+    // 짧은 클릭(<200ms·<6px) → 미니 해제 · 홈 카드(#h41-focus)로 복귀
+    const ring2 = f.querySelector('.tw-ring-wrap').getBoundingClientRect();
+    const cx = ring2.left + 8, cy = ring2.top + ring2.height / 2;
+    pe('pointerdown', cx, cy, f.querySelector('.tw-ring-wrap'));
+    pe('pointerup', cx, cy); await sleep(380);
+    const offOk = f.hidden && !$('#h41-focus', pc).classList.contains('is-mini') && doc2.body.classList.contains('today-mode') && win2.getComputedStyle($('#h41-focus .tw-focus', pc)).visibility === 'visible';
+    // 캔버스에서 짧은 클릭으로 종료 → 홈 카드로 복귀
+    $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(420);
+    LAPI(pc).setPcView('canvas'); await sleep(760);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(220); }
+    const f2 = doc2.getElementById('tw-mini-float');
+    const rr = f2.querySelector('.tw-ring-wrap').getBoundingClientRect();
+    const x2 = rr.left + 8, y2 = rr.top + rr.height / 2;
+    pe('pointerdown', x2, y2, f2.querySelector('.tw-ring-wrap')); pe('pointerup', x2, y2); await sleep(700);
+    const backOk = f2.hidden && doc2.body.classList.contains('today-mode') && !doc2.body.classList.contains('canvas-mode') && !$('#h41-focus', pc).classList.contains('is-mini');
+    add('F36 r47 플로팅 링 조작: 링을 6px 이상 끌면 화면 안에서 이동하고 위치가 localStorage(pplan:focus-mini-pos)에 저장 · 재생/초기화 버튼이 플로팅에서 동작 · 200ms 미만 짧은 클릭은 미니 해제(홈 카드 복귀) · 캔버스에서 짧은 클릭하면 홈으로 돌아와 카드로 복귀',
+      movedOk && stillMini && resetOk && offOk && backOk,
+      JSON.stringify({ moved: [Math.round(r1.left - r0.left), Math.round(r1.top - r0.top)], pos, stillMini, running, resetOk, offOk, backOk }));
+  }
+  // F37: r47 캔버스 레일 z-index(호버/펼침 > 위젯) + 상단 툴바 오른쪽 정렬
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(800);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(220); }
+    const nav = $('#canvas-nav', pc), inner = $('#canvas-nav .cv-nav-inner', pc);
+    nav.classList.add('is-open'); await sleep(360);
+    const navZ = parseInt(win2.getComputedStyle(nav).zIndex, 10);
+    const widgets = $$('#widget-layer .ws-widget', pc);
+    const wZ = Math.max(0, ...widgets.map((e) => parseInt(win2.getComputedStyle(e).zIndex, 10) || 0));
+    const fixedLayerZ = parseInt(win2.getComputedStyle($('#widget-layer', pc)).zIndex, 10) || 0;
+    const ir = inner.getBoundingClientRect();
+    let tested = 0, overlapHit = true;
+    for (const e of widgets) {
+      const r = e.getBoundingClientRect();
+      if (r.width <= 0 || r.left >= ir.right - 6 || r.right <= ir.left + 6) continue;
+      const x = Math.min(r.right - 6, ir.right - 10), y = r.top + Math.min(30, r.height / 2);
+      const el = doc2.elementFromPoint(x, y);
+      if (el) { tested += 1; overlapHit = overlapHit && !!(el.closest && el.closest('#canvas-nav')); }
+    }
+    nav.classList.remove('is-open'); await sleep(320);
+    const tb = $('#canvas-toolbar', pc).getBoundingClientRect(), strip = $('.canvas-toolstrip', pc).getBoundingClientRect();
+    const tbRightOk = Math.abs((strip.right - 22) - tb.right) <= 4 && tb.left > strip.left + 200;
+    const rightAligned = tbRightOk;
+    add('F37 r47 캔버스 레일 z-index: 호버/펼침 레일(z 70)이 캔버스 위젯 고정 레이어(z 45)보다 위 — 겹치는 지점 elementFromPoint 가 위젯이 아니라 레일 · 상단 툴바(새 노드·포스트잇…)는 오른쪽 정렬(오른쪽 여백 22px)',
+      navZ > fixedLayerZ && navZ > wZ && navZ >= 70 && overlapHit && rightAligned,
+      JSON.stringify({ navZ, wZ, fixedLayerZ, overlapHit, tested, rightAligned, tbRight: Math.round(tb.right), stripRight: Math.round(strip.right), tbLeft: Math.round(tb.left), stripLeft: Math.round(strip.left) }));
+  }
+  // F38: r47 캔버스 알림·설정 팝업 — body 포털(z 900/950)로 위젯 위에 표시 · 레일 펼침 고정 · Esc/바깥 클릭 닫기
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    const nav = $('#canvas-nav', pc);
+    $('#canvas-nav [data-tvnav="alerts"]', pc).click(); await sleep(560);
+    const qp = $('#question-popup', pc); const qr = qp.getBoundingClientRect();
+    const qEl = doc2.elementFromPoint(qr.left + 40, qr.top + 30);
+    const qZ = parseInt(win2.getComputedStyle(qp).zIndex, 10);
+    const qOk = !qp.hidden && qp.parentElement === doc2.body && qZ >= 900 && !!(qEl && qEl.closest && qEl.closest('#question-popup')) && nav.classList.contains('is-popover-locked') && Math.round($('#canvas-nav .cv-nav-inner', pc).getBoundingClientRect().width) === 200 && qr.left >= nav.getBoundingClientRect().left + 200;
+    nav.dispatchEvent(new win2.MouseEvent('mouseleave', { bubbles: false })); await sleep(280);
+    const lockedW = Math.round($('#canvas-nav .cv-nav-inner', pc).getBoundingClientRect().width);
+    const stillLocked = lockedW === 200 && nav.classList.contains('is-popover-locked');
+    doc2.dispatchEvent(new win2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(340);
+    const qClosed = qp.hidden && !nav.classList.contains('is-popover-locked') && Math.round($('#canvas-nav .cv-nav-inner', pc).getBoundingClientRect().width) === 64;
+    $('#canvas-nav [data-tvnav="settings"]', pc).click(); await sleep(560);
+    const sp = $('#settings-popup', pc); const sr = sp.getBoundingClientRect();
+    const sEl = doc2.elementFromPoint(sr.left + 40, sr.top + 30);
+    const sZ = parseInt(win2.getComputedStyle(sp).zIndex, 10);
+    const sOk = !sp.hidden && sp.parentElement === doc2.body && sZ >= 900 && !!(sEl && sEl.closest && sEl.closest('#settings-popup')) && nav.classList.contains('is-popover-locked') && sr.left >= nav.getBoundingClientRect().left + 200;
+    doc2.body.dispatchEvent(new win2.MouseEvent('click', { bubbles: true })); await sleep(340);
+    const sClosed = sp.hidden && !nav.classList.contains('is-popover-locked');
+    add('F38 r47 캔버스 알림·설정 팝업 최상단: body 로 포털해 z 900/950 — 팝업 안쪽 elementFromPoint 가 위젯이 아니라 팝업을 가리킨다 · 레일에서 연 동안 레일 펼침 고정(마우스가 벗어나도 200px·팝업이 접힌 레일 옆에 떠 보이지 않음) · Esc/바깥 클릭으로 닫히며 고정 해제',
+      qOk && stillLocked && qClosed && sOk && sClosed, JSON.stringify({ qOk, qZ, qParent: qp.parentElement.tagName, stillLocked, qClosed, sOk, sZ, sParent: sp.parentElement.tagName, sClosed, qLeft: Math.round(qr.left), sLeft: Math.round(sr.left), lockedW }));
+  }
+  // F39: r47 집중 도구 카드 우클릭 메뉴 — 캔버스에 올리기 + 간단히 보기/전체 보기
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).setPcView('today'); await sleep(800);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(260); }
+    const card = $('#h41-focus', pc);
+    if (card.classList.contains('is-mini')) { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(320); }
+    const cr = card.getBoundingClientRect();
+    const ctx = () => new win2.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: cr.left + 40, clientY: cr.top + 30 });
+    const ev1 = ctx(); card.dispatchEvent(ev1); await sleep(280);
+    const menu = doc2.querySelector('.h41-focus-menu');
+    const items = menu ? Array.from(menu.querySelectorAll('.ctx-item')).map((b) => b.textContent) : [];
+    const hasItems = ev1.defaultPrevented && items.includes('캔버스에 올리기') && items.some((t) => t === '간단히 보기' || t === '전체 보기') && !card.classList.contains('is-mini');
+    const cvBtn = menu && menu.querySelector('[data-h41-focus-menu-act="canvas-show"]');
+    if (cvBtn) cvBtn.click(); await sleep(420);
+    const wsFocus = ST(pc).getState().canvas.workspace.widgets.focus;
+    const shown = !!(wsFocus && wsFocus.present) && !doc2.querySelector('.h41-focus-menu');
+    card.dispatchEvent(ctx()); await sleep(260);
+    const menu2 = doc2.querySelector('.h41-focus-menu');
+    const miniBtn = menu2 && menu2.querySelector('[data-h41-focus-menu-act="mini-toggle"]');
+    const miniLabel = miniBtn ? miniBtn.textContent : '';
+    if (miniBtn) miniBtn.click(); await sleep(420);
+    const toggledOn = miniLabel === '간단히 보기' && card.classList.contains('is-mini') && !doc2.getElementById('tw-mini-float').hidden;
+    if (card.classList.contains('is-mini')) { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(340); }
+    card.dispatchEvent(ctx()); await sleep(240);
+    const menu3 = doc2.querySelector('.h41-focus-menu');
+    doc2.dispatchEvent(new win2.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(240);
+    const escClosed = !doc2.querySelector('.h41-focus-menu');
+    add('F39 r47 집중 도구 카드 우클릭 메뉴 복원: 캔버스에 올리기(store.showWidgetOnCanvas(\'focus\') → canvas.workspace.widgets.focus.present=true + 토스트) · 간단히 보기/전체 보기 전환 · 우클릭이 미니 전환·드래그를 잘못 누르지 않음 · Escape로 닫힘',
+      hasItems && shown && toggledOn && !!menu3 && escClosed, JSON.stringify({ items, hasItems, shown, wsFocusPresent: !!(wsFocus && wsFocus.present), miniLabel, toggledOn, escClosed }));
+  }
+  // F40: r47 진행 중 프로젝트 가로 스크롤바 + 세로 휠 가로 스크롤
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    const stt = ST(pc);
+    const projCount = Object.values(stt.getState().items).filter((it) => it.category === 'project' && it.type === 'task').length;
+    if (projCount < 6) { for (let i = projCount; i < 6; i += 1) stt.addItem({ title: 'r47 프로젝트 ' + i, type: 'task', category: 'project' }); await sleep(460); }
+    const tr = $('#h41-proj-track', pc);
+    const cs = tr ? win2.getComputedStyle(tr) : null;
+    const cssText = Array.from(doc2.styleSheets).map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
+    const scrollbarCss = /\.h41-proj-track\s*\{[^}]*scrollbar-width:\s*thin/.test(cssText) && /\.h41-proj-track::-webkit-scrollbar\s*\{[^}]*height:\s*6px/.test(cssText);
+    const overflow = !!tr && tr.scrollWidth > tr.clientWidth + 1;
+    const before = tr ? tr.scrollLeft : 0;
+    let prevented = false;
+    if (tr) prevented = !tr.dispatchEvent(new win2.WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: 120, deltaX: 0 }));
+    await sleep(280);
+    const after = tr ? tr.scrollLeft : 0;
+    if (tr) tr.scrollLeft = 0; await sleep(240);
+    const nextBtn = $('#h41-projects [data-h41-act="proj-next"]', pc);
+    const arrowsWork = !!nextBtn && !nextBtn.disabled;
+    add('F40 r47 진행 중 프로젝트 가로 스크롤: 얇은 가로 스크롤바 표시(scrollbar-width thin · ::-webkit-scrollbar 6px) · 세로 휠(deltaY)을 가로 스크롤로 전환(preventDefault + scrollLeft 증가) · ‹ › 화살표 유지',
+      !!tr && scrollbarCss && overflow && prevented && after > before && arrowsWork, JSON.stringify({ scrollbarCss, overflow, prevented, before, after, arrowsWork, sw: cs && cs.scrollbarWidth }));
+  }
+  // F41: r47 셀프테스트 격리 — 실제 동기화 문서로 픽스처가 올라가지 않는다
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    const status = LAPI(pc).sync && LAPI(pc).sync.getStatus ? LAPI(pc).sync.getStatus() : null;
+    const hasHash = /#sync=/.test(String(win2.location.hash || ''));
+    const isoOk = /isolated=1/.test(String(pc.src || '')) && !!status && !status.code && status.status === 'off' && !hasHash;
+    add('F41 r47 셀프테스트 격리: iframe 주소에 isolated=1 · 동기화 연결 없음(sync status off · 코드 없음 · #sync 해시 없음) — 셀프테스트 픽스처가 실제 동기화 문서(jenyu_il5EkdWuucIH)로 올라가지 않는다',
+      isoOk, JSON.stringify({ srcTail: String(pc.src || '').split('/').pop(), status, hasHash }));
+  }
+
 }
 
 function addDaysStr(win, dateStr, n) {
