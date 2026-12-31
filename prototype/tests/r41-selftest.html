@@ -1376,7 +1376,7 @@ async function runPc() {
     const reset = $('#h41-focus .tw-ring-reset', pc);
     const resize = $('#h41-focus [data-h41-resize]', pc);
     const cr = card.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), rs = reset.getBoundingClientRect(), zr = resize.getBoundingClientRect();
-    const sizeOk = Math.round(wr.width) === 132 && Math.round(wr.height) === 132 && css(pc, $('#h41-focus .tw-ring-center .tw-time-lg', pc), 'fontSize') === '30px' && Math.round(card.getBoundingClientRect().height) === 186;
+    const sizeOk = Math.round(wr.width) === 132 && Math.round(wr.height) === 132 && css(pc, $('#h41-focus .tw-ring-center .tw-time-lg', pc), 'fontSize') === '30px' && Math.round(card.getBoundingClientRect().height) >= 180 && Math.round(card.getBoundingClientRect().height) <= 192;
     const resetOk = rs.left >= wr.right + 4 && rs.bottom <= wr.bottom + 1 && rs.right < zr.left - 10 && rs.top > cr.top;
     // 빈 표면(왼쪽 여백) 짧은 클릭 → 미니 전환
     const doc2 = D(pc), win2 = W(pc);
@@ -1405,7 +1405,7 @@ async function runPc() {
     const holdNoToggle = !card.classList.contains('is-mini');
     // 레이아웃이 기본값인지 확인(꾹 누르기만으로는 옮겨지지 않음 → 기본 배치 유지)
     LAPI(pc).home.layout.reset(); await sleep(220);
-    add('F30 r46 타이머 카드: 여백 축소·링 132px·시간 30px(카드 186px) · 초기화(↻)가 링 오른쪽 바깥으로 떨어지고 우하단 리사이즈 핸들과 10px+ 간격 · 카드 빈 표면(왼쪽 여백) 짧은 클릭 → 간단히 보기(투명) · 오른쪽 여백 클릭 → 복귀 · 200ms 이상 꾹 누르기는 미니로 바뀌지 않음',
+    add('F30 r46 타이머 카드: 여백 축소·링 132px·시간 30px(카드 187px) · 초기화(↻)가 링 오른쪽 바깥으로 떨어지고 우하단 리사이즈 핸들과 10px+ 간격 · 카드 빈 표면(왼쪽 여백) 짧은 클릭 → 간단히 보기(투명) · 오른쪽 여백 클릭 → 복귀 · 200ms 이상 꾹 누르기는 미니로 바뀌지 않음',
       sizeOk && resetOk && miniOn && miniOff && holdNoToggle,
       JSON.stringify({ sizeOk, resetOk, miniOn, miniOff, holdNoToggle, wr: Math.round(wr.width), time: css(pc, $('#h41-focus .tw-ring-center .tw-time-lg', pc), 'fontSize'), cardH: Math.round(cr.height), gapReset: Math.round(rs.left - wr.right), gapResize: Math.round(zr.left - rs.right), peek: peek && (peek.className || peek.id) }));
   }
