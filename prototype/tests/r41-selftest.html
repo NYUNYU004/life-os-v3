@@ -732,9 +732,9 @@ async function runPc() {
     const rcCs = rc ? win.getComputedStyle(rc) : null;
     const timeCs = tb ? win.getComputedStyle(tb) : null;
     const playCs = pb ? win.getComputedStyle(pb) : null;
-    add('F9 r43 타이머 링: 숫자+▷ 묶음이 링 기하 중심에 오도록 padding-top 8px 보정 · 링 116px · 숫자 26px · 재생 버튼 34px · 링 밖 초기화 30px',
-      !!wr && Math.round(wr.width) === 116 && Math.round(wr.height) === 116 && !!rcCs && rcCs.paddingTop === '8px' && rcCs.paddingBottom === '0px' && !!timeCs && timeCs.fontSize === '26px' && !!playCs && playCs.width === '34px' && playCs.height === '34px' &&
-      !!wrap.querySelector('.tw-ring-reset') && Math.round(wrap.querySelector('.tw-ring-reset').getBoundingClientRect().width) === 30,
+    add('F9 r43/r46 타이머 링: 숫자+▷ 묶음이 링 기하 중심에 오도록 padding-top 8px 보정 · 링 132px · 숫자 30px · 재생 버튼 32px · 링 밖 초기화 30px(링 오른쪽 바깥)',
+      !!wr && Math.round(wr.width) === 132 && Math.round(wr.height) === 132 && !!rcCs && rcCs.paddingTop === '8px' && rcCs.paddingBottom === '0px' && !!timeCs && timeCs.fontSize === '30px' && !!playCs && playCs.width === '32px' && playCs.height === '32px' &&
+      !!wrap.querySelector('.tw-ring-reset') && Math.round(wrap.querySelector('.tw-ring-reset').getBoundingClientRect().width) === 30 && wrap.querySelector('.tw-ring-reset').getBoundingClientRect().left >= wr.right + 4,
       JSON.stringify({ ring: wr && [Math.round(wr.width), Math.round(wr.height)], padTop: rcCs && rcCs.paddingTop, padBottom: rcCs && rcCs.paddingBottom, font: timeCs && timeCs.fontSize, play: playCs && playCs.width }));
   }
   // F10: r43 달력 점 — 파랑 통일 + 안쪽(bottom 4px)
@@ -793,7 +793,7 @@ async function runPc() {
       if (!btn || !list || !row) return { label: sp.label, ok: false, why: 'missing' };
       const b = btn.getBoundingClientRect(); const l = list.getBoundingClientRect(); const rr = row.getBoundingClientRect();
       const cs = win.getComputedStyle(btn); const rcs = win.getComputedStyle(row);
-      const ok = cs.borderTopStyle === 'none' && cs.borderTopWidth === '0px' && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && Math.round(b.width) === 28 && Math.round(b.height) === 28 && rcs.justifyContent === 'flex-end' && Math.abs(b.right - l.right) <= 2 && Math.abs(b.right - rr.right) <= 2;
+      const ok = cs.borderTopStyle === 'none' && cs.borderTopWidth === '0px' && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && Math.round(b.width) === 28 && Math.round(b.height) === 28 && (rcs.justifyContent === 'flex-end' || rcs.justifyContent === 'flow-end') && Math.abs(b.right - l.right) <= 2 && Math.abs(b.right - rr.right) <= 2;
       return { label: sp.label, ok, why: { border: cs.borderTopStyle + ' ' + cs.borderTopWidth, bg: cs.backgroundColor, w: Math.round(b.width), h: Math.round(b.height), jc: rcs.justifyContent, br: Math.round(b.right), lr: Math.round(l.right), rr: Math.round(rr.right) } };
     });
     let tintOk = false;
@@ -883,7 +883,7 @@ async function runPc() {
       LAPI(pc).home.render(); await sleep(240);
       pastRes = { skipped: false, title, expectTitle, titleOk: title === expectTitle, rowDone, noAdd, statsOk, dataOk, expectH, selOk, calOk, zeroOk, timerOn, backToday, backTimer, reArmed, todayCapsuleBack, rows: rowsH.length };
     }
-    add('F12 r45 주간 캡슐: 7일 버튼+aria-label("N개 완료") · 미래 비활성(#151B26 · 클릭 무시 · cursor default) · 과거 0건 #334155 · 지난 날 클릭 → 완료 기록 읽기 전용(행 수 = data-done = 캡슐 높이 공식 · 선택은 막대 #93C5FD + 요일 알약, 큰 빈 테두리 박스 없음) · 달력 선택/목록은 차트 클릭에 영향 없음(.is-view 없음) · 같은/오늘 캡슐 복귀 · 10분 타이머',
+    add('F12 r45 주간 캡슐: 7일 버튼+aria-label("N개 완료") · 미래 비활성(#151B26 · 클릭 무시 · cursor default) · 과거 0건 #334155 · 지난 날 클릭 → 완료 기록(편집 가능 행 — 행 수 = data-done = 캡슐 높이 공식 · 선택은 막대 #93C5FD + 요일 알약, 큰 빈 테두리 박스 없음) · 달력 선택/목록은 차트 클릭에 영향 없음(.is-view 없음) · 같은/오늘 캡슐 복귀 · 10분 타이머',
       buttonsOk && cntLabelOk && futureOk && futureClickOk && (pastRes.skipped || (pastRes.titleOk && pastRes.rowDone && pastRes.noAdd && pastRes.statsOk && pastRes.dataOk && pastRes.selOk && pastRes.calOk && pastRes.zeroOk && pastRes.timerOn && pastRes.backToday && pastRes.backTimer && pastRes.reArmed && pastRes.todayCapsuleBack)),
       JSON.stringify({ buttonsOk, cntLabelOk, futureOk, futureClickOk, pastRes }));
   }
@@ -1070,7 +1070,7 @@ async function runPc() {
     $('#h41-focus .tw-ring-play', pc).click(); await sleep(140);
     $('#h41-focus .tw-ring-reset', pc).click(); await sleep(140);
     const resetOk = !focus.classList.contains('is-mini');
-    add('F18 r45 타이머 카드: "클릭하면 간단히 보기…" 툴팁 제거 · 50:00 입력칸이 116px 링 안에 잘리지 않게(폭 92px·21px, 가로 넘침 0) · 숫자 클릭은 시간 입력(미니 아님) · 링 바깥 클릭 → 간단히 보기(카드 배경·테두리·패딩·탭 제거, 링 148px) · 다시 클릭 → 전체 카드 복귀 · ▷/↻ 클릭은 미니 전환 아님',
+    add('F18 r45 타이머 카드: "클릭하면 간단히 보기…" 툴팁 제거 · 50:00 입력칸이 132px 링 안에 잘리지 않게(폭 100px·23px, 가로 넘침 0) · 숫자 클릭은 시간 입력(미니 아님) · 링 바깥 클릭 → 간단히 보기(카드 배경·테두리·패딩·탭 제거, 링 148px) · 다시 클릭 → 전체 카드 복귀 · ▷/↻ 클릭은 미니 전환 아님',
       noTip && inpOk && inputClosed && miniOn && miniOff && playOk && resetOk, JSON.stringify({ noTip, inpOk, inputClosed, miniOn, miniOff, playOk, resetOk }));
   }
   // F19: r45 메모 패널 상단 — 왼쪽 중복 [≡|체크] 종류 토글 제거, 보기 토글 + 새 메모 유지
@@ -1112,13 +1112,14 @@ async function runPc() {
     const histCount = () => Number($(`.h41-week-col[data-date="${yday}"]`, pc).dataset.done || 0);
     const n0 = histCount();
     // 테스트 픽스처: 그날 완료된 단독 할 일 + 프로젝트 하위 작업(1/2 완료 = 50%)
-    const aId = st.addItem({ title: 'r46 단독 기록', category: 'life', source: 'manual' }).id;
-    st.toggleDone(aId);
+    const stG = ST(pc); // F15 새로고침 이후의 현재 iframe 스토어
+    const aId = stG.addItem({ title: 'r46 단독 기록', category: 'life', source: 'manual' }).id;
+    stG.toggleDone(aId);
     SV(pc).items[aId].completedAt = pastIso(14, 14);
-    const proj = st.addItem({ title: 'r46 프로젝트', type: 'task', category: 'project' });
-    const sub1 = st.addSubtask(proj.id, 'r46 하위 완료', {});
-    st.addSubtask(proj.id, 'r46 하위 진행', {});
-    st.toggleDone(sub1.item.id);
+    const proj = stG.addItem({ title: 'r46 프로젝트', type: 'task', category: 'project' });
+    const sub1 = stG.addSubtask(proj.id, 'r46 하위 완료', {});
+    stG.addSubtask(proj.id, 'r46 하위 진행', {});
+    stG.toggleDone(sub1.item.id);
     SV(pc).items[sub1.item.id].completedAt = pastIso(15, 20);
     LAPI(pc).home.render(); await sleep(320);
     const n1 = histCount();
@@ -1237,7 +1238,7 @@ async function runPc() {
 
     // 정리: 오늘로 돌아가 픽스처 제거 → 캡슐 수 원상복구
     $('.h41-week-col.is-today', pc).click(); await sleep(320);
-    st.deleteItems([aId, proj.id], { label: 'r46 테스트 정리', withDescendants: true });
+    ST(pc).deleteItems([aId, proj.id], { label: 'r46 테스트 정리', withDescendants: true });
     await sleep(360);
     window.__r46Clean = { n0, done: histCount(), day: LAPI(pc).home.getState().viewDayKey === today };
   }
@@ -1368,7 +1369,7 @@ async function runPc() {
 
   // F30: r46 타이머 카드 — 여백 축소·링 확대·초기화 바깥 이동·빈 표면 클릭으로 간단히 보기(꾹 누르기는 이동)
   {
-    st.setTheme('dark'); await sleep(260);
+    ST(pc).setTheme('dark'); await sleep(260);
     const card = $('#h41-focus', pc);
     const wrap = $('#h41-focus .tw-pane-timer .tw-ring-wrap', pc);
     const reset = $('#h41-focus .tw-ring-reset', pc);
