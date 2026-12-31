@@ -50,8 +50,9 @@ export async function startAiPoc({store,toast}){
     }
   }catch(e){toast('AI 테스트 연결 실패: '+e.message,'warn');return;}
   if(!token){toast('AI 연동 테스트: 일회용 연결 링크가 필요합니다.','warn');return;}
+  console.info('[P.Plan sync-v2] role='+role);
   if(role==='sync_owner'){
-    const {createRecordSync}=await import('./sync-v2-client.js?v=1');
+    const {createRecordSync}=await import('./sync-v2-client.js?v=2');
     const controller=createRecordSync({store,post,token,toast,importAiRows});
     await controller.step();
     setInterval(()=>controller.step(),5000);
