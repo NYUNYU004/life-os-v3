@@ -2906,4 +2906,24 @@ python3 verification/run_dom_smoke.py
 - 테마: 상단바 스위치 light/hybrid/dark 클릭 → `data-theme` 즉시 전환 + 해당 버튼만 `is-active`.
 
 #### 67.4 배포·라이브 검증
-- (아래 docs/test 커밋에서 실측값으로 갱신)
+- `main` **`514ab2f`** 푸시 · Pages 배포 완료(폴링 35초) · 라이브 자산 버전 `r17-20261231h`.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r48_live_report.json`).
+- 운영 라이브 셀프테스트 **95 / 95** · 페이지 오류 0 (새 브라우저 컨텍스트 · iframe `isolated=1`).
+- 라이브 실측(라이브 배포 페이지 · `?isolated=1` 격리 컨텍스트에서 픽스처 주입 — **실제 동기화 문서에 쓰기 없음**):
+  - 홈 다크 1440×900: today·unsched·side **450px**(50vh) · 캘린더 칸 28×28 · 점 5px bottom 4px · row-gap 2px · 레일 하단 알림·설정(테마 버튼 0) · 상단바 테마 스위치 ☀◐🌙 활성 dark.
+  - 상단바 테마 스위치: light→hybrid→dark 클릭마다 `data-theme` 즉시 전환·해당 버튼만 is-active.
+  - 미니 해제(캔버스): 미니 ON 홈→캔버스(focus 위젯 `is-mini` 280×142, top 231) → 플로팅 링 짧은 클릭 → `canvas-mode` 유지·`today-mode` 아님 · 위젯 `is-mini` 해제(**280×187**, top 231 그대로) · `tw-focus` visible · `.h41-focus-widget` 래퍼 · 탭 [타이머, 스톱워치] · 제목 display none · 링 132px · 숫자 30px.
+  - 캔버스 1/3 상한: today·scheduled·unscheduled **300px**(=floor(900/3)) · today 본문 512>246·scheduled 700>246 내부 스크롤(overflow-y auto) · 툴스트립 scrollWidth=clientWidth=1376 · 툴바 right 1418(≤1440) · 내비 라벨 [홈, 캔버스, 메모, 보관함, 알림, 설정]·로고·핀.
+  - 미니맵: `#btn-minimap` 클릭 → hidden 해제 · 180×120 · z 55 · elementFromPoint = minimap · settings/canvas.showMinimap 모두 true.
+  - 레일 고정: 홈 #h41-pin → 레일 200px · 본문 left 200(폭 1240) · 날짜 left 228(레일 오른쪽) · 캔버스도 같은 고정 상태.
+  - 도킹 하단: 3개 도킹 펼침 **220px** → 모두 접힘 **53px** · 탭 미정/예정/오늘 180×44(제목 보임) · `접기 ⌄` 버튼 top 862(탭 줄 안) · 오늘 탭 ⌃ 클릭 → 도크 220px·오늘 209px 즉시 펼침.
+  - 라이트 테마: 플로팅 링 필터 `drop-shadow(rgba(15,23,42,0.08) 0 4px 14px)` 완화 · 홈 카드 450px 유지.
+- 라이브 캡처: `browser/r48-LIVE-canvas-focus-expanded.png` · `browser/r48-LIVE-home-focus-expanded.png` · `browser/r48-LIVE-home-restored.png` · `browser/r48-LIVE-canvas-cap.png` · `browser/r48-LIVE-home-pinned-rail.png` · `browser/r48-LIVE-dock-collapsed.png` · `browser/r48-LIVE-light-soft-shadow.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 67.5 참고·한계
+- **"할일 사라지고 아래 이지랄" 의 원인**: 하단 도크 높이는 `Math.max(dock.size, dockSpan×120)` 인라인 px(기본 220px)라서 도킹된 위젯(오늘·예정·미정)을 모두 개별 접어도 도크 검은 구역이 220px 그대로 남았다. 그리고 도킹 위젯은 `container-type: inline-size` 인데 r37 규칙의 `min-width: 0 !important` 가 접힘 규칙의 `min-width: 180px` 를 덮어 `flex: 0 0 auto; width: auto` 상태의 위젯 내재 폭이 0 → 폭 2px 슬리버(테두리만)로 주저앉아 **오늘 위젯이 사라진 것처럼** 보였다. r48 은 모두 접힘/도크 접힘 상태를 `is-strip-collapsed` 로 표시해 인라인 높이를 비우고, 접힌 위젯은 최소 폭 180px·44px 탭으로 보이게 했다.
+- 미니 해제 시 캔버스: 위젯은 "제자리에서 펼쳐짐" — 캔버스 집중 도구 위젯의 위치·폭은 그대로이고 높이만 142→187px 로 늘어난다. 다른 화면(드로어 포함)에서는 현재 뷰를 유지한다.
+- 커스텀 홈 배치(절대 위치)에서 카드 세로 좌표는 "가로로 겹치는 위쪽 카드들의 바닥 + 16px" 로 계산된다. 왼쪽 열을 비워 놓고 오른쪽 캘린더가 길면 그 오른쪽 아래 카드만 따라 내려간다. 기본 배치(정렬된 그리드)는 그대로다.
+- 상단바 테마 스위치와 캔버스 내비는 `mobile.js` 모바일 화면에는 적용하지 않았다(데스크톱 전용, `mobile.js` 기능 변경 0).
+- 라이트 그림자 완화는 `html[data-theme="light"]` 한정이며 혼합(hybrid)·다크 규칙은 손대지 않았다.
