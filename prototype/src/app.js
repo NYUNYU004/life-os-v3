@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261231g';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231g';
+} from './store.js?v=r17-20261231h';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231h';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261231g';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231g';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231g';
-import { createMobileView } from './mobile.js?v=r17-20261231g';
-import { createHome41 } from './home41.js?v=r17-20261231g';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231g';
+} from './sync.js?v=r17-20261231h';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231h';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231h';
+import { createMobileView } from './mobile.js?v=r17-20261231h';
+import { createHome41 } from './home41.js?v=r17-20261231h';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231h';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -1984,13 +1984,49 @@ function setThemeFromUi(theme) {
     });
   }
 }
-// r24: 좌측 내비 다크↔라이트 원클릭 전환(홈 내비 · 캔버스 64px 레일 공통)
+// r24: 좌측 내비 다크↔라이트 원클릭 전환(홈 내비 · 캔버스 64px 레일 공통) — r48부터 레일 테마 버튼은 상단바 3단 아이콘으로 이동(구 버튼 호환용으로만 남긴다)
 document.addEventListener('click', (e) => {
   const btn = e.target && e.target.closest ? e.target.closest('[data-theme-toggle]') : null;
   if (!btn) return;
   e.preventDefault();
   const cur = normalizeTheme(store.getState().settings.theme);
   setThemeFromUi(THEME_CYCLE[(THEME_CYCLE.indexOf(cur) + 1) % THEME_CYCLE.length]);
+});
+// r48: 상단바 화면 테마 3단 아이콘 선택(☀️ 라이트 · ◐ 혼합 · 🌙 다크) — 지금 모드가 바로 보이고 클릭하면 그 모드로 바로 전환
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('#topbar-theme-switch [data-theme-opt]') : null;
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  setThemeFromUi(btn.dataset.themeOpt);
+});
+
+/* r48: 왼쪽 내비 고정(📌) — 홈 레일과 캔버스 레일이 같은 상태(pplan:h41-nav-pin)를 공유한다.
+ *  핀 고정(.is-pinned)이면 레일이 200px 로 본문을 밀어낸다(가리지 않음) · 호버는 그대로 오버레이. */
+const NAV_PIN_KEY = 'pplan:h41-nav-pin';
+function getNavPinned() { try { return !!(window.localStorage && localStorage.getItem(NAV_PIN_KEY) === '1'); } catch (e) { return false; } }
+function applyNavPinned(pinnedArg) {
+  const pinned = pinnedArg !== undefined ? !!pinnedArg : getNavPinned();
+  document.querySelectorAll('#home-nav, #canvas-nav').forEach((nav) => nav.classList.toggle('is-pinned', pinned));
+  document.querySelectorAll('#h41-pin, #cv-pin').forEach((btn) => {
+    btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+    btn.title = pinned ? '내비게이션 고정 해제' : '내비게이션 고정';
+    btn.setAttribute('aria-label', pinned ? '내비게이션 고정 해제' : '내비게이션 고정');
+  });
+}
+function setNavPinned(pinned) {
+  const next = !!pinned;
+  try { if (window.localStorage) localStorage.setItem(NAV_PIN_KEY, next ? '1' : '0'); } catch (e) { /* 저장 접근 불가 무시 */ }
+  applyNavPinned(next);
+  try { if (typeof window.CustomEvent === 'function') document.dispatchEvent(new window.CustomEvent('pplan:nav-pin-change', { detail: { pinned: next } })); } catch (e) { /* 무시 */ }
+  toast(next ? '내비게이션을 고정했어요 — 본문이 오른쪽으로 밀려요.' : '내비게이션 고정을 풀었어요.');
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target && e.target.closest ? e.target.closest('#h41-pin, #cv-pin') : null;
+  if (!btn) return;
+  e.preventDefault();
+  e.stopPropagation();
+  setNavPinned(!getNavPinned());
 });
 document.addEventListener('click', (e) => {
   const btn = e.target && e.target.closest ? e.target.closest('button[data-ui-scale]') : null;
@@ -4440,18 +4476,9 @@ function applyLayout() {
     listBtn.classList.toggle('active', !!(canvasActive && st.settings.canvasListOpen));
     listBtn.setAttribute('aria-expanded', String(!!(canvasActive && st.settings.canvasListOpen)));
   }
-  const cvListBtn = $('#cv-nav-list');
-  const cvMemoBtn = $('#cv-nav-memo');
-  if (cvListBtn) {
-    const on = !!(canvasActive && st.settings.canvasListOpen);
-    cvListBtn.classList.toggle('is-active', on);
-    cvListBtn.setAttribute('aria-pressed', String(on));
-  }
-  if (cvMemoBtn) {
-    const on = !!(canvasActive && st.settings.canvasMemoOpen);
-    cvMemoBtn.classList.toggle('is-active', on);
-    cvMemoBtn.setAttribute('aria-pressed', String(on));
-  }
+  // r48: 캔버스 레일도 홈 레일과 같은 4항목(홈·캔버스·메모·보관함) — 캔버스 메모 패널이 열려 있으면 '메모' 항목을 활성으로 표시
+  const cvNotesBtn = document.querySelector('#canvas-nav [data-tvnav="notes"]');
+  if (cvNotesBtn) cvNotesBtn.classList.toggle('is-active', !!(canvasActive && st.settings.canvasMemoOpen));
   const cvCanvasNav = document.querySelector('#canvas-nav [data-tvnav="canvas"]');
   if (cvCanvasNav) {
     cvCanvasNav.classList.toggle('is-active', !!canvasActive);
@@ -5363,7 +5390,10 @@ $('#connect-type').addEventListener('change', (e) => {
   toast(`새 연결선 유형: ${EDGE_TYPES[e.target.value] || '자동 · 프로젝트는 하위 작업'} — 노드 오른쪽 점을 드래그해 연결하세요.`);
 });
 $('#btn-minimap').addEventListener('click', () => {
-  store.setSetting('showMinimap', store.getState().canvas.showMinimap === false);
+  // r48: 토글 판정은 settings · canvas.showMinimap 를 모두 보고 — 둘 다 showMinimap 으로 동기화된다
+  const st0 = store.getState();
+  const cur = st0.settings.showMinimap !== false && st0.canvas.showMinimap !== false;
+  store.setSetting('showMinimap', !cur);
 });
 $('#btn-add-node').addEventListener('click', () => canvas.createNodeAtCenter());
 $('#btn-add-sticky').addEventListener('click', () => {
@@ -5603,6 +5633,7 @@ function renderAll() {
   $('#btn-redo').disabled = !store.canRedo();
   applyUiFontScale();
   applyUiTheme();
+  applyNavPinned();
   applyLayout();
   renderSummary();
   renderCanvasFilterUi();

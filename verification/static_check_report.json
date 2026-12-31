@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 16:22:31",
-  "total": 815,
+  "generatedAt": "2026-12-31 17:29:58",
+  "total": 825,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231g",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231h",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231g",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231h",
       "ok": true,
       "detail": ""
     },
@@ -144,7 +144,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (130개 참조)",
+      "name": "DOM id 존재: app.js (128개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -299,7 +299,7 @@
       "detail": ""
     },
     {
-      "name": "r46 자산 버전 r17-20261231g 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
+      "name": "r46/r48 자산 버전 r17-20261231h 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2609,12 +2609,12 @@
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 좌측 내비 작업 목록 아이콘",
+      "name": "r12 index.html 요소: 좌측 내비 메모 항목(홈 내비와 통일)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 좌측 내비 메모 아이콘",
+      "name": "r12 index.html 요소: 캔버스 내비 고정 버튼",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231g'}"
+      "detail": "{'r17-20261231h'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3114,7 +3114,7 @@
       "detail": ""
     },
     {
-      "name": "r24 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 좌측 내비(홈·캔버스) 다크↔라이트 원클릭 전환 버튼 2개 · 설정 팝업 테마 블록 제거",
+      "name": "r24/r48 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 레일 테마 순환 버튼 제거 → 상단바 3단 아이콘 스위치(#topbar-theme-switch: data-theme-opt light·hybrid·dark) · 설정 팝업 테마 블록 제거",
       "ok": true,
       "detail": ""
     },
@@ -3224,7 +3224,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231g",
+      "name": "r28/r48 index.html: 혼합(반반 ◐) 아이콘은 상단바 테마 스위치의 data-theme-opt=\"hybrid\" 버튼 1개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231h",
       "ok": true,
       "detail": ""
     },
@@ -3809,7 +3809,7 @@
       "detail": ""
     },
     {
-      "name": "r46 r41 레일 내비 4항목(홈·캔버스·메모·보관함) — 중복 프로젝트·할 일 제거 · 하단 유틸 알림·테마·설정만(타이머 버튼 제거) · 중복 id=home-nav 제거(home-nav-legacy)",
+      "name": "r46/r48 r41 레일 내비 4항목(홈·캔버스·메모·보관함) — 중복 프로젝트·할 일 제거 · 하단 유틸 알림·설정만(타이머·테마 버튼은 레일에서 제거) · 중복 id=home-nav 제거(home-nav-legacy)",
       "ok": true,
       "detail": ""
     },
@@ -4024,7 +4024,7 @@
       "detail": ""
     },
     {
-      "name": "r47 timewidgets.js: 간단히 보기(미니) 전역 플로팅 링 — #tw-mini-float 를 body 에 붙임(position fixed) · MINI_POS_KEY='pplan:focus-mini-pos' 드래그 이동(6px)·viewport clamp·저장 · 200ms 미만 짧은 클릭만 미니 해제 · onExpandToHome 으로 비-홈/드로어에서 홈 카드 복귀 · mobile-mode 에서는 숨김 · twFocusFloatState 노출",
+      "name": "r47/r48 timewidgets.js: 간단히 보기(미니) 전역 플로팅 링 — #tw-mini-float 를 body 에 붙임(position fixed) · MINI_POS_KEY='pplan:focus-mini-pos' 드래그 이동(6px)·viewport clamp·저장 · 200ms 미만 짧은 클릭만 미니 해제 · r48: onExpandToHome/maybeExpandToHome 제거(미니 해제는 절대 홈으로 강제 이동하지 않는다) · mobile-mode 에서는 숨김 · twFocusFloatState 노출",
       "ok": true,
       "detail": ""
     },
@@ -4039,12 +4039,12 @@
       "detail": ""
     },
     {
-      "name": "r47 styles.css 캔버스 툴바 오른쪽 정렬: .canvas-toolstrip justify-content flex-end · 오른쪽 여백 22px · #active-filter-chips order -1(칩은 툴바 왼쪽으로) — 왼쪽 레일이 펼쳐져도 새 노드·포스트잇을 가리지 않는다",
+      "name": "r47/r48 styles.css 캔버스 툴바 오른쪽 정렬 + 클리핑 수정: .canvas-toolstrip justify-content flex-end · padding 7px 22px 7px 12px · max-width 100% · min-width 0 · flex-wrap nowrap · overflow-x auto(내부 스크롤) · #active-filter-chips order -1 margin-left auto min-width 0 · 툴바 flex 0 1 auto min-width 0 overflow-x auto · 버튼 flex-shrink 0 — 1280/1440px에서 오른쪽 밖으로 잘리지 않는다",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r47 styles.css 홈 카드 1/3 높이 상한: .h41-grid grid-template-rows min(clamp(...), calc(100vh / 3)) auto · 기본 배치(:not(.is-custom)) 오늘·미정·사이드 max-height calc(100vh / 3) · 커스텀(수동 리사이즈)에는 상한 미적용 · 좁아진 카드용 is-compact-h 달력·여백 촘촘 규칙",
+      "name": "r48 styles.css 홈 1행 = 화면 높이의 절반 clamp(300px, 50vh, 580px) — r47 1/3 상한·is-compact-h 달력 축소 제거 · 캔버스 자동 높이 화면 고정 위젯(오늘·예정·미정)은 max-height calc(100vh / 3) + 본문 내부 스크롤(수동 리사이즈 is-manualh 제외)",
       "ok": true,
       "detail": ""
     },
@@ -4064,7 +4064,7 @@
       "detail": ""
     },
     {
-      "name": "r47 home41.js: 플로팅 미니 onExpandToHome(closeDrawer + setPcView today) · closeDrawer 컨트롤러 노출 · is-compact-h ResizeObserver · 진행 중 프로젝트 세로 휠→가로 스크롤(deltaY · preventDefault · Shift/트랙패드 가로는 유지) · 집중 도구 카드 우클릭 메뉴(캔버스에 올리기 → store.showWidgetOnCanvas('focus') · 간단히 보기/전체 보기 · 바깥 클릭/Esc 닫기)",
+      "name": "r47/r48 home41.js: 플로팅 미니 onExpandToHome 제거(홈 강제 이동 없음) · is-compact-h ResizeObserver 제거(달력 축소 없음) · closeDrawer 컨트롤러 노출 · 진행 중 프로젝트 세로 휠→가로 스크롤(deltaY · preventDefault · Shift/트랙패드 가로는 유지) · 집중 도구 카드 우클릭 메뉴(캔버스에 올리기 → store.showWidgetOnCanvas('focus') · 간단히 보기/전체 보기 · 바깥 클릭/Esc 닫기) · 내비 고정 상태는 공유 PIN_KEY(isNavPinned)",
       "ok": true,
       "detail": ""
     },
@@ -4074,7 +4074,57 @@
       "detail": ""
     },
     {
-      "name": "r47 selftest(격리 + F32~F41): iframe 주소 isolated=1 · 1/3 높이 상한·내부 스크롤 · 수동 리사이즈 초과 허용/초기화 · 스마트 가이드 자석 정렬 · 전역 플로팅(홈·캔버스·메모·보관함) · 드래그 저장·컨트롤·짧은 클릭 종료 · 캔버스 레일 z·툴바 오른쪽 · 캔버스 알림·설정 팝업 최상단 · 우클릭 캔버스에 올리기 · 프로젝트 가로 스크롤 · 격리 검사",
+      "name": "r47/r48 selftest(격리 + F32~F50): iframe 주소 isolated=1 · 홈 50vh·내부 스크롤 · 수동 리사이즈·초기화 · 스마트 가이드 자석 정렬 · 전역 플로팅(홈·캔버스·메모·보관함) · 드래그 저장·컨트롤·짧은 클릭 종료(캔버스 제자리 복귀) · 캔버스 레일 z·툴바 오른쪽/클리핑 · 캔버스 알림·설정 팝업 최상단 · 우클릭 캔버스에 올리기 · 프로젝트 가로 스크롤 · 격리 · r48: 캔버스 위젯 1/3 상한 · 레일 고정 밀기 · 내비 통일 · 집중 도구 위젯 통일 · 미니맵 · 도킹 접힘 · 커스텀 세로 분리 · Undo 카메라 보존",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 미니 해제 시 홈 강제 이동 제거: timewidgets.js 에서 expandCb·onExpandToHome·maybeExpandToHome·twFocusMini(args, cb) 제거 · home41.js 옵션 제거 · 캔버스 포인터다운은 미니 포커스 위젯 클릭을 hostMiniClick 으로 받아 twToggleFocusMini() 만 호출(뷰 전환 없음)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 app.js: 상단바 테마 스위치(#topbar-theme-switch [data-theme-opt] → setThemeFromUi) · 내비 고정 공유(NAV_PIN_KEY='pplan:h41-nav-pin' · getNavPinned/applyNavPinned/setNavPinned · pplan:nav-pin-change · #h41-pin/#cv-pin 클릭) · 미니맵 토글 store.setSetting('showMinimap') · 캔버스 내비 메모 활성 표시",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 store.js: setSetting('showMinimap') 가 settings.showMinimap 과 canvas.showMinimap 을 함께 저장(미니맵이 안 보이던 원인) · undo/redo 는 작업만 되돌리고 지금 보던 canvas.view(확대·팬)는 유지 · setView 는 히스토리를 쌓지 않는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 canvas.js: 자동 높이 화면 고정 위젯 높이 상한(innerHeight/3, fitWsWidgetsInViewport autoCap) · 미니맵 표시는 settings.showMinimap && canvas.showMinimap · 집중 도구 위젯 .ws-w-focus-clean + .h41-focus-widget 래퍼 · 도크 접힘 is-strip-collapsed(모두 접히면 높이 자동)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 home41-layout.js: 커스텀 배치 절대 위치 + 앵커드 세로 쌓기 — colLeft/colSpanWidth · rowAtYInCols(가로로 겹치는 카드만) · grid.style.position relative/height 총 높이 · clearInline 이 position/left/top/width/height 초기화",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 index.html: 캔버스 내비 = 홈 내비와 같은 구성(P.Plan 로고 .cv-nav-brand · 홈·캔버스·메모·보관함 + 알림·설정 · #cv-pin) · 레일 테마 순환 버튼 제거 · 상단바 3단 테마 스위치(.theme-switch-btn 3개: light/hybrid/dark)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 styles.css: 내비 고정 시 본문 밀기(.h41-rail.is-pinned 200px · .cv-nav.is-pinned 200px) · 테마 스위치 알약(.theme-switch/.theme-switch-btn.is-active) · 캔버스 집중 도구 통일(.ws-w-focus-clean 제목 숨김·호버 도구) · 커스텀 배치 그리드 영역 해제(.h41-grid.is-custom > .h41-card grid-column auto) · 도크 접힘 스트립(.cv-dock.is-strip-collapsed)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 styles.css: 라이트 테마 그림자만 완화(html[data-theme=\\\"light\\\"] 한정 · 다크 규칙은 그대로) · 홈 목록 얇은 스크롤바 · 캔버스 툴바 nowrap 내부 가로 스크롤 · 홈 1행 50vh",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231h) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r48 도킹 접힘 셀프테스트(F48)·미니 해제 캔버스 유지(F36) — 문서화된 회귀 검사",
       "ok": true,
       "detail": ""
     }

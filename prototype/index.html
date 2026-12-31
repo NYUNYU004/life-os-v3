@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261231g" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261231h" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -48,6 +48,12 @@
         </div>
 
         <div class="topbar-right">
+          <!-- r48: 상단바 화면 테마 3단 아이콘 선택(☀️ 라이트 · ◐ 혼합 · 🌙 다크) — 지금 모드가 바로 보인다 -->
+          <div id="topbar-theme-switch" class="theme-switch" role="group" aria-label="화면 테마">
+            <button type="button" class="theme-switch-btn" data-theme-opt="light" title="라이트 모드" aria-label="라이트 모드" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg></button>
+            <button type="button" class="theme-switch-btn" data-theme-opt="hybrid" title="혼합 모드" aria-label="혼합 모드" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 0 0 16.4Z" fill="currentColor" stroke="none"/></svg></button>
+            <button type="button" class="theme-switch-btn" data-theme-opt="dark" title="다크 모드" aria-label="다크 모드" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg></button>
+          </div>
           <!-- 상단 공통 패널: 로고 한 번 · 자연어 입력 · 날짜 · 되돌리기/다시 실행 · 검색 (동기화·알림·설정은 좌측 내비/팝업에서 연다) -->
           <div class="sync-wrap topbar-popup-anchor">
             <button type="button" id="save-status" class="topbar-hidden-hook" hidden aria-hidden="true" tabindex="-1">저장됨</button>
@@ -187,12 +193,6 @@
                   <span class="h41-nav-label">알림</span>
                   <span id="h41-alert-badge" class="h41-badge" hidden>0</span>
                 </button>
-                <button type="button" class="h41-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
-                  <svg class="nav-theme-ico nav-theme-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
-                  <svg class="nav-theme-ico nav-theme-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg>
-                  <svg class="nav-theme-ico nav-theme-hybrid" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" stroke="none"/></svg>
-                  <span class="h41-nav-label nav-theme-label">라이트 모드</span>
-                </button>
                 <button type="button" class="h41-nav-item" data-h41-nav="settings" data-hm-nav="settings" title="설정" aria-label="설정">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.9c.1-.5.6-.9 1.1-.9h2.6c.5 0 1 .4 1.1.9l.2 1.3c.1.4.3.7.6.9l.2.1c.3.2.7.3 1.1.1l1.2-.5c.5-.2 1 0 1.4.5l1.3 2.2c.3.5.2 1.1-.3 1.4l-1 .8c-.3.2-.4.6-.4 1v.3c0 .4.1.7.4 1l1 .8c.4.4.5 1 .3 1.4l-1.3 2.2c-.3.5-.9.6-1.4.5l-1.2-.5c-.3-.1-.8-.1-1.1.1l-.2.1c-.3.2-.6.5-.6.9l-.2 1.3c-.1.5-.6.9-1.1.9h-2.6c-.5 0-1-.4-1.1-.9l-.2-1.3c-.1-.4-.3-.7-.6-.9l-.2-.1c-.3-.2-.7-.3-1.1-.1l-1.2.5c-.5.2-1 0-1.4-.5L3.1 15c-.3-.5-.2-1.1.3-1.4l1-.8c.3-.2.4-.6.4-1v-.3c0-.4-.1-.7-.4-1l-1-.8c-.4-.4-.5-1-.3-1.4l1.3-2.2c.3-.5.9-.6 1.4-.5l1.2.5c.3.1.8.1 1.1-.1l.2-.1c.3-.2.6-.5.6-.9l.2-1.3Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <span class="h41-nav-label">설정</span>
@@ -329,54 +329,39 @@
         <!-- r12: 캔버스 공통 내비게이션 — 홈과 같은 항목, 아이콘 중심 축소형(레일) 기본 -->
         <aside id="canvas-nav" class="cv-nav tv-nav" aria-label="캔버스 내비게이션">
           <div class="cv-nav-inner">
-          <nav class="tv-nav-list">
-            <button type="button" class="tv-nav-item" data-tvnav="home" title="홈 · 오늘 보기" aria-label="홈">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-              <span class="cv-nav-label">홈</span>
-            </button>
-            <button type="button" class="tv-nav-item is-active" data-tvnav="canvas" title="노드 캔버스" aria-label="캔버스" aria-current="page">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="8" cy="19" r="2.2"/><path d="M8 7.4 15.9 11M15.6 13.5 9.8 17.6"/></svg>
-              <span class="cv-nav-label">캔버스</span>
-            </button>
-            <button type="button" class="tv-nav-item" data-tvnav="projects" title="프로젝트 목록" aria-label="프로젝트">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
-              <span class="cv-nav-label">프로젝트</span>
-            </button>
-            <button type="button" class="tv-nav-item" data-tvnav="tasks" title="할 일 목록" aria-label="할 일">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.7 2.7L16 9.5"/></svg>
-              <span class="cv-nav-label">할 일</span>
-            </button>
-            <div class="cv-nav-sep" role="separator" aria-hidden="true"></div>
-            <button type="button" class="tv-nav-item cv-subnav" id="cv-nav-list" data-tvnav="list" title="작업 목록 패널 열기/닫기" aria-label="작업 목록" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4.2" cy="6" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="12" r="1.1" fill="currentColor" stroke="none"/><circle cx="4.2" cy="18" r="1.1" fill="currentColor" stroke="none"/></svg>
-              <span class="cv-nav-label">목록</span>
-            </button>
-            <button type="button" class="tv-nav-item cv-subnav" id="cv-nav-memo" data-tvnav="memo" title="메모 패널 열기/닫기" aria-label="메모" aria-pressed="false">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/><path d="M7.5 9h9M7.5 13h6"/></svg>
-              <span class="cv-nav-label">메모</span>
-            </button>
-          </nav>
-          <div class="tv-nav-foot">
-            <button type="button" class="tv-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
-              <svg class="nav-theme-ico nav-theme-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
-              <svg class="nav-theme-ico nav-theme-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg>
-              <svg class="nav-theme-ico nav-theme-hybrid" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" stroke="none"/></svg>
-              <span class="cv-nav-label nav-theme-label">라이트 모드</span>
-            </button>
-            <button type="button" class="tv-nav-item" data-tvnav="archive" title="보관함" aria-label="보관함">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3H4zM5.5 10.5v9h13v-9M9.5 14h5"/></svg>
-              <span class="cv-nav-label">보관함</span>
-            </button>
-            <button type="button" class="tv-nav-item" data-tvnav="alerts" title="알림함" aria-label="알림">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
-              <span class="cv-nav-label">알림</span>
-              <span id="cv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
-            </button>
-            <button type="button" class="tv-nav-item" data-tvnav="settings" title="설정 · 데이터" aria-label="설정">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
-              <span class="cv-nav-label">설정</span>
-            </button>
-          </div>
+            <div class="cv-nav-brand">
+              <button type="button" class="h41-brand-btn" data-tvnav="home" title="P.Plan 홈" aria-label="P.Plan 홈"><svg class="h41-brand-glyph" viewBox="0 0 444 578" width="20" height="26" aria-hidden="true"><path class="h41-brand-p" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/><circle class="h41-brand-eye" cx="183" cy="85.5" r="27"/><circle class="h41-brand-eye" cx="318" cy="85.5" r="27"/><circle class="h41-brand-dotc" cx="267" cy="516" r="62"/></svg><span class="h41-brand-word">P<span class="h41-brand-word-dot">.</span>Plan</span></button>
+            </div>
+            <nav class="tv-nav-list cv-nav-list" aria-label="주요 메뉴">
+              <button type="button" class="tv-nav-item" data-tvnav="home" title="홈" aria-label="홈">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 12 4.5 19 11V19a1.2 1.2 0 0 1-1.2 1.2H14v-5.2h-4v5.2H6.2A1.2 1.2 0 0 1 5 19v-8Z"/></svg>
+                <span class="cv-nav-label">홈</span>
+              </button>
+              <button type="button" class="tv-nav-item" data-tvnav="canvas" title="캔버스" aria-label="캔버스" aria-current="page">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.6"/></svg>
+                <span class="cv-nav-label">캔버스</span>
+              </button>
+              <button type="button" class="tv-nav-item" data-tvnav="notes" title="메모" aria-label="메모">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12a1.5 1.5 0 0 1 1.5 1.5V20.5H6A1.5 1.5 0 0 1 4.5 19V5.5A1.5 1.5 0 0 1 6 4Z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+                <span class="cv-nav-label">메모</span>
+              </button>
+              <button type="button" class="tv-nav-item" data-tvnav="archive" title="보관함" aria-label="보관함">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v3H4zM6 11v8h12v-8M10 15h4"/></svg>
+                <span class="cv-nav-label">보관함</span>
+              </button>
+            </nav>
+            <div class="tv-nav-foot cv-nav-foot">
+              <button type="button" class="tv-nav-item" data-tvnav="alerts" title="알림" aria-label="알림">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                <span class="cv-nav-label">알림</span>
+                <span id="cv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
+              </button>
+              <button type="button" class="tv-nav-item" data-tvnav="settings" title="설정" aria-label="설정">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+                <span class="cv-nav-label">설정</span>
+              </button>
+            </div>
+            <button type="button" class="cv-pin" id="cv-pin" aria-pressed="false" title="내비게이션 고정" aria-label="내비게이션 고정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z"/><path d="M12 13v7"/></svg></button>
           </div>
         </aside>
 
@@ -687,6 +672,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261231g"></script>
+    <script type="module" src="./src/app.js?v=r17-20261231h"></script>
   </body>
 </html>

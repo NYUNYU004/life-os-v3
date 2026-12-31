@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261231g';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261231g';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261231h';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261231h';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -3831,11 +3831,15 @@ export function createStore(options) {
     },
 
     /* ---------- Undo / Redo ---------- */
+    /* r48: 되돌리기·다시 실행은 '작업 내역'만 되돌린다 — 캔버스 확대·축소·팬(카메라, canvas.view)은
+       스냅샷에서 되돌리지 않고 지금 보던 화면 그대로 유지한다. setView 는 히스토리를 쌓지 않는다. */
     undo() {
       if (!history.past.length) return false;
       history.future.push({ snap: currentStateSnapshot(), label: '' });
       const prev = history.past.pop();
+      const viewNow = state.canvas && state.canvas.view ? clone(state.canvas.view) : null;
       applySnapshot(prev.snap);
+      if (viewNow && state.canvas) state.canvas.view = viewNow;
       markEdited();
       emit();
       persist();
@@ -3845,7 +3849,9 @@ export function createStore(options) {
       if (!history.future.length) return false;
       history.past.push({ snap: currentStateSnapshot(), label: '' });
       const next = history.future.pop();
+      const viewNow = state.canvas && state.canvas.view ? clone(state.canvas.view) : null;
       applySnapshot(next.snap);
+      if (viewNow && state.canvas) state.canvas.view = viewNow;
       markEdited();
       emit();
       persist();
@@ -5639,6 +5645,10 @@ export function createStore(options) {
         state.settings.uiFontScale = normalizeUiFontScale(value);
       } else if (key === 'canvasFilter') {
         state.settings.canvasFilter = normalizeCanvasFilter(value);
+      } else if (key === 'showMinimap') {
+        // r48: 미니맵 표시 설정은 settings 와 canvas.showMinimap 둘 다 같은 값으로 — 토글이 안 먹힌 원인 수정
+        state.settings.showMinimap = value !== false;
+        if (state.canvas) state.canvas.showMinimap = value !== false;
       } else if (key === 'todayLayout') {
         state.settings.todayLayout = normalizeTodayLayout(value);
       }

@@ -2846,3 +2846,64 @@ python3 verification/run_dom_smoke.py
 - 다가오는 일정(캘린더 카드)은 1/3 상한에 맞춰 `.is-compact-h` 로 달력 칸(21px)·여백을 줄이고 목록만 내부 스크롤한다. 6행 달(시작 요일이 늦은 달)에서는 목록 영역이 더 좁아질 수 있다.
 - 플로팅 링은 데스크톱 전용이다(`body.mobile-mode` 에서는 숨김) — 모바일 화면은 이번에 손대지 않았다.
 - 플로팅 링의 시간 숫자를 클릭하면 시간 직접 입력, 링 가장자리(빈 부분)를 짧게 클릭하면 전체 카드로 복귀한다(홈 미니 모드와 같은 규칙).
+
+### 67. r48 — 미니 해제 시 홈 강제 이동 제거 · 캔버스 집중 도구 통일 · 내비 통일/고정 밀기 · 상단바 테마 스위치 · 캔버스 1/3 높이 상한 · 툴바 클리핑 · 미니맵 · 도킹 접힘 · 커스텀 홈 세로 분리 — 자산 버전 `r17-20261231h`
+
+#### 67.1 요청 (2026-12-31)
+- `"집중도구 노드에서 한번 더 누르면 홈으로 돌아가서 배치되는데? 배경생길때"` — 캔버스(또는 메모/보관함 드로어)에서 플로팅 미니 링을 짧게 눌러 미니를 풀면 홈으로 강제 이동하던 r47 회귀.
+- `"집중도그 캔버스로 올리면 타이머랑 스톱워치 변경 사라지네. 집중도구 카테고리는 노드에서만 보이고?디자인 통일시켜라"` — 캔버스 집중 도구 위젯을 홈 `#h41-focus` 카드와 같은 모양(타이머|스톱워치 탭 · 제목줄 없음 · 132px 링 · 30px 숫자 · ↻ 위치).
+- `"그리고 할일 사라지고 아래 이지랄됐는데 원인이 뭐냐"`(스크린샷) — 하단 도킹 영역에 위젯이 접혀 들어가면 빈 검은 구역(약 220px)이 남고 오늘 위젯이 2px 슬리버로 사라지던 문제.
+- 같은 날 이어진 r48 범위: 홈 1행 높이를 화면 절반(`clamp(300px, 50vh, 580px)`)으로 되돌리고 캘린더는 r46 원래 크기(28px 칸 · row-gap 2px · 점 5px bottom 4px)로 원복(r47 1/3 상한·`is-compact-h` 축소 제거) · 캔버스 `오늘·예정·미정` 위젯은 화면 높이 1/3 상한 + 내부 스크롤(수동 리사이즈 예외) · 캔버스 상단 툴바가 화면 오른쪽 밖으로 잘리던 문제 · 레일 고정(📌) 시 본문을 200px 로 밀어내기(홈·캔버스) · 레일 테마 순환 버튼 → 상단바 3단 아이콘 스위치(☀ 라이트 · ◐ 혼합 · 🌙 다크) · 캔버스 내비를 홈 내비와 같은 구성(로고 · 홈·캔버스·메모·보관함 · 알림·설정 · 핀) · 미니맵 토글이 안 보이던 문제 · 커스텀 홈 배치에서 오른쪽 캘린더만 늘려도 왼쪽 아래 '진행 중 프로젝트'가 밀려 내려가던 문제 · 라이트 테마 그림자만 완화 · Undo/Redo 가 확대·팬(카메라)까지 되돌리던 문제 · 홈 목록 얇은 스크롤바.
+
+#### 67.2 변경
+- `prototype/src/timewidgets.js`
+  - `expandCb` · `maybeExpandToHome()` · `twFocusMini(args, cb)` 콜백을 제거. 짧은 클릭(200ms 미만)으로 미니를 풀면 **어떤 화면에서도 홈으로 이동하지 않는다**(현재 뷰·드로어 유지, 캔버스는 그 자리에서 집중 도구 위젯이 펼쳐짐).
+- `prototype/src/canvas.js`
+  - **하단 도킹 접힘 회귀 원인·수정**: 도크 높이는 `Math.max(ws.dock[side].size, dockSpan*120)` 인라인 px 로 고정되어 위젯이 다 접혀도 220px 검은 구역이 남았다. 또 도크 위젯은 `container-type: inline-size` 라 `is-collapsed`(width:auto + flex 0 0 auto) 가 되면 내재 폭이 0 → 폭 2px 슬리버로 사라졌다(오늘 위젯이 사라져 보인 원인). → `allCollapsedHome`(도크 전체 접힘 또는 도킹 위젯이 모두 접힘)이면 `is-strip-collapsed` 클래스를 붙이고 인라인 높이/폭을 비운다. CSS 로 접힌 도크는 탭 한 줄(약 53px), 접힘 위젯은 최소 폭 180px·44px 가로 탭으로 보이고 ⌃ 클릭으로 즉시 펼쳐진다.
+  - 가로로 이어지는 미니 토글: 미니 상태의 캔버스 집중 도구 위젯(호스트 본체)을 짧게 누르면 `hostMiniClick` → `twToggleFocusMini()` (드래그/클릭 판정은 기존 `fromMiniClick` 경로 재사용, 중복 이벤트 없음).
+  - `fitWsWidgetsInViewport`: 자동 높이(`is-autoh`) 화면 고정 위젯의 최대 높이 `autoCap = Math.floor(innerHeight/3)` (수동 리사이즈 `is-manualh` 는 예외).
+  - `buildWidgetEl`: 집중 도구 위젯에 `ws-w-focus-clean` 클래스를 붙이고 본문을 `<div class="h41-focus-widget" data-h41-focus-widget="1">${twFocusHtml()}</div>` 로 감싼다 — 홈 카드의 탭·링·숫자·↻ 규칙을 그대로 공유.
+  - 미니맵 표시를 `state().settings.showMinimap !== false && state().canvas.showMinimap !== false` 로 통일(토글 버튼 활성·M 단축키 포함).
+- `prototype/src/store.js`
+  - `setSetting('showMinimap')` 가 `settings.showMinimap` 과 `canvas.showMinimap` 을 함께 저장(미니맵이 안 보이던 실제 원인: 설정은 `settings.showMinimap` 에 쓰고 canvas 는 `canvas.showMinimap` 만 읽었다).
+  - `undo()`/`redo()` 는 `canvas.view`(zoom·pan)를 먼저 복사해 두고 작업 내역만 되돌린 뒤 그대로 복원한다. `setView()` 는 히스토리를 쌓지 않는다.
+- `prototype/src/home41.js`
+  - `onExpandToHome` 옵션 · `is-compact-h` ResizeObserver · 로컬 `pinned` 변수 제거. 내비 고정은 `PIN_KEY = 'pplan:h41-nav-pin'` 를 읽는 `isNavPinned()` 로 앱 전역과 공유.
+- `prototype/src/app.js`
+  - 상단바 테마 스위치: `#topbar-theme-switch [data-theme-opt]` 클릭 → `setThemeFromUi(...)`.
+  - 내비 고정 공유: `NAV_PIN_KEY` · `getNavPinned/applyNavPinned/setNavPinned` · `pplan:nav-pin-change` · `#h41-pin, #cv-pin` 클릭 핸들러 · `renderAll()` 에서 `applyNavPinned()`.
+  - `#btn-minimap` → `store.setSetting('showMinimap', !cur)`.
+  - 캔버스 내비 '메모' 활성 표시(`#canvas-nav [data-tvnav="notes"]`)로 정리하고 옛 `#cv-nav-list/#cv-nav-memo` 참조 제거.
+- `prototype/src/home41-layout.js`
+  - 커스텀 배치를 12열 그리드 인라인 배치 대신 **절대 위치 + 앵커드 세로 쌓기**로: `colLeft/colSpanWidth` 로 x·폭, 카드 순서(행→열)로 y = 가로로 겹치는 위쪽 카드 바닥+16px. `rowAtYInCols` 로 드롭 행 판정도 가로로 겹치는 카드만 본다. `clearInline()` 이 position/left/top/width/height/그리드 height·position 초기화. → 오른쪽 `#h41-side` 를 길게 늘여도 왼쪽 `#h41-today/#h41-unsched` 아래 `#h41-projects` 는 제자리.
+- `prototype/index.html`
+  - `#canvas-nav`: `cv-nav-brand`(P.Plan 로고) + `홈·캔버스·메모·보관함`(data-tvnav home/canvas/notes/archive) + 하단 `알림·설정` + `#cv-pin`. 옛 `목록/캔버스메모` 항목 제거.
+  - 레일 테마 순환 버튼 2개 제거 → `.topbar-right` 맨 앞에 `#topbar-theme-switch.theme-switch` (☀ light · ◐ hybrid · 🌙 dark, `data-theme-opt`).
+  - 자산 버전 `r17-20261231h`.
+- `prototype/styles.css` (r48 블록 8개 추가)
+  - 홈 1행 `clamp(300px, 50vh, 580px)` · r47 1/3 상한·`is-compact-h` 제거 · 캔버스 `is-autoh.is-screen-fixed`(미도킹·미접힘·미니 아님) 위젯 `max-height: calc(100vh / 3)` + 본문 내부 스크롤.
+  - 툴스트립 `max-width:100%; min-width:0; flex-wrap:nowrap; overflow-x:auto` · 툴바 `flex:0 1 auto; min-width:0; overflow-x:auto` · 버튼 `flex-shrink:0` · 칩 `order:-1; margin-left:auto; flex:0 1 auto; min-width:0`.
+  - 내비 고정: `.h41-rail.is-pinned { flex: 0 0 200px; width: 200px }` · `.canvas-mode .cv-nav.is-pinned { width: 200px; flex: 0 0 200px }` + 내부 200px(호버는 오버레이 그대로).
+  - 캔버스 내비 통일 스타일(브랜드·리스트·하단·핀) · 테마 스위치 알약(`.theme-switch`/`.theme-switch-btn.is-active`).
+  - 캔버스 집중 도구: `.ws-w-focus-clean` 제목·아이콘 숨김, `.ws-w-head` 를 오른쪽 위 26px 호버 도구로만(평소 opacity 0) · `.h41-focus-widget` 래퍼.
+  - 미니맵 z 55(위젯 레이어 45 위, 툴스트립·레일 아래).
+  - 도킹 접힘 `.cv-dock.is-strip-collapsed`(padding 4px 6px, height auto) · 접힘 도킹 위젯 `min-width:180px !important; height:44px !important` 탭.
+  - `.h41-grid.is-custom > .h41-card { grid-column:auto !important; grid-row:auto !important }` (절대 위치 좌표를 그리드 컨테이너 기준으로).
+  - `html[data-theme="light"]` 한정 그림자 완화(플로팅 링·레일·토스트·카드·팝오버·드로어) · 홈 목록(`.h41-list-today/.h41-list-upcoming`) 얇은 스크롤바.
+- `prototype/tests/r41-selftest.html` (86 → **95검사**): A1·B4(상단바 테마 3단 아이콘)·F16·F27·F28·F32–F34·F36 갱신 + **F42–F50** 추가(캔버스 위젯 1/3 상한/수동 예외 · 툴바 클리핑 · 내비 고정 밀기 · 내비 통일 · 집중 도구 위젯 통일 · 미니맵 · 도킹 접힘 · 커스텀 세로 분리 · Undo 카메라 보존).
+- `verification/run_static_checks.py` **815 → 825검사** (자산 버전 h · r48 표기 갱신 21건 · r48 검사 10건 추가). `mobile.js` 는 자산 버전 문자열 외 기능 변경 없음.
+
+#### 67.3 검증 (로컬 Headless Chromium 1440×900)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` **825 / 825** · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **95 / 95**(페이지 오류 0).
+- 미니 해제: 홈 미니 ON → 캔버스(집중 도구 위젯 `is-mini`) → 플로팅 링 짧은 클릭 → `body.canvas-mode` 유지(`today-mode` 아님)·`#tw-mini-float` 숨김·캔버스 위젯 `is-mini` 해제·`tw-focus` visible·세로 위치 그대로(752) → 캔버스 위젯 본체 짧은 클릭으로도 미니 ON/OFF. 메모 드로어 연 상태에서 미니 토글·해제 모두 드로어 유지.
+- 홈: 기본 배치 1행 today/unsched/side **450px**(=50vh, vh 900) · 목록 내부 스크롤 · 달력 칸 28px·row-gap 2px·점 5px bottom 4px · 캘린더 축소 없음. 수동 리사이즈 ↓70px → 520px 저장(상한 초과 허용) → 초기화 → 450px.
+- 캔버스: today/scheduled 300px(=floor(900/3))·본문 스크롤(512>246 · 700>246) · 수동 ↓120px → 300 초과 허용·`is-manualh` → 자동 높이 복귀 시 다시 ≤300 · 툴스트립 scrollWidth=clientWidth=1376·툴바 right 1418(≤1440) · 핀: 레일 0→200px·본문 left 200·뷰포트 left 200·해제 시 64/56px 복귀 · 캔버스 내비 라벨 홈·캔버스·메모·보관함·알림·설정.
+- 집중 도구 위젯(캔버스): `.h41-focus-widget` 래퍼·탭 [타이머, 스톱워치]·제목 display none·링 132px·숫자 30px·가운데 정렬·탭 전환 홈 카드와 동기화.
+- 미니맵: `#btn-minimap` 클릭 → hidden 해제·180×120·z 55·elementFromPoint 가 미니맵 · 다시 클릭 → 숨김 · `settings.showMinimap === canvas.showMinimap` 동기화.
+- 도킹 하단: 3개 도킹 펼침 220px → 모두 접힘 **53px**(탭 3개 180×44, 제목 보임) → 오늘 ⌃ 클릭 즉시 펼침(높이 110px+) → 자유 위젯 복귀 시 도크 hidden.
+- 커스텀 홈: 캘린더(h 450→610) ↓160px 늘려도 today/unsched(450) 와 projects(top 625) 불변 · focus 만 캘린더 아래(785)로 · 그리드 높이 813px.
+- Undo/Redo: setView 는 히스토리 미적재 · zoom 80% pan(300,-70) 에서 항목 추가 → Undo(항목 사라짐)·Redo(복귀) 뒤에도 카메라 유지.
+- 테마: 상단바 스위치 light/hybrid/dark 클릭 → `data-theme` 즉시 전환 + 해당 버튼만 `is-active`.
+
+#### 67.4 배포·라이브 검증
+- (아래 docs/test 커밋에서 실측값으로 갱신)

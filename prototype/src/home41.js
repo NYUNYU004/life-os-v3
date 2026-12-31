@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20261231g';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231g';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231g';
-import { createHome41Layout } from './home41-layout.js?v=r17-20261231g';
+} from './store.js?v=r17-20261231h';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231h';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231h';
+import { createHome41Layout } from './home41-layout.js?v=r17-20261231h';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -155,11 +155,7 @@ export function createHome41(props) {
   initTimeWidgets({
     store,
     ui: { toast: ui.toast, openInlineEditor: ui.openInlineEditor },
-    // r47: 간단히 보기(플로팅 링)를 해제할 때 비-홈 화면/드로어 상태면 홈 카드(#h41-focus)로 복귀
-    onExpandToHome: () => {
-      closeDrawer();
-      if (ui.setPcView) ui.setPcView('today');
-    },
+    // r48: 미니 해제 시 홈으로 강제 이동하지 않는다(캔버스·드로어에서도 제자리에서 카드만 펼쳐진다)
   });
 
   /* r41: 상단바 자연어 입력 폼을 홈 본문 바로 아래 슬롯으로 이동(같은 DOM · 기존 app.js 제출 핸들러 그대로) */
@@ -190,8 +186,8 @@ export function createHome41(props) {
   let pillIndex = 0;
   let pillDismissed = false;
   let drawerKind = null;
-  let pinned = false;
-  try { pinned = window.localStorage && localStorage.getItem(PIN_KEY) === '1'; } catch (e) { pinned = false; }
+  // r48: 내비 고정 상태는 홈·캔버스 레일이 공유한다(pplan:h41-nav-pin) — app.js 가 토글·클래스를 관리
+  function isNavPinned() { try { return !!(window.localStorage && localStorage.getItem(PIN_KEY) === '1'); } catch (e) { return false; } }
 
   /* r44: 주간 캡슐로 보는 날 — 오늘 또는 이번 주 '지난 날'만(미래는 보지 않는다 · 미래 예정은 우측 다가오는 일정 소관) */
   function currentViewDay(today) {
@@ -677,6 +673,7 @@ export function createHome41(props) {
 
   /* --------------------------------- 레일 --------------------------------- */
   function renderRail(m, st, today) {
+    const pinned = isNavPinned();
     if (railEl) railEl.classList.toggle('is-pinned', pinned);
     const count = m.due.length;
     const b1 = document.getElementById('h41-alert-badge');
@@ -1355,13 +1352,7 @@ export function createHome41(props) {
     if (pillBtn) { e.preventDefault(); handlePillAct(pillBtn); return; }
     const nav = t.closest('[data-h41-nav]');
     if (nav) { e.preventDefault(); e.stopPropagation(); handleNav(nav.dataset.h41Nav, nav); return; }
-    const pin = t.closest('#h41-pin');
-    if (pin) {
-      pinned = !pinned;
-      try { localStorage.setItem(PIN_KEY, pinned ? '1' : '0'); } catch (err) { /* noop */ }
-      renderRail(model || buildModel(store.getState(), store.today()), store.getState(), store.today());
-      return;
-    }
+    // r48: #h41-pin 클릭은 app.js 전역 핸들러가 홈·캔버스 공통으로 처리한다(공유 고정 상태)
     if (t.closest('#h41-timer-close') || t.id === 'h41-timer-modal') { closeTimerModal(); return; }
     if (t.closest('#h41-drawer-close')) { closeDrawer(); return; }
     if (t.id === 'h41-drawer') { closeDrawer(); return; }
@@ -1646,20 +1637,6 @@ export function createHome41(props) {
     }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   }
 
-  // r47: 카드가 화면 높이 1/3 상한으로 낮아지면 달력·여백을 촘촘하게(is-compact-h) — 목록은 카드 안 스크롤
-  if (typeof ResizeObserver !== 'undefined') {
-    const compactObs = new ResizeObserver((entries) => {
-      for (const en of entries) {
-        const el = en.target;
-        if (!el || !el.id) continue;
-        const h = el.getBoundingClientRect().height;
-        const limit = el.id === 'h41-side' ? 372 : 356;
-        el.classList.toggle('is-compact-h', h > 0 && h < limit);
-      }
-    });
-    [todayEl, unschedEl, sideEl].forEach((el) => { if (el) compactObs.observe(el); });
-  }
-
   progressBaseline = snapshotProjectProgress(store.getState());
 
   return {
@@ -1672,7 +1649,7 @@ export function createHome41(props) {
     },
     closeDrawer: () => closeDrawer(),
     getState: () => ({
-      pillOpen, selectedDate, quickOpen, pendingDate: pendingDate.slice(), pinned,
+      pillOpen, selectedDate, quickOpen, pendingDate: pendingDate.slice(), pinned: isNavPinned(),
       viewDayKey: currentViewDay(store.today()),
       viewDayAutoReturnMs: VIEW_DAY_AUTO_RETURN_MS,
       viewDayTimerScheduled: !!viewDayTimer,

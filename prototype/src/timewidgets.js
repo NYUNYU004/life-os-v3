@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231g';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231h';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -32,7 +32,7 @@ let layoutCb = null; // 콘텐츠 높이가 바뀐 직후 호출할 재배치 �
 const MINI_POS_KEY = 'pplan:focus-mini-pos';
 const FLOAT_DRAG_DIST = 6;
 const FLOAT_CLICK_MS = 200;
-let expandCb = null; // 미니 해제 시 비-홈 화면이면 홈 카드로 복귀시키는 콜백(app→home41)
+/* r48: 미니 해제는 절대 화면을 홈으로 강제 전환하지 않는다 — 캔버스/드로어 등 지금 보던 화면 그대로 제자리에서 전체 카드가 돌아온다 */
 let miniPos = loadMiniPos();
 let floatEl = null;
 let floatDrag = null;
@@ -160,16 +160,6 @@ function onFloatUp(e) {
     if ((Date.now() - d.t) < FLOAT_CLICK_MS) twToggleFocusMini(); // 짧은 클릭만 전체 카드로 복귀
   }
 }
-/** r47: 미니 해제 시 홈 카드(#h41-focus)가 보이는 자리로 복귀 — 비-홈 화면이거나 드로어가 열려 있으면 콜백 */
-function maybeExpandToHome() {
-  if (typeof document === 'undefined' || !document.body) return;
-  try {
-    const homeVisible = document.body.classList.contains('today-mode');
-    const drawer = document.getElementById('h41-drawer');
-    const drawerOpen = !!(drawer && !drawer.hidden);
-    if ((!homeVisible || drawerOpen) && typeof expandCb === 'function') expandCb();
-  } catch (e) { /* 무시 */ }
-}
 /** r47: 플로팅 링 표시 상태를 DOM 과 동기화한다 */
 function syncFocusFloat() {
   if (typeof document === 'undefined' || !document.body) return;
@@ -223,7 +213,7 @@ export function twToggleFocusMini(force) {
   updateAll();
   syncFocusModeDom();
   notifyLayoutChange();
-  if (!focusMini) maybeExpandToHome();
+  // r48: 미니 해제 시 홈으로 이동하지 않는다 — 지금 보던 화면(캔버스·드로어 포함) 그대로, 카드만 제자리에서 펼쳐진다
   return focusMini;
 }
 
@@ -723,7 +713,6 @@ export function initTimeWidgets(opts) {
   storeRef = opts.store;
   uiRef = opts.ui || null;
   if (opts && typeof opts.onLayoutChange === 'function') layoutCb = opts.onLayoutChange;
-  if (opts && typeof opts.onExpandToHome === 'function') expandCb = opts.onExpandToHome;
   if (bound || typeof document === 'undefined') return;
   bound = true;
 

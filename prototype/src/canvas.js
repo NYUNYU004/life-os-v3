@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261231g';
+} from './store.js?v=r17-20261231h';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261231g';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261231g';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231g';
+} from './workspace.js?v=r17-20261231h';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261231h';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231h';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -2757,8 +2757,11 @@ export function createCanvasController({ store, root, ui }) {
 
   function renderMinimap() {
     if (!minimapWrap) return;
-    const show = state().canvas.showMinimap !== false;
+    // r48: 미니맵 표시 여부는 settings.showMinimap · canvas.showMinimap 모두 일치해야 보인다(토글 수정)
+    const show = state().settings.showMinimap !== false && state().canvas.showMinimap !== false;
     minimapWrap.hidden = !show;
+    if (!show && minimapWrap) minimapWrap.setAttribute('hidden', '');
+    else if (minimapWrap) minimapWrap.removeAttribute('hidden');
     if (!show || !minimapCanvas) return;
     const ctx = minimapCanvas.getContext('2d');
     const W = minimapCanvas.width;
@@ -3450,7 +3453,7 @@ export function createCanvasController({ store, root, ui }) {
     const ct = root.querySelector('#connect-type');
     if (ct) { const mode = s.canvas.connectModeVersion ? s.canvas.connectType : 'auto'; if (ct.value !== mode) ct.value = mode; }
     const toggleMap = root.querySelector('#btn-minimap');
-    if (toggleMap) toggleMap.classList.toggle('active', s.canvas.showMinimap !== false);
+    if (toggleMap) toggleMap.classList.toggle('active', s.settings.showMinimap !== false && s.canvas.showMinimap !== false);
     if (editing) focusEditor();
     scheduleIndependentReflow();
     scheduleSiblingOverlapFix();
@@ -3719,7 +3722,7 @@ export function createCanvasController({ store, root, ui }) {
     };
     const isExtra = WS_EXTRA_WIDGET_KEYS.includes(key);
     const count = countMap[key];
-    const elW = el('article', 'ws-widget ws-w-' + key + (collapsed ? ' is-collapsed' : '') + (w.locked ? ' is-locked' : '') + (w.autoH ? ' is-autoh' : ' is-manualh') + (key === 'focus' && twFocusMini() ? ' is-mini' : ''), {
+    const elW = el('article', 'ws-widget ws-w-' + key + (collapsed ? ' is-collapsed' : '') + (w.locked ? ' is-locked' : '') + (w.autoH ? ' is-autoh' : ' is-manualh') + (key === 'focus' ? ' ws-w-focus-clean' : '') + (key === 'focus' && twFocusMini() ? ' is-mini' : ''), {
       'data-widget-id': key,
       tabindex: '0',
       role: 'group',
@@ -3748,7 +3751,8 @@ export function createCanvasController({ store, root, ui }) {
       if (isExtra) {
         const extBody = el('div', 'ws-w-body ws-w-body-extra');
         if (key === 'calendar') extBody.innerHTML = `<div class="tw tw-cal" data-tw-cal>${twCalendarHtml()}</div>`;
-        else extBody.innerHTML = twFocusHtml();
+        // r48: 캔버스 집중 도구도 홈 집중 도구 카드(.h41-focus-widget)와 같은 모양 — 탭(타이머|스톱워치)·132px 링·30px 숫자·↻ 위치까지 동일
+        else extBody.innerHTML = `<div class="h41-focus-widget" data-h41-focus-widget="1">${twFocusHtml()}</div>`;
         elW.appendChild(extBody);
       } else {
       // r35: 오늘 위젯 내부의 '완료 N/M' 줄·진행 바 제거 — 예정·미정처럼 헤더 바로 아래에서 첫 할 일 줄이 시작된다(상단 히어로 카드의 오늘 진행률은 유지)
@@ -3871,11 +3875,18 @@ export function createCanvasController({ store, root, ui }) {
       const elD = dockEls[side];
       if (!elD) continue;
       const order = ws.dock[side].order;
+      const dCollapsedEarly = ws.dock[side].collapsed === true && !(wsPeekKey && order.includes(wsPeekKey));
+      // r48: 도크에 담긴 위젯이 모두 접혔거나 도크 전체가 접힘 → 빈 검은 구역 대신 탭 한 줄(약 48px) 높이로 줄인다
+      const allCollapsedHome = order.length > 0 && (dCollapsedEarly || order.every((k) => ws.widgets[k] && ws.widgets[k].collapsed === true));
       elD.hidden = order.length === 0;
       if (dockResizers[side]) dockResizers[side].hidden = order.length === 0;
-      if (order.length) {
+      elD.classList.toggle('is-strip-collapsed', allCollapsedHome);
+      if (order.length && !allCollapsedHome) {
         if (side === 'right') elD.style.width = Math.max(ws.dock[side].size,dockSpan(ws.dock[side].tree,'x')*220) + 'px';
         else elD.style.height = Math.max(ws.dock[side].size,dockSpan(ws.dock[side].tree,'y')*120) + 'px';
+      } else {
+        elD.style.width = '';
+        elD.style.height = '';
       }
       elD.innerHTML = '';
     }
@@ -4049,7 +4060,12 @@ export function createCanvasController({ store, root, ui }) {
           }
         }
         // 2) 뷰포트보다 긴 위젯은 최대 높이를 제한하고 본문 스크롤
-        const maxH = Math.max(120, layerH - pad * 2);
+        //    r48: 자동 높이(is-autoh · 수동 크기 조절 아님)의 화면 고정 위젯(오늘·예정·미정)은
+        //         화면 높이의 1/3을 넘지 않는다(목록은 본문 내부 스크롤) — 수동 리사이즈(is-manualh)는 예외
+        const autoCap = elW.classList.contains('is-autoh')
+          ? Math.max(120, Math.floor(((typeof window !== 'undefined' && window.innerHeight) || layerH) / 3))
+          : Infinity;
+        const maxH = Math.max(120, Math.min(layerH - pad * 2, autoCap));
         elW.classList.remove('is-vscroll');
         elW.style.maxHeight = '';
         let rect = elW.getBoundingClientRect();
@@ -4496,6 +4512,7 @@ export function createCanvasController({ store, root, ui }) {
       zoomLinked: !!w.zoomLinked,
       originDock: null,
       fromMiniClick: !!dragOpts.fromMiniClick,
+      hostMiniClick: !!dragOpts.hostMiniClick, // r48: 플로팅 링이 켜져 숫자 영역이 가려진 캔버스 미니 위젯의 호스트 클릭
       deferCapture: !!dragOpts.deferCapture,
     };
     const gr=wsEl.getBoundingClientRect();
@@ -4646,6 +4663,9 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (!d.moved && d.fromMiniClick && !cancelledEvt) {
       // r20: 미니 모드 숫자를 그냥 클릭한 경우 — 재렌더하지 않고 click 이벤트가 미니 모드 토글로 전달되게 둔다
+      // r48: 플로팅 링(tw-float-on)이 켜져 숫자 영역이 pointer-events:none 으로 가려진 경우에는
+      //      호스트(위젯 몸체) 클릭으로 직접 미니를 풀어 제자리에서 카드를 펼친다 — 홈으로 이동하지 않음
+      if (d.hostMiniClick) twToggleFocusMini();
       return;
     }
     if (d.moved) wsClickSuppressUntil = Date.now() + 250;
@@ -5994,14 +6014,17 @@ export function createCanvasController({ store, root, ui }) {
       const headEl = target.closest('.ws-w-head');
       if (!headEl) {
         // r20: 간단히(미니) 모드에서는 헤더가 숨겨지므로 숫자 영역을 잡고 끌면 위젯을 이동(이동 없는 클릭은 미니 모드 토글)
-        const miniFocus = target.closest('.tw-focus') && (wsEl0.classList.contains('is-mini') || !!wsEl0.querySelector('.tw-focus.is-mini'));
-        if (miniFocus) {
+        // r48: 플로팅 링이 켜진 미니 위젯은 숫자 영역이 가려지므로(pointer-events none) 위젯 몸체를 클릭해도 미니를 풀어
+        //      캔버스 위 제자리에서 전체 카드로 펼친다 — 홈으로 돌아가지 않는다
+        const focusHostMini = wId0 === 'focus' && (wsEl0.classList.contains('is-mini') || !!wsEl0.querySelector('.tw-focus.is-mini'));
+        const miniFocus = !!target.closest('.tw-focus') && focusHostMini;
+        if (focusHostMini) {
           e.stopPropagation();
           const additiveM = !!(e.shiftKey || e.ctrlKey || e.metaKey || multiSelectMode);
           if (!additiveM) {
             if (!selection.widgets.has(wId0) || selection.nodes.size || selection.stickies.size || selection.widgets.size > 1) selectWidget(wId0, false);
           } else if (!selection.widgets.has(wId0)) selectWidget(wId0, true);
-          startWidgetDrag(e, wId0, wsEl0, { deferCapture: true, fromMiniClick: true });
+          startWidgetDrag(e, wId0, wsEl0, { deferCapture: true, fromMiniClick: true, hostMiniClick: !miniFocus });
           return;
         }
         e.stopPropagation(); return;
@@ -9774,7 +9797,7 @@ export function createCanvasController({ store, root, ui }) {
       }
       if (key === 'm') {
         e.preventDefault();
-        store.setSetting('showMinimap', state().canvas.showMinimap === false);
+        store.setSetting('showMinimap', !(state().settings.showMinimap !== false && state().canvas.showMinimap !== false));
         return true;
       }
       if (key === '0') {

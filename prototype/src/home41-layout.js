@@ -1,5 +1,5 @@
 /*
- * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20261231g)
+ * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20261231h)
  * ----------------------------------------------------------------------------
  * r41 이후 홈(r43 스킨)은 CSS 그리드 고정 배치였다. 이 모듈은 스킨/테마 CSS와
  * 완전히 분리되어, 홈 카드 5개(#h41-today · #h41-unsched · #h41-side ·
@@ -305,6 +305,8 @@ export function createHome41Layout(opts) {
       grid.style.gridAutoRows = '';
       grid.style.gridTemplateColumns = '';
       grid.style.flex = '';
+      grid.style.height = '';
+      grid.style.position = '';
       grid.classList.remove('is-custom');
       const mainEl = grid.closest('.h41-main');
       if (mainEl) mainEl.classList.remove('is-layout-custom');
@@ -316,7 +318,23 @@ export function createHome41Layout(opts) {
       el.style.gridRow = '';
       el.style.height = '';
       el.style.transform = '';
+      el.style.position = '';
+      el.style.left = '';
+      el.style.top = '';
+      el.style.width = '';
     }
+  }
+
+  /* r48: 12열 트랙에서 col 열의 왼쪽 x · span 칸의 폭(px) */
+  function colLeft(col, tracks, gap) {
+    let x = 0;
+    for (let i = 0; i < Math.min(col - 1, tracks.length); i += 1) x += tracks[i] + gap;
+    return x;
+  }
+  function colSpanWidth(col, span, tracks, gap) {
+    let w = 0, n = 0;
+    for (let i = 0; i < span && col - 1 + i < tracks.length; i += 1) { w += tracks[col - 1 + i]; n += 1; }
+    return w + gap * Math.max(0, n - 1);
   }
 
   function apply() {
@@ -336,14 +354,46 @@ export function createHome41Layout(opts) {
     grid.style.flex = '0 0 auto';
     const mainEl = grid.closest('.h41-main');
     if (mainEl) mainEl.classList.add('is-layout-custom');
+    /* r48: 커스텀 배치는 절대 위치 + 앵커드 세로 쌓기 — 같은 row 번호라도 카드마다 자기 높이를 가지고,
+       아래 행 카드는 '가로로 겹치는 위쪽 카드들의 바닥' 바로 아래에만 놓인다.
+       → 오른쪽 캘린더(#h41-side)를 길게 늘여도 왼쪽 오늘·미정 아래의 '진행 중 프로젝트'는 내려가지 않는다. */
+    grid.style.position = 'relative';
+    grid.style.height = '';
+    const tracks = getTracks();
+    const gap = getGap();
+    const hs = {};
     for (const k of H41_CARD_KEYS) {
       const el = cardEl(k);
       const c = layout.cards[k];
       if (!el || !c) continue;
-      el.style.gridColumn = `${c.col} / span ${c.w}`;
-      el.style.gridRow = `${c.row} / span 1`;
+      el.style.position = 'absolute';
+      el.style.left = `${Math.round(colLeft(c.col, tracks, gap))}px`;
+      el.style.top = '0px';
+      el.style.width = `${Math.round(colSpanWidth(c.col, c.w, tracks, gap))}px`;
+      el.style.gridColumn = '';
+      el.style.gridRow = '';
       el.style.height = c.h > 0 ? `${c.h}px` : '';
+      hs[k] = c.h > 0 ? c.h : Math.max(0, Math.round(el.getBoundingClientRect().height));
     }
+    const order = H41_CARD_KEYS.slice().sort((a, b) => (layout.cards[a].row - layout.cards[b].row) || (layout.cards[a].col - layout.cards[b].col));
+    const placed = [];
+    let total = 0;
+    for (const k of order) {
+      const el = cardEl(k);
+      const c = layout.cards[k];
+      if (!el || !c) continue;
+      const x = colLeft(c.col, tracks, gap);
+      const w = colSpanWidth(c.col, c.w, tracks, gap);
+      const h = hs[k] || 0;
+      let y = 0;
+      for (const p of placed) {
+        if (p.x < x + w - 0.5 && x < p.x + p.w - 0.5) y = Math.max(y, p.y + p.h + gap);
+      }
+      el.style.top = `${Math.round(y)}px`;
+      placed.push({ x, y, w, h });
+      total = Math.max(total, y + h);
+    }
+    if (total > 0) grid.style.height = `${Math.round(total)}px`;
     notify();
   }
 
@@ -414,6 +464,36 @@ export function createHome41Layout(opts) {
     }
     return best;
   }
+  /* r48: 앵커드 배치에서의 행 판정 — 드롭할 열 범위 [col, col+span) 와 가로로 겹치는 카드들만 보고
+     세로 위치 cy 에 가장 가까운 행(또는 그 아래 새 행)을 고른다. 왼쪽 빈칸(오늘 아래)에 놓으면
+     오른쪽 캘린더(길어진 side)에 끌려가지 않고 왼쪽 카드 아래 행으로 간다. */
+  function rowAtYInCols(cy, rects, L, tracks, gap, col, span) {
+    const x0 = colLeft(col, tracks, gap);
+    const x1 = x0 + colSpanWidth(col, span, tracks, gap);
+    const map = {};
+    for (const k of H41_CARD_KEYS) {
+      const r = rects[k];
+      const c = L.cards[k];
+      if (!r || !c) continue;
+      if (!(r.left < x1 - 1 && x0 < r.right - 1)) continue;
+      const row = c.row;
+      if (!map[row]) map[row] = { top: r.top, bottom: r.bottom };
+      else { map[row].top = Math.min(map[row].top, r.top); map[row].bottom = Math.max(map[row].bottom, r.bottom); }
+    }
+    const rows = Object.keys(map).map(Number).sort((a, b) => a - b);
+    if (!rows.length) return 1;
+    const last = rows[rows.length - 1];
+    if (cy > map[last].bottom + gap * 0.5) return last + 1;
+    if (cy < map[rows[0]].top - gap * 0.5) return rows[0];
+    let best = rows[0];
+    let bestD = Infinity;
+    for (const r of rows) {
+      const b = map[r];
+      const d = cy < b.top ? b.top - cy : cy > b.bottom ? cy - b.bottom : 0;
+      if (d < bestD) { bestD = d; best = r; }
+    }
+    return best;
+  }
   function snapSpan(col, tracks, gap, px) {
     let best = 1;
     let bestD = Infinity;
@@ -450,7 +530,7 @@ export function createHome41Layout(opts) {
     const col = colAtX(d.startLeft + dx + 10, d.tracks, d.gap);
     const tc = clamp(col, 1, H41_COLS - d.base.w + 1);
     const cy = d.startTop + dy + d.startH / 2;
-    const row = rowAtY(cy, rowBounds(rects, L), d.gap);
+    const row = rowAtYInCols(cy, rects, L, d.tracks, d.gap, tc, d.base.w);
     const target = { col: tc, row, w: d.base.w };
     const conf = conflictsFor(L, d.key, target);
     return { col: tc, row, swapKey: conf.length ? conf[0] : null };
