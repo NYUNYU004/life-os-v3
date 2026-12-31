@@ -1,0 +1,268 @@
+{
+ "commit": "d97d8676e36fb2f2b686f1b71ca0e0f44b08c1f4",
+ "commits": [
+  "5f9ebaa6f4349aa749daa6fb94dec62a901b1bc8",
+  "2cd099213be944e7d6d3ad2a883cc3b741abad30",
+  "b0977c6048adba504230417f80b41535b0007010",
+  "de65a4786164ec50fc84a855cb34347507f09fa5",
+  "b052913a2fd7ed42b56981c2e0cfbae7d3316527",
+  "d97d8676e36fb2f2b686f1b71ca0e0f44b08c1f4"
+ ],
+ "assetVersion": "r17-20261231f",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "d9eefd1bb4e9a2e6",
+   "live": "d9eefd1bb4e9a2e6",
+   "match": true
+  },
+  "styles.css": {
+   "local": "16fa603b1217d2e5",
+   "live": "16fa603b1217d2e5",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "5f1ae44db740bc95",
+   "live": "5f1ae44db740bc95",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "003f248b49f06c60",
+   "live": "003f248b49f06c60",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "431a8aae031ad5cd",
+   "live": "431a8aae031ad5cd",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "f62519b532e022fe",
+   "live": "f62519b532e022fe",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "b7c133fee09f07ab",
+   "live": "b7c133fee09f07ab",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "4086208a165f1bf8",
+   "live": "4086208a165f1bf8",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "20e68c5c41559ac9",
+   "live": "20e68c5c41559ac9",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "0cabe16a858a535c",
+   "live": "0cabe16a858a535c",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "08164310b99d5444",
+   "live": "08164310b99d5444",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "b047d8535bdc6505",
+   "live": "b047d8535bdc6505",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "998032fc000e9f69",
+   "live": "998032fc000e9f69",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "218dd7d3ab976a53",
+   "live": "218dd7d3ab976a53",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "4b568facc9d13e7c",
+   "live": "4b568facc9d13e7c",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "url": "https://nyunyu004.github.io/life-os-v3/prototype/tests/r41-selftest.html",
+  "passed": 76,
+  "failed": 0,
+  "total": 76,
+  "page_title": "PASS 0 76",
+  "new_tests": "F21–F31 (11개) — 과거 기록 체크해제/Undo, 인라인 편집/Undo/Esc, 삭제/Undo, 프로젝트 하위 작업 뱃지·진행률, 10분 타이머 리셋 카운터, 레일 팝오버 앵커, 캔버스 레일 호버 확장, 레일 타이머 제거, 빈 상태 숨김, 타이머 카드 크기·초기화·빈칸 클릭, 선택 도구 필 상단",
+  "page_errors": []
+ },
+ "local_tests": {
+  "static": "804/804",
+  "logic": "808/808",
+  "dom_smoke": "54/54"
+ },
+ "checks": {
+  "dark-home-1920": {
+   "viewport": [
+    1920,
+    945
+   ],
+   "assets": [
+    "styles.css?v=r17-20261231f"
+   ],
+   "overflow": 0,
+   "cards": {
+    "h41-today": {
+     "l": 84,
+     "t": 159,
+     "w": 992,
+     "h": 440
+    },
+    "h41-unsched": {
+     "l": 1092,
+     "t": 159,
+     "w": 484,
+     "h": 440
+    },
+    "h41-side": {
+     "l": 1592,
+     "t": 159,
+     "w": 300,
+     "h": 440
+    },
+    "h41-projects": {
+     "l": 84,
+     "t": 615,
+     "w": 1492,
+     "h": 187
+    },
+    "h41-focus": {
+     "l": 1592,
+     "t": 615,
+     "w": 300,
+     "h": 187
+    }
+   },
+   "main": {
+    "l": 56,
+    "w": 1864
+   },
+   "week_done": {
+    "2026-12-28": 0,
+    "2026-12-29": 0,
+    "2026-12-30": 1,
+    "2026-12-31": 12,
+    "2027-01-01": 0,
+    "2027-01-02": 0,
+    "2027-01-03": 0
+   }
+  },
+  "timer-card": {
+   "card": [
+    300,
+    187
+   ],
+   "ring": [
+    132,
+    132
+   ],
+   "timeFont": "30px",
+   "reset": {
+    "w": 30,
+    "h": 30,
+    "right": "-36px",
+    "bottom": "0px",
+    "gapFromRing": 6
+   },
+   "resize": [
+    18,
+    18
+   ],
+   "gapResetToResize": 27
+  },
+  "real-sync-past": {
+   "head": "12.30 (수) 완료 기록",
+   "rows": [
+    {
+     "title": "터미널 마취통증의학과",
+     "badge": "연말정산 체크",
+     "time": "14:14",
+     "buttons": [
+      "완료 취소",
+      "제목 편집",
+      "제목 수정",
+      "삭제"
+     ]
+    }
+   ],
+   "pct": "100%",
+   "sub": "1/1 완료",
+   "hover": "행 호버 시 연필·삭제 아이콘 표시(스크린샷 r46-LIVE-past-edit-dark.png)",
+   "inline_edit": "제목 버튼 클릭 → input(텍스트 '터미널 마취통증의학과', active) 표시 → Escape 취소(저장 안 함, 제목 원복 확인)",
+   "mutation": "없음 — 완료 취소/저장/삭제 미실행(읽기 전용 상호작용만)"
+  },
+  "rail-popovers": {
+   "rail_hover_width": 200,
+   "alerts_popup_left": 210,
+   "settings_popup_left": 210,
+   "note": "레일(200px) + 10px 오른쪽에 팝오버 — 레일과 겹치지 않음(스크린샷 r46-LIVE-rail-alerts.png / r46-LIVE-rail-settings.png)"
+  },
+  "canvas-rail-hover": {
+   "inner_width_collapsed": 64,
+   "inner_width_hover": 200,
+   "labels_visible": true,
+   "content_shift": 0
+  },
+  "canvas-selbar-top": {
+   "note": "위젯 선택 시 선택 도구 필이 캔버스 상단 중앙에 표시, 하단 줌 컨트롤 가려지지 않음(스크린샷 r46-LIVE-canvas-selbar-top.png, 셀프테스트 F31·F27 통과)"
+  },
+  "final_state": {
+   "view": "home/today(12.31) 복귀",
+   "today_done": "3/12",
+   "week_1230_done": 1,
+   "real_items_unchanged": true,
+   "note": "검증 중 실수로 '계란 1판 사 오기 (와마트)' 완료 체크가 눌렸으나 즉시 '되돌리기'로 원복(완료 처리 상태 확인). 캔버스 줌 200%→100% 복원, 팬 (24,16)→(40,42.5)로 약 16/26px 이동(저장된 캔버스 보기 값, 데이터 영향 없음)."
+  }
+ },
+ "shots": [
+  "/workspace/browser/r46-LIVE-past-edit-dark.png",
+  "/workspace/browser/r46-LIVE-past-edit-active.png",
+  "/workspace/browser/r46-LIVE-rail-alerts.png",
+  "/workspace/browser/r46-LIVE-rail-settings.png",
+  "/workspace/browser/r46-LIVE-canvas-rail-hover.png",
+  "/workspace/browser/r46-LIVE-canvas-selbar-top.png"
+ ]
+}

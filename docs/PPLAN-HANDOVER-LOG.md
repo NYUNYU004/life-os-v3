@@ -2727,3 +2727,58 @@ python3 verification/run_dom_smoke.py
 - 캡슐 높이는 ‘그날 완료한 단독 할 일 수’(완료 기록 목록과 동일)를 주간 최대값으로 정규화한 상대 높이다 — 그날 예정이던 미완료 항목은 집계하지 않는다(과거의 분모는 기록에 남지 않으므로). 최대값이 1건이면 그 한 날이 100%가 된다.
 - 커스텀 배치는 12열 같은-폭 그리드 기반으로 r44 v1 저장값과 섞이지 않는다(v2만 로드, v1은 자동 폐기). 첫 이동 시 기본 r43 배치에서 12열 폭으로 미세하게 바뀐다(≤7%).
 - 모바일 하단 탭(오늘·목록·캔버스)은 중복 항목이 없어 그대로 두었다.
+
+---
+
+### 65. r46 — 과거 완료 기록 편집·체크해제·삭제(Undo) · 레일 팝오버 앵커(알림·설정) · 캔버스 레일 호버 확장 · 레일 타이머 제거 · 울트라와이드 · 타이머 카드 여백/초기화/빈칸 클릭 · 선택 도구 필 상단 · 빈 상태 숨김 — 자산 버전 `r17-20261231f`
+
+#### 65.1 요청 (2026-12-31)
+- `"오늘할일 목록에서 과거 기록도 지우고 없애고 편집할 수 잇게 해줘 ㅡㅡ"` — `오늘 할 일` 카드의 지난 날 `MM.DD (요일) 완료 기록`(그동안 읽기 전용 `is-readonly`)을 **완료 취소(체크해제)·인라인 제목 편집·삭제(Undo)** 가능하게.
+- 같은 실행에 반영된 추가 지시: 레일 알림/설정 팝오버가 레일과 겹치지 않게 · 캔버스 레일도 호버 시 라벨 펼침(오버레이, 본문 이동 0) · 홈 레일 타이머 버튼 제거 · 접힌 레일의 라벨·워드마크 글자 잔상 제거 · 초광폭(≥1800px)에서 홈 카드 폭 확장 · 타이머 카드 여백 축소·링 확대·초기화(↻) 링 바깥으로·카드 빈 표면 클릭으로 간단히 보기(꾹 누르기는 이동) · 캔버스 선택 도구 필을 하단 독 대신 상단으로 · 빠른 추가 열면 빈 상태 문구 숨김.
+
+#### 65.2 변경
+- `prototype/src/home41.js`
+  - `historyRow(it, projTitle)`: `<li class="h41-item is-done is-history" data-h41-item data-h41-zone="history">` — `<button class="h41-check is-on" data-h41-act="check" aria-label="완료 취소">` · `<button class="h41-item-title" data-h41-act="rename">` · 프로젝트 뱃지 `.h41-done-proj` · `.h41-star` · `.h41-done-time`(14:14) · `.h41-item-acts`(연필 `제목 수정` · 휴지통 `삭제`). 편집 입력은 기존 `hmRename`/`startRename` 패턴 재사용(Enter·blur 저장, Escape 취소).
+  - `handleAct('check')`: 과거 기록이면 `store.toggleDone(id)` 후 토스트 `'X' 완료를 취소했어요.` + `되돌리기`(`store.undo`) → `completedAt` 해제·프로젝트 진행률 재계산·주간 캡슐 높이/개수 즉시 갱신.
+  - `handleAct('delete')`: 기존 삭제 액션(`deleteItems`) 그대로 사용, 토스트 `되돌리기` — 오늘 목록 행(`itemRow`)과 같은 즉시 삭제+Undo 방식.
+  - `zoneOf`는 `history`에 null 반환(레이아웃 드래그 제외 유지). `viewDayTimerResets` 카운터 — 과거 기록 목록 클릭·편집 시작/종료 시 `armViewDayTimer()` 재시작(10분 자동 오늘 복귀 타이머 리셋), `getState()`에 노출.
+  - `handleNav`: 알림→`ui.openBell(trigger)`(토글), 설정→`ui.openSettings(trigger)`, 타이머→`openTimerModal`; `openNav('timer')` 지원.
+  - 타이머 카드 빈 표면 클릭 → `twToggleFocusMini()` (루트 캡처 pointerdown으로 이동 거리·시간 기록, 200ms/6px 미만의 짧은 클릭만; `[data-tw-act]·.tw-tabs·.tw-tab·.tw-time-input·.tw-time-edit·button·a·input·textarea·select·[data-h41-resize]` 제외).
+  - 빈 상태 문구: 오늘/미정/사이드 카드에서 빠른 추가 입력이 열리면(`quickOpen`) 숨김.
+  - 모든 import 버전 `?v=r17-20261231f`.
+- `prototype/src/app.js`
+  - `RAIL_EXPANDED_W=200` · `anchorEdgeRight(anchor)`(=`max(anchor.right, rail.left+200)` for `#home-nav, #canvas-nav`) — `positionQuestionPopup`·`openSettingsPopup` 팝업 `left = anchorEdgeRight + 10` (rAF+240ms 재적용).
+  - `handleTvNav`가 트리거 요소를 전달; `fromAlertTrigger`/`fromSettingsTrigger`에 `[data-h41-nav="alerts"|"settings"]` 포함. 버전 f.
+- `prototype/src/canvas.js`: `#selection-bar` 안으로 들어온 뒤 발생하는 이벤트가 캔버스 팬/선택/더블클릭/컨텍스트메뉴를 일으키지 않도록 가드(`e.target.closest('#selection-bar')`). 버전 f.
+- `prototype/index.html`: 홈 레일 타이머 버튼 제거 · `#canvas-nav` 내부를 `.cv-nav-inner`로 감쌈 · `#selection-bar`를 `#canvas-viewport` 첫 자식으로 이동(absolute, `top:10px`) · 버전 f.
+- `prototype/styles.css`
+  - `.h41-item.is-readonly` 규칙 제거 → `.h41-list.is-history .h41-item-title:hover`·`.h41-check:hover`, `hover: none` 기기에서 `.h41-item-acts{opacity:.85}` (데스크톱은 호버/포커스 시 표시 — 터치·키보드 접근 가능).
+  - r46 추가 블록: `@media (min-width:1181px){ .h41-main{max-width:none;padding:0 28px 20px} }` · `@media (min-width:1800px){ .h41-grid{grid-template-columns:minmax(0,2.05fr) minmax(0,1fr) minmax(300px,.62fr)} .h41-progress-card{flex-basis:260px} .h41-prog-pct{font-size:46px} .h41-week{max-height:360px} }` · `@media (min-width:1800px) and (min-height:1000px){ .h41-grid{grid-template-rows:clamp(520px,calc(100vh - 560px),640px) auto} }`.
+  - 캔버스 레일: `.cv-nav-inner`(64px, absolute, hover/is-open 시 200px + 그림자, 라벨 표시, 본문 이동 0) · `.tv-nav-badge` relative.
+  - 접힌 레일 라벨/워드마크: `.h41-nav-label`, `.h41-brand-word`, `.canvas-mode .cv-nav .cv-nav-label` `opacity:0; visibility:hidden; pointer-events:none` → 호버/is-open/is-pinned에서 표시, `.canvas-mode .cv-nav .tv-nav-item{font-size:0}`.
+  - `body.canvas-mode #selection-bar.selection-bar{top:10px;bottom:auto;cursor:default}`.
+  - 타이머 카드: `.h41-focus-card{padding:9px 12px 7px;cursor:pointer}` `.tw-focus` gap 4px · `.tw-tab` 23px · `.tw-pane` min-height 134px · `.tw-ring-wrap` 132px · `.tw-ring-center` padding 8px 8px 0 · `.tw-time-lg` 30px(is-long 20px) · `.tw-time-input` 23px/100px · `.tw-ring-play` 32px · `.tw-ring-reset` 30px, `right:-36px;bottom:0` · 미니 링 148px 유지.
+- `prototype/tests/r41-selftest.html` (65 → **76 검사**)
+  - A1(레일 홈 = 홈·캔버스·메모·보관함 + 알림/테마/설정 3항목, 타이머 없음, 접힘 라벨 hidden/opacity 0) · E6·F6 `openNav('timer')` · F12 과거 기록 대화형(읽기 전용 아님) · F18 입력칸 23px · F9 r46 타이머 기하(링 132·30px·32px·초기화 바깥) · F11 `justify-content` `flex-end|flow-end` 허용 · F30 카드 높이 180~192(실측 187) · F22/F27/F30/F31 새로고침 뒤 `D(pc)/W(pc)` 현재 문서 참조 · F21 픽스처는 `ST(pc)` 현재 스토어.
+  - **F21–F31**: 과거 기록 체크해제+캡슐 `data-done` 감소+Undo · 인라인 편집 저장/Undo/Escape · 삭제+캡슐 감소+Undo · 프로젝트 하위 작업 `.h41-done-proj` 뱃지·프로젝트 진행률 갱신·Undo · 타이머 리셋 카운터 증가 · 홈 레일 팝오버 앵커 · 캔버스 레일 확장(64→200, 콘텐츠 시프트 0)과 팝오버 · 캔버스 레일 타이머 없음 · 빠른 추가 시 빈 상태 숨김 · 타이머 카드(132px·30px·초기화 위치·빈칸 클릭 미니 전환·꾹 누르기 미전환) · 선택 도구 필 `#canvas-viewport` 내부·상단 규칙.
+- `verification/run_static_checks.py`: `ver_r='r17-20261231f'`(+이전 e 허용), `is-readonly` 부재, r46 마커(F21–F31), 레일·타이머·울트라와이드·선택 필·캔버스 레일 규칙 검사 → **804검사**.
+
+#### 65.3 검증
+- `run_static_checks.py` **804 / 804** · `run_logic_tests.py` **808 / 808** · `run_dom_smoke.py` **54 / 54** · 라이브 `tests/r41-selftest.html` **76 / 76**(`PASS 0 76`).
+- 라이브 실측(1920×945, `#sync=jenyu_il5EkdWuucIH`, 다크): `overflow 0` · 카드 today 992·unsched 484·side 300·projects 1492·focus 300×187 (≥1800px 규칙 적용) · 주간 캡슐 완료 [월0 화0 수1 목12 금0 토0 일0].
+- 과거 기록(12.30 수): `12.30 (수) 완료 기록` 100% 1/1 · 행 `터미널 마취통증의학과` + 뱃지 `연말정산 체크` + `14:14` + `완료 취소`/`제목 편집`/`제목 수정`/`삭제` 버튼 · 호버 시 연필·삭제 아이콘 표시 · 제목 클릭 → 인라인 입력칸(active) → **Escape로 취소, 저장 안 함**(원래 제목 유지). 실데이터는 바꾸지 않음.
+- 타이머 카드: 카드 300×187 · 링 132×132 · 시간 30px · 초기화 30×30 `right:-36px, bottom:0`(링과 6px, 리사이즈 핸들과 27px).
+- 레일: 호버 시 200px 오버레이 · 알림 팝오버 left 210 · 설정 팝오버 left 210(레일과 겹침 없음).
+- 캔버스: 레일 호버 시 64→200px 오버레이, 라벨 표시, 본문 이동 0 · 위젯 선택 시 선택 도구 필이 상단 중앙에 표시(하단 줌 컨트롤 가림 없음).
+- 검증 중 실수로 `계란 1판 사 오기 (와마트)` 완료 체크가 눌렸으나 즉시 `되돌리기`로 원복(완료 처리 상태 복귀 확인). 캔버스 줌 200%→100% 복원, 저장된 캔버스 보기 팬이 (24,16)→(40,42.5)로 약 16/26px 이동(데이터 무관).
+
+#### 65.4 배포·라이브 검증
+- `main` **`d97d8676e36fb2f2b686f1b71ca0e0f44b08c1f4`** — 기능 `5f9ebaa` · 라벨 숨김 `2cd0992` · 셀프테스트 수정 `b0977c6`→`de65a47`→`b052913`→`d97d867` 푸시 · Pages 배포 완료 · 자산 버전 `r17-20261231f`.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r46_live_report.json`).
+- 라이브 캡처: `browser/r46-LIVE-past-edit-dark.png` · `browser/r46-LIVE-past-edit-active.png` · `browser/r46-LIVE-rail-alerts.png` · `browser/r46-LIVE-rail-settings.png` · `browser/r46-LIVE-canvas-rail-hover.png` · `browser/r46-LIVE-canvas-selbar-top.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 65.5 참고·한계
+- 과거 기록 삭제는 `confirmDelete` 모달 없이 즉시 삭제 + `되돌리기` 토스트(오늘 목록 행과 동일). `confirmDelete` 설정은 기존대로 캔버스에만 연결.
+- 셀프테스트는 같은 origin의 localStorage를 `clearAllData()`로 초기화하고 픽스처를 넣으며 같은 동기화 코드로 재연결된다 — 라이브에서 셀프테스트를 돌린 뒤 `#sync`로 앱을 열면 당시 픽스처(`셀프테스트 오늘 추가`, `r43 아래추가 …`, `r42 …`)가 실제 동기화 문서에 함께 보인다(이미 이전 라운드부터 있던 항목). 실제 사용자 항목과 섞여 있으니, 정리하려면 사용자 확인 후 `셀프테스트`/`r42`/`r43 아래추가` 제목 항목만 골라 삭제하는 편이 안전하다.
+- 울트라와이드(≥1800px)는 원격 브라우저 뷰포트가 1920×945라 그 폭에서만 실측했다(2560×1360 캡처는 미수행, 높이 ≥1000px 행 확장 규칙은 셀프테스트 CSS 검사로만 확인).
