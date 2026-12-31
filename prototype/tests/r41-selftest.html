@@ -127,9 +127,9 @@ async function runPc() {
   /* ================= A. 구조 · 레일 · 헤더 · 3열 ================= */
   const rail = $('#home-nav', pc);
   const inner = $('.h41-rail-inner', pc);
-  add('A1 레일 기본 56px · 내비 4항목(홈·캔버스·메모·보관함 — 프로젝트·할 일 제거) + 하단 4유틸(알림·타이머·테마·설정)',
-    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && !$('.h41-rail-nav [data-h41-nav="projects"]', pc) && !$('.h41-rail-nav [data-h41-nav="tasks"]', pc) && ['alerts', 'timer', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc),
-    'w=' + rail.getBoundingClientRect().width);
+  add('A1 레일 기본 56px · 내비 4항목(홈·캔버스·메모·보관함 — 프로젝트·할 일 제거) + 하단 3유틸(알림·테마·설정 — 타이머 버튼 제거) + 중복 홈내비 없음',
+    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && !$('.h41-rail-nav [data-h41-nav="projects"]', pc) && !$('.h41-rail-nav [data-h41-nav="tasks"]', pc) && ['alerts', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc) && !$('#home-nav [data-h41-nav="timer"]', pc) && $$('.h41-rail-foot .h41-nav-item', pc).length === 3,
+    'w=' + rail.getBoundingClientRect().width + ' foot=' + $$('.h41-rail-foot .h41-nav-item', pc).map((b) => b.dataset.h41Nav || 'theme').join(','));
 
   // 필수 확인 알약 모달이 뜬 상태(진입) 확인
   add('A2 진입 시 필수 확인 알약 모달 표시(어제 넘긴 일) · 가로 알약(width≫height) · 상단 중앙',
@@ -539,7 +539,7 @@ async function runPc() {
   }
   // E6: 타이머 모달
   {
-    $('#home-nav [data-h41-nav="timer"]', pc).click();
+    LAPI(pc).home.openNav('timer');
     await sleep(300);
     const open = !$('#h41-timer-modal', pc).hidden && !!$('#h41-timer-body .tw-focus', pc);
     $('#h41-timer-close', pc).click();
@@ -640,7 +640,7 @@ async function runPc() {
     await sleep(1100);
     const t1 = w && w.querySelector('[data-tw-time="timer"]').textContent;
     const running = w && w.classList.contains('is-timer-running');
-    $('#home-nav [data-h41-nav="timer"]', pc).click();
+    LAPI(pc).home.openNav('timer');
     await sleep(300);
     const modalOpen = !$('#h41-timer-modal', pc).hidden;
     const same = modalOpen && $('#h41-timer-modal [data-tw-time="timer"]', pc).textContent === t1;
@@ -849,7 +849,7 @@ async function runPc() {
       const dow = '일월화수목금토'[new win.Date(p2[0], p2[1] - 1, p2[2]).getDay()];
       const expectTitle = `${String(p2[1]).padStart(2, '0')}.${String(p2[2]).padStart(2, '0')} (${dow}) 완료 기록`;
       const rowsH = $$('#h41-today .h41-item', pc);
-      const rowDone = rowsH.length >= 1 && rowsH.every((r) => r.classList.contains('is-done') && r.classList.contains('is-readonly')) && rowsH.some((r) => r.dataset.h41Item === doneIt.id) && $$('#h41-today .h41-item button', pc).length === 0;
+      const rowDone = rowsH.length >= 1 && rowsH.every((r) => r.classList.contains('is-done') && r.classList.contains('is-history') && !r.classList.contains('is-readonly')) && rowsH.some((r) => r.dataset.h41Item === doneIt.id) && rowsH.every((r) => !!r.querySelector('button.h41-check[data-h41-act="check"]') && !!r.querySelector('button.h41-item-title[data-h41-act="rename"]') && !!r.querySelector('.h41-item-acts [data-h41-act="rename"]') && !!r.querySelector('.h41-item-acts [data-h41-act="delete"]'));
       const noAdd = !$('#h41-today [data-h41-act="quick-open"]', pc) && !$('#h41-today .h41-quick-input', pc);
       const pct = $('.h41-prog-pct', pc).textContent.trim();
       const sub = $('.h41-prog-sub', pc).textContent.trim();
@@ -874,7 +874,7 @@ async function runPc() {
       pcolSel.click(); await sleep(300);
       const backTitle = $('#h41-today .h41-card-title', pc).textContent.trim();
       const backTimer = LAPI(pc).home.getState().viewDayTimerScheduled === false;
-      const backToday = backTitle === '오늘 할 일' && $$('#h41-today .h41-item.is-readonly', pc).length === 0 && !!$('#h41-today [data-h41-act="quick-open"]', pc);
+      const backToday = backTitle === '오늘 할 일' && $$('#h41-today .h41-item.is-history', pc).length === 0 && !!$('#h41-today [data-h41-act="quick-open"]', pc);
       $(`.h41-week-col[data-date="${yday}"]`, pc).click(); await sleep(260);
       const reArmed = LAPI(pc).home.getState().viewDayTimerScheduled === true;
       $('.h41-week-col.is-today', pc).click(); await sleep(260);
@@ -1057,7 +1057,7 @@ async function runPc() {
     $('#h41-focus .tw-time-edit', pc).click(); await sleep(180);
     const inp = $('#h41-focus .tw-time-input', pc);
     const wrapW = wrap.getBoundingClientRect().width;
-    const inpOk = !!inp && !focus.classList.contains('is-mini') && inp.getBoundingClientRect().width <= wrapW - 8 && inp.getBoundingClientRect().width >= 70 && win.getComputedStyle(inp).fontSize === '21px' && inp.getBoundingClientRect().height < wrapW * 0.6 && inp.scrollWidth <= inp.clientWidth + 1;
+    const inpOk = !!inp && !focus.classList.contains('is-mini') && inp.getBoundingClientRect().width <= wrapW - 8 && inp.getBoundingClientRect().width >= 70 && win.getComputedStyle(inp).fontSize === '23px' && inp.getBoundingClientRect().height < wrapW * 0.6 && inp.scrollWidth <= inp.clientWidth + 1;
     if (inp) { inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(140); }
     const inputClosed = !$('#h41-focus .tw-time-input', pc);
     $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(320);
@@ -1096,6 +1096,324 @@ async function runPc() {
       $('.h41-week-col.is-today', pc).click(); await sleep(280);
     }
     add('F20 r45 빈 상태 문구: 기록 없는 지난 날 "이 날은 기록된 할 일이 없어요." — keep-all/overflow-wrap:anywhere로 줄바꿈, 가로 잘림 없음 · 오늘 캡슐로 복귀', ok, detail);
+  }
+
+  /* ================= G. r46 과거 기록 편집·체크해제·삭제·복구 ================= */
+  const pastCols46 = $$('.h41-week-col.is-past', pc);
+  if (!pastCols46.length) {
+    ['F21 r46 과거 기록 체크 해제', 'F22 r46 과거 기록 인라인 편집', 'F23 r46 과거 기록 삭제', 'F24 r46 프로젝트 하위 작업', 'F25 r46 10분 타이머 재시작'].forEach((n) => add(n, true, 'skipped: 이번 주 지난 날 없음'));
+  } else {
+    if ($('#h41-today .h41-card-title', pc).textContent.trim() !== '오늘 할 일') { $('.h41-week-col.is-today', pc).click(); await sleep(320); }
+    const yday = pastCols46[pastCols46.length - 1].dataset.date;
+    const py = yday.split('-').map(Number);
+    const yDow = '일월화수목금토'[new win.Date(py[0], py[1] - 1, py[2]).getDay()];
+    const yTitle = `${String(py[1]).padStart(2, '0')}.${String(py[2]).padStart(2, '0')} (${yDow}) 완료 기록`;
+    const pastIso = (h, mi) => new win.Date(py[0], py[1] - 1, py[2], h, mi, 0).toISOString();
+    const histCount = () => Number($(`.h41-week-col[data-date="${yday}"]`, pc).dataset.done || 0);
+    const n0 = histCount();
+    // 테스트 픽스처: 그날 완료된 단독 할 일 + 프로젝트 하위 작업(1/2 완료 = 50%)
+    const aId = st.addItem({ title: 'r46 단독 기록', category: 'life', source: 'manual' }).id;
+    st.toggleDone(aId);
+    SV(pc).items[aId].completedAt = pastIso(14, 14);
+    const proj = st.addItem({ title: 'r46 프로젝트', type: 'task', category: 'project' });
+    const sub1 = st.addSubtask(proj.id, 'r46 하위 완료', {});
+    st.addSubtask(proj.id, 'r46 하위 진행', {});
+    st.toggleDone(sub1.item.id);
+    SV(pc).items[sub1.item.id].completedAt = pastIso(15, 20);
+    LAPI(pc).home.render(); await sleep(320);
+    const n1 = histCount();
+    const projPct = () => { const el = $(`.h41-proj-card[data-proj-id="${proj.id}"] .h41-proj-pct`, pc); return el ? el.textContent.trim() : null; };
+    const projSub = () => { const el = $(`.h41-proj-card[data-proj-id="${proj.id}"] .h41-proj-sub`, pc); return el ? el.textContent.trim() : null; };
+    const rowSel = (id) => $(`#h41-today .h41-item[data-h41-item="${id}"]`, pc);
+    $(`.h41-week-col[data-date="${yday}"]`, pc).click(); await sleep(400);
+
+    // F21: 과거 기록 행 상호작용 구조 + 체크 해제 + 캡슐 감소 + Undo
+    {
+      const head = $('#h41-today .h41-card-title', pc).textContent.trim();
+      const aRow = rowSel(aId), sRow = rowSel(sub1.item.id);
+      const aCheck = aRow && aRow.querySelector('button.h41-check[data-h41-act="check"]');
+      const aTitle = aRow && aRow.querySelector('button.h41-item-title');
+      const aTime = aRow && aRow.querySelector('.h41-done-time');
+      const aActs = aRow && aRow.querySelector('.h41-item-acts');
+      const sBadge = sRow && sRow.querySelector('.h41-done-proj');
+      const sTime = sRow && sRow.querySelector('.h41-done-time');
+      const structOk = head === yTitle && !!aRow && !!sRow
+        && aRow.classList.contains('is-done') && aRow.classList.contains('is-history') && !aRow.classList.contains('is-readonly')
+        && !!aCheck && aCheck.getAttribute('aria-label') === '완료 취소' && !!aTitle && aTitle.textContent === 'r46 단독 기록'
+        && css(pc, aCheck, 'cursor') === 'pointer' && css(pc, aTitle, 'cursor') === 'pointer'
+        && !!aTime && aTime.textContent === '14:14' && !aRow.querySelector('.h41-done-proj')
+        && !!aActs && aActs.querySelectorAll('button').length === 2 && !!aActs.querySelector('[data-h41-act="rename"]') && !!aActs.querySelector('[data-h41-act="delete"]')
+        && css(pc, aActs, 'opacity') === '0'
+        && !!sBadge && sBadge.textContent === 'r46 프로젝트' && !!sTime && sTime.textContent === '15:20'
+        && $$('#h41-today .h41-item.is-readonly', pc).length === 0
+        && projPct() === '50%' && n1 === n0 + 2;
+      aCheck.click(); await sleep(420);
+      const after = SV(pc).items[aId];
+      const undoToast = /완료를 취소했어요/.test($('#toast-container', pc).innerText || '');
+      const uncheckedOk = !!after && after.status === 'todo' && after.completedAt === null
+        && !rowSel(aId) && !!rowSel(sub1.item.id) && histCount() === n1 - 1
+        && $('#h41-today .h41-card-title', pc).textContent.trim() === yTitle
+        && LAPI(pc).home.getState().viewDayKey === yday && undoToast;
+      $('#btn-undo', pc).click(); await sleep(420);
+      const back = SV(pc).items[aId];
+      const undoOk = !!back && back.status === 'done' && back.completedAt === pastIso(14, 14) && !!rowSel(aId) && histCount() === n1 && LAPI(pc).home.getState().viewDayKey === yday;
+      add('F21 r46 과거 기록 체크 해제: 지난 날 행이 버튼형 체크(aria 완료 취소)·제목 버튼·연필·휴지통(산개 시 opacity 0)·완료 시각·프로젝트 뱃지 유지 · 체크 클릭 → status todo·completedAt null·그날 목록에서 사라짐·캡슐 data-done −1·"완료를 취소했어요" 토스트 · Undo → 완료 시각까지 복원·캡슐 원복',
+        structOk && uncheckedOk && undoOk, JSON.stringify({ structOk, uncheckedOk, undoOk, head, n0, n1, done: histCount(), toasts: ($('#toast-container', pc).innerText || '').slice(0, 60) }));
+    }
+
+    // F22: 인라인 편집(제목 클릭 → 입력 · Enter 저장 · Escape 취소 · Undo)
+    {
+      const titleBtn = rowSel(aId).querySelector('button.h41-item-title');
+      titleBtn.click(); await sleep(200);
+      let inp = rowSel(aId) && rowSel(aId).querySelector('input.h41-item-rename');
+      const opened = !!inp && inp.value === 'r46 단독 기록' && doc.activeElement === inp && SV(pc).items[aId].status === 'done';
+      const focusedOk = opened;
+      if (inp) {
+        inp.value = 'r46 단독 기록 수정';
+        inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      }
+      await sleep(420);
+      const cur = SV(pc).items[aId];
+      const rowAfter = rowSel(aId);
+      const savedOk = !!cur && cur.title === 'r46 단독 기록 수정' && cur.status === 'done' && cur.completedAt === pastIso(14, 14) && !!rowAfter && rowAfter.classList.contains('is-history') && rowAfter.querySelector('button.h41-item-title').textContent === 'r46 단독 기록 수정' && histCount() === n1;
+      $('#btn-undo', pc).click(); await sleep(420);
+      const undoOk = SV(pc).items[aId].title === 'r46 단독 기록' && rowSel(aId).querySelector('button.h41-item-title').textContent === 'r46 단독 기록';
+      rowSel(aId).querySelector('button.h41-item-title').click(); await sleep(180);
+      inp = rowSel(aId) && rowSel(aId).querySelector('input.h41-item-rename');
+      let escOk = false;
+      if (inp) {
+        inp.value = 'r46 취소될 제목';
+        inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        await sleep(300);
+        escOk = SV(pc).items[aId].title === 'r46 단독 기록' && !rowSel(aId).querySelector('input.h41-item-rename') && rowSel(aId).querySelector('button.h41-item-title').textContent === 'r46 단독 기록';
+      }
+      add('F22 r46 과거 기록 인라인 편집: 제목 클릭 → 자동 포커스 입력칸(완료 상태 유지) · Enter 저장 → 제목 갱신·기록 유지·캡슐 그대로 · Undo 원복 · Escape 취소는 저장되지 않음',
+        focusedOk && savedOk && undoOk && escOk, JSON.stringify({ focusedOk, savedOk, undoOk, escOk, title: SV(pc).items[aId].title }));
+    }
+
+    // F23: 삭제 + Undo
+    {
+      const delBtn = rowSel(aId).querySelector('.h41-item-acts [data-h41-act="delete"]');
+      delBtn.click(); await sleep(420);
+      const gone = !SV(pc).items[aId] && !rowSel(aId) && histCount() === n1 - 1 && $('#h41-today .h41-card-title', pc).textContent.trim() === yTitle && /삭제했어요/.test($('#toast-container', pc).innerText || '');
+      $('#btn-undo', pc).click(); await sleep(420);
+      const back = SV(pc).items[aId];
+      const undoOk = !!back && back.status === 'done' && back.title === 'r46 단독 기록' && back.completedAt === pastIso(14, 14) && !!rowSel(aId) && histCount() === n1;
+      add('F23 r46 과거 기록 삭제: 휴지통 버튼 → 상태에서 제거·행 사라짐·캡슐 data-done −1·"삭제했어요" 토스트 · Undo → 같은 id·제목·완료 시각으로 복원·캡슐·행 원복',
+        gone && undoOk, JSON.stringify({ gone, undoOk, n1, done: histCount() }));
+    }
+
+    // F24: 프로젝트 하위 작업 — 뱃지 유지 · 체크 해제/삭제 시 프로젝트 진행률 갱신 · Undo
+    {
+      const sRow0 = rowSel(sub1.item.id);
+      const badgeOk = !!sRow0 && !!sRow0.querySelector('.h41-done-proj') && sRow0.querySelector('.h41-done-proj').textContent === 'r46 프로젝트' && projPct() === '50%';
+      sRow0.querySelector('button.h41-check').click(); await sleep(420);
+      const un = SV(pc).items[sub1.item.id];
+      const unOk = !!un && un.status === 'todo' && un.completedAt === null && !rowSel(sub1.item.id) && histCount() === n1 - 1 && projPct() === '0%';
+      $('#btn-undo', pc).click(); await sleep(420);
+      const sRow1 = rowSel(sub1.item.id);
+      const undoOk = !!sRow1 && !!sRow1.querySelector('.h41-done-proj') && projPct() === '50%' && histCount() === n1;
+      sRow1.querySelector('.h41-item-acts [data-h41-act="delete"]').click(); await sleep(420);
+      const delOk = !SV(pc).items[sub1.item.id] && !rowSel(sub1.item.id) && histCount() === n1 - 1 && projPct() === '0%' && projSub() === 'r46 하위 진행' && !!SV(pc).items[proj.id];
+      $('#btn-undo', pc).click(); await sleep(420);
+      const sRow2 = rowSel(sub1.item.id);
+      const undo2Ok = !!SV(pc).items[sub1.item.id] && SV(pc).items[sub1.item.id].status === 'done' && !!sRow2 && !!sRow2.querySelector('.h41-done-proj') && projPct() === '50%' && histCount() === n1;
+      add('F24 r46 프로젝트 하위 작업: 과거 기록 행에 프로젝트 뱃지 유지 · 체크 해제 → 프로젝트 50%→0%·캡슐 −1 · Undo 복원 · 삭제 → 데이터 제거·프로젝트 0%·다음 작업 표시·캡슐 −1 · Undo로 뱃지·진행률·캡슐 복원 · 페이지 오류 없음',
+        badgeOk && unOk && undoOk && delOk && undo2Ok && errs.length === 0, JSON.stringify({ badgeOk, unOk, undoOk, delOk, undo2Ok, pct: projPct(), sub: projSub(), errs: errs.slice(0, 2) }));
+    }
+
+    // F25: 지난 날 기록 행 조작 시 10분 자동 복귀 타이머 재시작
+    {
+      const before = LAPI(pc).home.getState();
+      rowSel(aId).querySelector('button.h41-item-title').click(); await sleep(160);
+      const inp = rowSel(aId) && rowSel(aId).querySelector('input.h41-item-rename');
+      if (inp) inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await sleep(260);
+      const after = LAPI(pc).home.getState();
+      const ok = before.viewDayKey === yday && before.viewDayTimerScheduled === true && after.viewDayKey === yday && after.viewDayTimerScheduled === true && after.viewDayTimerResets > before.viewDayTimerResets;
+      add('F25 r46 10분 타이머 재시작: 지난 날 기록 행을 조작(제목 클릭·편집 취소)하면 viewDayTimerResets 증가·타이머 계속 예약·보는 날 유지',
+        ok, JSON.stringify({ beforeResets: before.viewDayTimerResets, afterResets: after.viewDayTimerResets, armed: after.viewDayTimerScheduled, day: after.viewDayKey }));
+    }
+
+    // 정리: 오늘로 돌아가 픽스처 제거 → 캡슐 수 원상복구
+    $('.h41-week-col.is-today', pc).click(); await sleep(320);
+    st.deleteItems([aId, proj.id], { label: 'r46 테스트 정리', withDescendants: true });
+    await sleep(360);
+    window.__r46Clean = { n0, done: histCount(), day: LAPI(pc).home.getState().viewDayKey === today };
+  }
+
+  // F26: r46 왼쪽 레일 알림·설정 팝오버 — 클릭한 레일 버튼 바로 옆(펼친 레일 200px 오른쪽)에 뜨고 화면 안에 머문다
+  {
+    const rail = $('#home-nav', pc);
+    const rr = rail.getBoundingClientRect();
+    const vw = win.innerWidth, vh = win.innerHeight;
+    const alertsBtn = $('#home-nav .h41-rail-foot [data-h41-nav="alerts"]', pc);
+    const settingsBtn = $('#home-nav .h41-rail-foot [data-h41-nav="settings"]', pc);
+    // 핀 고정(200px) 상태에서도 같은 기준
+    alertsBtn.click(); await sleep(420);
+    const qp = $('#question-popup', pc);
+    const qr = qp.getBoundingClientRect();
+    const qOpenOk = !qp.hidden && qr.left >= rr.left + 200 && qr.left <= rr.left + 200 + 16 && qr.left > rr.right && qr.top >= 4 && qr.bottom <= vh - 4 && qr.right <= vw - 4;
+    // 바깥 클릭으로 닫힘
+    $('#h41-date', pc).click(); await sleep(260);
+    const qClosed = qp.hidden;
+    settingsBtn.click(); await sleep(420);
+    const sp = $('#settings-popup', pc);
+    const sr = sp.getBoundingClientRect();
+    const sOpenOk = !sp.hidden && sr.left >= rr.left + 200 && sr.left <= rr.left + 200 + 16 && sr.left > rr.right && sr.top >= 4 && sr.bottom <= vh - 2 && sr.right <= vw - 2;
+    $('#h41-date', pc).click(); await sleep(260);
+    const sClosed = sp.hidden;
+    // 핀 고정(레일 200px 펼침) 상태 — 팝오버가 핀 레일과 겹치지 않는다
+    $('#h41-pin', pc).click(); await sleep(340);
+    const pinnedW = Math.round($('#home-nav .h41-rail-inner', pc).getBoundingClientRect().width);
+    const rrPin = rail.getBoundingClientRect();
+    settingsBtn.click(); await sleep(420);
+    const srPin = sp.getBoundingClientRect();
+    const pinOk = !sp.hidden && pinnedW === 200 && srPin.left >= rrPin.left + 200 && srPin.left > rrPin.right;
+    $('#h41-date', pc).click(); await sleep(240);
+    $('#h41-pin', pc).click(); await sleep(320);
+    // 상단바 🔔 버튼은 기존대로 오른쪽 상단에
+    $('#bell-btn', pc).click(); await sleep(360);
+    const qrBell = qp.getBoundingClientRect();
+    const bellOk = !qp.hidden && Math.abs(qrBell.right - (vw - 16)) <= 3;
+    $('#bell-btn', pc).click(); await sleep(240);
+    add('F26 r46 레일 팝오버 위치: 왼쪽 레일 알림·설정 버튼 클릭 → 팝업이 펼친 레일(200px) 오른쪽 바로 옆(left≈rail.left+210)·화면 안에 머문다 · 바깥 클릭으로 닫힘 · 핀 고정(200px)과도 겹치지 않음 · 상단바 🔔은 오른쪽 상단 그대로',
+      qOpenOk && qClosed && sOpenOk && sClosed && pinOk && bellOk,
+      JSON.stringify({ rr: { l: Math.round(rr.left), r: Math.round(rr.right) }, q: { l: Math.round(qr.left), t: Math.round(qr.top), r: Math.round(qr.right), b: Math.round(qr.bottom) }, s: { l: Math.round(sr.left), t: Math.round(sr.top), r: Math.round(sr.right), b: Math.round(sr.bottom) }, qOpenOk, qClosed, sOpenOk, sClosed, pinOk, bellOk }));
+  }
+
+  // F27: r46 캔버스 레일 호버 확장(오버레이 · 캔버스 0px 이동) + 캔버스 레일 팝오버 위치
+  {
+    LAPI(pc).setPcView('canvas'); await sleep(900);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+    const cn = $('#canvas-nav', pc);
+    const cin = $('#canvas-nav .cv-nav-inner', pc);
+    const cm = $('#canvas-main', pc);
+    const vp = $('#canvas-viewport', pc);
+    const r0 = { nav: cn.getBoundingClientRect(), inner: cin.getBoundingClientRect(), main: cm.getBoundingClientRect(), vp: vp.getBoundingClientRect() };
+    const canvasMode = doc.body.classList.contains('canvas-mode');
+    cn.classList.add('is-open'); await sleep(340);
+    const r1 = { nav: cn.getBoundingClientRect(), inner: cin.getBoundingClientRect(), main: cm.getBoundingClientRect(), vp: vp.getBoundingClientRect() };
+    const labelEls = $$('#canvas-nav .cv-nav-label', pc);
+    const labelsVisible = ['홈', '캔버스', '목록', '메모', '보관함', '알림', '설정'].every((t) => labelEls.some((l) => l.textContent.trim() === t && win.getComputedStyle(l).display !== 'none' && l.getBoundingClientRect().width > 4));
+    const itemW = $('#canvas-nav .tv-nav-item', pc).getBoundingClientRect().width;
+    const shiftPx = Math.abs(r1.main.left - r0.main.left) + Math.abs(r1.main.width - r0.main.width) + Math.abs(r1.vp.left - r0.vp.left) + Math.abs(r1.vp.width - r0.vp.width);
+    const expandOk = canvasMode && Math.round(r0.inner.width) === 64 && Math.round(r1.inner.width) === 200 && Math.round(r0.nav.width) === 64 && Math.round(r1.nav.width) === 64 && shiftPx < 0.5 && labelsVisible && itemW > 120 && win.getComputedStyle(cin).position === 'absolute';
+    cn.classList.remove('is-open'); await sleep(300);
+    // 캔버스 레일에서 알림·설정 → 펼친 레일 오른쪽 옆
+    const cr = cn.getBoundingClientRect();
+    const vw = win.innerWidth, vh = win.innerHeight;
+    $('#canvas-nav [data-tvnav="alerts"]', pc).click(); await sleep(420);
+    const qp = $('#question-popup', pc);
+    const qr = qp.getBoundingClientRect();
+    const qOk = !qp.hidden && qr.left >= cr.left + 200 && qr.left <= cr.left + 200 + 16 && qr.top >= 4 && qr.bottom <= vh - 4;
+    $('#canvas-nav [data-tvnav="alerts"]', pc).click(); await sleep(260);
+    const qClosed = qp.hidden;
+    $('#canvas-nav [data-tvnav="settings"]', pc).click(); await sleep(420);
+    const sp = $('#settings-popup', pc);
+    const sr = sp.getBoundingClientRect();
+    const sOk = !sp.hidden && sr.left >= cr.left + 200 && sr.left <= cr.left + 200 + 16 && sr.top >= 4 && sr.bottom <= vh - 2;
+    $('#canvas-nav [data-tvnav="settings"]', pc).click(); await sleep(260);
+    const sClosed = sp.hidden;
+    add('F27 r46 캔버스 레일 호버 확장: 64px→200px 오버레이 · 홈 레일과 같은 펼침(라벨 홈·캔버스·목록·메모·보관함·알림·설정 표시) · 캔버스 메인·뷰포트 이동 0px · 캔버스 레일 알림·설정도 펼친 레일 오른쪽 바로 옆 팝업 · 다시 누르면 닫힘',
+      expandOk && qOk && qClosed && sOk && sClosed,
+      JSON.stringify({ canvasMode, w0: Math.round(r0.inner.width), w1: Math.round(r1.inner.width), navW0: Math.round(r0.nav.width), navW1: Math.round(r1.nav.width), shiftPx, labelsVisible, itemW: Math.round(itemW), position: win.getComputedStyle(cin).position, qOk, qClosed, sOk, sClosed, ql: Math.round(qr.left), sl: Math.round(sr.left) }));
+    LAPI(pc).setPcView('today'); await sleep(800);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(200); }
+  }
+
+  // F28: r46 레일에서 타이머 버튼 제거(집중 도구 카드는 유지)
+  {
+    const homeTimer = $$('#home-nav [data-h41-nav="timer"]', pc).length;
+    const cvTimer = $$('#canvas-nav [data-tvnav="timer"]', pc).length;
+    const foot = $$('#home-nav .h41-rail-foot .h41-nav-item', pc).map((b) => b.dataset.h41Nav || 'theme');
+    const focusCard = $('#h41-focus .tw-focus', pc);
+    const ok = homeTimer === 0 && cvTimer === 0 && foot.length === 3 && foot.includes('alerts') && foot.includes('settings') && foot.filter((x) => x === 'theme').length === 1 && !!focusCard && !!$('#h41-focus .tw-ring-wrap', pc);
+    add('F28 r46 레일 타이머 제거: 왼쪽 레일 하단은 알림·테마·설정 3개만(data-h41-nav=timer 없음) · 홈 집중 도구 카드(#h41-focus)와 링은 그대로', ok, JSON.stringify({ homeTimer, cvTimer, foot, focusCard: !!focusCard }));
+  }
+
+  // F29: r46 빈 상태 문구는 빠른 추가 입력줄이 열리면 숨는다(지난 날 일정 MM.DD 일정 0)
+  {
+    // 아이템이 없는 날짜 하나 고르기 — 달력 다음 달로 이동해 일정 없는 날 클릭
+    $('[data-h41-act="cal-next"]', pc).click(); await sleep(260);
+    const emptyCell = $$('.h41-cal-day', pc).find((c) => c.dataset.date && !c.classList.contains('has-items'));
+    let ok = false, detail = 'no-empty-cell';
+    if (emptyCell) {
+      emptyCell.click(); await sleep(320);
+      const side = $('#h41-side', pc);
+      const emptyBefore = side.querySelector('.h41-empty');
+      const beforeOk = !!emptyBefore && /이 날은 일정이 없어요/.test(emptyBefore.textContent);
+      const plus = side.querySelector('[data-h41-act="quick-open"][data-key="side"]');
+      if (plus) { plus.click(); await sleep(260); }
+      const inputOpen = !!side.querySelector('.h41-quick-input');
+      const emptyWhileOpen = side.querySelectorAll('.h41-empty').length === 0;
+      const inp = side.querySelector('.h41-quick-input');
+      if (inp) inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      await sleep(260);
+      const emptyBack = side.querySelector('.h41-empty');
+      const closedOk = !side.querySelector('.h41-quick-input') && !!emptyBack && /이 날은 일정이 없어요/.test(emptyBack.textContent);
+      ok = beforeOk && inputOpen && emptyWhileOpen && closedOk;
+      detail = JSON.stringify({ beforeOk, inputOpen, emptyWhileOpen, closedOk, date: emptyCell.dataset.date });
+    }
+    add('F29 r46 빈 상태 숨김: 일정 없는 날 "이 날은 일정이 없어요." → + 클릭으로 빠른 추가 입력줄이 열리면 빈 문구는 사라지고 입력줄이 그 자리에 · Esc로 닫으면 빈 문구 복귀', ok, detail);
+    // 달력 원래 달로, 오늘 날짜 선택 해제
+    const tp0 = today.split('-').map(Number); const wantM = tp0[0] * 12 + tp0[1];
+    for (let i = 0; i < 24; i += 1) {
+      const m = ($('.h41-cal-title', pc).textContent || '').match(/(\d{4})년 (\d{1,2})월/); if (!m) break;
+      const cur = Number(m[1]) * 12 + Number(m[2]); if (cur === wantM) break;
+      $(`#h41-side [data-h41-act="${cur > wantM ? 'cal-prev' : 'cal-next'}"]`, pc).click(); await sleep(120);
+    }
+    const todayCell = $('.h41-cal-day.is-today', pc); if (todayCell) { todayCell.click(); await sleep(280); }
+  }
+
+  // F30: r46 타이머 카드 — 여백 축소·링 확대·초기화 바깥 이동·빈 표면 클릭으로 간단히 보기(꾹 누르기는 이동)
+  {
+    st.setTheme('dark'); await sleep(260);
+    const card = $('#h41-focus', pc);
+    const wrap = $('#h41-focus .tw-pane-timer .tw-ring-wrap', pc);
+    const reset = $('#h41-focus .tw-ring-reset', pc);
+    const resize = $('#h41-focus [data-h41-resize]', pc);
+    const cr = card.getBoundingClientRect(), wr = wrap.getBoundingClientRect(), rs = reset.getBoundingClientRect(), zr = resize.getBoundingClientRect();
+    const sizeOk = Math.round(wr.width) === 132 && Math.round(wr.height) === 132 && css(pc, $('#h41-focus .tw-ring-center .tw-time-lg', pc), 'fontSize') === '30px' && Math.round(card.getBoundingClientRect().height) === 186;
+    const resetOk = rs.left >= wr.right + 4 && rs.bottom <= wr.bottom + 1 && rs.right < zr.left - 10 && rs.top > cr.top;
+    // 빈 표면(왼쪽 여백) 짧은 클릭 → 미니 전환
+    const peek = doc.elementFromPoint(cr.left + 10, cr.top + cr.height / 2);
+    const pe = (type, x, y, target) => (target || peek).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 41, pointerType: 'mouse', button: 0, isPrimary: true }));
+    const clickAt = (x, y, target) => { pe('pointerdown', x, y, target); pe('pointerup', x, y, win); (target || peek).dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y })); };
+    const wasMini = card.classList.contains('is-mini');
+    if (wasMini) { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(260); }
+    const xL = cr.left + 10, yL = cr.top + cr.height / 2;
+    clickAt(xL, yL); await sleep(300);
+    const miniOn = card.classList.contains('is-mini') && css(pc, card, 'backgroundColor') === 'rgba(0, 0, 0, 0)' && css(pc, $('#h41-focus .tw-focus-top', pc), 'display') === 'none';
+    // 미니 상태에서 다시 빈 곳(오른쪽 여백) 클릭 → 복귀
+    const cr2 = card.getBoundingClientRect();
+    const xR = cr2.right - 10, yR = cr2.top + cr2.height / 2;
+    const peek2 = doc.elementFromPoint(xR, yR);
+    clickAt(xR, yR, peek2); await sleep(300);
+    const miniOff = !card.classList.contains('is-mini') && css(pc, card, 'backgroundColor') === 'rgb(12, 14, 18)';
+    // 꾹 누르기(>=200ms)는 미니 전환이 아니라 카드 이동으로 남아야 한다
+    const cr3 = card.getBoundingClientRect();
+    const peek3 = doc.elementFromPoint(cr3.left + 10, cr3.top + cr3.height / 2);
+    pe('pointerdown', cr3.left + 10, cr3.top + cr3.height / 2, peek3);
+    await sleep(260);
+    pe('pointerup', cr3.left + 10, cr3.top + cr3.height / 2, win);
+    peek3.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, clientX: cr3.left + 10, clientY: cr3.top + cr3.height / 2 }));
+    await sleep(320);
+    const holdNoToggle = !card.classList.contains('is-mini');
+    // 레이아웃이 기본값인지 확인(꾹 누르기만으로는 옮겨지지 않음 → 기본 배치 유지)
+    LAPI(pc).home.layout.reset(); await sleep(220);
+    add('F30 r46 타이머 카드: 여백 축소·링 132px·시간 30px(카드 186px) · 초기화(↻)가 링 오른쪽 바깥으로 떨어지고 우하단 리사이즈 핸들과 10px+ 간격 · 카드 빈 표면(왼쪽 여백) 짧은 클릭 → 간단히 보기(투명) · 오른쪽 여백 클릭 → 복귀 · 200ms 이상 꾹 누르기는 미니로 바뀌지 않음',
+      sizeOk && resetOk && miniOn && miniOff && holdNoToggle,
+      JSON.stringify({ sizeOk, resetOk, miniOn, miniOff, holdNoToggle, wr: Math.round(wr.width), time: css(pc, $('#h41-focus .tw-ring-center .tw-time-lg', pc), 'fontSize'), cardH: Math.round(cr.height), gapReset: Math.round(rs.left - wr.right), gapResize: Math.round(zr.left - rs.right), peek: peek && (peek.className || peek.id) }));
+  }
+
+  // F31: r46 캔버스 선택 도구 필은 뷰포트 상단 중앙(하단 도킹 위젯을 가리지 않음)
+  {
+    const bar = $('#selection-bar', pc);
+    const inVp = !!$('#canvas-viewport > #selection-bar', pc);
+    const cssHasTop = /body\.canvas-mode #selection-bar\.selection-bar \{ top: 10px; bottom: auto; cursor: default; \}/.test(Array.from(doc.styleSheets).map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n'));
+    add('F31 r46 캔버스 선택 도구 필: #canvas-viewport 바로 아래로 옮겨 뷰포트 상단 중앙(top 10px · bottom auto)에 뜨고 하단 도킹 위젯을 가리지 않는다',
+      !!bar && inVp && cssHasTop, JSON.stringify({ bar: !!bar, inVp, cssHasTop }));
   }
 }
 

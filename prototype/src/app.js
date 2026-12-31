@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261231e';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231e';
+} from './store.js?v=r17-20261231f';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231f';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261231e';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231e';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231e';
-import { createMobileView } from './mobile.js?v=r17-20261231e';
-import { createHome41 } from './home41.js?v=r17-20261231e';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231e';
+} from './sync.js?v=r17-20261231f';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231f';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231f';
+import { createMobileView } from './mobile.js?v=r17-20261231f';
+import { createHome41 } from './home41.js?v=r17-20261231f';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231f';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -3372,7 +3372,7 @@ function renderTvNotes() {
     <ul class="tv-note-list">${rows}</ul>`;
 }
 
-function handleTvNav(kind) {
+function handleTvNav(kind, trigger) {
   if (kind === 'home') { setPcView('today'); return; }
   if (kind === 'canvas') { setPcView('canvas'); return; }
   if (kind === 'list' || kind === 'memo') { setCanvasPanel(kind); return; }
@@ -3406,12 +3406,12 @@ function handleTvNav(kind) {
     return;
   }
   if (kind === 'alerts') {
-    const navBtn = document.querySelector(`#canvas-nav [data-tvnav="alerts"], #home-nav [data-hm-nav="alerts"]`);
+    const navBtn = trigger || document.querySelector(`#canvas-nav [data-tvnav="alerts"], #home-nav [data-hm-nav="alerts"]`);
     if (qPopupOpen) closeQuestionPopup();
     else { questionTab = 'now'; openQuestionPopup(navBtn || null); }
     return;
   }
-  if (kind === 'settings') { toggleSettingsPopup(arguments.length > 1 ? arguments[1] : null); return; }
+  if (kind === 'settings') { toggleSettingsPopup(trigger || (arguments.length > 1 ? arguments[1] : null)); return; }
 }
 
 // 부팅 직후 타이머 초기화는 boot() 에서 처리한다(토스트·DOM 준비 후).
@@ -4654,6 +4654,20 @@ function ensureMobileMode() {
     questionPopup.classList.add('mobile-sheet');
   }
 }
+/* r46: 왼쪽 레일(홈 .h41-rail · 캔버스 #canvas-nav)은 호버/핀 시 200px 오버레이로 펼쳐진다.
+   알림·설정 팝업은 클릭한 버튼이 아니라 '펼쳐진 레일의 오른쪽 끝'을 기준으로 띄워
+   전환 도중이나 접힌 상태에서 열어도 펼쳐진 레일과 겹치지 않게 한다(실제 위치는 라이브 getBoundingClientRect). */
+const RAIL_EXPANDED_W = 200;
+function anchorEdgeRight(anchor) {
+  const r = anchor.getBoundingClientRect();
+  let right = r.right;
+  const rail = anchor.closest ? anchor.closest('#home-nav, #canvas-nav') : null;
+  if (rail) {
+    const rr = rail.getBoundingClientRect();
+    right = Math.max(right, rr.left + RAIL_EXPANDED_W);
+  }
+  return right;
+}
 function positionQuestionPopup() {
   if (document.body.classList.contains('mobile-mode')) return;
   if (questionPopup.style.removeProperty) {
@@ -4664,14 +4678,16 @@ function positionQuestionPopup() {
   }
   const anchor = qPopupAnchor;
   if (!anchor || !anchor.getBoundingClientRect) return;
-  const r = anchor.getBoundingClientRect();
-  if (!r.width && !r.height) return;
+  const r0 = anchor.getBoundingClientRect();
+  if (!r0.width && !r0.height) return;
   const vw = window.innerWidth || 1280;
   const vh = window.innerHeight || 800;
   const apply = () => {
+    if (questionPopup.hidden) return;
+    const r = anchor.getBoundingClientRect();
     const w = questionPopup.offsetWidth || 420;
     const h = questionPopup.offsetHeight || 460;
-    const left = Math.round(Math.min(vw - w - 8, Math.max(8, r.right + 10)));
+    const left = Math.round(Math.min(vw - w - 8, Math.max(8, anchorEdgeRight(anchor) + 10)));
     const top = Math.round(Math.max(8, Math.min(vh - h - 8, r.top - 8)));
     questionPopup.style.setProperty('position', 'fixed', 'important');
     questionPopup.style.setProperty('left', `${left}px`, 'important');
@@ -4680,6 +4696,8 @@ function positionQuestionPopup() {
   };
   apply();
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(apply);
+  // 레일 펼침 전환(.18s)이 끝난 뒤 한 번 더 — 전환 도중 클릭해도 최종 자리로 맞춘다
+  if (typeof setTimeout === 'function') setTimeout(apply, 240);
 }
 function openQuestionPopup(anchorEl) {
   store.generateLocalQuestions();
@@ -4784,7 +4802,7 @@ function openSettingsPopup(anchorEl) {
     const ph = settingsPopup.offsetHeight || 420;
     const vw = window.innerWidth || 1440;
     const vh = window.innerHeight || 900;
-    let left = r.right + 10;
+    let left = anchorEdgeRight(anchorEl) + 10;
     if (left + pw > vw - 8) left = Math.max(8, r.left - pw - 10);
     let top = Math.min(vh - ph - 8, Math.max(8, r.bottom - ph));
     settingsPopup.style.setProperty('--settings-left', `${Math.round(left)}px`);
@@ -4809,9 +4827,9 @@ document.addEventListener('click', (e) => {
   // 모바일 뷰에서 연 팝업/시트는 헤더 버튼 클릭 직후 같은 이벤트로 닫히지 않도록 제외한다.
   const fromMobile = !!e.target.closest('#mobile-view');
   // r17 P0.4: 왼쪽 내비 알림/확인 필요 영역을 눌러 연 경우, 같은 클릭 이벤트로 즉시 닫히지 않게 한다
-  const fromAlertTrigger = !!(e.target.closest && (e.target.closest('[data-hm-nav="alerts"]') || e.target.closest('[data-tvnav="alerts"]') || e.target.closest('[data-hm-qact="open-inbox"]')));
+  const fromAlertTrigger = !!(e.target.closest && (e.target.closest('[data-hm-nav="alerts"]') || e.target.closest('[data-tvnav="alerts"]') || e.target.closest('[data-h41-nav="alerts"]') || e.target.closest('[data-hm-qact="open-inbox"]')));
   // r18: 내비의 설정 버튼으로 연 설정 팝업도 같은 클릭에 닫히지 않는다
-  const fromSettingsTrigger = !!(e.target.closest && (e.target.closest('.settings-wrap') || e.target.closest('[data-hm-nav="settings"]') || e.target.closest('[data-tvnav="settings"]')));
+  const fromSettingsTrigger = !!(e.target.closest && (e.target.closest('.settings-wrap') || e.target.closest('[data-hm-nav="settings"]') || e.target.closest('[data-tvnav="settings"]') || e.target.closest('[data-h41-nav="settings"]')));
   if (qPopupOpen && !fromMobile && !fromAlertTrigger && !e.target.closest('.bell-wrap') && !e.target.closest('#question-popup')) closeQuestionPopup();
   if (!settingsPopup.hidden && !fromMobile && !fromSettingsTrigger) settingsPopup.hidden = true;
   if (syncPopupOpen && !fromMobile && !e.target.closest('.sync-wrap') && !e.target.closest('#sync-popup')) closeSyncPopup();

@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20261231e';
-import { twFocusHtml, initTimeWidgets, twFocusMini } from './timewidgets.js?v=r17-20261231e';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231e';
-import { createHome41Layout } from './home41-layout.js?v=r17-20261231e';
+} from './store.js?v=r17-20261231f';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231f';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231f';
+import { createHome41Layout } from './home41-layout.js?v=r17-20261231f';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -169,6 +169,7 @@ export function createHome41(props) {
   let quickDraft = '';
   let hmRename = null; // {id}
   let hmProjRename = null; // {id}
+  let focusCardDown = null; // r46: 타이머 카드 빈 표면 짧은 클릭 = 간단히 보기 토글(꾹 누르기/끌기는 카드 이동)
   let dragItem = null; // {id, from}
   let dragProj = null; // {id}
   let pendingDate = []; // 미정/오늘 → 다가오는 일정 드롭 직후 00.00 대기 ids
@@ -179,6 +180,7 @@ export function createHome41(props) {
   let selectedDate = null; // null → 다가오는 일정 목록
   let viewDayKey = null; // r44: 주간 캡슐 클릭으로 보는 '지난 날 완료 기록' 날짜(null → 오늘)
   let viewDayTimer = null; // r44: 지난 날 기록 10분 자동 복귀 타이머
+  let viewDayTimerResets = 0; // r46: 지난 날 기록 행을 조작할 때마다 10분 타이머를 다시 시작한 횟수(검증용)
   let pillOpen = false;
   let pillIndex = 0;
   let pillDismissed = false;
@@ -200,6 +202,7 @@ export function createHome41(props) {
   function armViewDayTimer() {
     clearViewDayTimer();
     if (!viewDayKey) return;
+    viewDayTimerResets += 1;
     viewDayTimer = setTimeout(() => {
       viewDayTimer = null;
       if (!viewDayKey) return;
@@ -466,8 +469,9 @@ export function createHome41(props) {
     </div>`;
   }
 
-  /* r44/r45: 지난 날 완료 기록 — 그 날 completedAt 이 찍힌 완료 항목 전부(읽기 전용 · 미래 예정 섞지 않음).
+  /* r44/r45/r46: 지난 날 완료 기록 — 그 날 completedAt 이 찍힌 완료 항목 전부(미래 예정 섞지 않음).
      r45: 프로젝트 하위 작업도 그날 실제로 끝낸 기록이므로 포함한다(캡슐 높이와 이 목록이 같은 기준).
+     r46: 읽기 전용을 풀어 체크 해제(완료 취소)·제목 편집·삭제를 오늘 할 일 행과 같은 패턴으로 할 수 있다.
      프로젝트 루트(카테고리 project)는 제외하고, 하위 작업 행에는 프로젝트 이름을 옅게 붙인다. */
   function pastDayHistory(st, dayKey) {
     const list = [];
@@ -481,14 +485,25 @@ export function createHome41(props) {
     list.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')) || String(a.title).localeCompare(String(b.title)));
     return list;
   }
+  /* r46: 지난 날 완료 기록 행 — 오늘 할 일 행(itemRow)과 같은 버튼·액션 패턴.
+     체크박스(완료 취소 = toggleDone) · 제목/연필(인라인 편집 = startRename) · 삭제(deleteItem).
+     완료 모양은 r39 3안(무채색 체크 + 1.8px 취소선) 그대로 두고, 완료 시각과 프로젝트 뱃지는 오른쪽에 유지한다. */
   function historyRow(it, projTitle) {
     const t = doneTimeLabel(it.completedAt);
-    return `<li class="h41-item is-done is-readonly" data-h41-item="${esc(it.id)}" data-h41-zone="history">
-      <span class="h41-check is-on" aria-hidden="true">${IC.check}</span>
-      <span class="h41-item-title">${esc(it.title)}</span>
+    const editing = hmRename && hmRename.id === it.id;
+    const titleHtml = editing
+      ? `<input type="text" class="h41-item-rename" data-h41-rename="${esc(it.id)}" value="${esc(it.title)}" aria-label="제목 수정" autocomplete="off" />`
+      : `<button type="button" class="h41-item-title" data-h41-act="rename" data-id="${esc(it.id)}" title="${esc(it.title)} — 제목 편집" aria-label="${esc(it.title)} — 제목 편집">${esc(it.title)}</button>`;
+    return `<li class="h41-item is-done is-history" data-h41-item="${esc(it.id)}" data-h41-zone="history">
+      <button type="button" class="h41-check is-on" data-h41-act="check" data-id="${esc(it.id)}" aria-label="완료 취소" title="완료 취소">${IC.check}</button>
+      ${titleHtml}
       ${projTitle ? `<span class="h41-done-proj" title="프로젝트: ${esc(projTitle)}">${esc(projTitle)}</span>` : ''}
       ${it.important ? `<span class="h41-star" title="중요" aria-label="중요">${IC.star}</span>` : ''}
       ${t ? `<span class="h41-done-time">${t}</span>` : ''}
+      <span class="h41-item-acts">
+        <button type="button" class="h41-item-btn" data-h41-act="rename" data-id="${esc(it.id)}" title="제목 수정" aria-label="제목 수정">${IC.edit}</button>
+        <button type="button" class="h41-item-btn" data-h41-act="delete" data-id="${esc(it.id)}" title="삭제" aria-label="삭제">${IC.trash}</button>
+      </span>
     </li>`;
   }
 
@@ -506,9 +521,10 @@ export function createHome41(props) {
     const heading = pastView
       ? `<h2 class="h41-card-title">${dotDate(viewDay)} (${dowKo(viewDay)}) 완료 기록</h2>`
       : '<h2 class="h41-card-title">오늘 할 일</h2>';
+    /* r46: 빠른 추가 입력줄이 열려 있으면 빈 상태 문구는 숨긴다 — 입력줄이 그 자리를 바로 대신한다 */
     const emptyHtml = pastView
       ? (list.length ? '' : '<div class="h41-empty">이 날은 기록된 할 일이 없어요.</div>')
-      : (list.length ? '' : '<div class="h41-empty">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>');
+      : (list.length || quickOpen === 'today' ? '' : '<div class="h41-empty">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>');
     todayEl.innerHTML = `
       <header class="h41-card-head h41-today-head">
         ${heading}
@@ -532,7 +548,7 @@ export function createHome41(props) {
       </header>
       <div class="h41-unsched-col">
         <ul class="h41-list h41-list-unsched" data-h41-list="unscheduled">${rows}</ul>
-        ${m.undated.length ? '' : '<div class="h41-empty">날짜 미정 할 일이 없어요.</div>'}
+        ${m.undated.length || quickOpen === 'unscheduled' ? '' : '<div class="h41-empty">날짜 미정 할 일이 없어요.</div>'}
         ${quickAreaHtml('unscheduled', '미정 할 일 추가')}
       </div>
       <footer class="h41-unsched-foot">
@@ -606,7 +622,7 @@ export function createHome41(props) {
           </div>
         </header>
         <ul class="h41-list h41-list-upcoming" data-h41-list="upcoming">${rowsHtml}</ul>
-        ${listCount || (!showingDay && pendingDate.length) ? '' : `<div class="h41-empty">${showingDay ? '이 날은 일정이 없어요.' : '다가오는 일정이 없어요.'}</div>`}
+        ${listCount || (!showingDay && pendingDate.length) || quickOpen === 'side' ? '' : `<div class="h41-empty">${showingDay ? '이 날은 일정이 없어요.' : '다가오는 일정이 없어요.'}</div>`}
         ${quickAreaHtml('side', showingDay ? `${dotDate(selectedDate)} 일정 추가` : '다가오는 일정 추가')}
       </div>`;
     syncDatePopover();
@@ -892,6 +908,7 @@ export function createHome41(props) {
   function startRename(id) {
     const it = store.getState().items[id];
     if (!it) return;
+    if (viewDayKey) armViewDayTimer();
     const row = root.querySelector(`.h41-item[data-h41-item="${id}"]`);
     const titleBtn = row && row.querySelector('.h41-item-title');
     if (!row || !titleBtn) return;
@@ -917,6 +934,7 @@ export function createHome41(props) {
       } else {
         render();
       }
+      if (viewDayKey) armViewDayTimer();
     };
     inp.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
@@ -1205,7 +1223,16 @@ export function createHome41(props) {
       toast('카드 배치를 기본값으로 되돌렸어요.', 'success', { actionLabel: '되돌리기', onAction: () => { layoutEngine.setLayout(prev); } });
       return;
     }
-    if (act === 'check' || act === 'title') { if (id) store.toggleDone(id); return; }
+    if (act === 'check' || act === 'title') {
+      if (id) {
+        // r46: 지난 날 완료 기록 행의 체크박스는 '완료 취소' — 완료 시각이 지워지고 그날 기록·주간 캡슐에서 빠진다
+        const inHistory = !!(el.closest && el.closest('.h41-list.is-history'));
+        const cur = inHistory ? store.getState().items[id] : null;
+        const res = store.toggleDone(id);
+        if (inHistory && cur && res) toast(`‘${cur.title}’ 완료를 취소했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      }
+      return;
+    }
     if (act === 'rename') { if (id) startRename(id); return; }
     if (act === 'delete') { if (id) deleteItem(id); return; }
     if (act === 'canvas-organize') {
@@ -1267,7 +1294,9 @@ export function createHome41(props) {
   }
 
   /* ------------------------------- 내비게이션 ------------------------------ */
-  function handleNav(kind) {
+  /* r46: 알림·설정은 왼쪽 레일 버튼 바로 옆에 뜬다(anchor = 클릭한 레일 버튼).
+     레일 버튼은 호버/핀 상태에 따라 폭이 달라지므로 app.js가 그 시점의 실제 위치를 잰다. */
+  function handleNav(kind, trigger) {
     if (kind === 'home') { if (ui.setPcView) ui.setPcView('today'); const sc = document.getElementById('today-scroll'); if (sc) sc.scrollTop = 0; return; }
     if (kind === 'canvas') { if (ui.setPcView) ui.setPcView('canvas'); return; }
     if (kind === 'projects' || kind === 'tasks') {
@@ -1277,20 +1306,49 @@ export function createHome41(props) {
     }
     if (kind === 'notes') { openDrawer('notes'); return; }
     if (kind === 'archive') { openDrawer('archive'); return; }
-    if (kind === 'alerts') { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
+    if (kind === 'alerts') {
+      const qp = document.getElementById('question-popup');
+      if (qp && !qp.hidden) { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
+      if (ui.openBell) { ui.openBell(trigger || null); return; }
+      const b = document.getElementById('bell-btn'); if (b) b.click(); return;
+    }
     if (kind === 'timer') { openTimerModal(); return; }
-    if (kind === 'settings') { const b = document.getElementById('settings-btn'); if (b) b.click(); return; }
+    if (kind === 'settings') {
+      if (ui.openSettings) { ui.openSettings(trigger || null); return; }
+      const b = document.getElementById('settings-btn'); if (b) b.click(); return;
+    }
   }
 
   /* ------------------------------- 이벤트 ---------------------------------- */
+  /* r46: 타이머 카드(#h41-focus)의 빈 표면(링·탭·숫자·버튼·리사이즈 핸들 밖 여백)을
+     짧게(200ms 미만 · 6px 미만 이동) 누르면 간단히 보기(배경 제거)로 전환한다.
+     200ms 이상 꾹 누르거나 6px 이상 끌면 카드 이동이므로 미니로 바뀌지 않는다. */
+  const FOCUS_NO_TOGGLE_SEL = '[data-tw-act], .tw-tabs, .tw-tab, .tw-time-input, .tw-time-edit, button, a, input, textarea, select, [data-h41-resize]';
+  root.addEventListener('pointerdown', (e) => {
+    const t = e.target;
+    if (!t || !t.closest || !t.closest('#h41-focus') || t.closest(FOCUS_NO_TOGGLE_SEL)) { focusCardDown = null; return; }
+    focusCardDown = { x: e.clientX, y: e.clientY, t: Date.now() };
+  }, true);
   root.addEventListener('click', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
+    if (t.closest('#h41-focus')) {
+      const d = focusCardDown;
+      focusCardDown = null;
+      if (d && !t.closest(FOCUS_NO_TOGGLE_SEL) && (Date.now() - d.t) < 200 && Math.hypot((e.clientX || 0) - d.x, (e.clientY || 0) - d.y) < 6) {
+        twToggleFocusMini();
+        return;
+      }
+    } else {
+      focusCardDown = null;
+    }
+    // r46: 지난 날 완료 기록 행(체크·제목·연필·삭제)을 조작하면 10분 자동 복귀 타이머를 다시 시작한다
+    if (viewDayKey && t.closest('.h41-list.is-history')) armViewDayTimer();
     // r45: 우측 컴팩트 집중 도구에서도 링을 누르면 간단히 보기(투명) 전환이 동작한다(아래 timewidgets 클릭 핸들러가 처리)
     const pillBtn = t.closest('[data-h41-pill-act]');
     if (pillBtn) { e.preventDefault(); handlePillAct(pillBtn); return; }
     const nav = t.closest('[data-h41-nav]');
-    if (nav) { e.preventDefault(); e.stopPropagation(); handleNav(nav.dataset.h41Nav); return; }
+    if (nav) { e.preventDefault(); e.stopPropagation(); handleNav(nav.dataset.h41Nav, nav); return; }
     const pin = t.closest('#h41-pin');
     if (pin) {
       pinned = !pinned;
@@ -1366,6 +1424,7 @@ export function createHome41(props) {
       const k = z.dataset.h41Zone;
       if (k === 'upcoming') return z.classList.contains('h41-upcoming') ? 'upcoming' : null;
       if (k === 'day') return null;
+      if (k === 'history') return null; // r46: 지난 날 기록은 드롭 대상이 아니다(끌어다 놓아도 옮겨지지 않음)
       return k;
     }
     // r42: 우측 캘린더 영역 어디에 놓아도 날짜를 선택했으면 그 날짜로
@@ -1523,12 +1582,16 @@ export function createHome41(props) {
     render,
     checkCelebrations: () => checkCelebrations(store.getState()),
     resetBaseline: () => { progressBaseline = snapshotProjectProgress(store.getState()); },
-    openNav: (kind) => { if (kind === 'notes' || kind === 'archive') openDrawer(kind); },
+    openNav: (kind) => {
+      if (kind === 'notes' || kind === 'archive') openDrawer(kind);
+      else if (kind === 'timer') openTimerModal();
+    },
     getState: () => ({
       pillOpen, selectedDate, quickOpen, pendingDate: pendingDate.slice(), pinned,
       viewDayKey: currentViewDay(store.today()),
       viewDayAutoReturnMs: VIEW_DAY_AUTO_RETURN_MS,
       viewDayTimerScheduled: !!viewDayTimer,
+      viewDayTimerResets,
       layoutCustom: layoutEngine.isCustom(),
       layout: layoutEngine.getLayout(),
     }),

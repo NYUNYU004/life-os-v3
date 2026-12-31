@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 14:52:33",
-  "total": 797,
+  "generatedAt": "2026-12-31 15:37:50",
+  "total": 804,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231e",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231f",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231e",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231f",
       "ok": true,
       "detail": ""
     },
@@ -299,7 +299,7 @@
       "detail": ""
     },
     {
-      "name": "r44 자산 버전 r17-20261231e 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b/c 잔존 0)",
+      "name": "r46 자산 버전 r17-20261231f 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231e'}"
+      "detail": "{'r17-20261231f'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3224,7 +3224,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231e",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231f",
       "ok": true,
       "detail": ""
     },
@@ -3809,7 +3809,7 @@
       "detail": ""
     },
     {
-      "name": "r45 r41 레일 내비 4항목(홈·캔버스·메모·보관함) — 중복 프로젝트·할 일 제거 · 하단 유틸(알림·타이머·테마·설정) · 중복 id=home-nav 제거(home-nav-legacy)",
+      "name": "r46 r41 레일 내비 4항목(홈·캔버스·메모·보관함) — 중복 프로젝트·할 일 제거 · 하단 유틸 알림·테마·설정만(타이머 버튼 제거) · 중복 id=home-nav 제거(home-nav-legacy)",
       "ok": true,
       "detail": ""
     },
@@ -3874,7 +3874,7 @@
       "detail": ""
     },
     {
-      "name": "r42 home41.js: 1920 와이드 대응(본문 max 1440 중앙) · 선택한 날짜 드롭 직행(moveToDate) · 날짜 캘린더 셀 드롭 · 다가오는 일정 빠른 추가(quick key side) · 달력 점(파랑 통일·안쪽 4px)",
+      "name": "r42/r46 home41.js: 1920·울트라와이드 대응(1181px 이상 본문 max-width none 좌우 28px — 검은 여백 제거) · 선택한 날짜 드롭 직행(moveToDate) · 날짜 캘린더 셀 드롭 · 다가오는 일정 빠른 추가(quick key side) · 달력 점(파랑 통일·안쪽 4px)",
       "ok": true,
       "detail": ""
     },
@@ -3904,12 +3904,12 @@
       "detail": ""
     },
     {
-      "name": "r43 styles.css 그리드: #h41-side 1행(오늘·미정과 같은 행) · #h41-focus 2행(진행 중 프로젝트와 같은 행·바닥선) · 16px gap · .h41-focus-card 카드 표면",
+      "name": "r43/r46 styles.css 그리드: #h41-side 1행(오늘·미정과 같은 행) · #h41-focus 2행(진행 중 프로젝트와 같은 행·바닥선) · 16px gap · .h41-focus-card 카드 표면 · 연목 134px",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r43 styles.css 타이머 링 정중앙: .h41-focus-widget .tw-ring-center padding-top 8px 보정(숫자 줄상자·▷ 버튼 여백 차이 4px 상쇄) · 링 116px · 숫자 26px",
+      "name": "r43/r46 styles.css 타이머 링 정중앙: .h41-focus-widget .tw-ring-center padding-top 8px 보정(숫자 줄상자·▷ 버튼 여백 차이 4px 상쇄) · 링 132px · 숫자 30px · 입력칸 100px/23px",
       "ok": true,
       "detail": ""
     },
@@ -3949,7 +3949,7 @@
       "detail": ""
     },
     {
-      "name": "r45 home41.js: 주간 캡슐 — 실제 완료 기록(pastDayHistory)과 같은 필터로 집계(dayDoneCount) · 과거/오늘/미래 클래스(is-past/is-today/is-future/is-zero) · data-done · 개 완료 라벨 · 캡슐 선택은 달력과 무관(is-view 제거) · 10분 자동 복귀 · 읽기 전용 기록",
+      "name": "r45/r46 home41.js: 주간 캡슐 — 실제 완료 기록(pastDayHistory)과 같은 필터로 집계(dayDoneCount) · 과거/오늘/미래 클래스(is-past/is-today/is-future/is-zero) · data-done · 개 완료 라벨 · 캡슐 선택은 달력과 무관(is-view 제거) · 10분 자동 복귀 · 지난 날 기록 행은 체크 해제·편집·삭제 가능(historyRow 버튼·완료 취소 토스트·타이머 재시작)",
       "ok": true,
       "detail": ""
     },
@@ -3969,7 +3969,7 @@
       "detail": ""
     },
     {
-      "name": "r45 styles.css: 홈(today-mode) 설정 팝업 표시(settings-wrap 0크기·overflow visible, btn만 숨김) · 타이머 간단히 보기(.h41-focus-card.is-mini 투명·테두리·패딩 제거·탭 숨김·링 148px) · 시간 입력칸(92px/21px) · 타이머 카드 중앙 유지",
+      "name": "r45/r46 styles.css: 홈(today-mode) 설정 팝업 표시(settings-wrap 0크기·overflow visible, btn만 숨김) · 타이머 간단히 보기(.h41-focus-card.is-mini 투명·테두리·패딩 제거·탭 숨김·링 148px) · 시간 입력칸(100px/23px) · 타이머 카드 여백 축소(패딩 9/12/7 · 링 132 · 휴지 통 건실) · 카드 빈칸 클릭 커서",
       "ok": true,
       "detail": ""
     },
@@ -3984,7 +3984,42 @@
       "detail": ""
     },
     {
-      "name": "r45 r41-selftest(F11~F20): 무테두리 오른쪽 + · 주간 캡슐 r45(과거/미래 색 · 실제 기록 높이 · 선택 알약 · 달력 비연동) · 그립 제거 카드 표면 꾹 누르기 이동 · 크기 보존 스왑/되돌리기 · 리사이즈(타이머 포함) · 새로고침 유지 · 초기화 · 설정 열림/초기화 · 타이머 간단히 보기/입력칸 · 메모 툴바",
+      "name": "r45/r46 r41-selftest(F11~F30): 무테두리 오른쪽 + · 주간 캡슐 r45(과거/미래 색 · 실제 기록 높이 · 선택 알약 · 달력 비연동) · 그립 제거 카드 표면 꾹 누르기 이동 · 크기 보존 스왑/되돌리기 · 리사이즈(타이머 포함) · 새로고침 유지 · 초기화 · 설정 열림/초기화 · 타이머 간단히 보기/입력칸 · 메모 툴바 · 과거 기록 편집/해제/삭제/Undo · 레일 팝오버 위치 · 캔버스 레일 호버 · 빈 상태 숨김 · 타이머 빈칸 클릭 · 울트라와이드",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 home41.js: 지난 날 완료 기록 행 — 버튼 체크(완료 취소 토스트·inHistory) · 제목/연필 인라인 편집(rename) · 휴지통 삭제(delete) · h41-item-acts · history 드롭 차단 · 10분 타이머 재시작(viewDayTimerResets) · is-readonly 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 home41.js: 레일 알림·설정은 클릭한 레일 버튼을 앵커로(ui.openBell·ui.openSettings) · openNav('timer') 유지 · 빈 상태 문구는 빠른 추가 입력줄이 열리면 숨김(today/unscheduled/side 3줄역) · 타이머 카드 빈 표면 짧은 클릭(<200ms·<6px)으로 간단히 보기 토글(꾹 누르기/끌기는 제외)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 app.js: 레일 팝오버 위치 — api.openBell/openSettings 이미 앵커 전달 · anchorEdgeRight(레일 펼침 200px 기준) · positionQuestionPopup 라이브 left·240ms 재적용 · openSettingsPopup left = 펼친 레일+10 · handleTvNav(kind, trigger) · 바깥 클릭 예외에 data-h41-nav 포함",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 index.html: 레일 하단 알림·테마·설정만(data-h41-nav=timer 없음) · 캔버스 레일 .cv-nav-inner 감쌈 + cv-nav-label 라벨 유지 · 선택 도구 필 #selection-bar 가 #canvas-viewport 바로 아래로 이동",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 styles.css: 울트라와이드(@media min-width 1181px .h41-main max-width none 좌우 28px · 1800px 그리드 확장·주간 높이 상한) · 캔버스 레일 호버 오버레이(.cv-nav-inner absolute 64→200 · :hover/.is-open · 라벨 표시 · 폭 유지로 0px 밀림) · 선택 도구 필 canvas-mode top 10px/bottom auto",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 canvas.js: 선택 도구 필을 뷰포트 안으로 옮긴 뒤 — onPointerDown·viewport click·dblclick·contextmenu 가 #selection-bar 위 입력을 캔버스 제스처로 삼키지 않는다",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r46 selftest: F21~F31 마커 — 과거 기록 해제·편집·삭제·Undo·하위 작업·타이머 · 레일 팝오버 · 캔버스 레일 호버 · 레일 타이머 제거 · 빈 상태 숨김 · 타이머 카드 빈칸 클릭 · 선택 필 상단",
       "ok": true,
       "detail": ""
     }

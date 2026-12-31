@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261231e';
+} from './store.js?v=r17-20261231f';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261231e';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261231e';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231e';
+} from './workspace.js?v=r17-20261231f';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261231f';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231f';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -5885,6 +5885,8 @@ export function createCanvasController({ store, root, ui }) {
 
   function onPointerDown(e) {
     if (e.button === 2) return;
+    // r46: 뷰포트 안으로 옮긴 선택 도구 필(버튼·스크롤) 위의 포인터는 캔버스 팬·선택에 쓰지 않는다
+    if (e.target && e.target.closest && e.target.closest('#selection-bar')) return;
     const ptype = pointerTypeOf(e);
     // A checklist drag owns its pointer until release; a second finger must not start a pinch.
     if (subDrag) {
@@ -7021,6 +7023,7 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function onViewportDblClick(e) {
+    if (e.target && e.target.closest && e.target.closest('#selection-bar')) return;
     if (!isEmptyCanvasTarget(e.target)) return;
     if (Date.now() - lastTouchCreateAt < 600) return; // 터치 두 번 탭과 중복 생성 방지
     e.preventDefault();
@@ -7966,6 +7969,7 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   function onViewportContextMenu(e) {
+    if (e.target && e.target.closest && e.target.closest('#selection-bar')) return;
     // Ctrl/Cmd 박스 선택 중(또는 Ctrl+드래그 직후)에는 브라우저 컨텍스트 메뉴가 끼어들지 않게 한다.
     if ((drag && drag.kind === 'marquee') || Date.now() - lastMarqueeEndAt < 400) {
       if (typeof e.preventDefault === 'function') e.preventDefault();
@@ -9055,6 +9059,8 @@ export function createCanvasController({ store, root, ui }) {
     });
   }
   viewport.addEventListener('click', (e) => {
+    // r46: 선택 도구 필 클릭은 캔버스 빈 곳 클릭(선택 해제)으로 새지 않게
+    if (e.target.closest && e.target.closest('#selection-bar')) return;
     // 17절 노드 주변 빠른 편집 메뉴
     if (e.target.closest && e.target.closest('#node-quickbar')) {
       onQuickbarClick(e);

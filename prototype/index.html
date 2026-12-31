@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261231e" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261231f" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -187,10 +187,6 @@
                   <span class="h41-nav-label">알림</span>
                   <span id="h41-alert-badge" class="h41-badge" hidden>0</span>
                 </button>
-                <button type="button" class="h41-nav-item" data-h41-nav="timer" title="타이머 · 스톱워치" aria-label="타이머 · 스톱워치">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5"/></svg>
-                  <span class="h41-nav-label">타이머</span>
-                </button>
                 <button type="button" class="h41-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
                   <svg class="nav-theme-ico nav-theme-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
                   <svg class="nav-theme-ico nav-theme-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg>
@@ -332,6 +328,7 @@
       <div class="workspace">
         <!-- r12: 캔버스 공통 내비게이션 — 홈과 같은 항목, 아이콘 중심 축소형(레일) 기본 -->
         <aside id="canvas-nav" class="cv-nav tv-nav" aria-label="캔버스 내비게이션">
+          <div class="cv-nav-inner">
           <nav class="tv-nav-list">
             <button type="button" class="tv-nav-item" data-tvnav="home" title="홈 · 오늘 보기" aria-label="홈">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
@@ -379,6 +376,7 @@
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
               <span class="cv-nav-label">설정</span>
             </button>
+          </div>
           </div>
         </aside>
 
@@ -434,19 +432,6 @@
           </div>
 
 
-          <!-- 선택했을 때만 나타나는 플로팅 필 -->
-          <div id="selection-bar" class="selection-bar" role="toolbar" aria-label="선택 도구" hidden>
-            <span id="selection-info" class="tb-selinfo" aria-live="polite"></span>
-            <button type="button" class="tb-btn" data-sel-action="arrange-selected" title="선택한 노드만 전체 정렬">선택 정렬</button>
-            <button type="button" class="tb-btn" data-sel-action="lock" title="선택 노드 위치 고정 (L)">🔒 고정</button>
-            <button type="button" class="tb-btn" data-sel-action="collapse" title="선택 노드 접기/펼치기 (C)">▾ 접기</button>
-            <button type="button" class="tb-btn" data-sel-action="group" title="선택 노드 그룹화 (Ctrl+G)">▣ 그룹</button>
-            <button type="button" class="tb-btn" data-sel-action="detach" title="상위 프로젝트와의 연결만 해제 — 작업은 독립 작업으로 유지">연결 해제</button>
-            <button type="button" class="tb-btn" data-sel-action="remove-node" title="캔버스에서 노드만 숨김 (데이터는 목록·체크리스트에 유지)">⊖ 숨기기</button>
-            <button type="button" class="tb-btn tb-danger" data-sel-action="delete-data" title="작업 데이터 삭제 (Delete) — 체크리스트로 되살아나지 않음 · Undo 지원">🗑 삭제</button>
-            <button type="button" class="tb-btn" data-sel-action="delete-edge" title="선택한 연결 삭제">연결 삭제</button>
-          </div>
-
           <!-- 뷰포트 + 하단 도킹 영역 -->
           <div id="canvas-main" class="canvas-main">
           <div class="canvas-toolstrip">        <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
@@ -478,6 +463,18 @@
           </div>
         </div><div id="active-filter-chips" class="active-filter-chips" aria-live="polite"></div></div>
           <div id="canvas-viewport" class="canvas-viewport" tabindex="-1">
+            <!-- r46: 선택했을 때만 나타나는 플로팅 필 — 캔버스 뷰포트 상단 중앙(툴스트립·하단 도킹 위젯을 가리지 않음) -->
+            <div id="selection-bar" class="selection-bar" role="toolbar" aria-label="선택 도구" hidden>
+              <span id="selection-info" class="tb-selinfo" aria-live="polite"></span>
+              <button type="button" class="tb-btn" data-sel-action="arrange-selected" title="선택한 노드만 전체 정렬">선택 정렬</button>
+              <button type="button" class="tb-btn" data-sel-action="lock" title="선택 노드 위치 고정 (L)">🔒 고정</button>
+              <button type="button" class="tb-btn" data-sel-action="collapse" title="선택 노드 접기/펼치기 (C)">▾ 접기</button>
+              <button type="button" class="tb-btn" data-sel-action="group" title="선택 노드 그룹화 (Ctrl+G)">▣ 그룹</button>
+              <button type="button" class="tb-btn" data-sel-action="detach" title="상위 프로젝트와의 연결만 해제 — 작업은 독립 작업으로 유지">연결 해제</button>
+              <button type="button" class="tb-btn" data-sel-action="remove-node" title="캔버스에서 노드만 숨김 (데이터는 목록·체크리스트에 유지)">⊖ 숨기기</button>
+              <button type="button" class="tb-btn tb-danger" data-sel-action="delete-data" title="작업 데이터 삭제 (Delete) — 체크리스트로 되살아나지 않음 · Undo 지원">🗑 삭제</button>
+              <button type="button" class="tb-btn" data-sel-action="delete-edge" title="선택한 연결 삭제">연결 삭제</button>
+            </div>
             <div id="canvas-world" class="canvas-world">
               <svg id="edge-layer" class="edge-layer" xmlns="http://www.w3.org/2000/svg"></svg>
               <svg id="temp-layer" class="edge-layer temp-layer" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -690,6 +687,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261231e"></script>
+    <script type="module" src="./src/app.js?v=r17-20261231f"></script>
   </body>
 </html>
