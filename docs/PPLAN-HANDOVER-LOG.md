@@ -3243,3 +3243,47 @@ python3 verification/run_dom_smoke.py
 - 혼합(hybrid) 테마는 보기별로 상단바 배경이 다르다: 홈은 흰 바(라이트 로고), 캔버스는 기존 `#1D4ED8` 파란 배너(파란 P. + 화이트 워드마크). 좌표는 두 보기에서 동일하다.
 - 홈의 `#h41-date` 요소는 호환을 위해 DOM 에 남기고 CSS 로만 숨겼다(셀프테스트의 바깥 클릭 대상으로 사용).
 - r53(1f101c8, `r17-20270101b`) 배포 직후 진행한 썸 드래그 실측에서, 썸을 끄는 동안 홈 카드 드래그(꾹 누르기 이동)가 같이 시작되어 카드가 80~112px 밀리는 회귀를 발견해 r53.1(a92630b)에서 `.h41-proj-sb` 를 카드 드래그 제외 목록에 넣어 고쳤고, 자산 버전을 `r17-20270101c` 로 올려 재배포·재검증했다(F75 에 썸 드래그 시 카드 이동 0 검사 추가).
+
+### 73. r54 — 미니(배경 제거) 플로팅 링 우클릭 메뉴 · 간단히 보기 전환에도 홈 집중 도구 자리 고정 — 자산 버전 `r17-20270101d`
+
+#### 73.1 요청 (2027-01-01)
+- 사용자 제보: **"이거 한번눌러서 배경제거한 상태면은 그 우클릭 기능사라지네. 그리고 그거 배경제거하고 안하고 일때 옆에 프로젝트는 왜 움직임?"**
+- **Bug 1** — 간단히 보기(배경 제거 · `.tw-mini-float`) 상태에서 집중 도구 우클릭 메뉴(`캔버스에 올리기` · `전체 보기/간단히 보기`)가 사라짐. 원인: `home41.js` 의 `contextmenu` 가 `#today-view` 안 `#h41-focus` 에만 붙어 있었고, 미니 플로팅 링은 `document.body` 포털(`#tw-mini-float`)이라 이벤트가 닿지 않았음.
+- **Bug 2** — 배경 제거를 켜고 끌 때 옆 `진행 중 프로젝트` 카드가 움직임. 원인: 기본 그리드의 2행이 `auto` 라 미니가 되면 `#h41-focus` 내용 높이(187px → 159.25px)만큼 행이 줄고 `#h41-projects` 높이·`.h41-proj-track` 높이가 따라 줄었음. 커스텀 배치(`home41-layout.js`)에서는 자동 높이(`h:0`) 집중 도구 아래 카드의 y 좌표까지 밀렸음.
+- `mobile.js` 기능 변경 금지(자산 버전 문자열만). 라이브 검증은 `?isolated=1` ONLY — 실제 동기화 문서 `jenyu_il5EkdWuucIH` 쓰기 0.
+
+#### 73.2 변경
+- `prototype/src/home41.js`
+  - 우클릭: `root` 의 contextmenu 는 프로젝트 카드만 처리. **document 위임 `contextmenu` 추가** — `t.closest('#h41-focus, .tw-mini-float, [data-tw-mini-float]')` 이면 `preventDefault()` 후 같은 `showFocusMenu(e.clientX, e.clientY)` 호출(`.h41-focus-menu`, `z-index 470`).
+  - 자리 잠금: `syncFocusSlotLock()` · `unlockFocusSlot()` · `FOCUS_SLOT_LOCK_ATTR='data-h41-slot-lock'`. 미니 중에는 `is-mini`·`minHeight` 를 잠시 걷고 **`offsetHeight`(CSS transform 영향 없음)** 로 전체 높이를 재 `#h41-focus { min-height: Hpx }` 로 잠근다. 기본 그리드 2행 auto 높이와 커스텀 절대 배치 높이가 미니 전후 동일하게 유지됨.
+  - `render()` 에서 `renderFocus()` 직후 `syncFocusSlotLock()` · `document` `pplan:focus-mini-change` 수신 시 잠금 후 `layoutEngine.apply()` · `updateProjArrows()` · `resize` 시 재측정 · 미니 중 집중 도구 카드 리사이즈 핸들을 잡으면 잠금 해제.
+- `prototype/src/timewidgets.js`
+  - `twToggleFocusMini()` 끝에서 `document.dispatchEvent(new CustomEvent('pplan:focus-mini-change', { detail: { mini, prev } }))` (기존 `dispatchFocusHeightReset` 처럼 방어적 가드).
+- 버전 문자열 `r17-20270101c` → `r17-20270101d` (`index.html`·모든 `src/*.js` import·r29/r33/r36 셀프테스트). `mobile.js` 는 버전 문자열만 변경.
+- `prototype/tests/r41-selftest.html` **F76~F77 추가(120 → 122검사)**
+  - F76: 홈에서 미니 진입 → `#tw-mini-float` 우클릭 → `.h41-focus-menu`(`캔버스에 올리기`·`전체 보기`, z 470, elementFromPoint 메뉴) · 우클릭만으로 미니 유지 · `캔버스에 올리기` → `canvas.workspace.widgets.focus.present=true`+메뉴 닫힘 · `전체 보기` → 미니 해제.
+  - F77: 홈에서 미니 ON/OFF 반복 → `#h41-projects` rect `{x,y,w,h}` · `.h41-proj-track` `{clientWidth,scrollWidth,scrollLeft}` Δ 0px — 기본 그리드 + 커스텀 배치(`focus h:0` 왼쪽·`projects` 아래 행) 모두 · 잠금·해제 확인.
+- `verification/run_static_checks.py`: 버전 d 갱신 + 이전 버전 잔존 목록(`r17-20261231j/k`, `r17-20270101a/b/c`) · **r54 검사 3건 추가(854 → 857검사)**.
+
+#### 73.3 검증 (로컬 · Headless Chromium)
+- `run_logic_tests.py` **815 / 815** · `run_static_checks.py` **857 / 857**(대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **122 / 122**(페이지 오류 0).
+- 로컬 실측: 기본 그리드 미니 ON/OFF `#h41-projects` `(84, 623.5, 1012, 187)` 고정 · 트랙 `cw 978 sw 1815 sl 400` 유지 · 커스텀 자동 높이 배치 `(84, 796.5, 992, 159.25)` 고정 · 캔버스 왕복·새로고침(미니 저장) 후에도 `187px` 잠금 유지.
+
+#### 73.4 배포·라이브 검증
+- `main` **`390b6ae`**(자산 `r17-20270101d`) · Pages `built` 확인.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r54_live_report.json`) · 라이브 셀프테스트 **122 / 122** · 페이지 오류 0 · 콘솔 error/warning 0.
+- 라이브 실측(1440×900 · dark · `?isolated=1`):
+
+| 상태 | #h41-projects (x, y, w, h) | 트랙 (clientW, scrollW, scrollLeft) | Δ |
+|---|---|---|---|
+| 미니 OFF | 84, 623.5, 1012, 187 | 978, 1815, 300 | — |
+| 미니 ON | 84, 623.5, 1012, 187 | 978, 1815, 300 | **0px** |
+| 미니 OFF 복귀 | 84, 623.5, 1012, 187 | 978, 1815, 300 | **0px** |
+
+- 라이브 우클릭: 플로팅 링(`#tw-mini-float` 1176,633,172,168 · z 390) 우클릭 → `.h41-focus-menu` `1260,717,172,80` · z `470` · 메뉴 중심 `elementFromPoint` = 메뉴 · 항목 `캔버스에 올리기 / 전체 보기` · 우클릭 뒤에도 `is-mini true`·플로팅 링 표시·잠금 `187`. `캔버스에 올리기` 클릭 → `widgets.focus.present true` · 메뉴 닫힘 · 토스트 · 미니 유지. `전체 보기` 클릭 → 미니 OFF·플로팅 숨김·잠금 해제.
+- 라이브 캡처(`browser/`): `r54-LIVE-mini-ctxmenu.png`(배경 제거 플로팅 링 위로 우클릭 메뉴 열림) · `r54-LIVE-projects-stable.png`(미니 상태에서도 `진행 중 프로젝트` 카드 그대로) · `r54-LIVE-mini-ctxmenu-crop.png`(확대 크롭).
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 73.5 참고·한계
+- 잠금은 미니 중 `#h41-focus` 에 인라인 `min-height`(잠금 높이 `data-h41-slot-lock`)를 걸고, 미니가 풀리거나 홈이 아닌 보기·리사이즈 시작 시 해제한다. 잠금 높이는 `offsetHeight`(정수 레이아웃 높이)라 화면 전환 페이드·스케일(`scale(.985)`) 중에도 정확하고, 캔버스 보기에서 미니를 켠 경우 홈으로 돌아올 때 `render()` 에서 다시 잰다.
+- 플로팅 링 우클릭은 왼쪽 버튼 전용인 드래그·미니 토글 핸들러에 잡히지 않으며, 메뉴 항목 클릭은 기존 document 클릭 위임(`data-h41-focus-menu-act`)을 그대로 탄다.

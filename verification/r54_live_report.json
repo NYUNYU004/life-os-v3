@@ -1,0 +1,330 @@
+{
+ "commit": "390b6ae",
+ "assetVersion": "r17-20270101d",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "4101ebc5309c66ad",
+   "live": "4101ebc5309c66ad",
+   "match": true
+  },
+  "styles.css": {
+   "local": "6afdd95a4cbc53e6",
+   "live": "6afdd95a4cbc53e6",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "af2c7ce8fa6d2c74",
+   "live": "af2c7ce8fa6d2c74",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "55d701789a552992",
+   "live": "55d701789a552992",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "eb34e8c859b707a3",
+   "live": "eb34e8c859b707a3",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "b2c262fcd718cd8e",
+   "live": "b2c262fcd718cd8e",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "49923f3a10602097",
+   "live": "49923f3a10602097",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "08f21b58eae5ca83",
+   "live": "08f21b58eae5ca83",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "5f70bdfc853ba729",
+   "live": "5f70bdfc853ba729",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "7155f57160cb3948",
+   "live": "7155f57160cb3948",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "0131c6ffd5eb5a22",
+   "live": "0131c6ffd5eb5a22",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "fa26cd4fe444e35a",
+   "live": "fa26cd4fe444e35a",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "accb6318f3bf3c6e",
+   "live": "accb6318f3bf3c6e",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "33994bc18706666d",
+   "live": "33994bc18706666d",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "51b0b3aa9720c8e0",
+   "live": "51b0b3aa9720c8e0",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "8110aa00fe86325d",
+   "live": "8110aa00fe86325d",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 122,
+  "failed": 0,
+  "total": 122,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "live": {
+  "before": {
+   "projects": {
+    "x": 84,
+    "y": 623.5,
+    "w": 1012,
+    "h": 187
+   },
+   "focus": {
+    "x": 1112,
+    "y": 623.5,
+    "w": 300,
+    "h": 187
+   },
+   "grid": {
+    "x": 84,
+    "y": 157.5,
+    "w": 1328,
+    "h": 653
+   },
+   "track": {
+    "cw": 978,
+    "sw": 1815,
+    "sl": 300,
+    "ch": 109
+   },
+   "mini": false,
+   "lock": null,
+   "float": null,
+   "menu": null,
+   "canvasFocusPresent": true,
+   "toast": null,
+   "body": "today-mode"
+  },
+  "on": {
+   "projects": {
+    "x": 84,
+    "y": 623.5,
+    "w": 1012,
+    "h": 187
+   },
+   "focus": {
+    "x": 1112,
+    "y": 623.5,
+    "w": 300,
+    "h": 187
+   },
+   "grid": {
+    "x": 84,
+    "y": 157.5,
+    "w": 1328,
+    "h": 653
+   },
+   "track": {
+    "cw": 978,
+    "sw": 1815,
+    "sl": 300,
+    "ch": 109
+   },
+   "mini": true,
+   "lock": "187",
+   "float": {
+    "hidden": false,
+    "r": {
+     "x": 1176,
+     "y": 633,
+     "w": 172,
+     "h": 168
+    }
+   },
+   "menu": null,
+   "canvasFocusPresent": true,
+   "toast": null,
+   "body": "today-mode tw-float-on"
+  },
+  "rightClick": {
+   "menu": {
+    "text": "캔버스에 올리기\n전체 보기",
+    "rect": {
+     "x": 1260,
+     "y": 717,
+     "w": 172,
+     "h": 80
+    },
+    "z": "470"
+   },
+   "top": {
+    "inMenu": true,
+    "z": "470",
+    "rect": [
+     1260,
+     717,
+     172,
+     80
+    ]
+   },
+   "mini": true,
+   "floatHidden": false,
+   "lock": "187"
+  },
+  "canvasShow": {
+   "canvasFocusPresent": true,
+   "menuClosed": true,
+   "miniStayed": true,
+   "toast": "‘집중 도구’ 위젯을 노드 캔버스에도 표시했어요.\n캔버스로 가기\n✕"
+  },
+  "off": {
+   "projects": {
+    "x": 84,
+    "y": 623.5,
+    "w": 1012,
+    "h": 187
+   },
+   "focus": {
+    "x": 1112,
+    "y": 623.5,
+    "w": 300,
+    "h": 187
+   },
+   "grid": {
+    "x": 84,
+    "y": 157.5,
+    "w": 1328,
+    "h": 653
+   },
+   "track": {
+    "cw": 978,
+    "sw": 1815,
+    "sl": 300,
+    "ch": 109
+   },
+   "mini": false,
+   "lock": null,
+   "float": {
+    "hidden": true,
+    "r": {
+     "x": 0,
+     "y": 0,
+     "w": 0,
+     "h": 0
+    }
+   },
+   "menu": null,
+   "canvasFocusPresent": true,
+   "toast": "‘집중 도구’ 위젯을 노드 캔버스에도 표시했어요.\n캔버스로 가기\n✕",
+   "body": "today-mode"
+  },
+  "dOn": {
+   "x": 0,
+   "y": 0.0,
+   "w": 0,
+   "h": 0
+  },
+  "dOff": {
+   "x": 0,
+   "y": 0.0,
+   "w": 0,
+   "h": 0
+  },
+  "dOnTrack": {
+   "cw": 0,
+   "sw": 0,
+   "sl": 0
+  },
+  "dOffTrack": {
+   "cw": 0,
+   "sw": 0,
+   "sl": 0
+  },
+  "stableShot": {
+   "clean": {
+    "x": 84,
+    "y": 623.5,
+    "w": 1012,
+    "h": 187
+   },
+   "mini": {
+    "x": 84,
+    "y": 623.5,
+    "w": 1012,
+    "h": 187
+   },
+   "d": {
+    "x": 0,
+    "y": 0.0,
+    "w": 0,
+    "h": 0
+   },
+   "td": {
+    "cw": 0,
+    "sw": 0,
+    "sl": 0
+   },
+   "lock": "187",
+   "track": {
+    "cw": 978,
+    "sw": 1815,
+    "sl": 0,
+    "ch": 109
+   }
+  },
+  "miniButtonLabel": "전체 보기"
+ },
+ "deltaZero": true,
+ "rightClickMenuOk": true,
+ "canvasShowOk": true,
+ "page_errors": [],
+ "console_errors_warnings": []
+}
