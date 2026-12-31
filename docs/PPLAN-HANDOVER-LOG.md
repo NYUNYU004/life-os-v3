@@ -2582,3 +2582,44 @@ python3 verification/run_dom_smoke.py
 #### 61.5 참고·한계
 - 다가오는 일정 헤더 `+`는 날짜를 콕 선택하지 않은 상태에선 내일 날짜로 추가한다(달력에서 날짜를 먼저 고르면 그 날짜).
 - 캔버스 다크에서 프로젝트 노드는 `#10141C`+`#2E5CC5` 테두리, 라이트에선 `#E7EEFF`+`#C7D4F5`(r39 2단계 완료 체크·취소선, r40 프로젝트 변환 제자리 동작은 그대로).
+
+
+---
+
+### 62. r43 — 홈 C안(큰 숫자 100% + 세로 캡슐 주간 스펙트럼)·독립 집중 도구·목록 아래 + 빠른 추가·파란 달력 점
+
+#### 62.1 요청 (2026-12-31)
+- "레이아웃을 반영하란 소리임" · "오늘 진행률 카드가 상단에 붙어 비어 보인다" — `오늘 할 일` 안 좌측 진행률 카드를 **C안 · 큰 숫자 100% + 세로 캡슐 주간 스펙트럼**으로 교체(원형 링·가로 바·`D-0` 중복 칩 제거). `downloads/r43-optC-editorial.png` 시안 확정.
+- 집중 도구(타이머·스톱워치)를 캘린더 카드에서 떼어내 우측 하단 독립 카드로 · 타이머 링 안 `50:00`+`▷` 광학 정중앙 보정.
+- `+` 버튼과 슬림 입력줄을 카드 헤더가 아니라 **각 목록 바로 아래**(오늘 할 일 · 미정 · 다가오는 일정)에 둔다.
+- 달력 이벤트 점을 파랑으로 통일하고 원 안쪽으로 넣어 테두리를 물지 않게 5px.
+
+#### 62.2 변경
+- `prototype/src/home41.js`:
+  - `progressCardHtml` C안: `h41-prog-top`(큰 숫자 `h41-prog-pct` + `h41-prog-sub` `N/M 완료`) + `weekBarsHtml` 7일 세로 캡슐(`h41-week-track` 안 절대 배치 `h41-week-bar`, `capsuleH` = 최대일 100% · 0건 20% 스텁). 원형 링 SVG·D-day 칩 제거.
+  - 집중 도구 독립 카드 `#h41-focus`(renderFocus · 1회 렌더 후 timewidgets updateAll 제자리 갱신 · ⏱ 모달과 단일 상태).
+  - `quickAreaHtml` 로 `+`·입력줄을 목록 아래로 내림, 열 때 목록 맨 아래로 `scrollTop`.
+- `prototype/styles.css`:
+  - `.h41-progress-card`: `flex: 0 0 232px; align-self: stretch; height: 100%; justify-content: space-between` · `.h41-prog-pct` 40px/800/tabular-nums/letter-spacing -0.045em · `.h41-prog-sub` 12px muted.
+  - `.h41-week-bar` 폭 12px · `border-radius: 999px` · 오늘 캡슐 `--h41-week-today`(다크 `#3B82F6`+글로우 · 라이트/혼합 `#4B49D6`) · 다른 날 `--h41-week-dim`(다크 `#1C2433` · 라이트/혼합 `#D6DEEC`). iPad(≤1180) 카드 132px·숫자 30px·캡슐 8px.
+  - `#h41-focus` 2행(프로젝트와 같은 바닥선·16px gap) · `.h41-card-head .h41-add-btn` 제거 · `.h41-add-row/.h41-add-below` · 달력 점 5px `bottom: 4px`(오늘 원 위 `#3B82F6`/`#93C5FD`, 다른 날 `#60A5FA`/`#4B49D6`) · `.h41-focus-widget .tw-ring-center` padding-top 8px·링 116px·숫자 26px.
+- `prototype/index.html`·`src/*.js`·테스트 import: 자산 버전 **`r17-20261231c`**.
+- `prototype/tests/r41-selftest.html`: A13(큰 숫자·N/M 완료·링/D-0 없음·7 캡슐·오늘 하나 강조) · B1(다크 캡슐 `#3B82F6`/`#1C2433`) · B3(라이트 `#4B49D6`/`#D6DEEC`) · F7(C안 카드 히어로 높이 전체·숫자 38~42px/800/tabular-nums·캡슐 7개 폭 10~14px 둥근 알약·링/D-0 없음) 갱신 + F8~F10 유지 → **55검사**.
+- `verification/run_static_checks.py`: r43 C안 검사 2개 추가 · 대비 쌍 라벨 갱신 → **786검사**(대비 264쌍).
+
+#### 62.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` **786 / 786**(WCAG 대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **55 / 55**(페이지 오류 0).
+- 실측 `1440×900`: 진행률 카드 373.5px = `h41-today-body` 373.5px(상·하단 일치) · 숫자 `100%` 40px/800/tabular-nums · 캡슐 폭 12px(오늘 `목` 248px `rgb(59,130,246)` · 나머지 49.6px `rgb(28,36,51)`) · 링·D-0 없음 · 가로 넘침 0. `1920×1080`: 카드 433.5px · 오늘 캡슐 308px · 스텁 61.6px. `1024×768` 라이트: 카드 132px·숫자 30px·캡슐 8px·오늘 `rgb(75,73,214)`·넘침 0. 모바일 390은 기존 `mobile-mode`(하단 탭) 그대로·넘침 0.
+- 집중 도구 `#h41-focus`는 2행(프로젝트)과 바닥선 일치(0px)·간격 16px · 달력 점 5px `bottom: 4px`.
+
+#### 62.4 배포·라이브 검증
+- `main` **`119880d8ca73cdcff472094420ebce8a90e69ec2`** 푸시 · Pages 배포 완료 · 라이브 자산 버전 `r17-20261231c`.
+- **SHA-256 로컬=라이브 20 / 20 일치**(`verification/r43_live_report.json`).
+- 운영 라이브 셀프테스트 **55 / 55** · 페이지 오류 0 · 라이브 실측: 카드 373.5px = 바디 373.5px · `100%` 40px/800/tabular-nums · 캡슐 12px/오늘 `rgb(59,130,246)`(다크)·`rgb(75,73,214)`(라이트) · 다른 날 `rgb(28,36,51)`/`rgb(214,222,236)` · 링·D-0 없음 · 집중 도구 간격 16px·바닥선 일치 · 달력 점 5px bottom 4px · 넘침 0.
+- 라이브 캡처: `browser/r43-LIVE-dark-home.png`, `browser/r43-LIVE-light-home.png`, `browser/r43-LIVE-1920-dark.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 62.5 참고·한계
+- 주간 캡슐은 이번 주(월~일) 완료 항목 수 기준이며 `completedAt` 날짜로 집계한다. 0건인 날은 20% 스텁으로 바닥 리듬만 유지한다.
+- 진행률 카드에서 가장 가까운 마감 `D-0` 칩은 제거됐다(마감 정보는 항목 날짜 라벨·다가오는 일정에서 확인).
+- iPad 폭(≤1180)에서는 진행률 카드가 132px로 좁아지고 숫자 30px·캡슐 8px로 축소된다.

@@ -1,0 +1,510 @@
+{
+ "commit": "119880d8ca73cdcff472094420ebce8a90e69ec2",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "779dee9a6953c175",
+   "live": "779dee9a6953c175",
+   "match": true
+  },
+  "styles.css": {
+   "local": "5bb7bd496fe4db03",
+   "live": "5bb7bd496fe4db03",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "67b30415334271ad",
+   "live": "67b30415334271ad",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "da54e007926db93f",
+   "live": "da54e007926db93f",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "aef7341a26f88252",
+   "live": "aef7341a26f88252",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "54092bb6d6dcd1e2",
+   "live": "54092bb6d6dcd1e2",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "9a622820d2b3fcfb",
+   "live": "9a622820d2b3fcfb",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "d461ae3f33be74ab",
+   "live": "d461ae3f33be74ab",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "4728382df89a7cd6",
+   "live": "4728382df89a7cd6",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "a86e1ef78c580880",
+   "live": "a86e1ef78c580880",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "72e60e5a8c1ccb18",
+   "live": "72e60e5a8c1ccb18",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "44a10b3442222e63",
+   "live": "44a10b3442222e63",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "a16c45234cc5c609",
+   "live": "a16c45234cc5c609",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "d68bb3e11f55649d",
+   "live": "d68bb3e11f55649d",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "selftest": {
+  "passed": 55,
+  "failed": 0,
+  "total": 55,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "checks": {
+  "r43-LIVE-dark-home": {
+   "overflow": 0,
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231c",
+   "card": {
+    "l": 101,
+    "t": 208.3,
+    "r": 333,
+    "b": 581.8,
+    "w": 232,
+    "h": 373.5
+   },
+   "body": {
+    "l": 101,
+    "t": 208.3,
+    "r": 735.1,
+    "b": 581.8,
+    "w": 634.1,
+    "h": 373.5
+   },
+   "todayCard": {
+    "l": 82,
+    "t": 158.8,
+    "r": 754.1,
+    "b": 598.8,
+    "w": 672.1,
+    "h": 440
+   },
+   "pct": "100%",
+   "pctSize": "40px",
+   "pctWeight": "800",
+   "variant": "tabular-nums",
+   "sub": "1/1 완료",
+   "caps": [
+    {
+     "dow": "월",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "화",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "수",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "목",
+     "today": true,
+     "w": 12,
+     "h": 248,
+     "bg": "rgb(59, 130, 246)",
+     "radius": "999px"
+    },
+    {
+     "dow": "금",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "토",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "일",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    }
+   ],
+   "ring": false,
+   "dday": false,
+   "side": {
+    "l": 1114,
+    "t": 158.8,
+    "r": 1414,
+    "b": 598.8,
+    "w": 300,
+    "h": 440
+   },
+   "focus": {
+    "l": 1114,
+    "t": 614.8,
+    "r": 1414,
+    "b": 800.8,
+    "w": 300,
+    "h": 186
+   },
+   "proj": {
+    "l": 82,
+    "t": 614.8,
+    "r": 1098,
+    "b": 800.8,
+    "w": 1016,
+    "h": 186
+   },
+   "focusWidget": true,
+   "timerTime": "50:00",
+   "dot": {
+    "w": "5px",
+    "h": "5px",
+    "bottom": "4px",
+    "bg": "rgb(59, 130, 246)"
+   },
+   "quickHeaderAdds": 0,
+   "errors": [],
+   "theme": "dark",
+   "viewport": "1440x900"
+  },
+  "r43-LIVE-light-home": {
+   "overflow": 0,
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231c",
+   "card": {
+    "l": 101,
+    "t": 208.3,
+    "r": 333,
+    "b": 581.8,
+    "w": 232,
+    "h": 373.5
+   },
+   "body": {
+    "l": 101,
+    "t": 208.3,
+    "r": 735.1,
+    "b": 581.8,
+    "w": 634.1,
+    "h": 373.5
+   },
+   "todayCard": {
+    "l": 82,
+    "t": 158.8,
+    "r": 754.1,
+    "b": 598.8,
+    "w": 672.1,
+    "h": 440
+   },
+   "pct": "100%",
+   "pctSize": "40px",
+   "pctWeight": "800",
+   "variant": "tabular-nums",
+   "sub": "1/1 완료",
+   "caps": [
+    {
+     "dow": "월",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(214, 222, 236)",
+     "radius": "999px"
+    },
+    {
+     "dow": "화",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(214, 222, 236)",
+     "radius": "999px"
+    },
+    {
+     "dow": "수",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(214, 222, 236)",
+     "radius": "999px"
+    },
+    {
+     "dow": "목",
+     "today": true,
+     "w": 12,
+     "h": 248,
+     "bg": "rgb(75, 73, 214)",
+     "radius": "999px"
+    },
+    {
+     "dow": "금",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(214, 222, 236)",
+     "radius": "999px"
+    },
+    {
+     "dow": "토",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(214, 222, 236)",
+     "radius": "999px"
+    },
+    {
+     "dow": "일",
+     "today": false,
+     "w": 12,
+     "h": 49.6,
+     "bg": "rgb(214, 222, 236)",
+     "radius": "999px"
+    }
+   ],
+   "ring": false,
+   "dday": false,
+   "side": {
+    "l": 1114,
+    "t": 158.8,
+    "r": 1414,
+    "b": 598.8,
+    "w": 300,
+    "h": 440
+   },
+   "focus": {
+    "l": 1114,
+    "t": 614.8,
+    "r": 1414,
+    "b": 800.8,
+    "w": 300,
+    "h": 186
+   },
+   "proj": {
+    "l": 82,
+    "t": 614.8,
+    "r": 1098,
+    "b": 800.8,
+    "w": 1016,
+    "h": 186
+   },
+   "focusWidget": true,
+   "timerTime": "50:00",
+   "dot": {
+    "w": "5px",
+    "h": "5px",
+    "bottom": "4px",
+    "bg": "rgb(147, 197, 253)"
+   },
+   "quickHeaderAdds": 0,
+   "errors": [],
+   "theme": "light",
+   "viewport": "1440x900"
+  },
+  "r43-LIVE-1920-dark": {
+   "overflow": 0,
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231c",
+   "card": {
+    "l": 313,
+    "t": 208.3,
+    "r": 545,
+    "b": 641.8,
+    "w": 232,
+    "h": 433.5
+   },
+   "body": {
+    "l": 313,
+    "t": 208.3,
+    "r": 984.8,
+    "b": 641.8,
+    "w": 671.8,
+    "h": 433.5
+   },
+   "todayCard": {
+    "l": 294,
+    "t": 158.8,
+    "r": 1003.8,
+    "b": 658.8,
+    "w": 709.8,
+    "h": 500
+   },
+   "pct": "100%",
+   "pctSize": "40px",
+   "pctWeight": "800",
+   "variant": "tabular-nums",
+   "sub": "1/1 완료",
+   "caps": [
+    {
+     "dow": "월",
+     "today": false,
+     "w": 12,
+     "h": 61.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "화",
+     "today": false,
+     "w": 12,
+     "h": 61.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "수",
+     "today": false,
+     "w": 12,
+     "h": 61.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "목",
+     "today": true,
+     "w": 12,
+     "h": 308,
+     "bg": "rgb(59, 130, 246)",
+     "radius": "999px"
+    },
+    {
+     "dow": "금",
+     "today": false,
+     "w": 12,
+     "h": 61.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "토",
+     "today": false,
+     "w": 12,
+     "h": 61.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    },
+    {
+     "dow": "일",
+     "today": false,
+     "w": 12,
+     "h": 61.6,
+     "bg": "rgb(28, 36, 51)",
+     "radius": "999px"
+    }
+   ],
+   "ring": false,
+   "dday": false,
+   "side": {
+    "l": 1382,
+    "t": 158.8,
+    "r": 1682,
+    "b": 658.8,
+    "w": 300,
+    "h": 500
+   },
+   "focus": {
+    "l": 1382,
+    "t": 674.8,
+    "r": 1682,
+    "b": 860.8,
+    "w": 300,
+    "h": 186
+   },
+   "proj": {
+    "l": 294,
+    "t": 674.8,
+    "r": 1366,
+    "b": 860.8,
+    "w": 1072,
+    "h": 186
+   },
+   "focusWidget": true,
+   "timerTime": "50:00",
+   "dot": {
+    "w": "5px",
+    "h": "5px",
+    "bottom": "4px",
+    "bg": "rgb(59, 130, 246)"
+   },
+   "quickHeaderAdds": 0,
+   "errors": [],
+   "theme": "dark",
+   "viewport": "1920x1080"
+  }
+ },
+ "shots": [
+  "/workspace/browser/r43-LIVE-dark-home.png",
+  "/workspace/browser/r43-LIVE-light-home.png",
+  "/workspace/browser/r43-LIVE-1920-dark.png"
+ ],
+ "sha256_ok": 20,
+ "sha256_total": 20
+}
