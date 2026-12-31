@@ -7,6 +7,7 @@
 
 import {
   createStore,
+  createEmptyState,
   pcExecutionModel,
   pcFilterItems,
   pcTimeGroups,
@@ -88,7 +89,8 @@ const esc = (s) =>
 /* r47: 셀프테스트(?isolated=1|?selftest=1)는 격리된 로컬 상태에서만 실행한다 —
    실제 동기화 문서(jenyu_il5EkdWuucIH)로 픽스처가 올라가거나 사용자의 로컬 IndexedDB 를 건드리지 않도록
    별도 DB 이름 + 자동 동기화 연결 없음 + activateSync 차단. */
-const ISOLATED_TEST = (() => {
+const AI_POC = new URLSearchParams(window.location.search || '').get('ai-poc') === '1';
+const ISOLATED_TEST = AI_POC || (() => {
   try {
     const q = new URLSearchParams(window.location.search || '');
     return q.get('isolated') === '1' || q.get('selftest') === '1';
@@ -96,8 +98,8 @@ const ISOLATED_TEST = (() => {
     return false;
   }
 })();
-const adapter = createIndexedDbAdapter(ISOLATED_TEST ? 'life-os-v3-db-selftest' : undefined);
-const store = createStore({ adapter, now: () => new Date() });
+const adapter = createIndexedDbAdapter(AI_POC ? 'life-os-v3-db-ai-poc' : ISOLATED_TEST ? 'life-os-v3-db-selftest' : undefined);
+const store = createStore({ adapter, now: () => new Date(), ...(AI_POC ? { initial: createEmptyState() } : {}) });
 
 /* ----------------------------------------------------------------------------
    P1 실시간 동기화 컨트롤러 (선택형 — 동기화 코드가 있을 때만 연결, 없으면 no-op)
@@ -5338,6 +5340,7 @@ async function activateSync(code, opts) {
 }
 
 function deactivateSync(silent) {
+  if (ISOLATED_TEST) return; // never change saved production sync settings in a test mode
   sync.deactivate();
   try {
     if (typeof localStorage !== 'undefined') localStorage.removeItem('pplan-sync-code');
@@ -5828,6 +5831,12 @@ async function boot() {
       setMinutes: setFocusMinutes,
     },
   };
+  if (AI_POC) {
+    try {
+      const { startAiPoc } = await import('./ai-bridge-poc.js?v=1');
+      await startAiPoc({store, toast});
+    } catch (err) { toast('AI 테스트 모드를 열 수 없습니다.', 'warn'); }
+  }
 }
 
 boot();
