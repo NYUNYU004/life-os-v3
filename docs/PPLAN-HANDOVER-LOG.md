@@ -2717,7 +2717,10 @@ python3 verification/run_dom_smoke.py
 - 설정: ⚙ 클릭 → `#settings-popup` 380px 폭 화면 안에 표시 · 초기화 4버튼(할 일·데이터·전체·레이아웃) 보임 · 레이아웃 초기화 → 기본 배치 복귀.
 
 #### 64.4 배포·라이브 검증
-- (배포 후 기록) `main` 커밋 · Pages 배포 · SHA-256 일치 · 라이브 셀프테스트 · 라이브 캡처 `browser/r45-LIVE-dark-past.png` · `browser/r45-LIVE-dark-home.png` · `browser/r45-LIVE-light-home.png`.
+- `main` **`8764ce1fea53ac60b67cbbc0bb8060d981bac41c`**(기능 `bce8c77` + 완료 기록 하위 작업 포함 수정 `8764ce1`) 푸시 · Pages 배포 완료 · 라이브 자산 버전 `r17-20261231e`.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r45_live_report.json`).
+- 운영 라이브 셀프테스트 **65 / 65** · 페이지 오류 0 · 라이브 실측: 다크 홈 `overflow 0` · 캡슐 과거 0건 `rgb(51,65,85)`/과거 1건 `rgb(82,98,122)`(65%)/오늘 `rgb(59,130,246)`(100%)/미래 `rgb(21,27,38)` · 라이트 `rgb(203,213,225)`/`rgb(148,163,184)`/`rgb(75,73,214)`/`rgb(229,234,242)` · 그립 0 · 레일 `home/canvas/notes/archive` · `월` 클릭 → 선택 캡슐 배경 투명·그림자 none·요일 알약·막대 `rgb(147,197,253)`·달력 `.is-view` 0 · 타이머 입력칸 92×30.1px(링 116px, `50:00` 넘침 0) · 간단히 보기 배경/테두리 투명·탭 none·링 148px · 설정 팝업 380×530.6 표시·초기화 4버튼.
+- 라이브 캡처: `browser/r45-LIVE-dark-past.png`(월 선택) · `browser/r45-LIVE-dark-home.png` · `browser/r45-LIVE-light-home.png` · `browser/r45-LIVE-dark-input.png` · `browser/r45-LIVE-dark-mini.png` · `browser/r45-LIVE-dark-settings.png` · `browser/r45-LIVE-real-sync-click30.png`.
 - 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
 
 #### 64.5 참고·한계

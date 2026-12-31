@@ -1,5 +1,5 @@
 {
- "commit": "bce8c77fca6826af889494463ee165623795ed29",
+ "commit": "8764ce1fea53ac60b67cbbc0bb8060d981bac41c",
  "assetVersion": "r17-20261231e",
  "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
  "deployed": true,
@@ -10,8 +10,8 @@
    "match": true
   },
   "styles.css": {
-   "local": "e91c22bc92365712",
-   "live": "e91c22bc92365712",
+   "local": "b4608e962f702809",
+   "live": "b4608e962f702809",
    "match": true
   },
   "favicon.svg": {
@@ -50,8 +50,8 @@
    "match": true
   },
   "src/home41.js": {
-   "local": "be8b8ad7ba27590a",
-   "live": "be8b8ad7ba27590a",
+   "local": "56cc415eca19ab8f",
+   "live": "56cc415eca19ab8f",
    "match": true
   },
   "src/home41-layout.js": {
@@ -185,13 +185,13 @@
      "cls": "h41-week-col is-past",
      "done": "1",
      "dis": false,
-     "h": "100%",
+     "h": "65%",
      "bg": "rgb(82, 98, 122)"
     },
     {
      "d": "2026-12-31",
      "cls": "h41-week-col is-today",
-     "done": "1",
+     "done": "2",
      "dis": false,
      "h": "100%",
      "bg": "rgb(59, 130, 246)"
@@ -308,13 +308,13 @@
      "cls": "h41-week-col is-past",
      "done": "1",
      "dis": false,
-     "h": "100%",
+     "h": "65%",
      "bg": "rgb(82, 98, 122)"
     },
     {
      "d": "2026-12-31",
      "cls": "h41-week-col is-today",
-     "done": "1",
+     "done": "2",
      "dis": false,
      "h": "100%",
      "bg": "rgb(59, 130, 246)"
@@ -472,13 +472,13 @@
      "cls": "h41-week-col is-past",
      "done": "1",
      "dis": false,
-     "h": "100%",
+     "h": "65%",
      "bg": "rgb(148, 163, 184)"
     },
     {
      "d": "2026-12-31",
      "cls": "h41-week-col is-today",
-     "done": "1",
+     "done": "2",
      "dis": false,
      "h": "100%",
      "bg": "rgb(75, 73, 214)"
@@ -556,10 +556,10 @@
     },
     {
      "d": "2026-12-30",
-     "cls": "h41-week-col is-past is-zero",
-     "done": "0",
-     "h": "20%",
-     "bg": "rgb(51, 65, 85)"
+     "cls": "h41-week-col is-past",
+     "done": "1",
+     "h": "100%",
+     "bg": "rgb(82, 98, 122)"
     },
     {
      "d": "2026-12-31",
@@ -597,15 +597,17 @@
   },
   "real-sync-past": {
    "head": "12.30 (수) 완료 기록",
-   "rows": [],
-   "pct": "0%",
-   "sub": "0/0 완료",
+   "rows": [
+    "터미널 마취통증의학과"
+   ],
+   "pct": "100%",
+   "sub": "1/1 완료",
    "sel": {
     "d": "2026-12-30",
     "bg": "rgba(0, 0, 0, 0)",
     "shadow": "none",
     "bar": "rgb(147, 197, 253)",
-    "h": "20%"
+    "h": "100%"
    },
    "calView": 0
   }
