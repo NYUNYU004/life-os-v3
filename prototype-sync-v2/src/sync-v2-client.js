@@ -1,0 +1,58 @@
+import {createEmptyState} from '../../prototype/src/store.js?v=r17-20270101e';
+import {flattenState,inflateState,rebaseOps} from './sync-v2-records.js?v=1';
+const OWNED_SETTINGS=new Set(['uiFontScale','doneDisplay','canvasFilter','todayLayout','homeWorkspace','detailPanelWidth']);
+const manage=k=>!k.startsWith('settings/')||OWNED_SETTINGS.has(decodeURIComponent(k.slice(9)));
+const subset=o=>Object.fromEntries(Object.entries(o).filter(([k])=>manage(k)));
+const snapshot=s=>JSON.stringify(subset(flattenState(s)));
+export function createRecordSync({store,post,token,toast,importAiRows}){
+ let base=store.getState().settings._syncV2Base||null,busy=false,warning='';
+ function say(m){if(warning!==m){warning=m;toast(m,'warn');}}
+ function applyRemote(remote,first=false){
+  const restored=inflateState(remote.records,createEmptyState(),store.getState());
+  const receipts={...(store.getState().settings.aiPocReceipts||{})};
+  for(const k of Object.keys(remote.records))if(k.startsWith('items/ai_'))receipts[decodeURIComponent(k.slice(9))]=true;
+  restored.settings.aiPocReceipts=receipts;
+  restored.settings._syncV2Base=remote;
+  if(first)store.loadState(restored);
+  else{
+   store.applyRemoteState(restored,{rev:remote.rev});
+   for(const k of OWNED_SETTINGS)if(JSON.stringify(store.getState().settings[k])!==JSON.stringify(restored.settings[k]))store.setSetting(k,restored.settings[k]);
+   store.setSetting('aiPocReceipts',receipts);
+   store.setSetting('_syncV2Base',remote);
+  }
+  base=remote;
+ }
+ async function step(){
+  if(busy||document.hidden)return;
+  busy=true;
+  try{
+   let remote=await post('sync-pull',{},token);
+   if(!base) {applyRemote(remote,true);if(!await store.retrySave())throw Error('local_save_failed');}
+   else {
+    const local=flattenState(store.getState()),stamp=snapshot(store.getState());
+    const plan=rebaseOps(subset(base.records),subset(remote.records),subset(local));
+    if(plan.conflicts.length){say('동기화 충돌: 로컬 수정은 보존했습니다. 자동 덮어쓰지 않습니다.');return;}
+    if(plan.ops.length){
+     // Requests are atomic; repeat on transient failure with latest revision.
+     await post('sync-commit',{request_id:crypto.randomUUID(),base_rev:remote.rev,ops:plan.ops},token);
+     remote=await post('sync-pull',{},token);
+    }
+    // Editing while requests are in flight: keep prior baseline and rebase next tick.
+    if(snapshot(store.getState())!==stamp)return;
+    if(remote.rev!==base.rev){applyRemote(remote);if(!await store.retrySave())throw Error('local_save_failed');}
+   }
+   let a=null, aid=null,total=0;for(let page=0;page<20;page++){
+    const r=await post('inbox',{after:a,after_id:aid},token);
+    const items=r.items; if(!Array.isArray(items))throw Error('invalid_inbox');
+    // A tombstone in the server is a receipt: never revive it from the AI inbox.
+    const incoming=items.filter(i=>!remote.records['items/ai_'+i.id]);
+    total+=importAiRows(store,incoming).length;
+    if(items.length<100)break; const last=items.at(-1);a=last.created_at;aid=last.id;
+   }
+   if(total){if(!await store.retrySave())throw Error('local_save_failed');toast('AI 할 일 '+total+'개를 반영했어요.');}
+   warning='';
+  }catch(e){if(e.message==='revision_conflict')return;say('동기화 대기: '+e.message);}
+  finally{busy=false;}
+ }
+ return {step};
+}

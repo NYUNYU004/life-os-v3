@@ -1,0 +1,647 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <title>P.Plan · 피플랜</title>
+    <link rel="icon" type="image/svg+xml" href="../prototype/favicon.svg" />
+    <link rel="stylesheet" href="../prototype/styles.css?v=r17-20270101e" />
+    <script>
+      try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
+    </script>
+    <link rel="preload" href="../prototype/assets/fonts/Pretendard-Regular.otf" as="font" type="font/otf" crossorigin />
+  </head>
+  <body>
+    <!-- ============================ PC 앱 셸 ============================ -->
+    <div id="app-shell" class="app-shell">
+      <!-- 상단바 (P2 미니멀: P.Plan 최종 로고(P. 심볼 + P.Plan 워드마크) + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
+      <header class="topbar" role="banner">
+        <button type="button" id="brand-home" class="brand" title="홈으로 이동" aria-label="P.Plan 홈으로 이동">
+          <svg class="brand-logo brand-glyph" viewBox="0 0 444 578" width="23" height="30" aria-hidden="true"><path class="bp-path" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/><circle class="bp-eye" cx="183" cy="85.5" r="27"/><circle class="bp-eye" cx="318" cy="85.5" r="27"/><circle class="bp-dot" cx="267" cy="516" r="62"/></svg>
+          <span class="brand-name">P<span class="brand-dot">.</span>Plan</span>
+        </button>
+
+        <!-- r53: 단일 통합 상단바 — 로고 | 구분선 | 날짜(좌) · 되돌리기/테마/검색/완료 비우기(우) 가 홈·캔버스에서 같은 픽셀에 놓인다 -->
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <form id="nlp-form" class="nlp-form" autocomplete="off">
+          <span class="nlp-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span>
+          <span class="nlp-label">자연어 입력</span>
+          <input
+            id="nlp-input"
+            class="nlp-input"
+            type="text"
+            placeholder="생각나는 일을 자연어로 바로 입력하세요 (예: 내일 오후 3시 디자인 수정)"
+            aria-label="자연어 통합 입력"
+            title="자연어 통합 입력 — 어디서든 Ctrl+F 로 빠른 입력"
+            autocomplete="off"
+          />
+          <button type="submit" class="nlp-submit" title="입력 (Enter)" aria-label="입력">추가</button>
+          <button type="button" id="nlp-help-btn" class="icon-btn" title="자연어 입력 예시 보기" aria-label="자연어 입력 예시">?</button>
+        </form>
+
+        <!-- 14절 오늘 날짜 표시 — PC 어디서나 항상 확인(자정 지나면 자동 갱신) -->
+        <div id="topbar-date" class="topbar-date" aria-live="polite" title="오늘 날짜"><span class="tb-date-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span id="topbar-date-text" class="tb-date-text"></span></div>
+
+        <!-- r12: 캔버스 상단 도구 영역 — 새 노드·포스트잇·내부 정렬·전체 정렬·목록·보기 설정·실행 취소/다시 실행 -->
+        <div class="shared-history" role="group" aria-label="편집 이력">
+          <button type="button" class="tb-btn tb-icon history-btn" id="btn-undo" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button>
+          <button type="button" class="tb-btn tb-icon history-btn" id="btn-redo" title="다시 실행 (Ctrl+Y / Ctrl+Shift+Z)" aria-label="다시 실행" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 0 12" transform="translate(0 -2)"/></svg></button>
+        </div>
+
+        <div class="topbar-right">
+          <!-- r48: 상단바 화면 테마 3단 아이콘 선택(☀️ 라이트 · ◐ 혼합 · 🌙 다크) — 지금 모드가 바로 보인다 -->
+          <div id="topbar-theme-switch" class="theme-switch" role="group" aria-label="화면 테마">
+            <button type="button" class="theme-switch-btn" data-theme-opt="light" title="라이트 모드" aria-label="라이트 모드" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg></button>
+            <button type="button" class="theme-switch-btn" data-theme-opt="hybrid" title="혼합 모드" aria-label="혼합 모드" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.8a8.2 8.2 0 0 0 0 16.4Z" fill="currentColor" stroke="none"/></svg></button>
+            <button type="button" class="theme-switch-btn" data-theme-opt="dark" title="다크 모드" aria-label="다크 모드" aria-pressed="false"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg></button>
+          </div>
+          <!-- 상단 공통 패널: 로고 한 번 · 자연어 입력 · 날짜 · 되돌리기/다시 실행 · 검색 (동기화·알림·설정은 좌측 내비/팝업에서 연다) -->
+          <div class="sync-wrap topbar-popup-anchor">
+            <button type="button" id="save-status" class="topbar-hidden-hook" hidden aria-hidden="true" tabindex="-1">저장됨</button>
+            <button type="button" id="sync-badge" class="topbar-hidden-hook" hidden aria-hidden="true" tabindex="-1">
+              <span id="sync-dot" class="sync-dot" aria-hidden="true"></span>
+              <span id="sync-label" class="sync-label">오프라인</span>
+            </button>
+            <div id="sync-popup" class="popup sync-popup" hidden role="dialog" aria-label="실시간 동기화">
+              <div class="popup-head-row">
+                <div class="popup-title">PC ↔ 모바일 실시간 동기화</div>
+                <button type="button" class="popup-close" id="sync-popup-close" aria-label="닫기">✕</button>
+              </div>
+              <div class="sync-status-line"><span id="sync-status-dot" class="sync-dot" aria-hidden="true"></span><span id="sync-status-text">오프라인 · 로컬 전용</span></div>
+              <p class="sync-hint">동기화 코드가 있을 때만 연결되며, 없으면 이 기기의 IndexedDB 에만 저장됩니다. PC 에서 만든 링크를 모바일에서 열면 같은 코드로 실시간 연동됩니다.</p>
+              <label class="setting-label" for="sync-code-input">동기화 코드</label>
+              <div class="sync-code-row">
+                <input type="text" id="sync-code-input" class="sync-code-input" placeholder="8~64자 코드 또는 링크 붙여넣기" autocomplete="off" autocapitalize="off" spellcheck="false" />
+                <button type="button" class="btn btn-primary" id="sync-connect">연결</button>
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="sync-copy-link">동기화 링크 복사</button>
+                <button type="button" class="btn" id="sync-new-code">새 동기화 코드 생성</button>
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn btn-danger-ghost" id="sync-disconnect">연결 해제</button>
+              </div>
+              <div class="setting-note" id="sync-note">동기화 코드를 아직 만들지 않았어요.</div>
+            </div>
+          </div>
+
+          <button type="button" id="search-open" class="icon-btn search-trigger" title="통합 검색 (Ctrl+K)" aria-label="통합 검색">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.6-3.6"/></svg>
+          </button>
+          <!-- r22 → r25: 체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비우기 — 되돌리기(Ctrl+Z) 가능 -->
+          <span class="topbar-done-sep" aria-hidden="true"></span>
+          <button type="button" id="btn-clear-done" class="tb-btn done-clear-btn" title="체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다 · 진행 중 프로젝트·작성된 메모는 유지" aria-label="완료 비우기 — 체크된 할 일·완료 프로젝트·빈 메모를 한 번에 비웁니다">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5 9.5 17.5 19.5 6.5"/></svg>
+            <span>완료 비우기</span>
+          </button>
+
+          <div class="bell-wrap topbar-popup-anchor">
+            <button type="button" id="bell-btn" class="topbar-hidden-hook" hidden aria-hidden="true" tabindex="-1">
+              <span id="bell-badge" class="bell-badge" hidden>0</span>
+            </button>
+
+            <div id="question-popup" class="popup question-popup" hidden role="dialog" aria-label="알림함">
+              <div class="notif-head">
+                <span class="notif-head-title">알림함</span>
+                <button type="button" class="popup-close" id="question-popup-close" aria-label="닫기">✕</button>
+              </div>
+              <div class="popup-tabs notif-tabs">
+                <button type="button" class="popup-tab active" data-qtab="now">확인 필요 <span id="qdue-count" class="notif-tab-count">0</span></button>
+                <button type="button" class="popup-tab" data-qtab="box">전체 알림 <span id="qbox-count" class="notif-tab-count">0</span></button>
+              </div>
+              <div id="question-now" class="question-now notif-list"></div>
+              <div id="question-box" class="question-box notif-list" hidden></div>
+            </div>
+          </div>
+
+          <div class="settings-wrap topbar-popup-anchor">
+            <button type="button" id="settings-btn" class="topbar-hidden-hook" hidden aria-hidden="true" tabindex="-1" title="설정" aria-label="설정"></button>
+            <div id="settings-popup" class="popup settings-popup" hidden role="dialog" aria-label="설정">
+              <div class="popup-title">설정</div>
+              <label class="setting-row">
+                <input type="checkbox" id="toggle-delete-confirm" />
+                <span>삭제 전 확인 모달</span>
+              </label>
+              <div class="setting-divider"></div>
+              <div class="setting-label">글자 크기</div>
+              <div id="setting-font-scale" class="font-scale-group" role="group" aria-label="인터페이스 글자 크기">
+                <button type="button" class="font-scale-btn" data-ui-scale="0.9">작게<small>90%</small></button>
+                <button type="button" class="font-scale-btn" data-ui-scale="1">기본<small>100%</small></button>
+                <button type="button" class="font-scale-btn" data-ui-scale="1.15">크게<small>115%</small></button>
+                <button type="button" class="font-scale-btn" data-ui-scale="1.3">매우 크게<small>130%</small></button>
+              </div>
+              <div class="setting-divider"></div>
+              <div class="setting-label">알림 수신 방식</div>
+              <select id="setting-notify-mode" class="setting-select" aria-label="알림 수신 방식">
+                <option value="inapp">앱 내 알림</option>
+                <option value="push">푸시 알림</option>
+              </select>
+              <div class="setting-divider"></div>
+              <div class="setting-label">초기화</div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="btn-reset-tasks">할 일 초기화</button>
+                <button type="button" class="btn" id="btn-reset-data">데이터 초기화</button>
+                <button type="button" class="btn btn-danger-ghost" id="btn-reset-all">전체 초기화</button>
+                <button type="button" class="btn" id="btn-reset-layout">레이아웃 초기화</button>
+              </div>
+              <div class="setting-note">할 일만 · 데이터(배치·높이 유지) · 전체(데이터+배치) · 레이아웃(카드 배치·크기), 모두 Ctrl+Z로 되돌릴 수 있어요.</div>
+              <div class="setting-divider"></div>
+              <div class="setting-label">백업 · 복원</div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="btn-export-json">JSON 내보내기</button>
+                <button type="button" class="btn" id="btn-import-json">JSON 가져오기</button>
+                <input type="file" id="import-file" accept="application/json,.json" hidden />
+              </div>
+              <div class="setting-buttons">
+                <button type="button" class="btn" id="settings-open-sync">동기화 설정…</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+      <aside id="home-nav" class="h41-rail" aria-label="홈 내비게이션">
+            <div class="h41-rail-inner">
+              
+              <nav class="h41-rail-nav" aria-label="주요 메뉴">
+                <button type="button" class="h41-nav-item is-active" data-h41-nav="home" data-hm-nav="home" title="홈" aria-label="홈">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 12 4.5 19 11V19a1.2 1.2 0 0 1-1.2 1.2H14v-5.2h-4v5.2H6.2A1.2 1.2 0 0 1 5 19v-8Z"/></svg>
+                <span class="h41-nav-label">홈</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="canvas" data-hm-nav="canvas" title="캔버스" aria-label="캔버스">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.6"/></svg>
+                <span class="h41-nav-label">캔버스</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="notes" data-hm-nav="notes" title="메모" aria-label="메모">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12a1.5 1.5 0 0 1 1.5 1.5V20.5H6A1.5 1.5 0 0 1 4.5 19V5.5A1.5 1.5 0 0 1 6 4Z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+                <span class="h41-nav-label">메모</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="archive" data-hm-nav="archive" title="보관함" aria-label="보관함">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v3H4zM6 11v8h12v-8M10 15h4"/></svg>
+                <span class="h41-nav-label">보관함</span>
+              </button>
+              </nav>
+              <div class="h41-rail-foot">
+                <button type="button" class="h41-nav-item" data-h41-nav="alerts" data-hm-nav="alerts" title="알림" aria-label="알림">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                  <span class="h41-nav-label">알림</span>
+                  <span id="h41-alert-badge" class="h41-badge" hidden>0</span>
+                </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="settings" data-hm-nav="settings" title="설정" aria-label="설정">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.9c.1-.5.6-.9 1.1-.9h2.6c.5 0 1 .4 1.1.9l.2 1.3c.1.4.3.7.6.9l.2.1c.3.2.7.3 1.1.1l1.2-.5c.5-.2 1 0 1.4.5l1.3 2.2c.3.5.2 1.1-.3 1.4l-1 .8c-.3.2-.4.6-.4 1v.3c0 .4.1.7.4 1l1 .8c.4.4.5 1 .3 1.4l-1.3 2.2c-.3.5-.9.6-1.4.5l-1.2-.5c-.3-.1-.8-.1-1.1.1l-.2.1c-.3.2-.6.5-.6.9l-.2 1.3c-.1.5-.6.9-1.1.9h-2.6c-.5 0-1-.4-1.1-.9l-.2-1.3c-.1-.4-.3-.7-.6-.9l-.2-.1c-.3-.2-.7-.3-1.1-.1l-1.2.5c-.5.2-1 0-1.4-.5L3.1 15c-.3-.5-.2-1.1.3-1.4l1-.8c.3-.2.4-.6.4-1v-.3c0-.4-.1-.7-.4-1l-1-.8c-.4-.4-.5-1-.3-1.4l1.3-2.2c.3-.5.9-.6 1.4-.5l1.2.5c.3.1.8.1 1.1-.1l.2-.1c.3-.2.6-.5.6-.9l.2-1.3Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <span class="h41-nav-label">설정</span>
+                </button>
+                <button type="button" class="h41-pin" id="h41-pin" aria-pressed="false" title="내비게이션 고정" aria-label="내비게이션 고정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z"/><path d="M12 13v7"/></svg></button>
+              </div>
+              
+            </div>
+          </aside>
+
+      <div id="nlp-result" class="nlp-result" role="status" aria-live="polite" hidden></div>
+
+<!-- r41: 메모 · 보관함 드로어 -->
+        <div id="h41-drawer" class="h41-drawer-overlay" hidden>
+          <div class="h41-drawer" role="dialog" aria-modal="true" aria-label="메모 · 보관함">
+            <header class="h41-drawer-head"><span id="h41-drawer-title" class="h41-drawer-title">메모</span><button type="button" id="h41-drawer-close" class="h41-x-btn" aria-label="닫기" title="닫기">✕</button></header>
+            <div id="h41-drawer-body" class="h41-drawer-body">
+              <div id="hn-notes" class="h41-notes-panel" hidden></div>
+              <div id="hn-archive" class="h41-archive-panel" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        
+      <!-- 본문: 좌측 내비게이션(캔버스 레일) + 필요할 때만 여는 전체 작업 목록 + 캔버스 -->
+      <div class="workspace">
+        <!-- r12: 캔버스 공통 내비게이션 — 홈과 같은 항목, 아이콘 중심 축소형(레일) 기본 -->
+        
+
+        <aside id="cv-memo-panel" class="cv-memo-panel" aria-label="메모 패널" hidden>
+          <div class="panel-head">
+            <span class="panel-title">메모</span>
+            <button type="button" id="cv-memo-close" class="icon-btn" title="메모 패널 닫기" aria-label="메모 패널 닫기">✕</button>
+          </div>
+          <div id="cv-memo-body" class="cv-memo-body"></div>
+        </aside>
+
+        <aside id="left-panel" class="left-panel" aria-label="고정 리스트">
+          <div class="panel-head">
+            <span class="panel-title">전체 작업 목록</span>
+            <span id="left-count" class="panel-count"></span>
+            <button type="button" id="left-collapse-btn" class="icon-btn" title="좌측 리스트 접기" aria-label="좌측 리스트 접기">«</button>
+          </div>
+          <!-- P2 요약 스트립: 컴팩트 칩 3개(오늘·마감 임박·진행 프로젝트) + 지난 마감은 1건 이상일 때만 표시 -->
+          <div class="list-switch" role="group" aria-label="목록 분류">
+            <button type="button" id="list-time" aria-pressed="true">시간순</button>
+            <button type="button" id="list-project" aria-pressed="false">프로젝트별</button>
+          </div>
+          <div id="left-scroll" class="panel-scroll"></div>
+        </aside>
+
+        <button type="button" id="left-expand-btn" class="left-expand-btn" title="좌측 리스트 펼치기" aria-label="좌측 리스트 펼치기" hidden>»</button>
+        <div id="left-resizer" class="left-resizer" role="separator" aria-orientation="vertical" title="드래그해서 너비 조절"></div>
+
+        <section id="canvas-area" class="canvas-area" aria-label="무한 캔버스">
+          <!-- 캔버스 보기 범위 -->
+          <div class="canvas-scope" role="group" aria-label="보기 범위"><button id="scope-all" type="button" aria-pressed="true" title="모든 항목 보기">전체</button><button id="scope-today" type="button" aria-pressed="false" title="오늘 작업만 보기">오늘</button><button id="scope-completed" type="button" hidden aria-hidden="true" tabindex="-1">완료 표시</button></div>
+          <!-- 13절 캔버스 보기 필터 팝오버 + 적용 필터 표시 -->
+          <div id="canvas-filter-popover" class="popup canvas-filter-popover" hidden role="dialog" aria-label="캔버스 보기 설정">
+            <div class="cfp-title">캔버스 보기 설정</div>
+            <div class="cfp-section-label">표시할 항목</div>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="projects" checked /> 프로젝트 표시</label>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="tasks" checked /> 일반 작업 표시</label>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="stickies" checked /> 포스트잇 표시</label>
+            <div class="cfp-divider"></div>
+            <div class="cfp-section-label">완료 작업 표시</div>
+            <div class="cfp-radios" role="radiogroup" aria-label="완료 작업 표시">
+              <label class="cfp-radio"><input type="radio" name="cfp-done" value="show" /> 모두 표시</label>
+              <label class="cfp-radio"><input type="radio" name="cfp-done" value="dim" checked /> 흐리게 표시</label>
+              <label class="cfp-radio"><input type="radio" name="cfp-done" value="hide" /> 숨기기</label>
+            </div>
+            <div class="cfp-divider"></div>
+            <div class="cfp-section-label">조건 필터</div>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="todayOnly" /> 오늘 작업만 보기</label>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="importantOnly" /> 중요 작업만 보기</label>
+            <label class="cfp-check"><input type="checkbox" data-cf-key="overdueOnly" /> 기한 초과 작업만 보기</label>
+            <div class="cfp-divider"></div>
+            <button type="button" class="btn cfp-reset" id="canvas-filter-reset" title="모든 보기 필터를 기본값으로">필터 전체 초기화</button>
+          </div>
+
+
+          <!-- 뷰포트 + 하단 도킹 영역 -->
+          <div id="canvas-main" class="canvas-main">
+          <div class="canvas-toolstrip">        <div id="canvas-toolbar" class="canvas-toolbar" role="toolbar" aria-label="캔버스 도구">
+          <div class="tb-group" role="group" aria-label="만들기">
+            <button type="button" class="tb-btn tb-primary" id="btn-add-node" title="새 노드 (N / 빈 곳 더블클릭)">＋ 새 노드</button>
+            <button type="button" class="tb-btn tb-sticky" id="btn-add-sticky" title="새 포스트잇 메모">＋ 포스트잇</button>
+          </div>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <div class="tb-group" role="group" aria-label="정리">
+            <button type="button" class="tb-btn" id="btn-align-inner" title="내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리">내부 정렬</button>
+            <button type="button" class="tb-btn" id="btn-auto-arrange" title="전체 정렬 — 큰 틀 위치까지 캔버스 전체 정리 (계층 관계 유지 · 잠금 요소 보존 · 줌 유지)">전체 정렬</button>
+            <button type="button" class="tb-btn" id="btn-clean-empty" title="빈 항목 정리 — 제목·내용 없는 빈 프로젝트·목록·포스트잇을 한 번에 삭제 (Ctrl+Z 로 되돌리기)">빈 항목 정리</button>
+            <button type="button" class="tb-btn" id="btn-canvas-filter" title="보기 설정 — 완료 표시 · 캔버스 필터" aria-haspopup="dialog" aria-expanded="false">보기 설정</button>
+            <button type="button" class="tb-btn" id="btn-multi-select" title="다중 선택 모드 — 터치·iPad에서 Shift 없이 여러 요소를 선택·이동" aria-pressed="false">다중 선택</button>
+          </div>
+          <div class="tb-group tb-group-legacy" aria-hidden="true">
+            <label class="tb-field tb-legacy" title="새로 만드는 연결선의 유형">
+              <span class="tb-label">연결</span>
+              <select id="connect-type" aria-label="연결 유형">
+                <option value="auto">자동</option>
+                <option value="related">관련 (참조)</option>
+                <option value="parent_child">상위·하위</option>
+                <option value="sequence">선행·후속</option>
+              </select>
+            </label>
+          </div>
+          <span class="tb-sep" aria-hidden="true"></span>
+          <div class="tb-group" role="group" aria-label="편집">
+            <button type="button" class="tb-btn tb-icon" id="btn-minimap" title="미니맵 표시/숨김 (M)" aria-label="미니맵">◫</button>
+          </div>
+        </div><div id="active-filter-chips" class="active-filter-chips" aria-live="polite"></div></div>
+          <div id="canvas-viewport" class="canvas-viewport" tabindex="-1">
+            <!-- r46: 선택했을 때만 나타나는 플로팅 필 — 캔버스 뷰포트 상단 중앙(툴스트립·하단 도킹 위젯을 가리지 않음) -->
+            <div id="selection-bar" class="selection-bar" role="toolbar" aria-label="선택 도구" hidden>
+              <span id="selection-info" class="tb-selinfo" aria-live="polite"></span>
+              <button type="button" class="tb-btn" data-sel-action="arrange-selected" title="선택한 노드만 전체 정렬">선택 정렬</button>
+              <button type="button" class="tb-btn" data-sel-action="lock" title="선택 노드 위치 고정 (L)">🔒 고정</button>
+              <button type="button" class="tb-btn" data-sel-action="collapse" title="선택 노드 접기/펼치기 (C)">▾ 접기</button>
+              <button type="button" class="tb-btn" data-sel-action="group" title="선택 노드 그룹화 (Ctrl+G)">▣ 그룹</button>
+              <button type="button" class="tb-btn" data-sel-action="detach" title="상위 프로젝트와의 연결만 해제 — 작업은 독립 작업으로 유지">연결 해제</button>
+              <button type="button" class="tb-btn" data-sel-action="remove-node" title="캔버스에서 노드만 숨김 (데이터는 목록·체크리스트에 유지)">⊖ 숨기기</button>
+              <button type="button" class="tb-btn tb-danger" data-sel-action="delete-data" title="작업 데이터 삭제 (Delete) — 체크리스트로 되살아나지 않음 · Undo 지원">🗑 삭제</button>
+              <button type="button" class="tb-btn" data-sel-action="delete-edge" title="선택한 연결 삭제">연결 삭제</button>
+            </div>
+            <div id="canvas-world" class="canvas-world">
+              <svg id="edge-layer" class="edge-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+              <svg id="temp-layer" class="edge-layer temp-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+              <svg id="sticky-link-layer" class="edge-layer sticky-link-layer" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"></svg>
+              <div id="group-layer" class="group-layer"></div>
+              <div id="area-layer" class="area-layer"></div>
+              <div id="sticky-layer" class="sticky-layer"></div>
+              <div id="node-layer" class="node-layer"></div>
+              <!-- r16: 캔버스 배율 연동(zoom-linked) 위젯만 월드 안에 표시 -->
+              <div id="widget-world-layer" class="widget-layer widget-world-layer"></div>
+            </div>
+            <!-- r16: 화면 고정(fixed) 위젯 레이어 — 캔버스 팬/줌과 무관하게 글자·체크박스 크기 유지 -->
+            <div id="widget-layer" class="widget-layer widget-fixed-layer"></div>
+
+            <div id="canvas-empty" class="canvas-empty" hidden>
+              <div class="canvas-empty-title">캔버스가 비어 있어요</div>
+              <div class="canvas-empty-desc">빈 곳을 더블클릭하거나 우클릭해서 작업을 추가할 수 있어요. · <kbd>N</kbd> 새 작업 · 우클릭 메뉴에서 새 프로젝트도 만들 수 있어요.</div>
+            </div>
+
+            <!-- 22-1 스냅·정렬 가이드 (드래그 중에만 표시) -->
+            <div id="snap-guides" class="snap-guides" aria-hidden="true"><i class="sg-v"></i><i class="sg-v sg-v2"></i><i class="sg-h"></i></div>
+            <!-- 17절 노드 주변 빠른 편집 메뉴 -->
+            <div id="node-quickbar" class="node-quickbar" role="toolbar" aria-label="선택 노드 빠른 편집" hidden></div>
+
+            <!-- 엣지 메뉴 -->
+            <div id="edge-menu" class="edge-menu" hidden role="menu" aria-label="연결선 설정"></div>
+
+            <!-- 줌 컨트롤 -->
+            <div class="zoom-controls" role="group" aria-label="줌 컨트롤">
+              <button type="button" id="zoom-out" class="zoom-btn" title="축소 (-)">−</button>
+              <button type="button" id="zoom-label" class="zoom-label" title="100%로">100%</button>
+              <button type="button" id="zoom-in" class="zoom-btn" title="확대 (+)">＋</button>
+              <button type="button" id="zoom-fit" class="zoom-btn" title="화면 맞춤 (1)">⤢</button>
+            </div>
+
+            <!-- P1 연결 안내 상태바 (연결 중에만 표시 — 취소 버튼 / Esc / 시작 노드 재클릭으로 취소) -->
+            <div id="connect-guide" class="connect-guide" hidden role="status" aria-live="polite">
+              <span class="connect-guide-dot" aria-hidden="true"></span>
+              <span id="connect-guide-text" class="connect-guide-text">연결 중 — 대상 노드 위에 놓아 연결하세요</span>
+              <button type="button" id="connect-cancel" class="connect-cancel">취소 (Esc)</button>
+            </div>
+
+            <!-- 미니맵 -->
+            <div id="minimap" class="minimap" title="미니맵 — 클릭해서 이동">
+              <canvas id="minimap-canvas" width="180" height="120"></canvas>
+              <span class="minimap-label">미니맵</span>
+            </div>
+
+            <div class="canvas-legend">
+              <span class="legend-item"><i class="lg lg-related"></i>관련 정보</span>
+              <span class="legend-item"><i class="lg lg-parent"></i>상위·하위</span>
+              <span class="legend-item"><i class="lg lg-seq"></i>선행·후속</span>
+            </div>
+          </div>
+            <!-- r12: 하단 도킹 영역 + 크기 조절 구분선 -->
+            <div id="dock-bottom-resizer" class="cv-dock-resizer cv-dock-resizer-bottom" role="separator" aria-orientation="horizontal" title="드래그해서 하단 도킹 영역 높이 조절" hidden></div>
+            <div id="dock-bottom" class="cv-dock cv-dock-bottom" aria-label="하단 도킹 패널" hidden></div>
+            <!-- 도킹 미리보기(화면 가장자리 접근 시에만 표시) -->
+            <div id="dock-preview" class="cv-dock-preview" aria-hidden="true" hidden></div>
+          </div>
+          <!-- r12: 오른쪽 도킹 영역 + 크기 조절 구분선 -->
+          <div id="dock-right-resizer" class="cv-dock-resizer cv-dock-resizer-right" role="separator" aria-orientation="vertical" title="드래그해서 오른쪽 도킹 영역 너비 조절" hidden></div>
+          <aside id="dock-right" class="cv-dock cv-dock-right" aria-label="오른쪽 도킹 패널" hidden></aside>
+        </section>
+    <div id="inline-editor" class="inline-editor detail-panel" hidden role="dialog" aria-label="상세 패널">
+      <div id="detail-resizer" class="detail-resizer" role="separator" aria-orientation="vertical" title="드래그해서 상세 패널 너비 조절 · 더블클릭하면 기본값" aria-label="상세 패널 너비 조절"></div>
+      <div class="ie-head">
+
+        <b id="ie-title" class="ie-title"></b>
+        <button type="button" id="ie-close" class="ie-close" aria-label="속성 편집 닫기" title="닫기 (Esc)">✕</button>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-title-input">제목</label>
+        <input type="text" id="ie-title-input" class="ie-control" aria-label="제목" autocomplete="off" />
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-note">메모</label>
+        <textarea id="ie-note" class="ie-control ie-note" rows="2" aria-label="메모" placeholder="메모를 입력하세요"></textarea>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-category">카테고리</label>
+        <select id="ie-category" class="ie-control" aria-label="카테고리"></select>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-status">상태</label>
+        <select id="ie-status" class="ie-control" aria-label="상태" hidden></select><div id="ie-status-options" class="ie-options" role="group" aria-label="상태 선택"></div>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-due">마감일</label>
+        <span class="ie-date">
+          <input type="date" id="ie-due" class="ie-control" aria-label="마감일" />
+          <button type="button" id="ie-due-clear" class="ie-clear" title="마감일 지우기" aria-label="마감일 지우기">✕</button>
+        </span>
+        <span class="ie-quick-dates" role="group" aria-label="빠른 날짜 변경">
+          <button type="button" class="ie-quick-date" id="ie-quick-today" title="마감일을 오늘로">오늘</button>
+          <button type="button" class="ie-quick-date" id="ie-quick-tomorrow" title="마감일을 내일로 미루기">내일로 미루기</button>
+        </span>
+      </div>
+      <div class="ie-row">
+        <label class="ie-key" for="ie-recurrence">반복</label>
+        <select id="ie-recurrence" class="ie-control" aria-label="반복 주기">
+          <option value="">반복 안 함</option>
+          <option value="daily">매일</option>
+          <option value="weekly">매주</option>
+          <option value="monthly">매월</option>
+        </select>
+      </div>
+      <div class="ie-row ie-row-check">
+        <label class="ie-key">중요도</label>
+        <input type="checkbox" id="ie-important" hidden aria-label="중요 표시" />
+        <div id="ie-priority-options" class="ie-options" role="group" aria-label="중요도 선택"></div>
+      </div>
+      <section class="ie-subsection"><h3>하위 할 일</h3><div id="ie-children"></div><form id="ie-add-child"><input id="ie-child-title" class="ie-control" placeholder="하위 할 일 추가" aria-label="하위 할 일 추가" /><button type="submit" class="btn">추가</button></form></section>
+      <div class="ie-hint">변경 사항은 자동 저장됩니다.</div>
+    </div>
+
+      </div>
+    </div>
+
+    <!-- ============================ 모바일 390px 뷰 ============================ -->
+    <div id="mobile-view" class="mobile-view" hidden aria-label="모바일 390px 뷰">
+      <div id="mobile-frame" class="mobile-frame"></div>
+    </div>
+
+    <!-- ============================ 오버레이 ============================ -->
+    <!-- r23: Ctrl+F / Cmd+F — 어디서든 자연어 빠른 입력 모달 -->
+    <div id="quick-input-overlay" class="qi-overlay" hidden>
+      <form id="quick-input-form" class="qi-panel" role="dialog" aria-modal="true" aria-label="빠른 자연어 입력" autocomplete="off" novalidate>
+        <div class="qi-head">
+          <span class="qi-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5L12 2Z"/></svg></span>
+          <input id="quick-input" class="qi-input" type="text" placeholder="무엇이든 적어두세요 — 예: 금요일까지 디자인 수정" aria-label="자연어 빠른 입력" autocomplete="off" spellcheck="false" />
+          <button type="submit" class="qi-submit" title="추가 (Enter)" aria-label="빠른 입력 추가">추가</button>
+          <button type="button" class="qi-close" data-qi-close aria-label="닫기 (Esc)" title="닫기 (Esc)">✕</button>
+        </div>
+        <div id="quick-input-preview" class="qi-preview" aria-live="polite" hidden></div>
+        <div class="qi-foot">
+          <span class="qi-hint"><kbd>Enter</kbd> 바로 추가</span>
+          <span class="qi-hint">날짜·프로젝트가 없으면 <b>미정</b>에 저장</span>
+          <span class="qi-foot-spacer"></span>
+          <span class="qi-hint"><kbd>Ctrl</kbd>+<kbd>F</kbd> 어디서든 열기 · <kbd>Esc</kbd> 닫기</span>
+        </div>
+      </form>
+    </div>
+
+    <!-- 통합 검색 -->
+    <div id="search-overlay" class="overlay" hidden role="dialog" aria-label="통합 검색" aria-modal="true">
+      <div class="search-panel">
+        <div class="search-head">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-3.6-3.6"/></svg>
+          <input id="search-input" type="text" placeholder="모든 항목·메모·질문 검색 (Esc 로 닫기)" aria-label="통합 검색 입력" />
+          <button type="button" id="search-close" class="icon-btn" aria-label="검색 닫기">✕</button>
+        </div>
+        <div id="search-results" class="search-results"></div>
+      </div>
+    </div>
+
+    <!-- 자연어 예시 도움말 -->
+    <div id="nlp-help-modal" class="overlay" hidden role="dialog" aria-label="자연어 입력 예시" aria-modal="true">
+      <div class="modal nlp-help-modal">
+        <div class="modal-head">
+          <h2>자연어 입력 예시 <span class="tag tag-sim">규칙 기반 시뮬레이션</span></h2>
+          <button type="button" class="icon-btn" data-close-modal="nlp-help-modal" aria-label="닫기">✕</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">정규식·사전 규칙으로 해석합니다(실제 LLM 아님). 아래 예시를 눌러 입력창에 넣어볼 수 있어요.</p>
+          <div id="nlp-examples" class="nlp-examples"></div>
+          <ul class="nlp-rules">
+            <li><b>날짜</b>: 오늘 · 내일/낼 · 모레 · 이번 주 내로(일요일) · 다음 주 월요일 · 이번 달 안에 · 올해 안에 · 3일 뒤 · N월 N일 · 요일 · 매주/매월 반복</li>
+            <li><b>분리</b>: 문장(. ! ?)과 “하고 / 그리고 / ,” 로 여러 건을 나눠 저장하고 원문은 그대로 보존합니다.</li>
+            <<li><b>날짜</b>: “~까지·내로·안에”는 마감일, “~부터”는 시작일로 구분합니다. 날짜가 없으면 미정으로 등록합니다(“알려줘”는 알림 시점으로 분리)</li>
+            <li><b>완료</b>: “쌀 샀어” → 장보기 <code>쌀</code> 완료 · <b>일정 변경</b>: “지도 오류 내일로 미뤄줘” → 마감일을 내일로</li>
+            <li><b>조회</b>: “이번 주에 뭐 해야 하지?” → 이번 주 작업 필터 · <b>메모 검색</b>: “아까 적은 디자인 아이디어 보여줘”</li>
+            <li><b>확인 모달</b>: 중복 추가 · 삭제 · 모호한 변경은 자동 적용하지 않고 확인을 먼저 받습니다.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 확인 모달 -->
+    <div id="confirm-modal" class="overlay" hidden role="dialog" aria-label="확인" aria-modal="true">
+      <div class="modal confirm-modal">
+        <div class="modal-head">
+          <h2 id="confirm-title">확인</h2>
+        </div>
+        <div class="modal-body">
+          <p id="confirm-message" class="modal-desc"></p>
+          <div id="confirm-extra" class="confirm-extra"></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn" id="confirm-cancel">취소</button>
+          <button type="button" class="btn btn-primary" id="confirm-ok">확인</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- r15: 프로젝트 100% 완료 연출(컴페티 + 보관 여부 확인 팝업) — 자동 보관/삭제 없음 -->
+    <div id="hm-confetti" class="hm-confetti" aria-hidden="true" hidden></div>
+    <div id="hm-celebrate" class="hm-modal-overlay" hidden role="dialog" aria-modal="true" aria-label="프로젝트 완료">
+      <div class="hm-modal">
+        <h2>프로젝트를 완료했어요!</h2>
+        <p>완료한 프로젝트를 보관할까요? <b id="hm-celebrate-title"></b></p>
+        <div class="hm-modal-actions">
+          <button type="button" class="btn btn-primary" id="hm-celebrate-archive" data-hm-celebrate="archive">보관하기</button>
+          <button type="button" class="btn" id="hm-celebrate-keep" data-hm-celebrate="keep">그대로 두기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 항목 속성 인라인 편집 (리스트 행·캔버스 노드·모바일 공용 경량 편집 패널) -->
+    
+      <!-- PC 홈 — 고정 상단 공통바(전역 topbar) · 좌측 내비게이션 · 고정 요약/확인 필요 + 자유 배치 위젯 7개 -->
+      <!-- r41: 홈 리디자인 — 56px 아이콘 레일(호버 시 200px 오버레이 · 핀 고정) + 헤더/자연어 입력 + 3열(오늘 할 일 · 미정 · 캘린더/다가오는 일정) + 프로젝트 캐러셀 -->
+      <main id="today-view" class="today-view r41-home" aria-label="홈" aria-hidden="true">
+        <div id="today-scroll" class="h41-shell">
+          
+
+          <div class="h41-main">
+            <header class="h41-head">
+              <h1 id="h41-date" class="h41-date" aria-live="polite"></h1>
+              <button type="button" id="h41-layout-reset" class="h41-layout-reset" data-h41-act="layout-reset" title="카드 배치와 크기를 r43 기본값으로 되돌립니다" hidden>레이아웃 초기화</button>
+            </header>
+            <div id="h41-nlp-slot" class="h41-nlp-slot"></div>
+            <div class="h41-grid">
+              <section id="h41-today" class="h41-card h41-hero" data-h41-zone="today" aria-label="오늘 할 일"></section>
+              <section id="h41-unsched" class="h41-card h41-unsched" data-h41-zone="unscheduled" aria-label="미정"></section>
+              <aside id="h41-side" class="h41-card h41-side" aria-label="캘린더와 다가오는 일정"></aside>
+              <section id="h41-focus" class="h41-card h41-focus-card" aria-label="타이머 · 스톱워치"></section>
+              <section id="h41-projects" class="h41-card h41-projects" aria-label="진행 중 프로젝트"></section>
+            </div>
+          </div>
+        </div>
+
+        <!-- r41: 필수 확인 — 상단 중앙 가로 알약 글로우 모달(뒷화면 딤·블러 차단) -->
+        <div id="h41-pill-modal" class="h41-modal-overlay h41-pill-overlay" hidden role="dialog" aria-modal="true" aria-label="필수 확인">
+          <div id="h41-pill" class="h41-pill" role="document"></div>
+        </div>
+        <!-- r41: 타이머 · 스톱워치 모달 (⏱) -->
+        <div id="h41-timer-modal" class="h41-modal-overlay" hidden role="dialog" aria-modal="true" aria-label="타이머 · 스톱워치">
+          <div class="h41-timer-card" role="document">
+            <header class="h41-timer-head"><h2>타이머 · 스톱워치</h2><button type="button" id="h41-timer-close" class="h41-x-btn" aria-label="닫기" title="닫기">✕</button></header>
+            <div id="h41-timer-body" class="h41-timer-body"></div>
+          </div>
+        </div>
+        <!-- r41: 이전 r15 벤토 홈 마크업(사용 안 함 · 스크립트 하위 호환용 숨김) -->
+        <div id="today-legacy" class="h41-legacy" hidden aria-hidden="true">
+          <div id="today-scroll-legacy" class="hm-shell-wrap">
+            <div id="today-bento" class="hm-shell">
+              <!-- 좌측 내비게이션(고정) -->
+              <aside id="home-nav-legacy" class="hm-nav tv-nav" aria-label="홈 내비게이션(레거시)">
+                <nav class="tv-nav-list" aria-label="주요 메뉴">
+                  <button type="button" class="tv-nav-item is-active" data-hm-nav="home" aria-current="page" title="홈 · 전체 실행 현황">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+                    <span>홈</span>
+                  </button>
+                  <button type="button" class="tv-nav-item" data-hm-nav="canvas" title="노드 캔버스 — 프로젝트·노드 작업 공간">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="8" cy="19" r="2.2"/><path d="M8 7.4 15.9 11M15.6 13.5 9.8 17.6"/></svg>
+                    <span>캔버스</span>
+                  </button>
+                  <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="projects" aria-expanded="false" title="프로젝트 목록 펼치기/접기">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+                    <span>프로젝트</span>
+                    <span class="hm-nav-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <div id="hn-projects" class="hm-nav-expand" hidden></div>
+                  <button type="button" class="tv-nav-item" data-hm-nav="tasks" title="홈의 오늘 목록으로 이동">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.7 2.7L16 9.5"/></svg>
+                    <span>할 일</span>
+                  </button>
+                  <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="notes" aria-expanded="false" title="메모 목록 펼치기/접기">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/><path d="M7.5 9h9M7.5 13h6"/></svg>
+                    <span>메모</span>
+                    <span class="hm-nav-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <div id="hn-notes" class="hm-nav-expand hm-nav-notes" hidden></div>
+                </nav>
+                <div class="tv-nav-foot">
+                  <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="archive" aria-expanded="false" title="보관함 — 완료·보관 프로젝트 관리">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3H4zM5.5 10.5v9h13v-9M9.5 14h5"/></svg>
+                    <span>보관함</span>
+                    <span class="hm-nav-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <div id="hn-archive" class="hm-nav-expand" hidden></div>
+                  <button type="button" class="tv-nav-item" data-hm-nav="alerts" title="확인 필요 및 일반 알림">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                    <span>알림</span>
+                    <span id="tv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
+                  </button>
+                  <button type="button" class="tv-nav-item" data-hm-nav="settings" title="환경 설정">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.9c.1-.5.6-.9 1.1-.9h2.6c.5 0 1 .4 1.1.9l.2 1.3c.1.4.3.7.6.9l.2.1c.3.2.7.3 1.1.1l1.2-.5c.5-.2 1 0 1.4.5l1.3 2.2c.3.5.2 1.1-.3 1.4l-1 .8c-.3.2-.4.6-.4 1v.3c0 .4.1.7.4 1l1 .8c.4.4.5 1 .3 1.4l-1.3 2.2c-.3.5-.9.6-1.4.5l-1.2-.5c-.3-.1-.8-.1-1.1.1l-.2.1c-.3.2-.6.5-.6.9l-.2 1.3c-.1.5-.6.9-1.1.9h-2.6c-.5 0-1-.4-1.1-.9l-.2-1.3c-.1-.4-.3-.7-.6-.9l-.2-.1c-.3-.2-.7-.3-1.1-.1l-1.2.5c-.5.2-1 0-1.4-.5L3.1 15c-.3-.5-.2-1.1.3-1.4l1-.8c.3-.2.4-.6.4-1v-.3c0-.4-.1-.7-.4-1l-1-.8c-.4-.4-.5-1-.3-1.4l1.3-2.2c.3-.5.9-.6 1.4-.5l1.2.5c.3.1.8.1 1.1-.1l.2-.1c.3-.2.6-.5.6-.9l.2-1.3Z"/><circle cx="12" cy="12" r="3"/></svg>
+                    <span>설정</span>
+                  </button>
+                </div>
+              </aside>
+
+              <!-- r18: 홈 왼쪽 내비게이션 너비 조절 핸들(200~480px) -->
+              <div id="hm-nav-resizer" class="hm-nav-resizer" role="separator" aria-orientation="vertical" aria-label="홈 왼쪽 내비게이션 너비 조절" aria-valuemin="200" aria-valuemax="480" aria-valuenow="232" tabindex="0" title="드래그해서 왼쪽 내비게이션 너비 조절 · 더블클릭하면 기본값"></div>
+
+              <!-- 중앙: 12열 반응형 동적 벤토 그리드 (고정 카드: 요약·확인 필요 + 자유 위젯 6개) -->
+              <section class="hm-main" aria-label="홈 작업 공간">
+                <h1 id="today-date" class="hm-date-hidden" aria-live="polite" hidden></h1>
+                <div class="hm-stage-row">
+                  <div id="hm-stage" class="hm-stage">
+                    <div id="hm-scrollarea" class="hm-scrollarea">
+                      <div id="hm-canvas" class="hm-canvas" tabindex="-1">
+                        <div id="today-cards" class="hm-layer"></div>
+                        <div id="hm-placeholder" class="hm-placeholder" aria-hidden="true" hidden></div>
+                      </div>
+                    </div>
+                    <!-- r18: 홈 오른쪽 레일(캘린더 · 집중 도구) 좌우 너비 조절 핸들(240~480px) -->
+                    <div id="hm-rail-resizer" class="hm-rail-resizer" role="separator" aria-orientation="vertical" aria-label="캘린더 · 집중 도구 영역 너비 조절" aria-valuemin="240" aria-valuemax="480" aria-valuenow="300" tabindex="0" title="드래그해서 캘린더 · 집중 도구 영역 너비 조절 · 더블클릭하면 기본값" hidden><span id="hm-rail-badge" class="hm-rail-badge" hidden></span></div>
+                    <div id="hm-dock-bottom-resizer" class="hm-dock-resizer hm-dock-resizer-bottom" role="separator" aria-orientation="horizontal" title="드래그해서 하단 도킹 영역 높이 조절" hidden></div>
+                    <div id="hm-dock-bottom" class="hm-dock hm-dock-bottom" aria-label="하단 도킹 패널" hidden></div>
+                    <div id="hm-dock-preview" class="hm-dock-preview" aria-hidden="true" hidden></div>
+                  </div>
+                  <div id="hm-dock-right-resizer" class="hm-dock-resizer hm-dock-resizer-right" role="separator" aria-orientation="vertical" title="드래그해서 오른쪽 도킹 영역 너비 조절" hidden></div>
+                  <aside id="hm-dock-right" class="hm-dock hm-dock-right" aria-label="오른쪽 도킹 패널" hidden></aside>
+                </div>
+              </section>
+            </div>
+          </div>
+          <div id="hm-widget-menu" class="hm-menu" role="menu" hidden></div>
+
+        </div>
+        <div id="hm-widget-menu" class="hm-menu" role="menu" hidden></div>
+      </main>
+
+<!-- 토스트 -->
+    <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
+
+    <script type="module" src="./src/app.js?v=r17-20270101e-ai-poc2"></script>
+  </body>
+</html>
