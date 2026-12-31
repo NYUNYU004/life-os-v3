@@ -1368,8 +1368,8 @@ export function createHome41(props) {
     if (timerModalEl && !timerModalEl.hidden) closeTimerModal();
     else if (drawerEl && !drawerEl.hidden) closeDrawer();
   });
-  // r42: 날짜 미니 달력 바깥 클릭 → 날짜 선택 취소(미정 복귀)
-  document.addEventListener('pointerdown', (e) => {
+  // r42: 날짜 미니 달력 바깥 클릭 → 날짜 선택 취소(미정 복귀). 캡처 단계라 클릭한 버튼의 원래 동작은 그대로 이어진다.
+  document.addEventListener('click', (e) => {
     if (!pickerFor || !datePopEl || datePopEl.hidden) return;
     const t = e.target;
     if (datePopEl.contains(t)) return;

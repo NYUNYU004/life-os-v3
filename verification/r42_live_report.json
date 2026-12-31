@@ -1,0 +1,314 @@
+{
+ "commit": "0b1298b",
+ "live_version": "",
+ "sha256": {
+  "index.html": {
+   "local": "788d80760fff8381",
+   "live": "788d80760fff8381",
+   "match": true
+  },
+  "styles.css": {
+   "local": "f2ef3e9e09fac33e",
+   "live": "f2ef3e9e09fac33e",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "e2a0f89c136590bf",
+   "live": "e2a0f89c136590bf",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "def943c51044d5b3",
+   "live": "def943c51044d5b3",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "d8a6c24580734fd5",
+   "live": "d8a6c24580734fd5",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "724a6984b9b0a578",
+   "live": "724a6984b9b0a578",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "104784ca54f8e1fb",
+   "live": "104784ca54f8e1fb",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "a0074069a3e0b24b",
+   "live": "a0074069a3e0b24b",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "8b40a3ed50796d30",
+   "live": "8b40a3ed50796d30",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "0c056cc87f88ad15",
+   "live": "0c056cc87f88ad15",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "9f5c32f428cfcfd6",
+   "live": "9f5c32f428cfcfd6",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "2cf6015c0cf94ed4",
+   "live": "2cf6015c0cf94ed4",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "274d817c53af2c79",
+   "live": "274d817c53af2c79",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "39f19da1d11304fb",
+   "live": "39f19da1d11304fb",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "selftest": {
+  "passed": 52,
+  "failed": 0,
+  "total": 52,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "checks": {
+  "layout_1920": {
+   "mainW": 1440,
+   "mainL": 268,
+   "today": {
+    "l": 294,
+    "t": 159,
+    "w": 710,
+    "h": 500,
+    "b": 659
+   },
+   "unsched": {
+    "l": 1020,
+    "t": 159,
+    "w": 346,
+    "h": 500,
+    "b": 659
+   },
+   "side": {
+    "l": 1382,
+    "t": 159,
+    "w": 300,
+    "h": 661,
+    "b": 820
+   },
+   "projects": {
+    "l": 294,
+    "t": 675,
+    "w": 1072,
+    "h": 145,
+    "b": 820
+   },
+   "progressCard": {
+    "w": 240,
+    "h": 214
+   },
+   "focusH": 171
+  },
+  "brand_light": {
+   "glyphColor": "rgb(17, 19, 26)",
+   "eye": "rgb(255, 255, 255)",
+   "rect": [
+    18,
+    15,
+    20,
+    26
+   ],
+   "word": "P.Plan",
+   "wordColor": "rgb(37, 99, 235)"
+  },
+  "brand_expand_light": {
+   "opacity": "1",
+   "color": "rgb(37, 99, 235)",
+   "text": "P.Plan"
+  },
+  "dots_light": {
+   "w": "5px",
+   "h": "5px",
+   "bg": "rgb(255, 255, 255)"
+  },
+  "date_popover": {
+   "open": true,
+   "date": "00.00",
+   "titleVisible": true,
+   "title": "피플랜 디자인 색 지정",
+   "btnOn": true,
+   "days": 31,
+   "inViewport": true
+  },
+  "popover_esc": {
+   "popHidden": true,
+   "unschedHas": true
+  },
+  "quick_add_upcoming": {
+   "due": "2027-01-01",
+   "expect": "2027-01-01",
+   "ok": true
+  },
+  "quick_add_day": {
+   "cell": null,
+   "due": "2027-01-01",
+   "ok": false,
+   "selLine": false
+  },
+  "drop_selected": {
+   "due": null,
+   "ok": true,
+   "popHidden": false
+  },
+  "timer_widget": {
+   "t0": "30:00",
+   "running": true
+  },
+  "timer_widget_after": {
+   "time": "29:59",
+   "stopped": true
+  },
+  "timer_modal_sync": {
+   "open": false,
+   "modal": "29:59",
+   "widget": "29:59",
+   "same": true
+  },
+  "page_errors_1920": [],
+  "brand_dark": {
+   "glyphColor": "rgb(255, 255, 255)",
+   "eye": "rgb(4, 5, 7)",
+   "wordColor": "rgb(59, 130, 246)"
+  },
+  "home_1440-light": {
+   "today": {
+    "h": 440,
+    "b": 599
+   },
+   "side": {
+    "h": 601,
+    "b": 760
+   },
+   "proj": {
+    "h": 145,
+    "b": 760
+   },
+   "sideAlignsProjects": true,
+   "sideList": {
+    "client": 140,
+    "scroll": 140
+   },
+   "overflow": 0
+  },
+  "errors_1440-light": [],
+  "home_1440-dark": {
+   "today": {
+    "h": 440,
+    "b": 599
+   },
+   "side": {
+    "h": 601,
+    "b": 760
+   },
+   "proj": {
+    "h": 145,
+    "b": 760
+   },
+   "sideAlignsProjects": true,
+   "sideList": {
+    "client": 140,
+    "scroll": 140
+   },
+   "overflow": 0
+  },
+  "errors_1440-dark": [],
+  "canvas-dark": {
+   "bodyBg": "rgb(4, 5, 7)",
+   "vpBg": "rgb(4, 5, 7)",
+   "vpDots": "radial-gradient(circle, rgb(24, 29, 38) 1px, rgba(0, 0, 0, 0",
+   "topbarBg": "rgb(7, 9, 13)",
+   "navBg": "rgb(7, 9, 13)",
+   "todayW": "rgb(16, 20, 28)",
+   "schedW": "rgb(12, 14, 18)",
+   "projBg": "rgb(16, 20, 28)",
+   "projBorder": "rgb(46, 92, 197)",
+   "taskBg": "rgb(12, 14, 18)",
+   "primaryBtn": "rgb(255, 255, 255)",
+   "primaryBtnInk": "rgb(10, 12, 16)",
+   "sticky": "rgb(245, 255, 199)",
+   "brandName": "rgb(59, 130, 246)",
+   "brandGlyph": "rgb(255, 255, 255)"
+  },
+  "errors_canvas-dark": [],
+  "canvas-light": {
+   "bodyBg": "rgb(245, 247, 250)",
+   "vpBg": "rgb(245, 247, 250)",
+   "vpDots": "radial-gradient(circle, rgb(227, 232, 240) 1px, rgba(0, 0, 0",
+   "topbarBg": "rgb(255, 255, 255)",
+   "navBg": "rgb(255, 255, 255)",
+   "todayW": "rgb(231, 238, 255)",
+   "schedW": "rgb(255, 255, 255)",
+   "projBg": "rgb(231, 238, 255)",
+   "projBorder": "rgb(199, 212, 245)",
+   "taskBg": "rgb(255, 255, 255)",
+   "primaryBtn": "rgb(17, 19, 26)",
+   "primaryBtnInk": "rgb(255, 255, 255)",
+   "sticky": "rgb(245, 255, 199)",
+   "brandName": "rgb(37, 99, 235)",
+   "brandGlyph": "rgb(17, 19, 26)"
+  },
+  "errors_canvas-light": []
+ },
+ "shots": [
+  "/workspace/browser/r42-LIVE-1920-sparse-light.png",
+  "/workspace/browser/r42-LIVE-brand-expanded-light.png",
+  "/workspace/browser/r42-LIVE-date-popover.png",
+  "/workspace/browser/r42-LIVE-1920-sparse-dark.png",
+  "/workspace/browser/r42-LIVE-1440-light.png",
+  "/workspace/browser/r42-LIVE-1440-dark.png",
+  "/workspace/browser/r42-LIVE-canvas-dark.png",
+  "/workspace/browser/r42-LIVE-canvas-light.png"
+ ],
+ "sha256_ok": 20,
+ "sha256_total": 20,
+ "live_version_css": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231b"
+}
