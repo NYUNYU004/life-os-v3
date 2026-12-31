@@ -5833,7 +5833,7 @@ async function boot() {
   };
   if (AI_POC) {
     try {
-      const { startAiPoc } = await import('./ai-bridge-poc.js?v=2');
+      const { startAiPoc } = await import('./ai-bridge-poc.js?v=3');
       await startAiPoc({store, toast});
     } catch (err) { toast('AI 테스트 모드를 열 수 없습니다.', 'warn'); }
   }

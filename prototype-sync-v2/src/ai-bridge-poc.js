@@ -45,6 +45,8 @@ export async function startAiPoc({store,toast}){
       const r=await post('pair',{code,label:'P.Plan isolated reader'});
       if(!['planner','sync_owner'].includes(r.role)||typeof r.token!=='string')throw new Error('wrong_role');
       token=r.token;role=r.role;localStorage.setItem(TOKEN_KEY,token);localStorage.setItem(TOKEN_KEY+'.role',role);
+      // A new pairing may point at a different workspace: drop the old sync baseline so the next pull replaces local state instead of rebasing the old workspace onto it.
+      store.setSetting('_syncV2Base',null);
     }
   }catch(e){toast('AI 테스트 연결 실패: '+e.message,'warn');return;}
   if(!token){toast('AI 연동 테스트: 일회용 연결 링크가 필요합니다.','warn');return;}
