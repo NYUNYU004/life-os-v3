@@ -200,20 +200,23 @@ async function runPc() {
 
   // 3열 그리드 구조
   const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
-  const bt = box('h41-today'), bu = box('h41-unsched'), bs = box('h41-side'), bp = box('h41-projects');
-  add('A12 3열 그리드: 오늘(좌·최대폭) | 미정(가운데) | 캘린더+다가오는 일정(우측 세로 전체) · 하단 프로젝트가 좌+가운데 폭 차지',
-    bt.l < bu.l && bu.l < bs.l && bs.b > bp.t - 4 && bs.h > bt.h && bp.l === bt.l && bp.r >= bu.r - 1 && bp.t > bt.b,
-    JSON.stringify({ today: bt, unsched: bu, side: bs, projects: bp }));
+  const bt = box('h41-today'), bu = box('h41-unsched'), bs = box('h41-side'), bp = box('h41-projects'), bf = box('h41-focus');
+  add('A12 3열 그리드(r43): 오늘(좌·최대폭) | 미정(가운데) | 캘린더+다가오는 일정(우측 1행) · 하단 프로젝트(좌+가운데) | 타이머 독립 카드(우측 2행)가 같은 행·바닥선',
+    bt.l < bu.l && bu.l < bs.l && bs.b === bt.b && bs.h === bt.h && bf.l === bs.l && bf.t === bp.t && bf.b === bp.b && bp.l === bt.l && bp.r >= bu.r - 1 && bp.t > bt.b,
+    JSON.stringify({ today: bt, unsched: bu, side: bs, projects: bp, focus: bf }));
 
   // 오늘 히어로
   const heroBg = css(pc, $('#h41-today', pc), 'backgroundColor');
   const innerCard = $('.h41-progress-card', pc);
-  const ringFg = $('.h41-ring-fg', pc);
+  const pctEl = $('.h41-prog-pct', pc);
+  const subEl = $('.h41-prog-sub', pc);
   const weekCols = $$('.h41-week-col', pc);
+  const weekBars = $$('.h41-week-bar', pc);
   const heroText = $('#h41-today', pc).innerText;
-  add('A13 오늘 히어로: 내부 진행률 카드(링·완료/전체·D-0 칩·이번 주 7일 막대 월~일) · 중복 "남은 할 일"/"이전 미완료" 없음',
-    !!innerCard && !!ringFg && /D[+-]\d/.test(heroText) && weekCols.length === 7 && weekCols.map((c) => c.querySelector('.h41-week-dow').textContent).join('') === '월화수목금토일' && !/남은 할 일/.test(heroText) && !/이전 미완료/.test(heroText),
-    heroText.replace(/\n/g, ' ').slice(0, 110));
+  const todayDow = '일월화수목금토'[new win.Date().getDay()];
+  add('A13 오늘 히어로 C안: 큰 편집 숫자(N%) + N/M 완료 · 원형 링·가로 바·D-0 칩 없음 · 이번 주 7일 세로 캡슐(월~일, 오늘 하나만 강조) · 중복 "남은 할 일"/"이전 미완료" 없음',
+    !!innerCard && !!pctEl && /^\d+%$/.test(pctEl.textContent.trim()) && !!subEl && /^\d+\/\d+ 완료$/.test(subEl.textContent.trim()) && !$('.h41-ring', pc) && !$('.h41-dday-chip', pc) && !/D[+-]\d/.test(heroText) && weekCols.length === 7 && weekBars.length === 7 && weekCols.map((c) => c.querySelector('.h41-week-dow').textContent).join('') === '월화수목금토일' && weekCols.filter((c) => c.classList.contains('is-today')).length === 1 && $('.h41-week-col.is-today .h41-week-dow', pc).textContent === todayDow && !/남은 할 일/.test(heroText) && !/이전 미완료/.test(heroText),
+    JSON.stringify({ pct: pctEl && pctEl.textContent, sub: subEl && subEl.textContent, caps: weekBars.length, todayDow }) + ' ' + heroText.replace(/\n/g, ' ').slice(0, 70));
   const todayRows = $$('#h41-today .h41-item', pc);
   const doneIdx = todayRows.map((r, i) => (r.classList.contains('is-done') ? i : -1)).filter((i) => i >= 0);
   add('A14 오늘 목록: 완료 2건은 아래쪽 정렬 + r39 3안 무채색 체크·취소선(1.8px)', todayRows.length === 5 && doneIdx.length === 2 && Math.min(...doneIdx) >= todayRows.length - 2 && css(pc, $('.h41-item.is-done .h41-item-title', pc), 'textDecorationThickness') === '1.8px' && css(pc, $('.h41-item.is-done .h41-item-title', pc), 'textDecorationLine') === 'line-through',
@@ -315,13 +318,14 @@ async function runPc() {
   const dCard = css(pc, $('#h41-unsched', pc), 'backgroundColor');
   const dBorder = css(pc, $('#h41-unsched', pc), 'borderTopColor');
   const dCanvas = css(pc, $('#today-view', pc), 'backgroundColor');
-  const dRing = css(pc, $('.h41-ring-fg', pc), 'stroke');
+  const dCapsule = css(pc, $('.h41-week-col.is-today .h41-week-bar', pc), 'backgroundColor');
+  const dCapsuleDim = css(pc, $('.h41-week-col:not(.is-today) .h41-week-bar', pc), 'backgroundColor');
   const dAdd = css(pc, $('#nlp-form .nlp-submit', pc), 'backgroundColor');
   const dAddInk = css(pc, $('#nlp-form .nlp-submit', pc), 'color');
   const dActive = css(pc, $('.h41-rail-nav .h41-nav-item.is-active', pc), 'backgroundColor');
-  add('B1 다크(2안 트루 블랙 + 코발트 엣지): 캔버스 #040507 · 카드 #0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 테두리 · 링 #3B82F6 · 기본 버튼 흰색/검정 잉크',
-    dCanvas === rgb('#040507') && dCard === rgb('#0C0E12') && dBorder === rgb('#1C2029') && dHero === rgb('#10141C') && dHeroBorder === rgb('#2E5CC5') && dRing === rgb('#3B82F6') && dAdd === rgb('#FFFFFF') && dAddInk === rgb('#0A0C10'),
-    JSON.stringify({ dCanvas, dCard, dBorder, dHero, dHeroBorder, dRing, dAdd, dAddInk, dActive }));
+  add('B1 다크(2안 트루 블랙 + 코발트 엣지): 캔버스 #040507 · 카드 #0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 테두리 · 오늘 캡슐 #3B82F6 · 다른 날 캡슐 #1C2433 · 기본 버튼 흰색/검정 잉크',
+    dCanvas === rgb('#040507') && dCard === rgb('#0C0E12') && dBorder === rgb('#1C2029') && dHero === rgb('#10141C') && dHeroBorder === rgb('#2E5CC5') && dCapsule === rgb('#3B82F6') && dCapsuleDim === rgb('#1C2433') && dAdd === rgb('#FFFFFF') && dAddInk === rgb('#0A0C10'),
+    JSON.stringify({ dCanvas, dCard, dBorder, dHero, dHeroBorder, dCapsule, dCapsuleDim, dAdd, dAddInk, dActive }));
   const dDone = css(pc, $('#h41-today .h41-item.is-done .h41-item-title', pc), 'color');
   add('B2 다크 완료 행: 가라앉은 잉크 + 취소선 유지', dDone !== css(pc, $('#h41-today .h41-item:not(.is-done) .h41-item-title', pc), 'color'), 'done=' + dDone);
 
@@ -331,12 +335,14 @@ async function runPc() {
   const lCard = css(pc, $('#h41-unsched', pc), 'backgroundColor');
   const lBorder = css(pc, $('#h41-unsched', pc), 'borderTopColor');
   const lInner = css(pc, $('.h41-progress-card', pc), 'backgroundColor');
+  const lCapsule = css(pc, $('.h41-week-col.is-today .h41-week-bar', pc), 'backgroundColor');
+  const lCapsuleDim = css(pc, $('.h41-week-col:not(.is-today) .h41-week-bar', pc), 'backgroundColor');
   const lAdd = css(pc, $('#nlp-form .nlp-submit', pc), 'backgroundColor');
   const lActive = css(pc, $('.h41-rail-nav .h41-nav-item.is-active', pc), 'backgroundColor');
   const lTodayCell = css(pc, $('.h41-cal-day.is-today', pc), 'backgroundColor');
-  add('B3 라이트(1안 에어리 스카이·라벤더): 캔버스 #F5F7FA · 카드 #FFFFFF/#E6EAF0 · 히어로 #E7EEFF + 내부 #FFFFFF · 기본 버튼/활성 아이콘/오늘 날짜 #11131A',
-    lCanvas === rgb('#F5F7FA') && lHero === rgb('#E7EEFF') && lCard === rgb('#FFFFFF') && lBorder === rgb('#E6EAF0') && lInner === rgb('#FFFFFF') && lAdd === rgb('#11131A') && lActive === rgb('#11131A') && lTodayCell === rgb('#11131A'),
-    JSON.stringify({ lCanvas, lHero, lCard, lBorder, lInner, lAdd, lActive, lTodayCell }));
+  add('B3 라이트(1안 에어리 스카이·라벤더): 캔버스 #F5F7FA · 카드 #FFFFFF/#E6EAF0 · 히어로 #E7EEFF + 내부 #FFFFFF · 오늘 캡슐 #4B49D6 · 다른 날 캡슐 #D6DEEC · 기본 버튼/활성 아이콘/오늘 날짜 #11131A',
+    lCanvas === rgb('#F5F7FA') && lHero === rgb('#E7EEFF') && lCard === rgb('#FFFFFF') && lBorder === rgb('#E6EAF0') && lInner === rgb('#FFFFFF') && lCapsule === rgb('#4B49D6') && lCapsuleDim === rgb('#D6DEEC') && lAdd === rgb('#11131A') && lActive === rgb('#11131A') && lTodayCell === rgb('#11131A'),
+    JSON.stringify({ lCanvas, lHero, lCard, lBorder, lInner, lCapsule, lCapsuleDim, lAdd, lActive, lTodayCell }));
 
   $('#home-nav [data-theme-toggle]', pc).click(); await sleep(250);
   const t1 = doc.documentElement.dataset.theme || 'dark';
@@ -551,9 +557,9 @@ async function runPc() {
       !!glyph && !!mark && !!dotc && glyph.querySelectorAll('.h41-brand-eye').length === 2 && !!gr && gr.width > 14 && gr.height > 20 && gr.left >= 0 && gr.right <= 56 && gr.top >= 0 && gr.bottom <= 56 && !!ws && ws.textContent === 'P.Plan',
       JSON.stringify({ glyph: !!glyph, eyes: glyph && glyph.querySelectorAll('.h41-brand-eye').length, rect: gr && [Math.round(gr.left), Math.round(gr.top), Math.round(gr.width), Math.round(gr.height)], word: ws && ws.textContent }));
   }
-  // F2: 다가오는 일정 헤더 + 빠른 추가(내일 날짜)
+  // F2: 다가오는 일정 목록 아래 + 빠른 추가(내일 날짜)
   {
-    const addBtn = $('#h41-side .h41-side-head .h41-add-btn', pc);
+    const addBtn = $('#h41-side .h41-upcoming [data-h41-act="quick-open"]', pc);
     if (addBtn) { addBtn.click(); await sleep(250); }
     const inp = $('#h41-side .h41-quick-input', pc);
     const ph = inp ? inp.placeholder : '';
@@ -563,11 +569,11 @@ async function runPc() {
     await sleep(400);
     const created = Object.values(SV(pc).items).find((i) => i.title === 'r42 내일 일정 추가');
     const tm = addDaysStr(win, today, 1);
-    add('F2 다가오는 일정 헤더 + 빠른 추가: 슬림 입력 → Enter로 내일 날짜 일정 생성 · 입력 닫힘',
+    add('F2 다가오는 일정 목록 아래 + 빠른 추가: 슬림 입력 → Enter로 내일 날짜 일정 생성 · 입력 닫힘',
       !!addBtn && !!inp && /내일/.test(ph) && !!created && created.dueAt === tm && created.scheduledAt === tm && !!$(`#h41-side .h41-item[data-h41-item="${created.id}"]`, pc) && !$('#h41-side .h41-quick-input', pc),
       JSON.stringify({ inp: !!inp, ph, due: created && created.dueAt, expect: tm }));
   }
-  // F3: 캘린더 날짜 선택 → MM.DD 일정 헤더 + 빠른 추가(그 날짜) · 선택한 날 줄 없음
+  // F3: 캘린더 날짜 선택 → MM.DD 일정 목록 아래 + 빠른 추가(그 날짜) · 선택한 날 줄 없음
   {
     const nextBtn = $('#h41-side [data-h41-act="cal-next"]', pc);
     if (nextBtn) nextBtn.click(); await sleep(200);
@@ -576,7 +582,7 @@ async function runPc() {
     const ds = cell ? cell.dataset.date : '';
     if (cell) cell.click(); await sleep(250);
     const hasSelLine = !!$('.h41-cal-sel', pc);
-    const addBtn = $('#h41-side .h41-side-head .h41-add-btn', pc);
+    const addBtn = $('#h41-side .h41-upcoming [data-h41-act="quick-open"]', pc);
     if (addBtn) addBtn.click(); await sleep(250);
     const inp = $('#h41-side .h41-quick-input', pc);
     if (inp) inp.value = 'r42 선택일 일정 추가';
@@ -584,7 +590,7 @@ async function runPc() {
     if (form) form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
     await sleep(400);
     const created = Object.values(SV(pc).items).find((i) => i.title === 'r42 선택일 일정 추가');
-    add('F3 날짜 선택 → MM.DD 일정 헤더 + 빠른 추가가 그 날짜로 생성 · 달력 점 표시 · "선택한 날" 줄 없음',
+    add('F3 날짜 선택 → MM.DD 일정 목록 아래 + 빠른 추가가 그 날짜로 생성 · 달력 점 표시 · "선택한 날" 줄 없음',
       !!cell && /\d{2}\.\d{2} 일정/.test($('.h41-side-title', pc).innerText) && !hasSelLine && !!created && created.dueAt === ds && created.scheduledAt === ds && !!$(`.h41-cal-day[data-date="${ds}"].has-items`, pc),
       JSON.stringify({ ds, created: created && created.dueAt, selLine: hasSelLine }));
   }
@@ -638,11 +644,11 @@ async function runPc() {
     const stop = w && w.querySelector('[data-tw-act="toggle"]');
     if (stop) stop.click();
     await sleep(250);
-    add('F6 우측 캘린더 아래 컴팩트 집중 도구(타이머·스톱워치) 동작 · ⏱ 모달과 같은 상태 공유',
+    add('F6 우측 하단 독립 카드 집중 도구(타이머·스톱워치) 동작 · ⏱ 모달과 같은 상태 공유',
       !!w && !!play && t0 === '30:00' && running && t1 !== t0 && modalOpen && same && w && !w.classList.contains('is-timer-running'),
       JSON.stringify({ t0, t1, running, modalOpen, same }));
   }
-  // F7: 달력 점 시인성(5px) + 레이아웃(본문 최대 1440px 중앙 정렬 · 진행률 카드 컴팩트)
+  // F7: 달력 점 시인성(5px) + 레이아웃(본문 최대 1440px 중앙 정렬 · C안 편집형 진행률 카드가 오늘 히어로 높이를 꽉 채움 · 7개 캡슐 · r43 카드 분리)
   {
     const dot = $('.h41-cal-day.has-items', pc);
     const dotCs = dot ? win.getComputedStyle(dot, '::after') : null;
@@ -650,11 +656,120 @@ async function runPc() {
     const mr = main.getBoundingClientRect();
     const pc2 = $('.h41-progress-card', pc);
     const pcr = pc2 ? pc2.getBoundingClientRect() : null;
+    const bodyEl = $('#h41-today .h41-today-body', pc);
+    const bodyR = bodyEl ? bodyEl.getBoundingClientRect() : null;
+    const pctCs = (() => { const el = $('.h41-prog-pct', pc); return el ? win.getComputedStyle(el) : null; })();
+    const pctSize = pctCs ? parseFloat(pctCs.fontSize) : 0;
+    const capsInfo = $$('.h41-week-col .h41-week-track .h41-week-bar', pc).map((c) => { const r = c.getBoundingClientRect(); const cs = win.getComputedStyle(c); return { w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) }; });
+    const capOk = capsInfo.length === 7 && capsInfo.every((c) => c.w >= 10 && c.w <= 14 && c.radius >= c.w / 2 - 0.5 && c.h > 0) && capsInfo.filter((c) => c.bg === 'rgb(59, 130, 246)').length === 1 && capsInfo.filter((c) => c.bg === 'rgb(28, 36, 51)').length === 6;
     const side = $('#h41-side', pc).getBoundingClientRect();
+    const focus = $('#h41-focus', pc).getBoundingClientRect();
     const proj = $('#h41-projects', pc).getBoundingClientRect();
-    add('F7 r42 레이아웃: 본문 최대 1440px · 진행률 카드 컴팩트(≈214px) · 우측 캘린더가 프로젝트 행과 같은 바닥선 · 달력 점 5px',
-      Math.round(mr.width) <= 1440 && Math.abs(mr.left - mr.right + mr.width) <= 1 && !!pcr && pcr.height <= 240 && Math.abs(side.bottom - proj.bottom) <= 2 && !!dotCs && dotCs.width === '5px' && dotCs.height === '5px',
-      JSON.stringify({ mainW: Math.round(mr.width), pcH: pcr && Math.round(pcr.height), sideB: Math.round(side.bottom), projB: Math.round(proj.bottom), dot: dotCs && dotCs.width }));
+    const todayR = $('#h41-today', pc).getBoundingClientRect();
+    const fc = $('#h41-focus', pc), pj = $('#h41-projects', pc);
+    const heroTxt = $('#h41-today', pc).innerText;
+    add('F7 r43 레이아웃 · C안: 본문 최대 1440px · 진행률 카드가 오늘 히어로 높이 전체 채움(상·하단 일치) · 큰 숫자 38~42px/800/tabular-nums · 원형 링·D-0 칩 없음 · 세로 캡슐 7개(폭 10~14px 둥근 알약 · 오늘 #3B82F6) · 타이머 독립 카드는 2행과 바닥선 일치 · 16px 간격 · 같은 카드 표면 · 달력 점 5px',
+      Math.round(mr.width) <= 1440 && Math.abs(mr.left - mr.right + mr.width) <= 1 && !!pcr && !!bodyR &&
+      Math.abs(pcr.top - bodyR.top) <= 1 && Math.abs(pcr.bottom - bodyR.bottom) <= 1 && pcr.height >= bodyR.height - 1 &&
+      !!pctCs && pctSize >= 38 && pctSize <= 42 && pctCs.fontWeight === '800' && /tabular-nums/.test(pctCs.fontVariantNumeric) &&
+      !$('.h41-ring', pc) && !$('.h41-dday-chip', pc) && !/D[+-]\d/.test(heroTxt) && capOk &&
+      Math.abs(side.bottom - todayR.bottom) <= 2 && Math.abs(focus.top - proj.top) <= 2 && Math.abs(focus.bottom - proj.bottom) <= 2 && Math.round(focus.top - side.bottom) === 16 &&
+      css(pc, fc, 'backgroundColor') === css(pc, pj, 'backgroundColor') && css(pc, fc, 'borderTopColor') === css(pc, pj, 'borderTopColor') && css(pc, fc, 'borderTopLeftRadius') === css(pc, pj, 'borderTopLeftRadius') &&
+      !!dotCs && dotCs.width === '5px' && dotCs.height === '5px' && dotCs.bottom === '4px',
+      JSON.stringify({ mainW: Math.round(mr.width), pcH: pcr && Math.round(pcr.height), bodyH: bodyR && Math.round(bodyR.height), pcTop: pcr && Math.round(pcr.top), bodyTop: bodyR && Math.round(bodyR.top), pctSize, weight: pctCs && pctCs.fontWeight, variant: pctCs && pctCs.fontVariantNumeric, caps: capsInfo.map((c) => [c.w, c.h, c.bg]), sideB: Math.round(side.bottom), todayB: Math.round(todayR.bottom), focusT: Math.round(focus.top), focusB: Math.round(focus.bottom), projB: Math.round(proj.bottom), gap: Math.round(focus.top - side.bottom), dot: dotCs && dotCs.width, dotBottom: dotCs && dotCs.bottom }));
+  }
+  // F8: r43 + 버튼·슬림 입력은 목록 바로 아래(오늘 · 미정은 캔버스에서 정리 위 · 다가오는 일정)
+  {
+    const headAdds = $$('.h41-card-head .h41-add-btn, .h41-side-head .h41-add-btn', pc).length;
+    const specs = [
+      { key: 'today', card: '#h41-today', list: '.h41-list-today', foot: null, label: '오늘' },
+      { key: 'unscheduled', card: '#h41-unsched', list: '.h41-list-unsched', foot: '.h41-unsched-foot', label: '미정' },
+      { key: 'side', card: '#h41-side', list: '.h41-list-upcoming', foot: null, label: '다가오는 일정' },
+    ];
+    const checks = [];
+    for (const sp of specs) {
+      const card = $(sp.card, pc);
+      const list = $(sp.list, pc);
+      const btn = $(`${sp.card} [data-h41-act="quick-open"]`, pc);
+      const before = !!(btn && list && card) && btn.getBoundingClientRect().top >= list.getBoundingClientRect().bottom - 1 && btn.getBoundingClientRect().bottom <= card.getBoundingClientRect().bottom + 1;
+      let opened = false, added = false, closed = false, footOk = true;
+      if (btn) {
+        btn.click(); await sleep(240);
+        const form = $(`${sp.card} .h41-quick`, pc);
+        const inp = $(`${sp.card} .h41-quick-input`, pc);
+        const cr = card.getBoundingClientRect();
+        const lr = list.getBoundingClientRect();
+        const fr = form ? form.getBoundingClientRect() : null;
+        opened = !!inp && D(pc).activeElement === inp && !!fr && fr.height > 0 && fr.top >= lr.bottom - 1 && fr.bottom <= cr.bottom + 1 && !$(`${sp.card} .h41-add-row`, pc);
+        if (sp.foot) { const fr2 = $(sp.foot, pc).getBoundingClientRect(); footOk = !!fr && fr.bottom <= fr2.top + 1; }
+        if (inp && form) {
+          inp.value = 'r43 아래추가 ' + sp.label;
+          inp.dispatchEvent(new win.Event('input', { bubbles: true }));
+          form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+          await sleep(340);
+        }
+        const it = Object.values(SV(pc).items).find((i) => i.title === 'r43 아래추가 ' + sp.label);
+        added = !!it;
+        closed = !$(`${sp.card} .h41-quick-input`, pc) && !!$(`${sp.card} [data-h41-act="quick-open"]`, pc);
+      }
+      checks.push({ label: sp.label, before, opened, added, closed, footOk });
+    }
+    const allOk = headAdds === 0 && checks.every((c) => c.before && c.opened && c.added && c.closed && c.footOk);
+    add('F8 r43 + 와 슬림 입력은 헤더가 아니라 목록 바로 아래(미정은 캔버스에서 정리 위) · 열면 목록 아래에 포커스되어 열리고 Enter로 추가·닫힘 후 + 복귀',
+      allOk, JSON.stringify({ headAdds, checks }));
+  }
+  // F9: r43 타이머 링 안 숫자+재생 묶음 정중앙 보정(패딩 8px · 링 116px)
+  {
+    const wrap = $('#h41-focus .tw-pane-timer .tw-ring-wrap', pc);
+    const rc = wrap ? wrap.querySelector('.tw-ring-center') : null;
+    const tb = wrap ? wrap.querySelector('[data-tw-time="timer"]') : null;
+    const pb = wrap ? wrap.querySelector('.tw-ring-play') : null;
+    const wr = wrap ? wrap.getBoundingClientRect() : null;
+    const rcCs = rc ? win.getComputedStyle(rc) : null;
+    const timeCs = tb ? win.getComputedStyle(tb) : null;
+    const playCs = pb ? win.getComputedStyle(pb) : null;
+    add('F9 r43 타이머 링: 숫자+▷ 묶음이 링 기하 중심에 오도록 padding-top 8px 보정 · 링 116px · 숫자 26px · 재생 버튼 34px · 링 밖 초기화 30px',
+      !!wr && Math.round(wr.width) === 116 && Math.round(wr.height) === 116 && !!rcCs && rcCs.paddingTop === '8px' && rcCs.paddingBottom === '0px' && !!timeCs && timeCs.fontSize === '26px' && !!playCs && playCs.width === '34px' && playCs.height === '34px' &&
+      !!wrap.querySelector('.tw-ring-reset') && Math.round(wrap.querySelector('.tw-ring-reset').getBoundingClientRect().width) === 30,
+      JSON.stringify({ ring: wr && [Math.round(wr.width), Math.round(wr.height)], padTop: rcCs && rcCs.paddingTop, padBottom: rcCs && rcCs.paddingBottom, font: timeCs && timeCs.fontSize, play: playCs && playCs.width }));
+  }
+  // F10: r43 달력 점 — 파랑 통일 + 안쪽(bottom 4px)
+  {
+    const snap = (el) => { if (!el) return null; const c = win.getComputedStyle(el, '::after'); return { bg: c.backgroundColor, w: c.width, h: c.height, bottom: c.bottom }; };
+    const st = ST(pc);
+    for (let i = 0; i < 24; i += 1) {
+      const title = $('.h41-cal-title', pc).textContent;
+      const t = st.today().split('-').map(Number);
+      if (title === `${t[0]}년 ${t[1]}월`) break;
+      const prev = $('#h41-side [data-h41-act="cal-prev"]', pc);
+      if (!prev) break;
+      prev.click(); await sleep(120);
+    }
+    const todayCsD = snap($('.h41-cal-day.is-today.has-items', pc));
+    $('#h41-side [data-h41-act="cal-next"]', pc).click(); await sleep(180);
+    if (!$('.h41-cal-day.has-items:not(.is-today)', pc)) { $('#h41-side [data-h41-act="cal-next"]', pc).click(); await sleep(180); }
+    const otherCsD = snap($('.h41-cal-day.has-items:not(.is-today)', pc));
+    const goToday = async () => {
+      for (let i = 0; i < 24; i += 1) {
+        const title = $('.h41-cal-title', pc).textContent;
+        const t = st.today().split('-').map(Number);
+        if (title === `${t[0]}년 ${t[1]}월`) break;
+        const btn = $(`#h41-side [data-h41-act="${$('.h41-cal-title', pc).textContent < `${t[0]}년` ? 'cal-next' : 'cal-prev'}"]`, pc) || $('#h41-side [data-h41-act="cal-prev"]', pc);
+        btn.click(); await sleep(120);
+      }
+    };
+    st.setTheme('light'); await sleep(420);
+    await goToday();
+    const todayCsL = snap($('.h41-cal-day.is-today.has-items', pc));
+    $('#h41-side [data-h41-act="cal-next"]', pc).click(); await sleep(180);
+    if (!$('.h41-cal-day.has-items:not(.is-today)', pc)) { $('#h41-side [data-h41-act="cal-next"]', pc).click(); await sleep(180); }
+    const otherCsL = snap($('.h41-cal-day.has-items:not(.is-today)', pc));
+    st.setTheme('dark'); await sleep(320);
+    const base = (c) => !!c && c.w === '5px' && c.h === '5px' && c.bottom === '4px';
+    add('F10 r43 달력 점: 오늘 칸 포함 전부 파란색(다크 #60A5FA · 오늘 흰 원 위 #3B82F6 / 라이트 #4B49D6 · 오늘 검은 원 위 #93C5FD) · 원 안쪽 bottom 4px에 여유 있게(테두리 침범 없음)',
+      base(todayCsD) && todayCsD.bg === 'rgb(59, 130, 246)' && base(otherCsD) && otherCsD.bg === 'rgb(96, 165, 250)' &&
+      base(todayCsL) && todayCsL.bg === 'rgb(147, 197, 253)' && base(otherCsL) && otherCsL.bg === 'rgb(75, 73, 214)',
+      JSON.stringify({ todayDark: todayCsD && todayCsD.bg, otherDark: otherCsD && otherCsD.bg, todayLight: todayCsL && todayCsL.bg, otherLight: otherCsL && otherCsL.bg, bottom: todayCsD && todayCsD.bottom }));
   }
 }
 

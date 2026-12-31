@@ -17,9 +17,9 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261231b';
-import { twFocusHtml, initTimeWidgets } from './timewidgets.js?v=r17-20261231b';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231b';
+} from './store.js?v=r17-20261231c';
+import { twFocusHtml, initTimeWidgets } from './timewidgets.js?v=r17-20261231c';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231c';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 
@@ -78,6 +78,7 @@ export function createHome41(props) {
   const todayEl = document.getElementById('h41-today');
   const unschedEl = document.getElementById('h41-unsched');
   const sideEl = document.getElementById('h41-side');
+  const focusEl = document.getElementById('h41-focus');
   const projEl = document.getElementById('h41-projects');
   const pillEl = document.getElementById('h41-pill-modal');
   const pillBodyEl = document.getElementById('h41-pill');
@@ -319,6 +320,14 @@ export function createHome41(props) {
     </li>`;
   }
 
+  /* r43: 집중 도구(타이머·스톱워치) — 캘린더 카드와 분리된 우측 하단 독립 카드(#h41-focus).
+     ⏱ 모달과 timewidgets 단일 상태를 공유하고, 카드 내용은 한 번만 그린 뒤 updateAll 이 제자리 갱신한다. */
+  function renderFocus() {
+    if (!focusEl) return;
+    if (focusEl.querySelector('.h41-focus-widget')) return;
+    focusEl.innerHTML = `<div class="h41-focus-widget" data-h41-focus-widget="1">${twFocusHtml()}</div>`;
+  }
+
   function quickFormHtml(key) {
     if (quickOpen !== key) return '';
     const ph = key === 'today'
@@ -331,6 +340,12 @@ export function createHome41(props) {
       <button type="submit" class="h41-quick-submit">추가</button>
       <button type="button" class="h41-quick-cancel" data-h41-act="quick-cancel" aria-label="취소" title="취소">✕</button>
     </form>`;
+  }
+
+  /* r43: + 버튼과 슬림 입력은 카드 헤더가 아니라 목록 바로 아래에 둔다(미정은 캔버스에서 정리 위). */
+  function quickAreaHtml(key, label) {
+    if (quickOpen === key) return quickFormHtml(key);
+    return `<div class="h41-add-row"><button type="button" class="h41-add-btn h41-add-below" data-h41-act="quick-open" data-key="${key}" title="${label}" aria-label="${label}">${IC.plus}</button></div>`;
   }
 
   /* --------------------------- 오늘 진행률 카드 --------------------------- */
@@ -350,43 +365,22 @@ export function createHome41(props) {
       counts.push({ d, c, label: '월화수목금토일'[i] });
     }
     const max = Math.max(1, ...counts.map((x) => x.c));
+    // r43 C안: 7일 완료량을 세로 캡슐로 — 최대일 100%, 0건인 날은 바닥이 무너지지 않게 조용한 스텁(20%)
+    const capsuleH = (c) => (c ? Math.round(30 + (c / max) * 70) : 20);
     return `<div class="h41-week" role="img" aria-label="이번 주 완료 ${counts.map((x) => `${x.label} ${x.c}`).join(', ')}">
-      <span class="h41-week-label">이번 주 완료</span>
       <div class="h41-week-bars">
-        ${counts.map((x) => `<span class="h41-week-col${x.d === today ? ' is-today' : ''}"><i class="h41-week-bar" style="height:${x.c ? Math.max(8, Math.round((x.c / max) * 22)) : 6}px"></i><b class="h41-week-dow">${x.label}</b></span>`).join('')}
+        ${counts.map((x) => `<span class="h41-week-col${x.d === today ? ' is-today' : ''}"><span class="h41-week-track"><i class="h41-week-bar" style="height:${capsuleH(x.c)}%"></i></span><b class="h41-week-dow">${x.label}</b></span>`).join('')}
       </div>
     </div>`;
   }
 
+  /* r43 C안 · 큰 숫자 100% + 세로 캡슐 주간 스펙트럼 — 원형 링·가로 바·D-0 중복 칩 없이
+     편집적인 큰 진행률 숫자와 이번 주 7일 캡슐만 보여준다. */
   function progressCardHtml(m, st, today) {
-    const circumference = 2 * Math.PI * 26;
-    const dash = (circumference * (1 - m.pct / 100)).toFixed(2);
-    // 가장 가까운 마감(오늘·지난 미완료 중 최상위 1건)
-    let near = null;
-    for (const it of m.todayList.concat(m.prevIncomplete)) {
-      if (it.status === 'done') continue;
-      const d = effectiveDueAt(it);
-      if (!d) continue;
-      if (!near || String(d) < String(effectiveDueAt(near))) near = it;
-    }
-    let chipHtml = '';
-    if (near) {
-      const dday = diffDays(today, effectiveDueAt(near));
-      const label = dday === 0 ? 'D-0' : dday > 0 ? `D-${dday}` : `D+${-dday}`;
-      chipHtml = `<div class="h41-dday"><span class="h41-dday-chip">${label}</span><span class="h41-dday-title" title="${esc(near.title)}">${esc(near.title)}</span></div>`;
-    } else if (m.todayTotal === 0) {
-      chipHtml = `<div class="h41-dday"><span class="h41-dday-chip">D-0</span><span class="h41-dday-title">오늘 할 일 없음</span></div>`;
-    } else {
-      chipHtml = `<div class="h41-dday"><span class="h41-dday-chip">D-0</span><span class="h41-dday-title">모두 완료</span></div>`;
-    }
-    return `<div class="h41-progress-card">
-      <div class="h41-progress-title">오늘 진행률</div>
-      <div class="h41-progress-main">
-        <div class="h41-ring" role="img" aria-label="오늘 진행률 ${m.pct}%">
-          <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="h41-ring-bg" cx="32" cy="32" r="26"></circle><circle class="h41-ring-fg" cx="32" cy="32" r="26" style="stroke-dasharray:${circumference.toFixed(2)};stroke-dashoffset:${dash}"></circle></svg>
-          <div class="h41-ring-num"><b>${m.pct}%</b><span>${m.todayDone}/${m.todayTotal} 완료</span></div>
-        </div>
-        ${chipHtml}
+    return `<div class="h41-progress-card" role="group" aria-label="오늘 진행률 ${m.pct}%">
+      <div class="h41-prog-top">
+        <div class="h41-prog-pct">${m.pct}%</div>
+        <div class="h41-prog-sub">${m.todayDone}/${m.todayTotal} 완료</div>
       </div>
       ${weekBarsHtml(st, today)}
     </div>`;
@@ -399,14 +393,13 @@ export function createHome41(props) {
     todayEl.innerHTML = `
       <header class="h41-card-head">
         <h2 class="h41-card-title">오늘 할 일</h2>
-        <button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="today" title="오늘 할 일 추가" aria-label="오늘 할 일 추가">${IC.plus}</button>
       </header>
       <div class="h41-today-body">
         ${progressCardHtml(m, st, today)}
         <div class="h41-today-col">
-          ${quickFormHtml('today')}
           <ul class="h41-list h41-list-today" data-h41-list="today">${rows}</ul>
-          ${list.length ? '' : '<div class="h41-empty">오늘 할 일이 없어요. + 를 눌러 추가해 보세요.</div>'}
+          ${list.length ? '' : '<div class="h41-empty">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>'}
+          ${quickAreaHtml('today', '오늘 할 일 추가')}
         </div>
       </div>`;
   }
@@ -417,12 +410,11 @@ export function createHome41(props) {
     unschedEl.innerHTML = `
       <header class="h41-card-head">
         <h2 class="h41-card-title">미정 <span class="h41-count">${m.undated.length}</span></h2>
-        <button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="unscheduled" title="미정 할 일 추가" aria-label="미정 할 일 추가">${IC.plus}</button>
       </header>
       <div class="h41-unsched-col">
-        ${quickFormHtml('unscheduled')}
         <ul class="h41-list h41-list-unsched" data-h41-list="unscheduled">${rows}</ul>
         ${m.undated.length ? '' : '<div class="h41-empty">날짜 미정 할 일이 없어요.</div>'}
+        ${quickAreaHtml('unscheduled', '미정 할 일 추가')}
       </div>
       <footer class="h41-unsched-foot">
         <button type="button" class="h41-link-btn" data-h41-act="canvas-organize" title="노드 캔버스로 이동해 미정 작업을 정리합니다">캔버스에서 정리 →</button>
@@ -492,15 +484,11 @@ export function createHome41(props) {
           <h2 class="h41-side-title">${listTitle} <span class="h41-count">${listCount}</span></h2>
           <div class="h41-side-acts">
             ${showingDay ? '<button type="button" class="h41-link-btn h41-back-btn" data-h41-act="upcoming-back">다가오는 일정</button>' : ''}
-            <button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="side" title="${showingDay ? `${dotDate(selectedDate)} 일정 추가` : '다가오는 일정 추가'}" aria-label="${showingDay ? `${dotDate(selectedDate)} 일정 추가` : '다가오는 일정 추가'}">${IC.plus}</button>
           </div>
         </header>
-        ${quickFormHtml('side')}
         <ul class="h41-list h41-list-upcoming" data-h41-list="upcoming">${rowsHtml}</ul>
         ${listCount || (!showingDay && pendingDate.length) ? '' : `<div class="h41-empty">${showingDay ? '이 날은 일정이 없어요.' : '다가오는 일정이 없어요.'}</div>`}
-      </div>
-      <div class="h41-focus-widget" data-h41-focus-widget="1" aria-label="집중 도구">
-        ${twFocusHtml()}
+        ${quickAreaHtml('side', showingDay ? `${dotDate(selectedDate)} 일정 추가` : '다가오는 일정 추가')}
       </div>`;
     syncDatePopover();
   }
@@ -740,6 +728,7 @@ export function createHome41(props) {
     renderToday(model, st, today);
     renderUnsched(model, today);
     renderSide(model, st, today);
+    renderFocus();
     renderProjects(model, today);
     renderRail(model, st, today);
     if (drawerKind === 'archive') renderArchive();
@@ -1072,7 +1061,14 @@ export function createHome41(props) {
       quickOpen = quickOpen === key ? null : key;
       quickDraft = '';
       render();
-      if (quickOpen) { const inp = root.querySelector(`[data-h41-qinput="${quickOpen}"]`); if (inp && inp.focus) inp.focus(); }
+      if (quickOpen) {
+        const inp = root.querySelector(`[data-h41-qinput="${quickOpen}"]`);
+        if (inp && inp.focus) inp.focus();
+        // r43: 목록이 넘칠 때도 방금 연 입력줄이 보이도록 목록을 맨 아래로 스크롤
+        const listKey = quickOpen === 'side' ? 'upcoming' : quickOpen === 'unscheduled' ? 'unscheduled' : 'today';
+        const list = root.querySelector(`[data-h41-list="${listKey}"]`);
+        if (list) list.scrollTop = list.scrollHeight;
+      }
       return;
     }
     if (act === 'quick-cancel') { quickOpen = null; quickDraft = ''; render(); return; }

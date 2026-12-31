@@ -17474,7 +17474,9 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .m-check.on {
   --h41-chip-bg: #1B2436;
   --h41-chip-ink: #BCD0FF;
   --h41-track: #1A2130;
-  --h41-week-dim: #39445A;
+  --h41-week-dim: #1C2433;
+  --h41-week-today: #3B82F6;
+  --h41-week-glow: 0 0 16px rgba(59, 130, 246, .42);
   --h41-hover: #161B24;
   --h41-link: #7FB0FF;
 }
@@ -17513,7 +17515,9 @@ html[data-theme="light"] {
   --h41-chip-bg: #E9EBFB;
   --h41-chip-ink: #3B3AA8;
   --h41-track: #E7ECF3;
-  --h41-week-dim: #8496B5;
+  --h41-week-dim: #D6DEEC;
+  --h41-week-today: #4B49D6;
+  --h41-week-glow: 0 4px 12px rgba(75, 73, 214, .26);
   --h41-hover: #F3F5F9;
   --h41-link: #1D4ED8;
   --h41-canvas-text: #111827;
@@ -17554,7 +17558,9 @@ html[data-theme="hybrid"] {
   --h41-chip-bg: #E9EBFB;
   --h41-chip-ink: #3B3AA8;
   --h41-track: #E7ECF3;
-  --h41-week-dim: #8496B5;
+  --h41-week-dim: #D6DEEC;
+  --h41-week-today: #4B49D6;
+  --h41-week-glow: 0 4px 12px rgba(75, 73, 214, .26);
   --h41-hover: #F3F5F9;
   --h41-link: #1D4ED8;
   --h41-canvas-text: #F3F5F8;
@@ -17729,7 +17735,8 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 }
 #h41-today { grid-column: 1; grid-row: 1; }
 #h41-unsched { grid-column: 2; grid-row: 1; }
-#h41-side { grid-column: 3; grid-row: 1 / span 2; }
+#h41-side { grid-column: 3; grid-row: 1; }
+#h41-focus { grid-column: 3; grid-row: 2; }
 #h41-projects { grid-column: 1 / span 2; grid-row: 2; }
 
 .h41-card {
@@ -17752,36 +17759,29 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 
 /* 오늘 할 일 히어로 */
 .h41-today-body { flex: 1 1 auto; min-height: 0; display: flex; gap: 18px; }
-/* r42: 진행률 카드는 히어로 높이만큼 늘리지 않고 상단에 조밀하게 묶어 고정(제목 → 링+D-day → 이번 주 완료) */
+/* r43 C안 · 큰 숫자 100% + 세로 캡슐 주간 스펙트럼 — 좌측 서브카드가 히어로 높이를 꽉 채우고,
+   위에는 편집적인 큰 진행률 숫자(링·가로 바·D-0 칩 없음), 아래에는 이번 주 7일 캡슐 7개가 선다. */
 .h41-progress-card {
-  flex: 0 0 240px; align-self: flex-start; display: flex; flex-direction: column; gap: 18px;
-  background: var(--h41-hero-inner); border: 1px solid var(--h41-inner-border); border-radius: 12px; padding: 14px 15px;
+  flex: 0 0 232px; align-self: stretch; height: 100%; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+  background: var(--h41-hero-inner); border: 1px solid var(--h41-inner-border); border-radius: 12px; padding: 18px 16px 14px;
 }
-.h41-progress-title { font-size: 13px; font-weight: 700; color: var(--h41-text); flex: 0 0 auto; }
-.h41-progress-main { flex: 0 0 auto; min-height: 0; display: flex; align-items: center; gap: 14px; }
-.h41-ring { position: relative; width: 92px; height: 92px; flex: 0 0 92px; }
-.h41-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
-.h41-ring-bg { fill: none; stroke: var(--h41-track); stroke-width: 6; }
-.h41-ring-fg { fill: none; stroke: var(--h41-accent); stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset .5s ease; }
-.h41-ring-num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
-.h41-ring-num b { font-size: 20px; font-weight: 800; color: var(--h41-text); line-height: 1; letter-spacing: -0.02em; }
-.h41-ring-num span { font-size: 10.5px; color: var(--h41-muted); }
-.h41-dday { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.h41-dday-chip { align-self: flex-start; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--h41-chip-bg); color: var(--h41-chip-ink); white-space: nowrap; }
-.h41-dday-title { font-size: 12.5px; font-weight: 600; color: var(--h41-text); line-height: 1.3; word-break: keep-all; }
-.h41-week { flex: 0 0 auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 0; }
-.h41-week-label { font-size: 11.5px; font-weight: 700; color: var(--h41-text); white-space: nowrap; }
-.h41-week-bars { display: flex; gap: 7px; align-items: flex-end; }
-.h41-week-col { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 12px; }
-.h41-week-bar { width: 6px; border-radius: 3px; background: var(--h41-week-dim); display: block; }
-.h41-week-col.is-today .h41-week-bar { background: var(--h41-accent); }
-.h41-week-dow { font-size: 10px; font-weight: 600; color: var(--h41-faint); line-height: 1; }
-.h41-week-col.is-today .h41-week-dow { color: var(--h41-text); }
+.h41-prog-top { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.h41-prog-pct { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -0.045em; color: var(--h41-text); font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; white-space: nowrap; }
+.h41-prog-sub { font-size: 12px; font-weight: 600; color: var(--h41-muted); letter-spacing: -0.01em; line-height: 1; }
+.h41-week { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; }
+.h41-week-bars { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; }
+.h41-week-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.h41-week-track { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
+.h41-week-bar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 12px; max-width: 100%; border-radius: 999px; background: var(--h41-week-dim); display: block; transition: height .5s ease; }
+.h41-week-col.is-today .h41-week-bar { background: var(--h41-week-today); box-shadow: var(--h41-week-glow); }
+.h41-week-dow { flex: 0 0 auto; font-size: 10.5px; font-weight: 600; color: var(--h41-faint); line-height: 1; }
+.h41-week-col.is-today .h41-week-dow { color: var(--h41-text); font-weight: 750; }
 
 .h41-today-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 
-/* 공통 목록 */
-.h41-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 1 1 auto; scrollbar-width: thin; }
+/* 공통 목록 — r43: 목록은 내용 높이만큼 차지하고, 카드가 좁아지면 목록만 줄어들며 스크롤한다
+   (목록 아래 + 버튼·입력줄은 항상 바로 아래에서 잘리지 않고 보인다) */
+.h41-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 0 1 auto; scrollbar-width: thin; }
 .h41-list::-webkit-scrollbar { width: 6px; }
 .h41-list::-webkit-scrollbar-thumb { background: var(--h41-border); border-radius: 3px; }
 .h41-item { position: relative; display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 3px 4px 3px 2px; border-radius: 8px; }
@@ -17816,8 +17816,10 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 .h41-empty { padding: 10px 2px; font-size: 12.5px; color: var(--h41-muted); flex: 0 0 auto; }
 .h41-list:empty { display: none; }
 
-/* 빠른 추가 (+ 숨김 → 클릭 시 슬림 입력) */
-.h41-quick { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; margin: 0 0 6px; }
+/* 빠른 추가 (+ 숨김 → 클릭 시 슬림 입력) — r43: 목록 바로 아래 배치 */
+.h41-quick { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; margin: 6px 0 0; }
+.h41-add-row { flex: 0 0 auto; display: flex; align-items: center; margin-top: 6px; padding-left: 2px; }
+.h41-add-below { flex: 0 0 auto; }
 .h41-quick-input { flex: 1 1 auto; min-width: 0; height: 32px; border-radius: 8px; border: 1px solid var(--h41-input-border); background: var(--h41-input-bg); color: var(--h41-text); font-size: 13px; padding: 0 10px; outline: none; }
 .h41-quick-input:focus { border-color: var(--h41-accent); }
 .h41-quick-input::placeholder { color: var(--h41-faint); }
@@ -17832,6 +17834,9 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 
 /* 우측: 캘린더 + 다가오는 일정 */
 .h41-side { padding: 16px 16px 12px; }
+/* r43: 집중 도구는 캘린더 카드와 분리된 독립 카드 — 진행 중 프로젝트와 같은 카드 표면·테두리·반지름,
+   16px 그리드 간격으로 바로 아래에 붙고 진행 중 프로젝트와 바닥선을 맞춘다 */
+.h41-focus-card { padding: 12px 16px 10px; display: flex; flex-direction: column; justify-content: center; }
 .h41-cal { flex: 0 0 auto; }
 .h41-cal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .h41-cal-title { margin: 0; font-size: 14.5px; font-weight: 750; color: var(--h41-text); }
@@ -17857,15 +17862,19 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 .h41-list-upcoming .h41-item { min-height: 32px; }
 .h41-list-upcoming .h41-item-date { min-width: 38px; }
 
-/* r42: 캘린더·다가오는 일정 아래 컴팩트 집중 도구(타이머 · 스톱워치) — timewidgets 단일 상태 재사용 */
-.h41-focus-widget { flex: 0 0 auto; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--h41-line); }
+/* r43: 캘린더 카드에서 분리된 타이머 · 스톱워치 독립 카드 */
+.h41-focus-widget { flex: 0 0 auto; }
 .h41-focus-widget .tw-focus { gap: 8px; }
 .h41-focus-widget .tw-focus-top { justify-content: center; }
 .h41-focus-widget .tw-tabs { background: var(--h41-track); border-color: var(--h41-border); }
 .h41-focus-widget .tw-tab { color: var(--h41-muted); }
 .h41-focus-widget .tw-tab.is-active { background: var(--h41-card); color: var(--h41-accent); }
+.h41-focus-widget .tw-focus .tw-pane { min-height: 118px; justify-content: center; }
 .h41-focus-widget .tw-focus .tw-ring-wrap { width: 116px; height: 116px; margin: 0 auto; }
-.h41-focus-widget .tw-focus .tw-ring-center { padding: 0 8px; gap: 2px; }
+/* r43: 링 안 50:00 + ▷ 묶음의 잉크 중심을 원의 기하 중심에 정확히 맞춘다 —
+   숫자 줄상자 위 여백(≈3px)보다 ▷ 버튼 아래 여백(≈11px)이 커서 묶음이 4px 위로 뜨던 것을
+   padding-top 8px(내용 영역 중심 +4px)으로 보정 */
+.h41-focus-widget .tw-focus .tw-ring-center { padding: 8px 8px 0; gap: 2px; }
 .h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg { font-size: 26px; color: var(--h41-text); }
 .h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg.is-long { font-size: 18px; }
 .h41-focus-widget .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 30px; color: var(--h41-text); }
@@ -17963,16 +17972,16 @@ html[data-theme="light"] .h41-pill-btn, html[data-theme="hybrid"] .h41-pill-btn 
 /* ---- iPad / 좁은 데스크톱 ---- */
 @media (max-width: 1180px) {
   .h41-main { max-width: none; padding: 0 18px 16px 18px; }
-  .h41-grid { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) 258px; grid-template-rows: minmax(0, 1fr) 150px; }
+  .h41-grid { flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr) 258px; grid-template-rows: minmax(0, 1fr) auto; }
   .h41-card { padding: 14px 14px; }
-  .h41-progress-card { flex-basis: 158px; padding: 10px; gap: 10px; }
+  .h41-focus-card { padding: 10px 14px 8px; }
+  .h41-progress-card { flex-basis: 132px; padding: 12px 10px 10px; gap: 10px; }
   .h41-today-body { gap: 10px; }
   .h41-item { gap: 8px; }
-  .h41-progress-main { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; }
-  .h41-ring { width: 72px; height: 72px; flex: 0 0 72px; }
-  .h41-ring-num b { font-size: 17px; }
-  .h41-week { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .h41-prog-pct { font-size: 30px; }
+  .h41-prog-sub { font-size: 11px; }
   .h41-week-bars { gap: 4px; }
+  .h41-week-bar { width: 8px; }
   .h41-proj-card { flex-basis: calc((100% - 24px) / 3.15); }
 }
 
@@ -18478,10 +18487,13 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .h41-date-pop { box-shadow:
 .h41-dp-foot { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--h41-line); font-size: 10.5px; color: var(--h41-muted); text-align: center; white-space: nowrap; }
 
 /* 달력 일정 점 — 5px 고대비 (다크 #60A5FA · 라이트/혼합 #4B49D6 · 오늘 원 안은 배경 대비) */
-.h41-cal-day.has-items::after { bottom: 0; width: 5px; height: 5px; background: #60A5FA; }
-.h41-cal-day.is-today.has-items::after { background: #040507; }
+/* r43: 달력 점 — 전부 파란색으로 통일하고 원 테두리를 물지 않게 안쪽에 여유 있게(bottom 4px)
+   · 다크: 기본 #60A5FA · 오늘(흰 원) 위 #3B82F6
+   · 라이트/혼합: 기본 #4B49D6 · 오늘(검은 원) 위 #93C5FD */
+.h41-cal-day.has-items::after { bottom: 4px; width: 5px; height: 5px; background: #60A5FA; }
+.h41-cal-day.is-today.has-items::after { background: #3B82F6; }
 html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.has-items::after { background: #4B49D6; }
-html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-today.has-items::after { background: #FFFFFF; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-today.has-items::after { background: #93C5FD; }
 .h41-cal-day.is-drop-target { box-shadow: inset 0 0 0 2px var(--h41-accent); }
 
 /* ---- r42 정밀 보완: ID·고우선순위 캔버스 규칙 덮어쓰기 ---- */

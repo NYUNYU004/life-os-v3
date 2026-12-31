@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261231b'
+    ver_r = 'r17-20261231c'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "home41.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
-    check("r42 자산 버전 r17-20261231b 일관성(index.html + src 11개(home41 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j', 'r17-20261230k', 'r17-20261231a']))
+    check("r43 자산 버전 r17-20261231c 일관성(index.html + src 11개(home41 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j', 'r17-20261230k', 'r17-20261231a', 'r17-20261231b']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1127,7 +1127,7 @@ def main():
         ("r41 다크 레일 아이콘 #8E97A6 / 레일 #040507", "#8E97A6", "#040507", "ui", 3.0),
         ("r41 다크 완료 글씨 #7C8694 / 히어로 #10141C", "#7C8694", "#10141C", "text", 4.5),
         ("r41 다크 완료 취소선 #8B95A3 / 히어로 #10141C", "#8B95A3", "#10141C", "ui", 3.0),
-        ("r41 다크 링 #3B82F6 / 히어로 내부 #131720", "#3B82F6", "#131720", "ui", 3.0),
+        ("r41 다크 오늘 캡슐 #3B82F6 / 히어로 내부 #131720", "#3B82F6", "#131720", "ui", 3.0),
         ("r41 다크 알림 배지 흰색 / #3B82F6", "#FFFFFF", "#3B82F6", "ui", 3.0),
         ("r41 다크 알약 본문 #F3F5F8 / #0B0D14", "#F3F5F8", "#0B0D14", "text", 4.5),
         ("r41 라이트 본문 #111827 / 카드 #FFFFFF", "#111827", "#FFFFFF", "text", 4.5),
@@ -1145,7 +1145,7 @@ def main():
         ("r41 라이트 완료 글씨 #5A6680 / 카드 #FFFFFF", "#5A6680", "#FFFFFF", "text", 4.5),
         ("r41 라이트 완료 취소선 #64748B / 히어로 #E7EEFF", "#64748B", "#E7EEFF", "ui", 3.0),
         ("r41 라이트 완료 체크 흰색 / #64748B", "#FFFFFF", "#64748B", "ui", 3.0),
-        ("r41 라이트 이번 주 막대 #8496B5 / 내부 카드 #FFFFFF", "#8496B5", "#FFFFFF", "ui", 3.0),
+        ("r41 라이트 오늘 캡슐 #4B49D6 / 내부 카드 #FFFFFF", "#4B49D6", "#FFFFFF", "ui", 3.0),
         ("r41 라이트 알약 기본 버튼 흰색 / #5B63E8", "#FFFFFF", "#5B63E8", "text", 4.5),
         ("r41 라이트 알약 본문 #111827 / #FFFFFF", "#111827", "#FFFFFF", "text", 4.5),
         ("r41 혼합 카드 본문 #111827 / #FFFFFF", "#111827", "#FFFFFF", "text", 4.5),
@@ -1386,8 +1386,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231b",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261231b' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231c",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261231c' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1876,7 +1876,7 @@ def main():
     r41_selftest = read(os.path.join(PROTO, "tests", "r41-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r41-selftest.html")) else ""
     r41_css = css[css.index("r41 HOME REDESIGN"):] if "r41 HOME REDESIGN" in css else ""
     check("r41 파일 존재: prototype/src/home41.js · tests/r41-selftest.html", bool(r41_js) and bool(r41_selftest))
-    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20261231b';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
+    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20261231c';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
     for label, need in [
         ("레일(#home-nav.h41-rail)", 'id="home-nav" class="h41-rail"'),
         ("레일 호버 확장 lnner(.h41-rail-inner)", 'class="h41-rail-inner"'),
@@ -1886,6 +1886,7 @@ def main():
         ("오늘 히어로(#h41-today)", 'id="h41-today"'),
         ("미정(#h41-unsched)", 'id="h41-unsched"'),
         ("우측 캘린더·다가오는 일정(#h41-side)", 'id="h41-side"'),
+        ("타이머·스톱워치 독립 카드(#h41-focus)", 'id="h41-focus"'),
         ("프로젝트 캐러셀(#h41-projects)", 'id="h41-projects"'),
         ("알약 모달(#h41-pill-modal)", 'id="h41-pill-modal"'),
         ("타이머 모달(#h41-timer-modal)", 'id="h41-timer-modal"'),
@@ -1898,8 +1899,8 @@ def main():
           all(k in r41_js for k in ["is-open", "is-pinned", "PIN_KEY = 'pplan:h41-nav-pin'", "h41-pill-modal", "confirmQuestionToday", "h41-timer-modal", "twFocusHtml", "h41-drawer"]))
     check("r41 home41.js 3방향 드래그: dragstart/dragover/drop · 오늘↔미정↔다가오는 일정 · 드롭 시 00.00 + 날짜 선택 팝오버 자동 오픈(applyPendingDate)",
           all(k in r41_js for k in ["dragstart", "dragover", "drop", "moveToZone", "pendingDate", "pickerFor", "00.00", "applyPendingDate", "h41-date-btn", "h41-date-pop", "h41-dp-day", "zoneOf"]))
-    check("r41 home41.js: 오늘 진행률 링·D-0 칩·이번 주 7일 막대(월~일) · + 빠른 추가 숨김 · 카드 내부 스크롤 목록 · 00.00 점 표기(dotDate)",
-          all(k in r41_js for k in ["h41-progress-card", "h41-ring-fg", "dday", "weekBarsHtml", "월화수목금토일", "quick-open", "h41-quick-input", "dotDate", "function dotDate"]))
+    check("r41/r43 home41.js: 오늘 진행률 C안 — 큰 편집 숫자(h41-prog-pct) + N/M 완료(h41-prog-sub) · 이번 주 7일 세로 캡슐(월~일) · 원형 링·D-0 칩 제거 · + 빠른 추가 숨김 · 카드 내부 스크롤 목록 · 00.00 점 표기(dotDate)",
+          all(k in r41_js for k in ["h41-progress-card", "h41-prog-pct", "h41-prog-sub", "weekBarsHtml", "h41-week-bar", "월화수목금토일", "quick-open", "h41-quick-input", "dotDate", "function dotDate"]) and "h41-ring" not in r41_js and "h41-dday" not in r41_js)
     check("r41 home41.js: 프로젝트 캐러셀(‹ › scrollBy·화살표 비활성) · 인라인 이름수정 · 우클릭 메뉴 · 드래그 순서(reorderProjects)",
           all(k in r41_js for k in ["proj-prev", "proj-next", "scrollBy", "updateProjArrows", "startProjRename", "showProjMenu", "reorderProjects", "store.reorderProjects"]))
     check("r41 home41.js: r39 완료 연출 보존 — <100%→100% 전이마다 팝업·방사형 폭죽 52개(팝업 정중앙 시작) · 완료 목록 3안 스타일",
@@ -1913,23 +1914,42 @@ def main():
     check("r41 styles.css 상단 유틸리티 바: today-mode topbar 우측 고정(투명) · ↶ ↷/🔍/완료 비우기/🔔 표시 · 검색 라벨(⌘K) 없음",
           all(k in r41_css for k in ["body.today-mode .topbar {", "position: fixed !important;", "body.today-mode .topbar .topbar-right > .bell-wrap > #bell-btn { display: inline-flex !important;", "body.today-mode .topbar #search-open"]) and "⌘K" not in html)
     check("r41 styles.css 반응형: iPad(≤1180) 그리드·진행 카드 축소 · 모바일 390 은 기존 하단 탭 바(mobile.js) 유지",
-          "@media (max-width: 1180px)" in r41_css and "flex-basis: 158px;" in r41_css and "mobile-mode" in css and "m-tabs" in css)
+          "@media (max-width: 1180px)" in r41_css and "flex-basis: 132px;" in r41_css and "mobile-mode" in css and "m-tabs" in css)
     check("r41 index.html: 이전 r15 벤토 홈은 숨김(#today-legacy.h41-legacy hidden) — 기존 스크립트 참조 호환 유지",
           'id="today-legacy" class="h41-legacy" hidden' in html and ".h41-legacy { display: none !important; }" in r41_css and 'id="today-cards"' in html)
     check("r41 실브라우저 셀프테스트 파일 존재 — 레일 56→200 호버·밀림 0px·핀 · 3열 구조 · 00.00 점 표기 · 알약 모달(오늘로/내일로/미정·차단) · 3방향 드래그 · 캐러셀 · r39 폭죽 · Ctrl+F · 테마 3순환",
           bool(r41_selftest) and all(k in r41_selftest for k in ["A6 레일 호버 → 200px 오버레이 확장", "A8 핀 토글", "A12 3열 그리드", "A16 미니 캘린더", "A17 캘린더 다른 날짜 클릭", "A19 진행 중 프로젝트 가로 캐러셀", "A21 오늘 + 빠른 추가", "A23 항목이 카드 높이를 넘으면", "B1 다크(2안", "B3 라이트(1안", "B4 레일 테마 버튼 3단 순환", "C1 홈 재진입 시", 'C2 알약 "오늘로"', 'C3 알약 "내일로"', "C4 남은 필수 확인", "D1 오늘 → 미정 드래그", "D2 미정 → 다가오는 일정 드래그", "D4 다가오는 일정 → 오늘 드래그", "E1 r39 보존", "E2 r34 보존", "E6 ⏱ 타이머"]))
 
     # ---- r42: 와이드 레이아웃·진행률 카드·집중 도구·미니 달력·드롭 규칙·공식 로고·캔버스 팔레트 ----
-    check("r42 home41.js: 1920 와이드 대응(본문 max 1440 중앙) · 선택한 날짜 드롭 직행(moveToDate) · 날짜 캘린더 셀 드롭 · 다가오는 일정 헤더 빠른 추가(quick key side) · 달력 점",
-          all(k in r41_js for k in ["function moveToDate", "selectedDate) { moveToDate(id, selectedDate);", "h41-cal-day[data-date]", "data-key=\"side\"", "key === 'side'", "addDays(today, 1)", "h41-side-acts"]) and all(k in r41_css for k in ["max-width: 1440px;", ".h41-projects", ".h41-cal-day.is-drop-target", ".h41-cal-day.has-items::after { bottom: 0; width: 5px; height: 5px; background: #60A5FA; }", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) .h41-cal-day.has-items::after { background: #4B49D6; }"]))
+    check("r42 home41.js: 1920 와이드 대응(본문 max 1440 중앙) · 선택한 날짜 드롭 직행(moveToDate) · 날짜 캘린더 셀 드롭 · 다가오는 일정 빠른 추가(quick key side) · 달력 점(파랑 통일·안쪽 4px)",
+          all(k in r41_js for k in ["function moveToDate", "selectedDate) { moveToDate(id, selectedDate);", "h41-cal-day[data-date]", "data-key=\"${key}\"", "key === 'side'", "addDays(today, 1)", "h41-side-acts"]) and all(k in r41_css for k in ["max-width: 1440px;", ".h41-projects", ".h41-cal-day.is-drop-target", ".h41-cal-day.has-items::after { bottom: 4px; width: 5px; height: 5px; background: #60A5FA; }", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) .h41-cal-day.has-items::after { background: #4B49D6; }", ".h41-cal-day.is-today.has-items::after { background: #3B82F6; }", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) .h41-cal-day.is-today.has-items::after { background: #93C5FD; }"]))
     check("r42 home41.js: 미니 달력 팝오버(h41-date-pop·h41-dp-day·Esc/바깥클릭 취소) · native date 입력 제거 · 우측 컴팩트 집중 도구 + ⏱ 모달 단일 상태(initTimeWidgets)",
           all(k in r41_js for k in ["initTimeWidgets", "h41-focus-widget", "h41-date-pop", "h41-dp-day", "data-h41-dp-date", "data-h41-dp-nav", "h41-date-btn", "syncDatePopover"]) and "data-h41-date-input" not in r41_js and "<input type=\"date\"" not in r41_js and all(k in r41_css for k in [".h41-focus-widget {", ".h41-date-pop {", ".h41-dp-grid {", ".h41-date-btn.is-on {"]))
     check("r42 index.html: 공식 P. 캐릭터 인라인 SVG(레일 h41-brand-glyph + 상단바 brand-glyph) · 눈 2개·카운터·아래 점 · 펼치면 P.Plan 블루 워드마크 · 설정 아이콘 기어(구 해 모양 제거)",
           html.count('class="h41-brand-glyph"') == 1 and html.count('class="brand-logo brand-glyph"') == 1 and html.count('h41-brand-eye') == 2 and html.count('bp-eye') == 2 and html.count('h41-brand-dotc') == 1 and 'class="h41-brand-word"' in html and '>P<span class="h41-brand-word-dot">.</span>Plan<' in html and 'r="3"/><path d="M12 2.8v2.1' not in html and 'M9.6 3.9c.1-.5.6-.9 1.1-.9h2.6' in html and all(k in r41_css for k in [".h41-brand-glyph { width: 20px; height: 26px;", "html[data-theme=\"light\"] .h41-brand-glyph { color: #11131A; }", ".h41-brand-glyph { color: #FFFFFF; }", "html[data-theme=\"light\"] .h41-brand-word { color: #2563EB; }", ".h41-brand-word { font-size: 15px; font-weight: 850; letter-spacing: -0.03em; line-height: 1; color: #3B82F6;"]))
     check("r42 styles.css 캔버스 팔레트: 다크 2안(제트 블랙 #040507/#07090D · 옵시디언 #0C0E12 · 보더 #1C2029 · 코발트 #2E5CC5 · 기본 버튼 #FFFFFF) / 라이트 1안(#F5F7FA · #FFFFFF · #E6EAF0 · #E7EEFF · #11131A · #5552E9) · 포스트잇 라임 보존",
           all(k in css for k in ["r42 — 캔버스 뷰 팔레트", "body.canvas-mode .canvas-area { background: #040507; }", "radial-gradient(circle, #181D26 1px, transparent 1px)", "background-color: #F5F7FA !important;", "radial-gradient(circle, #E3E8F0 1px, transparent 1px) !important;", "--sticky-bg: #F5FFC7;", ".h41-date-pop {"]) and all(k in css for k in ["body.canvas-mode .canvas-toolbar .tb-btn.tb-primary { background: #FFFFFF; border-color: #FFFFFF; color: #0A0C10; }", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) body.canvas-mode .canvas-toolbar .tb-btn.tb-primary { background: #11131A; border-color: #11131A; color: #FFFFFF; }", "html:not([data-theme=\"light\"]):not([data-theme=\"hybrid\"]) body.canvas-mode .node.project-node,", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) body.canvas-mode .node.project-node,"]))
-    check("r42 셀프테스트(D2·D3·D5·D6·F1~F7): 미니 달력 팝오버·날짜 선택 드롭 직행·달력 셀 드롭·+ 빠른 추가·집중 도구·로고·레이아웃 검증",
-          bool(r41_selftest) and all(k in r41_selftest for k in ["D2 미정 → 다가오는 일정 드래그: 맨 위 00.00 · 제목 그대로 보임", "D3 미니 달력에서 날짜 클릭", "D5 오늘 → 다가오는 일정 드래그도 맨 위 00.00", "D6 날짜 선택 Esc 취소", "F1 레일 로고", "F2 다가오는 일정 헤더 + 빠른 추가", "F3 날짜 선택 → MM.DD 일정 헤더 + 빠른 추가", "F4 날짜 선택 상태에서 미정 → 우측 드롭", "F5 미정 → 달력 날짜 칸 직접 드롭", "F6 우측 캘린더 아래 컴팩트 집중 도구", "F7 r42 레이아웃"]))
+    check("r42/r43 셀프테스트(D2·D3·D5·D6·F1~F10): 미니 달력 팝오버·날짜 선택 드롭 직행·달력 셀 드롭·목록 아래 + 빠른 추가·집중 도구 독립 카드·타이머 링 정중앙·달력 파란 점·레이아웃 검증",
+          bool(r41_selftest) and all(k in r41_selftest for k in ["D2 미정 → 다가오는 일정 드래그: 맨 위 00.00 · 제목 그대로 보임", "D3 미니 달력에서 날짜 클릭", "D5 오늘 → 다가오는 일정 드래그도 맨 위 00.00", "D6 날짜 선택 Esc 취소", "F1 레일 로고", "F2 다가오는 일정 목록 아래 + 빠른 추가", "F3 날짜 선택 → MM.DD 일정 목록 아래 + 빠른 추가", "F4 날짜 선택 상태에서 미정 → 우측 드롭", "F5 미정 → 달력 날짜 칸 직접 드롭", "F6 우측 하단 독립 카드 집중 도구", "F7 r43 레이아웃", "F8 r43 + 와 슬림 입력", "F9 r43 타이머 링", "F10 r43 달력 점"]))
+    # ---- r43: 타이머 독립 카드·링 정중앙·목록 아래 +/빠른 추가·파란 달력 점 ----
+    check("r43 home41.js/index.html: 집중 도구를 캘린더 카드와 분리한 독립 카드(#h41-focus)로 렌더(renderFocus · 1회 렌더 후 timewidgets updateAll 제자리 갱신 · ⏱ 모달과 단일 상태)",
+          'id="h41-focus" class="h41-card h41-focus-card"' in html and all(k in r41_js for k in ["function renderFocus", "focusEl.innerHTML", "data-h41-focus-widget=\"1\"", "renderFocus();"]) and 'data-h41-focus-widget=\"1\">\n        ${twFocusHtml()}\n      </div>`;' not in r41_js)
+    check("r43 styles.css 그리드: #h41-side 1행(오늘·미정과 같은 행) · #h41-focus 2행(진행 중 프로젝트와 같은 행·바닥선) · 16px gap · .h41-focus-card 카드 표면",
+          all(k in r41_css for k in ["#h41-side { grid-column: 3; grid-row: 1; }", "#h41-focus { grid-column: 3; grid-row: 2; }", "#h41-projects { grid-column: 1 / span 2; grid-row: 2; }", "grid-template-rows: clamp(440px, calc(100vh - 580px), 520px) auto;", ".h41-focus-card {", ".h41-focus-widget .tw-focus .tw-pane { min-height: 118px; justify-content: center; }"]))
+    check("r43 styles.css 타이머 링 정중앙: .h41-focus-widget .tw-ring-center padding-top 8px 보정(숫자 줄상자·▷ 버튼 여백 차이 4px 상쇄) · 링 116px · 숫자 26px",
+          all(k in r41_css for k in [".h41-focus-widget .tw-focus .tw-ring-center { padding: 8px 8px 0; gap: 2px; }", ".h41-focus-widget .tw-focus .tw-ring-wrap { width: 116px; height: 116px; margin: 0 auto; }", ".h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg { font-size: 26px; color: var(--h41-text); }"]))
+    check("r43 home41.js/styles.css: + 버튼·슬림 입력을 카드 헤더가 아니라 목록 바로 아래로(quickAreaHtml · .h41-add-row · 오늘/미정/다가오는 일정 공통 · 목록 flex 0 1 auto · 열 때 목록 맨 아래 스크롤)",
+          all(k in r41_js for k in ["function quickAreaHtml", "h41-add-row", "h41-add-below", "list.scrollTop = list.scrollHeight", "quickAreaHtml('today', '오늘 할 일 추가')", "quickAreaHtml('unscheduled', '미정 할 일 추가')", "quickAreaHtml('side',"]) and all(k in r41_css for k in [".h41-add-row {", ".h41-add-below {", ".h41-list { list-style: none; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; min-height: 0; flex: 0 1 auto; scrollbar-width: thin; }", ".h41-quick { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; margin: 6px 0 0; }"]) and r41_js.count('data-key="${key}"') >= 1 and '.h41-card-head .h41-add-btn' not in r41_js and '<button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="today"' not in r41_js)
+    check("r43 styles.css 달력 점: 오늘 원 위에도 파란색(다크 #3B82F6 · 라이트 #93C5FD) · 원 테두리를 물지 않게 bottom 4px · 5px",
+          ".h41-cal-day.has-items::after { bottom: 4px; width: 5px; height: 5px; background: #60A5FA; }" in r41_css and ".h41-cal-day.is-today.has-items::after { background: #3B82F6; }" in r41_css and
+          'html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-today.has-items::after { background: #93C5FD; }' in r41_css and
+          ".h41-cal-day.is-today.has-items::after { background: #040507; }" not in r41_css and ".h41-cal-day.is-today.has-items::after { background: #FFFFFF; }" not in r41_css)
+    # ---- r43 C안: 큰 숫자 100% + 세로 캡슐 주간 스펙트럼 ----
+    check("r43 C안 home41.js/styles.css: 오늘 진행률 카드 = 히어로 높이 전체 채움(align-self stretch · height 100% · space-between) · 큰 편집 숫자 40px/800/tabular-nums + N/M 완료 · 원형 링·가로 바·D-0 칩 없음 · 세로 캡슐 7개(폭 12px · 알약 radius 999px · 0건은 20% 스텁 · 오늘 #3B82F6 / 라이트 #4B49D6 · 다른 날 #1C2433 / 라이트 #D6DEEC)",
+          all(k in r41_js for k in ["h41-progress-card", "h41-prog-top", "h41-prog-pct", "h41-prog-sub", "h41-week-track", "h41-week-bar", "capsuleH"]) and "h41-ring" not in r41_js and "h41-dday" not in r41_js and "h41-progress-title" not in r41_js and
+          all(k in r41_css for k in [".h41-progress-card {\n  flex: 0 0 232px; align-self: stretch; height: 100%; display: flex; flex-direction: column; justify-content: space-between;", ".h41-prog-pct { font-size: 40px; font-weight: 800;", "font-variant-numeric: tabular-nums;", ".h41-week-bar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 12px; max-width: 100%; border-radius: 999px; background: var(--h41-week-dim);", ".h41-week-col.is-today .h41-week-bar { background: var(--h41-week-today);", "--h41-week-dim: #1C2433;", "--h41-week-today: #3B82F6;", "--h41-week-dim: #D6DEEC;", "--h41-week-today: #4B49D6;"]) and ".h41-ring" not in r41_css and ".h41-dday" not in r41_css and ".h41-progress-title" not in r41_css)
+    check("r43 C안 r41-selftest(F7·A13·B1·B3): 진행률 카드가 히어로 높이 전체(상·하단 일치) · 숫자 38~42px/800/tabular-nums · 캡슐 7개(폭 10~14px · 둥근 알약 · 오늘 #3B82F6) · 링·D-0 칩 없음 검증",
+          all(k in r41_selftest for k in ["h41-prog-pct", "h41-prog-sub", "h41-week-track", "F7 r43 레이아웃", "C안", "capsInfo.length === 7", "pctSize >= 38 && pctSize <= 42", "pctCs.fontWeight === '800'", "tabular-nums", "!$('.h41-ring', pc) && !$('.h41-dday-chip', pc)", "dCapsule === rgb('#3B82F6')", "lCapsule === rgb('#4B49D6')"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),
