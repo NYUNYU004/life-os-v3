@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261230k'
-    ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
+    ver_r = 'r17-20261231a'
+    ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "home41.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
-    check("r40 자산 버전 r17-20261230k 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~j·r36-timer1 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j']))
+    check("r41 자산 버전 r17-20261231a 일관성(index.html + src 11개(home41 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j', 'r17-20261230k']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1114,6 +1114,44 @@ def main():
         ("r38 혼합 완료 프로젝트 제목 #B6C4D6 / #141B26", "#B6C4D6", "#141B26", "text", 4.5),
         ("r38 혼합 완료 프로젝트 취소선 #93C5FD / #141B26", "#93C5FD", "#141B26", "ui", 3.0),
         ("r38 폭죽 포인트 라임 #D4F875 / 다크 캔버스 #121A29", "#D4F875", "#121A29", "ui", 3.0),
+        # ---------- r41 홈 리디자인 (다크 2안 트루 블랙 + 코발트 엣지 / 라이트 1안 에어리 스카이·라벤더 / 혼합) ----------
+        ("r41 다크 본문 #F3F5F8 / 카드 #0C0E12", "#F3F5F8", "#0C0E12", "text", 4.5),
+        ("r41 다크 보조 #8E97A6 / 카드 #0C0E12", "#8E97A6", "#0C0E12", "text", 4.5),
+        ("r41 다크 희미 #7C8698 / 카드 #0C0E12", "#7C8698", "#0C0E12", "text", 4.5),
+        ("r41 다크 본문 #F3F5F8 / 히어로 #10141C", "#F3F5F8", "#10141C", "text", 4.5),
+        ("r41 다크 보조 #8E97A6 / 히어로 내부 #131720", "#8E97A6", "#131720", "text", 4.5),
+        ("r41 다크 희미 #7C8698 / 히어로 내부 #131720", "#7C8698", "#131720", "text", 4.5),
+        ("r41 다크 D-day 칩 #BCD0FF / #1B2436", "#BCD0FF", "#1B2436", "text", 4.5),
+        ("r41 다크 기본 버튼 잉크 #0A0C10 / #FFFFFF", "#0A0C10", "#FFFFFF", "text", 4.5),
+        ("r41 다크 링크 #7FB0FF / 카드 #0C0E12", "#7FB0FF", "#0C0E12", "text", 4.5),
+        ("r41 다크 레일 아이콘 #8E97A6 / 레일 #040507", "#8E97A6", "#040507", "ui", 3.0),
+        ("r41 다크 완료 글씨 #7C8694 / 히어로 #10141C", "#7C8694", "#10141C", "text", 4.5),
+        ("r41 다크 완료 취소선 #8B95A3 / 히어로 #10141C", "#8B95A3", "#10141C", "ui", 3.0),
+        ("r41 다크 링 #3B82F6 / 히어로 내부 #131720", "#3B82F6", "#131720", "ui", 3.0),
+        ("r41 다크 알림 배지 흰색 / #3B82F6", "#FFFFFF", "#3B82F6", "ui", 3.0),
+        ("r41 다크 알약 본문 #F3F5F8 / #0B0D14", "#F3F5F8", "#0B0D14", "text", 4.5),
+        ("r41 라이트 본문 #111827 / 카드 #FFFFFF", "#111827", "#FFFFFF", "text", 4.5),
+        ("r41 라이트 보조 #5B6675 / 카드 #FFFFFF", "#5B6675", "#FFFFFF", "text", 4.5),
+        ("r41 라이트 희미 #5F6B7C / 카드 #FFFFFF", "#5F6B7C", "#FFFFFF", "text", 4.5),
+        ("r41 라이트 본문 #111827 / 히어로 #E7EEFF", "#111827", "#E7EEFF", "text", 4.5),
+        ("r41 라이트 보조 #5B6675 / 히어로 #E7EEFF", "#5B6675", "#E7EEFF", "text", 4.5),
+        ("r41 라이트 희미 #5F6B7C / 히어로 #E7EEFF", "#5F6B7C", "#E7EEFF", "text", 4.5),
+        ("r41 라이트 D-day 칩 #3B3AA8 / #E9EBFB", "#3B3AA8", "#E9EBFB", "text", 4.5),
+        ("r41 라이트 기본 버튼 #FFFFFF / #11131A", "#FFFFFF", "#11131A", "text", 4.5),
+        ("r41 라이트 링크 #1D4ED8 / 카드 #FFFFFF", "#1D4ED8", "#FFFFFF", "text", 4.5),
+        ("r41 라이트 레일 아이콘 #5B6472 / 레일 #FFFFFF", "#5B6472", "#FFFFFF", "ui", 3.0),
+        ("r41 라이트 링 #5552E9 / 카드 #FFFFFF", "#5552E9", "#FFFFFF", "ui", 3.0),
+        ("r41 라이트 완료 글씨 #5A6680 / 히어로 #E7EEFF", "#5A6680", "#E7EEFF", "text", 4.5),
+        ("r41 라이트 완료 글씨 #5A6680 / 카드 #FFFFFF", "#5A6680", "#FFFFFF", "text", 4.5),
+        ("r41 라이트 완료 취소선 #64748B / 히어로 #E7EEFF", "#64748B", "#E7EEFF", "ui", 3.0),
+        ("r41 라이트 완료 체크 흰색 / #64748B", "#FFFFFF", "#64748B", "ui", 3.0),
+        ("r41 라이트 이번 주 막대 #8496B5 / 내부 카드 #FFFFFF", "#8496B5", "#FFFFFF", "ui", 3.0),
+        ("r41 라이트 알약 기본 버튼 흰색 / #5B63E8", "#FFFFFF", "#5B63E8", "text", 4.5),
+        ("r41 라이트 알약 본문 #111827 / #FFFFFF", "#111827", "#FFFFFF", "text", 4.5),
+        ("r41 혼합 카드 본문 #111827 / #FFFFFF", "#111827", "#FFFFFF", "text", 4.5),
+        ("r41 혼합 히어로 본문 #111827 / #E7EEFF", "#111827", "#E7EEFF", "text", 4.5),
+        ("r41 혼합 헤더 글씨 #F3F5F8 / 캔버스 #0B0F17", "#F3F5F8", "#0B0F17", "text", 4.5),
+        ("r41 혼합 헤더 보조 #98A1AE / 캔버스 #0B0F17", "#98A1AE", "#0B0F17", "text", 4.5),
     ]
     contrast_rows = []
     for label, fgk, bgk, kind, minimum in pairs:
@@ -1270,7 +1308,7 @@ def main():
     check("r24 index.html: color-scheme dark light · 초기 테마 스크립트(pplan:theme) · 좌측 내비(홈·캔버스) 다크↔라이트 원클릭 전환 버튼 2개 · 설정 팝업 테마 블록 제거",
           'content="dark light"' in html and "pplan:theme" in html and 'id="setting-theme"' not in html and
           html.count('data-theme-toggle="1"') == 2 and html.count('nav-theme-sun') == 2 and html.count('nav-theme-moon') == 2 and
-          html.index('data-theme-toggle="1"') < html.index('data-hm-nav="archive"') and html.index('id="canvas-nav"') < html.index('data-tvnav="settings"'))
+          html.index('data-hm-nav="archive"') < html.index('data-theme-toggle="1"') and html.index('id="canvas-nav"') < html.index('data-tvnav="settings"'))
     check("r28 CSS: 라이트 테마 토큰(페이지 #EDF2F7 · 캔버스 #E9EEF5 · 순백 카드 #FFFFFF · 잉크 #0F172A · 라인 #DCE4F0 · 애저 블루 #2563EB/#1D4ED8/#EFF6FF/#93C5FD) 존재",
           all(t in light_block for t in ["#EDF2F7", "#E9EEF5", "#FFFFFF", "#0F172A", "#334155", "#2563EB", "#1D4ED8", "#EFF6FF", "#93C5FD", "#DCE4F0"]) and
           all(t in light_block for t in ["--bg: #EDF2F7", "--canvas: #E9EEF5", "--text: #0F172A", "--accent: #2563EB", "--on-accent: #FFFFFF", "--line: #DCE4F0"]))
@@ -1348,8 +1386,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230k",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261230k' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231a",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261231a' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1832,6 +1870,54 @@ def main():
           "reflowArea" not in r40_canvas[r40_canvas.index("if (act === 'convert-task')"):r40_canvas.index("if (act === 'detail')")])
     check("r40 실브라우저 셀프테스트 파일 존재 — 임의 위치 프로젝트 2개·독립 작업 배치 후 프로젝트로 변환·포스트잇 변환 시 모든 노드·포스트잇 좌표 변화 0px(상태·DOM) · 지연 재정렬 없음 · Undo",
           bool(r40_selftest) and all(k in r40_selftest for k in ["프로젝트로 변환", "B2 변환된 노드 좌표 변화 0px", "B3 다른 모든 노드", "B6 변환 1.2초 뒤에도", "C1 Undo 1회", "D1 우클릭 → 포스트잇으로 변환", "D2 포스트잇 변환 시 다른 모든 노드", "D3 포스트잇 변환 1.2초 뒤에도", "E1 프로젝트 → 일반 작업으로 변환도 제자리"]))
+
+    # ---- r41: 홈 리디자인 (56px 아이콘 레일·호버 200px 오버레이·3열 히어로·알약 모달·3방향 드래그·프로젝트 캐러셀) ----
+    r41_js = read(os.path.join(SRC, "home41.js")) if os.path.isfile(os.path.join(SRC, "home41.js")) else ""
+    r41_selftest = read(os.path.join(PROTO, "tests", "r41-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r41-selftest.html")) else ""
+    r41_css = css[css.index("r41 HOME REDESIGN"):] if "r41 HOME REDESIGN" in css else ""
+    check("r41 파일 존재: prototype/src/home41.js · tests/r41-selftest.html", bool(r41_js) and bool(r41_selftest))
+    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20261231a';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
+    for label, need in [
+        ("레일(#home-nav.h41-rail)", 'id="home-nav" class="h41-rail"'),
+        ("레일 호버 확장 lnner(.h41-rail-inner)", 'class="h41-rail-inner"'),
+        ("레일 핀(#h41-pin)", 'id="h41-pin"'),
+        ("헤더 날짜(#h41-date)", 'id="h41-date"'),
+        ("자연어 입력 슬롯(#h41-nlp-slot)", 'id="h41-nlp-slot"'),
+        ("오늘 히어로(#h41-today)", 'id="h41-today"'),
+        ("미정(#h41-unsched)", 'id="h41-unsched"'),
+        ("우측 캘린더·다가오는 일정(#h41-side)", 'id="h41-side"'),
+        ("프로젝트 캐러셀(#h41-projects)", 'id="h41-projects"'),
+        ("알약 모달(#h41-pill-modal)", 'id="h41-pill-modal"'),
+        ("타이머 모달(#h41-timer-modal)", 'id="h41-timer-modal"'),
+        ("메모·보관함 드로어(#h41-drawer)", 'id="h41-drawer"'),
+    ]:
+        check(f"r41 index.html 요소: {label}", need in html)
+    check("r41 레일 내비 6항목(홈·캔버스·프로젝트·할 일·메모·보관함) + 하단 유틸(알림·타이머·테마·설정)",
+          all(f'data-h41-nav="{k}"' in html for k in ["home", "canvas", "projects", "tasks", "notes", "alerts", "timer", "settings"]) and html.count('data-theme-toggle="1"') == 2)
+    check("r41 home41.js 구조: 56px 레일 호버 확장(is-open/is-pinned) · 핀 localStorage · 상단 알약 모달(오늘로/내일로/미정) · 🔔 재확인 · 타이머 모달",
+          all(k in r41_js for k in ["is-open", "is-pinned", "PIN_KEY = 'pplan:h41-nav-pin'", "h41-pill-modal", "confirmQuestionToday", "h41-timer-modal", "twFocusHtml", "h41-drawer"]))
+    check("r41 home41.js 3방향 드래그: dragstart/dragover/drop · 오늘↔미정↔다가오는 일정 · 드롭 시 00.00 + 날짜 입력 자동 오픈(applyPendingDate)",
+          all(k in r41_js for k in ["dragstart", "dragover", "drop", "moveToZone", "pendingDate", "pickerFor", "00.00", "applyPendingDate", "h41-date-input", "zoneOf"]))
+    check("r41 home41.js: 오늘 진행률 링·D-0 칩·이번 주 7일 막대(월~일) · + 빠른 추가 숨김 · 카드 내부 스크롤 목록 · 00.00 점 표기(dotDate)",
+          all(k in r41_js for k in ["h41-progress-card", "h41-ring-fg", "dday", "weekBarsHtml", "월화수목금토일", "quick-open", "h41-quick-input", "dotDate", "function dotDate"]))
+    check("r41 home41.js: 프로젝트 캐러셀(‹ › scrollBy·화살표 비활성) · 인라인 이름수정 · 우클릭 메뉴 · 드래그 순서(reorderProjects)",
+          all(k in r41_js for k in ["proj-prev", "proj-next", "scrollBy", "updateProjArrows", "startProjRename", "showProjMenu", "reorderProjects", "store.reorderProjects"]))
+    check("r41 home41.js: r39 완료 연출 보존 — <100%→100% 전이마다 팝업·방사형 폭죽 52개(팝업 정중앙 시작) · 완료 목록 3안 스타일",
+          all(k in r41_js for k in ["checkCelebrations", "prev.pct < 100", "celebrateEl.querySelector('.hm-modal')", "const shells = [", "count: 30", "count: 22", "prefers-reduced-motion: reduce"]) and "!info.celebrated" not in r41_js)
+    check("r41 styles.css: 레일 56px→호버/핀 200px 오버레이(본문 밀림 없음 · absolute) · 3열 그리드 · 라이트/다크/혼합 토큰",
+          all(k in r41_css for k in [".h41-rail { position: relative; flex: 0 0 56px; width: 56px;", ".h41-rail-inner {", "position: absolute; top: 0; left: 0; bottom: 0; width: 56px;", "width: 200px;", ".h41-rail:hover .h41-rail-inner, .h41-rail.is-open .h41-rail-inner, .h41-rail.is-pinned .h41-rail-inner", "grid-template-columns: minmax(0, 2.05fr) minmax(0, 1fr) 300px;", "grid-template-rows: minmax(0, 1fr) 170px;", "html[data-theme=\"light\"] {", "html[data-theme=\"hybrid\"] {"]))
+    check("r41 styles.css 테마: 다크 #040507/#0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 · 링 #3B82F6 · 기본 #FFFFFF/#0A0C10 / 라이트 #F5F7FA/#FFFFFF/#E6EAF0 · 히어로 #E7EEFF · 기본 #11131A · 링 #5552E9 · 그라데이션 없음",
+          all(k in r41_css for k in ["--h41-bg: #040507;", "--h41-card: #0C0E12;", "--h41-border: #1C2029;", "--h41-hero: #10141C;", "--h41-hero-border: #2E5CC5;", "--h41-accent: #3B82F6;", "--h41-primary-bg: #FFFFFF;", "--h41-bg: #F5F7FA;", "--h41-hero: #E7EEFF;", "--h41-primary-bg: #11131A;", "--h41-accent: #5552E9;"]) and "gradient" not in r41_css.lower())
+    check("r41 styles.css 알약 모달: 상단 중앙 가로 알약(padding-top 48px · border-radius 999px) · 은은한 글로우(box-shadow) · backdrop blur(차단) · 세로 광선/빛줄기 없음",
+          all(k in r41_css for k in [".h41-pill-overlay { padding-top: 48px;", "border-radius: 999px;", "backdrop-filter: blur(4px)", "box-shadow: 0 0 0 1px rgba(90, 110, 240, .22), 0 0 26px rgba(84, 104, 240, .34)", "body.today-mode.h41-modal-open #today-view.r41-home { z-index: 95; }"]) and "repeating-linear-gradient" not in r41_css and "conic-gradient" not in r41_css)
+    check("r41 styles.css 상단 유틸리티 바: today-mode topbar 우측 고정(투명) · ↶ ↷/🔍/완료 비우기/🔔 표시 · 검색 라벨(⌘K) 없음",
+          all(k in r41_css for k in ["body.today-mode .topbar {", "position: fixed !important;", "body.today-mode .topbar .topbar-right > .bell-wrap > #bell-btn { display: inline-flex !important;", "body.today-mode .topbar #search-open"]) and "⌘K" not in html)
+    check("r41 styles.css 반응형: iPad(≤1180) 그리드·진행 카드 축소 · 모바일 390 은 기존 하단 탭 바(mobile.js) 유지",
+          "@media (max-width: 1180px)" in r41_css and "flex-basis: 158px;" in r41_css and "mobile-mode" in css and "m-tabs" in css)
+    check("r41 index.html: 이전 r15 벤토 홈은 숨김(#today-legacy.h41-legacy hidden) — 기존 스크립트 참조 호환 유지",
+          'id="today-legacy" class="h41-legacy" hidden' in html and ".h41-legacy { display: none !important; }" in r41_css and 'id="today-cards"' in html)
+    check("r41 실브라우저 셀프테스트 파일 존재 — 레일 56→200 호버·밀림 0px·핀 · 3열 구조 · 00.00 점 표기 · 알약 모달(오늘로/내일로/미정·차단) · 3방향 드래그 · 캐러셀 · r39 폭죽 · Ctrl+F · 테마 3순환",
+          bool(r41_selftest) and all(k in r41_selftest for k in ["A6 레일 호버 → 200px 오버레이 확장", "A8 핀 토글", "A12 3열 그리드", "A16 미니 캘린더", "A17 캘린더 다른 날짜 클릭", "A19 진행 중 프로젝트 가로 캐러셀", "A21 오늘 + 빠른 추가", "A23 항목이 카드 높이를 넘으면", "B1 다크(2안", "B3 라이트(1안", "B4 레일 테마 버튼 3단 순환", "C1 홈 재진입 시", 'C2 알약 "오늘로"', 'C3 알약 "내일로"', "C4 남은 필수 확인", "D1 오늘 → 미정 드래그", "D2 미정 → 다가오는 일정 드래그", "D4 다가오는 일정 → 오늘 드래그", "E1 r39 보존", "E2 r34 보존", "E6 ⏱ 타이머"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

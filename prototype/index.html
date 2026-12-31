@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261230k" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261231a" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -29,7 +29,7 @@
             id="nlp-input"
             class="nlp-input"
             type="text"
-            placeholder="예: 금요일까지 디자인 수정"
+            placeholder="생각나는 일을 자연어로 바로 입력하세요 (예: 내일 오후 3시 디자인 수정)"
             aria-label="자연어 통합 입력"
             title="자연어 통합 입력 — 어디서든 Ctrl+F 로 빠른 입력"
             autocomplete="off"
@@ -154,87 +154,181 @@
       <div id="nlp-result" class="nlp-result" role="status" aria-live="polite" hidden></div>
 
       <!-- PC 홈 — 고정 상단 공통바(전역 topbar) · 좌측 내비게이션 · 고정 요약/확인 필요 + 자유 배치 위젯 7개 -->
-      <main id="today-view" class="today-view" aria-label="홈" aria-hidden="true">
-        <div id="today-scroll" class="hm-shell-wrap">
-          <div id="today-bento" class="hm-shell">
-            <!-- 좌측 내비게이션(고정) -->
-            <aside id="home-nav" class="hm-nav tv-nav" aria-label="홈 내비게이션">
-              <nav class="tv-nav-list" aria-label="주요 메뉴">
-                <button type="button" class="tv-nav-item is-active" data-hm-nav="home" aria-current="page" title="홈 · 전체 실행 현황">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
-                  <span>홈</span>
-                </button>
-                <button type="button" class="tv-nav-item" data-hm-nav="canvas" title="노드 캔버스 — 프로젝트·노드 작업 공간">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="8" cy="19" r="2.2"/><path d="M8 7.4 15.9 11M15.6 13.5 9.8 17.6"/></svg>
-                  <span>캔버스</span>
-                </button>
-                <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="projects" aria-expanded="false" title="프로젝트 목록 펼치기/접기">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
-                  <span>프로젝트</span>
-                  <span class="hm-nav-caret" aria-hidden="true">▾</span>
-                </button>
-                <div id="hn-projects" class="hm-nav-expand" hidden></div>
-                <button type="button" class="tv-nav-item" data-hm-nav="tasks" title="홈의 오늘 목록으로 이동">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.7 2.7L16 9.5"/></svg>
-                  <span>할 일</span>
-                </button>
-                <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="notes" aria-expanded="false" title="메모 목록 펼치기/접기">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/><path d="M7.5 9h9M7.5 13h6"/></svg>
-                  <span>메모</span>
-                  <span class="hm-nav-caret" aria-hidden="true">▾</span>
-                </button>
-                <div id="hn-notes" class="hm-nav-expand hm-nav-notes" hidden></div>
+      <!-- r41: 홈 리디자인 — 56px 아이콘 레일(호버 시 200px 오버레이 · 핀 고정) + 헤더/자연어 입력 + 3열(오늘 할 일 · 미정 · 캘린더/다가오는 일정) + 프로젝트 캐러셀 -->
+      <main id="today-view" class="today-view r41-home" aria-label="홈" aria-hidden="true">
+        <div id="today-scroll" class="h41-shell">
+          <aside id="home-nav" class="h41-rail" aria-label="홈 내비게이션">
+            <div class="h41-rail-inner">
+              <div class="h41-rail-brand">
+                <button type="button" class="h41-brand-btn" data-h41-nav="home" title="P.Plan 홈" aria-label="P.Plan 홈"><span class="h41-brand-mark">P<span class="h41-brand-dot">.</span></span></button>
+              </div>
+              <nav class="h41-rail-nav" aria-label="주요 메뉴">
+                <button type="button" class="h41-nav-item is-active" data-h41-nav="home" data-hm-nav="home" title="홈" aria-label="홈">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11 12 4.5 19 11V19a1.2 1.2 0 0 1-1.2 1.2H14v-5.2h-4v5.2H6.2A1.2 1.2 0 0 1 5 19v-8Z"/></svg>
+                <span class="h41-nav-label">홈</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="canvas" data-hm-nav="canvas" title="캔버스" aria-label="캔버스">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.6"/></svg>
+                <span class="h41-nav-label">캔버스</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="projects" data-hm-nav="projects" title="프로젝트" aria-label="프로젝트">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+                <span class="h41-nav-label">프로젝트</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="tasks" data-hm-nav="tasks" title="할 일" aria-label="할 일">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 1.8 1.8L8.8 5.8M11 7h9M4 13l1.8 1.8 3-3M11 13h9M4 19l1.8 1.8 3-3M11 19h9"/></svg>
+                <span class="h41-nav-label">할 일</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="notes" data-hm-nav="notes" title="메모" aria-label="메모">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12a1.5 1.5 0 0 1 1.5 1.5V20.5H6A1.5 1.5 0 0 1 4.5 19V5.5A1.5 1.5 0 0 1 6 4Z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
+                <span class="h41-nav-label">메모</span>
+              </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="archive" data-hm-nav="archive" title="보관함" aria-label="보관함">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h16v3H4zM6 11v8h12v-8M10 15h4"/></svg>
+                <span class="h41-nav-label">보관함</span>
+              </button>
               </nav>
-              <div class="tv-nav-foot">
-                <button type="button" class="tv-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
+              <div class="h41-rail-foot">
+                <button type="button" class="h41-nav-item" data-h41-nav="alerts" data-hm-nav="alerts" title="알림" aria-label="알림">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                  <span class="h41-nav-label">알림</span>
+                  <span id="h41-alert-badge" class="h41-badge" hidden>0</span>
+                </button>
+                <button type="button" class="h41-nav-item" data-h41-nav="timer" title="타이머 · 스톱워치" aria-label="타이머 · 스톱워치">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5"/></svg>
+                  <span class="h41-nav-label">타이머</span>
+                </button>
+                <button type="button" class="h41-nav-item nav-theme-toggle" data-theme-toggle="1" title="라이트 모드로 전환" aria-label="라이트 모드로 전환">
                   <svg class="nav-theme-ico nav-theme-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M4.3 4.3l1.6 1.6M18.1 18.1l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.3 19.7l1.6-1.6M18.1 5.9l1.6-1.6"/></svg>
                   <svg class="nav-theme-ico nav-theme-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.6 8.6 0 0 1 9.8 3.5a7 7 0 1 0 10.7 10.7Z"/></svg>
                   <svg class="nav-theme-ico nav-theme-hybrid" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17Z" fill="currentColor" stroke="none"/></svg>
-                  <span class="nav-theme-label">라이트 모드</span>
+                  <span class="h41-nav-label nav-theme-label">라이트 모드</span>
                 </button>
-                <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="archive" aria-expanded="false" title="보관함 — 완료·보관 프로젝트 관리">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3H4zM5.5 10.5v9h13v-9M9.5 14h5"/></svg>
-                  <span>보관함</span>
-                  <span class="hm-nav-caret" aria-hidden="true">▾</span>
-                </button>
-                <div id="hn-archive" class="hm-nav-expand" hidden></div>
-                <button type="button" class="tv-nav-item" data-hm-nav="alerts" title="확인 필요 및 일반 알림">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
-                  <span>알림</span>
-                  <span id="tv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
-                </button>
-                <button type="button" class="tv-nav-item" data-hm-nav="settings" title="환경 설정">
+                <button type="button" class="h41-nav-item" data-h41-nav="settings" data-hm-nav="settings" title="설정" aria-label="설정">
                   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></svg>
-                  <span>설정</span>
+                  <span class="h41-nav-label">설정</span>
                 </button>
               </div>
-            </aside>
+              <button type="button" class="h41-pin" id="h41-pin" aria-pressed="false" title="내비게이션 고정" aria-label="내비게이션 고정"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z"/><path d="M12 13v7"/></svg></button>
+            </div>
+          </aside>
 
-            <!-- r18: 홈 왼쪽 내비게이션 너비 조절 핸들(200~480px) -->
-            <div id="hm-nav-resizer" class="hm-nav-resizer" role="separator" aria-orientation="vertical" aria-label="홈 왼쪽 내비게이션 너비 조절" aria-valuemin="200" aria-valuemax="480" aria-valuenow="232" tabindex="0" title="드래그해서 왼쪽 내비게이션 너비 조절 · 더블클릭하면 기본값"></div>
-
-            <!-- 중앙: 12열 반응형 동적 벤토 그리드 (고정 카드: 요약·확인 필요 + 자유 위젯 6개) -->
-            <section class="hm-main" aria-label="홈 작업 공간">
-              <h1 id="today-date" class="hm-date-hidden" aria-live="polite" hidden></h1>
-              <div class="hm-stage-row">
-                <div id="hm-stage" class="hm-stage">
-                  <div id="hm-scrollarea" class="hm-scrollarea">
-                    <div id="hm-canvas" class="hm-canvas" tabindex="-1">
-                      <div id="today-cards" class="hm-layer"></div>
-                      <div id="hm-placeholder" class="hm-placeholder" aria-hidden="true" hidden></div>
-                    </div>
-                  </div>
-                  <!-- r18: 홈 오른쪽 레일(캘린더 · 집중 도구) 좌우 너비 조절 핸들(240~480px) -->
-                  <div id="hm-rail-resizer" class="hm-rail-resizer" role="separator" aria-orientation="vertical" aria-label="캘린더 · 집중 도구 영역 너비 조절" aria-valuemin="240" aria-valuemax="480" aria-valuenow="300" tabindex="0" title="드래그해서 캘린더 · 집중 도구 영역 너비 조절 · 더블클릭하면 기본값" hidden><span id="hm-rail-badge" class="hm-rail-badge" hidden></span></div>
-                  <div id="hm-dock-bottom-resizer" class="hm-dock-resizer hm-dock-resizer-bottom" role="separator" aria-orientation="horizontal" title="드래그해서 하단 도킹 영역 높이 조절" hidden></div>
-                  <div id="hm-dock-bottom" class="hm-dock hm-dock-bottom" aria-label="하단 도킹 패널" hidden></div>
-                  <div id="hm-dock-preview" class="hm-dock-preview" aria-hidden="true" hidden></div>
-                </div>
-                <div id="hm-dock-right-resizer" class="hm-dock-resizer hm-dock-resizer-right" role="separator" aria-orientation="vertical" title="드래그해서 오른쪽 도킹 영역 너비 조절" hidden></div>
-                <aside id="hm-dock-right" class="hm-dock hm-dock-right" aria-label="오른쪽 도킹 패널" hidden></aside>
-              </div>
-            </section>
+          <div class="h41-main">
+            <header class="h41-head">
+              <h1 id="h41-date" class="h41-date" aria-live="polite"></h1>
+              <p id="h41-summary" class="h41-summary" aria-live="polite"></p>
+            </header>
+            <div id="h41-nlp-slot" class="h41-nlp-slot"></div>
+            <div class="h41-grid">
+              <section id="h41-today" class="h41-card h41-hero" data-h41-zone="today" aria-label="오늘 할 일"></section>
+              <section id="h41-unsched" class="h41-card h41-unsched" data-h41-zone="unscheduled" aria-label="미정"></section>
+              <aside id="h41-side" class="h41-card h41-side" aria-label="캘린더와 다가오는 일정"></aside>
+              <section id="h41-projects" class="h41-card h41-projects" aria-label="진행 중 프로젝트"></section>
+            </div>
           </div>
+        </div>
+
+        <!-- r41: 필수 확인 — 상단 중앙 가로 알약 글로우 모달(뒷화면 딤·블러 차단) -->
+        <div id="h41-pill-modal" class="h41-modal-overlay h41-pill-overlay" hidden role="dialog" aria-modal="true" aria-label="필수 확인">
+          <div id="h41-pill" class="h41-pill" role="document"></div>
+        </div>
+        <!-- r41: 타이머 · 스톱워치 모달 (⏱) -->
+        <div id="h41-timer-modal" class="h41-modal-overlay" hidden role="dialog" aria-modal="true" aria-label="타이머 · 스톱워치">
+          <div class="h41-timer-card" role="document">
+            <header class="h41-timer-head"><h2>타이머 · 스톱워치</h2><button type="button" id="h41-timer-close" class="h41-x-btn" aria-label="닫기" title="닫기">✕</button></header>
+            <div id="h41-timer-body" class="h41-timer-body"></div>
+          </div>
+        </div>
+        <!-- r41: 메모 · 보관함 드로어 -->
+        <div id="h41-drawer" class="h41-drawer-overlay" hidden>
+          <div class="h41-drawer" role="dialog" aria-modal="true" aria-label="메모 · 보관함">
+            <header class="h41-drawer-head"><span id="h41-drawer-title" class="h41-drawer-title">메모</span><button type="button" id="h41-drawer-close" class="h41-x-btn" aria-label="닫기" title="닫기">✕</button></header>
+            <div id="h41-drawer-body" class="h41-drawer-body">
+              <div id="hn-notes" class="h41-notes-panel" hidden></div>
+              <div id="hn-archive" class="h41-archive-panel" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- r41: 이전 r15 벤토 홈 마크업(사용 안 함 · 스크립트 하위 호환용 숨김) -->
+        <div id="today-legacy" class="h41-legacy" hidden aria-hidden="true">
+          <div id="today-scroll-legacy" class="hm-shell-wrap">
+            <div id="today-bento" class="hm-shell">
+              <!-- 좌측 내비게이션(고정) -->
+              <aside id="home-nav" class="hm-nav tv-nav" aria-label="홈 내비게이션">
+                <nav class="tv-nav-list" aria-label="주요 메뉴">
+                  <button type="button" class="tv-nav-item is-active" data-hm-nav="home" aria-current="page" title="홈 · 전체 실행 현황">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
+                    <span>홈</span>
+                  </button>
+                  <button type="button" class="tv-nav-item" data-hm-nav="canvas" title="노드 캔버스 — 프로젝트·노드 작업 공간">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="12" r="2.2"/><circle cx="8" cy="19" r="2.2"/><path d="M8 7.4 15.9 11M15.6 13.5 9.8 17.6"/></svg>
+                    <span>캔버스</span>
+                  </button>
+                  <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="projects" aria-expanded="false" title="프로젝트 목록 펼치기/접기">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
+                    <span>프로젝트</span>
+                    <span class="hm-nav-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <div id="hn-projects" class="hm-nav-expand" hidden></div>
+                  <button type="button" class="tv-nav-item" data-hm-nav="tasks" title="홈의 오늘 목록으로 이동">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12.2 2.7 2.7L16 9.5"/></svg>
+                    <span>할 일</span>
+                  </button>
+                  <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="notes" aria-expanded="false" title="메모 목록 펼치기/접기">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14a1.5 1.5 0 0 1 1.5 1.5v9.5L15 20.5H5A1.5 1.5 0 0 1 3.5 19V5.5A1.5 1.5 0 0 1 5 4Z"/><path d="M15 20.5V15h5.5"/><path d="M7.5 9h9M7.5 13h6"/></svg>
+                    <span>메모</span>
+                    <span class="hm-nav-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <div id="hn-notes" class="hm-nav-expand hm-nav-notes" hidden></div>
+                </nav>
+                <div class="tv-nav-foot">
+                  <button type="button" class="tv-nav-item hm-nav-expandable" data-hm-nav="archive" aria-expanded="false" title="보관함 — 완료·보관 프로젝트 관리">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7.5h16v3H4zM5.5 10.5v9h13v-9M9.5 14h5"/></svg>
+                    <span>보관함</span>
+                    <span class="hm-nav-caret" aria-hidden="true">▾</span>
+                  </button>
+                  <div id="hn-archive" class="hm-nav-expand" hidden></div>
+                  <button type="button" class="tv-nav-item" data-hm-nav="alerts" title="확인 필요 및 일반 알림">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 4 1.6 5.6 2 6H4c.4-.4 2-2 2-6Z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg>
+                    <span>알림</span>
+                    <span id="tv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
+                  </button>
+                  <button type="button" class="tv-nav-item" data-hm-nav="settings" title="환경 설정">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></svg>
+                    <span>설정</span>
+                  </button>
+                </div>
+              </aside>
+
+              <!-- r18: 홈 왼쪽 내비게이션 너비 조절 핸들(200~480px) -->
+              <div id="hm-nav-resizer" class="hm-nav-resizer" role="separator" aria-orientation="vertical" aria-label="홈 왼쪽 내비게이션 너비 조절" aria-valuemin="200" aria-valuemax="480" aria-valuenow="232" tabindex="0" title="드래그해서 왼쪽 내비게이션 너비 조절 · 더블클릭하면 기본값"></div>
+
+              <!-- 중앙: 12열 반응형 동적 벤토 그리드 (고정 카드: 요약·확인 필요 + 자유 위젯 6개) -->
+              <section class="hm-main" aria-label="홈 작업 공간">
+                <h1 id="today-date" class="hm-date-hidden" aria-live="polite" hidden></h1>
+                <div class="hm-stage-row">
+                  <div id="hm-stage" class="hm-stage">
+                    <div id="hm-scrollarea" class="hm-scrollarea">
+                      <div id="hm-canvas" class="hm-canvas" tabindex="-1">
+                        <div id="today-cards" class="hm-layer"></div>
+                        <div id="hm-placeholder" class="hm-placeholder" aria-hidden="true" hidden></div>
+                      </div>
+                    </div>
+                    <!-- r18: 홈 오른쪽 레일(캘린더 · 집중 도구) 좌우 너비 조절 핸들(240~480px) -->
+                    <div id="hm-rail-resizer" class="hm-rail-resizer" role="separator" aria-orientation="vertical" aria-label="캘린더 · 집중 도구 영역 너비 조절" aria-valuemin="240" aria-valuemax="480" aria-valuenow="300" tabindex="0" title="드래그해서 캘린더 · 집중 도구 영역 너비 조절 · 더블클릭하면 기본값" hidden><span id="hm-rail-badge" class="hm-rail-badge" hidden></span></div>
+                    <div id="hm-dock-bottom-resizer" class="hm-dock-resizer hm-dock-resizer-bottom" role="separator" aria-orientation="horizontal" title="드래그해서 하단 도킹 영역 높이 조절" hidden></div>
+                    <div id="hm-dock-bottom" class="hm-dock hm-dock-bottom" aria-label="하단 도킹 패널" hidden></div>
+                    <div id="hm-dock-preview" class="hm-dock-preview" aria-hidden="true" hidden></div>
+                  </div>
+                  <div id="hm-dock-right-resizer" class="hm-dock-resizer hm-dock-resizer-right" role="separator" aria-orientation="vertical" title="드래그해서 오른쪽 도킹 영역 너비 조절" hidden></div>
+                  <aside id="hm-dock-right" class="hm-dock hm-dock-right" aria-label="오른쪽 도킹 패널" hidden></aside>
+                </div>
+              </section>
+            </div>
+          </div>
+          <div id="hm-widget-menu" class="hm-menu" role="menu" hidden></div>
+
         </div>
         <div id="hm-widget-menu" class="hm-menu" role="menu" hidden></div>
       </main>
@@ -601,6 +695,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261230k"></script>
+    <script type="module" src="./src/app.js?v=r17-20261231a"></script>
   </body>
 </html>

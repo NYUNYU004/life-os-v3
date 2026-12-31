@@ -1,0 +1,1266 @@
+/*
+ * PPLAN (피플랜) r41 — 홈 리디자인
+ *  - 좌측 56px 아이콘 레일(호버 시 200px 오버레이 확장 · 핀 고정) + 상단 유틸리티 바(↶ ↷ 🔍 완료 비우기)
+ *  - 헤더(날짜 + 요약) + 전체 폭 자연어 입력 바
+ *  - 3열 그리드: 오늘 할 일(히어로 · 내부 진행률 카드) | 미정 | 캘린더 · 다가오는 일정(00.00 점 표기)
+ *  - 하단 진행 중 프로젝트 가로 슬라이드 캐러셀(‹ ›)
+ *  - 필수 확인: 상단 중앙 가로 알약 글로우 모달(뒷화면 딤·블러 잠금) — 닫아도 🔔 알림함에서 재확인
+ *  - 타이머·스톱워치: ⏱ 모달로 이동
+ *  - 3방향 드래그(오늘 ↔ 미정 ↔ 다가오는 일정 · 드롭 시 00.00 + 날짜 선택 즉시 오픈)
+ *  - r39 완료 2단계 스타일/폭죽/보관 팝업·r32 프로젝트 순서·r34 이름수정/삭제 보존
+ */
+import {
+  buildUnifiedLeftModel,
+  buildNotificationModel,
+  effectiveDueAt,
+  diffDays,
+  getProjectProgress,
+  getChildrenIds,
+  isProjectItem,
+} from './store.js?v=r17-20261231a';
+import { twFocusHtml } from './timewidgets.js?v=r17-20261231a';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231a';
+
+const PIN_KEY = 'pplan:h41-nav-pin';
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function svg(path, size) {
+  return `<svg viewBox="0 0 24 24" width="${size || 18}" height="${size || 18}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+}
+const IC = {
+  check: svg('<path d="m5 12.5 4.5 4.5L19 7"/>', 14),
+  plus: svg('<path d="M12 5v14M5 12h14"/>', 16),
+  edit: svg('<path d="M4 20h4l11-11a2.1 2.1 0 0 0-3-3L5 17v3Z"/>', 13),
+  trash: svg('<path d="M5 7h14M9 7V4.8h6V7M7 7l1 13h8l1-13M10.5 10.5v6M13.5 10.5v6"/>', 13),
+  chevL: svg('<path d="m14 6-6 6 6 6"/>', 16),
+  chevR: svg('<path d="m10 6 6 6-6 6"/>', 16),
+  pin: svg('<path d="M9 4h6l-1 6 3 3H7l3-3-1-6Z"/><path d="M12 13v7"/>', 15),
+  close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 16),
+  star: svg('<path d="m12 2.5 2.2 6.6 6.8.1-5.5 4 2 6.6L12 15.9 6.5 19.8l2-6.6-5.5-4 6.8-.1L12 2.5Z"/>', 15),
+  clock: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5"/>', 16),
+};
+
+function pad2(n) { return String(n).padStart(2, '0'); }
+function dotDate(d) {
+  const p = String(d || '').split('-').map(Number);
+  if (p.length < 3) return '00.00';
+  return `${pad2(p[1])}.${pad2(p[2])}`;
+}
+function addDays(dateStr, n) {
+  const p = String(dateStr).split('-').map(Number);
+  const d = new Date(p[0], p[1] - 1, p[2]);
+  d.setDate(d.getDate() + n);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+function dayOfWeek(dateStr) {
+  const p = String(dateStr).split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]).getDay();
+}
+function dateHeading(today) {
+  const p = String(today).split('-').map(Number);
+  const wd = '일월화수목금토'[new Date(p[0], p[1] - 1, p[2]).getDay()];
+  return `${p[1]}월 ${p[2]}일 ${wd}요일`;
+}
+function nowIsoDate() {
+  return new Date().toISOString();
+}
+
+export function createHome41(props) {
+  const store = props.store;
+  const ui = props.ui || {};
+  const root = document.getElementById('today-view');
+  const railEl = document.getElementById('home-nav');
+  const dateEl = document.getElementById('h41-date');
+  const summaryEl = document.getElementById('h41-summary');
+  const todayEl = document.getElementById('h41-today');
+  const unschedEl = document.getElementById('h41-unsched');
+  const sideEl = document.getElementById('h41-side');
+  const projEl = document.getElementById('h41-projects');
+  const pillEl = document.getElementById('h41-pill-modal');
+  const pillBodyEl = document.getElementById('h41-pill');
+  const timerModalEl = document.getElementById('h41-timer-modal');
+  const timerBodyEl = document.getElementById('h41-timer-body');
+  const drawerEl = document.getElementById('h41-drawer');
+  const drawerTitleEl = document.getElementById('h41-drawer-title');
+  const drawerBodyEl = document.getElementById('h41-drawer-body');
+  const notesEl = document.getElementById('hn-notes');
+  const archiveEl = document.getElementById('hn-archive');
+  const celebrateEl = document.getElementById('hm-celebrate');
+  const celebrateTitleEl = document.getElementById('hm-celebrate-title');
+  const confettiEl = document.getElementById('hm-confetti');
+
+  if (!root || !todayEl) {
+    return { render() {}, checkCelebrations() {}, resetBaseline() {}, openNav() {}, getState() { return {}; }, memoPanel: null };
+  }
+
+  const memoPanel = notesEl
+    ? createMemoPanel(notesEl, {
+      store,
+      surface: 'home',
+      ui: { toast: ui.toast, canvasDropTarget: null, onMemoDrop: null, onLocateMemo: ui.onLocateMemo },
+    })
+    : null;
+
+  /* r41: 상단바 자연어 입력 폼을 홈 본문 바로 아래 슬롯으로 이동(같은 DOM · 기존 app.js 제출 핸들러 그대로) */
+  const nlpForm = document.getElementById('nlp-form');
+  const nlpSlot = document.getElementById('h41-nlp-slot');
+  if (nlpForm && nlpSlot && nlpForm.parentElement !== nlpSlot) nlpSlot.appendChild(nlpForm);
+
+  /* ------------------------------- 내부 상태 ------------------------------- */
+  let model = null;
+  let prevActive = false;
+  let quickOpen = null; // 'today' | 'unscheduled'
+  let quickDraft = '';
+  let hmRename = null; // {id}
+  let hmProjRename = null; // {id}
+  let dragItem = null; // {id, from}
+  let dragProj = null; // {id}
+  let pendingDate = []; // 미정/오늘 → 다가오는 일정 드롭 직후 00.00 대기 ids
+  let pickerFor = null; // 날짜 선택 입력을 띄울 id
+  let calView = null; // {y, m}
+  let selectedDate = null; // null → 다가오는 일정 목록
+  let pillOpen = false;
+  let pillIndex = 0;
+  let pillDismissed = false;
+  let drawerKind = null;
+  let pinned = false;
+  try { pinned = window.localStorage && localStorage.getItem(PIN_KEY) === '1'; } catch (e) { pinned = false; }
+
+  /* ------------------------------ 모델 구성 ------------------------------- */
+  function buildModel(st, today) {
+    const lm = buildUnifiedLeftModel(st, today);
+    const notNote = (i) => !!i && i.type !== 'note';
+    const todayList = (lm.today || []).filter(notNote);
+    const todayDone = todayList.filter((i) => i.status === 'done').length;
+    const prevIncomplete = (lm.overdue || []).filter((i) => notNote(i) && i.status !== 'done' && i.status !== 'optional');
+    const upcoming = (lm.upcoming || []).filter(notNote).slice().sort((a, b) => String(effectiveDueAt(a)).localeCompare(String(effectiveDueAt(b))) || String(a.title).localeCompare(String(b.title)));
+    const undated = (lm.undated || []).filter(notNote);
+    const projects = [];
+    const completedProjects = [];
+    for (const p of lm.projects || []) {
+      const pr = getProjectProgress(st, p.item.id) || { done: 0, total: 0, pct: 0, hasChildren: false };
+      const hasCh = pr.hasChildren !== false && getChildrenIds(st, p.item.id).length > 0;
+      const total = hasCh ? (pr.total || 0) : 0;
+      const done = hasCh ? (pr.done || 0) : 0;
+      const pct = total > 0 ? pr.pct : 0;
+      const due = effectiveDueAt(p.item);
+      const childIds = getChildrenIds(st, p.item.id);
+      let nextChild = null;
+      for (const cid of childIds) {
+        const c = st.items[cid];
+        if (c && c.status !== 'done' && c.status !== 'optional' && c.status !== 'archived' && c.status !== 'cancelled') { nextChild = c; break; }
+      }
+      const rec = { item: p.item, done, total, pct, dueDays: due ? diffDays(today, due) : null, nextChild };
+      if (p.item.status === 'done' || (total > 0 && pct >= 100)) completedProjects.push(rec);
+      else projects.push(rec);
+    }
+    projects.sort((a, b) => {
+      const ord = (st.settings && Array.isArray(st.settings.leftOrder)) ? st.settings.leftOrder : [];
+      const ra = ord.indexOf(a.item.id), rb = ord.indexOf(b.item.id);
+      const ka = ra < 0 ? 1e9 : ra, kb = rb < 0 ? 1e9 : rb;
+      if (ka !== kb) return ka - kb;
+      return (b.item.important ? 1 : 0) - (a.item.important ? 1 : 0) || (a.dueDays == null ? 999 : a.dueDays) - (b.dueDays == null ? 999 : b.dueDays) || String(a.item.title).localeCompare(String(b.item.title));
+    });
+    const archivedProjects = Object.values(st.items || {}).filter((i) => i && i.type === 'task' && isProjectItem(i) && i.status === 'archived');
+    const notif = buildNotificationModel(st, today, store.now());
+    return {
+      lm, todayList, todayDone, todayTotal: todayList.length,
+      pct: todayList.length ? Math.round((todayDone / todayList.length) * 100) : 0,
+      prevIncomplete, upcoming, undated, projects, completedProjects, archivedProjects,
+      due: notif.due || [],
+    };
+  }
+
+  /* --------------------------- 완료 100% 연출 (r39) ------------------------- */
+  let progressBaseline = null;
+  let pendingCelebration = null;
+  let checkingCelebrations = false;
+  let confettiCleanupTimer = null;
+
+  function snapshotProjectProgress(st) {
+    const out = new Map();
+    for (const it of Object.values(st.items || {})) {
+      if (!it || it.type !== 'task' || !isProjectItem(it) || it.status === 'archived' || it.status === 'cancelled') continue;
+      const pr = getProjectProgress(st, it.id);
+      if (!pr || !pr.hasChildren || !(pr.total > 0)) continue;
+      out.set(it.id, { pct: pr.pct, title: it.title });
+    }
+    return out;
+  }
+  function checkCelebrations(st) {
+    if (checkingCelebrations) return;
+    const cur = snapshotProjectProgress(st);
+    if (!progressBaseline) { progressBaseline = cur; return; }
+    for (const [id, info] of cur) {
+      const prev = progressBaseline.get(id);
+      if (info.pct >= 100 && prev && prev.pct < 100) {
+        checkingCelebrations = true;
+        pendingCelebration = { id, title: info.title };
+        checkingCelebrations = false;
+        progressBaseline = snapshotProjectProgress(store.getState());
+        showCelebration();
+        return;
+      }
+    }
+    progressBaseline = cur;
+  }
+  function showCelebration() {
+    if (!pendingCelebration || !celebrateEl) return;
+    if (celebrateTitleEl) celebrateTitleEl.textContent = `‘${pendingCelebration.title}’`;
+    celebrateEl.hidden = false;
+    fireConfetti();
+  }
+  function confettiOrigin() {
+    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+    const modal = celebrateEl && !celebrateEl.hidden ? celebrateEl.querySelector('.hm-modal') : null;
+    if (modal) {
+      const r = modal.getBoundingClientRect();
+      if (r.width >= 2 && r.height >= 2) return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    }
+    return { x: vw / 2, y: vh / 2 };
+  }
+  function fireConfetti() {
+    if (!confettiEl) return;
+    if (confettiCleanupTimer) { clearTimeout(confettiCleanupTimer); confettiCleanupTimer = null; }
+    confettiEl.innerHTML = '';
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { confettiEl.hidden = true; return; }
+    const origin = confettiOrigin();
+    const theme = document.documentElement.getAttribute('data-theme') || 'dark';
+    const isLight = theme === 'light' || theme === 'hybrid';
+    const colors = isLight
+      ? ['#2563EB', '#3B82F6', '#60A5FA', '#93C5FD', '#A3C93A', '#1D4ED8']
+      : ['#3B82F6', '#60A5FA', '#93C5FD', '#DBEAFE', '#D4F875', '#F3F6FA'];
+    const shells = [{ count: 30, delay: 0, speed: 1 }, { count: 22, delay: 120, speed: 0.82 }];
+    let maxEnd = 0;
+    confettiEl.hidden = false;
+    for (const shell of shells) {
+      for (let i = 0; i < shell.count; i += 1) {
+        const sp = document.createElement('i');
+        sp.className = 'hm-confetti-bit';
+        const angle = (i / shell.count) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
+        const reach = (90 + Math.random() * 130) * shell.speed;
+        const dx = Math.cos(angle) * reach;
+        const dy = Math.sin(angle) * reach * 0.86 + 18;
+        const dur = Math.round((720 + Math.random() * 260) / shell.speed);
+        const delay = shell.delay + Math.round(Math.random() * 30);
+        const w = 5 + Math.random() * 5;
+        const h = 7 + Math.random() * 8;
+        const rot = Math.round((Math.random() < 0.5 ? -1 : 1) * (220 + Math.random() * 420));
+        sp.style.left = `${origin.x}px`;
+        sp.style.top = `${origin.y}px`;
+        sp.style.width = `${w.toFixed(1)}px`;
+        sp.style.height = `${h.toFixed(1)}px`;
+        sp.style.background = colors[(i + shell.count) % colors.length];
+        sp.style.borderRadius = Math.random() < 0.3 ? '50%' : '2px';
+        sp.style.setProperty('--cf-dx', `${dx.toFixed(1)}px`);
+        sp.style.setProperty('--cf-dy', `${dy.toFixed(1)}px`);
+        sp.style.setProperty('--cf-rot', `${rot}deg`);
+        sp.style.setProperty('--cf-dur', `${dur}ms`);
+        sp.style.setProperty('--cf-delay', `${delay}ms`);
+        confettiEl.appendChild(sp);
+        maxEnd = Math.max(maxEnd, dur + delay);
+      }
+    }
+    confettiCleanupTimer = setTimeout(() => {
+      confettiEl.hidden = true;
+      confettiEl.innerHTML = '';
+      confettiCleanupTimer = null;
+    }, maxEnd + 120);
+  }
+  function closeCelebration() {
+    if (celebrateEl) celebrateEl.hidden = true;
+    pendingCelebration = null;
+  }
+
+  /* ------------------------------- 헤더/요약 ------------------------------ */
+  function renderHead(m, today) {
+    if (dateEl) dateEl.textContent = dateHeading(today);
+    if (summaryEl) {
+      summaryEl.innerHTML = `오늘 <b>${m.todayDone}/${m.todayTotal}</b> · 미정 <b>${m.undated.length}</b> · 예정 <b>${m.upcoming.length}</b> · 프로젝트 <b>${m.projects.length}</b>`;
+    }
+  }
+
+  /* ------------------------------ 목록 행 HTML ----------------------------- */
+  function itemRow(it, opts) {
+    const o = opts || {};
+    const done = it.status === 'done';
+    const due = effectiveDueAt(it);
+    const isPending = o.zone === 'upcoming' && pendingDate.includes(it.id);
+    const dateLabel = isPending ? '00.00' : (o.showDate && due ? dotDate(due) : '');
+    const dateHtml = o.zone === 'upcoming'
+      ? `<button type="button" class="h41-item-date${isPending ? ' is-pending' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" title="날짜 변경">${dateLabel}</button>`
+      : '';
+    const titleHtml = hmRename && hmRename.id === it.id
+      ? `<input type="text" class="h41-item-rename" data-h41-rename="${esc(it.id)}" value="${esc(it.title)}" aria-label="제목 수정" autocomplete="off" />`
+      : `<button type="button" class="h41-item-title" data-h41-act="title" data-id="${esc(it.id)}" title="${esc(it.title)} — 완료 전환">${esc(it.title)}</button>`;
+    const dateInput = isPending && pickerFor === it.id
+      ? `<input type="date" class="h41-date-input" data-h41-date-input="${esc(it.id)}" min="${esc(o.today || '')}" aria-label="날짜 선택" />`
+      : '';
+    return `<li class="h41-item${done ? ' is-done' : ''}${isPending ? ' is-pending' : ''}" data-h41-item="${esc(it.id)}" data-h41-zone="${esc(o.zone || 'today')}" draggable="true">
+      <button type="button" class="h41-check${done ? ' is-on' : ''}" data-h41-act="check" data-id="${esc(it.id)}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? IC.check : ''}</button>
+      ${dateHtml}
+      ${titleHtml}
+      ${it.important ? `<span class="h41-star" title="중요" aria-label="중요">${IC.star}</span>` : ''}
+      ${dateInput}
+      <span class="h41-item-acts">
+        <button type="button" class="h41-item-btn" data-h41-act="rename" data-id="${esc(it.id)}" title="제목 수정" aria-label="제목 수정">${IC.edit}</button>
+        <button type="button" class="h41-item-btn" data-h41-act="delete" data-id="${esc(it.id)}" title="삭제" aria-label="삭제">${IC.trash}</button>
+      </span>
+    </li>`;
+  }
+
+  function quickFormHtml(key) {
+    if (quickOpen !== key) return '';
+    const ph = key === 'today' ? '오늘 할 일 추가 후 Enter' : '날짜 없는 할 일 추가 후 Enter';
+    return `<form class="h41-quick" data-h41-qform="${key}" autocomplete="off">
+      <input type="text" class="h41-quick-input" data-h41-qinput="${key}" value="${esc(quickDraft)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" />
+      <button type="submit" class="h41-quick-submit">추가</button>
+      <button type="button" class="h41-quick-cancel" data-h41-act="quick-cancel" aria-label="취소" title="취소">✕</button>
+    </form>`;
+  }
+
+  /* --------------------------- 오늘 진행률 카드 --------------------------- */
+  function weekBarsHtml(st, today) {
+    const wd = dayOfWeek(today); // 0=일
+    const offsetToMon = (wd + 6) % 7;
+    const monday = addDays(today, -offsetToMon);
+    const counts = [];
+    for (let i = 0; i < 7; i += 1) {
+      const d = addDays(monday, i);
+      let c = 0;
+      for (const it of Object.values(st.items || {})) {
+        if (!it || it.type === 'note' || it.status !== 'done' || !it.completedAt) continue;
+        const cd = String(it.completedAt).slice(0, 10);
+        if (cd === d) c += 1;
+      }
+      counts.push({ d, c, label: '월화수목금토일'[i] });
+    }
+    const max = Math.max(1, ...counts.map((x) => x.c));
+    return `<div class="h41-week" role="img" aria-label="이번 주 완료 ${counts.map((x) => `${x.label} ${x.c}`).join(', ')}">
+      <span class="h41-week-label">이번 주 완료</span>
+      <div class="h41-week-bars">
+        ${counts.map((x) => `<span class="h41-week-col${x.d === today ? ' is-today' : ''}"><i class="h41-week-bar" style="height:${x.c ? Math.max(8, Math.round((x.c / max) * 22)) : 6}px"></i><b class="h41-week-dow">${x.label}</b></span>`).join('')}
+      </div>
+    </div>`;
+  }
+
+  function progressCardHtml(m, st, today) {
+    const circumference = 2 * Math.PI * 26;
+    const dash = (circumference * (1 - m.pct / 100)).toFixed(2);
+    // 가장 가까운 마감(오늘·지난 미완료 중 최상위 1건)
+    let near = null;
+    for (const it of m.todayList.concat(m.prevIncomplete)) {
+      if (it.status === 'done') continue;
+      const d = effectiveDueAt(it);
+      if (!d) continue;
+      if (!near || String(d) < String(effectiveDueAt(near))) near = it;
+    }
+    let chipHtml = '';
+    if (near) {
+      const dday = diffDays(today, effectiveDueAt(near));
+      const label = dday === 0 ? 'D-0' : dday > 0 ? `D-${dday}` : `D+${-dday}`;
+      chipHtml = `<div class="h41-dday"><span class="h41-dday-chip">${label}</span><span class="h41-dday-title" title="${esc(near.title)}">${esc(near.title)}</span></div>`;
+    } else if (m.todayTotal === 0) {
+      chipHtml = `<div class="h41-dday"><span class="h41-dday-chip">D-0</span><span class="h41-dday-title">오늘 할 일 없음</span></div>`;
+    } else {
+      chipHtml = `<div class="h41-dday"><span class="h41-dday-chip">D-0</span><span class="h41-dday-title">모두 완료</span></div>`;
+    }
+    return `<div class="h41-progress-card">
+      <div class="h41-progress-title">오늘 진행률</div>
+      <div class="h41-progress-main">
+        <div class="h41-ring" role="img" aria-label="오늘 진행률 ${m.pct}%">
+          <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="h41-ring-bg" cx="32" cy="32" r="26"></circle><circle class="h41-ring-fg" cx="32" cy="32" r="26" style="stroke-dasharray:${circumference.toFixed(2)};stroke-dashoffset:${dash}"></circle></svg>
+          <div class="h41-ring-num"><b>${m.pct}%</b><span>${m.todayDone}/${m.todayTotal} 완료</span></div>
+        </div>
+        ${chipHtml}
+      </div>
+      ${weekBarsHtml(st, today)}
+    </div>`;
+  }
+
+  /* -------------------------------- 오늘 카드 ------------------------------ */
+  function renderToday(m, st, today) {
+    const list = m.todayList.slice().sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0));
+    const rows = list.map((it) => itemRow(it, { zone: 'today', today })).join('');
+    todayEl.innerHTML = `
+      <header class="h41-card-head">
+        <h2 class="h41-card-title">오늘 할 일</h2>
+        <button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="today" title="오늘 할 일 추가" aria-label="오늘 할 일 추가">${IC.plus}</button>
+      </header>
+      <div class="h41-today-body">
+        ${progressCardHtml(m, st, today)}
+        <div class="h41-today-col">
+          ${quickFormHtml('today')}
+          <ul class="h41-list h41-list-today" data-h41-list="today">${rows}</ul>
+          ${list.length ? '' : '<div class="h41-empty">오늘 할 일이 없어요. + 를 눌러 추가해 보세요.</div>'}
+        </div>
+      </div>`;
+  }
+
+  /* -------------------------------- 미정 카드 ------------------------------ */
+  function renderUnsched(m, today) {
+    const rows = m.undated.map((it) => itemRow(it, { zone: 'unscheduled', today })).join('');
+    unschedEl.innerHTML = `
+      <header class="h41-card-head">
+        <h2 class="h41-card-title">미정 <span class="h41-count">${m.undated.length}</span></h2>
+        <button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="unscheduled" title="미정 할 일 추가" aria-label="미정 할 일 추가">${IC.plus}</button>
+      </header>
+      <div class="h41-unsched-col">
+        ${quickFormHtml('unscheduled')}
+        <ul class="h41-list h41-list-unsched" data-h41-list="unscheduled">${rows}</ul>
+        ${m.undated.length ? '' : '<div class="h41-empty">날짜 미정 할 일이 없어요.</div>'}
+      </div>
+      <footer class="h41-unsched-foot">
+        <button type="button" class="h41-link-btn" data-h41-act="canvas-organize" title="노드 캔버스로 이동해 미정 작업을 정리합니다">캔버스에서 정리 →</button>
+      </footer>`;
+  }
+
+  /* --------------------------- 캘린더 · 다가오는 일정 ---------------------- */
+  function renderSide(m, st, today) {
+    if (!calView) {
+      const p = String(today).split('-').map(Number);
+      calView = { y: p[0], m: p[1] };
+    }
+    const first = new Date(calView.y, calView.m - 1, 1);
+    const daysInMonth = new Date(calView.y, calView.m, 0).getDate();
+    const startDow = first.getDay();
+    const cells = [];
+    for (let i = 0; i < startDow; i += 1) cells.push('<span class="h41-cal-blank" aria-hidden="true"></span>');
+    // 날짜별 일정 유무(오늘·예정·지난 미완료)
+    const dateCounts = {};
+    for (const it of Object.values(st.items || {})) {
+      if (!it || it.type === 'note' || it.status === 'archived' || it.status === 'cancelled') continue;
+      const d = effectiveDueAt(it);
+      if (!d) continue;
+      dateCounts[d] = (dateCounts[d] || 0) + 1;
+    }
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const ds = `${calView.y}-${pad2(calView.m)}-${pad2(d)}`;
+      const isToday = ds === today;
+      const isSel = ds === (selectedDate || today);
+      cells.push(`<button type="button" class="h41-cal-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${dateCounts[ds] ? ' has-items' : ''}" data-h41-act="cal-pick" data-date="${ds}" aria-label="${calView.m}월 ${d}일${isToday ? ' (오늘)' : ''}${dateCounts[ds] ? ` · 일정 ${dateCounts[ds]}개` : ''}" aria-pressed="${isSel ? 'true' : 'false'}">${d}</button>`);
+    }
+    const selTxt = selectedDate || today;
+    const showingDay = !!(selectedDate && selectedDate !== today);
+    let listTitle = '다가오는 일정';
+    let listCount = m.upcoming.length;
+    let rowsHtml = '';
+    if (showingDay) {
+      const dayItems = Object.values(st.items || {})
+        .filter((it) => it && it.type !== 'note' && it.status !== 'archived' && it.status !== 'cancelled' && effectiveDueAt(it) === selectedDate)
+        .sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0) || String(a.title).localeCompare(String(b.title)));
+      listTitle = `${dotDate(selectedDate)} 일정`;
+      listCount = dayItems.length;
+      rowsHtml = dayItems.map((it) => itemRow(it, { zone: 'day', showDate: true, today })).join('');
+    } else {
+      const pendRows = pendingDate
+        .map((id) => st.items[id])
+        .filter(Boolean)
+        .map((it) => itemRow(it, { zone: 'upcoming', today }))
+        .join('');
+      rowsHtml = pendRows + m.upcoming.map((it) => itemRow(it, { zone: 'upcoming', showDate: true, today })).join('');
+    }
+    sideEl.innerHTML = `
+      <div class="h41-cal">
+        <div class="h41-cal-head">
+          <h2 class="h41-cal-title">${calView.y}년 ${calView.m}월</h2>
+          <div class="h41-cal-nav">
+            <button type="button" class="h41-cal-arrow" data-h41-act="cal-prev" aria-label="이전 달" title="이전 달">${IC.chevL}</button>
+            <button type="button" class="h41-cal-arrow" data-h41-act="cal-next" aria-label="다음 달" title="다음 달">${IC.chevR}</button>
+          </div>
+        </div>
+        <div class="h41-cal-grid" role="grid" aria-label="${calView.y}년 ${calView.m}월 달력">
+          ${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="h41-cal-dow" role="columnheader">${w}</span>`).join('')}
+          ${cells.join('')}
+        </div>
+        <div class="h41-cal-sel">선택한 날 · <b>${dotDate(selTxt)}</b></div>
+      </div>
+      <div class="h41-upcoming" data-h41-zone="upcoming">
+        <header class="h41-side-head">
+          <h2 class="h41-side-title">${listTitle} <span class="h41-count">${listCount}</span></h2>
+          ${showingDay ? '<button type="button" class="h41-link-btn h41-back-btn" data-h41-act="upcoming-back">다가오는 일정</button>' : ''}
+        </header>
+        <ul class="h41-list h41-list-upcoming" data-h41-list="upcoming">${rowsHtml}</ul>
+        ${listCount || (!showingDay && pendingDate.length) ? '' : `<div class="h41-empty">${showingDay ? '이 날은 일정이 없어요.' : '다가오는 일정이 없어요.'}</div>`}
+      </div>`;
+  }
+
+  /* ------------------------------ 프로젝트 캐러셀 --------------------------- */
+  function renderProjects(m, today) {
+    if (!m.projects.length) {
+      projEl.innerHTML = `<header class="h41-card-head"><h2 class="h41-card-title">진행 중 프로젝트 <span class="h41-count">0</span></h2></header><div class="h41-empty">진행 중 프로젝트가 없어요.</div>`;
+      return;
+    }
+    const cards = m.projects.map((p) => {
+      const nameHtml = hmProjRename && hmProjRename.id === p.item.id
+        ? `<input type="text" class="h41-proj-rename" data-h41-proj-rename="${esc(p.item.id)}" value="${esc(p.item.title)}" aria-label="프로젝트 이름 수정" autocomplete="off" />`
+        : `<span class="h41-proj-name">${esc(p.item.title)}</span>`;
+      const sub = p.nextChild ? p.nextChild.title : (p.total ? `${p.done}/${p.total} 완료` : '하위 작업 없음');
+      return `<div class="h41-proj-card" role="button" tabindex="0" draggable="true" data-h41-act="project-open" data-id="${esc(p.item.id)}" data-proj-id="${esc(p.item.id)}" title="${esc(p.item.title)} — 캔버스에서 보기 (드래그 순서 변경 · 우클릭 메뉴)">
+        <div class="h41-proj-top">${nameHtml}<span class="h41-proj-pct">${p.pct}%</span></div>
+        <div class="h41-proj-bar"><i style="width:${p.pct}%"></i></div>
+        <div class="h41-proj-sub">${esc(sub)}</div>
+        <span class="h41-proj-acts">
+          <button type="button" class="h41-proj-btn" data-h41-act="proj-rename" data-id="${esc(p.item.id)}" title="이름 수정" aria-label="프로젝트 이름 수정">${IC.edit}</button>
+          <button type="button" class="h41-proj-btn" data-h41-act="proj-delete" data-id="${esc(p.item.id)}" title="프로젝트 삭제" aria-label="프로젝트 삭제">${IC.trash}</button>
+        </span>
+      </div>`;
+    }).join('');
+    projEl.innerHTML = `
+      <header class="h41-card-head">
+        <h2 class="h41-card-title">진행 중 프로젝트 <span class="h41-count">${m.projects.length}</span></h2>
+        <div class="h41-proj-arrows">
+          <button type="button" class="h41-arrow-btn" data-h41-act="proj-prev" aria-label="이전 프로젝트" title="이전 프로젝트">${IC.chevL}</button>
+          <button type="button" class="h41-arrow-btn" data-h41-act="proj-next" aria-label="다음 프로젝트" title="다음 프로젝트">${IC.chevR}</button>
+        </div>
+      </header>
+      <div class="h41-proj-track" id="h41-proj-track">${cards}</div>`;
+  }
+
+  function updateProjArrows() {
+    const track = document.getElementById('h41-proj-track');
+    if (!track) return;
+    const max = track.scrollWidth - track.clientWidth;
+    const prev = projEl.querySelector('[data-h41-act="proj-prev"]');
+    const next = projEl.querySelector('[data-h41-act="proj-next"]');
+    if (prev) { prev.disabled = track.scrollLeft <= 1; }
+    if (next) { next.disabled = max <= 1 || track.scrollLeft >= max - 1; }
+  }
+
+  /* --------------------------------- 레일 --------------------------------- */
+  function renderRail(m, st, today) {
+    if (railEl) railEl.classList.toggle('is-pinned', pinned);
+    const count = m.due.length;
+    const b1 = document.getElementById('h41-alert-badge');
+    if (b1) { b1.hidden = !count; b1.textContent = String(count); }
+    const b2 = document.getElementById('h41-bell-badge');
+    if (b2) { b2.hidden = !count; b2.textContent = String(count); }
+    const bellWrap = document.getElementById('h41-bell-wrap');
+    if (bellWrap) bellWrap.classList.toggle('has-badge', !!count);
+    const pinBtn = document.getElementById('h41-pin');
+    if (pinBtn) { pinBtn.setAttribute('aria-pressed', pinned ? 'true' : 'false'); pinBtn.title = pinned ? '내비게이션 고정 해제' : '내비게이션 고정'; }
+  }
+
+  /* --------------------------- 필수 확인 알약 모달 ------------------------- */
+  function pillBtnLabels(entry) {
+    const choices = entry.choices || [];
+    const pick = (re) => choices.find((c) => re.test(String(c)));
+    const todayC = pick(/오늘/);
+    const tmrwC = pick(/내일/);
+    const restC = pick(/완료/);
+    const btns = [];
+    btns.push({ key: 'today', label: '오늘로', kind: 'primary', choice: null, confirmToday: true });
+    if (tmrwC) btns.push({ key: 'tomorrow', label: '내일로', choice: tmrwC });
+    btns.push({ key: 'unsched', label: '미정', choice: null });
+    void restC;
+    void todayC;
+    return btns;
+  }
+
+  function renderPill() {
+    if (!pillEl || !pillBodyEl) return;
+    if (!pillOpen || !model || !model.due.length) { pillEl.hidden = true; document.body.classList.remove('h41-modal-open'); return; }
+    if (pillIndex >= model.due.length) pillIndex = 0;
+    const entry = model.due[pillIndex];
+    const isReq = entry.category === 'required';
+    const tagText = `${entry.categoryLabel || (isReq ? '필수 확인' : '결정 필요')} ${pillIndex + 1}/${model.due.length}`;
+    const btns = pillBtnLabels(entry).map((b) => `<button type="button" class="h41-pill-btn${b.kind === 'primary' ? ' is-primary' : ''}" data-h41-pill-act="${b.key}" data-qid="${esc(entry.id)}">${esc(b.label)}</button>`).join('');
+    pillBodyEl.className = `h41-pill ${isReq ? 'is-required' : 'is-decision'}`;
+    pillBodyEl.innerHTML = `
+      <span class="h41-pill-dot" aria-hidden="true"></span>
+      <span class="h41-pill-tag">${esc(tagText)}</span>
+      <span class="h41-pill-sep" aria-hidden="true">·</span>
+      <span class="h41-pill-text"><b>${esc(entry.itemTitle || '확인 필요')}</b>${entry.text ? ` <span class="h41-pill-sub">${esc(entry.text)}</span>` : ''}</span>
+      <span class="h41-pill-actions">${btns}<button type="button" class="h41-pill-close" data-h41-pill-act="dismiss" aria-label="닫기" title="닫기 (알림함에서 다시 확인)">${IC.close}</button></span>`;
+    pillEl.hidden = false;
+    document.body.classList.add('h41-modal-open');
+  }
+
+  function openPill() {
+    if (!model || !model.due.length) return;
+    pillOpen = true;
+    pillIndex = 0;
+    renderPill();
+  }
+
+  function dismissPill() {
+    pillOpen = false;
+    pillDismissed = true;
+    renderPill();
+  }
+
+  function closePillAfterAction() {
+    if (!model) return;
+    // 최신 알림에서 다시 계산
+    const notif = buildNotificationModel(store.getState(), store.today(), store.now());
+    model.due = notif.due || [];
+    if (!model.due.length) { pillOpen = false; pillIndex = 0; pillDismissed = true; }
+    else pillIndex = 0;
+    renderPill();
+  }
+
+  function handlePillAct(el) {
+    const act = el.dataset.h41PillAct;
+    const qid = el.dataset.qid;
+    if (act === 'dismiss') { dismissPill(); if (ui.toast) ui.toast('필수 확인을 닫았어요. 🔔 알림에서 언제든 다시 확인할 수 있어요.'); return; }
+    const entry = model && model.due.find((d) => d.id === qid);
+    if (!entry) return;
+    let res = null;
+    if (act === 'today') {
+      res = store.confirmQuestionToday(qid);
+    } else if (act === 'tomorrow') {
+      const b = pillBtnLabels(entry).find((x) => x.key === 'tomorrow');
+      res = b && b.choice ? (store.answerQuestion(qid, b.choice), { ok: true }) : { ok: false };
+    } else if (act === 'done') {
+      const b = pillBtnLabels(entry).find((x) => x.key === 'done');
+      if (b && b.choice) res = (store.answerQuestion(qid, b.choice), { ok: true });
+    } else if (act === 'unsched') {
+      const q = store.getState().questions.find((x) => x.id === qid);
+      const label = (entry.choices || []).find((c) => /미정/.test(String(c))) || '미정으로 보류';
+      store.answerQuestion(qid, label);
+      if (q && q.linkedItemId && store.getState().items[q.linkedItemId]) {
+        store.updateItem(q.linkedItemId, { dueAt: null, scheduledAt: null }, { label: '미정으로 이동' });
+      }
+      res = { ok: true };
+    }
+    if (res && res.ok === false && ui.toast) ui.toast(res.reason || '반영하지 못했어요.', 'warn');
+    else {
+      const linked = entry.itemId && store.getState().items[entry.itemId];
+      if (ui.toast) ui.toast(linked ? `‘${linked.title}’을(를) 처리했어요.` : '반영했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+    }
+    closePillAfterAction();
+    render();
+  }
+
+  /* ------------------------------ 타이머 모달 ------------------------------ */
+  function openTimerModal() {
+    if (!timerModalEl || !timerBodyEl) return;
+    timerBodyEl.innerHTML = `<div class="h41-timer-tw">${twFocusHtml()}</div>`;
+    timerModalEl.hidden = false;
+    document.body.classList.add('h41-modal-open');
+  }
+  function closeTimerModal() {
+    if (!timerModalEl) return;
+    timerModalEl.hidden = true;
+    if (timerModalEl && !pillEl?.hidden) return;
+    if (!pillEl || pillEl.hidden) document.body.classList.remove('h41-modal-open');
+  }
+
+  /* ------------------------------- 드로어(메모/보관함) ---------------------- */
+  function openDrawer(kind) {
+    if (!drawerEl) return;
+    drawerKind = kind;
+    if (drawerTitleEl) drawerTitleEl.textContent = kind === 'notes' ? '메모' : '보관함';
+    if (notesEl) notesEl.hidden = kind !== 'notes';
+    if (archiveEl) archiveEl.hidden = kind !== 'archive';
+    if (kind === 'notes' && memoPanel) memoPanel.render(true);
+    if (kind === 'archive') renderArchive();
+    drawerEl.hidden = false;
+  }
+  function closeDrawer() {
+    if (drawerEl) drawerEl.hidden = true;
+    drawerKind = null;
+  }
+  function renderArchive() {
+    if (!archiveEl || !model) return;
+    const st = store.getState();
+    const archived = model.archivedProjects.slice().sort((a, b) => String(b.archivedAt || '').localeCompare(String(a.archivedAt || '')));
+    const rowsArchived = archived.map((p) => {
+      const pr = getProjectProgress(st, p.id) || { done: 0, total: 0, pct: 0 };
+      return `<div class="h41-arch-row">
+        <span class="h41-arch-title">${esc(p.title)}</span>
+        <span class="h41-arch-meta">보관 · ${pr.total ? `${pr.done}/${pr.total}` : '0/0'}</span>
+        <button type="button" class="h41-mini-btn" data-h41-act="archive-restore" data-id="${esc(p.id)}" title="보관함에서 꺼내기">복원</button>
+      </div>`;
+    }).join('');
+    const rowsDone = model.completedProjects.map((p) => `<div class="h41-arch-row">
+        <span class="h41-arch-title">${esc(p.item.title)}</span>
+        <span class="h41-arch-meta">완료 100% · ${p.done}/${p.total}</span>
+        <button type="button" class="h41-mini-btn" data-h41-act="archive-put" data-id="${esc(p.item.id)}" title="완료 프로젝트 보관하기">보관하기</button>
+      </div>`).join('');
+    archiveEl.innerHTML = (rowsDone + rowsArchived) || '<div class="h41-empty">보관된 프로젝트가 없어요.</div>';
+  }
+
+  /* --------------------------------- render -------------------------------- */
+  function captureScroll() {
+    const out = {};
+    root.querySelectorAll('.h41-list, .h41-proj-track').forEach((el) => {
+      const k = el.dataset.h41List || el.id || 'x';
+      out[k] = el.scrollLeft != null ? { top: el.scrollTop, left: el.scrollLeft } : null;
+    });
+    return out;
+  }
+  function restoreScroll(snap) {
+    root.querySelectorAll('.h41-list, .h41-proj-track').forEach((el) => {
+      const k = el.dataset.h41List || el.id || 'x';
+      const s = snap[k];
+      if (!s) return;
+      if (s.top) el.scrollTop = s.top;
+      if (s.left) el.scrollLeft = s.left;
+    });
+  }
+
+  let qRefreshing = false;
+  function refreshQuestions() {
+    if (qRefreshing) return;
+    qRefreshing = true;
+    try { if (store.generateLocalQuestions) store.generateLocalQuestions(); } catch (e) { /* noop */ }
+    qRefreshing = false;
+  }
+
+  function render() {
+    refreshQuestions();
+    const st = store.getState();
+    const today = store.today();
+    const activeEl = typeof document.activeElement !== 'undefined' ? document.activeElement : null;
+    const activeQuick = activeEl && activeEl.classList && activeEl.classList.contains('h41-quick-input') ? { key: activeEl.dataset.h41Qinput, pos: activeEl.selectionStart } : null;
+    model = buildModel(st, today);
+    const snap = captureScroll();
+    renderHead(model, today);
+    renderToday(model, st, today);
+    renderUnsched(model, today);
+    renderSide(model, st, today);
+    renderProjects(model, today);
+    renderRail(model, st, today);
+    if (drawerKind === 'archive') renderArchive();
+    restoreScroll(snap);
+    updateProjArrows();
+    if (activeQuick) {
+      const inp = root.querySelector(`[data-h41-qinput="${activeQuick.key}"]`);
+      if (inp) { inp.focus(); try { inp.setSelectionRange(activeQuick.pos, activeQuick.pos); } catch (e) { /* noop */ } }
+    }
+    // r41: 화면에 진입할 때(비활성 → 활성) 필수 확인 알약 모달 표시
+    const isActive = (root.classList.contains('is-active') && document.body.classList.contains('today-mode')) || (!document.body.classList.contains('canvas-mode') && !document.body.classList.contains('mobile-mode') && !document.body.classList.contains('today-mode'));
+    if (isActive && !prevActive) { pillDismissed = false; }
+    prevActive = isActive;
+    if (isActive && !pillOpen && !pillDismissed && model.due.length) openPill();
+    if (pillEl && pillOpen) renderPill();
+  }
+
+  /* -------------------------------- 액션 ---------------------------------- */
+  function toast(msg, kind, opts) { if (ui.toast) ui.toast(msg, kind, opts); }
+
+  function addQuick(key) {
+    const inp = root.querySelector(`[data-h41-qinput="${key}"]`);
+    const title = inp ? String(inp.value || '').trim() : '';
+    if (!title) { if (inp) inp.focus(); return; }
+    const today = store.today();
+    if (key === 'today') {
+      store.addItem({ title, dueAt: today, scheduledAt: today, category: 'life', source: 'manual' }, { label: '오늘 할 일 추가' });
+      toast(`‘${title}’을(를) 오늘 할 일에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
+    } else {
+      store.addItem({ title, category: 'life', source: 'manual' }, { label: '미정 할 일 추가' });
+      toast(`‘${title}’을(를) 미정에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
+    }
+    quickOpen = null;
+    quickDraft = '';
+    render();
+  }
+
+  function startRename(id) {
+    const it = store.getState().items[id];
+    if (!it) return;
+    const row = root.querySelector(`.h41-item[data-h41-item="${id}"]`);
+    const titleBtn = row && row.querySelector('.h41-item-title');
+    if (!row || !titleBtn) return;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'h41-item-rename';
+    inp.value = it.title;
+    inp.setAttribute('data-h41-rename', id);
+    inp.setAttribute('aria-label', '제목 수정');
+    inp.setAttribute('autocomplete', 'off');
+    titleBtn.replaceWith(inp);
+    hmRename = { id };
+    let closed = false;
+    const finish = (save) => {
+      if (closed) return;
+      closed = true;
+      if (hmRename && hmRename.id === id) hmRename = null;
+      const cur = store.getState().items[id];
+      const val = String(inp.value || '').trim();
+      if (save && cur && val && val !== cur.title) {
+        store.updateItem(id, { title: val }, { label: '제목 수정' });
+        toast('제목을 수정했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      } else {
+        render();
+      }
+    };
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
+    inp.addEventListener('click', (e) => e.stopPropagation());
+    inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+    inp.addEventListener('dragstart', (e) => e.preventDefault());
+    inp.focus();
+    if (inp.select) inp.select();
+  }
+
+  function deleteItem(id) {
+    const st = store.getState();
+    const it = st.items[id];
+    if (!it) return;
+    if (hmRename && hmRename.id === id) hmRename = null;
+    const kids = getChildrenIds(st, id);
+    store.deleteItems([id], { label: '삭제', withDescendants: kids.length > 0 });
+    const msg = kids.length ? `‘${it.title}’ 및 하위 ${kids.length}개를 삭제했어요.` : `‘${it.title}’을(를) 삭제했어요.`;
+    toast(msg, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+  }
+
+  function startProjRename(id) {
+    const it = store.getState().items[id];
+    if (!it) return;
+    const card = root.querySelector(`.h41-proj-card[data-proj-id="${id}"]`);
+    const nameEl = card && card.querySelector('.h41-proj-name');
+    if (!card || !nameEl) return;
+    const inp = document.createElement('input');
+    inp.type = 'text';
+    inp.className = 'h41-proj-rename';
+    inp.value = it.title;
+    inp.setAttribute('data-h41-proj-rename', id);
+    inp.setAttribute('aria-label', '프로젝트 이름 수정');
+    inp.setAttribute('autocomplete', 'off');
+    nameEl.replaceWith(inp);
+    hmProjRename = { id };
+    let closed = false;
+    const finish = (save) => {
+      if (closed) return;
+      closed = true;
+      if (hmProjRename && hmProjRename.id === id) hmProjRename = null;
+      const cur = store.getState().items[id];
+      const val = String(inp.value || '').trim();
+      if (save && cur && val && val !== cur.title) {
+        store.updateItem(id, { title: val }, { label: '프로젝트 이름 수정' });
+        toast(`프로젝트 이름을 ‘${val}’(으)로 수정했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      } else {
+        render();
+      }
+    };
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); finish(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); }
+    });
+    inp.addEventListener('blur', () => finish(true));
+    inp.addEventListener('click', (e) => e.stopPropagation());
+    inp.addEventListener('pointerdown', (e) => e.stopPropagation());
+    inp.addEventListener('dragstart', (e) => e.preventDefault());
+    inp.focus();
+    if (inp.select) inp.select();
+  }
+
+  function deleteProject(id) {
+    const st = store.getState();
+    const it = st.items[id];
+    if (!it) return;
+    if (hmProjRename && hmProjRename.id === id) hmProjRename = null;
+    const kids = getChildrenIds(st, id);
+    const doDelete = () => {
+      const cur = store.getState().items[id];
+      if (!cur) return;
+      const k = getChildrenIds(store.getState(), id);
+      const n = store.deleteItems([id], { label: '프로젝트 삭제', withDescendants: k.length > 0 });
+      if (!n) return;
+      const msg = k.length ? `‘${cur.title}’ 프로젝트 및 하위 ${k.length}개를 삭제했어요.` : `‘${cur.title}’ 프로젝트를 삭제했어요.`;
+      toast(msg, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+    };
+    if (!kids.length) { doDelete(); return; }
+    if (ui.confirm) {
+      ui.confirm({
+        title: '프로젝트를 삭제할까요?',
+        message: `‘${it.title}’ 프로젝트와 하위 작업 ${kids.length}개를 함께 삭제합니다. 캔버스 노드와 연결선도 함께 사라지며, 삭제 후 [되돌리기]나 Ctrl+Z 로 복원할 수 있습니다.`,
+        confirmLabel: '삭제',
+        danger: true,
+        onConfirm: doDelete,
+      });
+    } else doDelete();
+  }
+
+  /* 프로젝트 카드 우클릭 메뉴 */
+  let projMenu = null;
+  function hideProjMenu() {
+    if (projMenu && projMenu.parentElement) projMenu.parentElement.removeChild(projMenu);
+    projMenu = null;
+  }
+  function showProjMenu(projId, x, y) {
+    hideProjMenu();
+    const it = store.getState().items[projId];
+    if (!it) return;
+    const menu = document.createElement('div');
+    menu.className = 'h41-ctx canvas-context-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('data-h41-proj-menu-for', projId);
+    menu.innerHTML =
+      '<button type="button" class="ctx-item" role="menuitem" data-h41-proj-menu="open">캔버스에서 보기</button>' +
+      '<button type="button" class="ctx-item" role="menuitem" data-h41-proj-menu="rename">이름 수정</button>' +
+      '<button type="button" class="ctx-item ctx-danger" role="menuitem" data-h41-proj-menu="delete">삭제</button>';
+    document.body.appendChild(menu);
+    const w = menu.offsetWidth || 170;
+    const h = menu.offsetHeight || 110;
+    menu.style.left = `${Math.max(8, Math.min((window.innerWidth || 1280) - w - 8, x))}px`;
+    menu.style.top = `${Math.max(8, Math.min((window.innerHeight || 800) - h - 8, y))}px`;
+    projMenu = menu;
+  }
+
+  /* 날짜 이동: 오늘 · 미정 · 다가오는 일정 */
+  function moveToZone(id, zone) {
+    const st = store.getState();
+    const it = st.items[id];
+    if (!it) return;
+    const today = store.today();
+    const cur = effectiveDueAt(it);
+    if (zone === 'today') {
+      if (cur === today) return;
+      store.updateItem(id, { dueAt: today, scheduledAt: today }, { label: '오늘로 이동' });
+      pendingDate = pendingDate.filter((x) => x !== id);
+      if (pickerFor === id) pickerFor = null;
+      toast(`‘${it.title}’을(를) 오늘 할 일로 옮겼어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      render();
+      return;
+    }
+    if (zone === 'unscheduled') {
+      if (!cur) return;
+      store.updateItem(id, { dueAt: null, scheduledAt: null }, { label: '미정으로 이동' });
+      pendingDate = pendingDate.filter((x) => x !== id);
+      if (pickerFor === id) pickerFor = null;
+      toast(`‘${it.title}’을(를) 미정으로 옮겼어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      render();
+      return;
+    }
+    if (zone === 'upcoming') {
+      if (cur && cur > today) return; // 이미 다가오는 일정
+      if (cur) store.updateItem(id, { dueAt: null, scheduledAt: null }, { label: '다가오는 일정으로 이동' });
+      pendingDate = [id].concat(pendingDate.filter((x) => x !== id));
+      pickerFor = id;
+      render();
+      const inp = root.querySelector(`[data-h41-date-input="${id}"]`);
+      if (inp && inp.focus) inp.focus();
+      toast(`‘${it.title}’ — 날짜를 선택하면 다가오는 일정에 들어가요.`);
+    }
+  }
+
+  function applyPendingDate(id, dateStr) {
+    pendingDate = pendingDate.filter((x) => x !== id);
+    if (pickerFor === id) pickerFor = null;
+    const today = store.today();
+    if (!dateStr) { render(); return; }
+    if (dateStr <= today) {
+      // 오늘·과거를 고르면 오늘 할 일로 들어간다
+      store.updateItem(id, { dueAt: today, scheduledAt: today }, { label: '날짜 지정 (오늘)' });
+    } else {
+      store.updateItem(id, { dueAt: dateStr, scheduledAt: dateStr }, { label: '날짜 지정' });
+    }
+    render();
+  }
+
+  function handleAct(el) {
+    const act = el.dataset.h41Act;
+    const id = el.dataset.id;
+    if (act === 'quick-open') {
+      const key = el.dataset.key;
+      quickOpen = quickOpen === key ? null : key;
+      quickDraft = '';
+      render();
+      if (quickOpen) { const inp = root.querySelector(`[data-h41-qinput="${quickOpen}"]`); if (inp && inp.focus) inp.focus(); }
+      return;
+    }
+    if (act === 'quick-cancel') { quickOpen = null; quickDraft = ''; render(); return; }
+    if (act === 'check' || act === 'title') { if (id) store.toggleDone(id); return; }
+    if (act === 'rename') { if (id) startRename(id); return; }
+    if (act === 'delete') { if (id) deleteItem(id); return; }
+    if (act === 'canvas-organize') {
+      if (ui.organizeUnscheduledOnCanvas) ui.organizeUnscheduledOnCanvas();
+      else if (ui.setPcView) ui.setPcView('canvas');
+      return;
+    }
+    if (act === 'proj-rename') { if (id) startProjRename(id); return; }
+    if (act === 'proj-delete') { if (id) deleteProject(id); return; }
+    if (act === 'project-open') { if (id && ui.openItemOnCanvas) ui.openItemOnCanvas(id); return; }
+    if (act === 'proj-prev' || act === 'proj-next') {
+      const track = document.getElementById('h41-proj-track');
+      if (!track) return;
+      const card = track.querySelector('.h41-proj-card');
+      const step = card ? card.getBoundingClientRect().width + 12 : 240;
+      track.scrollBy({ left: act === 'proj-next' ? step : -step, behavior: 'smooth' });
+      setTimeout(updateProjArrows, 320);
+      return;
+    }
+    if (act === 'cal-prev' || act === 'cal-next') {
+      if (!calView) return;
+      const d = new Date(calView.y, calView.m - 1 + (act === 'cal-next' ? 1 : -1), 1);
+      calView = { y: d.getFullYear(), m: d.getMonth() + 1 };
+      renderSide(model, store.getState(), store.today());
+      return;
+    }
+    if (act === 'cal-pick') {
+      const ds = el.dataset.date;
+      const today = store.today();
+      selectedDate = ds === today ? null : ds;
+      renderSide(model, store.getState(), today);
+      return;
+    }
+    if (act === 'upcoming-back') { selectedDate = null; renderSide(model, store.getState(), store.today()); return; }
+    if (act === 'pick-date') {
+      if (!id) return;
+      pickerFor = id;
+      if (!pendingDate.includes(id)) pendingDate = [id].concat(pendingDate);
+      selectedDate = null;
+      render();
+      const inp = root.querySelector(`[data-h41-date-input="${id}"]`);
+      if (inp && inp.focus) inp.focus();
+      return;
+    }
+    if (act === 'archive-put') {
+      store.archiveItem(id);
+      toast('완료한 프로젝트를 보관함에 넣었어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      return;
+    }
+    if (act === 'archive-restore') {
+      store.restoreArchivedItem(id);
+      toast('보관함에서 프로젝트를 복원했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      return;
+    }
+  }
+
+  /* ------------------------------- 내비게이션 ------------------------------ */
+  function handleNav(kind) {
+    if (kind === 'home') { if (ui.setPcView) ui.setPcView('today'); const sc = document.getElementById('today-scroll'); if (sc) sc.scrollTop = 0; return; }
+    if (kind === 'canvas') { if (ui.setPcView) ui.setPcView('canvas'); return; }
+    if (kind === 'projects' || kind === 'tasks') {
+      const btn = document.querySelector(`#canvas-nav [data-tvnav="${kind}"]`);
+      if (btn) btn.click();
+      return;
+    }
+    if (kind === 'notes') { openDrawer('notes'); return; }
+    if (kind === 'archive') { openDrawer('archive'); return; }
+    if (kind === 'alerts') { const b = document.getElementById('bell-btn'); if (b) b.click(); return; }
+    if (kind === 'timer') { openTimerModal(); return; }
+    if (kind === 'settings') { const b = document.getElementById('settings-btn'); if (b) b.click(); return; }
+  }
+
+  /* ------------------------------- 이벤트 ---------------------------------- */
+  root.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const pillBtn = t.closest('[data-h41-pill-act]');
+    if (pillBtn) { e.preventDefault(); handlePillAct(pillBtn); return; }
+    const nav = t.closest('[data-h41-nav]');
+    if (nav) { e.preventDefault(); e.stopPropagation(); handleNav(nav.dataset.h41Nav); return; }
+    const pin = t.closest('#h41-pin');
+    if (pin) {
+      pinned = !pinned;
+      try { localStorage.setItem(PIN_KEY, pinned ? '1' : '0'); } catch (err) { /* noop */ }
+      renderRail(model || buildModel(store.getState(), store.today()), store.getState(), store.today());
+      return;
+    }
+    if (t.closest('#h41-timer-close') || t.id === 'h41-timer-modal') { closeTimerModal(); return; }
+    if (t.closest('#h41-drawer-close')) { closeDrawer(); return; }
+    if (t.id === 'h41-drawer') { closeDrawer(); return; }
+    const actEl = t.closest('[data-h41-act]');
+    if (actEl) {
+      e.preventDefault();
+      handleAct(actEl);
+      return;
+    }
+  });
+
+  root.addEventListener('submit', (e) => {
+    const form = e.target && e.target.closest ? e.target.closest('[data-h41-qform]') : null;
+    if (!form) return;
+    e.preventDefault();
+    addQuick(form.dataset.h41Qform);
+  });
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t && t.classList && t.classList.contains('h41-quick-input')) quickDraft = t.value;
+  });
+  root.addEventListener('change', (e) => {
+    const inp = e.target && e.target.closest ? e.target.closest('[data-h41-date-input]') : null;
+    if (inp) { applyPendingDate(inp.dataset.h41DateInput, inp.value); return; }
+  });
+  root.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains('h41-date-input')) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); applyPendingDate(t.dataset.h41DateInput, ''); }
+      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); applyPendingDate(t.dataset.h41DateInput, t.value); }
+    } else if (t.classList.contains('h41-quick-input') && e.key === 'Escape') {
+      e.preventDefault(); e.stopPropagation(); quickOpen = null; quickDraft = ''; render();
+    } else if (t.classList.contains('h41-proj-card') && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault();
+      if (ui.openItemOnCanvas && t.dataset.id) ui.openItemOnCanvas(t.dataset.id);
+    }
+  });
+  root.addEventListener('contextmenu', (e) => {
+    const card = e.target && e.target.closest ? e.target.closest('.h41-proj-card') : null;
+    if (!card) return;
+    e.preventDefault();
+    hideProjMenu();
+    showProjMenu(card.dataset.projId, e.clientX, e.clientY);
+  });
+
+  /* 프로젝트 우클릭 메뉴 클릭 */
+  document.addEventListener('click', (e) => {
+    if (!projMenu) return;
+    const btn = e.target && e.target.closest ? e.target.closest('[data-h41-proj-menu]') : null;
+    if (!btn) { if (!e.target.closest || !e.target.closest('.h41-ctx')) hideProjMenu(); return; }
+    const id = projMenu.getAttribute('data-h41-proj-menu-for');
+    const act = btn.dataset.h41ProjMenu;
+    hideProjMenu();
+    if (act === 'open') { if (ui.openItemOnCanvas) ui.openItemOnCanvas(id); }
+    else if (act === 'rename') startProjRename(id);
+    else if (act === 'delete') deleteProject(id);
+  }, true);
+  document.addEventListener('pointerdown', (e) => {
+    if (projMenu && !(e.target && projMenu.contains(e.target))) hideProjMenu();
+  }, true);
+
+  /* ------------------------- HTML5 드래그: 3방향 이동 ---------------------- */
+  function clearDropHi() {
+    root.querySelectorAll('.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+    root.querySelectorAll('.is-dragging').forEach((n) => n.classList.remove('is-dragging'));
+  }
+  function zoneOf(el) {
+    if (!el || !el.closest) return null;
+    const z = el.closest('[data-h41-zone]');
+    if (!z) return null;
+    const k = z.dataset.h41Zone;
+    if (k === 'upcoming') return z.classList.contains('h41-upcoming') ? 'upcoming' : null;
+    if (k === 'day') return null;
+    return k;
+  }
+  root.addEventListener('dragstart', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const proj = t.closest('.h41-proj-card');
+    if (proj) {
+      if (t.closest('input, textarea')) { e.preventDefault(); return; }
+      dragProj = { id: proj.dataset.projId };
+      try { e.dataTransfer.setData('text/plain', 'proj:' + dragProj.id); e.dataTransfer.effectAllowed = 'move'; } catch (err) { /* noop */ }
+      proj.classList.add('is-dragging');
+      return;
+    }
+    const li = t.closest('.h41-item');
+    if (!li) return;
+    if (t.closest('input, textarea, .h41-item-rename')) { e.preventDefault(); return; }
+    dragItem = { id: li.dataset.h41Item, from: li.dataset.h41Zone };
+    try { e.dataTransfer.setData('text/plain', String(dragItem.id)); e.dataTransfer.effectAllowed = 'move'; } catch (err) { /* noop */ }
+    li.classList.add('is-dragging');
+  });
+  root.addEventListener('dragend', () => { dragItem = null; dragProj = null; clearDropHi(); });
+  root.addEventListener('dragover', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (dragItem) {
+      const z = zoneOf(t);
+      if (!z) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'move'; } catch (err) { /* noop */ }
+      root.querySelectorAll('.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+      const zEl = z === 'upcoming' ? sideEl.querySelector('.h41-upcoming') : z === 'today' ? todayEl : unschedEl;
+      if (zEl) zEl.classList.add('is-drop-target');
+      return;
+    }
+    if (dragProj) {
+      const card = t.closest('.h41-proj-card');
+      if (!card) return;
+      e.preventDefault();
+      try { e.dataTransfer.dropEffect = 'move'; } catch (err) { /* noop */ }
+      root.querySelectorAll('.h41-proj-card.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+      if (card.dataset.projId !== dragProj.id) card.classList.add('is-drop-target');
+    }
+  });
+  root.addEventListener('drop', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (dragItem) {
+      const z = zoneOf(t);
+      if (!z) return;
+      e.preventDefault();
+      const d = dragItem;
+      dragItem = null;
+      clearDropHi();
+      moveToZone(d.id, z);
+      return;
+    }
+    if (dragProj) {
+      const card = t.closest('.h41-proj-card');
+      if (!card) return;
+      e.preventDefault();
+      const d = dragProj;
+      dragProj = null;
+      clearDropHi();
+      const ids = (model ? model.projects : []).map((p) => p.item.id);
+      const from = ids.indexOf(d.id);
+      const to = ids.indexOf(card.dataset.projId);
+      if (from < 0 || to < 0 || from === to) return;
+      ids.splice(from, 1);
+      ids.splice(to, 0, d.id);
+      if (store.reorderProjects) store.reorderProjects(ids, { label: '프로젝트 순서 변경' });
+      render();
+    }
+  });
+
+  /* r41: 레일 호버 확장(오버레이) — CSS :hover 와 함께 JS is-open 클래스로도 동기화 */
+  if (railEl) {
+    railEl.addEventListener('mouseenter', () => railEl.classList.add('is-open'));
+    railEl.addEventListener('mouseleave', () => railEl.classList.remove('is-open'));
+  }
+
+  /* 알약 모달 배경 클릭은 무시(차단 모달) · Esc 로만 닫기 */
+  if (pillEl) {
+    pillEl.addEventListener('click', (e) => { if (e.target === pillEl) { e.preventDefault(); e.stopPropagation(); } });
+  }
+
+  /* 완료 연출 팝업 버튼 */
+  if (celebrateEl) {
+    celebrateEl.addEventListener('click', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-hm-celebrate]') : null;
+      if (!btn) return;
+      const choice = btn.dataset.hmCelebrate;
+      const pending = pendingCelebration;
+      closeCelebration();
+      if (choice === 'archive' && pending && pending.id) {
+        store.archiveItem(pending.id);
+        toast(`‘${pending.title}’을(를) 보관함에 넣었어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      }
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (pillOpen) { dismissPill(); return; }
+    if (timerModalEl && !timerModalEl.hidden) closeTimerModal();
+    else if (drawerEl && !drawerEl.hidden) closeDrawer();
+  });
+
+  if (projEl) projEl.addEventListener('scroll', updateProjArrows, true);
+
+  store.subscribe(() => {
+    const st = store.getState();
+    checkCelebrations(st);
+  });
+
+  // r41: 홈을 벗어났다가 다시 들어오면 필수 확인 알약 모달을 다시 띄운다(진입 시 1회)
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    new MutationObserver(() => {
+      if (!document.body.classList.contains('today-mode')) prevActive = false;
+    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  progressBaseline = snapshotProjectProgress(store.getState());
+
+  return {
+    render,
+    checkCelebrations: () => checkCelebrations(store.getState()),
+    resetBaseline: () => { progressBaseline = snapshotProjectProgress(store.getState()); },
+    openNav: (kind) => { if (kind === 'notes' || kind === 'archive') openDrawer(kind); },
+    getState: () => ({ pillOpen, selectedDate, quickOpen, pendingDate: pendingDate.slice(), pinned }),
+    memoPanel,
+  };
+}

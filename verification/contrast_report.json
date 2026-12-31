@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30 21:53:57",
+  "generatedAt": "2026-12-31 11:09:32",
   "pairs": [
     {
       "label": "본문 text / bg",
@@ -2042,6 +2042,339 @@
       "ratio": 14.5,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 본문 #F3F5F8 / 카드 #0C0E12",
+      "fg": "#F3F5F8",
+      "bg": "#0C0E12",
+      "ratio": 17.69,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 보조 #8E97A6 / 카드 #0C0E12",
+      "fg": "#8E97A6",
+      "bg": "#0C0E12",
+      "ratio": 6.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 희미 #7C8698 / 카드 #0C0E12",
+      "fg": "#7C8698",
+      "bg": "#0C0E12",
+      "ratio": 5.26,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 본문 #F3F5F8 / 히어로 #10141C",
+      "fg": "#F3F5F8",
+      "bg": "#10141C",
+      "ratio": 16.88,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 보조 #8E97A6 / 히어로 내부 #131720",
+      "fg": "#8E97A6",
+      "bg": "#131720",
+      "ratio": 6.09,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 희미 #7C8698 / 히어로 내부 #131720",
+      "fg": "#7C8698",
+      "bg": "#131720",
+      "ratio": 4.88,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 D-day 칩 #BCD0FF / #1B2436",
+      "fg": "#BCD0FF",
+      "bg": "#1B2436",
+      "ratio": 10.06,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 기본 버튼 잉크 #0A0C10 / #FFFFFF",
+      "fg": "#0A0C10",
+      "bg": "#FFFFFF",
+      "ratio": 19.57,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 링크 #7FB0FF / 카드 #0C0E12",
+      "fg": "#7FB0FF",
+      "bg": "#0C0E12",
+      "ratio": 8.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 레일 아이콘 #8E97A6 / 레일 #040507",
+      "fg": "#8E97A6",
+      "bg": "#040507",
+      "ratio": 6.92,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 완료 글씨 #7C8694 / 히어로 #10141C",
+      "fg": "#7C8694",
+      "bg": "#10141C",
+      "ratio": 5.0,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 완료 취소선 #8B95A3 / 히어로 #10141C",
+      "fg": "#8B95A3",
+      "bg": "#10141C",
+      "ratio": 6.08,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 링 #3B82F6 / 히어로 내부 #131720",
+      "fg": "#3B82F6",
+      "bg": "#131720",
+      "ratio": 4.88,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 알림 배지 흰색 / #3B82F6",
+      "fg": "#FFFFFF",
+      "bg": "#3B82F6",
+      "ratio": 3.68,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 알약 본문 #F3F5F8 / #0B0D14",
+      "fg": "#F3F5F8",
+      "bg": "#0B0D14",
+      "ratio": 17.77,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 본문 #111827 / 카드 #FFFFFF",
+      "fg": "#111827",
+      "bg": "#FFFFFF",
+      "ratio": 17.74,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 보조 #5B6675 / 카드 #FFFFFF",
+      "fg": "#5B6675",
+      "bg": "#FFFFFF",
+      "ratio": 5.83,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 희미 #5F6B7C / 카드 #FFFFFF",
+      "fg": "#5F6B7C",
+      "bg": "#FFFFFF",
+      "ratio": 5.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 본문 #111827 / 히어로 #E7EEFF",
+      "fg": "#111827",
+      "bg": "#E7EEFF",
+      "ratio": 15.27,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 보조 #5B6675 / 히어로 #E7EEFF",
+      "fg": "#5B6675",
+      "bg": "#E7EEFF",
+      "ratio": 5.02,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 희미 #5F6B7C / 히어로 #E7EEFF",
+      "fg": "#5F6B7C",
+      "bg": "#E7EEFF",
+      "ratio": 4.66,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 D-day 칩 #3B3AA8 / #E9EBFB",
+      "fg": "#3B3AA8",
+      "bg": "#E9EBFB",
+      "ratio": 7.53,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 기본 버튼 #FFFFFF / #11131A",
+      "fg": "#FFFFFF",
+      "bg": "#11131A",
+      "ratio": 18.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 링크 #1D4ED8 / 카드 #FFFFFF",
+      "fg": "#1D4ED8",
+      "bg": "#FFFFFF",
+      "ratio": 6.7,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 레일 아이콘 #5B6472 / 레일 #FFFFFF",
+      "fg": "#5B6472",
+      "bg": "#FFFFFF",
+      "ratio": 5.98,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 링 #5552E9 / 카드 #FFFFFF",
+      "fg": "#5552E9",
+      "bg": "#FFFFFF",
+      "ratio": 5.57,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 글씨 #5A6680 / 히어로 #E7EEFF",
+      "fg": "#5A6680",
+      "bg": "#E7EEFF",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 글씨 #5A6680 / 카드 #FFFFFF",
+      "fg": "#5A6680",
+      "bg": "#FFFFFF",
+      "ratio": 5.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 취소선 #64748B / 히어로 #E7EEFF",
+      "fg": "#64748B",
+      "bg": "#E7EEFF",
+      "ratio": 4.1,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 체크 흰색 / #64748B",
+      "fg": "#FFFFFF",
+      "bg": "#64748B",
+      "ratio": 4.76,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 이번 주 막대 #8496B5 / 내부 카드 #FFFFFF",
+      "fg": "#8496B5",
+      "bg": "#FFFFFF",
+      "ratio": 3.0,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 알약 기본 버튼 흰색 / #5B63E8",
+      "fg": "#FFFFFF",
+      "bg": "#5B63E8",
+      "ratio": 4.78,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 알약 본문 #111827 / #FFFFFF",
+      "fg": "#111827",
+      "bg": "#FFFFFF",
+      "ratio": 17.74,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 카드 본문 #111827 / #FFFFFF",
+      "fg": "#111827",
+      "bg": "#FFFFFF",
+      "ratio": 17.74,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 히어로 본문 #111827 / #E7EEFF",
+      "fg": "#111827",
+      "bg": "#E7EEFF",
+      "ratio": 15.27,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 헤더 글씨 #F3F5F8 / 캔버스 #0B0F17",
+      "fg": "#F3F5F8",
+      "bg": "#0B0F17",
+      "ratio": 17.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 헤더 보조 #98A1AE / 캔버스 #0B0F17",
+      "fg": "#98A1AE",
+      "bg": "#0B0F17",
+      "ratio": 7.35,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]

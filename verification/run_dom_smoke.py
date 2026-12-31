@@ -624,7 +624,7 @@ SMOKE_STEPS = r"""
 
 def main():
     quickjs = ensure_quickjs()
-    names = ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "timewidgets.js", "memo-panel.js", "home.js", "mobile.js", "sync.js", "app.js"]
+    names = ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "timewidgets.js", "memo-panel.js", "home41.js", "mobile.js", "sync.js", "app.js"]
     parts = [open(os.path.join(HERE, "dom_stub.js"), encoding="utf-8").read()]
     for n in names:
         code = strip_module(open(os.path.join(SRC, n), encoding="utf-8").read())
@@ -634,13 +634,15 @@ def main():
         if n == "memo-panel.js":
             code = re.sub(r"\bIC\b", "MEMO_IC", code)
             code = re.sub(r"\besc\b", "escMemo", code)
-        if n == "home.js":
-            code = re.sub(r"\bIC\b", "HM_IC", code)
-            code = re.sub(r"\besc\b", "escHome", code)
-            code = re.sub(r"\bsvg\b", "svgHome", code)
-            code = re.sub(r"\bGAP\b", "HM_GAP", code)
-            code = re.sub(r"\bSNAP_PX\b", "HM_SNAP_PX", code)
-            code = re.sub(r"\bDOCK_ZONE\b", "HM_DOCK_ZONE", code)
+        if n == "home41.js":
+            code = re.sub(r"\bIC\b", "HM41_IC", code)
+            code = re.sub(r"\besc\b", "escH41", code)
+            code = re.sub(r"\bsvg\b", "svgH41", code)
+            code = re.sub(r"\bPIN_KEY\b", "H41_PIN_KEY", code)
+            code = re.sub(r"\bpad2\b", "pad2H41", code)
+            code = re.sub(r"\bdotDate\b", "dotDateH41", code)
+            code = re.sub(r"\bdayOfWeek\b", "dayOfWeekH41", code)
+            code = re.sub(r"\bdateHeading\b", "dateHeadingH41", code)
         if n == "mobile.js":
             # 단일 스코프로 합치기 때문에 app.js 의 `const esc` 와 충돌 → mobile 의 헬퍼만 이름 변경
             code = re.sub(r"\bfunction esc\(", "function escMobile(", code)

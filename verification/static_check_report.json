@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-30 21:53:57",
-  "total": 710,
+  "generatedAt": "2026-12-31 11:09:32",
+  "total": 774,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261230k",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231a",
       "ok": true,
       "detail": ""
     },
@@ -79,7 +79,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261230k",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231a",
       "ok": true,
       "detail": ""
     },
@@ -304,7 +304,7 @@
       "detail": ""
     },
     {
-      "name": "r40 자산 버전 r17-20261230k 일관성(index.html + src 10개 + r29/r33/r36 셀프테스트 import · 이전 q~j·r36-timer1 잔존 0)",
+      "name": "r41 자산 버전 r17-20261231a 일관성(index.html + src 11개(home41 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2409,6 +2409,191 @@
       "detail": "#D4F875 on #121A29"
     },
     {
+      "name": "WCAG 대비 r41 다크 본문 #F3F5F8 / 카드 #0C0E12: 17.69:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F5F8 on #0C0E12"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 보조 #8E97A6 / 카드 #0C0E12: 6.56:1 (≥4.5)",
+      "ok": true,
+      "detail": "#8E97A6 on #0C0E12"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 희미 #7C8698 / 카드 #0C0E12: 5.26:1 (≥4.5)",
+      "ok": true,
+      "detail": "#7C8698 on #0C0E12"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 본문 #F3F5F8 / 히어로 #10141C: 16.88:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F5F8 on #10141C"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 보조 #8E97A6 / 히어로 내부 #131720: 6.09:1 (≥4.5)",
+      "ok": true,
+      "detail": "#8E97A6 on #131720"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 희미 #7C8698 / 히어로 내부 #131720: 4.88:1 (≥4.5)",
+      "ok": true,
+      "detail": "#7C8698 on #131720"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 D-day 칩 #BCD0FF / #1B2436: 10.06:1 (≥4.5)",
+      "ok": true,
+      "detail": "#BCD0FF on #1B2436"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 기본 버튼 잉크 #0A0C10 / #FFFFFF: 19.57:1 (≥4.5)",
+      "ok": true,
+      "detail": "#0A0C10 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 링크 #7FB0FF / 카드 #0C0E12: 8.79:1 (≥4.5)",
+      "ok": true,
+      "detail": "#7FB0FF on #0C0E12"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 레일 아이콘 #8E97A6 / 레일 #040507: 6.92:1 (≥3.0)",
+      "ok": true,
+      "detail": "#8E97A6 on #040507"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 완료 글씨 #7C8694 / 히어로 #10141C: 5.0:1 (≥4.5)",
+      "ok": true,
+      "detail": "#7C8694 on #10141C"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 완료 취소선 #8B95A3 / 히어로 #10141C: 6.08:1 (≥3.0)",
+      "ok": true,
+      "detail": "#8B95A3 on #10141C"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 링 #3B82F6 / 히어로 내부 #131720: 4.88:1 (≥3.0)",
+      "ok": true,
+      "detail": "#3B82F6 on #131720"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 알림 배지 흰색 / #3B82F6: 3.68:1 (≥3.0)",
+      "ok": true,
+      "detail": "#FFFFFF on #3B82F6"
+    },
+    {
+      "name": "WCAG 대비 r41 다크 알약 본문 #F3F5F8 / #0B0D14: 17.77:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F5F8 on #0B0D14"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 본문 #111827 / 카드 #FFFFFF: 17.74:1 (≥4.5)",
+      "ok": true,
+      "detail": "#111827 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 보조 #5B6675 / 카드 #FFFFFF: 5.83:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5B6675 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 희미 #5F6B7C / 카드 #FFFFFF: 5.41:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5F6B7C on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 본문 #111827 / 히어로 #E7EEFF: 15.27:1 (≥4.5)",
+      "ok": true,
+      "detail": "#111827 on #E7EEFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 보조 #5B6675 / 히어로 #E7EEFF: 5.02:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5B6675 on #E7EEFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 희미 #5F6B7C / 히어로 #E7EEFF: 4.66:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5F6B7C on #E7EEFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 D-day 칩 #3B3AA8 / #E9EBFB: 7.53:1 (≥4.5)",
+      "ok": true,
+      "detail": "#3B3AA8 on #E9EBFB"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 기본 버튼 #FFFFFF / #11131A: 18.55:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #11131A"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 링크 #1D4ED8 / 카드 #FFFFFF: 6.7:1 (≥4.5)",
+      "ok": true,
+      "detail": "#1D4ED8 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 레일 아이콘 #5B6472 / 레일 #FFFFFF: 5.98:1 (≥3.0)",
+      "ok": true,
+      "detail": "#5B6472 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 링 #5552E9 / 카드 #FFFFFF: 5.57:1 (≥3.0)",
+      "ok": true,
+      "detail": "#5552E9 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 완료 글씨 #5A6680 / 히어로 #E7EEFF: 4.96:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5A6680 on #E7EEFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 완료 글씨 #5A6680 / 카드 #FFFFFF: 5.76:1 (≥4.5)",
+      "ok": true,
+      "detail": "#5A6680 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 완료 취소선 #64748B / 히어로 #E7EEFF: 4.1:1 (≥3.0)",
+      "ok": true,
+      "detail": "#64748B on #E7EEFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 완료 체크 흰색 / #64748B: 4.76:1 (≥3.0)",
+      "ok": true,
+      "detail": "#FFFFFF on #64748B"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 이번 주 막대 #8496B5 / 내부 카드 #FFFFFF: 3.0:1 (≥3.0)",
+      "ok": true,
+      "detail": "#8496B5 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 알약 기본 버튼 흰색 / #5B63E8: 4.78:1 (≥4.5)",
+      "ok": true,
+      "detail": "#FFFFFF on #5B63E8"
+    },
+    {
+      "name": "WCAG 대비 r41 라이트 알약 본문 #111827 / #FFFFFF: 17.74:1 (≥4.5)",
+      "ok": true,
+      "detail": "#111827 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 혼합 카드 본문 #111827 / #FFFFFF: 17.74:1 (≥4.5)",
+      "ok": true,
+      "detail": "#111827 on #FFFFFF"
+    },
+    {
+      "name": "WCAG 대비 r41 혼합 히어로 본문 #111827 / #E7EEFF: 15.27:1 (≥4.5)",
+      "ok": true,
+      "detail": "#111827 on #E7EEFF"
+    },
+    {
+      "name": "WCAG 대비 r41 혼합 헤더 글씨 #F3F5F8 / 캔버스 #0B0F17: 17.56:1 (≥4.5)",
+      "ok": true,
+      "detail": "#F3F5F8 on #0B0F17"
+    },
+    {
+      "name": "WCAG 대비 r41 혼합 헤더 보조 #98A1AE / 캔버스 #0B0F17: 7.35:1 (≥4.5)",
+      "ok": true,
+      "detail": "#98A1AE on #0B0F17"
+    },
+    {
       "name": "r12 파일 존재: prototype/src/workspace.js",
       "ok": true,
       "detail": ""
@@ -2591,7 +2776,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261230k'}"
+      "detail": "{'r17-20261231a'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3044,7 +3229,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261230k",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231a",
       "ok": true,
       "detail": ""
     },
@@ -3550,6 +3735,141 @@
     },
     {
       "name": "r40 실브라우저 셀프테스트 파일 존재 — 임의 위치 프로젝트 2개·독립 작업 배치 후 프로젝트로 변환·포스트잇 변환 시 모든 노드·포스트잇 좌표 변화 0px(상태·DOM) · 지연 재정렬 없음 · Undo",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 파일 존재: prototype/src/home41.js · tests/r41-selftest.html",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 레일(#home-nav.h41-rail)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 레일 호버 확장 lnner(.h41-rail-inner)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 레일 핀(#h41-pin)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 헤더 날짜(#h41-date)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 자연어 입력 슬롯(#h41-nlp-slot)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 오늘 히어로(#h41-today)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 미정(#h41-unsched)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 우측 캘린더·다가오는 일정(#h41-side)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 프로젝트 캐러셀(#h41-projects)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 알약 모달(#h41-pill-modal)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 타이머 모달(#h41-timer-modal)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html 요소: 메모·보관함 드로어(#h41-drawer)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 레일 내비 6항목(홈·캔버스·프로젝트·할 일·메모·보관함) + 하단 유틸(알림·타이머·테마·설정)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 home41.js 구조: 56px 레일 호버 확장(is-open/is-pinned) · 핀 localStorage · 상단 알약 모달(오늘로/내일로/미정) · 🔔 재확인 · 타이머 모달",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 home41.js 3방향 드래그: dragstart/dragover/drop · 오늘↔미정↔다가오는 일정 · 드롭 시 00.00 + 날짜 입력 자동 오픈(applyPendingDate)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 home41.js: 오늘 진행률 링·D-0 칩·이번 주 7일 막대(월~일) · + 빠른 추가 숨김 · 카드 내부 스크롤 목록 · 00.00 점 표기(dotDate)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 home41.js: 프로젝트 캐러셀(‹ › scrollBy·화살표 비활성) · 인라인 이름수정 · 우클릭 메뉴 · 드래그 순서(reorderProjects)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 home41.js: r39 완료 연출 보존 — <100%→100% 전이마다 팝업·방사형 폭죽 52개(팝업 정중앙 시작) · 완료 목록 3안 스타일",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 styles.css: 레일 56px→호버/핀 200px 오버레이(본문 밀림 없음 · absolute) · 3열 그리드 · 라이트/다크/혼합 토큰",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 styles.css 테마: 다크 #040507/#0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 · 링 #3B82F6 · 기본 #FFFFFF/#0A0C10 / 라이트 #F5F7FA/#FFFFFF/#E6EAF0 · 히어로 #E7EEFF · 기본 #11131A · 링 #5552E9 · 그라데이션 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 styles.css 알약 모달: 상단 중앙 가로 알약(padding-top 48px · border-radius 999px) · 은은한 글로우(box-shadow) · backdrop blur(차단) · 세로 광선/빛줄기 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 styles.css 상단 유틸리티 바: today-mode topbar 우측 고정(투명) · ↶ ↷/🔍/완료 비우기/🔔 표시 · 검색 라벨(⌘K) 없음",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 styles.css 반응형: iPad(≤1180) 그리드·진행 카드 축소 · 모바일 390 은 기존 하단 탭 바(mobile.js) 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 index.html: 이전 r15 벤토 홈은 숨김(#today-legacy.h41-legacy hidden) — 기존 스크립트 참조 호환 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r41 실브라우저 셀프테스트 파일 존재 — 레일 56→200 호버·밀림 0px·핀 · 3열 구조 · 00.00 점 표기 · 알약 모달(오늘로/내일로/미정·차단) · 3방향 드래그 · 캐러셀 · r39 폭죽 · Ctrl+F · 테마 3순환",
       "ok": true,
       "detail": ""
     }
@@ -5596,6 +5916,339 @@
       "ratio": 14.5,
       "min": 3.0,
       "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 본문 #F3F5F8 / 카드 #0C0E12",
+      "fg": "#F3F5F8",
+      "bg": "#0C0E12",
+      "ratio": 17.69,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 보조 #8E97A6 / 카드 #0C0E12",
+      "fg": "#8E97A6",
+      "bg": "#0C0E12",
+      "ratio": 6.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 희미 #7C8698 / 카드 #0C0E12",
+      "fg": "#7C8698",
+      "bg": "#0C0E12",
+      "ratio": 5.26,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 본문 #F3F5F8 / 히어로 #10141C",
+      "fg": "#F3F5F8",
+      "bg": "#10141C",
+      "ratio": 16.88,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 보조 #8E97A6 / 히어로 내부 #131720",
+      "fg": "#8E97A6",
+      "bg": "#131720",
+      "ratio": 6.09,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 희미 #7C8698 / 히어로 내부 #131720",
+      "fg": "#7C8698",
+      "bg": "#131720",
+      "ratio": 4.88,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 D-day 칩 #BCD0FF / #1B2436",
+      "fg": "#BCD0FF",
+      "bg": "#1B2436",
+      "ratio": 10.06,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 기본 버튼 잉크 #0A0C10 / #FFFFFF",
+      "fg": "#0A0C10",
+      "bg": "#FFFFFF",
+      "ratio": 19.57,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 링크 #7FB0FF / 카드 #0C0E12",
+      "fg": "#7FB0FF",
+      "bg": "#0C0E12",
+      "ratio": 8.79,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 레일 아이콘 #8E97A6 / 레일 #040507",
+      "fg": "#8E97A6",
+      "bg": "#040507",
+      "ratio": 6.92,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 완료 글씨 #7C8694 / 히어로 #10141C",
+      "fg": "#7C8694",
+      "bg": "#10141C",
+      "ratio": 5.0,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 완료 취소선 #8B95A3 / 히어로 #10141C",
+      "fg": "#8B95A3",
+      "bg": "#10141C",
+      "ratio": 6.08,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 링 #3B82F6 / 히어로 내부 #131720",
+      "fg": "#3B82F6",
+      "bg": "#131720",
+      "ratio": 4.88,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 알림 배지 흰색 / #3B82F6",
+      "fg": "#FFFFFF",
+      "bg": "#3B82F6",
+      "ratio": 3.68,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 다크 알약 본문 #F3F5F8 / #0B0D14",
+      "fg": "#F3F5F8",
+      "bg": "#0B0D14",
+      "ratio": 17.77,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 본문 #111827 / 카드 #FFFFFF",
+      "fg": "#111827",
+      "bg": "#FFFFFF",
+      "ratio": 17.74,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 보조 #5B6675 / 카드 #FFFFFF",
+      "fg": "#5B6675",
+      "bg": "#FFFFFF",
+      "ratio": 5.83,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 희미 #5F6B7C / 카드 #FFFFFF",
+      "fg": "#5F6B7C",
+      "bg": "#FFFFFF",
+      "ratio": 5.41,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 본문 #111827 / 히어로 #E7EEFF",
+      "fg": "#111827",
+      "bg": "#E7EEFF",
+      "ratio": 15.27,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 보조 #5B6675 / 히어로 #E7EEFF",
+      "fg": "#5B6675",
+      "bg": "#E7EEFF",
+      "ratio": 5.02,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 희미 #5F6B7C / 히어로 #E7EEFF",
+      "fg": "#5F6B7C",
+      "bg": "#E7EEFF",
+      "ratio": 4.66,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 D-day 칩 #3B3AA8 / #E9EBFB",
+      "fg": "#3B3AA8",
+      "bg": "#E9EBFB",
+      "ratio": 7.53,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 기본 버튼 #FFFFFF / #11131A",
+      "fg": "#FFFFFF",
+      "bg": "#11131A",
+      "ratio": 18.55,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 링크 #1D4ED8 / 카드 #FFFFFF",
+      "fg": "#1D4ED8",
+      "bg": "#FFFFFF",
+      "ratio": 6.7,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 레일 아이콘 #5B6472 / 레일 #FFFFFF",
+      "fg": "#5B6472",
+      "bg": "#FFFFFF",
+      "ratio": 5.98,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 링 #5552E9 / 카드 #FFFFFF",
+      "fg": "#5552E9",
+      "bg": "#FFFFFF",
+      "ratio": 5.57,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 글씨 #5A6680 / 히어로 #E7EEFF",
+      "fg": "#5A6680",
+      "bg": "#E7EEFF",
+      "ratio": 4.96,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 글씨 #5A6680 / 카드 #FFFFFF",
+      "fg": "#5A6680",
+      "bg": "#FFFFFF",
+      "ratio": 5.76,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 취소선 #64748B / 히어로 #E7EEFF",
+      "fg": "#64748B",
+      "bg": "#E7EEFF",
+      "ratio": 4.1,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 완료 체크 흰색 / #64748B",
+      "fg": "#FFFFFF",
+      "bg": "#64748B",
+      "ratio": 4.76,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 이번 주 막대 #8496B5 / 내부 카드 #FFFFFF",
+      "fg": "#8496B5",
+      "bg": "#FFFFFF",
+      "ratio": 3.0,
+      "min": 3.0,
+      "kind": "ui",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 알약 기본 버튼 흰색 / #5B63E8",
+      "fg": "#FFFFFF",
+      "bg": "#5B63E8",
+      "ratio": 4.78,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 라이트 알약 본문 #111827 / #FFFFFF",
+      "fg": "#111827",
+      "bg": "#FFFFFF",
+      "ratio": 17.74,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 카드 본문 #111827 / #FFFFFF",
+      "fg": "#111827",
+      "bg": "#FFFFFF",
+      "ratio": 17.74,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 히어로 본문 #111827 / #E7EEFF",
+      "fg": "#111827",
+      "bg": "#E7EEFF",
+      "ratio": 15.27,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 헤더 글씨 #F3F5F8 / 캔버스 #0B0F17",
+      "fg": "#F3F5F8",
+      "bg": "#0B0F17",
+      "ratio": 17.56,
+      "min": 4.5,
+      "kind": "text",
+      "ok": true
+    },
+    {
+      "label": "r41 혼합 헤더 보조 #98A1AE / 캔버스 #0B0F17",
+      "fg": "#98A1AE",
+      "bg": "#0B0F17",
+      "ratio": 7.35,
+      "min": 4.5,
+      "kind": "text",
       "ok": true
     }
   ]

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>P.Plan r41 — 홈 리디자인 셀프테스트 (레일 호버·3열 히어로·알약 모달·3방향 드래그·캐러셀)</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #101114; color: #ecedf1; font-family: system-ui, 'Malgun Gothic', sans-serif; font-size: 13px; }
+  header { padding: 10px 14px; border-bottom: 1px solid #2c2e36; display: flex; gap: 12px; align-items: center; position: sticky; top: 0; background: #101114; z-index: 5; }
+  h1 { font-size: 14px; margin: 0; }
+  #summary { font-weight: 700; }
+  main { display: grid; grid-template-columns: 560px minmax(1440px, 1fr); gap: 12px; padding: 10px 14px; align-items: start; }
+  #log { display: flex; flex-direction: column; gap: 2px; max-height: 96vh; overflow: auto; position: sticky; top: 52px; }
+  .item { padding: 4px 7px; border-radius: 6px; border: 1px solid #2c2e36; background: #1a1b20; line-height: 1.4; word-break: break-word; }
+  .ok { border-color: #256551; background: #17332a; }
+  .fail { border-color: #7b3c40; background: #3a2326; }
+  .pc { width: 1440px; height: 900px; border: 1px solid #3e414c; border-radius: 8px; background: #0d0e11; }
+</style>
+</head>
+<body>
+<header>
+  <h1>P.Plan r41 — 홈 리디자인 셀프테스트</h1>
+  <span id="summary">대기 중</span>
+</header>
+<main>
+  <div id="log"></div>
+  <iframe id="appPc" class="pc" title="P.Plan PC 1440×900"></iframe>
+</main>
+<script>
+const logEl = document.getElementById('log');
+const summaryEl = document.getElementById('summary');
+let passed = 0, failed = 0;
+const results = [];
+window.__r41results = results;
+function add(name, ok, detail) {
+  results.push({ name, ok: !!ok, detail: detail == null ? '' : String(detail) });
+  const div = document.createElement('div');
+  div.className = 'item ' + (ok ? 'ok' : 'fail');
+  div.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (detail ? ' — ' + detail : '');
+  logEl.appendChild(div);
+  if (ok) passed++; else failed++;
+  summaryEl.textContent = `통과 ${passed} · 실패 ${failed}`;
+  document.title = (failed ? 'FAIL ' : 'PASS ') + failed + ' ' + (passed + failed);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const pc = document.getElementById('appPc');
+const D = (f) => f.contentDocument, W = (f) => f.contentWindow;
+const ST = (f) => W(f).__lifeOS.store;
+const SV = (f) => W(f).__lifeOS.store.getState();
+const LAPI = (f) => W(f).__lifeOS;
+const $ = (s, f) => D(f).querySelector(s);
+const $$ = (s, f) => Array.from(D(f).querySelectorAll(s));
+const errs = [];
+function rgb(hex) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
+function css(f, el, prop) { return el ? W(f).getComputedStyle(el)[prop] : null; }
+function fireDrag(f, src, dst, type) {
+  const wf = W(f);
+  const dt = new wf.DataTransfer();
+  const mk = (t) => new wf.DragEvent(t, { bubbles: true, cancelable: true, dataTransfer: dt });
+  src.dispatchEvent(mk('dragstart'));
+  dst.dispatchEvent(mk('dragover'));
+  dst.dispatchEvent(mk('drop'));
+  src.dispatchEvent(mk('dragend'));
+}
+
+async function waitStableApi(fr, timeout) {
+  const t0 = Date.now();
+  let last = null, stableSince = 0;
+  while (Date.now() - t0 < (timeout || 60000)) {
+    const a = W(fr) && W(fr).__lifeOS;
+    if (a && a.store && a.canvas) {
+      if (a === last) { if (Date.now() - stableSince > 600) return a; }
+      else { last = a; stableSince = Date.now(); }
+    } else last = null;
+    await sleep(120);
+  }
+  return null;
+}
+
+async function setupPc(f) {
+  const L = LAPI(f), st = ST(f);
+  st.clearAllData(); st.resetHomeLayout(); st.setDoneDisplay('show');
+  const today = st.today();
+  const addDays = (d) => { const p = today.split('-').map(Number); const wf = W(f); const x = new wf.Date(p[0], p[1] - 1, p[2] + d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
+  const addT = (title, due, done) => { const r = st.addItem({ title, dueAt: due, scheduledAt: due, category: 'life' }); if (done) st.toggleDone(r.id); return r.id; };
+  const ids = {};
+  ids.t1 = addT('피플랜 홈 위젯 확정', today, true);
+  ids.t2 = addT('피플랜 자연어 파싱 수정', today, true);
+  ids.t3 = addT('계란 1판 사 오기 (와마트)', today, false);
+  ids.t4 = addT('건강검진·스케일링 당일 확인', today, false);
+  ids.t5 = addT('장덕 광고 예약률 확인', today, false);
+  ids.od = addT('피플랜 모바일 와이어프레임', addDays(-1), false);
+  ['뉴모토 뮤즈 인스타 연결', '온누리랩 PR 정리', '이브아워 도메인 구매', '감면 신청서 등본 없이 초안 받기', '크레스티드게코 사육장 온도 체크'].forEach((t, i) => { ids['u' + i] = st.addItem({ title: t, category: 'life' }).id; });
+  addT('신년 계획 정리', addDays(1), false);
+  addT('모바일 UI 회의', addDays(2), false);
+  addT('피플랜 모바일 구상', addDays(3), false);
+  addT('연말정산 간소화', addDays(15), false);
+  const mkProj = (title, pct, subs) => { const p = st.addItem({ title, type: 'task', category: 'project' }); const doneN = Math.round(subs.length * pct / 100); const cs = subs.map((s) => st.addSubtask(p.id, s, {})); for (let i = 0; i < doneN; i += 1) st.toggleDone(cs[i].item.id); return p.id; };
+  ids.p1 = mkProj('P.Plan', 50, ['홈 위젯 확정', '자연어 파싱 수정']);
+  ids.p2 = mkProj('온누리랩', 70, ['PR 정리', '랜딩 수정', '배포 점검', '리뷰 응대']);
+  ids.p3 = mkProj('연말정산 체크', 40, ['간소화 자료', '감면 신청서', '원천징수 확인', '월세 공제', '제출']);
+  ids.p4 = mkProj('소득세 90% 감면', 30, ['서류 검토', '주소 확인', '신청서 제출']);
+  ids.p5 = mkProj('이브아워 자사몰', 20, ['도메인 비교', '플랫폼 선정', '브랜드 교체', '런칭', '디자인']);
+  st.setTheme('dark');
+  L.setPcView('today');
+  await sleep(700);
+  return ids;
+}
+
+async function runPc() {
+  pc.src = '../index.html?r41test=1&cb=' + Date.now();
+  await waitStableApi(pc, 95000);
+  W(pc).addEventListener('error', (e) => errs.push(String(e.message || e.error || e)));
+  W(pc).addEventListener('unhandledrejection', (e) => errs.push('rejection: ' + String(e.reason)));
+  await sleep(400);
+  const ids = await setupPc(pc);
+  const st = ST(pc);
+  const today = st.today();
+  const doc = D(pc);
+  const win = W(pc);
+
+  /* ================= A. 구조 · 레일 · 헤더 · 3열 ================= */
+  const rail = $('#home-nav', pc);
+  const inner = $('.h41-rail-inner', pc);
+  add('A1 레일 기본 56px · 내비 6항목(홈·캔버스·프로젝트·할 일·메모·보관함) + 하단 4유틸(알림·타이머·테마·설정)',
+    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'projects', 'tasks', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && ['alerts', 'timer', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc),
+    'w=' + rail.getBoundingClientRect().width);
+
+  // 필수 확인 알약 모달이 뜬 상태(진입) 확인
+  add('A2 진입 시 필수 확인 알약 모달 표시(어제 넘긴 일) · 가로 알약(width≫height) · 상단 중앙',
+    !$('#h41-pill-modal', pc).hidden && (() => { const r = $('#h41-pill', pc).getBoundingClientRect(); return r.width > r.height * 6 && Math.abs((r.left + r.width / 2) - 720) <= 2 && r.top < 120; })(),
+    JSON.stringify((() => { const r = $('#h41-pill', pc).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })()));
+  const pillText = $('#h41-pill', pc).innerText;
+  add('A3 알약 내용: 필수 확인 태그 + 항목명 + 오늘로/내일로/미정 버튼 · 뒤 화면 딤·블러 차단(상단바 bell 클릭 가로막힘)',
+    /필수 확인/.test(pillText) && /피플랜 모바일 와이어프레임/.test(pillText) && ['today', 'tomorrow', 'unsched'].every((k) => !!$(`[data-h41-pill-act="${k}"]`, pc)) && (() => { const b = $('#bell-btn', pc).getBoundingClientRect(); const el = doc.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); return !!(el && el.closest('#h41-pill-modal')); })(),
+    pillText.replace(/\n/g, ' | ').slice(0, 90));
+  const blur = css(pc, $('#h41-pill-modal', pc), 'backdropFilter') || css(pc, $('#h41-pill-modal', pc), 'webkitBackdropFilter');
+  add('A4 알약 모달 배경 딤 + 블러(backdrop-filter)', /blur/.test(String(blur)), String(blur));
+
+  // 닫기 → 알림함(🔔)에 남아 있음
+  $('[data-h41-pill-act="dismiss"]', pc).click();
+  await sleep(250);
+  const pillHidden = $('#h41-pill-modal', pc).hidden;
+  $('#home-nav [data-h41-nav="alerts"]', pc).click();
+  await sleep(350);
+  const bellOpen = !$('#question-popup', pc).hidden;
+  const bellText = $('#question-now', pc).innerText;
+  add('A5 × 닫기 → 모달 닫힘 · 🔔 알림함에서 같은 항목 재확인 가능', pillHidden && bellOpen && /피플랜 모바일 와이어프레임/.test(bellText), bellText.slice(0, 80).replace(/\n/g, ' '));
+  // 닫기
+  const closeBell = $('#question-popup-close', pc);
+  if (closeBell) closeBell.click();
+  await sleep(200);
+
+  // hover 확장: 레일 200px · 본문 밀림 0px
+  const before = $('#h41-today', pc).getBoundingClientRect();
+  const rl = rail.getBoundingClientRect();
+  rail.dispatchEvent(new win.MouseEvent('mouseenter', { bubbles: false, clientX: rl.left + 20, clientY: 300 }));
+  await sleep(350);
+  const hoverW = inner.getBoundingClientRect().width;
+  const after = $('#h41-today', pc).getBoundingClientRect();
+  add('A6 레일 호버 → 200px 오버레이 확장 · 본문(오늘 카드) 이동 0px (레이아웃 시프트 없음)',
+    Math.round(hoverW) === 200 && Math.abs(after.left - before.left) < 0.5 && Math.abs(after.width - before.width) < 0.5 && Math.abs(after.top - before.top) < 0.5,
+    `w=${hoverW} shift=${(after.left - before.left).toFixed(2)},${(after.width - before.width).toFixed(2)}`);
+  const labOpacity = css(pc, $('.h41-rail-nav .h41-nav-label', pc), 'opacity');
+  add('A7 호버 확장 시 아이콘 + 한글 라벨 표시', parseFloat(labOpacity) === 1, 'label opacity=' + labOpacity);
+  // 핀 고정
+  $('#h41-pin', pc).click();
+  await sleep(200);
+  rail.dispatchEvent(new win.MouseEvent('mouseleave', { bubbles: false }));
+  await sleep(300);
+  const pinnedW = inner.getBoundingClientRect().width;
+  const pressed = $('#h41-pin', pc).getAttribute('aria-pressed');
+  add('A8 핀 토글 → 호버를 벗어나도 200px 고정 유지', Math.round(pinnedW) === 200 && pressed === 'true', `w=${pinnedW} pressed=${pressed}`);
+  $('#h41-pin', pc).click();
+  rail.classList.remove('is-open');
+  await sleep(300);
+  const unpinnedW = inner.getBoundingClientRect().width;
+  add('A9 핀 해제 → 56px 레일 복귀', Math.round(unpinnedW) === 56, 'w=' + unpinnedW);
+
+  // 상단 유틸리티 바
+  const topbar = $('.topbar', pc);
+  const vis = (el) => { if (!el) return false; const r = el.getBoundingClientRect(); const cs = win.getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.display !== 'none' && cs.visibility !== 'hidden'; };
+  add('A10 상단 유틸: ↶ ↷ · 🔍(⌘K 문구 없음) · 완료 비우기 · 🔔 표시 (좌측 상단 brand/날짜/자연어는 상단바에서 숨김)',
+    vis($('#btn-undo', pc)) && vis($('#btn-redo', pc)) && vis($('#search-open', pc)) && vis($('#btn-clear-done', pc)) && vis($('#bell-btn', pc)) && !vis($('.brand', pc)) && !vis($('#topbar-date', pc)) && !($('#search-open', pc).innerText || '').includes('K'),
+    'searchText=' + JSON.stringify($('#search-open', pc).innerText));
+
+  // 자연어 입력 바: 본문 슬롯 · 전체 폭
+  const nlp = $('#h41-nlp-slot #nlp-form', pc);
+  const nr = nlp ? nlp.getBoundingClientRect() : null;
+  const gridR = $('.h41-grid', pc).getBoundingClientRect();
+  const dateTxt = $('#h41-date', pc).textContent;
+  add('A11 헤더 날짜(한글) + 요약 카운트 · 자연어 입력 바가 본문 전체 폭(그리드 폭과 일치) · 추가 버튼',
+    /^\d+월 \d+일 [일월화수목금토]요일$/.test(dateTxt) && /오늘 2\/5/.test($('#h41-summary', pc).textContent) && !!nr && Math.abs(nr.width - gridR.width) <= 1 && !!$('#nlp-form .nlp-submit', pc),
+    `${dateTxt} | ${$('#h41-summary', pc).textContent} | nlpW=${nr && Math.round(nr.width)} gridW=${Math.round(gridR.width)}`);
+
+  // 3열 그리드 구조
+  const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+  const bt = box('h41-today'), bu = box('h41-unsched'), bs = box('h41-side'), bp = box('h41-projects');
+  add('A12 3열 그리드: 오늘(좌·최대폭) | 미정(가운데) | 캘린더+다가오는 일정(우측 세로 전체) · 하단 프로젝트가 좌+가운데 폭 차지',
+    bt.l < bu.l && bu.l < bs.l && bs.b > bp.t - 4 && bs.h > bt.h && bp.l === bt.l && bp.r >= bu.r - 1 && bp.t > bt.b,
+    JSON.stringify({ today: bt, unsched: bu, side: bs, projects: bp }));
+
+  // 오늘 히어로
+  const heroBg = css(pc, $('#h41-today', pc), 'backgroundColor');
+  const innerCard = $('.h41-progress-card', pc);
+  const ringFg = $('.h41-ring-fg', pc);
+  const weekCols = $$('.h41-week-col', pc);
+  const heroText = $('#h41-today', pc).innerText;
+  add('A13 오늘 히어로: 내부 진행률 카드(링·완료/전체·D-0 칩·이번 주 7일 막대 월~일) · 중복 "남은 할 일"/"이전 미완료" 없음',
+    !!innerCard && !!ringFg && /D[+-]\d/.test(heroText) && weekCols.length === 7 && weekCols.map((c) => c.querySelector('.h41-week-dow').textContent).join('') === '월화수목금토일' && !/남은 할 일/.test(heroText) && !/이전 미완료/.test(heroText),
+    heroText.replace(/\n/g, ' ').slice(0, 110));
+  const todayRows = $$('#h41-today .h41-item', pc);
+  const doneIdx = todayRows.map((r, i) => (r.classList.contains('is-done') ? i : -1)).filter((i) => i >= 0);
+  add('A14 오늘 목록: 완료 2건은 아래쪽 정렬 + r39 3안 무채색 체크·취소선(1.8px)', todayRows.length === 5 && doneIdx.length === 2 && Math.min(...doneIdx) >= todayRows.length - 2 && css(pc, $('.h41-item.is-done .h41-item-title', pc), 'textDecorationThickness') === '1.8px' && css(pc, $('.h41-item.is-done .h41-item-title', pc), 'textDecorationLine') === 'line-through',
+    'rows=' + todayRows.length + ' doneIdx=' + doneIdx);
+
+  // 미정
+  const unschedText = $('#h41-unsched', pc).innerText;
+  add('A15 미정 카드: 제목+개수 5 · 행 5개 · 하단 "캔버스에서 정리 →" 링크(버튼)', /미정\s*5/.test(unschedText) && $$('#h41-unsched .h41-item', pc).length === 5 && !!$('#h41-unsched .h41-unsched-foot [data-h41-act="canvas-organize"]', pc), unschedText.replace(/\n/g, ' ').slice(0, 90));
+
+  // 캘린더 · 다가오는 일정
+  const calTitle = $('.h41-cal-title', pc).textContent;
+  const todayCell = $('.h41-cal-day.is-today', pc);
+  const upText = $('#h41-side .h41-upcoming', pc).innerText;
+  const upDates = $$('#h41-side .h41-item', pc).map((r) => r.querySelector('.h41-item-date').textContent);
+  add('A16 미니 캘린더: 이번 달 표시 · 오늘 날짜 강조 · 다가오는 일정은 00.00 점 표기(슬래시 없음) + 체크박스',
+    /^\d{4}년 \d{1,2}월$/.test(calTitle) && !!todayCell && upDates.length === 4 && upDates.every((d) => /^\d{2}\.\d{2}$/.test(d)) && !/\//.test(upText) && $$('#h41-side .h41-item .h41-check', pc).length === 4,
+    calTitle + ' | ' + upDates.join(','));
+
+  // 날짜 선택 → 목록 갱신
+  const nextBtn = $('[data-h41-act="cal-next"]', pc);
+  nextBtn.click(); await sleep(200);
+  const cell = $$('.h41-cal-day', pc).find((c) => /-01-03$/.test(c.dataset.date));
+  if (cell) cell.click();
+  await sleep(250);
+  const pickedTitle = $('.h41-side-title', pc).innerText.replace(/\n/g, ' ');
+  const pickedRows = $$('#h41-side .h41-item', pc).map((r) => r.querySelector('.h41-item-title').textContent);
+  add('A17 캘린더 다른 날짜 클릭 → 그 날짜 일정으로 목록 갱신 · 선택한 날 표시',
+    !!cell && /01\.03/.test(pickedTitle) && pickedRows.length === 1 && pickedRows[0] === '피플랜 모바일 구상' && /01\.03/.test($('.h41-cal-sel', pc).innerText),
+    pickedTitle + ' | ' + pickedRows.join(','));
+  const backBtn = $('[data-h41-act="upcoming-back"]', pc);
+  if (backBtn) backBtn.click();
+  await sleep(200);
+  $('[data-h41-act="cal-prev"]', pc).click();
+  await sleep(200);
+  add('A18 "다가오는 일정" 복귀 + 이전 달 이동', /다가오는 일정/.test($('.h41-side-title', pc).innerText) && /^\d{4}년 \d{1,2}월$/.test($('.h41-cal-title', pc).textContent), $('.h41-side-title', pc).innerText);
+
+  // 프로젝트 캐러셀
+  const track = $('#h41-proj-track', pc);
+  const cards = $$('.h41-proj-card', pc);
+  const tr = track.getBoundingClientRect();
+  const fourth = cards[3] ? cards[3].getBoundingClientRect() : null;
+  add('A19 진행 중 프로젝트 가로 캐러셀: 카드 5개 · 4번째 카드가 보이는 피크 · ‹ › 화살표(초기 ‹ 비활성)',
+    cards.length === 5 && !!fourth && fourth.left < tr.right - 10 && fourth.right > tr.right && $('[data-h41-act="proj-prev"]', pc).disabled && !$('[data-h41-act="proj-next"]', pc).disabled,
+    `cards=${cards.length} fourth=${fourth && Math.round(fourth.left)}..${fourth && Math.round(fourth.right)} trackRight=${Math.round(tr.right)}`);
+  $('[data-h41-act="proj-next"]', pc).click();
+  await sleep(700);
+  const sl1 = track.scrollLeft;
+  $('[data-h41-act="proj-prev"]', pc).click();
+  await sleep(700);
+  const sl2 = track.scrollLeft;
+  add('A20 캐러셀 › 클릭 → 오른쪽 이동(>0) · ‹ 클릭 → 원위치 · 화살표 활성 상태 갱신', sl1 > 50 && sl2 === 0 && $('[data-h41-act="proj-prev"]', pc).disabled, `afterNext=${Math.round(sl1)} afterPrev=${Math.round(sl2)}`);
+
+  // 빠른 추가 (+ 숨김 → 클릭 시 열림 → 추가 후 닫힘)
+  const qClosed0 = !$('#h41-today .h41-quick-input', pc);
+  $('#h41-today [data-h41-act="quick-open"]', pc).click();
+  await sleep(200);
+  const qOpen = $('#h41-today .h41-quick-input', pc);
+  qOpen.value = '셀프테스트 오늘 추가';
+  qOpen.dispatchEvent(new win.Event('input', { bubbles: true }));
+  $('#h41-today .h41-quick', pc).dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+  await sleep(350);
+  const addedT = Object.values(SV(pc).items).find((i) => i.title === '셀프테스트 오늘 추가');
+  add('A21 오늘 + 빠른 추가: 기본 숨김 → 클릭 시 슬림 입력 → Enter로 추가·입력 초기화·자동 닫힘',
+    qClosed0 && !!qOpen && !!addedT && addedT.dueAt === today && !$('#h41-today .h41-quick-input', pc),
+    JSON.stringify({ qClosed0, qOpen: !!qOpen, due: addedT && addedT.dueAt, closed: !$('#h41-today .h41-quick-input', pc) }));
+  $('#h41-unsched [data-h41-act="quick-open"]', pc).click();
+  await sleep(200);
+  const qu = $('#h41-unsched .h41-quick-input', pc);
+  qu.value = '셀프테스트 미정 추가';
+  qu.dispatchEvent(new win.Event('input', { bubbles: true }));
+  $('#h41-unsched .h41-quick', pc).dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+  await sleep(350);
+  const addedU = Object.values(SV(pc).items).find((i) => i.title === '셀프테스트 미정 추가');
+  add('A22 미정 + 빠른 추가: 날짜 없는 할 일로 추가 후 닫힘', !!addedU && !addedU.dueAt && !addedU.scheduledAt && !$('#h41-unsched .h41-quick-input', pc), JSON.stringify({ added: !!addedU }));
+
+  // 카드 내부 스크롤
+  {
+    const heroH0 = $('#h41-today', pc).getBoundingClientRect().height;
+    st.addItem({ title: '스크롤 테스트 1', dueAt: today, scheduledAt: today });
+    await sleep(100);
+    for (let i = 2; i <= 26; i += 1) st.addItem({ title: '스크롤 테스트 ' + i, dueAt: today, scheduledAt: today });
+    await sleep(400);
+    const list = $('#h41-today .h41-list', pc);
+    const heroH1 = $('#h41-today', pc).getBoundingClientRect().height;
+    add('A23 항목이 카드 높이를 넘으면 카드 안에서만 스크롤(카드 높이 유지 · list scrollHeight > clientHeight)',
+      list.scrollHeight > list.clientHeight + 20 && Math.abs(heroH1 - heroH0) <= 1,
+      `scroll=${list.scrollHeight}/${list.clientHeight} heroH ${Math.round(heroH0)}→${Math.round(heroH1)}`);
+    // 정리: 추가한 스크롤 테스트 항목 삭제
+    const extra = Object.values(SV(pc).items).filter((i) => i.title.startsWith('스크롤 테스트')).map((i) => i.id);
+    st.deleteItems(extra, { label: '테스트 정리' });
+    await sleep(300);
+  }
+
+  /* ================= B. 테마 색 ================= */
+  st.setTheme('dark'); await sleep(350);
+  const dHero = css(pc, $('#h41-today', pc), 'backgroundColor');
+  const dHeroBorder = css(pc, $('#h41-today', pc), 'borderTopColor');
+  const dCard = css(pc, $('#h41-unsched', pc), 'backgroundColor');
+  const dBorder = css(pc, $('#h41-unsched', pc), 'borderTopColor');
+  const dCanvas = css(pc, $('#today-view', pc), 'backgroundColor');
+  const dRing = css(pc, $('.h41-ring-fg', pc), 'stroke');
+  const dAdd = css(pc, $('#nlp-form .nlp-submit', pc), 'backgroundColor');
+  const dAddInk = css(pc, $('#nlp-form .nlp-submit', pc), 'color');
+  const dActive = css(pc, $('.h41-rail-nav .h41-nav-item.is-active', pc), 'backgroundColor');
+  add('B1 다크(2안 트루 블랙 + 코발트 엣지): 캔버스 #040507 · 카드 #0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 테두리 · 링 #3B82F6 · 기본 버튼 흰색/검정 잉크',
+    dCanvas === rgb('#040507') && dCard === rgb('#0C0E12') && dBorder === rgb('#1C2029') && dHero === rgb('#10141C') && dHeroBorder === rgb('#2E5CC5') && dRing === rgb('#3B82F6') && dAdd === rgb('#FFFFFF') && dAddInk === rgb('#0A0C10'),
+    JSON.stringify({ dCanvas, dCard, dBorder, dHero, dHeroBorder, dRing, dAdd, dAddInk, dActive }));
+  const dDone = css(pc, $('#h41-today .h41-item.is-done .h41-item-title', pc), 'color');
+  add('B2 다크 완료 행: 가라앉은 잉크 + 취소선 유지', dDone !== css(pc, $('#h41-today .h41-item:not(.is-done) .h41-item-title', pc), 'color'), 'done=' + dDone);
+
+  st.setTheme('light'); await sleep(350);
+  const lCanvas = css(pc, $('#today-view', pc), 'backgroundColor');
+  const lHero = css(pc, $('#h41-today', pc), 'backgroundColor');
+  const lCard = css(pc, $('#h41-unsched', pc), 'backgroundColor');
+  const lBorder = css(pc, $('#h41-unsched', pc), 'borderTopColor');
+  const lInner = css(pc, $('.h41-progress-card', pc), 'backgroundColor');
+  const lAdd = css(pc, $('#nlp-form .nlp-submit', pc), 'backgroundColor');
+  const lActive = css(pc, $('.h41-rail-nav .h41-nav-item.is-active', pc), 'backgroundColor');
+  const lTodayCell = css(pc, $('.h41-cal-day.is-today', pc), 'backgroundColor');
+  add('B3 라이트(1안 에어리 스카이·라벤더): 캔버스 #F5F7FA · 카드 #FFFFFF/#E6EAF0 · 히어로 #E7EEFF + 내부 #FFFFFF · 기본 버튼/활성 아이콘/오늘 날짜 #11131A',
+    lCanvas === rgb('#F5F7FA') && lHero === rgb('#E7EEFF') && lCard === rgb('#FFFFFF') && lBorder === rgb('#E6EAF0') && lInner === rgb('#FFFFFF') && lAdd === rgb('#11131A') && lActive === rgb('#11131A') && lTodayCell === rgb('#11131A'),
+    JSON.stringify({ lCanvas, lHero, lCard, lBorder, lInner, lAdd, lActive, lTodayCell }));
+
+  $('#home-nav [data-theme-toggle]', pc).click(); await sleep(250);
+  const t1 = doc.documentElement.dataset.theme || 'dark';
+  $('#home-nav [data-theme-toggle]', pc).click(); await sleep(250);
+  const t2 = doc.documentElement.dataset.theme || 'dark';
+  $('#home-nav [data-theme-toggle]', pc).click(); await sleep(250);
+  const t3 = doc.documentElement.dataset.theme || 'dark';
+  const hCard = css(pc, $('#h41-unsched', pc), 'backgroundColor');
+  add('B4 레일 테마 버튼 3단 순환(라이트→혼합→다크→라이트) · 혼합 모드에서 흰 카드 유지 · 다크 복귀', t1 === 'hybrid' && t2 === 'dark' && t3 === 'light' && css(pc, $('#h41-unsched', pc), 'backgroundColor') === rgb('#FFFFFF'),
+    [t1, t2, t3].join('→'));
+  st.setTheme('dark'); await sleep(250);
+
+  /* ================= C. 필수 확인 알약 모달 동작 ================= */
+  // 기존 열린 질문은 보관 처리해 새 시나리오만 남긴다
+  SV(pc).questions.filter((q) => q.status === 'open' || q.status === 'snoozed').forEach((q) => st.snoozeQuestion(q.id, 'archive'));
+  await sleep(250);
+  // 새 필수 확인 항목 생성 → 다시 홈 진입 시 모달 재표시
+  st.addItem({ title: '셀프테스트 지난 일', dueAt: (() => { const p = today.split('-').map(Number); const x = new win.Date(p[0], p[1] - 1, p[2] - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })(), scheduledAt: null, category: 'life' });
+  await sleep(300);
+  LAPI(pc).setPcView('canvas'); await sleep(600);
+  LAPI(pc).setPcView('today'); await sleep(700);
+  const pillReopen = !$('#h41-pill-modal', pc).hidden;
+  const pillText2 = $('#h41-pill', pc).innerText;
+  add('C1 홈 재진입 시 새 필수 확인 알약 모달 자동 표시', pillReopen && /셀프테스트 지난 일/.test(pillText2), pillText2.replace(/\n/g, ' ').slice(0, 90));
+
+  // '오늘로' → 오늘 할 일로 이동
+  $('[data-h41-pill-act="today"]', pc).click();
+  await sleep(400);
+  const movedToday = Object.values(SV(pc).items).find((i) => i.title === '셀프테스트 지난 일');
+  add('C2 알약 "오늘로" → 지난 항목이 오늘 할 일로 이동 · 오늘 목록에 표시', movedToday && movedToday.dueAt === today && !!$$('#h41-today .h41-item .h41-item-title', pc).find((b) => b.textContent === '셀프테스트 지난 일'), JSON.stringify({ due: movedToday && movedToday.dueAt }));
+
+  // 새 필수 확인 → '내일로'
+  await st.addItem({ title: '셀프테스트 내일로', dueAt: (() => { const p = today.split('-').map(Number); const x = new win.Date(p[0], p[1] - 1, p[2] - 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })(), category: 'life' });
+  LAPI(pc).setPcView('canvas'); await sleep(500);
+  LAPI(pc).setPcView('today'); await sleep(700);
+  let pillNow = $('#h41-pill', pc).innerText;
+  if (!/셀프테스트 내일로/.test(pillNow)) { // 다른 필수 확인이 먼저면 그 항목에도 내일로 동작
+    pillNow = '';
+  }
+  const tb = $('[data-h41-pill-act="tomorrow"]', pc);
+  if (tb) tb.click();
+  await sleep(350);
+  const nxt = Object.values(SV(pc).items).find((i) => i.title === '셀프테스트 내일로');
+  const tm = (() => { const p = today.split('-').map(Number); const x = new win.Date(p[0], p[1] - 1, p[2] + 1); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; })();
+  add('C3 알약 "내일로" → 내일 날짜로 이동(다가오는 일정)', !!tb && nxt && (nxt.dueAt === tm || nxt.scheduledAt === tm), JSON.stringify({ due: nxt && nxt.dueAt, expect: tm, pill: pillNow.slice(0, 40) }));
+
+  // 남은 알약 모두 미정으로 처리 → 닫힘
+  for (let k = 0; k < 6; k += 1) {
+    if ($('#h41-pill-modal', pc).hidden) break;
+    const ub = $('[data-h41-pill-act="unsched"]', pc);
+    if (!ub) break;
+    ub.click();
+    await sleep(300);
+  }
+  add('C4 남은 필수 확인 "미정" 처리 → 미정으로 이동 · 모두 처리하면 모달 닫힘', $('#h41-pill-modal', pc).hidden, 'hidden=' + $('#h41-pill-modal', pc).hidden);
+
+  /* ================= D. 3방향 드래그 & 드롭 ================= */
+  st.setTheme('dark'); await sleep(250);
+  // D1: 오늘 → 미정
+  {
+    const id = $$('#h41-today .h41-item', pc).map((r) => r.dataset.h41Item).find((x) => { const it = SV(pc).items[x]; return it && it.title === '계란 1판 사 오기 (와마트)'; });
+    const src = $(`#h41-today .h41-item[data-h41-item="${id}"]`, pc);
+    fireDrag(pc, src, $('#h41-unsched', pc));
+    await sleep(350);
+    const it = SV(pc).items[id];
+    add('D1 오늘 → 미정 드래그: 날짜 해제(dueAt/scheduledAt null) · 미정 목록으로 이동', it && !it.dueAt && !it.scheduledAt && !!$(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc), JSON.stringify({ due: it && it.dueAt, sched: it && it.scheduledAt }));
+  }
+  // D2: 미정 → 다가오는 일정: 맨 위 00.00 + 날짜 입력 자동 오픈
+  {
+    const id = $$('#h41-unsched .h41-item', pc)[0].dataset.h41Item;
+    const src = $(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc);
+    fireDrag(pc, src, $('.h41-upcoming', pc));
+    await sleep(400);
+    const firstRow = $('#h41-side .h41-list-upcoming .h41-item', pc);
+    const inp = $('.h41-date-input', pc);
+    add('D2 미정 → 다가오는 일정 드래그: 맨 위에 00.00으로 올라오고 날짜 선택 입력이 즉시 열림(포커스)',
+      !!firstRow && firstRow.dataset.h41Item === id && firstRow.querySelector('.h41-item-date').textContent === '00.00' && !!inp && doc.activeElement === inp,
+      JSON.stringify({ first: firstRow && firstRow.dataset.h41Item === id, label: firstRow && firstRow.querySelector('.h41-item-date').textContent, input: !!inp, focused: !!inp && doc.activeElement === inp }));
+    if (inp) {
+      inp.value = addDaysStr(win, today, 5);
+      inp.dispatchEvent(new win.Event('change', { bubbles: true }));
+      await sleep(350);
+      const it = SV(pc).items[id];
+      const row = $(`#h41-side .h41-item[data-h41-item="${id}"]`, pc);
+      add('D3 날짜 선택 → 00.00 자리에 점 표기 날짜(MM.DD) 반영 · 다가오는 일정으로 확정', it && it.dueAt === addDaysStr(win, today, 5) && !!row && /^\d{2}\.\d{2}$/.test(row.querySelector('.h41-item-date').textContent) && !$('.h41-date-input', pc), JSON.stringify({ due: it && it.dueAt, label: row && row.querySelector('.h41-item-date').textContent }));
+      // D4: 다가오는 일정 → 오늘
+      const src2 = $(`#h41-side .h41-item[data-h41-item="${id}"]`, pc);
+      fireDrag(pc, src2, $('#h41-today', pc));
+      await sleep(350);
+      const it2 = SV(pc).items[id];
+      add('D4 다가오는 일정 → 오늘 드래그: 오늘 날짜로 이동', it2 && it2.dueAt === today && !!$(`#h41-today .h41-item[data-h41-item="${id}"]`, pc), JSON.stringify({ due: it2 && it2.dueAt }));
+    } else add('D3 날짜 선택 → 00.00 자리에 점 표기 날짜(MM.DD) 반영', false, 'no date input');
+  }
+  // D5: 오늘 → 다가오는 일정 (00.00 + 입력)
+  {
+    const id = $$('#h41-today .h41-item', pc).map((r) => r.dataset.h41Item).find((x) => SV(pc).items[x] && SV(pc).items[x].title === '장덕 광고 예약률 확인');
+    const src = $(`#h41-today .h41-item[data-h41-item="${id}"]`, pc);
+    fireDrag(pc, src, $('.h41-upcoming', pc));
+    await sleep(400);
+    const firstRow = $('#h41-side .h41-list-upcoming .h41-item', pc);
+    add('D5 오늘 → 다가오는 일정 드래그도 맨 위 00.00 + 날짜 선택 입력 자동 오픈', !!firstRow && firstRow.dataset.h41Item === id && firstRow.querySelector('.h41-item-date').textContent === '00.00' && !!$('.h41-date-input', pc), firstRow && firstRow.querySelector('.h41-item-date').textContent);
+    const inp = $('.h41-date-input', pc);
+    if (inp) { inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300); }
+    const it = SV(pc).items[id];
+    add('D6 날짜 선택 Esc 취소 → 미정으로 복귀(날짜 없음 · 입력 닫힘)', it && !it.dueAt && !!$(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc) && !$('.h41-date-input', pc), JSON.stringify({ due: it && it.dueAt }));
+  }
+
+  /* ================= E. 회귀 보존 ================= */
+  // E1: r39 프로젝트 완료 팝업 + 폭죽(팝업 정중앙 · 52개)
+  {
+    const edges = SV(pc).edges.filter((e) => e.type === 'parent_child' && e.from === ids.p1);
+    const todo = edges.map((e) => SV(pc).items[e.to]).find((i) => i.status !== 'done');
+    if (todo) st.toggleDone(todo.id);
+    await sleep(400);
+    const cel = $('#hm-celebrate', pc);
+    const bits = $$('#hm-confetti .hm-confetti-bit', pc);
+    const modal = cel.querySelector('.hm-modal').getBoundingClientRect();
+    const b0 = bits[0];
+    add('E1 r39 보존: 프로젝트 100% 전이 → 완료 팝업 + 방사형 폭죽 52개가 팝업 정중앙에서 시작',
+      !cel.hidden && bits.length === 52 && b0 && Math.abs(parseFloat(b0.style.left) - (modal.left + modal.width / 2)) <= 1 && Math.abs(parseFloat(b0.style.top) - (modal.top + modal.height / 2)) <= 1,
+      `bits=${bits.length} origin=${b0 && b0.style.left},${b0 && b0.style.top} modal=${Math.round(modal.left + modal.width / 2)},${Math.round(modal.top + modal.height / 2)}`);
+    const keep = $('#hm-celebrate-keep', pc);
+    if (keep) keep.click();
+    await sleep(200);
+  }
+  // E2: 프로젝트 카드 인라인 이름 수정 · 우클릭 메뉴
+  {
+    const card = $(`.h41-proj-card[data-proj-id="${ids.p2}"]`, pc);
+    const editBtn = card.querySelector('[data-h41-act="proj-rename"]');
+    editBtn.click();
+    await sleep(200);
+    const inp = $('.h41-proj-rename', pc);
+    if (inp) { inp.value = '온누리랩 리뉴얼'; inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); }
+    await sleep(350);
+    const renamed = SV(pc).items[ids.p2].title === '온누리랩 리뉴얼';
+    const card2 = $(`.h41-proj-card[data-proj-id="${ids.p2}"]`, pc);
+    card2.dispatchEvent(new win.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 600, clientY: 800, button: 2 }));
+    await sleep(200);
+    const menu = $('.h41-ctx', pc);
+    add('E2 r34 보존: 프로젝트 카드 호버 ✎ 이름 수정(인라인) · 우클릭 메뉴(캔버스에서 보기/이름 수정/삭제)',
+      renamed && !!menu && ['open', 'rename', 'delete'].every((k) => !!menu.querySelector(`[data-h41-proj-menu="${k}"]`)),
+      JSON.stringify({ renamed, menu: !!menu }));
+    if (menu) menu.remove();
+  }
+  // E3: 프로젝트 카드 순서 변경(reorderProjects)
+  {
+    const order0 = $$('.h41-proj-card', pc).map((c) => c.dataset.projId);
+    const first = order0[order0.length - 1];
+    const next = [first].concat(order0.slice(0, order0.length - 1));
+    st.reorderProjects(next, { label: '프로젝트 순서 변경' });
+    await sleep(350);
+    const order1 = $$('.h41-proj-card', pc).map((c) => c.dataset.projId);
+    add('E3 프로젝트 카드 순서(leftOrder) 반영', order1[0] === first && order1.join(',') === next.join(','), order0.join(',') + ' → ' + order1.join(','));
+  }
+  // E4: Ctrl+F 빠른 입력
+  {
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'f', ctrlKey: true, bubbles: true, cancelable: true }));
+    await sleep(300);
+    const opened = !$('#quick-input-overlay', pc).hidden;
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(200);
+    add('E4 Ctrl+F 자연어 빠른 입력 모달 열림/닫힘', opened && $('#quick-input-overlay', pc).hidden, 'opened=' + opened);
+  }
+  // E5: 캔버스 전환 · 복귀
+  {
+    LAPI(pc).setPcView('canvas'); await sleep(700);
+    const c1 = doc.body.classList.contains('canvas-mode') && !doc.body.classList.contains('today-mode');
+    LAPI(pc).setPcView('today'); await sleep(700);
+    const c2 = doc.body.classList.contains('today-mode');
+    add('E5 홈 ↔ 캔버스 전환 정상(캔버스 모드에서 홈 숨김 · 복귀 시 홈 활성)', c1 && c2, JSON.stringify({ c1, c2 }));
+  }
+  // E6: 타이머 모달
+  {
+    $('#home-nav [data-h41-nav="timer"]', pc).click();
+    await sleep(300);
+    const open = !$('#h41-timer-modal', pc).hidden && !!$('#h41-timer-body .tw-focus', pc);
+    $('#h41-timer-close', pc).click();
+    await sleep(200);
+    add('E6 ⏱ 타이머·스톱워치 모달(홈 카드 아님) 열림/닫힘', open && $('#h41-timer-modal', pc).hidden, 'open=' + open);
+  }
+  // E7: 페이지 오류 0
+  add('E7 페이지 오류 0', errs.length === 0, JSON.stringify(errs.slice(0, 3)));
+}
+
+function addDaysStr(win, dateStr, n) {
+  const p = dateStr.split('-').map(Number);
+  const x = new win.Date(p[0], p[1] - 1, p[2] + n);
+  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
+}
+
+(async function main() {
+  try { await runPc(); } catch (e) { add('r41 시나리오 예외 없음', false, e && e.stack ? e.stack : e); }
+  add('총계', failed === 0 && passed > 0, `통과 ${passed} · 실패 ${failed}`);
+  window.__r41done = true;
+})();
+</script>
+</body>
+</html>
