@@ -1,0 +1,293 @@
+{
+ "commit": "6d331cd",
+ "assetVersion": "r17-20261231i",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "36c2a0c7e134c2b1",
+   "live": "36c2a0c7e134c2b1",
+   "match": true
+  },
+  "styles.css": {
+   "local": "2dbca3e1fc9893b9",
+   "live": "2dbca3e1fc9893b9",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "304c066ea2673c2f",
+   "live": "304c066ea2673c2f",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "387fc003e7a93640",
+   "live": "387fc003e7a93640",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "f38e30a9b9525aca",
+   "live": "f38e30a9b9525aca",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "668524a991408c7b",
+   "live": "668524a991408c7b",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "f5912742a0ae55ef",
+   "live": "f5912742a0ae55ef",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "99ff3de8b95b7b54",
+   "live": "99ff3de8b95b7b54",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "0720f0b300484972",
+   "live": "0720f0b300484972",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "b0ff4c96e2a027f2",
+   "live": "b0ff4c96e2a027f2",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "536b472a2290bc99",
+   "live": "536b472a2290bc99",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "3a2e959d4ea54072",
+   "live": "3a2e959d4ea54072",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "948e2d9f08857570",
+   "live": "948e2d9f08857570",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "be181fd69f7776d7",
+   "live": "be181fd69f7776d7",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "940a80afa7c448bc",
+   "live": "940a80afa7c448bc",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 97,
+  "failed": 1,
+  "total": 99,
+  "page_errors": [],
+  "failed_results": [
+   "F34 r47/r48 리사이즈 스마트 가이드 — vGuideOn:false (aligned:true, tRight 1070 = uR 1070)"
+  ],
+  "note": "이 브라우저(1920×945, DPR 1)에서 F34 는 r48 기준(원격 git a783b25 · raw.githack)에서도 동일하게 실패한다(vGuideOn:false) — r49 변경과 무관한 기존 환경 플레이크. F30 도 r48·r49 첫 실행에서 간헐 실패했고 r49 3차 실행에서는 통과. r49 신규 검사 F51·F52·F53·F54 는 모두 PASS.",
+  "r49_checks": {
+   "F51": true,
+   "F52": true,
+   "F53": true,
+   "F54": true
+  },
+  "r48_baseline_same_browser": {
+   "total": 95,
+   "failed_tests": [
+    "F6",
+    "F30",
+    "F34"
+   ]
+  }
+ },
+ "checks": {
+  "sticky_alignment_live_1920x945": {
+   "zoom": 0.85,
+   "pairs": [
+    {
+     "node": "중소기업 취업자 소득세 감면",
+     "nodeTop": 163,
+     "stickyTop": 163,
+     "topDiff": 0,
+     "nodeRight": 1141,
+     "stickyLeft": 1175,
+     "stateNodeY": -59,
+     "stateStickyY": -59,
+     "stickyH": 300
+    },
+    {
+     "node": "월세 세액 공제",
+     "nodeTop": 441,
+     "stickyTop": 441,
+     "topDiff": 0,
+     "nodeRight": 1141,
+     "stickyLeft": 1175,
+     "stateNodeY": 269,
+     "stateStickyY": 269,
+     "stickyH": 280
+    },
+    {
+     "node": "병원 보험금",
+     "nodeTop": 702,
+     "stickyTop": 702,
+     "topDiff": 0,
+     "nodeRight": 1141,
+     "stickyLeft": 1175,
+     "stateNodeY": 577,
+     "stateStickyY": 577,
+     "stickyH": 240
+    }
+   ]
+  },
+  "sticky_link_dark": {
+   "count": 3,
+   "tag": "path",
+   "d": "M 712 -35 H 732 V 91 H 752",
+   "stroke": "rgba(250, 204, 21, 0.78)",
+   "strokeWidth": "1.8px",
+   "dasharray": "6px, 4px",
+   "opacity": "1",
+   "vectorEffect": "non-scaling-stroke"
+  },
+  "sticky_link_light": {
+   "count": 3,
+   "stroke": "rgba(180, 130, 10, 0.65)",
+   "strokeWidth": "1.8px",
+   "dasharray": "6px, 4px",
+   "opacity": "1"
+  },
+  "sticky_header": {
+   "text": "↳ 중소기업 취업자 소득세 감면",
+   "fontSize": "11px",
+   "fontWeight": "400",
+   "opacity": "0.55",
+   "light": {
+    "fontSize": "11px",
+    "fontWeight": "400",
+    "opacity": "0.55",
+    "color": "rgb(26, 46, 5)"
+   }
+  },
+  "toolbar": {
+   "viewport": 1920,
+   "strip": {
+    "l": 64,
+    "r": 1920,
+    "scrollWidth": 1856,
+    "clientWidth": 1856
+   },
+   "toolbar": {
+    "l": 1259,
+    "r": 1898,
+    "w": 639,
+    "scrollWidth": 639,
+    "clientWidth": 639
+   },
+   "cleanButton": {
+    "id": "btn-clean-empty",
+    "l": 1583,
+    "r": 1665,
+    "w": 82,
+    "h": 36,
+    "inView": true
+   },
+   "buttons": [
+    {
+     "id": "btn-add-node",
+     "w": 72
+    },
+    {
+     "id": "btn-add-sticky",
+     "w": 80
+    },
+    {
+     "id": "btn-align-inner",
+     "w": 68
+    },
+    {
+     "id": "btn-auto-arrange",
+     "w": 68
+    },
+    {
+     "id": "btn-clean-empty",
+     "w": 82
+    },
+    {
+     "id": "btn-canvas-filter",
+     "w": 102
+    },
+    {
+     "id": "btn-multi-select",
+     "w": 68
+    },
+    {
+     "id": "btn-minimap",
+     "w": 32
+    }
+   ],
+   "filterChipsW": 183,
+   "toolbarContentW": 644,
+   "needAt1280WithChips": 934,
+   "needAt1280NoChips": 743,
+   "fit1280": true,
+   "fit1440": true,
+   "note": "1280px 기준: 레일 64 + 툴스트립 패딩 34 + 필터 칩 183 + 간격 8 + 툴바 콘텐츠 644 = 934 ≤ 1280 → 잘림 없음. 1440px 는 r41-selftest F43·F37 실측(툴스트립 1376=1376 · 툴바 779..1418 · + 새 노드 버튼 화면 안)으로도 확인."
+  },
+  "cleanup_live_ui": {
+   "before": {
+    "items": 9,
+    "nodes": 8,
+    "stickies": 4
+   },
+   "created_via_ui": [
+    "+ 새 노드 → 새 작업 (빈 목록)",
+    "+ 포스트잇 → 제목 없는 메모 (빈 포스트잇)"
+   ],
+   "toast": "빈 항목 2개를 정리했어요 (프로젝트 0 · 목록 1 · 포스트잇 1)",
+   "toast_action": "되돌리기 (Ctrl+Z)",
+   "after_click": "새 작업 노드·빈 포스트잇 제거(항목·노드·포스트잇) · 클러스터(연말정산 체크) 유지",
+   "undo_click": "상단바 되돌리기 1회 → 새 작업 노드·제목 없는 메모 복원 · 토스트 \"실행 취소했어요.\" · 다시 실행 활성화"
+  }
+ },
+ "shots": [
+  "/workspace/browser/r49-LIVE-sticky-aligned-2026-12-31-175159.png",
+  "/workspace/browser/r49-LIVE-cleanup-toolbar-2026-12-31-175220.png",
+  "/workspace/browser/r49-LIVE-sticky-aligned-light-2026-12-31-175252.png"
+ ]
+}

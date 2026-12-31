@@ -2927,3 +2927,54 @@ python3 verification/run_dom_smoke.py
 - 커스텀 홈 배치(절대 위치)에서 카드 세로 좌표는 "가로로 겹치는 위쪽 카드들의 바닥 + 16px" 로 계산된다. 왼쪽 열을 비워 놓고 오른쪽 캘린더가 길면 그 오른쪽 아래 카드만 따라 내려간다. 기본 배치(정렬된 그리드)는 그대로다.
 - 상단바 테마 스위치와 캔버스 내비는 `mobile.js` 모바일 화면에는 적용하지 않았다(데스크톱 전용, `mobile.js` 기능 변경 0).
 - 라이트 그림자 완화는 `html[data-theme="light"]` 한정이며 혼합(hybrid)·다크 규칙은 손대지 않았다.
+
+### 68. r49 — 캔버스 빈 항목 정리 버튼 · 내부 정렬 포스트잇 수평 정렬 · 포스트잇 연결선 시인성 · 소속 헤더 연하게 — 자산 버전 `r17-20261231i`
+
+#### 68.1 요청 (2026-12-31)
+- `"그리고 노드에 그것도 추가하자 빈항목 제거. 빈 프로젝트나 빈목록이나 빈포스트잇은 다 삭제하는거야"` — 캔버스 툴바에 빈 항목 정리 버튼.
+- `"그리고 내부정렬 기준이 뭐야 포스트잇은 이러면 안되지 않나?"`(스크린샷: `attachments/2026-12-31/photo-62cf00914fb84863aa05ab997e7eec9f.jpg`) — 내부 정렬 후 두 번째 자식의 포스트잇이 앞 포스트잇에 밀려 대각선 아래로 어긋나던 문제.
+- `"그리고 포스트잇 연결선 너무 약해서 안보여"` — 부모 노드 ↔ 포스트잇 점선 시인성.
+- `"포스트잇 어디 카테고리꺼인지 쓴거 그거 제목?좀 연해도 될듯 . 내용이랑 너무 겹친다"` — 포스트잇 상단 `↳ …` 소속 헤더를 연하게.
+
+#### 68.2 변경
+- `prototype/src/store.js`
+  - **`findEmptyItems(state)` / `isEmptyNodeTitle(raw)` / `cleanEmptyItems(meta)`** 추가.
+    - 빈 프로젝트·빈 목록(할 일 노드): 제목이 비었거나 기본 플레이스홀더(`''`, `제목 없음`, `새 작업`, `새 노드`, `새 프로젝트`, `새 할 일`, `새 목록`, `메모`, `체크리스트` 등)이고 메모·내용 있는 부착 포스트잇·내용 있는 하위 작업이 하나도 없을 때만. 제목이 실제로 적힌 프로젝트(`온누리랩` 등)는 하위가 없어도 유지하고, 빈 제목이어도 내용 있는 하위 작업·부착 포스트잇이 있으면 유지한다(하위 빈 작업은 재귀 판정).
+    - 빈 포스트잇: `isEmptyNoteItem`(메모 원본)·`isEmptySticky`(레거시 포스트잇)로 내용이 없는 것만.
+    - 삭제는 `commit` 1회(= Undo 1단계)로 항목·노드·포스트잇·연결·그룹·질문 링크를 함께 정리하고 상위 진행률을 재계산한다.
+  - **`computeInPlaceLayout`**: 노드 행 높이 `rowH(id) = max(노드 높이, 자기 부착 포스트잇 더미 높이 stickyStackH)` 도입. 티디 트리 세로 배치와 각 깊이 열 배치에서 앞 행 바닥(`prevRowBottom = y + rowH`) + `GAP_Y(28)` 아래에서 다음 형제 노드가 시작하도록 변경 → 포스트잇이 소유 노드와 같은 top 에 수평 정렬되고(대각선 드리프트 0), 포스트잇이 노드보다 길어도 다음 노드·포스트잇과 겹치지 않는다.
+- `prototype/src/canvas.js`
+  - `renderStickyLinks()`: 포스트잇이 노드 오른쪽에 있으면 노드 오른쪽 중앙 → 포스트잇 왼쪽 중앙을 잇는 엘보 `path`(`M x1 y1 H midX V y2 H x2`, 같은 높이면 `H x2`), 그 외에는 기존 직선 `line`. 인라인 `stroke: c.border` 제거(테마별 색·굵기·점선은 CSS).
+- `prototype/styles.css` (r49 블록 추가)
+  - `.sticky-link-layer .sticky-link`: 다크 = `rgba(250, 204, 21, 0.78)` · `1.8px` · `stroke-dasharray: 6 4` · `opacity: 1`. `html:is([data-theme="light"], [data-theme="hybrid"])` = `rgba(180, 130, 10, 0.65)` · `1.8px`.
+  - `.sticky .sticky-head .sticky-tab`: `font-size: calc(11px * var(--ui-scale) * var(--zoom-comp, 1))` · `font-weight: 400` · `letter-spacing: 0.01em` · `opacity: 0.55`.
+- `prototype/index.html`
+  - 캔버스 툴바 정리 그룹(전체 정렬 옆)에 `<button id="btn-clean-empty">빈 항목 정리</button>` 추가. 자산 버전 `r17-20261231i`.
+- `prototype/src/app.js`
+  - `#btn-clean-empty` 클릭 → `store.cleanEmptyItems({ label: '빈 항목 정리' })` → 성공 토스트 `빈 항목 N개를 정리했어요 (프로젝트 X · 목록 Y · 포스트잇 Z)` + `되돌리기 (Ctrl+Z)` 액션, 정리할 것이 없으면 `정리할 빈 항목이 없어요.`
+- `prototype/tests/r41-selftest.html` (95 → **99검사**): **F51**(빈 항목 정리 버튼·일괄 삭제·유지 대상·토스트·Undo 1회·빈 항목 없음), **F52**(내부 정렬 포스트잇 수평 정렬 · DOM top 차이 ≤1.5px · 겹침 0), **F53**(연결선 엘보 path · 다크/라이트 stroke·1.8px·dash 6 4), **F54**(소속 헤더 11px·400·0.55 다크/라이트) 추가.
+- `verification/run_static_checks.py` **825 → 832검사** · `verification/logic_tests.js` **808 → 815검사**(섹션 49: findEmptyItems/cleanEmptyItems/Undo · 내부 정렬 수평 정렬 7건).
+- `mobile.js` 는 자산 버전 문자열 외 기능 변경 없음.
+
+#### 68.3 검증 (로컬 순수 로직 + 라이브 브라우저 1920×945 · 1440×900 iframe)
+- `run_logic_tests.py` **815 / 815** · `run_static_checks.py` **832 / 832**(대비 264 / 264) · `run_dom_smoke.py` **54 / 54**.
+- `tests/r41-selftest.html`(라이브 Pages · iframe `isolated=1`) **99행 중 97 PASS · 1 FAIL(F34) + 총계 FAIL** — r49 신규 **F51·F52·F53·F54 모두 PASS**.
+  - **F34 실패는 r49 변경과 무관한 기존 환경 플레이크**: 같은 브라우저에서 r48 기준(`a783b25` · raw.githack)을 실행해도 F34(`vGuideOn:false`, `aligned:true`, `tRight 1070 = uR 1070`)가 동일하게 실패하고 F30 도 간헐 실패했다. r49 3차 실행에서 F30 은 통과.
+- 라이브 실측(`?isolated=1`, 실제 동기화 문서에 쓰기 없음 · 1920×945):
+  - 내부 정렬 후 3개 자식 노드·포스트잇 **top 차이 0px**(163/163 · 441/441 · 702/702) · 상태 y 동일(-59 · 269 · 577) · 포스트잇 left 1175 > 노드 right 1141 · 노드 간격 300+28 · 280+28.
+  - 연결선: `path` 3개 · `d="M 712 -35 H 732 V 91 H 752"` 엘보 · 다크 `rgba(250, 204, 21, 0.78)` / 라이트 `rgba(180, 130, 10, 0.65)` · `1.8px` · `6px, 4px` · opacity 1.
+  - 소속 헤더 `↳ 중소기업 취업자 소득세 감면`: 다크·라이트 모두 `11px` · `400` · opacity `0.55`.
+  - 툴바: 툴스트립 `scrollWidth = clientWidth = 1856` · 툴바 639px · `빈 항목 정리` 82×36 · 화면 안(1583..1665) · 1280px 환산 필요 폭 **934px**(필터 칩 포함) · 743px(칩 없음) ≤ 1280 → 잘림 없음.
+  - 빈 항목 정리 UI 실동작: `+ 새 노드`(새 작업) · `+ 포스트잇`(제목 없는 메모) 생성 → 클릭 → 토스트 `빈 항목 2개를 정리했어요 (프로젝트 0 · 목록 1 · 포스트잇 1)` + 되돌리기 → 빈 항목만 사라지고 클러스터 유지 → 상단바 되돌리기 1회로 둘 다 복원(`실행 취소했어요.`).
+
+#### 68.4 배포·라이브 검증
+- `main` **`6d331cd`** 푸시 · Pages 배포 완료 · 라이브 자산 버전 `r17-20261231i`.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r49_live_report.json`).
+- 라이브 캡처: `browser/r49-LIVE-sticky-aligned-2026-12-31-175159.png` · `browser/r49-LIVE-cleanup-toolbar-2026-12-31-175220.png` · `browser/r49-LIVE-sticky-aligned-light-2026-12-31-175252.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 68.5 참고·한계
+- 빈 항목 판별은 내용 기준이다 — 제목이 실제로 적힌 항목(예: `온누리랩` 프로젝트, 하위 0개)과 메모·내용 있는 부착 포스트잇·내용 있는 하위 작업이 있는 항목은 제목이 비어 있어도 지우지 않는다. 날짜만 있고 제목·내용이 없는 항목은 빈 항목으로 본다.
+- 내부 정렬에서 잠긴 포스트잇·잠긴 노드는 장애물로 남으므로, 이들과 겹치는 자리에서는 예외적으로 포스트잇이 아래로 밀릴 수 있다(겹침 방지 우선).
+- 연결선 엘보는 포스트잇이 노드 오른쪽에 있을 때 적용되고, 왼쪽·위·아래에 있으면 기존 직선(rectEdgePoints)을 쓴다.
+- 혼합(hybrid) 테마는 캔버스가 라이트 배경이라 라이트 색(`rgba(180,130,10,0.65)`)을 쓴다.
