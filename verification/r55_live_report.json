@@ -1,0 +1,265 @@
+{
+ "commit": "b3583d1",
+ "assetVersion": "r17-20270101e",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "c6dba36f8df3fded",
+   "live": "c6dba36f8df3fded",
+   "match": true
+  },
+  "styles.css": {
+   "local": "7744a6a8f5273d72",
+   "live": "7744a6a8f5273d72",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "037341bc61b01b80",
+   "live": "037341bc61b01b80",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "3e92713219356be9",
+   "live": "3e92713219356be9",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "59e18546833b7a16",
+   "live": "59e18546833b7a16",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "af09f34121f380a4",
+   "live": "af09f34121f380a4",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "bdb2261436953127",
+   "live": "bdb2261436953127",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "e9ba06ac1a6e8cba",
+   "live": "e9ba06ac1a6e8cba",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "9b8f450b89537212",
+   "live": "9b8f450b89537212",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "988e36f62a613199",
+   "live": "988e36f62a613199",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "ae3f1a15cb9baaeb",
+   "live": "ae3f1a15cb9baaeb",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "b3aae7b2b20a1486",
+   "live": "b3aae7b2b20a1486",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "b921f12fbb071deb",
+   "live": "b921f12fbb071deb",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "c9955b5f889006cc",
+   "live": "c9955b5f889006cc",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "51b0b3aa9720c8e0",
+   "live": "51b0b3aa9720c8e0",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "f39242915cee87cc",
+   "live": "f39242915cee87cc",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 126,
+  "failed": 0,
+  "total": 126,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "homeLayout": {
+  "summaryGone": true,
+  "headDisp": "none",
+  "headH": 0,
+  "nlpForm": {
+   "x": 84,
+   "y": 70,
+   "w": 1328,
+   "h": 60,
+   "cx": 748,
+   "cy": 100,
+   "r": 1412,
+   "b": 130
+  },
+  "submitCy": 100,
+  "iconCy": 100,
+  "inputCy": 100,
+  "topbarBottom": 56,
+  "gap": 14,
+  "gridY": 146,
+  "projects": {
+   "x": 84,
+   "y": 612,
+   "w": 1012,
+   "h": 187,
+   "cx": 590,
+   "cy": 705.5,
+   "r": 1096,
+   "b": 799
+  }
+ },
+ "homeMini": {
+  "dx": 0,
+  "dy": 0,
+  "ringBefore": {
+   "x": 1196,
+   "y": 658,
+   "w": 132,
+   "h": 132,
+   "cx": 1262,
+   "cy": 724,
+   "r": 1328,
+   "b": 790
+  },
+  "ringFloat": {
+   "x": 1188,
+   "y": 650,
+   "w": 148,
+   "h": 148,
+   "cx": 1262,
+   "cy": 724,
+   "r": 1336,
+   "b": 798
+  },
+  "floatBox": {
+   "x": 1176,
+   "y": 640,
+   "w": 172,
+   "h": 168,
+   "cx": 1262,
+   "cy": 724,
+   "r": 1348,
+   "b": 808
+  },
+  "after900": {
+   "dx": 0,
+   "dy": 0
+  }
+ },
+ "canvasDrag": {
+  "timer": {
+   "dx": 90,
+   "dy": 68,
+   "tab": "timer",
+   "mini": false,
+   "wsFocus": {
+    "x": 458,
+    "y": 210
+   }
+  },
+  "stopwatch": {
+   "dx": -84,
+   "dy": 58,
+   "tab": "stopwatch",
+   "mini": false
+  }
+ },
+ "canvasMini": {
+  "dx": 0,
+  "dy": 0,
+  "ringBefore": {
+   "x": 504,
+   "y": 448,
+   "w": 132,
+   "h": 132,
+   "cx": 570,
+   "cy": 514,
+   "r": 636,
+   "b": 580
+  },
+  "ringFloat": {
+   "x": 496,
+   "y": 440,
+   "w": 148,
+   "h": 148,
+   "cx": 570,
+   "cy": 514,
+   "r": 644,
+   "b": 588
+  },
+  "floatBox": {
+   "x": 484,
+   "y": 430,
+   "w": 172,
+   "h": 168,
+   "cx": 570,
+   "cy": 514,
+   "r": 656,
+   "b": 598
+  },
+  "after950": {
+   "dx": 0,
+   "dy": 0
+  }
+ },
+ "checks": {
+  "selftest_ok": true,
+  "sha_ok": true,
+  "home_summary_gone": true,
+  "nlp_height_60": true,
+  "home_mini_delta_ok": true,
+  "canvas_drag_timer_ok": true,
+  "canvas_drag_stopwatch_ok": true,
+  "canvas_mini_delta_ok": true,
+  "canvas_drag_stopwatch_note": "라이브 실측 dy +58px — 드래그 +58 은 이웃 위젯 스냅(마그네틱)으로 2px 보정된 값(셀프테스트 F78 표준 조건은 +70/70 통과)"
+ },
+ "page_errors": [],
+ "console_errors_warnings": [],
+ "screenshots": [
+  "browser/r55-LIVE-canvas-drag-moved.png",
+  "browser/r55-LIVE-canvas-mini-exact.png",
+  "browser/r55-LIVE-home-mini-exact.png"
+ ]
+}

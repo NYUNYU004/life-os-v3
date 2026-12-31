@@ -3287,3 +3287,63 @@ python3 verification/run_dom_smoke.py
 #### 73.5 참고·한계
 - 잠금은 미니 중 `#h41-focus` 에 인라인 `min-height`(잠금 높이 `data-h41-slot-lock`)를 걸고, 미니가 풀리거나 홈이 아닌 보기·리사이즈 시작 시 해제한다. 잠금 높이는 `offsetHeight`(정수 레이아웃 높이)라 화면 전환 페이드·스케일(`scale(.985)`) 중에도 정확하고, 캔버스 보기에서 미니를 켠 경우 홈으로 돌아올 때 `render()` 에서 다시 잰다.
 - 플로팅 링 우클릭은 왼쪽 버튼 전용인 드래그·미니 토글 핸들러에 잡히지 않으며, 메뉴 항목 클릭은 기존 document 클릭 위임(`data-h41-focus-menu-act`)을 그대로 탄다.
+
+### 74. r55 — 캔버스 집중 도구 드래그 이동 · 미니(배경 제거) 진입 제자리 고정(Δ0px) · 홈 요약 카운트 줄 제거 + 자연어 입력 바 60px 확장 — 자산 버전 `r17-20270101e`
+
+#### 74.1 요청 (2027-01-01)
+- 사용자 제보: **"하 노드에서 타이머랑 스톱워치 이동안됨. 그리고 한번눌러서 배경제거할때 그 위치가 아니라 딴데로 이동한다니까??"**
+- **Bug 1** — 캔버스의 집중 도구(`focus`) 위젯이 드래그로 이동되지 않음. 원인: `canvas.js` `onPointerDown` 의 위젯 분기가 헤더(`.ws-w-head`)에서만 `startWidgetDrag` 를 시작했고, 본체는 `e.stopPropagation(); return;` 으로 끝났다. `.ws-w-focus-clean .ws-w-head` 는 우상단 24px 버튼 3개(× ⌄ ⋯)뿐이라 잡을 곳이 없어 사실상 이동 불가.
+- **Bug 2** — 미니(배경 제거 · `.tw-mini-float`)로 들어갈 때 링이 다른 자리로 튐. 원인 2가지:
+  1. `twToggleFocusMini` 는 전환 직전 앵커를 **위젯 상자 중심**으로 잡았고(링 중심이 아님), `applyFloatPos` 는 float 상자 중심을 앵커에 맞췄다.
+  2. `app.js` `applyLayout()` 끝의 `twSyncMiniAnchor()` 가 `miniAnchor = null` 로 앵커를 지우고 **미니로 이미 줄어든 뒤의 위젯 중심**을 다시 쟀다. `applyLayout` 은 모든 스토어 변경(renderAll)마다 불리므로 진입 직후에도 앵커가 지워져 링이 축소된 카드 중심으로 이동(캔버스 −68~103px, 홈 −18.5px).
+- (스티어링 추가 1) **"그리고 홈에 자연어 위에 할일 미정 프로젝트 뭐 개수센서 없애"** — 홈 자연어 입력 바 위 요약 줄(`오늘 1/3 · 미정 3 · 예정 2 · 프로젝트 6`, `#h41-summary`) 제거.
+- (스티어링 추가 2) **"자연어 높이를 늘려 차라리"** — 요약 줄이 쓰던 만큼 자연어 입력 바를 46px → 60px 로 확장(추가 버튼·스파크 아이콘·플레이스홀더 세로 가운데 정렬).
+- `mobile.js` 기능 변경 금지(자산 버전 문자열만). 라이브 검증은 `?isolated=1` ONLY — 실제 동기화 문서 `jenyu_il5EkdWuucIH` 쓰기 0.
+
+#### 74.2 변경
+- `prototype/src/canvas.js`
+  - `onPointerDown` 위젯 분기: `focus` 위젯(비미니)의 버튼 아닌 표면(링 둘레·링 밖 여백·스톱워치 빈 표면·탭 바깥 여백)을 잡으면 `startWidgetDrag(e, wId0, wsEl0, { deferCapture: true, focusBodyClick: true, focusMiniClick })` — 5px 이상 움직여야 이동(그 전까지 포인터 캡처 미룸). 탭(`.tw-tab`)·버튼(`▷ ↻` 등 `data-tw-act`)은 기존대로 클릭 전용.
+  - `finishWidgetDrag`: 이동 없는 클릭은 재렌더 없이 click 이벤트로 넘겨 `data-tw-act="mini-toggle"` 은 timewidgets 클릭 핸들러가 미니 토글, 빈 여백(`!focusMiniClick`)은 홈 카드처럼 `twToggleFocusMini()` 로 토글. 이동 뒤에는 기존 `wsClickSuppressUntil` 로 따라오는 click 차단.
+- `prototype/src/timewidgets.js`
+  - `focusViewKey()` · `focusAnchorInner(host, tab)` (타이머=`.tw-pane-timer .tw-ring-wrap`, 스톱워치=`.tw-pane-stopwatch`) · `measureFocusAnchor(host)` — **전환 직전 눈에 보이던 링/스톱워치 표시의 실제 화면 중심**(`getBoundingClientRect` 중심)을 앵커로.
+  - `twToggleFocusMini`: 미니 진입 시 저장 `miniPos` 삭제 후 `miniAnchorView = focusViewKey(); miniAnchor = measureFocusAnchor();` (이전에는 위젯 상자 중심).
+  - `applyFloatPos`: 플로팅 요소 안의 **보이는 링/스톱워치 표시 중심**이 `miniAnchor` 와 같아지도록 현재 float 위치에서 차이만큼 보정 후 최소 clamp → 렌더된 링 중심 Δ≤1px. 수동 드래그(`miniUserDragged && miniPos`)는 그대로 유지.
+  - `twSyncMiniAnchor`: 같은 화면에서 `applyLayout` 이 다시 불려도 앵커를 지우지 않고, **실제로 화면(홈↔캔버스)을 옮겼거나 앵커가 없을 때만** 재측정. 340/500ms 재적용 타이머도 앵커 유지(같은 화면에서는 같은 자리 재적용만).
+- `prototype/index.html` · `prototype/src/home41.js` · `prototype/styles.css`
+  - `<p id="h41-summary">` 삭제, `renderHead` 에서 요약 카운트 렌더 제거(날짜 텍스트만 갱신).
+  - `.h41-head` 기본 `display:none` — 커스텀 배치일 때만 `.has-reset`(레이아웃 초기화 버튼) 이 보이며, 흐름에서 빠지도록 `position:fixed; right:24px; bottom:18px; z-index:58` (커스텀 배치로 바꿔도 카드가 밀리지 않음 — F49 회귀 없음).
+  - `.h41-nlp-slot` `margin: 14px 0 16px` · `#nlp-form` `height: 60px; padding: 0 10px 0 18px; gap: 12px; border-radius: 14px` · `.nlp-icon svg` 20px · `#nlp-input` 15px · `.nlp-submit` `height: 42px; padding: 0 22px` — 모두 세로 가운데 정렬.
+- 버전 문자열 `r17-20270101d` → `r17-20270101e` (`index.html`·`src/*.js`·r29/r33/r36 셀프테스트). `mobile.js` 는 버전 문자열 2곳만 변경.
+- `prototype/tests/r41-selftest.html` **F78~F81 추가(122 → 126검사)**, A11 갱신(#h41-summary 없음·자연어 바 60px), F65 를 r55 기준(전환 직전 링 중심 Δ≤2px)으로 갱신.
+  - F78: 캔버스 집중 도구 드래그 — 타이머 탭 +90,+70 · 스톱워치 탭 클릭 전환 후 −80,+60 (Δ>60) · 탭 클릭 정상 · 이동 없는 클릭은 미니 토글.
+  - F79: 이동한 캔버스 위젯 + 팬/줌(0.84 · −130,74) + 낡은 `miniPos(32,32)` → 미니 진입 Δ0px(950ms 유지) · 수동 드래그 유지 · 끄고 다시 켜면 위젯 링 자리 재고정.
+  - F80: 홈 `#h41-focus` 링 → 미니 진입 Δ0px(700ms 유지) · 끄면 홈 그대로 링 자리 복귀.
+  - F81: `#h41-summary` 제거 · 기본 배치 헤더 높이 0(상단바~자연어 바 간격 14px) · 입력 바 60px · 추가/아이콘/입력칸 세로 중심 Δ≤1.5px · 카드 5개 유지 · 커스텀 배치에서 초기화 버튼 헤더 표시.
+- `verification/run_static_checks.py`: 버전 e 갱신 + 이전 d 잔존 가드 + r51 검사 2건을 r55 구현/테스트명에 맞게 갱신 + **r55 검사 4건 추가(857 → 861검사)**.
+
+#### 74.3 검증 (로컬 · Headless Chromium)
+- `run_logic_tests.py` **815 / 815** · `run_static_checks.py` **861 / 861**(대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **126 / 126**(페이지 오류 0).
+- 로컬 실측: 타이머 탭 드래그 +90,+69 ~ +90,+70 · 스톱워치 탭 −80,+70 · 캔버스 미니 Δ 0/0px(950ms 뒤 0/0 · 드래그 후 재진입 0/0) · 홈 미니 Δ 0/0px · 홈 상단바 bottom 56 → 자연어 바 top 70(간격 14px), 높이 60px, 추가/아이콘/입력칸 cy 모두 100.
+
+#### 74.4 배포·라이브 검증
+- `main` **`b3583d1`**(자산 `r17-20270101e`) · Pages `built` 확인.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r55_live_report.json`) · 라이브 셀프테스트 **126 / 126** · 페이지 오류 0 · 콘솔 error/warning 0 (모든 브라우저 검증 `?isolated=1`).
+- 라이브 실측(1440×900 · dark · `?isolated=1`):
+
+| 항목 | 실측 | Δ / 판정 |
+|---|---|---|
+| 홈 요약 줄 | `#h41-summary` 없음 · `.h41-head` display none(높이 0) | 제거 확인 |
+| 홈 자연어 바 | (84, 70, 1328, **60**) · 상단바 bottom 56(간격 14px) · 추가/아이콘/입력칸 cy = 100 | 높이 46→60px, 중심 Δ0 |
+| 홈 미니 제자리 | 링 중심 (1262, 724) → 플로팅 링 중심 (1262, 724) · 900ms 뒤도 동일 | **Δx 0px · Δy 0px** |
+| 캔버스 타이머 탭 드래그 | 위젯 (424, 249) → (514, 317) · 저장 x 458 y 210 · 탭 timer 유지 | **Δx +90 · Δy +68px** |
+| 캔버스 스톱워치 탭 | 탭 클릭 전환 ✓ · 드래그 위젯 → (−84, +58) (이웃 위젯 스냅 2px 보정) | **Δx −84 · Δy +58px** |
+| 캔버스 미니 제자리 | 이동한 위젯 · 줌 84% · 팬(−130,74) · 낡은 miniPos(32,32) → 링 중심 (570, 514) → 플로팅 링 중심 (570, 514) · 950ms 뒤 동일 | **Δx 0px · Δy 0px** |
+
+- 라이브 캡처(`browser/`): `r55-LIVE-canvas-drag-moved.png`(캔버스 집중 도구를 타이머 +90/+68 · 스톱워치 −84/+58 로 옮긴 상태) · `r55-LIVE-canvas-mini-exact.png`(전환 직전 링 자리 점선 원 위에 플로팅 링이 정확히 겹침 · Δ0px 배지) · `r55-LIVE-home-mini-exact.png`(홈 요약 줄 없는 화면 + 확장된 자연어 바 + 제자리 플로팅 링 · Δ0px 배지).
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 74.5 참고·한계
+- 미니 앵커는 "위젯 상자 중심"이 아니라 **지금 눈에 보이는 링(스톱워치 탭은 스톱워치 표시 영역)의 중심**이다 — 배경만 사라지고 링은 그 자리에 그대로 남는다. 화면(홈↔캔버스)을 실제로 옮기면 새 화면의 링 자리로 다시 잡고, 사용자가 플로팅 링을 끌어 옮긴 위치는 끄기 전까지 유지한다.
+- 캔버스 집중 도구 카드 본체는 5px 이상 움직이면 이동, 그 미만의 짧은 클릭은 링·숫자 위면 `data-tw-act=mini-toggle`(미니 토글), 빈 옆 여백이면 `twToggleFocusMini()` 로 미니 토글 — 탭·재생·초기화·시간 입력 버튼은 기존 클릭 동작 그대로.
+- 홈의 '레이아웃 초기화' 버튼(커스텀 배치일 때만)은 흐름을 밀지 않도록 화면 오른쪽 아래 고정 배치로 옮겼다.
+- 라이브 스톱워치 탭 드래그 실측 Δy +58px 은 요청 −84,+58 이 이웃 위젯과의 마그네틱 스냅으로 그대로 맞은 값(셀프테스트 F78 은 +70/70 조건으로 통과).
