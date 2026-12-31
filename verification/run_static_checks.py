@@ -201,11 +201,11 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261231c'
-    ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "home41.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
+    ver_r = 'r17-20261231d'
+    ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "home41.js", "home41-layout.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
-    check("r43 자산 버전 r17-20261231c 일관성(index.html + src 11개(home41 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b 잔존 0)",
-          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j', 'r17-20261230k', 'r17-20261231a', 'r17-20261231b']))
+    check("r44 자산 버전 r17-20261231d 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b/c 잔존 0)",
+          all(ver_r in read(os.path.join(PROTO, f)) for f in ver_files + ver_test_files) and all(x not in read(os.path.join(PROTO, f)) for f in ver_files for x in ['r17-20261229q', 'r17-20261229r', 'r17-20261229s', 'r17-20261229t', 'r17-20261229u', 'r17-20261229v', 'r17-20261229w', 'r17-20261229x', 'r17-20261230a', 'r17-20261230b', 'r17-20261230c', 'r17-20261230d', 'r17-20261230e', 'r17-20261230f', 'r17-20261230g', 'r17-20261230h', 'r36-timer1', 'r17-20261230i', 'r17-20261230j', 'r17-20261230k', 'r17-20261231a', 'r17-20261231b', 'r17-20261231c']))
     r24_store = read(os.path.join(SRC, "store.js"))
     r24_app = read(os.path.join(SRC, "app.js"))
     r24_selftest = read(os.path.join(PROTO, "tests", "r24-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r24-selftest.html")) else ""
@@ -1386,8 +1386,8 @@ def main():
     r27app = read(os.path.join(SRC, "app.js"))
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
-    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231c",
-          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261231c' in r27html)
+    check("r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231d",
+          r27html.count('nav-theme-hybrid') == 2 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261231d' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1876,7 +1876,7 @@ def main():
     r41_selftest = read(os.path.join(PROTO, "tests", "r41-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r41-selftest.html")) else ""
     r41_css = css[css.index("r41 HOME REDESIGN"):] if "r41 HOME REDESIGN" in css else ""
     check("r41 파일 존재: prototype/src/home41.js · tests/r41-selftest.html", bool(r41_js) and bool(r41_selftest))
-    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20261231c';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
+    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20261231d';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
     for label, need in [
         ("레일(#home-nav.h41-rail)", 'id="home-nav" class="h41-rail"'),
         ("레일 호버 확장 lnner(.h41-rail-inner)", 'class="h41-rail-inner"'),
@@ -1950,6 +1950,29 @@ def main():
           all(k in r41_css for k in [".h41-progress-card {\n  flex: 0 0 232px; align-self: stretch; height: 100%; display: flex; flex-direction: column; justify-content: space-between;", ".h41-prog-pct { font-size: 40px; font-weight: 800;", "font-variant-numeric: tabular-nums;", ".h41-week-bar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 12px; max-width: 100%; border-radius: 999px; background: var(--h41-week-dim);", ".h41-week-col.is-today .h41-week-bar { background: var(--h41-week-today);", "--h41-week-dim: #1C2433;", "--h41-week-today: #3B82F6;", "--h41-week-dim: #D6DEEC;", "--h41-week-today: #4B49D6;"]) and ".h41-ring" not in r41_css and ".h41-dday" not in r41_css and ".h41-progress-title" not in r41_css)
     check("r43 C안 r41-selftest(F7·A13·B1·B3): 진행률 카드가 히어로 높이 전체(상·하단 일치) · 숫자 38~42px/800/tabular-nums · 캡슐 7개(폭 10~14px · 둥근 알약 · 오늘 #3B82F6) · 링·D-0 칩 없음 검증",
           all(k in r41_selftest for k in ["h41-prog-pct", "h41-prog-sub", "h41-week-track", "F7 r43 레이아웃", "C안", "capsInfo.length === 7", "pctSize >= 38 && pctSize <= 42", "pctCs.fontWeight === '800'", "tabular-nums", "!$('.h41-ring', pc) && !$('.h41-dday-chip', pc)", "dCapsule === rgb('#3B82F6')", "lCapsule === rgb('#4B49D6')"]))
+
+    # ---- r44: 오른쪽 정렬 무테두리 + · 주간 캡슐 버튼(지난 날 완료 기록) · 홈 카드 자유 배치/크기 조절 ----
+    r44_layout = read(os.path.join(SRC, "home41-layout.js")) if os.path.isfile(os.path.join(SRC, "home41-layout.js")) else ""
+    check("r44 파일 존재: prototype/src/home41-layout.js (레이아웃 엔진 분리 모듈) · createHome41Layout · H41_LAYOUT_KEY='pplan.h41.layout.v1' · H41_DEFAULT_LAYOUT(오늘 1,1,1 · 미정 2,1,1 · 캘린더 3,1,1 · 프로젝트 1,2,2 · 타이머 3,2,1) · moveCardInLayout · resizeCardInLayout",
+          bool(r44_layout) and all(k in r44_layout for k in ["export function createHome41Layout", "export const H41_LAYOUT_KEY = 'pplan.h41.layout.v1';", "export const H41_DEFAULT_LAYOUT = {", "today: { col: 1, row: 1, w: 1, h: 0 },", "unsched: { col: 2, row: 1, w: 1, h: 0 },", "side: { col: 3, row: 1, w: 1, h: 0 },", "projects: { col: 1, row: 2, w: 2, h: 0 },", "focus: { col: 3, row: 2, w: 1, h: 0 },", "export function moveCardInLayout", "export function resizeCardInLayout", "pointerdown", "pointermove", "pointerup", "gridTemplateRows = 'none'", "data-h41-resize", "isCompact()", "H41_COMPACT_W = 900", "snapSpan"]))
+    check("r44 레이아웃 엔진 스킨 분리: home41-layout.js에 색/테마 토큰이 없다(스킨 CSS와 분리 — data-theme·--h41·#3B82F6 미포함 · localStorage 저장·초기화 reset())",
+          bool(r44_layout) and all(x not in r44_layout for x in ["data-theme", "--h41", "#3B82F6", "#10141C"]) and all(k in r44_layout for k in ["function reset()", "function setLayout(L)", "isDefaultLayout", "localStorage.setItem(H41_LAYOUT_KEY"]))
+    check("r44 home41.js: 레이아웃 엔진 연결(import · createHome41Layout · layoutEngine.decorate() 매 렌더 · layout: layoutEngine 반환 · layout-reset 처리) · 카드 밑 그립 기리기(5카드 data-h41-grip: today/unsched/side/projects/focus) · 레이아웃 초기화 버튼(#h41-layout-reset · data-h41-act=\"layout-reset\")",
+          "import { createHome41Layout } from './home41-layout.js?v=r17-20261231d';" in r41_js and all(k in r41_js for k in ["const layoutEngine = createHome41Layout({", "layoutEngine.decorate();", "act === 'layout-reset'", "layoutEngine.reset()", "gripHtml('today')", "gripHtml('unsched')", "gripHtml('side')", "gripHtml('projects')", "gripHtml('focus', 'h41-grip-abs')", "data-h41-grip="]) and 'id="h41-layout-reset" class="h41-layout-reset" data-h41-act="layout-reset"' in html)
+    check("r44 home41.js: 주간 캡슐 버튼(week-pick) — 지난 날(<오늘)은 완료 기록만(pastDayHistory · 완료 기록 · is-readonly · historyRow · ＜＋ 없음), 미래(>오늘)는 비활성(is-future · disabled · aria-disabled), 오늘 캡슐/같은 캡슐로 복귀 · '오늘로' 칩 제거 · 10분(600000ms) 자동 복귀 타이머(재예약·해지·pagehide/beforeunload)",
+          all(k in r41_js for k in ["VIEW_DAY_AUTO_RETURN_MS = 600000", "function armViewDayTimer", "function clearViewDayTimer", "'pagehide'", "'beforeunload'", "act === 'week-pick'", "viewDayKey === ds", "function pastDayHistory", "function historyRow", "is-readonly", "완료 기록", "is-future", "aria-disabled=\"true\"", "viewDayTimerScheduled: !!viewDayTimer", "viewDayAutoReturnMs: VIEW_DAY_AUTO_RETURN_MS", "h41-list-today${pastView ? ' is-history' : ''}"]) and "view-today" not in r41_js and "h41-today-pill" not in r41_js and "isProjectOwnedItem" in r41_js)
+    check("r44 styles.css + 버튼: .h41-add-row justify-content flex-end · .h41-add-btn.h41-add-below 28×28 border none background transparent · 호버/포커스 알약 틴트(다크 rgba(255,255,255,0.08) / 라이트 rgba(15,23,42,0.06))",
+          ".h41-add-row { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; margin-top: 6px; padding-left: 2px; }" in r41_css and
+          ".h41-add-btn.h41-add-below { width: 28px; height: 28px; border: none; border-radius: 8px; background: transparent; color: var(--h41-muted);" in r41_css and
+          ".h41-add-btn.h41-add-below:hover { border: none; background: rgba(255, 255, 255, 0.08); color: var(--h41-text); }" in r41_css and
+          ".h41-add-btn.h41-add-below:focus-visible { border: none; background: rgba(255, 255, 255, 0.08); color: var(--h41-text);" in r41_css and
+          "background: rgba(15, 23, 42, 0.06);" in r41_css)
+    check("r44 styles.css 주간 캡슐: 버튼 리셋(appearance none · border 0 · background transparent · cursor pointer) · 선택 링(.is-sel:not(.is-today)) · 미래 비활성(.is-future/:disabled cursor default) · 달력 동기(.h41-cal-day.is-view) · 지난 날 기록 행(.h41-list.is-history · .h41-item.is-readonly · .h41-done-time)",
+          all(k in r41_css for k in ["appearance: none; -webkit-appearance: none; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 7px;", "border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; cursor: pointer;", ".h41-week-col.is-sel:not(.is-today) { background: var(--h41-hover); box-shadow: inset 0 0 0 1.5px var(--h41-accent); }", ".h41-week-col.is-future, .h41-week-col:disabled { cursor: default; opacity: .72; }", ".h41-cal-day.is-view:not(.is-today):not(.is-sel)", ".h41-list.is-history .h41-item", ".h41-item.is-readonly .h41-item-title", ".h41-done-time {"]))
+    check("r44 styles.css 자유 배치 스킨: 그립(.h41-grip · 호버/포커스 시 표시 · touch-action none · @media(hover none) 항상) · 리사이즈 핸들(.h41-resize · nwse-resize) · 이동/강조(.is-moving/.is-resizing/.is-swap-target) · 초기화 버튼(.h41-layout-reset) · 커스텀(.h41-grid.is-custom · .h41-main.is-layout-custom overflow-y auto) · <=900px 세로 스택 폴백",
+          all(k in r41_css for k in [".h41-grip {", "opacity: 0; transition: opacity .12s ease", ".h41-card:hover .h41-grip, .h41-card:focus-within .h41-grip, .h41-grip:focus-visible { opacity: 1; }", "@media (hover: none) { .h41-grip { opacity: .8; } }", ".h41-resize {", "cursor: nwse-resize; touch-action: none;", ".h41-card.is-moving {", ".h41-card.is-resizing {", ".h41-card.is-swap-target {", ".h41-layout-reset {", ".h41-grid.is-custom { align-content: start; }", ".h41-main.is-layout-custom { overflow-y: auto; overflow-x: hidden; }", "@media (max-width: 900px) {", ".h41-grid, .h41-grid.is-custom { display: flex !important; flex-direction: column; gap: 12px; height: auto !important; flex: 0 0 auto; }", ".h41-grid > .h41-card { flex: 0 0 auto; width: 100%; height: auto !important; min-height: 0; overflow: visible; }", ".h41-grid .h41-list { flex: 0 0 auto; overflow: visible; }"]))
+    check("r44 r41-selftest(F11~F16): 무테두리 오른쪽 + · 주간 캡슐(미래 비활성 · 지난 날 완료 기록 · 10분 타이머) · 자유 이동 교환 · 높이/폭 리사이즈 · 새로고침 유지 · 초기화 검증",
+          all(k in r41_selftest for k in ["F11 r44 + 버튼", "F12 r44 주간 캡슐", "F13 r44 자유 이동", "F14 r44 크기 조절", "F15 r44 새로고침 후 유지", "F16 r44 레이아웃 초기화", "pplan.h41.layout.v1", "viewDayTimerScheduled", "viewDayAutoReturnMs === 600000", "완료 기록", "is-readonly", "h41-layout-reset", "is-swap-target"]) and "view-today" not in r41_selftest)
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

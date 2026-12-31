@@ -17770,7 +17770,13 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 .h41-prog-sub { font-size: 12px; font-weight: 600; color: var(--h41-muted); letter-spacing: -0.01em; line-height: 1; }
 .h41-week { flex: 1 1 auto; min-height: 0; display: flex; align-items: stretch; }
 .h41-week-bars { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; align-items: stretch; justify-content: space-between; gap: 8px; }
-.h41-week-col { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; }
+/* r44: 주간 캡슐은 날짜 버튼 — 지난 날/오늘 클릭 · 미래는 비활성 스텁(커서 기본) */
+.h41-week-col { appearance: none; -webkit-appearance: none; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 4px 0 3px; margin: -4px 0 -3px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.h41-week-col:hover:not(:disabled) .h41-week-bar { filter: brightness(1.18); }
+.h41-week-col:focus-visible { outline: 2px solid var(--h41-accent); outline-offset: 2px; }
+.h41-week-col.is-sel:not(.is-today) { background: var(--h41-hover); box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
+.h41-week-col.is-sel .h41-week-dow { color: var(--h41-text); font-weight: 750; }
+.h41-week-col.is-future, .h41-week-col:disabled { cursor: default; opacity: .72; }
 .h41-week-track { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
 .h41-week-bar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 12px; max-width: 100%; border-radius: 999px; background: var(--h41-week-dim); display: block; transition: height .5s ease; }
 .h41-week-col.is-today .h41-week-bar { background: var(--h41-week-today); box-shadow: var(--h41-week-glow); }
@@ -17816,10 +17822,15 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 .h41-empty { padding: 10px 2px; font-size: 12.5px; color: var(--h41-muted); flex: 0 0 auto; }
 .h41-list:empty { display: none; }
 
-/* 빠른 추가 (+ 숨김 → 클릭 시 슬림 입력) — r43: 목록 바로 아래 배치 */
+/* 빠른 추가 (+ 숨김 → 클릭 시 슬림 입력) — r43: 목록 바로 아래 배치 · r44: 오른쪽 정렬 무테두리 + */
 .h41-quick { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; margin: 6px 0 0; }
-.h41-add-row { flex: 0 0 auto; display: flex; align-items: center; margin-top: 6px; padding-left: 2px; }
+.h41-add-row { flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; margin-top: 6px; padding-left: 2px; }
 .h41-add-below { flex: 0 0 auto; }
+.h41-add-btn.h41-add-below { width: 28px; height: 28px; border: none; border-radius: 8px; background: transparent; color: var(--h41-muted); transition: background .14s ease, color .14s ease; }
+.h41-add-btn.h41-add-below:hover { border: none; background: rgba(255, 255, 255, 0.08); color: var(--h41-text); }
+.h41-add-btn.h41-add-below:focus-visible { border: none; background: rgba(255, 255, 255, 0.08); color: var(--h41-text); outline: 2px solid var(--h41-accent); outline-offset: 1px; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .h41-add-btn.h41-add-below:hover,
+html:is([data-theme="light"], [data-theme="hybrid"]) .h41-add-btn.h41-add-below:focus-visible { background: rgba(15, 23, 42, 0.06); }
 .h41-quick-input { flex: 1 1 auto; min-width: 0; height: 32px; border-radius: 8px; border: 1px solid var(--h41-input-border); background: var(--h41-input-bg); color: var(--h41-text); font-size: 13px; padding: 0 10px; outline: none; }
 .h41-quick-input:focus { border-color: var(--h41-accent); }
 .h41-quick-input::placeholder { color: var(--h41-faint); }
@@ -17849,6 +17860,9 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 .h41-cal-day { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--h41-text); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-variant-numeric: tabular-nums; }
 .h41-cal-day:hover { background: var(--h41-hover); }
 .h41-cal-day.is-sel:not(.is-today) { box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
+/* r44: 왼쪽 주간 캡슐로 보는 지난 날을 달력에도 은은하게(선택 링과 구분) */
+.h41-cal-day.is-view:not(.is-today):not(.is-sel) { box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, .55); }
+html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-view:not(.is-today):not(.is-sel) { box-shadow: inset 0 0 0 1.5px rgba(75, 73, 214, .45); }
 .h41-cal-day.is-today { background: var(--h41-primary-bg); color: var(--h41-primary-ink); font-weight: 800; }
 .h41-cal-day.has-items::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 3px; height: 3px; border-radius: 50%; background: var(--h41-accent); }
 .h41-cal-day.is-today.has-items::after { background: var(--h41-primary-ink); }
@@ -18528,3 +18542,70 @@ html[data-theme="hybrid"] #canvas-nav .tv-nav-item.is-active { background: #1B22
 html[data-theme="hybrid"] #canvas-nav .tv-nav-list,
 html[data-theme="hybrid"] #canvas-nav .tv-nav-foot { border-top-color: #1C2029; }
 html[data-theme="hybrid"] #canvas-nav .cv-nav-sep { background: #1C2029; }
+
+/* ============================================================================
+   r44 — 홈 카드 자유 배치·크기 조절(레이아웃 엔진) · 지난 날 완료 기록 · 그립/핸들
+   ※ 레이아웃 좌표·드래그·리사이즈 상태는 src/home41-layout.js 가 담당한다.
+     여기서는 스킨(그립·핸들·초기화 버튼·읽기 전용 기록 행·좁은 화면 폴백)만 정의.
+   ============================================================================ */
+.h41-layout-reset {
+  margin: -4px 0 -4px auto; align-self: center; flex: 0 0 auto; height: 24px; padding: 0 11px;
+  border-radius: 999px; border: 1px solid var(--h41-btn-border); background: var(--h41-btn-bg); color: var(--h41-btn-ink);
+  font-size: 11.5px; font-weight: 650; cursor: pointer; white-space: nowrap;
+}
+.h41-layout-reset:hover { border-color: var(--h41-accent); color: var(--h41-text); }
+.h41-layout-reset[hidden] { display: none !important; }
+
+/* 카드 헤더 드래그 그립 — 평소엔 조용히, 카드 호버/포커스에 또렷이 · 터치(hover 없음)에선 항상 보임 */
+.h41-grip {
+  flex: 0 0 auto; width: 24px; height: 24px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--h41-faint); cursor: grab; touch-action: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .12s ease, background .12s ease, color .12s ease;
+}
+.h41-card:hover .h41-grip, .h41-card:focus-within .h41-grip, .h41-grip:focus-visible { opacity: 1; }
+.h41-grip:hover { background: var(--h41-hover); color: var(--h41-text); }
+.h41-grip:active { cursor: grabbing; }
+.h41-grip-abs { position: absolute; top: 8px; right: 8px; margin: 0; z-index: 3; }
+@media (hover: none) { .h41-grip { opacity: .8; } }
+
+/* 카드 오른쪽 아래 크기 조절 핸들(가로: 열 span · 세로: px) */
+.h41-resize {
+  position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; z-index: 5;
+  display: flex; align-items: flex-end; justify-content: flex-end;
+  cursor: nwse-resize; touch-action: none; color: var(--h41-faint); opacity: 0;
+  transition: opacity .12s ease, color .12s ease;
+}
+.h41-card:hover .h41-resize, .h41-card:focus-within .h41-resize, .h41-grid.is-layout-dragging .h41-resize { opacity: .9; }
+.h41-resize:hover { color: var(--h41-text); }
+.h41-resize-grip { width: 9px; height: 9px; margin: 0 2px 2px 0; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; border-bottom-right-radius: 3px; }
+@media (hover: none) { .h41-resize { opacity: .7; } }
+
+/* 자유 배치 모드(커스텀) — 인라인 grid-column/grid-row/height 위에 동작·시각 상태만 */
+.h41-grid.is-custom { align-content: start; }
+.h41-main.is-layout-custom { overflow-y: auto; overflow-x: hidden; }
+.h41-card.is-moving { z-index: 40; opacity: .92; box-shadow: 0 18px 44px rgba(0, 0, 0, .42); transition: none; will-change: transform; pointer-events: none; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .h41-card.is-moving { box-shadow: 0 16px 36px rgba(15, 23, 42, .22); }
+.h41-card.is-resizing { box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
+.h41-card.is-swap-target { border-color: var(--h41-accent); box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
+.h41-grid.is-layout-dragging { user-select: none; }
+.h41-grid.is-layout-dragging .h41-card:not(.is-moving) { transition: none; }
+
+/* r44: 지난 날 완료 기록(읽기 전용) + 오늘 할 일 헤더 */
+.h41-today-head { min-width: 0; }
+.h41-list.is-history .h41-item { cursor: default; }
+.h41-item.is-readonly:hover { background: transparent; }
+.h41-item.is-readonly .h41-check { cursor: default; }
+.h41-item.is-readonly .h41-item-title { cursor: default; }
+.h41-done-time { flex: 0 0 auto; font-size: 11px; font-weight: 650; color: var(--h41-muted); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* 좁은 화면(<=900px): 자유 배치를 접고 깔끔한 세로 스택으로 폴백(카드가 내용만큼 늘어나고 목록은 스크롤 대신 그대로 펼침) */
+@media (max-width: 900px) {
+  .h41-main, .h41-main.is-layout-custom { overflow-y: auto; overflow-x: hidden; }
+  .h41-grid, .h41-grid.is-custom { display: flex !important; flex-direction: column; gap: 12px; height: auto !important; flex: 0 0 auto; }
+  .h41-grid > .h41-card { flex: 0 0 auto; width: 100%; height: auto !important; min-height: 0; overflow: visible; }
+  .h41-grid .h41-progress-card { height: auto; min-height: 190px; }
+  .h41-grid .h41-week { min-height: 92px; }
+  .h41-grid .h41-list { flex: 0 0 auto; overflow: visible; }
+  .h41-grip, .h41-resize { display: none !important; }
+}

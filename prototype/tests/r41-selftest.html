@@ -771,6 +771,177 @@ async function runPc() {
       base(todayCsL) && todayCsL.bg === 'rgb(147, 197, 253)' && base(otherCsL) && otherCsL.bg === 'rgb(75, 73, 214)',
       JSON.stringify({ todayDark: todayCsD && todayCsD.bg, otherDark: otherCsD && otherCsD.bg, todayLight: todayCsL && todayCsL.bg, otherLight: otherCsL && otherCsL.bg, bottom: todayCsD && todayCsD.bottom }));
   }
+
+  /* ================= G. r44 — 무테두리 오른쪽 + · 주간 캡슐 · 자유 배치/크기 조절 ================= */
+  // F11: + 버튼 무테두리 · 오른쪽 정렬(오늘·미정·다가오는 일정)
+  {
+    const specs = [
+      { key: 'today', card: '#h41-today', list: '.h41-list-today', label: '오늘' },
+      { key: 'unscheduled', card: '#h41-unsched', list: '.h41-list-unsched', label: '미정' },
+      { key: 'side', card: '#h41-side', list: '.h41-list-upcoming', label: '다가오는 일정' },
+    ];
+    const backBtn = $('[data-h41-act="upcoming-back"]', pc);
+    if (backBtn) { backBtn.click(); await sleep(220); }
+    const rows = specs.map((sp) => {
+      const btn = $(`${sp.card} [data-h41-act="quick-open"]`, pc);
+      const list = $(`${sp.card} ${sp.list}`, pc);
+      const row = $(`${sp.card} .h41-add-row`, pc);
+      if (!btn || !list || !row) return { label: sp.label, ok: false, why: 'missing' };
+      const b = btn.getBoundingClientRect(); const l = list.getBoundingClientRect(); const rr = row.getBoundingClientRect();
+      const cs = win.getComputedStyle(btn); const rcs = win.getComputedStyle(row);
+      const ok = cs.borderTopStyle === 'none' && cs.borderTopWidth === '0px' && cs.backgroundColor === 'rgba(0, 0, 0, 0)' && Math.round(b.width) === 28 && Math.round(b.height) === 28 && rcs.justifyContent === 'flex-end' && Math.abs(b.right - l.right) <= 2 && Math.abs(b.right - rr.right) <= 2;
+      return { label: sp.label, ok, why: { border: cs.borderTopStyle + ' ' + cs.borderTopWidth, bg: cs.backgroundColor, w: Math.round(b.width), h: Math.round(b.height), jc: rcs.justifyContent, br: Math.round(b.right), lr: Math.round(l.right), rr: Math.round(rr.right) } };
+    });
+    let tintOk = false;
+    try {
+      const cssText = Array.from(doc.styleSheets).map((ss) => { try { return Array.from(ss.cssRules).map((r) => r.cssText).join('\n'); } catch (e) { return ''; } }).join('\n');
+      tintOk = /\.h41-add-btn\.h41-add-below:hover[^{]*\{[^}]*rgba\(255,\s*255,\s*255,\s*0\.08\)/.test(cssText) && /\.h41-add-btn\.h41-add-below:hover[^{]*\{[^}]*rgba\(15,\s*23,\s*42,\s*0\.06\)/.test(cssText);
+    } catch (e) { tintOk = false; }
+    add('F11 r44 + 버튼(오늘·미정·다가오는 일정 3곳): 무테두리(border none) · 평소 배경 투명 · 오른쪽 정렬(목록 오른끝과 일치 · 28×28) · 호버/포커스에만 은은한 알약 틴트(다크 .08 / 라이트 .06)',
+      rows.every((r) => r.ok) && tintOk, JSON.stringify({ rows, tintOk }));
+  }
+  // F12: 주간 캡슐 버튼 — 미래 비활성 · 지난 날 완료 기록 보기(읽기 전용 · + 없음) · 토글/오늘 복귀 · 10분 자동 복귀 타이머
+  {
+    const cols = $$('.h41-week-col', pc);
+    const buttonsOk = cols.length === 7 && cols.every((c) => c.tagName === 'BUTTON' && /^\d{4}년 \d{1,2}월 \d{1,2}일 [일월화수목금토]요일/.test(c.getAttribute('aria-label') || ''));
+    const future = cols.filter((c) => c.dataset.date > today);
+    const futureOk = future.length > 0 && future.every((c) => c.disabled && c.getAttribute('aria-disabled') === 'true' && c.classList.contains('is-future') && win.getComputedStyle(c).cursor === 'default');
+    const past = cols.filter((c) => c.dataset.date < today);
+    let futureClickOk = true;
+    if (future.length) {
+      const headBefore = $('#h41-today .h41-card-title', pc).textContent;
+      future[0].click(); await sleep(220);
+      futureClickOk = $('#h41-today .h41-card-title', pc).textContent === headBefore && LAPI(pc).home.getState().viewDayKey === today;
+    }
+    let pastRes = { skipped: true };
+    if (past.length) {
+      const yday = past[past.length - 1].dataset.date;
+      const doneList = Object.values(SV(pc).items).filter((it) => it && it.type !== 'note' && it.status === 'done' && it.completedAt);
+      const doneIt = doneList.find((it) => it.dueAt === today) || doneList[0];
+      const origAt = doneIt.completedAt;
+      doneIt.completedAt = `${yday}T14:20:00.000+09:00`;
+      LAPI(pc).home.render(); await sleep(220);
+      const goCalToday = async () => {
+        const tp = today.split('-').map(Number); const want = tp[0] * 12 + tp[1];
+        for (let i = 0; i < 24; i += 1) {
+          const m = ($('.h41-cal-title', pc).textContent || '').match(/(\d{4})년 (\d{1,2})월/); if (!m) break;
+          const cur = Number(m[1]) * 12 + Number(m[2]);
+          if (cur === want) break;
+          const b = $(`#h41-side [data-h41-act="${cur > want ? 'cal-prev' : 'cal-next'}"]`, pc); if (!b) break;
+          b.click(); await sleep(90);
+        }
+      };
+      await goCalToday();
+      const pcol = $(`.h41-week-col[data-date="${yday}"]`, pc);
+      pcol.click(); await sleep(340);
+      const title = $('#h41-today .h41-card-title', pc).textContent.trim();
+      const p2 = yday.split('-').map(Number);
+      const dow = '일월화수목금토'[new win.Date(p2[0], p2[1] - 1, p2[2]).getDay()];
+      const expectTitle = `${String(p2[1]).padStart(2, '0')}.${String(p2[2]).padStart(2, '0')} (${dow}) 완료 기록`;
+      const rowsH = $$('#h41-today .h41-item', pc);
+      const rowDone = rowsH.length >= 1 && rowsH.every((r) => r.classList.contains('is-done') && r.classList.contains('is-readonly')) && rowsH.some((r) => r.dataset.h41Item === doneIt.id) && $$('#h41-today .h41-item button', pc).length === 0;
+      const noAdd = !$('#h41-today [data-h41-act="quick-open"]', pc) && !$('#h41-today .h41-quick-input', pc);
+      const pct = $('.h41-prog-pct', pc).textContent.trim();
+      const sub = $('.h41-prog-sub', pc).textContent.trim();
+      const statsOk = pct === '100%' && sub === `${rowsH.length}/${rowsH.length} 완료`;
+      const pcolSel = $(`.h41-week-col[data-date="${yday}"]`, pc);
+      const selOk = pcolSel.classList.contains('is-sel') && pcolSel.getAttribute('aria-pressed') === 'true' && $('.h41-week-col.is-today', pc).classList.contains('is-today') && !$('.h41-week-col.is-today', pc).classList.contains('is-sel');
+      const calOk = yday.slice(0, 7) !== today.slice(0, 7) || !!$(`.h41-cal-day.is-view[data-date="${yday}"]`, pc);
+      const timerOn = LAPI(pc).home.getState().viewDayTimerScheduled === true && LAPI(pc).home.getState().viewDayAutoReturnMs === 600000;
+      pcolSel.click(); await sleep(300);
+      const backTitle = $('#h41-today .h41-card-title', pc).textContent.trim();
+      const backTimer = LAPI(pc).home.getState().viewDayTimerScheduled === false;
+      const backToday = backTitle === '오늘 할 일' && $$('#h41-today .h41-item.is-readonly', pc).length === 0 && !!$('#h41-today [data-h41-act="quick-open"]', pc);
+      $(`.h41-week-col[data-date="${yday}"]`, pc).click(); await sleep(260);
+      const reArmed = LAPI(pc).home.getState().viewDayTimerScheduled === true;
+      $('.h41-week-col.is-today', pc).click(); await sleep(260);
+      const todayCapsuleBack = $('#h41-today .h41-card-title', pc).textContent.trim() === '오늘 할 일' && LAPI(pc).home.getState().viewDayTimerScheduled === false && LAPI(pc).home.getState().viewDayKey === today;
+      doneIt.completedAt = origAt;
+      LAPI(pc).home.render(); await sleep(220);
+      pastRes = { skipped: false, title, expectTitle, titleOk: title === expectTitle, rowDone, noAdd, statsOk, selOk, calOk, timerOn, backToday, backTimer, reArmed, todayCapsuleBack, rows: rowsH.length };
+    }
+    add('F12 r44 주간 캡슐: 7일 모두 버튼+aria-label · 미래 날짜는 비활성(클릭 무시 · cursor default) · 지난 날 클릭 → "MM.DD (요일) 완료 기록" 읽기 전용(완료 행만 · 버튼/＋ 없음 · 100% N/N 완료 · 선택 링 · 달력 표시) · 같은 캡슐/오늘 캡슐 클릭으로 복귀 · 10분(600000ms) 자동 복귀 타이머 예약/해지',
+      buttonsOk && futureOk && futureClickOk && (pastRes.skipped || (pastRes.titleOk && pastRes.rowDone && pastRes.noAdd && pastRes.statsOk && pastRes.selOk && pastRes.calOk && pastRes.timerOn && pastRes.backToday && pastRes.backTimer && pastRes.reArmed && pastRes.todayCapsuleBack)),
+      JSON.stringify({ buttonsOk, futureOk, futureClickOk, pastRes }));
+  }
+  // F13: 자유 이동(드래그) — 타이머 ↔ 캘린더 자리 교환
+  {
+    const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+    const before = { today: box('h41-today'), unsched: box('h41-unsched'), side: box('h41-side'), focus: box('h41-focus'), projects: box('h41-projects') };
+    const grip = $('#h41-side [data-h41-grip]', pc);
+    const gr = grip.getBoundingClientRect();
+    const fbox = $('#h41-focus', pc).getBoundingClientRect();
+    const sx = gr.left + gr.width / 2, sy = gr.top + gr.height / 2;
+    const tx = fbox.left + fbox.width / 2, ty = fbox.top + fbox.height / 2;
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'mouse', button: 0 }));
+    pe('pointerdown', sx, sy, grip);
+    await sleep(60);
+    pe('pointermove', sx + 20, sy + 20);
+    pe('pointermove', tx, ty);
+    await sleep(90);
+    const moving = $('#h41-side', pc).classList.contains('is-moving') && $('#h41-focus', pc).classList.contains('is-swap-target');
+    pe('pointerup', tx, ty);
+    await sleep(420);
+    const after = { today: box('h41-today'), unsched: box('h41-unsched'), side: box('h41-side'), focus: box('h41-focus'), projects: box('h41-projects') };
+    const ls = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const swapped = after.focus.l === before.side.l && after.focus.t === before.side.t && after.side.l === before.focus.l && after.side.t === before.projects.t && after.today.t === before.today.t && after.unsched.t === before.unsched.t;
+    const resetShown = $('#h41-layout-reset', pc).hidden === false && $('.h41-grid', pc).classList.contains('is-custom');
+    add('F13 r44 자유 이동: 카드 헤더 그립을 끌어 타이머 카드 위에 놓으면 타이머(1행 3열) ↔ 캘린더·다가오는 일정(2행 3열) 자리 교환 · 끄는 동안 이동 카드 표시 + 놓을 카드 강조 · localStorage(pplan.h41.layout.v1) 저장 · "레이아웃 초기화" 버튼 표시',
+      moving && swapped && !!ls && ls.cards.focus.row === 1 && ls.cards.focus.col === 3 && ls.cards.side.row === 2 && ls.cards.side.col === 3 && resetShown && ls.cards.today.h > 0,
+      JSON.stringify({ moving, swapped, resetShown, before, after, ls }));
+  }
+  // F14: 크기 조절 — 높이(px) · 너비(열 span)
+  {
+    const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 8, pointerType: 'mouse', button: 0 }));
+    const t0 = box('h41-today');
+    const rh = $('#h41-today [data-h41-resize]', pc); const rb = rh.getBoundingClientRect();
+    const hx = rb.left + rb.width / 2, hy = rb.top + rb.height / 2;
+    pe('pointerdown', hx, hy, rh);
+    pe('pointermove', hx + 2, hy + 30);
+    pe('pointermove', hx + 2, hy + 64);
+    pe('pointerup', hx + 2, hy + 64);
+    await sleep(380);
+    const t1 = box('h41-today');
+    const ls1 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const heightOk = t1.h >= t0.h + 50 && t1.h <= t0.h + 80 && !!ls1 && Math.abs(ls1.cards.today.h - t1.h) <= 1;
+    const p0 = box('h41-projects');
+    const rp = $('#h41-projects [data-h41-resize]', pc); const pb = rp.getBoundingClientRect();
+    const px0 = pb.left + pb.width / 2, py0 = pb.top + pb.height / 2;
+    pe('pointerdown', px0, py0, rp);
+    pe('pointermove', px0 - 250, py0);
+    pe('pointermove', px0 - 520, py0);
+    pe('pointerup', px0 - 520, py0);
+    await sleep(380);
+    const p1 = box('h41-projects');
+    const ls2 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const widthOk = p1.w < p0.w - 200 && Math.abs(p1.w - t1.w) <= 2 && !!ls2 && ls2.cards.projects.w === 1 && ls2.cards.projects.col === 1;
+    add('F14 r44 크기 조절: 오른쪽 아래 핸들로 세로 높이(px) +64 → 카드 높이 증가·저장 일치 · 가로로 끌어 열 span 2→1칸 축소(1열 폭과 일치)',
+      heightOk && widthOk, JSON.stringify({ t0, t1, p0, p1, heightOk, widthOk, ls: ls2 && ls2.cards }));
+  }
+  // F15·F16: 새로고침 후 유지 · 초기화 버튼으로 r43 기본값 복귀
+  {
+    const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+    const preF = box('h41-focus'), preT = box('h41-today'), preP = box('h41-projects'), preS = box('h41-side');
+    pc.src = '../index.html?r41test=1&reload=' + Date.now();
+    await waitStableApi(pc, 95000);
+    await sleep(900);
+    LAPI(pc).setPcView('today');
+    await sleep(600);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(300); }
+    const postF = box('h41-focus'), postT = box('h41-today'), postP = box('h41-projects'), postS = box('h41-side');
+    const lsAfter = JSON.parse(W(pc).localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const persisted = Math.abs(postF.t - preF.t) <= 2 && Math.abs(postF.l - preF.l) <= 2 && Math.abs(postT.h - preT.h) <= 2 && Math.abs(postP.w - preP.w) <= 2 && Math.abs(postS.t - preS.t) <= 2 && $('#h41-layout-reset', pc).hidden === false && !!lsAfter;
+    add('F15 r44 새로고침 후 유지: localStorage(pplan.h41.layout.v1)로 교환된 자리(타이머 1행 3열)·늘린 높이·줄인 폭 그대로 복원 · 초기화 버튼 유지',
+      persisted, JSON.stringify({ preF, postF, preT, postT, preP, postP, preS, postS, resetHidden: $('#h41-layout-reset', pc).hidden }));
+    $('#h41-layout-reset', pc).click();
+    await sleep(480);
+    const dF = box('h41-focus'), dT = box('h41-today'), dP = box('h41-projects'), dS = box('h41-side'), dU = box('h41-unsched');
+    const lsReset = W(pc).localStorage.getItem('pplan.h41.layout.v1');
+    const defaultBack = dS.t === dT.t && dS.l === dU.r + 16 && dF.t === dP.t && dF.l === dS.l && Math.abs(dP.w - (dT.w + 16 + dU.w)) <= 1 && dT.h > 430 && dT.h < 530 && lsReset === null && $('#h41-layout-reset', pc).hidden === true && !$('.h41-grid', pc).classList.contains('is-custom');
+    add('F16 r44 레이아웃 초기화: 버튼 클릭 → r43 기본 배치/크기 픽셀 복원(캘린더 1행 3열 · 타이머 2행 3열 · 프로젝트 2칸 · 16px 간격) · localStorage 제거 · 초기화 버튼 숨김',
+      defaultBack, JSON.stringify({ dT, dU, dS, dF, dP, lsReset, hidden: $('#h41-layout-reset', pc).hidden }));
+  }
 }
 
 function addDaysStr(win, dateStr, n) {

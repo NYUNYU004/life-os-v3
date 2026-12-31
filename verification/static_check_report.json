@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 12:41:01",
-  "total": 786,
+  "generatedAt": "2026-12-31 14:23:32",
+  "total": 794,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231c",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231d",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231c",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231d",
       "ok": true,
       "detail": ""
     },
@@ -299,7 +299,7 @@
       "detail": ""
     },
     {
-      "name": "r43 자산 버전 r17-20261231c 일관성(index.html + src 11개(home41 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b 잔존 0)",
+      "name": "r44 자산 버전 r17-20261231d 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b/c 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231c'}"
+      "detail": "{'r17-20261231d'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3224,7 +3224,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231c",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231d",
       "ok": true,
       "detail": ""
     },
@@ -3930,6 +3930,46 @@
     },
     {
       "name": "r43 C안 r41-selftest(F7·A13·B1·B3): 진행률 카드가 히어로 높이 전체(상·하단 일치) · 숫자 38~42px/800/tabular-nums · 캡슐 7개(폭 10~14px · 둥근 알약 · 오늘 #3B82F6) · 링·D-0 칩 없음 검증",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 파일 존재: prototype/src/home41-layout.js (레이아웃 엔진 분리 모듈) · createHome41Layout · H41_LAYOUT_KEY='pplan.h41.layout.v1' · H41_DEFAULT_LAYOUT(오늘 1,1,1 · 미정 2,1,1 · 캘린더 3,1,1 · 프로젝트 1,2,2 · 타이머 3,2,1) · moveCardInLayout · resizeCardInLayout",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 레이아웃 엔진 스킨 분리: home41-layout.js에 색/테마 토큰이 없다(스킨 CSS와 분리 — data-theme·--h41·#3B82F6 미포함 · localStorage 저장·초기화 reset())",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 home41.js: 레이아웃 엔진 연결(import · createHome41Layout · layoutEngine.decorate() 매 렌더 · layout: layoutEngine 반환 · layout-reset 처리) · 카드 밑 그립 기리기(5카드 data-h41-grip: today/unsched/side/projects/focus) · 레이아웃 초기화 버튼(#h41-layout-reset · data-h41-act=\"layout-reset\")",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 home41.js: 주간 캡슐 버튼(week-pick) — 지난 날(<오늘)은 완료 기록만(pastDayHistory · 완료 기록 · is-readonly · historyRow · ＜＋ 없음), 미래(>오늘)는 비활성(is-future · disabled · aria-disabled), 오늘 캡슐/같은 캡슐로 복귀 · '오늘로' 칩 제거 · 10분(600000ms) 자동 복귀 타이머(재예약·해지·pagehide/beforeunload)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 styles.css + 버튼: .h41-add-row justify-content flex-end · .h41-add-btn.h41-add-below 28×28 border none background transparent · 호버/포커스 알약 틴트(다크 rgba(255,255,255,0.08) / 라이트 rgba(15,23,42,0.06))",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 styles.css 주간 캡슐: 버튼 리셋(appearance none · border 0 · background transparent · cursor pointer) · 선택 링(.is-sel:not(.is-today)) · 미래 비활성(.is-future/:disabled cursor default) · 달력 동기(.h41-cal-day.is-view) · 지난 날 기록 행(.h41-list.is-history · .h41-item.is-readonly · .h41-done-time)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 styles.css 자유 배치 스킨: 그립(.h41-grip · 호버/포커스 시 표시 · touch-action none · @media(hover none) 항상) · 리사이즈 핸들(.h41-resize · nwse-resize) · 이동/강조(.is-moving/.is-resizing/.is-swap-target) · 초기화 버튼(.h41-layout-reset) · 커스텀(.h41-grid.is-custom · .h41-main.is-layout-custom overflow-y auto) · <=900px 세로 스택 폴백",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r44 r41-selftest(F11~F16): 무테두리 오른쪽 + · 주간 캡슐(미래 비활성 · 지난 날 완료 기록 · 10분 타이머) · 자유 이동 교환 · 높이/폭 리사이즈 · 새로고침 유지 · 초기화 검증",
       "ok": true,
       "detail": ""
     }

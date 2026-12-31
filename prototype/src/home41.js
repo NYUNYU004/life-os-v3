@@ -17,11 +17,14 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261231c';
-import { twFocusHtml, initTimeWidgets } from './timewidgets.js?v=r17-20261231c';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231c';
+  isProjectOwnedItem,
+} from './store.js?v=r17-20261231d';
+import { twFocusHtml, initTimeWidgets } from './timewidgets.js?v=r17-20261231d';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231d';
+import { createHome41Layout } from './home41-layout.js?v=r17-20261231d';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
+const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,6 +67,24 @@ function dateHeading(today) {
   const wd = '일월화수목금토'[new Date(p[0], p[1] - 1, p[2]).getDay()];
   return `${p[1]}월 ${p[2]}일 ${wd}요일`;
 }
+/* r44: 이번 주 월~일 7일(캡슐) — 날짜 키와 요일 라벨 */
+function isoWeekDays(today) {
+  const wd = dayOfWeek(today);
+  const monday = addDays(today, -((wd + 6) % 7));
+  const out = [];
+  for (let i = 0; i < 7; i += 1) out.push({ d: addDays(monday, i), label: '월화수목금토일'[i] });
+  return out;
+}
+function dowKo(dateStr) { return '일월화수목금토'[dayOfWeek(dateStr)]; }
+function fullDateLabel(dateStr) {
+  const p = String(dateStr).split('-').map(Number);
+  return `${p[0]}년 ${p[1]}월 ${p[2]}일 ${dowKo(dateStr)}요일`;
+}
+function doneTimeLabel(iso) {
+  const d = iso ? new Date(iso) : null;
+  if (!d || isNaN(d.getTime())) return '';
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
 function nowIsoDate() {
   return new Date().toISOString();
 }
@@ -94,7 +115,21 @@ export function createHome41(props) {
   const confettiEl = document.getElementById('hm-confetti');
 
   if (!root || !todayEl) {
-    return { render() {}, checkCelebrations() {}, resetBaseline() {}, openNav() {}, getState() { return {}; }, memoPanel: null };
+    return { render() {}, checkCelebrations() {}, resetBaseline() {}, openNav() {}, getState() { return {}; }, memoPanel: null, layout: null };
+  }
+
+  /* r44: 홈 카드 5개 자유 이동·크기 조절 레이아웃 엔진(r43 CSS 스킨과 분리된 독립 모듈 · localStorage 저장) */
+  const layoutResetEl = document.getElementById('h41-layout-reset');
+  const layoutEngine = createHome41Layout({
+    root,
+    grid: root.querySelector('.h41-grid'),
+    onChange: ({ custom }) => {
+      if (layoutResetEl) layoutResetEl.hidden = !custom;
+    },
+  });
+  const GRIP_SVG = '<svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="5" cy="4" r="1.35"/><circle cx="11" cy="4" r="1.35"/><circle cx="5" cy="8" r="1.35"/><circle cx="11" cy="8" r="1.35"/><circle cx="5" cy="12" r="1.35"/><circle cx="11" cy="12" r="1.35"/></svg>';
+  function gripHtml(key, extra) {
+    return `<button type="button" class="h41-grip${extra ? ' ' + extra : ''}" data-h41-grip="${key}" title="끌어서 카드 위치 이동" aria-label="카드 위치 이동">${GRIP_SVG}</button>`;
   }
 
   const memoPanel = notesEl
@@ -131,12 +166,40 @@ export function createHome41(props) {
   let datePopEl = null;
   let calView = null; // {y, m}
   let selectedDate = null; // null → 다가오는 일정 목록
+  let viewDayKey = null; // r44: 주간 캡슐 클릭으로 보는 '지난 날 완료 기록' 날짜(null → 오늘)
+  let viewDayTimer = null; // r44: 지난 날 기록 10분 자동 복귀 타이머
   let pillOpen = false;
   let pillIndex = 0;
   let pillDismissed = false;
   let drawerKind = null;
   let pinned = false;
   try { pinned = window.localStorage && localStorage.getItem(PIN_KEY) === '1'; } catch (e) { pinned = false; }
+
+  /* r44: 주간 캡슐로 보는 날 — 오늘 또는 이번 주 '지난 날'만(미래는 보지 않는다 · 미래 예정은 우측 다가오는 일정 소관) */
+  function currentViewDay(today) {
+    if (!viewDayKey || viewDayKey >= today) { if (viewDayKey) { viewDayKey = null; clearViewDayTimer(); } return today; }
+    const week = isoWeekDays(today).map((x) => x.d);
+    if (!week.includes(viewDayKey)) { viewDayKey = null; clearViewDayTimer(); return today; }
+    return viewDayKey;
+  }
+  /* r44: 지난 날 기록 보기는 10분 뒤 자동으로 오늘 할 일로 복귀(다른 지난 날을 누르면 타이머 재시작 · 오늘로 돌아오면 해지) */
+  function clearViewDayTimer() {
+    if (viewDayTimer) { clearTimeout(viewDayTimer); viewDayTimer = null; }
+  }
+  function armViewDayTimer() {
+    clearViewDayTimer();
+    if (!viewDayKey) return;
+    viewDayTimer = setTimeout(() => {
+      viewDayTimer = null;
+      if (!viewDayKey) return;
+      viewDayKey = null;
+      render();
+    }, VIEW_DAY_AUTO_RETURN_MS);
+  }
+  if (typeof window !== 'undefined' && window.addEventListener) {
+    window.addEventListener('pagehide', clearViewDayTimer);
+    window.addEventListener('beforeunload', clearViewDayTimer);
+  }
 
   /* ------------------------------ 모델 구성 ------------------------------- */
   function buildModel(st, today) {
@@ -325,7 +388,7 @@ export function createHome41(props) {
   function renderFocus() {
     if (!focusEl) return;
     if (focusEl.querySelector('.h41-focus-widget')) return;
-    focusEl.innerHTML = `<div class="h41-focus-widget" data-h41-focus-widget="1">${twFocusHtml()}</div>`;
+    focusEl.innerHTML = `${gripHtml('focus', 'h41-grip-abs')}<div class="h41-focus-widget" data-h41-focus-widget="1">${twFocusHtml()}</div>`;
   }
 
   function quickFormHtml(key) {
@@ -349,57 +412,98 @@ export function createHome41(props) {
   }
 
   /* --------------------------- 오늘 진행률 카드 --------------------------- */
-  function weekBarsHtml(st, today) {
-    const wd = dayOfWeek(today); // 0=일
-    const offsetToMon = (wd + 6) % 7;
-    const monday = addDays(today, -offsetToMon);
-    const counts = [];
-    for (let i = 0; i < 7; i += 1) {
-      const d = addDays(monday, i);
+  /* r44: 주간 캡슐은 날짜별 버튼 — 지난 날(<오늘)은 '완료 기록' 보기 · 오늘은 '오늘 할 일' 보기 · 미래(>오늘)는 비활성(다가오는 일정은 우측 카드 소관) */
+  function weekBarsHtml(st, today, viewDay) {
+    const days = isoWeekDays(today);
+    const counts = days.map(({ d, label }) => {
       let c = 0;
       for (const it of Object.values(st.items || {})) {
         if (!it || it.type === 'note' || it.status !== 'done' || !it.completedAt) continue;
-        const cd = String(it.completedAt).slice(0, 10);
-        if (cd === d) c += 1;
+        if (String(it.completedAt).slice(0, 10) === d) c += 1;
       }
-      counts.push({ d, c, label: '월화수목금토일'[i] });
-    }
+      return { d, c, label };
+    });
     const max = Math.max(1, ...counts.map((x) => x.c));
     // r43 C안: 7일 완료량을 세로 캡슐로 — 최대일 100%, 0건인 날은 바닥이 무너지지 않게 조용한 스텁(20%)
     const capsuleH = (c) => (c ? Math.round(30 + (c / max) * 70) : 20);
-    return `<div class="h41-week" role="img" aria-label="이번 주 완료 ${counts.map((x) => `${x.label} ${x.c}`).join(', ')}">
+    return `<div class="h41-week" role="group" aria-label="이번 주 완료 ${counts.map((x) => `${x.label} ${x.c}`).join(', ')} · 지난 날 캡슐을 누르면 그 날 완료 기록을 봅니다">
       <div class="h41-week-bars">
-        ${counts.map((x) => `<span class="h41-week-col${x.d === today ? ' is-today' : ''}"><span class="h41-week-track"><i class="h41-week-bar" style="height:${capsuleH(x.c)}%"></i></span><b class="h41-week-dow">${x.label}</b></span>`).join('')}
+        ${counts.map((x) => {
+          const isToday = x.d === today;
+          const isFuture = x.d > today;
+          const isSel = !isToday && x.d === viewDay;
+          const lbl = fullDateLabel(x.d);
+          const title = isFuture ? `${lbl} — 예정은 오른쪽 '다가오는 일정'에서 봐요` : isToday ? `${lbl} 오늘 할 일 보기` : `${lbl} 완료 기록 보기`;
+          return `<button type="button" class="h41-week-col${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${isFuture ? ' is-future' : ''}" data-h41-act="week-pick" data-date="${x.d}"${isFuture ? ' disabled aria-disabled="true"' : ''} aria-label="${title}"${isFuture ? '' : ` aria-pressed="${isSel || isToday ? 'true' : 'false'}"`} title="${title}"><span class="h41-week-track"><i class="h41-week-bar" style="height:${capsuleH(x.c)}%"></i></span><b class="h41-week-dow">${x.label}</b></button>`;
+        }).join('')}
       </div>
     </div>`;
   }
 
   /* r43 C안 · 큰 숫자 100% + 세로 캡슐 주간 스펙트럼 — 원형 링·가로 바·D-0 중복 칩 없이
-     편집적인 큰 진행률 숫자와 이번 주 7일 캡슐만 보여준다. */
-  function progressCardHtml(m, st, today) {
-    return `<div class="h41-progress-card" role="group" aria-label="오늘 진행률 ${m.pct}%">
+     편집적인 큰 진행률 숫자와 이번 주 7일 캡슐만 보여준다. r44: 보는 날(오늘/지난 날 기록)에 따라 숫자 갱신. */
+  function progressCardHtml(pct, doneN, totalN, st, today, viewDay, pastView) {
+    return `<div class="h41-progress-card" role="group" aria-label="${pastView ? `${dotDate(viewDay)} 완료 기록 ${pct}%` : `오늘 진행률 ${pct}%`}">
       <div class="h41-prog-top">
-        <div class="h41-prog-pct">${m.pct}%</div>
-        <div class="h41-prog-sub">${m.todayDone}/${m.todayTotal} 완료</div>
+        <div class="h41-prog-pct">${pct}%</div>
+        <div class="h41-prog-sub">${doneN}/${totalN} 완료</div>
       </div>
-      ${weekBarsHtml(st, today)}
+      ${weekBarsHtml(st, today, viewDay)}
     </div>`;
+  }
+
+  /* r44: 지난 날 완료 기록 — 그 날 completedAt 이 찍힌 완료 항목만(읽기 전용 · 미래 예정 섞지 않음) */
+  function pastDayHistory(st, dayKey) {
+    const list = [];
+    for (const it of Object.values(st.items || {})) {
+      if (!it || it.type === 'note' || it.type === 'sticky') continue;
+      if (it.status !== 'done' || !it.completedAt) continue;
+      if (isProjectItem(it)) continue;
+      if (String(it.completedAt).slice(0, 10) !== dayKey) continue;
+      if (isProjectOwnedItem(st, it.id)) continue;
+      list.push(it);
+    }
+    list.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')) || String(a.title).localeCompare(String(b.title)));
+    return list;
+  }
+  function historyRow(it) {
+    const t = doneTimeLabel(it.completedAt);
+    return `<li class="h41-item is-done is-readonly" data-h41-item="${esc(it.id)}" data-h41-zone="history">
+      <span class="h41-check is-on" aria-hidden="true">${IC.check}</span>
+      <span class="h41-item-title">${esc(it.title)}</span>
+      ${it.important ? `<span class="h41-star" title="중요" aria-label="중요">${IC.star}</span>` : ''}
+      ${t ? `<span class="h41-done-time">${t}</span>` : ''}
+    </li>`;
   }
 
   /* -------------------------------- 오늘 카드 ------------------------------ */
   function renderToday(m, st, today) {
-    const list = m.todayList.slice().sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0));
-    const rows = list.map((it) => itemRow(it, { zone: 'today', today })).join('');
+    const viewDay = currentViewDay(today);
+    const pastView = viewDay < today;
+    const pastList = pastView ? pastDayHistory(st, viewDay) : null;
+    const srcList = pastView ? pastList : m.todayList;
+    const list = srcList.slice().sort((a, b) => (a.status === 'done' ? 1 : 0) - (b.status === 'done' ? 1 : 0));
+    const doneN = pastView ? pastList.length : m.todayDone;
+    const totalN = pastView ? pastList.length : m.todayTotal;
+    const pct = pastView ? (pastList.length ? 100 : 0) : m.pct;
+    const rows = list.map((it) => (pastView ? historyRow(it) : itemRow(it, { zone: 'today', today }))).join('');
+    const heading = pastView
+      ? `<h2 class="h41-card-title">${dotDate(viewDay)} (${dowKo(viewDay)}) 완료 기록</h2>`
+      : '<h2 class="h41-card-title">오늘 할 일</h2>';
+    const emptyHtml = pastView
+      ? (list.length ? '' : '<div class="h41-empty">이 날은 기록된 할 일이 없어요.</div>')
+      : (list.length ? '' : '<div class="h41-empty">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>');
     todayEl.innerHTML = `
-      <header class="h41-card-head">
-        <h2 class="h41-card-title">오늘 할 일</h2>
+      <header class="h41-card-head h41-today-head">
+        ${heading}
+        ${gripHtml('today')}
       </header>
       <div class="h41-today-body">
-        ${progressCardHtml(m, st, today)}
+        ${progressCardHtml(pct, doneN, totalN, st, today, viewDay, pastView)}
         <div class="h41-today-col">
-          <ul class="h41-list h41-list-today" data-h41-list="today">${rows}</ul>
-          ${list.length ? '' : '<div class="h41-empty">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>'}
-          ${quickAreaHtml('today', '오늘 할 일 추가')}
+          <ul class="h41-list h41-list-today${pastView ? ' is-history' : ''}" data-h41-list="today">${rows}</ul>
+          ${emptyHtml}
+          ${pastView ? '' : quickAreaHtml('today', '오늘 할 일 추가')}
         </div>
       </div>`;
   }
@@ -410,6 +514,7 @@ export function createHome41(props) {
     unschedEl.innerHTML = `
       <header class="h41-card-head">
         <h2 class="h41-card-title">미정 <span class="h41-count">${m.undated.length}</span></h2>
+        ${gripHtml('unsched')}
       </header>
       <div class="h41-unsched-col">
         <ul class="h41-list h41-list-unsched" data-h41-list="unscheduled">${rows}</ul>
@@ -440,11 +545,13 @@ export function createHome41(props) {
       if (!d) continue;
       dateCounts[d] = (dateCounts[d] || 0) + 1;
     }
+    const viewDay = currentViewDay(today);
     for (let d = 1; d <= daysInMonth; d += 1) {
       const ds = `${calView.y}-${pad2(calView.m)}-${pad2(d)}`;
       const isToday = ds === today;
       const isSel = ds === (selectedDate || today);
-      cells.push(`<button type="button" class="h41-cal-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${dateCounts[ds] ? ' has-items' : ''}" data-h41-act="cal-pick" data-date="${ds}" aria-label="${calView.m}월 ${d}일${isToday ? ' (오늘)' : ''}${dateCounts[ds] ? ` · 일정 ${dateCounts[ds]}개` : ''}" aria-pressed="${isSel ? 'true' : 'false'}">${d}</button>`);
+      const isView = ds === viewDay && ds !== today; // r44: 왼쪽 캡슐로 보는 지난 날을 달력에도 은은하게 표시(선택/다가오는 일정은 건드리지 않음)
+      cells.push(`<button type="button" class="h41-cal-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${isView ? ' is-view' : ''}${dateCounts[ds] ? ' has-items' : ''}" data-h41-act="cal-pick" data-date="${ds}" aria-label="${calView.m}월 ${d}일${isToday ? ' (오늘)' : ''}${dateCounts[ds] ? ` · 일정 ${dateCounts[ds]}개` : ''}" aria-pressed="${isSel ? 'true' : 'false'}">${d}</button>`);
     }
     const showingDay = !!(selectedDate && selectedDate !== today);
     let listTitle = '다가오는 일정';
@@ -470,6 +577,7 @@ export function createHome41(props) {
         <div class="h41-cal-head">
           <h2 class="h41-cal-title">${calView.y}년 ${calView.m}월</h2>
           <div class="h41-cal-nav">
+            ${gripHtml('side')}
             <button type="button" class="h41-cal-arrow" data-h41-act="cal-prev" aria-label="이전 달" title="이전 달">${IC.chevL}</button>
             <button type="button" class="h41-cal-arrow" data-h41-act="cal-next" aria-label="다음 달" title="다음 달">${IC.chevR}</button>
           </div>
@@ -518,6 +626,7 @@ export function createHome41(props) {
       <header class="h41-card-head">
         <h2 class="h41-card-title">진행 중 프로젝트 <span class="h41-count">${m.projects.length}</span></h2>
         <div class="h41-proj-arrows">
+          ${gripHtml('projects')}
           <button type="button" class="h41-arrow-btn" data-h41-act="proj-prev" aria-label="이전 프로젝트" title="이전 프로젝트">${IC.chevL}</button>
           <button type="button" class="h41-arrow-btn" data-h41-act="proj-next" aria-label="다음 프로젝트" title="다음 프로젝트">${IC.chevR}</button>
         </div>
@@ -732,6 +841,7 @@ export function createHome41(props) {
     renderProjects(model, today);
     renderRail(model, st, today);
     if (drawerKind === 'archive') renderArchive();
+    layoutEngine.decorate();
     restoreScroll(snap);
     updateProjArrows();
     if (activeQuick) {
@@ -757,8 +867,7 @@ export function createHome41(props) {
     if (key === 'today') {
       store.addItem({ title, dueAt: today, scheduledAt: today, category: 'life', source: 'manual' }, { label: '오늘 할 일 추가' });
       toast(`‘${title}’을(를) 오늘 할 일에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
-    } else if (key === 'side') {
-      const target = selectedDate || addDays(today, 1);
+    } else if (key === 'side') {      const target = selectedDate || addDays(today, 1);
       store.addItem({ title, dueAt: target, scheduledAt: target, category: 'life', source: 'manual' }, { label: selectedDate ? '일정 추가' : '다가오는 일정 추가' });
       toast(`‘${title}’을(를) ${dotDate(target)} 일정에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
     } else {
@@ -1072,6 +1181,20 @@ export function createHome41(props) {
       return;
     }
     if (act === 'quick-cancel') { quickOpen = null; quickDraft = ''; render(); return; }
+    if (act === 'week-pick') {
+      const ds = el.dataset.date;
+      const today = store.today();
+      if (!ds || ds >= today) { viewDayKey = null; clearViewDayTimer(); }
+      else if (viewDayKey === ds) { viewDayKey = null; clearViewDayTimer(); }
+      else { viewDayKey = ds; armViewDayTimer(); }
+      render();
+      return;
+    }
+    if (act === 'layout-reset') {
+      const prev = layoutEngine.reset();
+      toast('카드 배치를 기본값으로 되돌렸어요.', 'success', { actionLabel: '되돌리기', onAction: () => { layoutEngine.setLayout(prev); } });
+      return;
+    }
     if (act === 'check' || act === 'title') { if (id) store.toggleDone(id); return; }
     if (act === 'rename') { if (id) startRename(id); return; }
     if (act === 'delete') { if (id) deleteItem(id); return; }
@@ -1092,8 +1215,7 @@ export function createHome41(props) {
       setTimeout(updateProjArrows, 320);
       return;
     }
-    if (act === 'cal-prev' || act === 'cal-next') {
-      if (!calView) return;
+    if (act === 'cal-prev' || act === 'cal-next') {      if (!calView) return;
       const d = new Date(calView.y, calView.m - 1 + (act === 'cal-next' ? 1 : -1), 1);
       calView = { y: d.getFullYear(), m: d.getMonth() + 1 };
       renderSide(model, store.getState(), store.today());
@@ -1394,7 +1516,15 @@ export function createHome41(props) {
     checkCelebrations: () => checkCelebrations(store.getState()),
     resetBaseline: () => { progressBaseline = snapshotProjectProgress(store.getState()); },
     openNav: (kind) => { if (kind === 'notes' || kind === 'archive') openDrawer(kind); },
-    getState: () => ({ pillOpen, selectedDate, quickOpen, pendingDate: pendingDate.slice(), pinned }),
+    getState: () => ({
+      pillOpen, selectedDate, quickOpen, pendingDate: pendingDate.slice(), pinned,
+      viewDayKey: currentViewDay(store.today()),
+      viewDayAutoReturnMs: VIEW_DAY_AUTO_RETURN_MS,
+      viewDayTimerScheduled: !!viewDayTimer,
+      layoutCustom: layoutEngine.isCustom(),
+      layout: layoutEngine.getLayout(),
+    }),
     memoPanel,
+    layout: layoutEngine,
   };
 }

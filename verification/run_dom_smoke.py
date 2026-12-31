@@ -624,10 +624,13 @@ SMOKE_STEPS = r"""
 
 def main():
     quickjs = ensure_quickjs()
-    names = ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "timewidgets.js", "memo-panel.js", "home41.js", "mobile.js", "sync.js", "app.js"]
+    names = ["question-generator.js", "workspace.js", "store.js", "bento.js", "nlp.js", "canvas.js", "timewidgets.js", "memo-panel.js", "home41-layout.js", "home41.js", "mobile.js", "sync.js", "app.js"]
     parts = [open(os.path.join(HERE, "dom_stub.js"), encoding="utf-8").read()]
     for n in names:
         code = strip_module(open(os.path.join(SRC, n), encoding="utf-8").read())
+        if n == "home41-layout.js":
+            # 단일 스코프 합치기라 다른 모듈과 겹칠 수 있는 이름을 접두어로 분리
+            code = re.sub(r"\b(clamp|num|collides|findFreeSlot|compactRows|conflictsFor|measureTracks|cloneLayout|moveCardInLayout|resizeCardInLayout|createHome41Layout|normalizeLayout|isDefaultLayout|H41_LAYOUT_KEY|H41_CARD_KEYS|H41_DEFAULT_LAYOUT|H41_MIN_H|H41_MAX_H|H41_COMPACT_W|CARD_SEL|COLS|GAP_DEFAULT)\b", r"hl_\1", code)
         if n == "timewidgets.js":
             # 단일 스코프 합치기라 home.js/app.js 와 겹치는 이름을 접두어로 분리
             code = re.sub(r"\bIC\b", "TW_IC", code)
@@ -643,6 +646,7 @@ def main():
             code = re.sub(r"\bdotDate\b", "dotDateH41", code)
             code = re.sub(r"\bdayOfWeek\b", "dayOfWeekH41", code)
             code = re.sub(r"\bdateHeading\b", "dateHeadingH41", code)
+            code = re.sub(r"\bcreateHome41Layout\b", "hl_createHome41Layout", code)
         if n == "mobile.js":
             # 단일 스코프로 합치기 때문에 app.js 의 `const esc` 와 충돌 → mobile 의 헬퍼만 이름 변경
             code = re.sub(r"\bfunction esc\(", "function escMobile(", code)
