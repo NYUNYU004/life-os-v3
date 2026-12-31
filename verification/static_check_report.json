@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 14:23:32",
-  "total": 794,
+  "generatedAt": "2026-12-31 14:47:03",
+  "total": 797,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231d",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231e",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231d",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231e",
       "ok": true,
       "detail": ""
     },
@@ -299,7 +299,7 @@
       "detail": ""
     },
     {
-      "name": "r44 자산 버전 r17-20261231d 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b/c 잔존 0)",
+      "name": "r44 자산 버전 r17-20261231e 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a/b/c 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231d'}"
+      "detail": "{'r17-20261231e'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3224,7 +3224,7 @@
       "detail": ""
     },
     {
-      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231d",
+      "name": "r28 index.html: 3단 순환 하이브리드 아이콘(nav-theme-hybrid) 2개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231e",
       "ok": true,
       "detail": ""
     },
@@ -3809,7 +3809,7 @@
       "detail": ""
     },
     {
-      "name": "r41 레일 내비 6항목(홈·캔버스·프로젝트·할 일·메모·보관함) + 하단 유틸(알림·타이머·테마·설정)",
+      "name": "r45 r41 레일 내비 4항목(홈·캔버스·메모·보관함) — 중복 프로젝트·할 일 제거 · 하단 유틸(알림·타이머·테마·설정) · 중복 id=home-nav 제거(home-nav-legacy)",
       "ok": true,
       "detail": ""
     },
@@ -3934,22 +3934,22 @@
       "detail": ""
     },
     {
-      "name": "r44 파일 존재: prototype/src/home41-layout.js (레이아웃 엔진 분리 모듈) · createHome41Layout · H41_LAYOUT_KEY='pplan.h41.layout.v1' · H41_DEFAULT_LAYOUT(오늘 1,1,1 · 미정 2,1,1 · 캘린더 3,1,1 · 프로젝트 1,2,2 · 타이머 3,2,1) · moveCardInLayout · resizeCardInLayout",
+      "name": "r45 home41-layout.js: 12열 같은-폭 엔진(v2) · H41_LAYOUT_KEY='pplan.h41.layout.v1' · H41_DEFAULT_LAYOUT(오늘 1,1,6 · 미정 7,1,3 · 캘린더 10,1,3 · 프로젝트 1,2,9 · 타이머 10,2,3) · moveCardInLayout(자기 w 유지·swap) · resizeCardInLayout · normalizeLayout(v1 폐기·겹침 sanitize) · isDefaultGeometry · 200ms 꾹 누르기/6px 끌기(NO_DRAG_SEL · H41_HOLD_MS=200) · 그립 없음 · repeat(12) 그리드",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r44 레이아웃 엔진 스킨 분리: home41-layout.js에 색/테마 토큰이 없다(스킨 CSS와 분리 — data-theme·--h41·#3B82F6 미포함 · localStorage 저장·초기화 reset())",
+      "name": "r45 레이아웃 엔진 스킨 분리: home41-layout.js에 색/테마 토큰이 없다(스킨 CSS와 분리 — data-theme·--h41·#3B82F6 미포함 · localStorage 저장·초기화 reset())",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r44 home41.js: 레이아웃 엔진 연결(import · createHome41Layout · layoutEngine.decorate() 매 렌더 · layout: layoutEngine 반환 · layout-reset 처리) · 카드 밑 그립 기리기(5카드 data-h41-grip: today/unsched/side/projects/focus) · 레이아웃 초기화 버튼(#h41-layout-reset · data-h41-act=\"layout-reset\")",
+      "name": "r45 home41.js: 레이아웃 엔진 연결(import · createHome41Layout · layoutEngine.decorate() 매 렌더 · layout: layoutEngine 반환 · layout-reset 처리) · 그립(gripHtml/data-h41-grip) 완전 제거 · 레이아웃 초기화 버튼(#h41-layout-reset · 설정 #btn-reset-layout)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r44 home41.js: 주간 캡슐 버튼(week-pick) — 지난 날(<오늘)은 완료 기록만(pastDayHistory · 완료 기록 · is-readonly · historyRow · ＜＋ 없음), 미래(>오늘)는 비활성(is-future · disabled · aria-disabled), 오늘 캡슐/같은 캡슐로 복귀 · '오늘로' 칩 제거 · 10분(600000ms) 자동 복귀 타이머(재예약·해지·pagehide/beforeunload)",
+      "name": "r45 home41.js: 주간 캡슐 — 실제 완료 기록(pastDayHistory)과 같은 필터로 집계(dayDoneCount) · 과거/오늘/미래 클래스(is-past/is-today/is-future/is-zero) · data-done · 개 완료 라벨 · 캡슐 선택은 달력과 무관(is-view 제거) · 10분 자동 복귀 · 읽기 전용 기록",
       "ok": true,
       "detail": ""
     },
@@ -3959,17 +3959,32 @@
       "detail": ""
     },
     {
-      "name": "r44 styles.css 주간 캡슐: 버튼 리셋(appearance none · border 0 · background transparent · cursor pointer) · 선택 링(.is-sel:not(.is-today)) · 미래 비활성(.is-future/:disabled cursor default) · 달력 동기(.h41-cal-day.is-view) · 지난 날 기록 행(.h41-list.is-history · .h41-item.is-readonly · .h41-done-time)",
+      "name": "r45 styles.css 주간 캡슐 색 위계: 오늘 #3B82F6/#4B49D6 · 과거 #52627A/#94A3B8(hover #6B7E9B/#64748B) · 과거 0건 #334155/#CBD5E1 · 미래 #151B26/#E5EAF2 · 선택은 막대 #93C5FD/#4B49D6 + 요일 알약(큰 빈 테두리 박스 제거) · 선택 링 없음 · 미래 비활성 · 달력 .is-view 제거 · 지난 날 기록 행 · 빈 상태 줄바꿈(keep-all/anywhere)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r44 styles.css 자유 배치 스킨: 그립(.h41-grip · 호버/포커스 시 표시 · touch-action none · @media(hover none) 항상) · 리사이즈 핸들(.h41-resize · nwse-resize) · 이동/강조(.is-moving/.is-resizing/.is-swap-target) · 초기화 버튼(.h41-layout-reset) · 커스텀(.h41-grid.is-custom · .h41-main.is-layout-custom overflow-y auto) · <=900px 세로 스택 폴백",
+      "name": "r45 styles.css 자유 배치 스킨: 리사이즈 핸들(.h41-resize 18px · nwse-resize · 평소 opacity .38) · 이동/강조(.is-moving/.is-resizing/.is-swap-target) · 꾹 누르기/끌기 커서(.is-drag-pending · is-layout-dragging grabbing) · 초기화 버튼(.h41-layout-reset) · 커스텀(.h41-grid.is-custom · .h41-main.is-layout-custom overflow-y auto) · <=900px 세로 스택 폴백",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r44 r41-selftest(F11~F16): 무테두리 오른쪽 + · 주간 캡슐(미래 비활성 · 지난 날 완료 기록 · 10분 타이머) · 자유 이동 교환 · 높이/폭 리사이즈 · 새로고침 유지 · 초기화 검증",
+      "name": "r45 styles.css: 홈(today-mode) 설정 팝업 표시(settings-wrap 0크기·overflow visible, btn만 숨김) · 타이머 간단히 보기(.h41-focus-card.is-mini 투명·테두리·패딩 제거·탭 숨김·링 148px) · 시간 입력칸(92px/21px) · 타이머 카드 중앙 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r45 timewidgets.js: 미니(간단히 보기) 호스트에 .h41-focus-card 포함 · 툴팁 문구(클릭하면 간단히 보기 / 전체 보기 전환) 제거 · home41.js 미니 클릭 가로막기 제거",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r45 memo-panel.js: 메모 패널 상단 왼쪽 중복 토글(memo-add-modes/new 메모 종류) 제거 · 보기 방식 토글(memo-view-toggle)과 + 새 메모 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r45 r41-selftest(F11~F20): 무테두리 오른쪽 + · 주간 캡슐 r45(과거/미래 색 · 실제 기록 높이 · 선택 알약 · 달력 비연동) · 그립 제거 카드 표면 꾹 누르기 이동 · 크기 보존 스왑/되돌리기 · 리사이즈(타이머 포함) · 새로고침 유지 · 초기화 · 설정 열림/초기화 · 타이머 간단히 보기/입력칸 · 메모 툴바",
       "ok": true,
       "detail": ""
     }

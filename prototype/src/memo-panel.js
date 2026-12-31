@@ -6,7 +6,7 @@
  *  - 메모 전체를 캔버스로 끌어다 놓으면 포스트잇으로 배치, 체크리스트 항목은 작업 노드로 전환
  *  - 메모는 type:'note' 데이터(items)이며 진행률·할 일·기한 초과·알림 집계에서 제외된다.
  */
-import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261231d';
+import { effectiveDueAt, isNoteSticky } from './store.js?v=r17-20261231e';
 
 const COLORS = ['lime', 'amber', 'rose', 'sage', 'charcoal'];
 const NOTE_COLOR = {
@@ -172,10 +172,6 @@ export function createMemoPanel(container, opts) {
     const notes = notesList();
     const v = state.view;
     const addHtml = `<div class="memo-add">
-      <div class="memo-add-modes" role="group" aria-label="새 메모 종류">
-        <button type="button" class="memo-add-ic${state.addMode === 'text' ? ' is-active' : ''}" data-memo-act="add-mode" data-mode="text" title="텍스트 메모 추가" aria-label="텍스트 메모 추가">${IC.text}</button>
-        <button type="button" class="memo-add-ic${state.addMode === 'checklist' ? ' is-active' : ''}" data-memo-act="add-mode" data-mode="checklist" title="체크리스트 추가" aria-label="체크리스트 추가">${IC.checklist}</button>
-      </div>
       <div class="memo-view-toggle" role="group" aria-label="메모 보기 방식">
         <button type="button" class="memo-view-btn${v === 'list' ? ' is-active' : ''}" data-memo-act="view" data-view="list" aria-pressed="${v === 'list'}" title="목록형 — 제목·배치 상태·1줄 요약만 컴팩트하게" aria-label="목록형 보기">${IC.list}</button>
         <button type="button" class="memo-view-btn${v === 'card' ? ' is-active' : ''}" data-memo-act="view" data-view="card" aria-pressed="${v === 'card'}" title="카드형 — 본문·체크리스트 전체 미리보기" aria-label="카드형 보기">${IC.card}</button>

@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261231d" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261231e" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -135,8 +135,9 @@
                 <button type="button" class="btn" id="btn-reset-tasks">할 일 초기화</button>
                 <button type="button" class="btn" id="btn-reset-data">데이터 초기화</button>
                 <button type="button" class="btn btn-danger-ghost" id="btn-reset-all">전체 초기화</button>
+                <button type="button" class="btn" id="btn-reset-layout">레이아웃 초기화</button>
               </div>
-              <div class="setting-note">할 일만 · 데이터(위젯 배치 유지) · 전체(데이터+배치·줌), 모두 Ctrl+Z로 되돌릴 수 있어요.</div>
+              <div class="setting-note">할 일만 · 데이터(배치·높이 유지) · 전체(데이터+배치) · 레이아웃(카드 배치·크기), 모두 Ctrl+Z로 되돌릴 수 있어요.</div>
               <div class="setting-divider"></div>
               <div class="setting-label">백업 · 복원</div>
               <div class="setting-buttons">
@@ -170,14 +171,6 @@
                 <button type="button" class="h41-nav-item" data-h41-nav="canvas" data-hm-nav="canvas" title="캔버스" aria-label="캔버스">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="4" width="6.4" height="6.4" rx="1.6"/><rect x="4" y="13.6" width="6.4" height="6.4" rx="1.6"/><rect x="13.6" y="13.6" width="6.4" height="6.4" rx="1.6"/></svg>
                 <span class="h41-nav-label">캔버스</span>
-              </button>
-                <button type="button" class="h41-nav-item" data-h41-nav="projects" data-hm-nav="projects" title="프로젝트" aria-label="프로젝트">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg>
-                <span class="h41-nav-label">프로젝트</span>
-              </button>
-                <button type="button" class="h41-nav-item" data-h41-nav="tasks" data-hm-nav="tasks" title="할 일" aria-label="할 일">
-                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 7 1.8 1.8L8.8 5.8M11 7h9M4 13l1.8 1.8 3-3M11 13h9M4 19l1.8 1.8 3-3M11 19h9"/></svg>
-                <span class="h41-nav-label">할 일</span>
               </button>
                 <button type="button" class="h41-nav-item" data-h41-nav="notes" data-hm-nav="notes" title="메모" aria-label="메모">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12a1.5 1.5 0 0 1 1.5 1.5V20.5H6A1.5 1.5 0 0 1 4.5 19V5.5A1.5 1.5 0 0 1 6 4Z"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>
@@ -257,7 +250,7 @@
           <div id="today-scroll-legacy" class="hm-shell-wrap">
             <div id="today-bento" class="hm-shell">
               <!-- 좌측 내비게이션(고정) -->
-              <aside id="home-nav" class="hm-nav tv-nav" aria-label="홈 내비게이션">
+              <aside id="home-nav-legacy" class="hm-nav tv-nav" aria-label="홈 내비게이션(레거시)">
                 <nav class="tv-nav-list" aria-label="주요 메뉴">
                   <button type="button" class="tv-nav-item is-active" data-hm-nav="home" aria-current="page" title="홈 · 전체 실행 현황">
                     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.5 12 3l8.5 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg>
@@ -697,6 +690,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261231d"></script>
+    <script type="module" src="./src/app.js?v=r17-20261231e"></script>
   </body>
 </html>

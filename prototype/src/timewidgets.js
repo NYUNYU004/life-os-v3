@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231d';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231e';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -30,7 +30,7 @@ export function twFocusMini() { return focusMini; }
 export function syncFocusModeDom() {
   if (typeof document === 'undefined' || !document.querySelectorAll) return;
   document.querySelectorAll('.tw-focus').forEach((root) => {
-    const host = root.closest ? root.closest('.hm-widget, .ws-widget') : null;
+    const host = root.closest ? root.closest('.hm-widget, .ws-widget, .h41-focus-card') : null;
     if (host) host.classList.toggle('is-mini', focusMini);
     root.classList.toggle('is-mini', focusMini);
     const short = !focusMini && !!host && host.classList.contains('is-manualh') && host.clientHeight > 0 && host.clientHeight <= 212;
@@ -399,7 +399,6 @@ export function twFocusHtml() {
   const ringOffset = (ringC * (1 - frac)).toFixed(2);
   const tLabel = toggleLabel(timer.running, tProgress);
   const sLabel = toggleLabel(stopwatch.running, swElapsed > 0);
-  const miniHint = '클릭하면 간단히 보기 / 전체 보기 전환';
   return `<div class="tw tw-focus${focusMini ? ' is-mini' : ''}" data-tw="focus" data-tab="${focusTab}">
     <div class="tw-focus-top">
       <div class="tw-tabs" role="tablist" aria-label="집중 도구 모드">
@@ -408,12 +407,12 @@ export function twFocusHtml() {
       </div>
     </div>
     <div class="tw-pane tw-pane-timer" data-tw-pane="timer">
-      <div class="tw-ring-wrap" data-tw-act="mini-toggle" title="${miniHint}">
+      <div class="tw-ring-wrap" data-tw-act="mini-toggle">
         <svg class="tw-ring" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <circle class="tw-ring-track" cx="60" cy="60" r="52" />
           <circle class="tw-ring-arc" cx="60" cy="60" r="52" style="stroke-dasharray:${ringC.toFixed(2)};stroke-dashoffset:${ringOffset}" />
         </svg>
-        <div class="tw-ring-center" data-tw-act="mini-toggle" title="${miniHint}" aria-label="남은 집중 시간 — ${miniHint}">
+        <div class="tw-ring-center" data-tw-act="mini-toggle" aria-label="남은 집중 시간">
           <button type="button" class="tw-time tw-time-lg tw-time-edit${twFmtTimer(tRem).length >= 6 ? ' is-long' : ''}" data-tw-time="timer" data-tw-act="edit-timer" aria-label="남은 시간 ${twFmtTimer(tRem)}, 클릭하여 시간 설정" title="클릭하여 시간 설정">${twFmtTimer(tRem)}</button>
           <button type="button" class="tw-ring-play" data-tw-act="toggle" aria-label="${tLabel}" title="${tLabel}" aria-pressed="${timer.running ? 'true' : 'false'}">${timer.running ? IC.pause : IC.play}</button>
         </div>
@@ -421,7 +420,7 @@ export function twFocusHtml() {
       </div>
     </div>
     <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
-      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" data-tw-act="mini-toggle" title="${miniHint}" role="timer" aria-label="경과 시간 — ${miniHint}">${twFmtStopwatch(swElapsed)}</span>
+      <span class="tw-time tw-time-lg" data-tw-time="stopwatch" data-tw-act="mini-toggle" role="timer" aria-label="경과 시간">${twFmtStopwatch(swElapsed)}</span>
       <span class="tw-state" data-tw-state aria-live="polite">${stopwatch.running ? '측정 중…' : swElapsed > 0 ? '일시정지' : '경과 시간'}</span>
       <div class="tw-controls">
         <button type="button" class="tw-btn tw-btn-ghost tw-btn-reset" data-tw-act="reset" aria-label="초기화" title="초기화"><span class="tw-btn-label">초기화</span></button>

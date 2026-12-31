@@ -127,8 +127,8 @@ async function runPc() {
   /* ================= A. 구조 · 레일 · 헤더 · 3열 ================= */
   const rail = $('#home-nav', pc);
   const inner = $('.h41-rail-inner', pc);
-  add('A1 레일 기본 56px · 내비 6항목(홈·캔버스·프로젝트·할 일·메모·보관함) + 하단 4유틸(알림·타이머·테마·설정)',
-    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'projects', 'tasks', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && ['alerts', 'timer', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc),
+  add('A1 레일 기본 56px · 내비 4항목(홈·캔버스·메모·보관함 — 프로젝트·할 일 제거) + 하단 4유틸(알림·타이머·테마·설정)',
+    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && !$('.h41-rail-nav [data-h41-nav="projects"]', pc) && !$('.h41-rail-nav [data-h41-nav="tasks"]', pc) && ['alerts', 'timer', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc),
     'w=' + rail.getBoundingClientRect().width);
 
   // 필수 확인 알약 모달이 뜬 상태(진입) 확인
@@ -319,13 +319,15 @@ async function runPc() {
   const dBorder = css(pc, $('#h41-unsched', pc), 'borderTopColor');
   const dCanvas = css(pc, $('#today-view', pc), 'backgroundColor');
   const dCapsule = css(pc, $('.h41-week-col.is-today .h41-week-bar', pc), 'backgroundColor');
-  const dCapsuleDim = css(pc, $('.h41-week-col:not(.is-today) .h41-week-bar', pc), 'backgroundColor');
+  const dCapsulePastZero = css(pc, $('.h41-week-col.is-past.is-zero .h41-week-bar', pc), 'backgroundColor');
+  const dCapsuleFuture = css(pc, $('.h41-week-col.is-future .h41-week-bar', pc), 'backgroundColor');
+  const hasPastDay = !!$('.h41-week-col.is-past', pc);
   const dAdd = css(pc, $('#nlp-form .nlp-submit', pc), 'backgroundColor');
   const dAddInk = css(pc, $('#nlp-form .nlp-submit', pc), 'color');
   const dActive = css(pc, $('.h41-rail-nav .h41-nav-item.is-active', pc), 'backgroundColor');
-  add('B1 다크(2안 트루 블랙 + 코발트 엣지): 캔버스 #040507 · 카드 #0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 테두리 · 오늘 캡슐 #3B82F6 · 다른 날 캡슐 #1C2433 · 기본 버튼 흰색/검정 잉크',
-    dCanvas === rgb('#040507') && dCard === rgb('#0C0E12') && dBorder === rgb('#1C2029') && dHero === rgb('#10141C') && dHeroBorder === rgb('#2E5CC5') && dCapsule === rgb('#3B82F6') && dCapsuleDim === rgb('#1C2433') && dAdd === rgb('#FFFFFF') && dAddInk === rgb('#0A0C10'),
-    JSON.stringify({ dCanvas, dCard, dBorder, dHero, dHeroBorder, dCapsule, dCapsuleDim, dAdd, dAddInk, dActive }));
+  add('B1 다크(2안 트루 블랙 + 코발트 엣지): 캔버스 #040507 · 카드 #0C0E12/#1C2029 · 히어로 #10141C + #2E5CC5 테두리 · 오늘 캡슐 #3B82F6 · 과거 0건 캡슐 #334155 · 미래 캡슐 #151B26 · 기본 버튼 흰색/검정 잉크',
+    dCanvas === rgb('#040507') && dCard === rgb('#0C0E12') && dBorder === rgb('#1C2029') && dHero === rgb('#10141C') && dHeroBorder === rgb('#2E5CC5') && dCapsule === rgb('#3B82F6') && (!hasPastDay || dCapsulePastZero === rgb('#334155')) && dCapsuleFuture === rgb('#151B26') && dAdd === rgb('#FFFFFF') && dAddInk === rgb('#0A0C10'),
+    JSON.stringify({ dCanvas, dCard, dBorder, dHero, dHeroBorder, dCapsule, dCapsulePastZero, dCapsuleFuture, hasPastDay, dAdd, dAddInk, dActive }));
   const dDone = css(pc, $('#h41-today .h41-item.is-done .h41-item-title', pc), 'color');
   add('B2 다크 완료 행: 가라앉은 잉크 + 취소선 유지', dDone !== css(pc, $('#h41-today .h41-item:not(.is-done) .h41-item-title', pc), 'color'), 'done=' + dDone);
 
@@ -336,13 +338,15 @@ async function runPc() {
   const lBorder = css(pc, $('#h41-unsched', pc), 'borderTopColor');
   const lInner = css(pc, $('.h41-progress-card', pc), 'backgroundColor');
   const lCapsule = css(pc, $('.h41-week-col.is-today .h41-week-bar', pc), 'backgroundColor');
-  const lCapsuleDim = css(pc, $('.h41-week-col:not(.is-today) .h41-week-bar', pc), 'backgroundColor');
+  const lCapsulePastZero = css(pc, $('.h41-week-col.is-past.is-zero .h41-week-bar', pc), 'backgroundColor');
+  const lCapsuleFuture = css(pc, $('.h41-week-col.is-future .h41-week-bar', pc), 'backgroundColor');
+  const lHasPastDay = !!$('.h41-week-col.is-past', pc);
   const lAdd = css(pc, $('#nlp-form .nlp-submit', pc), 'backgroundColor');
   const lActive = css(pc, $('.h41-rail-nav .h41-nav-item.is-active', pc), 'backgroundColor');
   const lTodayCell = css(pc, $('.h41-cal-day.is-today', pc), 'backgroundColor');
-  add('B3 라이트(1안 에어리 스카이·라벤더): 캔버스 #F5F7FA · 카드 #FFFFFF/#E6EAF0 · 히어로 #E7EEFF + 내부 #FFFFFF · 오늘 캡슐 #4B49D6 · 다른 날 캡슐 #D6DEEC · 기본 버튼/활성 아이콘/오늘 날짜 #11131A',
-    lCanvas === rgb('#F5F7FA') && lHero === rgb('#E7EEFF') && lCard === rgb('#FFFFFF') && lBorder === rgb('#E6EAF0') && lInner === rgb('#FFFFFF') && lCapsule === rgb('#4B49D6') && lCapsuleDim === rgb('#D6DEEC') && lAdd === rgb('#11131A') && lActive === rgb('#11131A') && lTodayCell === rgb('#11131A'),
-    JSON.stringify({ lCanvas, lHero, lCard, lBorder, lInner, lCapsule, lCapsuleDim, lAdd, lActive, lTodayCell }));
+  add('B3 라이트(1안 에어리 스카이·라벤더): 캔버스 #F5F7FA · 카드 #FFFFFF/#E6EAF0 · 히어로 #E7EEFF + 내부 #FFFFFF · 오늘 캡슐 #4B49D6 · 과거 0건 캡슐 #CBD5E1 · 미래 캡슐 #E5EAF2 · 기본 버튼/활성 아이콘/오늘 날짜 #11131A',
+    lCanvas === rgb('#F5F7FA') && lHero === rgb('#E7EEFF') && lCard === rgb('#FFFFFF') && lBorder === rgb('#E6EAF0') && lInner === rgb('#FFFFFF') && lCapsule === rgb('#4B49D6') && (!lHasPastDay || lCapsulePastZero === rgb('#CBD5E1')) && lCapsuleFuture === rgb('#E5EAF2') && lAdd === rgb('#11131A') && lActive === rgb('#11131A') && lTodayCell === rgb('#11131A'),
+    JSON.stringify({ lCanvas, lHero, lCard, lBorder, lInner, lCapsule, lCapsulePastZero, lCapsuleFuture, lHasPastDay: lHasPastDay, lAdd, lActive, lTodayCell }));
 
   $('#home-nav [data-theme-toggle]', pc).click(); await sleep(250);
   const t1 = doc.documentElement.dataset.theme || 'dark';
@@ -661,7 +665,7 @@ async function runPc() {
     const pctCs = (() => { const el = $('.h41-prog-pct', pc); return el ? win.getComputedStyle(el) : null; })();
     const pctSize = pctCs ? parseFloat(pctCs.fontSize) : 0;
     const capsInfo = $$('.h41-week-col .h41-week-track .h41-week-bar', pc).map((c) => { const r = c.getBoundingClientRect(); const cs = win.getComputedStyle(c); return { w: Math.round(r.width), h: Math.round(r.height), bg: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) }; });
-    const capOk = capsInfo.length === 7 && capsInfo.every((c) => c.w >= 10 && c.w <= 14 && c.radius >= c.w / 2 - 0.5 && c.h > 0) && capsInfo.filter((c) => c.bg === 'rgb(59, 130, 246)').length === 1 && capsInfo.filter((c) => c.bg === 'rgb(28, 36, 51)').length === 6;
+    const capOk = capsInfo.length === 7 && capsInfo.every((c) => c.w >= 10 && c.w <= 14 && c.radius >= c.w / 2 - 0.5 && c.h > 0) && capsInfo.filter((c) => c.bg === 'rgb(59, 130, 246)').length === 1 && capsInfo.filter((c) => c.bg === 'rgb(59, 130, 246)' || c.bg === 'rgb(51, 65, 85)' || c.bg === 'rgb(82, 98, 122)' || c.bg === 'rgb(21, 27, 38)').length === 7 && capsInfo.filter((c) => c.bg === 'rgb(21, 27, 38)').length >= 1;
     const side = $('#h41-side', pc).getBoundingClientRect();
     const focus = $('#h41-focus', pc).getBoundingClientRect();
     const proj = $('#h41-projects', pc).getBoundingClientRect();
@@ -800,12 +804,13 @@ async function runPc() {
     add('F11 r44 + 버튼(오늘·미정·다가오는 일정 3곳): 무테두리(border none) · 평소 배경 투명 · 오른쪽 정렬(목록 오른끝과 일치 · 28×28) · 호버/포커스에만 은은한 알약 틴트(다크 .08 / 라이트 .06)',
       rows.every((r) => r.ok) && tintOk, JSON.stringify({ rows, tintOk }));
   }
-  // F12: 주간 캡슐 버튼 — 미래 비활성 · 지난 날 완료 기록 보기(읽기 전용 · + 없음) · 토글/오늘 복귀 · 10분 자동 복귀 타이머
+  // F12: r45 주간 캡슐 — 과거/오늘/미래 색 위계 · 실제 완료 기록 높이 · 선택 알약(큰 박스 제거) · 달력 비연동
   {
     const cols = $$('.h41-week-col', pc);
     const buttonsOk = cols.length === 7 && cols.every((c) => c.tagName === 'BUTTON' && /^\d{4}년 \d{1,2}월 \d{1,2}일 [일월화수목금토]요일/.test(c.getAttribute('aria-label') || ''));
+    const cntLabelOk = cols.filter((c) => !c.classList.contains('is-future')).every((c) => /개 완료/.test(c.getAttribute('aria-label') || '') && c.dataset.done !== undefined);
     const future = cols.filter((c) => c.dataset.date > today);
-    const futureOk = future.length > 0 && future.every((c) => c.disabled && c.getAttribute('aria-disabled') === 'true' && c.classList.contains('is-future') && win.getComputedStyle(c).cursor === 'default');
+    const futureOk = future.length > 0 && future.every((c) => c.disabled && c.getAttribute('aria-disabled') === 'true' && c.classList.contains('is-future') && win.getComputedStyle(c).cursor === 'default' && win.getComputedStyle(c.querySelector('.h41-week-bar')).backgroundColor === 'rgb(21, 27, 38)');
     const past = cols.filter((c) => c.dataset.date < today);
     let futureClickOk = true;
     if (future.length) {
@@ -816,11 +821,11 @@ async function runPc() {
     let pastRes = { skipped: true };
     if (past.length) {
       const yday = past[past.length - 1].dataset.date;
-      const doneList = Object.values(SV(pc).items).filter((it) => it && it.type !== 'note' && it.status === 'done' && it.completedAt);
-      const doneIt = doneList.find((it) => it.dueAt === today) || doneList[0];
+      const todayRowIds = $$('#h41-today .h41-item', pc).map((r) => r.dataset.h41Item);
+      const doneIt = Object.values(SV(pc).items).find((it) => todayRowIds.includes(it.id) && it.status === 'done');
       const origAt = doneIt.completedAt;
       doneIt.completedAt = `${yday}T14:20:00.000+09:00`;
-      LAPI(pc).home.render(); await sleep(220);
+      LAPI(pc).home.render(); await sleep(240);
       const goCalToday = async () => {
         const tp = today.split('-').map(Number); const want = tp[0] * 12 + tp[1];
         for (let i = 0; i < 24; i += 1) {
@@ -832,8 +837,13 @@ async function runPc() {
         }
       };
       await goCalToday();
+      // 달력은 별개로 날짜 하나 선택(차트 캡슐과 연동되지 않는지 확인)
+      const calPick = $$('.h41-cal-day', pc).find((c) => c.dataset.date !== today);
+      if (calPick) { calPick.click(); await sleep(240); }
+      const calSelBefore = $$('.h41-cal-day.is-sel', pc).map((c) => c.dataset.date).join(',');
+      const sideBefore = $('#h41-side .h41-side-title', pc).innerText.replace(/\s+/g, ' ').trim();
       const pcol = $(`.h41-week-col[data-date="${yday}"]`, pc);
-      pcol.click(); await sleep(340);
+      pcol.click(); await sleep(360);
       const title = $('#h41-today .h41-card-title', pc).textContent.trim();
       const p2 = yday.split('-').map(Number);
       const dow = '일월화수목금토'[new win.Date(p2[0], p2[1] - 1, p2[2]).getDay()];
@@ -845,8 +855,21 @@ async function runPc() {
       const sub = $('.h41-prog-sub', pc).textContent.trim();
       const statsOk = pct === '100%' && sub === `${rowsH.length}/${rowsH.length} 완료`;
       const pcolSel = $(`.h41-week-col[data-date="${yday}"]`, pc);
-      const selOk = pcolSel.classList.contains('is-sel') && pcolSel.getAttribute('aria-pressed') === 'true' && $('.h41-week-col.is-today', pc).classList.contains('is-today') && !$('.h41-week-col.is-today', pc).classList.contains('is-sel');
-      const calOk = yday.slice(0, 7) !== today.slice(0, 7) || !!$(`.h41-cal-day.is-view[data-date="${yday}"]`, pc);
+      const bar = pcolSel.querySelector('.h41-week-bar');
+      const doneVals = $$('.h41-week-col', pc).map((c) => Number(c.dataset.done || 0));
+      const mx = Math.max(1, ...doneVals);
+      const expectH = rowsH.length ? `${Math.round(30 + (rowsH.length / mx) * 70)}%` : '20%';
+      const dataOk = Number(pcolSel.dataset.done) === rowsH.length && bar.style.height === expectH;
+      const selBg = css(pc, pcolSel, 'backgroundColor'), selShadow = css(pc, pcolSel, 'boxShadow');
+      const dowShadow = css(pc, pcolSel.querySelector('.h41-week-dow'), 'boxShadow');
+      const selBar = css(pc, bar, 'backgroundColor');
+      const selOk = pcolSel.classList.contains('is-sel') && pcolSel.classList.contains('is-past') && pcolSel.getAttribute('aria-pressed') === 'true' && $('.h41-week-col.is-today', pc).classList.contains('is-today') && !$('.h41-week-col.is-today', pc).classList.contains('is-sel')
+        && selBg === 'rgba(0, 0, 0, 0)' && selShadow === 'none' && dowShadow !== 'none' && selBar === 'rgb(147, 197, 253)';
+      const calSelAfter = $$('.h41-cal-day.is-sel', pc).map((c) => c.dataset.date).join(',');
+      const sideAfter = $('#h41-side .h41-side-title', pc).innerText.replace(/\s+/g, ' ').trim();
+      const calOk = calSelAfter === calSelBefore && sideAfter === sideBefore && $$('.h41-cal-day.is-view', pc).length === 0;
+      const zeroPast = $$('.h41-week-col.is-past.is-zero', pc)[0];
+      const zeroOk = !zeroPast || css(pc, zeroPast.querySelector('.h41-week-bar'), 'backgroundColor') === 'rgb(51, 65, 85)';
       const timerOn = LAPI(pc).home.getState().viewDayTimerScheduled === true && LAPI(pc).home.getState().viewDayAutoReturnMs === 600000;
       pcolSel.click(); await sleep(300);
       const backTitle = $('#h41-today .h41-card-title', pc).textContent.trim();
@@ -857,67 +880,130 @@ async function runPc() {
       $('.h41-week-col.is-today', pc).click(); await sleep(260);
       const todayCapsuleBack = $('#h41-today .h41-card-title', pc).textContent.trim() === '오늘 할 일' && LAPI(pc).home.getState().viewDayTimerScheduled === false && LAPI(pc).home.getState().viewDayKey === today;
       doneIt.completedAt = origAt;
-      LAPI(pc).home.render(); await sleep(220);
-      pastRes = { skipped: false, title, expectTitle, titleOk: title === expectTitle, rowDone, noAdd, statsOk, selOk, calOk, timerOn, backToday, backTimer, reArmed, todayCapsuleBack, rows: rowsH.length };
+      LAPI(pc).home.render(); await sleep(240);
+      pastRes = { skipped: false, title, expectTitle, titleOk: title === expectTitle, rowDone, noAdd, statsOk, dataOk, expectH, selOk, calOk, zeroOk, timerOn, backToday, backTimer, reArmed, todayCapsuleBack, rows: rowsH.length };
     }
-    add('F12 r44 주간 캡슐: 7일 모두 버튼+aria-label · 미래 날짜는 비활성(클릭 무시 · cursor default) · 지난 날 클릭 → "MM.DD (요일) 완료 기록" 읽기 전용(완료 행만 · 버튼/＋ 없음 · 100% N/N 완료 · 선택 링 · 달력 표시) · 같은 캡슐/오늘 캡슐 클릭으로 복귀 · 10분(600000ms) 자동 복귀 타이머 예약/해지',
-      buttonsOk && futureOk && futureClickOk && (pastRes.skipped || (pastRes.titleOk && pastRes.rowDone && pastRes.noAdd && pastRes.statsOk && pastRes.selOk && pastRes.calOk && pastRes.timerOn && pastRes.backToday && pastRes.backTimer && pastRes.reArmed && pastRes.todayCapsuleBack)),
-      JSON.stringify({ buttonsOk, futureOk, futureClickOk, pastRes }));
+    add('F12 r45 주간 캡슐: 7일 버튼+aria-label("N개 완료") · 미래 비활성(#151B26 · 클릭 무시 · cursor default) · 과거 0건 #334155 · 지난 날 클릭 → 완료 기록 읽기 전용(행 수 = data-done = 캡슐 높이 공식 · 선택은 막대 #93C5FD + 요일 알약, 큰 빈 테두리 박스 없음) · 달력 선택/목록은 차트 클릭에 영향 없음(.is-view 없음) · 같은/오늘 캡슐 복귀 · 10분 타이머',
+      buttonsOk && cntLabelOk && futureOk && futureClickOk && (pastRes.skipped || (pastRes.titleOk && pastRes.rowDone && pastRes.noAdd && pastRes.statsOk && pastRes.dataOk && pastRes.selOk && pastRes.calOk && pastRes.zeroOk && pastRes.timerOn && pastRes.backToday && pastRes.backTimer && pastRes.reArmed && pastRes.todayCapsuleBack)),
+      JSON.stringify({ buttonsOk, cntLabelOk, futureOk, futureClickOk, pastRes }));
   }
-  // F13: 자유 이동(드래그) — 타이머 ↔ 캘린더 자리 교환
+  // F13: r45 카드 이동 — 그립 없음 · 카드 표면 꾹 누르기/끌기 · 크기 보존 스왑(타이머 ↔ 프로젝트) · 타이머 원래 자리 복귀
   {
-    const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
-    const before = { today: box('h41-today'), unsched: box('h41-unsched'), side: box('h41-side'), focus: box('h41-focus'), projects: box('h41-projects') };
-    const grip = $('#h41-side [data-h41-grip]', pc);
-    const gr = grip.getBoundingClientRect();
-    const fbox = $('#h41-focus', pc).getBoundingClientRect();
-    const sx = gr.left + gr.width / 2, sy = gr.top + gr.height / 2;
-    const tx = fbox.left + fbox.width / 2, ty = fbox.top + fbox.height / 2;
-    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: 'mouse', button: 0 }));
-    pe('pointerdown', sx, sy, grip);
+    const L = () => LAPI(pc).home.layout;
+    const box = (sel) => { const r = $(sel, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 21, pointerType: 'mouse', button: 0, isPrimary: true }));
+    const noGrip = $$('[data-h41-grip]', pc).length === 0 && $$('.h41-grip', pc).length === 0;
+    L().reset(); await sleep(260);
+    const def = { today: box('#h41-today'), unsched: box('#h41-unsched'), side: box('#h41-side'), projects: box('#h41-projects'), focus: box('#h41-focus') };
+    // (1) 버튼 위에서는 이동이 시작되지 않는다
+    const plusBtn = $('#h41-today [data-h41-act="quick-open"]', pc);
+    const pr = plusBtn.getBoundingClientRect();
+    pe('pointerdown', pr.left + 2, pr.top + 2, plusBtn); await sleep(260);
+    const blockedOnButton = L().getState().dragging === false && L().getState().pending === false;
+    pe('pointerup', pr.left + 2, pr.top + 2); await sleep(80);
+    // (2) 미정 카드 헤더를 200ms 꾹 누르면 이동 모드, 놓으면(이동 없음) 취소
+    const head = $('#h41-unsched .h41-card-head', pc); const hr = head.getBoundingClientRect();
+    pe('pointerdown', hr.left + 30, hr.top + 8, head); await sleep(270);
+    const holdDragOn = L().getState().dragging === true && $('#h41-unsched', pc).classList.contains('is-drag-pending') === false;
+    pe('pointerup', hr.left + 30, hr.top + 8); await sleep(220);
+    const holdEnded = L().getState().dragging === false && L().isCustom() === false;
+    // (3) 끌기(>6px) — 캘린더(side, 3칸 1행 10열) ↔ 타이머(focus, 3칸 2행 10열) 스왑, 각자 폭 3칸 유지
+    const sideC = box('#h41-side'), focusC = box('#h41-focus');
+    pe('pointerdown', sideC.l + 20, sideC.t + 8, $('#h41-side', pc));
+    pe('pointermove', sideC.l + 30, sideC.t + 18);
+    await sleep(40);
+    const moving = $('#h41-side', pc).classList.contains('is-moving') && win.getComputedStyle($('#h41-side', pc)).cursor === 'grabbing';
+    pe('pointermove', focusC.l + focusC.w / 2, focusC.t + focusC.h / 2);
     await sleep(60);
-    pe('pointermove', sx + 20, sy + 20);
-    pe('pointermove', tx, ty);
-    await sleep(90);
-    const moving = $('#h41-side', pc).classList.contains('is-moving') && $('#h41-focus', pc).classList.contains('is-swap-target');
-    pe('pointerup', tx, ty);
+    const targetHi = $('#h41-focus', pc).classList.contains('is-swap-target');
+    pe('pointerup', focusC.l + focusC.w / 2, focusC.t + focusC.h / 2);
     await sleep(420);
-    const after = { today: box('h41-today'), unsched: box('h41-unsched'), side: box('h41-side'), focus: box('h41-focus'), projects: box('h41-projects') };
-    const ls = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
-    const swapped = after.focus.l === before.side.l && after.focus.t === before.side.t && after.side.l === before.focus.l && after.side.t === before.projects.t && after.today.t === before.today.t && after.unsched.t === before.unsched.t;
-    const resetShown = $('#h41-layout-reset', pc).hidden === false && $('.h41-grid', pc).classList.contains('is-custom');
-    add('F13 r44 자유 이동: 카드 헤더 그립을 끌어 타이머 카드 위에 놓으면 타이머(1행 3열) ↔ 캘린더·다가오는 일정(2행 3열) 자리 교환 · 끄는 동안 이동 카드 표시 + 놓을 카드 강조 · localStorage(pplan.h41.layout.v1) 저장 · "레이아웃 초기화" 버튼 표시',
-      moving && swapped && !!ls && ls.cards.focus.row === 1 && ls.cards.focus.col === 3 && ls.cards.side.row === 2 && ls.cards.side.col === 3 && resetShown && ls.cards.today.h > 0,
-      JSON.stringify({ moving, swapped, resetShown, before, after, ls }));
+    const ls1 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const swapped = !!ls1 && ls1.v === 2 && ls1.cards.side.row === 2 && ls1.cards.side.col === 10 && ls1.cards.side.w === 3 && ls1.cards.focus.row === 1 && ls1.cards.focus.col === 10 && ls1.cards.focus.w === 3 && ls1.cards.today.w === 6 && ls1.cards.projects.w === 9;
+    // (4) 타이머(focus) ↔ 프로젝트(projects) 스왑: 각자 폭 유지(타이머 3칸 왼쪽 · 프로젝트 9칸 오른쪽)
+    L().reset(); await sleep(260);
+    const gridW = $('.h41-grid', pc).getBoundingClientRect().width;
+    const unit = (gridW - 11 * 16) / 12;
+    const span3 = 3 * unit + 2 * 16, span9 = 9 * unit + 8 * 16;
+    const projC = box('#h41-projects'), focC = box('#h41-focus');
+    pe('pointerdown', focC.l + 20, focC.t + 8, $('#h41-focus', pc));
+    pe('pointermove', focC.l + 24, focC.t + 14);
+    pe('pointermove', projC.l + 60, projC.t + projC.h / 2);
+    await sleep(60);
+    pe('pointerup', projC.l + 60, projC.t + projC.h / 2);
+    await sleep(420);
+    const ls2 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const focusC2 = box('#h41-focus'), projC2 = box('#h41-projects');
+    const preserve = !!ls2 && ls2.cards.focus.col === 1 && ls2.cards.focus.row === 2 && ls2.cards.focus.w === 3 && ls2.cards.projects.col === 4 && ls2.cards.projects.row === 2 && ls2.cards.projects.w === 9
+      && ls2.cards.focus.h === def.focus.h && ls2.cards.projects.h === def.projects.h
+      && Math.abs(focusC2.w - span3) <= 2 && Math.abs(projC2.w - span9) <= 2 && focusC2.w < projC2.w / 2;
+    // (5) 타이머를 프로젝트 오른쪽 끝으로 다시 끌면 원래 자리(10열 2행) 복원 → 기본 배치(r43 CSS)로 복귀
+    const projC3 = box('#h41-projects');
+    pe('pointerdown', focusC2.l + 20, focusC2.t + 8, $('#h41-focus', pc));
+    pe('pointermove', focusC2.l + 26, focusC2.t + 14);
+    pe('pointermove', projC3.r - 60, projC3.t + projC3.h / 2);
+    await sleep(60);
+    pe('pointerup', projC3.r - 60, projC3.t + projC3.h / 2);
+    await sleep(420);
+    const focusBack = box('#h41-focus'), projBack = box('#h41-projects');
+    const restored = L().isCustom() === false && Math.abs(focusBack.l - def.focus.l) <= 1 && Math.abs(focusBack.t - def.focus.t) <= 1 && Math.abs(focusBack.w - def.focus.w) <= 1 && Math.abs(projBack.l - def.projects.l) <= 1 && Math.abs(projBack.w - def.projects.w) <= 1 && win.localStorage.getItem('pplan.h41.layout.v1') === null;
+    add('F13 r45 카드 이동: 그립(점 6개) 없음 · 버튼 위에선 시작 안 함 · 카드 헤더를 200ms 꾹 누르면 이동 모드(이동 없이 놓으면 취소) · 끌면 grabbing 커서와 교환 강조 · 캘린더↔타이머 스왑 각 3칸 유지 · 타이머↔프로젝트 스왑 시 타이머 3칸(왼쪽)·프로젝트 9칸(오른쪽)으로 크기 보존 · 타이머를 프로젝트 오른쪽에 다시 놓으면 원래 자리 복원(기본 r43 배치·저장 제거)',
+      noGrip && blockedOnButton && holdDragOn && holdEnded && moving && targetHi && swapped && preserve && restored,
+      JSON.stringify({ noGrip, blockedOnButton, holdDragOn, holdEnded, moving, targetHi, swapped, ls1: ls1 && ls1.cards, preserve, focusC2, projC2, span3, span9, restored, focusBack, projBack, def }));
   }
-  // F14: 크기 조절 — 높이(px) · 너비(열 span)
+  // F14: 크기 조절 — 높이(px) · 너비(열 칸) · 타이머 카드 리사이즈(링 중앙 유지)
   {
-    const box = (id) => { const r = $('#' + id, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
-    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 8, pointerType: 'mouse', button: 0 }));
-    const t0 = box('h41-today');
+    const box = (sel) => { const r = $(sel, pc).getBoundingClientRect(); return { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.round(r.right), b: Math.round(r.bottom) }; };
+    const pe = (type, x, y, target) => (target || win).dispatchEvent(new win.PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 8, pointerType: 'mouse', button: 0, isPrimary: true }));
+    const t0 = box('#h41-today');
     const rh = $('#h41-today [data-h41-resize]', pc); const rb = rh.getBoundingClientRect();
     const hx = rb.left + rb.width / 2, hy = rb.top + rb.height / 2;
     pe('pointerdown', hx, hy, rh);
     pe('pointermove', hx + 2, hy + 30);
     pe('pointermove', hx + 2, hy + 64);
     pe('pointerup', hx + 2, hy + 64);
-    await sleep(380);
-    const t1 = box('h41-today');
+    await sleep(400);
+    const t1 = box('#h41-today');
     const ls1 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
-    const heightOk = t1.h >= t0.h + 50 && t1.h <= t0.h + 80 && !!ls1 && Math.abs(ls1.cards.today.h - t1.h) <= 1;
-    const p0 = box('h41-projects');
+    const heightOk = t1.h >= t0.h + 50 && t1.h <= t0.h + 80 && !!ls1 && Math.abs(ls1.cards.today.h - t1.h) <= 1 && ls1.cards.today.w === 6;
+    const p0 = box('#h41-projects');
     const rp = $('#h41-projects [data-h41-resize]', pc); const pb = rp.getBoundingClientRect();
     const px0 = pb.left + pb.width / 2, py0 = pb.top + pb.height / 2;
     pe('pointerdown', px0, py0, rp);
     pe('pointermove', px0 - 250, py0);
     pe('pointermove', px0 - 520, py0);
     pe('pointerup', px0 - 520, py0);
-    await sleep(380);
-    const p1 = box('h41-projects');
+    await sleep(400);
+    const p1 = box('#h41-projects');
     const ls2 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
-    const widthOk = p1.w < p0.w - 200 && Math.abs(p1.w - t1.w) <= 2 && !!ls2 && ls2.cards.projects.w === 1 && ls2.cards.projects.col === 1;
-    add('F14 r44 크기 조절: 오른쪽 아래 핸들로 세로 높이(px) +64 → 카드 높이 증가·저장 일치 · 가로로 끌어 열 span 2→1칸 축소(1열 폭과 일치)',
-      heightOk && widthOk, JSON.stringify({ t0, t1, p0, p1, heightOk, widthOk, ls: ls2 && ls2.cards }));
+    const gridW = $('.h41-grid', pc).getBoundingClientRect().width, unit = (gridW - 11 * 16) / 12;
+    const pw = ls2 ? ls2.cards.projects.w : 0;
+    const widthOk = p1.w < p0.w - 200 && pw < 9 && pw >= 1 && Math.abs(p1.w - (pw * unit + (pw - 1) * 16)) <= 2;
+    // 타이머 카드 리사이즈: 세로로 늘리고 줄이기 · 링이 카드 가로 중앙 유지
+    const f0 = box('#h41-focus');
+    const rf = $('#h41-focus [data-h41-resize]', pc); const fb = rf.getBoundingClientRect();
+    const fx = fb.left + fb.width / 2, fy = fb.top + fb.height / 2;
+    pe('pointerdown', fx, fy, rf);
+    pe('pointermove', fx, fy + 40);
+    pe('pointermove', fx, fy + 96);
+    pe('pointerup', fx, fy + 96);
+    await sleep(400);
+    const f1 = box('#h41-focus');
+    const ring1 = box('#h41-focus .tw-ring-wrap');
+    const ls3 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const focusGrow = f1.h >= f0.h + 70 && !!ls3 && Math.abs(ls3.cards.focus.h - f1.h) <= 1 && Math.abs((ring1.l + ring1.w / 2) - (f1.l + f1.w / 2)) <= 2 && Math.abs((ring1.t + ring1.h / 2) - (f1.t + f1.h / 2)) <= 24;
+    const rf2 = $('#h41-focus [data-h41-resize]', pc); const fb2 = rf2.getBoundingClientRect();
+    const fx2 = fb2.left + fb2.width / 2, fy2 = fb2.top + fb2.height / 2;
+    pe('pointerdown', fx2, fy2, rf2);
+    pe('pointermove', fx2, fy2 - 70);
+    pe('pointermove', fx2, fy2 - 160);
+    pe('pointerup', fx2, fy2 - 160);
+    await sleep(400);
+    const f2 = box('#h41-focus');
+    const ls4 = JSON.parse(win.localStorage.getItem('pplan.h41.layout.v1') || 'null');
+    const focusShrink = f2.h <= f1.h - 50 && f2.h >= 148 && !!ls4 && Math.abs(ls4.cards.focus.h - f2.h) <= 1;
+    add('F14 r45 크기 조절: 오른쪽 아래 핸들로 오늘 카드 세로 +64(저장 일치, 열 6칸 유지) · 프로젝트 가로 축소(열 칸 스냅·저장 일치) · 타이머 카드 세로 늘리기/줄이기(최소 150px) 저장 일치 · 링이 카드 가로 중앙 유지',
+      heightOk && widthOk && focusGrow && focusShrink, JSON.stringify({ t0, t1, p0, p1, pw, focus: { f0, f1, f2 }, focusGrow, focusShrink, ls: ls4 && ls4.cards }));
   }
   // F15·F16: 새로고침 후 유지 · 초기화 버튼으로 r43 기본값 복귀
   {
@@ -941,6 +1027,75 @@ async function runPc() {
     const defaultBack = dS.t === dT.t && dS.l === dU.r + 16 && dF.t === dP.t && dF.l === dS.l && Math.abs(dP.w - (dT.w + 16 + dU.w)) <= 1 && dT.h > 430 && dT.h < 530 && lsReset === null && $('#h41-layout-reset', pc).hidden === true && !$('.h41-grid', pc).classList.contains('is-custom');
     add('F16 r44 레이아웃 초기화: 버튼 클릭 → r43 기본 배치/크기 픽셀 복원(캘린더 1행 3열 · 타이머 2행 3열 · 프로젝트 2칸 · 16px 간격) · localStorage 제거 · 초기화 버튼 숨김',
       defaultBack, JSON.stringify({ dT, dU, dS, dF, dP, lsReset, hidden: $('#h41-layout-reset', pc).hidden }));
+  }
+  // F17: r45 설정(⚙) 열림 + 초기화 버튼(레이아웃/할 일/데이터/전체) 동작
+  {
+    const L = () => LAPI(pc).home.layout;
+    L().setLayout({ v: 2, cards: { today: { col: 1, row: 1, w: 6, h: 470 }, unsched: { col: 7, row: 1, w: 3, h: 440 }, side: { col: 10, row: 1, w: 3, h: 440 }, projects: { col: 1, row: 2, w: 9, h: 186 }, focus: { col: 10, row: 2, w: 3, h: 186 } } });
+    await sleep(260);
+    const customBefore = L().isCustom() === true && $('#h41-layout-reset', pc).hidden === false;
+    $('#home-nav [data-h41-nav="settings"]', pc).click(); await sleep(360);
+    const pop = $('#settings-popup', pc);
+    const rect = pop.getBoundingClientRect();
+    const popOpen = pop.hidden === false && win.getComputedStyle(pop).display !== 'none' && rect.width > 200 && rect.height > 200 && rect.right <= win.innerWidth + 1 && rect.left >= 0;
+    const btns = ['btn-reset-tasks', 'btn-reset-data', 'btn-reset-all', 'btn-reset-layout'].map((id) => $('#' + id, pc));
+    const buttonsOk = btns.every((b) => !!b && b.getBoundingClientRect().width > 0 && b.getBoundingClientRect().height > 0);
+    const layoutBtn = $('#btn-reset-layout', pc);
+    if (layoutBtn) { layoutBtn.click(); await sleep(320); }
+    const resetOk = L().isCustom() === false && $('#h41-layout-reset', pc).hidden === true && win.localStorage.getItem('pplan.h41.layout.v1') === null && pop.hidden === false;
+    $('#h41-date', pc).click(); await sleep(260);
+    const closed = pop.hidden === true;
+    add('F17 r45 설정: 레일 ⚙ 클릭 → 설정 팝업이 화면 안에 실제로 열림(폭·높이 > 200, display≠none) · 초기화 4버튼(할 일·데이터·전체·레이아웃) 보임 · 설정의 "레이아웃 초기화" 클릭 → 기본 배치 복귀·저장 제거·헤더 초기화 버튼 숨김 · 바깥 클릭으로 닫힘',
+      customBefore && popOpen && buttonsOk && resetOk && closed, JSON.stringify({ customBefore, popOpen, rect: { l: Math.round(rect.left), t: Math.round(rect.top), w: Math.round(rect.width), h: Math.round(rect.height) }, buttonsOk, resetOk, closed }));
+  }
+  // F18: r45 타이머 카드 — 툴팁 제거 · 입력칸 클리핑 수정 · 숫자 클릭=입력 · 링 클릭=간단히 보기(투명)
+  {
+    st.setTheme('dark'); await sleep(300);
+    const focus = $('#h41-focus', pc);
+    const wrap = $('#h41-focus .tw-ring-wrap', pc);
+    const noTip = !wrap.getAttribute('title') && !$('#h41-focus .tw-ring-center', pc).getAttribute('title') && !/클릭하면 간단히/.test(focus.innerHTML);
+    $('#h41-focus .tw-time-edit', pc).click(); await sleep(180);
+    const inp = $('#h41-focus .tw-time-input', pc);
+    const wrapW = wrap.getBoundingClientRect().width;
+    const inpOk = !!inp && !focus.classList.contains('is-mini') && inp.getBoundingClientRect().width <= wrapW - 8 && inp.getBoundingClientRect().width >= 70 && win.getComputedStyle(inp).fontSize === '21px' && inp.getBoundingClientRect().height < wrapW * 0.6 && inp.scrollWidth <= inp.clientWidth + 1;
+    if (inp) { inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await sleep(140); }
+    const inputClosed = !$('#h41-focus .tw-time-input', pc);
+    $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(320);
+    const miniOn = focus.classList.contains('is-mini') && css(pc, focus, 'backgroundColor') === 'rgba(0, 0, 0, 0)' && css(pc, focus, 'borderTopColor') === 'rgba(0, 0, 0, 0)' && css(pc, $('#h41-focus .tw-focus-top', pc), 'display') === 'none' && Math.round($('#h41-focus .tw-ring-wrap', pc).getBoundingClientRect().width) === 148;
+    $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(320);
+    const miniOff = !focus.classList.contains('is-mini') && css(pc, focus, 'backgroundColor') === 'rgb(12, 14, 18)' && css(pc, $('#h41-focus .tw-focus-top', pc), 'display') !== 'none';
+    // 재생/초기화 클릭은 미니 전환이 아니다
+    $('#h41-focus .tw-ring-play', pc).click(); await sleep(180);
+    const playOk = !focus.classList.contains('is-mini') && $('#h41-focus .tw-focus', pc).classList.contains('is-timer-running');
+    $('#h41-focus .tw-ring-play', pc).click(); await sleep(140);
+    $('#h41-focus .tw-ring-reset', pc).click(); await sleep(140);
+    const resetOk = !focus.classList.contains('is-mini');
+    add('F18 r45 타이머 카드: "클릭하면 간단히 보기…" 툴팁 제거 · 50:00 입력칸이 116px 링 안에 잘리지 않게(폭 92px·21px, 가로 넘침 0) · 숫자 클릭은 시간 입력(미니 아님) · 링 바깥 클릭 → 간단히 보기(카드 배경·테두리·패딩·탭 제거, 링 148px) · 다시 클릭 → 전체 카드 복귀 · ▷/↻ 클릭은 미니 전환 아님',
+      noTip && inpOk && inputClosed && miniOn && miniOff && playOk && resetOk, JSON.stringify({ noTip, inpOk, inputClosed, miniOn, miniOff, playOk, resetOk }));
+  }
+  // F19: r45 메모 패널 상단 — 왼쪽 중복 [≡|체크] 종류 토글 제거, 보기 토글 + 새 메모 유지
+  {
+    $('#home-nav [data-h41-nav="notes"]', pc).click(); await sleep(460);
+    const drawerOpen = !$('#h41-drawer', pc).hidden;
+    const modes = $$('#h41-drawer .memo-add-modes', pc).length;
+    const viewToggle = $$('#h41-drawer .memo-view-toggle .memo-view-btn', pc).length;
+    const addBtn = $('#h41-drawer .memo-add-btn', pc);
+    const ok = drawerOpen && modes === 0 && viewToggle === 2 && !!addBtn && /새 메모/.test(addBtn.textContent) && $$('#h41-drawer .memo-add-ic', pc).length === 0;
+    add('F19 r45 메모 패널 상단: 왼쪽 중복 [≡|체크] 종류 토글 제거(memo-add-modes 0) · 보기 방식 [목록|카드] 토글(2버튼)과 + 새 메모 유지', ok, JSON.stringify({ drawerOpen, modes, viewToggle, add: addBtn && addBtn.textContent.trim() }));
+    $('#h41-drawer-close', pc).click(); await sleep(260);
+  }
+  // F20: r45 빈 상태 문구 줄바꿈·가로 잘림 없음
+  {
+    const zeroPast = $$('.h41-week-col.is-past', pc).find((c) => Number(c.dataset.done || 0) === 0);
+    let ok = true, detail = 'skipped';
+    if (zeroPast) {
+      zeroPast.click(); await sleep(340);
+      const empty = $('#h41-today .h41-empty', pc);
+      ok = !!empty && /이 날은 기록된 할 일이 없어요/.test(empty.textContent) && win.getComputedStyle(empty).wordBreak === 'keep-all' && win.getComputedStyle(empty).overflowWrap === 'anywhere' && empty.scrollWidth <= empty.clientWidth + 1;
+      detail = JSON.stringify({ text: empty && empty.textContent, wb: empty && win.getComputedStyle(empty).wordBreak, ow: empty && win.getComputedStyle(empty).overflowWrap, sw: empty && empty.scrollWidth, cw: empty && empty.clientWidth });
+      $('.h41-week-col.is-today', pc).click(); await sleep(280);
+    }
+    add('F20 r45 빈 상태 문구: 기록 없는 지난 날 "이 날은 기록된 할 일이 없어요." — keep-all/overflow-wrap:anywhere로 줄바꿈, 가로 잘림 없음 · 오늘 캡슐로 복귀', ok, detail);
   }
 }
 

@@ -1,23 +1,27 @@
 /*
- * PPLAN (피플랜) r44 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20261231d)
+ * PPLAN (피플랜) r45 — 홈 카드 자유 배치 · 크기 조절 레이아웃 엔진 (자산 버전 r17-20261231e)
  * ----------------------------------------------------------------------------
  * r41 이후 홈(r43 스킨)은 CSS 그리드 고정 배치였다. 이 모듈은 스킨/테마 CSS와
  * 완전히 분리되어, 홈 카드 5개(#h41-today · #h41-unsched · #h41-side ·
- * #h41-projects · #h41-focus)의 '위치(열·행)'와 '크기(열 span · 높이 px)'만
+ * #h41-projects · #h41-focus)의 '위치(열·행)'와 '크기(열 칸 수 · 높이 px)'만
  * 관리한다. 스킨 CSS가 바뀌어도 이 파일은 다시 쓰지 않아도 된다.
  *
- *  - 기본값(저장 없음)은 r43 CSS 그리드 그대로 → 인라인 스타일을 하나도 넣지 않는다.
- *  - 커스텀 상태에서만 .h41-grid 인라인(grid-template-rows: none / grid-auto-rows: auto)과
- *    카드별 grid-column / grid-row / height 를 적용한다.
- *  - 이동: 카드 헤더의 그립([data-h41-grip])을 포인터로 끌어 다른 카드 위에 놓으면 자리 교환,
- *          빈 칸에 놓으면 그 칸으로 이동. (마우스 · 터치 · 트랙패드 공통 Pointer Events)
- *  - 크기: 카드 오른쪽 아래 모서리 핸들([data-h41-resize])을 끌어 가로는 열 span(1~3칸),
- *          세로는 px(카드별 최소 높이 이상)로 조절.
- *  - 저장: localStorage 'pplan.h41.layout.v1' · 초기화: reset()
+ *  - 커스텀 배치는 12열 같은-폭 그리드다. 카드마다 '자신의 열 수(w: 1..12)'와
+ *    '자신의 높이(h: px)'를 가지며, 기본값은 today 6 · unsched 3 · side 3 /
+ *    projects 9 · focus 3 (1행 12칸, 2행 12칸을 꽉 채운다).
+ *  - 이동해도 각 카드의 w·h 는 그대로다 — 다른 카드와 자리를 바꿔도 상대 크기를
+ *    물려받지 않는다. 크기는 오른쪽 아래 핸들을 직접 끌 때만 바뀐다.
+ *  - 이동: 그립 아이콘 없음. 카드의 비상호작용 표면(헤더·여백·링 바깥 등)을
+ *    200ms 이상 꾹 누르거나 6px 이상 끌면 드래그가 시작된다.
+ *    버튼·입력·체크박스·할 일 행·달력 칸·주간 캡슐·리사이즈 핸들 위에서는 시작하지 않는다.
+ *  - 저장: localStorage 'pplan.h41.layout.v1' (v: 2). r44(v:1) 저장값은 불러올 때 버리고,
+ *    겹침·범위 이탈이 있는 저장값도 기본값으로 되돌린다(sanitize).
  *  - 좁은 화면(<= 900px)에서는 인라인 스타일을 걷어내고 CSS 반응형 순서로 떨어진다.
  */
 
 export const H41_LAYOUT_KEY = 'pplan.h41.layout.v1';
+export const H41_LAYOUT_VER = 2;
+export const H41_COLS = 12;
 export const H41_CARD_KEYS = ['today', 'unsched', 'side', 'projects', 'focus'];
 const CARD_SEL = {
   today: '#h41-today',
@@ -27,55 +31,98 @@ const CARD_SEL = {
   focus: '#h41-focus',
 };
 export const H41_DEFAULT_LAYOUT = {
-  v: 1,
+  v: 2,
   cards: {
-    today: { col: 1, row: 1, w: 1, h: 0 },
-    unsched: { col: 2, row: 1, w: 1, h: 0 },
-    side: { col: 3, row: 1, w: 1, h: 0 },
-    projects: { col: 1, row: 2, w: 2, h: 0 },
-    focus: { col: 3, row: 2, w: 1, h: 0 },
+    today: { col: 1, row: 1, w: 6, h: 0 },
+    unsched: { col: 7, row: 1, w: 3, h: 0 },
+    side: { col: 10, row: 1, w: 3, h: 0 },
+    projects: { col: 1, row: 2, w: 9, h: 0 },
+    focus: { col: 10, row: 2, w: 3, h: 0 },
   },
 };
-export const H41_MIN_H = { today: 300, unsched: 220, side: 360, projects: 120, focus: 190 };
+/* 카드별 최소 크기 — 리사이즈로 줄일 수 있는 하한 */
+export const H41_MIN_W = { today: 4, unsched: 2, side: 2, projects: 4, focus: 2 };
+export const H41_MIN_H = { today: 260, unsched: 170, side: 220, projects: 100, focus: 150 };
 export const H41_MAX_H = 1400;
 export const H41_COMPACT_W = 900;
-const COLS = 3;
+export const H41_HOLD_MS = 200;
+export const H41_DRAG_DIST = 6;
 const GAP_DEFAULT = 16;
+
+/* 이동 드래그를 시작하면 안 되는 상호작용 요소 — 이 안에서 누르면 카드 이동이 아니다 */
+const NO_DRAG_SEL = [
+  'button', 'a', 'input', 'textarea', 'select', 'option', 'label',
+  '[contenteditable="true"]', '[role="button"]', '[data-h41-resize]', '[data-h41-act]',
+  '.h41-item', '.h41-list', '.h41-cal', '.h41-week', '.h41-quick', '.h41-proj-card',
+  '.h41-proj-track', '.h41-check', '.tw-btn', '.tw-tab', '.tw-preset', '.tw-time-edit',
+].join(', ');
 
 function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
 function num(v) { return typeof v === 'number' && isFinite(v) ? v : null; }
 function cloneLayout(L) { return L ? JSON.parse(JSON.stringify(L)) : null; }
 
-export function normalizeLayout(raw) {
-  if (!raw || typeof raw !== 'object') return null;
-  const src = raw.cards && typeof raw.cards === 'object' ? raw.cards : null;
-  if (!src) return null;
-  const cards = {};
-  for (const k of H41_CARD_KEYS) {
-    const c = src[k] && typeof src[k] === 'object' ? src[k] : {};
-    const w = clamp(Math.round(num(c.w) || 1), 1, COLS);
-    const col = clamp(Math.round(num(c.col) || 1), 1, COLS - w + 1);
-    const row = clamp(Math.round(num(c.row) || 1), 1, 12);
-    const h = num(c.h) || 0;
-    cards[k] = { col, row, w, h: h > 0 ? clamp(Math.round(h), 80, H41_MAX_H) : 0 };
-  }
-  return { v: 1, cards };
-}
-
-export function isDefaultLayout(L) {
-  if (!L || !L.cards) return true;
-  for (const k of H41_CARD_KEYS) {
-    const c = L.cards[k];
-    const d = H41_DEFAULT_LAYOUT.cards[k];
-    if (!c || c.col !== d.col || c.row !== d.row || c.w !== d.w || (c.h || 0) !== 0) return false;
-  }
-  return true;
-}
-
 /* 같은 행에서 열 범위가 겹치는가 */
 function collides(a, b) {
   if (a.row !== b.row) return false;
   return a.col < b.col + b.w && b.col < a.col + a.w;
+}
+
+function hasOverlap(L) {
+  for (let i = 0; i < H41_CARD_KEYS.length; i += 1) {
+    for (let j = i + 1; j < H41_CARD_KEYS.length; j += 1) {
+      if (collides(L.cards[H41_CARD_KEYS[i]], L.cards[H41_CARD_KEYS[j]])) return true;
+    }
+  }
+  return false;
+}
+
+/* 저장값 정규화 — v2만 인정 · 범위 보정 · 겹침/불량이면 null(기본값으로 되돌림) */
+export function normalizeLayout(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  if (raw.v !== H41_LAYOUT_VER) return null; // r44(v1) 저장값은 크기 의미가 달라 버린다(sanitize)
+  const src = raw.cards && typeof raw.cards === 'object' ? raw.cards : null;
+  if (!src) return null;
+  const cards = {};
+  for (const k of H41_CARD_KEYS) {
+    const c = src[k] && typeof src[k] === 'object' ? src[k] : null;
+    if (!c) return null;
+    const d = H41_DEFAULT_LAYOUT.cards[k];
+    const minW = H41_MIN_W[k] || 1;
+    const wv = num(c.w);
+    const colv = num(c.col);
+    const rowv = num(c.row);
+    if (wv == null || colv == null || rowv == null) return null;
+    const w = clamp(Math.round(wv), minW, H41_COLS);
+    const col = clamp(Math.round(colv), 1, H41_COLS - w + 1);
+    const row = clamp(Math.round(rowv), 1, 12);
+    if (col !== Math.round(colv) || w !== Math.round(wv) || row !== Math.round(rowv)) return null; // 밖으로 벗어난 값 = 손상
+    const h = num(c.h) || 0;
+    cards[k] = { col, row, w, h: h > 0 ? clamp(Math.round(h), H41_MIN_H[k] || 80, H41_MAX_H) : 0 };
+    void d;
+  }
+  const L = { v: H41_LAYOUT_VER, cards };
+  if (hasOverlap(L)) return null;
+  return L;
+}
+
+/* 위치·열 수만 기본값과 같은가(높이는 무시) — 기본 배치로 되돌아오면 r43 CSS 그대로에 맡긴다 */
+export function isDefaultGeometry(L) {
+  if (!L || !L.cards) return true;
+  for (const k of H41_CARD_KEYS) {
+    const c = L.cards[k];
+    const d = H41_DEFAULT_LAYOUT.cards[k];
+    if (!c || c.col !== d.col || c.row !== d.row || c.w !== d.w) return false;
+  }
+  return true;
+}
+
+export function isDefaultLayout(L) {
+  if (!L || !L.cards) return true;
+  if (!isDefaultGeometry(L)) return false;
+  for (const k of H41_CARD_KEYS) {
+    if ((L.cards[k].h || 0) !== 0) return false;
+  }
+  return true;
 }
 
 function findFreeSlot(L, key, w, preferRow) {
@@ -86,7 +133,7 @@ function findFreeSlot(L, key, w, preferRow) {
   for (let r = start; r <= maxRow; r += 1) order.push(r);
   for (let r = 1; r < start; r += 1) order.push(r);
   for (const row of order) {
-    for (let col = 1; col <= COLS - w + 1; col += 1) {
+    for (let col = 1; col <= H41_COLS - w + 1; col += 1) {
       const cand = { col, row, w };
       if (!others.some((c) => collides(cand, c))) return { col, row };
     }
@@ -110,12 +157,16 @@ function conflictsFor(L, key, target) {
   return out;
 }
 
-/* 카드 A를 (col,row)로 — 빈 자리면 이동, 한 카드와 겹치면 자리 교환, 여러 카드와 겹치면 가까운 빈 자리로 밀어냄 */
+/* 카드 A를 (col,row)로 — 각 카드는 자기 w·h 를 그대로 유지한다.
+ *  - 빈 자리면 이동
+ *  - 겹치면 A는 목표 자리에 자기 폭으로 들어가고, 밀려난 카드들은 A의 원래 자리(자기 폭) →
+ *    안 되면 A의 원래 행 근처 가까운 빈 자리 순으로 자리를 잡는다.
+ *    높이(h)는 어느 경우에도 바꾸지 않는다. */
 export function moveCardInLayout(L, key, col, row) {
   const a = L.cards[key];
   if (!a) return false;
   const old = { col: a.col, row: a.row };
-  const target = { col: clamp(col, 1, COLS - a.w + 1), row: clamp(row, 1, 12), w: a.w };
+  const target = { col: clamp(col, 1, H41_COLS - a.w + 1), row: clamp(row, 1, 12), w: a.w };
   if (target.col === old.col && target.row === old.row) return false;
   const conflictKeys = conflictsFor(L, key, target);
   if (!conflictKeys.length) {
@@ -123,35 +174,30 @@ export function moveCardInLayout(L, key, col, row) {
     compactRows(L);
     return true;
   }
-  if (conflictKeys.length === 1) {
-    const bk = conflictKeys[0];
-    const b = L.cards[bk];
-    a.col = target.col; a.row = target.row;
-    b.col = clamp(old.col, 1, COLS - b.w + 1); b.row = old.row;
-    const still = conflictsFor(L, bk, b);
-    if (still.length) {
-      const free = findFreeSlot(L, bk, b.w, old.row + 1);
-      b.col = free.col; b.row = free.row;
-    }
-    compactRows(L);
-    return true;
-  }
   a.col = target.col; a.row = target.row;
   for (const k of conflictKeys) {
     const c = L.cards[k];
-    const free = findFreeSlot(L, k, c.w, old.row);
-    c.col = free.col; c.row = free.row;
+    let placed = false;
+    const oldCol = clamp(old.col, 1, H41_COLS - c.w + 1);
+    const cand = { col: oldCol, row: old.row, w: c.w };
+    if (!conflictsFor(L, k, cand).length) { c.col = oldCol; c.row = old.row; placed = true; }
+    if (!placed) {
+      const free = findFreeSlot(L, k, c.w, old.row);
+      c.col = free.col; c.row = free.row;
+    }
   }
   compactRows(L);
   return true;
 }
 
-/* 카드 크기 변경(열 span · 높이 px) — 넓어진 만큼 겹치는 카드는 빈 자리로 */
+/* 카드 크기 변경(열 칸 수 · 높이 px) — 사용자가 리사이즈 핸들을 끌 때만 호출한다.
+ * 넓어진 만큼 같은 행에서 겹치는 카드는 빈 자리로 밀려난다(자기 크기 유지). */
 export function resizeCardInLayout(L, key, w, h) {
   const c = L.cards[key];
   if (!c) return false;
-  const nw = clamp(Math.round(w), 1, COLS - c.col + 1);
-  if (h != null) c.h = clamp(Math.round(h), H41_MIN_H[key] || 180, H41_MAX_H);
+  const minW = H41_MIN_W[key] || 1;
+  const nw = clamp(Math.round(w), minW, H41_COLS - c.col + 1);
+  if (h != null) c.h = clamp(Math.round(h), H41_MIN_H[key] || 120, H41_MAX_H);
   c.w = nw;
   const conflictKeys = conflictsFor(L, key, c);
   for (const k of conflictKeys) {
@@ -163,13 +209,6 @@ export function resizeCardInLayout(L, key, w, h) {
   return true;
 }
 
-/* 그리드 열 폭(px) — '2.05fr 1fr 300px' 실제 트랙 크기를 계산값에서 읽는다 */
-function measureTracks(grid) {
-  const w = grid.getBoundingClientRect().width || 1200;
-  const rest = Math.max(180, w - 2 * GAP_DEFAULT - 300);
-  return [rest * 2.05 / 3.05, rest * 1 / 3.05, 300];
-}
-
 export function createHome41Layout(opts) {
   const o = opts || {};
   const root = o.root || document.getElementById('today-view');
@@ -178,11 +217,17 @@ export function createHome41Layout(opts) {
   const els = {};
   let layout = null;
   let drag = null;
+  let pending = null;
   let decorated = false;
+  let bound = false;
 
   function cardEl(key) {
     if (!els[key] || !root || !root.contains(els[key])) els[key] = root ? root.querySelector(CARD_SEL[key]) : null;
     return els[key];
+  }
+  function keyOfCard(el) {
+    for (const k of H41_CARD_KEYS) if (cardEl(k) === el) return k;
+    return null;
   }
   function isCompact() {
     const w = (typeof window !== 'undefined' && window.innerWidth) || (document.documentElement && document.documentElement.clientWidth) || 1440;
@@ -193,7 +238,12 @@ export function createHome41Layout(opts) {
       const raw = window.localStorage && localStorage.getItem(H41_LAYOUT_KEY);
       if (!raw) return null;
       const L = normalizeLayout(JSON.parse(raw));
-      return L && !isDefaultLayout(L) ? L : null;
+      if (!L) {
+        // 손상된 저장값(r44 v1 · 겹침 등)은 지우고 기본 배치로 — 사용자가 늘어난 카드에 갇히지 않게
+        try { localStorage.removeItem(H41_LAYOUT_KEY); } catch (e) { /* noop */ }
+        return null;
+      }
+      return isDefaultLayout(L) ? null : L;
     } catch (e) { return null; }
   }
   function persist() {
@@ -210,6 +260,7 @@ export function createHome41Layout(opts) {
     if (grid) {
       grid.style.gridTemplateRows = '';
       grid.style.gridAutoRows = '';
+      grid.style.gridTemplateColumns = '';
       grid.style.flex = '';
       grid.classList.remove('is-custom');
       const mainEl = grid.closest('.h41-main');
@@ -236,6 +287,7 @@ export function createHome41Layout(opts) {
     }
     grid.classList.remove('is-layout-fallback');
     grid.classList.add('is-custom');
+    grid.style.gridTemplateColumns = `repeat(${H41_COLS}, minmax(0, 1fr))`;
     grid.style.gridTemplateRows = 'none';
     grid.style.gridAutoRows = 'auto';
     grid.style.flex = '0 0 auto';
@@ -261,13 +313,13 @@ export function createHome41Layout(opts) {
       const h = el ? Math.round(el.getBoundingClientRect().height) : 0;
       cards[k] = { col: d.col, row: d.row, w: d.w, h };
     }
-    return { v: 1, cards };
+    return { v: H41_LAYOUT_VER, cards };
   }
 
   function getTracks() {
     const cs = window.getComputedStyle(grid);
     const arr = String(cs.gridTemplateColumns || '').split(/\s+/).map((s) => parseFloat(s)).filter((n) => isFinite(n) && n > 0);
-    return arr.length === COLS ? arr : measureTracks(grid);
+    return arr.length ? arr : new Array(H41_COLS).fill(100);
   }
   function getGap() {
     const cs = window.getComputedStyle(grid);
@@ -280,7 +332,7 @@ export function createHome41Layout(opts) {
       if (x < acc + tracks[i] + gap / 2) return i + 1;
       acc += tracks[i] + gap;
     }
-    return COLS;
+    return tracks.length;
   }
   function cardRects() {
     const gr = grid.getBoundingClientRect();
@@ -322,7 +374,7 @@ export function createHome41Layout(opts) {
   function snapSpan(col, tracks, gap, px) {
     let best = 1;
     let bestD = Infinity;
-    const maxW = COLS - col + 1;
+    const maxW = Math.min(H41_COLS, tracks.length - col + 1);
     for (let w = 1; w <= maxW; w += 1) {
       let span = 0;
       for (let i = 0; i < w; i += 1) span += tracks[col - 1 + i];
@@ -333,8 +385,10 @@ export function createHome41Layout(opts) {
     return best;
   }
 
-  /* 이동 드래그의 놓을 자리 계산: 포인터가 다른 카드 위면 그 카드와 자리 교환,
-     아니면 끌린 카드의 좌상단(가로 열)·세로 중심(행)으로 그리드 칸을 찾는다 */
+  /* 이동 드래그의 놓을 자리 계산:
+     - 포인터가 다른 카드 위 → 그 카드의 행 + 포인터 x가 가리키는 열(끌린 카드의 자기 폭에 맞게 clamp)
+       (넓은 카드의 오른쪽 끝에 놓으면 그 열로 가므로 원래 자리로 정확히 돌아온다)
+     - 아니면 끌린 카드 좌상단 x · 세로 중심 y 로 그리드 칸을 찾는다 */
   function hitTestMove(d, dx, dy, clientX, clientY) {
     const L = layout;
     const gr = grid.getBoundingClientRect();
@@ -346,11 +400,12 @@ export function createHome41Layout(opts) {
       const r = rects[k];
       if (!r) continue;
       if (px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) {
-        return { col: L.cards[k].col, row: L.cards[k].row, swapKey: k };
+        const col = clamp(colAtX(px, d.tracks, d.gap), 1, H41_COLS - d.base.w + 1);
+        return { col, row: L.cards[k].row, swapKey: k };
       }
     }
     const col = colAtX(d.startLeft + dx + 10, d.tracks, d.gap);
-    const tc = clamp(col, 1, COLS - d.base.w + 1);
+    const tc = clamp(col, 1, H41_COLS - d.base.w + 1);
     const cy = d.startTop + dy + d.startH / 2;
     const row = rowAtY(cy, rowBounds(rects, L), d.gap);
     const target = { col: tc, row, w: d.base.w };
@@ -380,9 +435,9 @@ export function createHome41Layout(opts) {
       }
       return;
     }
-    // 크기 조절: 가로는 열 span 스냅, 세로는 px — 레이아웃에 바로 반영해 다른 카드도 즉시 밀려난다
+    // 크기 조절: 가로는 열 칸 스냅, 세로는 px — 레이아웃에 바로 반영해 다른 카드도 즉시 밀려난다
     const w = snapSpan(drag.base.col, drag.tracks, drag.gap, drag.startW + dx);
-    const h = clamp(Math.round(drag.startH + dy), H41_MIN_H[drag.key] || 180, H41_MAX_H);
+    const h = clamp(Math.round(drag.startH + dy), H41_MIN_H[drag.key] || 120, H41_MAX_H);
     resizeCardInLayout(layout, drag.key, w, h);
     apply();
   }
@@ -405,45 +460,37 @@ export function createHome41Layout(opts) {
       if (el) el.classList.remove('is-swap-target');
     }
     if (!d.moved) {
-      // 그립/핸들을 살짝 눌렀다 뗀 것 — 처음 만들어진 커스텀 상태라면 없던 일로
+      // 살짝 눌렀다 뗀 것 — 처음 만들어진 커스텀 상태라면 없던 일로
       if (d.created) { layout = null; apply(); }
       return;
     }
+    // 드래그 뒤에 따라오는 click 이 미니 전환·버튼을 잘못 누르지 않게 한 번만 삼킨다
+    const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+    window.addEventListener('click', swallow, true);
+    setTimeout(() => window.removeEventListener('click', swallow, true), 0);
     if (d.kind === 'move' && d.target) {
       const changed = moveCardInLayout(layout, d.key, d.target.col, d.target.row);
       if (!changed && d.created) layout = null; // 제자리 드롭 → 커스텀 진입 취소
-      else if (layout && isDefaultLayout(layout)) layout = null;
+      else if (layout && isDefaultGeometry(layout)) layout = null; // 기본 배치로 되돌아오면 r43 CSS 그대로
     }
     persist();
     apply();
   }
 
-  function onPointerDown(e) {
-    if (!grid || !root) return;
-    if (e.pointerType === 'mouse' && e.button != null && e.button !== 0) return;
-    const t = e.target;
-    if (!t || !t.closest) return;
-    if (isCompact()) return;
-    const grip = t.closest('[data-h41-grip]');
-    const rz = t.closest('[data-h41-resize]');
-    if (!grip && !rz) return;
-    const key = grip ? grip.dataset.h41Grip : rz.dataset.h41Resize;
+  function startDrag(kind, key, pointerId, startX, startY) {
     const el = cardEl(key);
-    if (!el) return;
-    if (grip && grip.disabled) return;
-    if (e.cancelable) e.preventDefault();
+    if (!el || !grid) return;
     const created = !layout;
     if (created) layout = snapshotFromDom();
     apply();
     const gr = grid.getBoundingClientRect();
     const cr = el.getBoundingClientRect();
-    const base = { ...layout.cards[key] };
     drag = {
-      kind: grip ? 'move' : 'resize',
+      kind,
       key,
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
+      pointerId,
+      startX,
+      startY,
       created,
       moved: false,
       el,
@@ -453,12 +500,82 @@ export function createHome41Layout(opts) {
       startH: cr.height,
       tracks: getTracks(),
       gap: getGap(),
-      base,
+      base: { ...layout.cards[key] },
       target: null,
     };
     window.addEventListener('pointermove', onPointerMove, true);
     window.addEventListener('pointerup', endDrag, true);
     window.addEventListener('pointercancel', endDrag, true);
+  }
+
+  /* ---- 꾹 누르기(200ms) 또는 6px 이상 끌기로 카드 이동 시작 ---- */
+  function clearPending() {
+    if (!pending) return;
+    clearTimeout(pending.timer);
+    window.removeEventListener('pointermove', onPendingMove, true);
+    window.removeEventListener('pointerup', onPendingUp, true);
+    window.removeEventListener('pointercancel', onPendingUp, true);
+    if (pending.el) pending.el.classList.remove('is-drag-pending');
+    pending = null;
+  }
+  function onPendingMove(e) {
+    if (!pending) return;
+    if (pending.pointerId != null && e.pointerId != null && e.pointerId !== pending.pointerId) return;
+    const dx = e.clientX - pending.startX;
+    const dy = e.clientY - pending.startY;
+    if (Math.hypot(dx, dy) < H41_DRAG_DIST) return;
+    if (e.cancelable) e.preventDefault();
+    const p = pending;
+    clearPending();
+    startDrag('move', p.key, p.pointerId, p.startX, p.startY);
+    onPointerMove(e);
+  }
+  function onPendingUp(e) {
+    if (!pending) return;
+    if (e && e.pointerId != null && pending.pointerId != null && e.pointerId !== pending.pointerId) return;
+    clearPending();
+  }
+  function beginHoldDrag() {
+    if (!pending) return;
+    const p = pending;
+    clearPending();
+    startDrag('move', p.key, p.pointerId, p.startX, p.startY);
+  }
+
+  function onPointerDown(e) {
+    if (!grid || !root) return;
+    if (e.pointerType === 'mouse' && e.button != null && e.button !== 0) return;
+    if (e.isPrimary === false) return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (isCompact()) return;
+    const rz = t.closest('[data-h41-resize]');
+    if (rz) {
+      const key = rz.dataset.h41Resize;
+      if (!cardEl(key)) return;
+      if (e.cancelable) e.preventDefault();
+      startDrag('resize', key, e.pointerId, e.clientX, e.clientY);
+      return;
+    }
+    if (t.closest(NO_DRAG_SEL)) return;
+    const card = t.closest('.h41-card');
+    if (!card || !root.contains(card)) return;
+    const key = keyOfCard(card);
+    if (!key) return;
+    if (e.cancelable) e.preventDefault();
+    if (pending) clearPending();
+    card.classList.add('is-drag-pending');
+    pending = {
+      key,
+      el: card,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      timer: setTimeout(beginHoldDrag, H41_HOLD_MS),
+    };
+    window.addEventListener('pointermove', onPendingMove, true);
+    window.addEventListener('pointerup', onPendingUp, true);
+    window.addEventListener('pointercancel', onPendingUp, true);
   }
 
   function onResize() { if (!drag) apply(); }
@@ -475,7 +592,7 @@ export function createHome41Layout(opts) {
         h.setAttribute('data-h41-resize', k);
         h.setAttribute('role', 'button');
         h.setAttribute('aria-label', '카드 크기 조절');
-        h.title = '왼쪽 위로 끌어 크기를 줄이거나, 오른쪽 아래로 끌어 늘려요';
+        h.title = '끌어서 카드 크기 조절';
         h.innerHTML = '<span class="h41-resize-grip" aria-hidden="true"></span>';
         el.appendChild(h);
       }
@@ -484,6 +601,9 @@ export function createHome41Layout(opts) {
       decorated = true;
       root.addEventListener('pointerdown', onPointerDown);
       window.addEventListener('resize', onResize);
+    }
+    if (!bound) {
+      bound = true;
     }
     if (!drag) apply();
   }
@@ -512,6 +632,6 @@ export function createHome41Layout(opts) {
     setLayout,
     isCustom: () => !!layout,
     getLayout: () => cloneLayout(layout),
-    getState: () => ({ custom: !!layout, active: !!layout && !isCompact(), dragging: !!drag }),
+    getState: () => ({ custom: !!layout, active: !!layout && !isCompact(), dragging: !!drag, pending: !!pending }),
   };
 }

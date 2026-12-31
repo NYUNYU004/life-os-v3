@@ -556,7 +556,7 @@ async function runIpadPortrait() {
 async function runLogicInParent() {
   /* ===================== E. 타이머 로직 단위 검사 (브라우저 모듈) ===================== */
   try {
-    const m = await import('../src/timewidgets.js?v=r17-20261231d');
+    const m = await import('../src/timewidgets.js?v=r17-20261231e');
     const parseOk = m.twParseTimerInput('15') === 900 && m.twParseTimerInput('00:45') === 45 && m.twParseTimerInput('1:30') === 90 && Number.isNaN(m.twParseTimerInput('0:99')) && Number.isNaN(m.twParseTimerInput('abc'));
     const labelOk = m.twTimerDurationLabel(30) === '30분' && m.twTimerDurationLabel(1.5) === '1분 30초' && m.twTimerDurationLabel(0.75) === '45초';
     const rangeOk = m.twSetTimerSeconds(0) === false && m.twSetTimerSeconds(10801) === false && m.twSetTimerSeconds(1.5) === false && m.twSetTimerSeconds(1) === true && m.twSetTimerSeconds(45) === true && Math.abs(m.twTimerState().minutes - 0.75) < 1e-9;

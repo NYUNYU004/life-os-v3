@@ -17477,6 +17477,16 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .m-check.on {
   --h41-week-dim: #1C2433;
   --h41-week-today: #3B82F6;
   --h41-week-glow: 0 0 16px rgba(59, 130, 246, .42);
+  /* r45: 과거(밝은 슬레이트 그레이) · 과거 0건(한 톤 아래) · 미래(어두운 잠김 스텁) · 선택(옅은 코발트) */
+  --h41-week-past: #52627A;
+  --h41-week-past-hover: #6B7E9B;
+  --h41-week-past-zero: #334155;
+  --h41-week-past-label: #94A3B8;
+  --h41-week-future: #151B26;
+  --h41-week-sel: #93C5FD;
+  --h41-week-sel-glow: 0 0 10px rgba(147, 197, 253, .38);
+  --h41-week-sel-tint: rgba(147, 197, 253, .14);
+  --h41-week-sel-ring: rgba(147, 197, 253, .6);
   --h41-hover: #161B24;
   --h41-link: #7FB0FF;
 }
@@ -17518,6 +17528,15 @@ html[data-theme="light"] {
   --h41-week-dim: #D6DEEC;
   --h41-week-today: #4B49D6;
   --h41-week-glow: 0 4px 12px rgba(75, 73, 214, .26);
+  --h41-week-past: #94A3B8;
+  --h41-week-past-hover: #64748B;
+  --h41-week-past-zero: #CBD5E1;
+  --h41-week-past-label: #64748B;
+  --h41-week-future: #E5EAF2;
+  --h41-week-sel: #4B49D6;
+  --h41-week-sel-glow: 0 3px 8px rgba(75, 73, 214, .28);
+  --h41-week-sel-tint: rgba(75, 73, 214, .1);
+  --h41-week-sel-ring: rgba(75, 73, 214, .45);
   --h41-hover: #F3F5F9;
   --h41-link: #1D4ED8;
   --h41-canvas-text: #111827;
@@ -17561,6 +17580,15 @@ html[data-theme="hybrid"] {
   --h41-week-dim: #D6DEEC;
   --h41-week-today: #4B49D6;
   --h41-week-glow: 0 4px 12px rgba(75, 73, 214, .26);
+  --h41-week-past: #94A3B8;
+  --h41-week-past-hover: #64748B;
+  --h41-week-past-zero: #CBD5E1;
+  --h41-week-past-label: #64748B;
+  --h41-week-future: #E5EAF2;
+  --h41-week-sel: #4B49D6;
+  --h41-week-sel-glow: 0 3px 8px rgba(75, 73, 214, .28);
+  --h41-week-sel-tint: rgba(75, 73, 214, .1);
+  --h41-week-sel-ring: rgba(75, 73, 214, .45);
   --h41-hover: #F3F5F9;
   --h41-link: #1D4ED8;
   --h41-canvas-text: #F3F5F8;
@@ -17597,8 +17625,10 @@ body.today-mode .topbar > #topbar-date,
 body.today-mode .topbar > .view-switch,
 body.today-mode .topbar > #summary-strip,
 body.today-mode .topbar .topbar-right > #save-status,
-body.today-mode .topbar .topbar-right > .sync-wrap,
-body.today-mode .topbar .topbar-right > .settings-wrap { display: none !important; }
+body.today-mode .topbar .topbar-right > .sync-wrap { display: none !important; }
+/* r45: 홈(today-mode)에서도 설정 팝업은 살린다 — 래퍼는 0크기로 두고 팝업만 fixed로 띄운다(⚙ 설정 버튼 수정) */
+body.today-mode .topbar .topbar-right > .settings-wrap { width: 0; height: 0; overflow: visible; }
+body.today-mode .topbar .topbar-right > .settings-wrap > #settings-btn { display: none !important; }
 body.today-mode .topbar > .shared-history { display: flex; gap: 4px; align-items: center; flex-shrink: 0; order: 0; margin: 0; }
 body.today-mode .topbar .topbar-right { display: flex; align-items: center; gap: 6px; width: auto; height: auto; margin: 0; flex: 0 0 auto; }
 body.today-mode .topbar .history-btn,
@@ -17774,13 +17804,22 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
 .h41-week-col { appearance: none; -webkit-appearance: none; flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 4px 0 3px; margin: -4px 0 -3px; border: 0; border-radius: 9px; background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .h41-week-col:hover:not(:disabled) .h41-week-bar { filter: brightness(1.18); }
 .h41-week-col:focus-visible { outline: 2px solid var(--h41-accent); outline-offset: 2px; }
-.h41-week-col.is-sel:not(.is-today) { background: var(--h41-hover); box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
-.h41-week-col.is-sel .h41-week-dow { color: var(--h41-text); font-weight: 750; }
+/* r45: 과거/오늘/미래 3단 색 위계 — 오늘=코발트 글로우 · 과거=밝은 슬레이트 그레이(0건은 한 톤 아래) · 미래=어두운 잠긴 스텁.
+   선택 표시는 캡슐 전체를 감싸는 큰 빈 테두리 박스가 아니라 (1) 막대 채움색과 (2) 요일 라벨 알약으로만 한다. */
+.h41-week-col.is-past .h41-week-bar { background: var(--h41-week-past); }
+.h41-week-col.is-past.is-zero .h41-week-bar { background: var(--h41-week-past-zero); }
+.h41-week-col.is-future .h41-week-bar { background: var(--h41-week-future); }
+.h41-week-col.is-past:hover:not(:disabled) .h41-week-bar { background: var(--h41-week-past-hover); }
 .h41-week-col.is-future, .h41-week-col:disabled { cursor: default; opacity: .72; }
 .h41-week-track { position: relative; flex: 1 1 auto; width: 100%; min-height: 0; }
 .h41-week-bar { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 12px; max-width: 100%; border-radius: 999px; background: var(--h41-week-dim); display: block; transition: height .5s ease; }
+.h41-week-col.is-sel:not(.is-today) { background: transparent; box-shadow: none; }
+.h41-week-col.is-sel:not(.is-today) .h41-week-bar { background: var(--h41-week-sel); box-shadow: var(--h41-week-sel-glow); }
+.h41-week-col.is-past.is-sel:hover:not(:disabled) .h41-week-bar { background: var(--h41-week-sel); }
 .h41-week-col.is-today .h41-week-bar { background: var(--h41-week-today); box-shadow: var(--h41-week-glow); }
 .h41-week-dow { flex: 0 0 auto; font-size: 10.5px; font-weight: 600; color: var(--h41-faint); line-height: 1; }
+.h41-week-col.is-past .h41-week-dow { color: var(--h41-week-past-label); }
+.h41-week-col.is-sel .h41-week-dow { color: var(--h41-week-sel); font-weight: 750; background: var(--h41-week-sel-tint); box-shadow: inset 0 0 0 1px var(--h41-week-sel-ring); border-radius: 999px; padding: 2px 5px; margin: -2px -5px; }
 .h41-week-col.is-today .h41-week-dow { color: var(--h41-text); font-weight: 750; }
 
 .h41-today-col { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
@@ -17819,7 +17858,7 @@ body.today-mode #today-view .h41-nav-item.nav-theme-toggle:hover { background: v
   border: 1px solid var(--h41-accent); border-radius: 6px; background: var(--h41-input-bg); color: var(--h41-text); outline: none;
 }
 .h41-date-input { flex: 0 0 auto; height: 26px; font-size: 12px; border-radius: 6px; border: 1px solid var(--h41-accent); background: var(--h41-input-bg); color: var(--h41-text); padding: 0 4px; }
-.h41-empty { padding: 10px 2px; font-size: 12.5px; color: var(--h41-muted); flex: 0 0 auto; }
+.h41-empty { padding: 10px 2px; font-size: 12.5px; line-height: 1.5; color: var(--h41-muted); flex: 0 0 auto; word-break: keep-all; overflow-wrap: anywhere; }
 .h41-list:empty { display: none; }
 
 /* 빠른 추가 (+ 숨김 → 클릭 시 슬림 입력) — r43: 목록 바로 아래 배치 · r44: 오른쪽 정렬 무테두리 + */
@@ -17860,9 +17899,7 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .h41-add-btn.h41-add-below:
 .h41-cal-day { position: relative; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--h41-text); font-size: 12.5px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; font-variant-numeric: tabular-nums; }
 .h41-cal-day:hover { background: var(--h41-hover); }
 .h41-cal-day.is-sel:not(.is-today) { box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
-/* r44: 왼쪽 주간 캡슐로 보는 지난 날을 달력에도 은은하게(선택 링과 구분) */
-.h41-cal-day.is-view:not(.is-today):not(.is-sel) { box-shadow: inset 0 0 0 1.5px rgba(59, 130, 246, .55); }
-html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-view:not(.is-today):not(.is-sel) { box-shadow: inset 0 0 0 1.5px rgba(75, 73, 214, .45); }
+/* r45: 주간 캡슐 선택은 달력과 연동하지 않는다 — 달력에는 날짜 선택(.is-sel)과 오늘(.is-today)만 표시 */
 .h41-cal-day.is-today { background: var(--h41-primary-bg); color: var(--h41-primary-ink); font-weight: 800; }
 .h41-cal-day.has-items::after { content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 3px; height: 3px; border-radius: 50%; background: var(--h41-accent); }
 .h41-cal-day.is-today.has-items::after { background: var(--h41-primary-ink); }
@@ -17877,8 +17914,10 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-view:not(.i
 .h41-list-upcoming .h41-item-date { min-width: 38px; }
 
 /* r43: 캘린더 카드에서 분리된 타이머 · 스톱워치 독립 카드 */
-.h41-focus-widget { flex: 0 0 auto; }
-.h41-focus-widget .tw-focus { gap: 8px; }
+/* r45: 타이머 카드 — 높이/폭을 조절해도 링·숫자 묶음이 정중앙에 머문다 */
+.h41-focus-card { overflow: hidden; }
+.h41-focus-widget { flex: 0 0 auto; max-width: 100%; }
+.h41-focus-widget .tw-focus { gap: 8px; align-items: center; width: 100%; }
 .h41-focus-widget .tw-focus-top { justify-content: center; }
 .h41-focus-widget .tw-tabs { background: var(--h41-track); border-color: var(--h41-border); }
 .h41-focus-widget .tw-tab { color: var(--h41-muted); }
@@ -17891,6 +17930,21 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .h41-cal-day.is-view:not(.i
 .h41-focus-widget .tw-focus .tw-ring-center { padding: 8px 8px 0; gap: 2px; }
 .h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg { font-size: 26px; color: var(--h41-text); }
 .h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg.is-long { font-size: 18px; }
+/* r45: 시간 직접 입력칸 — 116px 링 안에 50:00 / 99:59 다섯 글자가 잘리지 않게 폭·글자 크기 조정 */
+.h41-focus-widget .tw-focus .tw-ring-center .tw-time-input { font-size: 21px; width: 92px; max-width: 100%; height: auto; padding: 2px 4px; text-align: center; border-radius: 6px; box-sizing: border-box; line-height: 1.15; }
+/* r45: 간단히 보기(미니) — 카드 표면·테두리·패딩·탭을 걷어내고 링+숫자+조작만 둥둥 */
+.h41-focus-card.is-mini { background: transparent !important; border-color: transparent !important; box-shadow: none !important; padding: 0; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus-top { display: none !important; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus { gap: 0; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-pane { min-height: 0; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-pane-timer .tw-ring-wrap { width: 148px; height: 148px; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg { font-size: 30px; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-ring-center .tw-time-lg.is-long { font-size: 20px; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 44px; }
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-state,
+.h41-focus-card.is-mini .h41-focus-widget .tw-focus .tw-controls { display: none !important; }
+.h41-focus-card.is-mini .h41-resize { opacity: 0; }
+.h41-focus-card.is-mini:hover .h41-resize { opacity: .9; }
 .h41-focus-widget .tw-focus .tw-pane-stopwatch .tw-time-lg { font-size: 30px; color: var(--h41-text); }
 .h41-focus-widget .tw-focus .tw-ring-track { stroke: var(--h41-track); }
 .h41-focus-widget .tw-focus .tw-ring-arc { stroke: var(--h41-accent); }
@@ -18556,28 +18610,15 @@ html[data-theme="hybrid"] #canvas-nav .cv-nav-sep { background: #1C2029; }
 .h41-layout-reset:hover { border-color: var(--h41-accent); color: var(--h41-text); }
 .h41-layout-reset[hidden] { display: none !important; }
 
-/* 카드 헤더 드래그 그립 — 평소엔 조용히, 카드 호버/포커스에 또렷이 · 터치(hover 없음)에선 항상 보임 */
-.h41-grip {
-  flex: 0 0 auto; width: 24px; height: 24px; margin: -4px -4px -4px 0; padding: 0; border: 0; border-radius: 6px;
-  background: transparent; color: var(--h41-faint); cursor: grab; touch-action: none;
-  display: inline-flex; align-items: center; justify-content: center;
-  opacity: 0; transition: opacity .12s ease, background .12s ease, color .12s ease;
-}
-.h41-card:hover .h41-grip, .h41-card:focus-within .h41-grip, .h41-grip:focus-visible { opacity: 1; }
-.h41-grip:hover { background: var(--h41-hover); color: var(--h41-text); }
-.h41-grip:active { cursor: grabbing; }
-.h41-grip-abs { position: absolute; top: 8px; right: 8px; margin: 0; z-index: 3; }
-@media (hover: none) { .h41-grip { opacity: .8; } }
-
-/* 카드 오른쪽 아래 크기 조절 핸들(가로: 열 span · 세로: px) */
+/* 카드 오른쪽 아래 크기 조절 핸들(가로: 열 칸 · 세로: px) — 평소에도 은은하게 보여 발견하기 쉽게 */
 .h41-resize {
-  position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; z-index: 5;
+  position: absolute; right: 2px; bottom: 2px; width: 18px; height: 18px; z-index: 5;
   display: flex; align-items: flex-end; justify-content: flex-end;
-  cursor: nwse-resize; touch-action: none; color: var(--h41-faint); opacity: 0;
+  cursor: nwse-resize; touch-action: none; color: var(--h41-faint); opacity: .38;
   transition: opacity .12s ease, color .12s ease;
 }
-.h41-card:hover .h41-resize, .h41-card:focus-within .h41-resize, .h41-grid.is-layout-dragging .h41-resize { opacity: .9; }
-.h41-resize:hover { color: var(--h41-text); }
+.h41-card:hover .h41-resize, .h41-card:focus-within .h41-resize, .h41-grid.is-layout-dragging .h41-resize, .h41-card.is-resizing .h41-resize { opacity: .95; }
+.h41-resize:hover { color: var(--h41-text); opacity: 1; }
 .h41-resize-grip { width: 9px; height: 9px; margin: 0 2px 2px 0; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; border-bottom-right-radius: 3px; }
 @media (hover: none) { .h41-resize { opacity: .7; } }
 
@@ -18588,6 +18629,10 @@ html[data-theme="hybrid"] #canvas-nav .cv-nav-sep { background: #1C2029; }
 html:is([data-theme="light"], [data-theme="hybrid"]) .h41-card.is-moving { box-shadow: 0 16px 36px rgba(15, 23, 42, .22); }
 .h41-card.is-resizing { box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
 .h41-card.is-swap-target { border-color: var(--h41-accent); box-shadow: inset 0 0 0 1.5px var(--h41-accent); }
+/* r45: 그립 제거 — 카드 표면을 꾹 누르기 시작하면 잡는 커서, 끄는 동안엔 전체에 grabbing 커서 */
+.h41-card.is-drag-pending { cursor: grabbing; }
+.h41-card.is-drag-pending .h41-card-head { cursor: grabbing; }
+.h41-grid.is-layout-dragging, .h41-grid.is-layout-dragging * { cursor: grabbing !important; }
 .h41-grid.is-layout-dragging { user-select: none; }
 .h41-grid.is-layout-dragging .h41-card:not(.is-moving) { transition: none; }
 
@@ -18607,5 +18652,5 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .h41-card.is-moving { box-s
   .h41-grid .h41-progress-card { height: auto; min-height: 190px; }
   .h41-grid .h41-week { min-height: 92px; }
   .h41-grid .h41-list { flex: 0 0 auto; overflow: visible; }
-  .h41-grip, .h41-resize { display: none !important; }
+  .h41-resize { display: none !important; }
 }
