@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20270101c';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101c';
-import { createMemoPanel } from './memo-panel.js?v=r17-20270101c';
-import { createHome41Layout } from './home41-layout.js?v=r17-20270101c';
+} from './store.js?v=r17-20270101d';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101d';
+import { createMemoPanel } from './memo-panel.js?v=r17-20270101d';
+import { createHome41Layout } from './home41-layout.js?v=r17-20270101d';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -895,6 +895,7 @@ export function createHome41(props) {
     renderUnsched(model, today);
     renderSide(model, st, today);
     renderFocus();
+    syncFocusSlotLock();
     renderProjects(model, today);
     renderRail(model, st, today);
     if (drawerKind === 'archive') renderArchive();
@@ -1358,6 +1359,8 @@ export function createHome41(props) {
   root.addEventListener('pointerdown', (e) => {
     const t = e.target;
     if (e.pointerType === 'mouse' && e.button != null && e.button !== 0) { focusCardDown = null; return; }
+    // r54: 미니 중 집중 도구 카드를 직접 크기 조절할 때는 자리 잠금을 풀고 사용자가 정한 높이를 따른다
+    if (t && t.closest && t.closest('[data-h41-resize="focus"]') && twFocusMini()) unlockFocusSlot();
     if (!t || !t.closest || !t.closest('#h41-focus') || t.closest(FOCUS_NO_TOGGLE_SEL)) { focusCardDown = null; return; }
     focusCardDown = { x: e.clientX, y: e.clientY, t: Date.now() };
   }, true);
@@ -1434,15 +1437,20 @@ export function createHome41(props) {
       hideProjMenu();
       hideFocusMenu();
       showProjMenu(card.dataset.projId, e.clientX, e.clientY);
-      return;
     }
-    // r47: 집중 도구(타이머·스톱워치) 카드 우클릭 — 캔버스에 올리기 · 간단히 보기 전환
-    const focusCard = e.target && e.target.closest ? e.target.closest('#h41-focus') : null;
-    if (focusCard) {
-      e.preventDefault();
-      hideProjMenu();
-      showFocusMenu(e.clientX, e.clientY);
-    }
+  });
+
+  /* r54: 집중 도구 우클릭 메뉴 — 홈 카드(#h41-focus)뿐 아니라 간단히 보기(배경 제거) 플로팅 링
+     (#tw-mini-float · body 포털이라 #today-view 바깥)에서도 document 위임으로 똑같이 연다.
+     우클릭은 플로팅 링의 드래그·미니 토글(왼쪽 버튼 전용)에 잡히지 않는다. */
+  document.addEventListener('contextmenu', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const hit = t.closest('#h41-focus, .tw-mini-float, [data-tw-mini-float]');
+    if (!hit) return;
+    e.preventDefault();
+    hideProjMenu();
+    showFocusMenu(e.clientX, e.clientY);
   });
 
   /* r47: 집중 도구 카드 우클릭 메뉴 — r41에서 빠졌던 '캔버스에 올리기'(showWidgetOnCanvas('focus')) 복원 */
@@ -1486,6 +1494,58 @@ export function createHome41(props) {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && focusMenu) { hideFocusMenu(); e.stopPropagation(); }
   }, true);
+
+  /* r54: 간단히 보기(미니) 중에도 홈 집중 도구 카드(#h41-focus)의 '자리'를 그대로 예약한다.
+     기본 그리드는 2행 높이가 auto 라 미니 카드 내용이 줄면 행이 함께 줄고(#h41-projects 높이·프로젝트
+     트랙 높이가 따라 움직임), 커스텀 배치는 아래 카드 좌표가 밀린다. 미니로 들어가기 전(또는 미니 상태의
+     카드를 잠시 전체 크기로 되돌려 잰) 카드 높이를 min-height 로 잠가 #h41-projects 의 rect 와
+     .h41-proj-track 의 clientWidth/scrollWidth 가 미니 전후 Δ 0px 로 유지되게 한다. */
+  const FOCUS_SLOT_LOCK_ATTR = 'data-h41-slot-lock';
+  function unlockFocusSlot() {
+    if (!focusEl) return;
+    if (focusEl.style.minHeight) focusEl.style.minHeight = '';
+    if (focusEl.removeAttribute) focusEl.removeAttribute(FOCUS_SLOT_LOCK_ATTR);
+  }
+  function syncFocusSlotLock() {
+    if (!focusEl) return;
+    if (!twFocusMini()) { unlockFocusSlot(); return; }
+    // 홈이 화면에 보일 때만 잰다(캔버스 보기에서는 다음 홈 렌더에서 다시 잠근다)
+    if (document.body && document.body.classList && !document.body.classList.contains('today-mode')) return;
+    const twEl = focusEl.querySelector ? focusEl.querySelector('.tw-focus') : null;
+    if (!twEl || !focusEl.classList || !twEl.classList) return;
+    const hadCardMini = focusEl.classList.contains('is-mini');
+    const hadTwMini = twEl.classList.contains('is-mini');
+    const prevMinH = focusEl.style.minHeight;
+    // 잠금·미니 스타일을 잠시 걷어 전체 크기를 잰다 — 같은 동기 작업 안이라 화면에는 그려지지 않는다
+    focusEl.style.minHeight = 'none';
+    if (hadCardMini) focusEl.classList.remove('is-mini');
+    if (hadTwMini) twEl.classList.remove('is-mini');
+    let h = 0;
+    try {
+      // offsetHeight 는 CSS transform(화면 전환 페이드·스케일 .985)의 영향을 받지 않는 레이아웃 높이다
+      h = Math.round(focusEl.offsetHeight || 0);
+      if (!h) { const r = focusEl.getBoundingClientRect(); h = Math.round(r && r.height ? r.height : 0); }
+    } catch (e) { h = 0; }
+    if (hadCardMini) focusEl.classList.add('is-mini');
+    if (hadTwMini) twEl.classList.add('is-mini');
+    if (h > 0) {
+      focusEl.style.minHeight = `${h}px`;
+      if (focusEl.setAttribute) focusEl.setAttribute(FOCUS_SLOT_LOCK_ATTR, String(h));
+    } else {
+      focusEl.style.minHeight = prevMinH;
+    }
+  }
+  /* r54: timewidgets 의 미니 전환 → 홈 자리 잠금을 먼저 맞춘 뒤 레이아웃(커스텀 절대 배치 포함)을 다시 적용 */
+  document.addEventListener('pplan:focus-mini-change', () => {
+    syncFocusSlotLock();
+    layoutEngine.apply();
+    updateProjArrows();
+  });
+  window.addEventListener('resize', () => {
+    if (!twFocusMini()) return;
+    syncFocusSlotLock();
+    layoutEngine.apply();
+  });
 
   /* r47: 진행 중 프로젝트 가로 스트립 — 세로 휠(deltaY)을 가로 스크롤로 (Shift+휠·트랙패드 가로 스크롤은 그대로) */
   root.addEventListener('wheel', (e) => {

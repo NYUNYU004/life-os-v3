@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2027-01-01 05:01:31",
-  "total": 854,
+  "generatedAt": "2027-01-01 05:34:18",
+  "total": 857,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101c",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101d",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101c",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101d",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20270101c'}"
+      "detail": "{'r17-20270101d'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101c) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101d) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4164,7 +4164,7 @@
       "detail": ""
     },
     {
-      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101c",
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101d",
       "ok": true,
       "detail": ""
     },
@@ -4254,7 +4254,7 @@
       "detail": ""
     },
     {
-      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101c",
+      "name": "r53 index.html: 상단바 로고|구분선|날짜 단일 통합(.topbar-divider) · 자산 버전 r17-20270101d",
       "ok": true,
       "detail": ""
     },
@@ -4270,6 +4270,21 @@
     },
     {
       "name": "r53 셀프테스트(F72~F75) — 홈·캔버스·드로어 상단바 0px 동일 · 상단바 🔔 제거 · 승인 로고 색 · 프로젝트 가로 스크롤 썸/화살표",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r54 home41.js: document 위임 contextmenu — #h41-focus · .tw-mini-float · [data-tw-mini-float] 에서 같은 .h41-focus-menu(캔버스에 올리기 · 전체 보기/간단히 보기)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r54 home41.js/timewidgets.js: 미니 중 홈 집중 도구 자리 잠금(syncFocusSlotLock — 전체 크기 offsetHeight 를 min-height 로 잠가 프로젝트 카드 Δ 0px · pplan:focus-mini-change 이벤트 · 해제 unlockFocusSlot)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r54 셀프테스트(F76~F77) — 미니 플로팅 우클릭 메뉴 · 미니 ON/OFF 프로젝트 카드·트랙 Δ 0px (기본·커스텀 배치)",
       "ok": true,
       "detail": ""
     }

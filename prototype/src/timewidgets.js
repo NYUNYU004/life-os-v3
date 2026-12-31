@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20270101c';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20270101d';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -286,6 +286,12 @@ export function twToggleFocusMini(force) {
   updateAll();
   syncFocusModeDom();
   notifyLayoutChange();
+  // r54: 미니 전환을 홈(r54 자리 잠금)에 알린다 — 호스트가 미니 전후 제자리(Δ 0px)를 유지할 수 있게
+  try {
+    if (typeof document !== 'undefined' && document.dispatchEvent && typeof window !== 'undefined' && typeof window.CustomEvent === 'function') {
+      document.dispatchEvent(new window.CustomEvent('pplan:focus-mini-change', { detail: { mini: focusMini, prev: wasMini } }));
+    }
+  } catch (e) { /* 무시 */ }
   // r48: 미니 해제 시 홈으로 이동하지 않는다 — 지금 보던 화면(캔버스·드로어 포함) 그대로, 카드만 제자리에서 펼쳐진다
   return focusMini;
 }

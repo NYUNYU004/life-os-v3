@@ -2561,6 +2561,94 @@ async function runPc() {
     await sleep(460);
     add('F75 r53 진행 중 프로젝트 가로 스크롤: 4개 이상이면 .h41-proj-track 이 가로로 넘치고(scrollWidth > clientWidth) · 6px 썸이 카드 아래 또렷한 색으로 보이며 · 다음(›) 화살표로 스크롤하면 썸도 오른쪽으로 움직이고 이전(‹)이 활성화 · 이전 화살표로 0 으로 복귀 · 썸을 끌면 카드가 아니라 스크롤이 움직인다', sw > cw + 1 && thumbOk && nextEnabled && sl1 > 1 && tr1.left > thumbLeft0 + 1 && prevEnabled && sl2 <= 1 && dragOk, JSON.stringify({ sw, cw, thumbW: tr && Math.round(tr.width), thumbH: tr && Math.round(tr.height), thumbBg, sl1: Math.round(sl1), sl2: Math.round(sl2), thumbMoved: Math.round(tr1.left - thumbLeft0), slDrag: Math.round(slDrag), dragOk, cardShift: Math.round(cardL1 - cardL0) }));
   }
+  // F76: r54 미니(배경 제거) 플로팅 링 우클릭 메뉴 — 캔버스에 올리기 · 전체 보기 · 미니 유지
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).setPcView('today'); await sleep(840);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(260); }
+    const card = $('#h41-focus', pc);
+    if (card.classList.contains('is-mini')) { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(380); }
+    const stt = ST(pc);
+    if (stt.hideWidgetFromCanvas) { stt.hideWidgetFromCanvas('focus'); await sleep(340); }
+    const hiddenBefore = !stt.getState().canvas.workspace.widgets.focus.present;
+    $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(560); // 미니 진입(배경 제거 플로팅)
+    const f = doc2.getElementById('tw-mini-float');
+    const miniOn = card.classList.contains('is-mini') && !!f && !f.hidden && doc2.body.classList.contains('tw-float-on');
+    const ring = f ? f.querySelector('.tw-ring-wrap') : null;
+    const fr = f ? f.getBoundingClientRect() : { left: 0, top: 0, width: 0, height: 0 };
+    const fireCtx = () => { const ev = new win2.MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: Math.round(fr.left + fr.width / 2), clientY: Math.round(fr.top + fr.height / 2) }); (ring || f).dispatchEvent(ev); return ev; };
+    const ev1 = fireCtx(); await sleep(340);
+    const menu = doc2.querySelector('.h41-focus-menu');
+    const items = menu ? Array.from(menu.querySelectorAll('.ctx-item')).map((b) => b.textContent) : [];
+    const mr = menu ? menu.getBoundingClientRect() : null;
+    const menuZ = menu ? win2.getComputedStyle(menu).zIndex : '';
+    const mEl = mr ? doc2.elementFromPoint(mr.left + mr.width / 2, mr.top + mr.height / 2) : null;
+    const menuOk = !!menu && ev1.defaultPrevented && items.includes('캔버스에 올리기') && items.includes('전체 보기') && parseInt(menuZ, 10) >= 470 && !!(mEl && mEl.closest && mEl.closest('.h41-focus-menu')) && menu.parentElement === doc2.body;
+    const stayedMini = card.classList.contains('is-mini') && !f.hidden && doc2.body.classList.contains('tw-float-on');
+    // 캔버스에 올리기 → 캔버스 집중 도구 위젯 표시 + 메뉴 닫힘 + 미니 유지
+    const cvBtn = menu && menu.querySelector('[data-h41-focus-menu-act="canvas-show"]');
+    if (cvBtn) cvBtn.click(); await sleep(480);
+    const wsFocus = ST(pc).getState().canvas.workspace.widgets.focus;
+    const raised = hiddenBefore && !!(wsFocus && wsFocus.present) && !doc2.querySelector('.h41-focus-menu') && card.classList.contains('is-mini') && !f.hidden;
+    // 다시 우클릭 → '전체 보기' → 미니 해제
+    fireCtx(); await sleep(320);
+    const menu2 = doc2.querySelector('.h41-focus-menu');
+    const miniBtn = menu2 && menu2.querySelector('[data-h41-focus-menu-act="mini-toggle"]');
+    const miniLabel = miniBtn ? miniBtn.textContent : '';
+    if (miniBtn) miniBtn.click(); await sleep(560);
+    const exited = miniLabel === '전체 보기' && !card.classList.contains('is-mini') && f.hidden && !doc2.body.classList.contains('tw-float-on') && !doc2.querySelector('.h41-focus-menu');
+    add('F76 r54 미니(배경 제거) 플로팅 링 우클릭 메뉴: 홈에서 간단히 보기 중 #tw-mini-float 우클릭 → .h41-focus-menu 가 플로팅 링 위(z 470+)에 뜨고 캔버스에 올리기·전체 보기 항목 · 우클릭만으로 미니가 풀리지 않는다 · 캔버스에 올리기를 누르면 캔버스 집중 도구 위젯이 표시되고 메뉴가 닫힌다 · 전체 보기로 미니 해제',
+      miniOn && menuOk && stayedMini && raised && exited, JSON.stringify({ miniOn, evPrevented: ev1.defaultPrevented, items, menuOk, stayedMini, hiddenBefore, present: !!(wsFocus && wsFocus.present), raised, miniLabel, exited, z: menuZ }));
+  }
+  // F77: r54 미니 전환에도 홈 집중 도구 자리 고정 — #h41-projects rect·.h41-proj-track 폭/스크롤 Δ 0px (기본·커스텀)
+  {
+    const doc2 = D(pc);
+    LAPI(pc).setPcView('today'); await sleep(840);
+    if (!$('#h41-pill-modal', pc).hidden) { $('[data-h41-pill-act="dismiss"]', pc).click(); await sleep(260); }
+    const card = $('#h41-focus', pc);
+    if (card.classList.contains('is-mini')) {
+      const f0 = doc2.getElementById('tw-mini-float');
+      if (f0 && !f0.hidden) f0.querySelector('.tw-ring-wrap').click();
+      await sleep(420);
+    }
+    LAPI(pc).home.layout.reset(); await sleep(560);
+    // 앞선 테스트가 프로젝트를 모두 지웠을 수 있으니 측정용 프로젝트를 확보한다(끝에 삭제)
+    const stt = ST(pc); const addedProj = [];
+    const projCount = () => Object.values(stt.getState().items).filter((it) => it.category === 'project' && it.type === 'task').length;
+    if (projCount() < 3) {
+      for (let i = projCount(); i < 3; i += 1) addedProj.push(stt.addItem({ title: 'r54 프로젝트 ' + (i + 1), type: 'task', category: 'project' }).id);
+      await sleep(600);
+    }
+    const snap = () => {
+      const r = $('#h41-projects', pc).getBoundingClientRect();
+      const t = $('#h41-proj-track', pc);
+      return { x: r.left, y: r.top, w: r.width, h: r.height, cw: t.clientWidth, sw: t.scrollWidth, sl: Math.round(t.scrollLeft * 100) / 100 };
+    };
+    const maxD = (a, b) => Math.max(...['x', 'y', 'w', 'h', 'cw', 'sw', 'sl'].map((k) => Math.abs(b[k] - a[k])));
+    const toggleOn = async () => { $('#h41-focus .tw-ring-wrap', pc).click(); await sleep(580); };
+    const toggleOff = async () => { const f = doc2.getElementById('tw-mini-float'); if (f && !f.hidden) f.querySelector('.tw-ring-wrap').click(); await sleep(580); };
+    const a0 = snap(); await toggleOn();
+    const a1 = snap();
+    const lockOn = card.dataset.h41SlotLock || '';
+    const mini1 = card.classList.contains('is-mini') && !doc2.getElementById('tw-mini-float').hidden && Math.abs(Number(lockOn) - Math.round(a0.h)) <= 1;
+    await toggleOff(); const a2 = snap();
+    const dDefault = Math.max(maxD(a0, a1), maxD(a0, a2));
+    // 커스텀 배치: 집중 도구 자동 높이(h:0)가 왼쪽에 있고 프로젝트가 그 아래 행 — 세로 이동까지 검증
+    LAPI(pc).home.layout.setLayout({ v: 2, cards: { today: { col: 1, row: 1, w: 6, h: 420 }, unsched: { col: 7, row: 1, w: 3, h: 0 }, side: { col: 10, row: 1, w: 3, h: 0 }, focus: { col: 1, row: 2, w: 3, h: 0 }, projects: { col: 1, row: 3, w: 9, h: 0 } } });
+    await sleep(560);
+    const customActive = $('.h41-grid', pc).classList.contains('is-custom');
+    const b0 = snap(); await toggleOn();
+    const b1 = snap(); const customLock = card.dataset.h41SlotLock || '';
+    await toggleOff(); const b2 = snap();
+    const dCustom = Math.max(maxD(b0, b1), maxD(b0, b2));
+    const lockCleared = !card.dataset.h41SlotLock;
+    LAPI(pc).home.layout.reset(); await sleep(500);
+    for (const id of addedProj) stt.deleteItem(id);
+    if (addedProj.length) await sleep(320);
+    add('F77 r54 미니 전환에도 홈 집중 도구 자리 고정: 간단히 보기 ON/OFF 를 반복해도 #h41-projects rect {x,y,w,h} 와 .h41-proj-track {clientWidth,scrollWidth,scrollLeft} 변화 Δ 0px · 기본 그리드와 커스텀 배치(집중 도구 자동 높이 아래에 프로젝트) 모두 · 미니 중 카드 높이 잠금·해제',
+      dDefault <= 0.01 && dCustom <= 0.01 && mini1 && customActive && !!customLock && lockCleared,
+      JSON.stringify({ dDefault: Math.round(dDefault * 100) / 100, dCustom: Math.round(dCustom * 100) / 100, mini1, lockOn, customActive, customLock, lockCleared, a0, a1, a2, b0, b1, b2 }));
+  }
 
 }
 
