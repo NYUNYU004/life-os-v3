@@ -1,0 +1,283 @@
+{
+ "commit": "a87aa912773fa38812f26c37ef35b9d107a1eaac",
+ "assetVersion": "r17-20261231g",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "cd07060617aa7ade",
+   "live": "cd07060617aa7ade",
+   "match": true
+  },
+  "styles.css": {
+   "local": "b16e504cb2fb2cf1",
+   "live": "b16e504cb2fb2cf1",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "b0da457845354931",
+   "live": "b0da457845354931",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "39df8937ff554139",
+   "live": "39df8937ff554139",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "b6b6e0c8d47be84a",
+   "live": "b6b6e0c8d47be84a",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "a1f2fbb96628e1d1",
+   "live": "a1f2fbb96628e1d1",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "820ae89bad7bdefd",
+   "live": "820ae89bad7bdefd",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "8a6cbc8fffea2102",
+   "live": "8a6cbc8fffea2102",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "260ce328a9c26556",
+   "live": "260ce328a9c26556",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "0573ff616b7c10a5",
+   "live": "0573ff616b7c10a5",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "72c6c402f5ff8722",
+   "live": "72c6c402f5ff8722",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "46340c6a89af55e2",
+   "live": "46340c6a89af55e2",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "0d12817f78f876c9",
+   "live": "0d12817f78f876c9",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "05d41fd560d53d1d",
+   "live": "05d41fd560d53d1d",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "a7bbb97c204362f6",
+   "live": "a7bbb97c204362f6",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "selftest": {
+  "passed": 86,
+  "failed": 0,
+  "total": 86,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "checks": {
+  "dark-home": {
+   "vh": 900,
+   "today": {
+    "t": 159,
+    "b": 459,
+    "h": 300,
+    "w": 669
+   },
+   "unsched": {
+    "t": 159,
+    "b": 459,
+    "h": 300,
+    "w": 327
+   },
+   "side": {
+    "t": 159,
+    "b": 459,
+    "h": 300,
+    "w": 300
+   },
+   "cal": {
+    "t": 171,
+    "b": 318,
+    "h": 147,
+    "w": 270
+   },
+   "upcoming": {
+    "t": 318,
+    "b": 450,
+    "h": 132,
+    "w": 270
+   },
+   "todayScroll": [
+    170,
+    170
+   ],
+   "projTrack": {
+    "sw": 1206,
+    "cw": 978,
+    "scrollbar": "thin"
+   },
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231g",
+   "assetVersionShown": 2,
+   "errors": []
+  },
+  "mini-float-memo": {
+   "drawerOpen": true,
+   "drawerZ": "380",
+   "floatPos": "fixed",
+   "floatZ": "390",
+   "hidden": false,
+   "rect": [
+    340,
+    336
+   ],
+   "hitInFloat": true,
+   "pos": {
+    "left": 340,
+    "top": 336
+   },
+   "errors": []
+  },
+  "mini-float-canvas": {
+   "canvas": true,
+   "hidden": false,
+   "pos": "fixed",
+   "z": "390",
+   "rect": [
+    174,
+    534,
+    172,
+    168
+   ],
+   "hitRing": true,
+   "hitCenter": "toggle",
+   "runTimer": null,
+   "errors": []
+  },
+  "canvas-rail-hover-z": {
+   "navZ": "70",
+   "innerW": 200,
+   "hitAtWidget": "rail",
+   "widget": [
+    84,
+    548,
+    340
+   ],
+   "toolbarRight": 1418,
+   "stripRight": 1440,
+   "toolbarLeft": 866,
+   "errors": []
+  },
+  "canvas-alerts-top": {
+   "hidden": false,
+   "parent": "BODY",
+   "z": "900",
+   "rect": [
+    210,
+    683,
+    600,
+    209
+   ],
+   "hitInPopup": true,
+   "hitLabel": "notif-head-title",
+   "railLocked": true,
+   "innerW": 200,
+   "errors": []
+  },
+  "canvas-alerts-anchor-stays": {
+   "innerW": 200,
+   "locked": true
+  },
+  "canvas-settings-top": {
+   "hidden": false,
+   "parent": "BODY",
+   "z": "950",
+   "rect": [
+    210,
+    359,
+    380,
+    531
+   ],
+   "hitInPopup": true,
+   "hitLabel": "popup-title",
+   "railLocked": true,
+   "innerW": 200,
+   "errors": []
+  },
+  "light-home": {
+   "today": {
+    "t": 159,
+    "b": 459,
+    "h": 300
+   },
+   "unsched": {
+    "t": 159,
+    "b": 459,
+    "h": 300
+   },
+   "side": {
+    "t": 159,
+    "b": 459,
+    "h": 300
+   },
+   "proj": {
+    "sw": 1206,
+    "cw": 978
+   },
+   "errors": []
+  }
+ },
+ "shots": [
+  "/workspace/browser/r47-LIVE-home-cap.png",
+  "/workspace/browser/r47-LIVE-mini-float-memo.png",
+  "/workspace/browser/r47-LIVE-mini-float-canvas.png",
+  "/workspace/browser/r47-LIVE-canvas-rail-hover-z.png",
+  "/workspace/browser/r47-LIVE-canvas-alerts-top.png",
+  "/workspace/browser/r47-LIVE-canvas-settings-top.png",
+  "/workspace/browser/r47-LIVE-light-home.png"
+ ],
+ "sha256_ok": 21,
+ "sha256_total": 21
+}

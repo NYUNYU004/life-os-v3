@@ -2782,3 +2782,67 @@ python3 verification/run_dom_smoke.py
 - 과거 기록 삭제는 `confirmDelete` 모달 없이 즉시 삭제 + `되돌리기` 토스트(오늘 목록 행과 동일). `confirmDelete` 설정은 기존대로 캔버스에만 연결.
 - 셀프테스트는 같은 origin의 localStorage를 `clearAllData()`로 초기화하고 픽스처를 넣으며 같은 동기화 코드로 재연결된다 — 라이브에서 셀프테스트를 돌린 뒤 `#sync`로 앱을 열면 당시 픽스처(`셀프테스트 오늘 추가`, `r43 아래추가 …`, `r42 …`)가 실제 동기화 문서에 함께 보인다(이미 이전 라운드부터 있던 항목). 실제 사용자 항목과 섞여 있으니, 정리하려면 사용자 확인 후 `셀프테스트`/`r42`/`r43 아래추가` 제목 항목만 골라 삭제하는 편이 안전하다.
 - 울트라와이드(≥1800px)는 원격 브라우저 뷰포트가 1920×945라 그 폭에서만 실측했다(2560×1360 캡처는 미수행, 높이 ≥1000px 행 확장 규칙은 셀프테스트 CSS 검사로만 확인).
+
+---
+
+### 66. r47 — 간단히 보기(미니) 타이머·스톱워치 전역 플로팅 · 캔버스 레일/팝업 z-order · 툴바 오른쪽 정렬 · 홈 카드 1/3 높이 상한 · 리사이즈 스마트 가이드 · 집중 도구 우클릭 '캔버스에 올리기' 복원 · 프로젝트 가로 스크롤 · 셀프테스트 격리 — 자산 버전 `r17-20261231g`
+
+#### 66.1 요청 (2026-12-31)
+- `"아 그리고 타이머 나 스톱워치 간단모드로 해두면 어디든 겹쳐서 위로 보일수 있게 하자"` — 간단히 보기(미니)를 홈 카드 안이 아니라 화면 전체 위에 뜨는 플로팅 링으로.
+- `"아니 모바일화면은 일단 하지마 나중에 한번에 하게"` — 모바일 화면은 손대지 않음(`mobile.js` 변경 0).
+- `"알림이나 설정 목록 가려진다 그리고 이렇게 닫아도 보이네"` — 캔버스에서 레일 알림·설정 팝업이 `오늘` 위젯 뒤에 묻히고, 레일이 접혀도 팝업이 210px 자리에 남아 떠 보이던 문제.
+- `"위에 새노드 포스트잇 이것도 오른쪽으로 옮겨야할듯"` — 캔버스 상단 툴바를 오른쪽 정렬.
+- `"할일이랑 예정, 미정은 화면크기에 따라 조절할 수 있나? 화면의 1/3 이상 넘어가서는 절대 안됨. 그때부터는 사용자가 직접 크기 늘리지 않는한 스크롤로 표시"` — 기본 카드 높이를 화면 높이 1/3 이하로 상한, 내부 스크롤.
+- `"그리고 전체적으로 넓이조절할때 그 안내선도 표시해줘 옆 목록이랑 자석?기능도 넣어주면 좋고"` · `"길이 자석 일직선되게"` — 리사이즈 스마트 가이드 + 자석 정렬.
+- `"홈에서 타이머 오른쪽버튼누르면 캔버스에 올리기하는 기능 어디갔어?"` — r41 에서 빠진 집중 도구 카드 우클릭 메뉴 복원.
+- `"좌우 화살표 뿐만 아니라 가로이동 스크롤도 넣어줘"` — 진행 중 프로젝트 가로 스크롤바 + 세로 휠→가로 스크롤.
+- 테스트 안전: 셀프테스트가 실제 동기화 문서(`jenyu_il5EkdWuucIH`)로 픽스처를 올리지 않도록 격리.
+
+#### 66.2 변경
+- `prototype/src/timewidgets.js`
+  - **전역 플로팅 링**: `MINI_POS_KEY='pplan:focus-mini-pos'` · `FLOAT_DRAG_DIST=6` · `FLOAT_CLICK_MS=200` · `syncFocusFloat()` 가 `#tw-mini-float`(body 자식, `position: fixed`)를 만들고 `html/body.tw-float-on` 토글. `focusMini && !body.mobile-mode` 일 때만 표시.
+  - 드래그: `pointerdown`(토글/리셋/시간편집/입력/탭 버튼 제외) → window capture `pointermove` 6px 이상 = 이동(viewport 안으로 clamp, `miniPos` 갱신) → `pointerup` 에서 저장 + 350ms click 억제. 200ms 미만·6px 미만 짧은 클릭(미니토글 영역)만 `twToggleFocusMini()`.
+  - 미니 해제 시 `maybeExpandToHome()` — 비-홈 화면이거나 `#h41-drawer`(메모/보관함)가 열려 있으면 `onExpandToHome` 콜백.
+  - `twFocusFloatState()`(테스트 훅) · `storage`/`resize` 동기화 · `initTimeWidgets({ onExpandToHome })`.
+- `prototype/src/home41.js`
+  - `initTimeWidgets` 에 `onExpandToHome: () => { closeDrawer(); ui.setPcView('today'); }` · 컨트롤러에 `closeDrawer` 노출.
+  - 집중 도구 카드(`#h41-focus`) **우클릭 메뉴**(`.h41-focus-menu`, z 470): `캔버스에 올리기`(`store.showWidgetOnCanvas('focus')` + `캔버스로 가기` 토스트) · `간단히 보기/전체 보기` 토글 · 바깥 클릭/Escape 닫기. 우클릭 pointerdown 은 카드 토글에서 제외.
+  - 진행 중 프로젝트 트랙 wheel(비-passive): `deltaY` → `scrollLeft`(Shift+휠·가로 deltaX 는 그대로).
+  - `ResizeObserver` 로 `#h41-today/#h41-unsched`(356px 미만)·`#h41-side`(372px 미만)에 `.is-compact-h` — 달력·여백 촘촘 + 목록 내부 스크롤.
+- `prototype/src/home41-layout.js`
+  - `H41_SNAP_PX=10` · 리사이즈 중 다른 카드의 `left/right/top/bottom` 가장자리 ±10px 안이면 일직선 스냅(높이는 px, 폭은 그 가장자리에 맞는 열 칸) · `[data-h41-guide="v|h"]` 1px `#3B82F6` 가이드(body fixed, z 460) · `startDrag`/`endDrag` 에서 `hideGuides()`.
+- `prototype/src/app.js`
+  - `ISOLATED_TEST`(`?isolated=1|?selftest=1`): 별도 IndexedDB `life-os-v3-db-selftest` · 자동 동기화 연결 없음 · `activateSync` 즉시 `false`.
+  - 알림·설정 팝업을 `document.body` 로 포털(`ensurePopupInBody`). 레일에서 열면 그 레일(캔버스/홈)에 `is-popover-locked` 를 붙여 닫힐 때까지 펼침 고정 · `MutationObserver` 로 어떤 경로로 닫혀도 해제 · resize 시 재배치 · `hideSettingsPopup()` · 바깥 클릭 예외에 `#settings-popup` 포함.
+- `prototype/styles.css` (r47 블록 추가)
+  - `.tw-mini-float { position: fixed; z-index: 390 }`(드로어 380 위 · 모달 400 아래) · 유리 원판(`.tw-ring-wrap::before`) · 스톱워치 미니 컨트롤 표시 · `html.tw-float-on` 이면 각 화면 안 미니 링 숨김.
+  - `.canvas-mode .cv-nav { z-index: 70; }`(고정 위젯 레이어 45 · 툴스트립 35 위) · `.is-popover-locked` 펼침/라벨 규칙(캔버스·홈 레일).
+  - `.canvas-toolstrip { justify-content: flex-end; padding: 7px 22px 7px 12px }` · `#active-filter-chips { order:-1; margin-left:auto }` — 툴바는 오른쪽 끝, 필터 칩은 툴바 왼쪽.
+  - `.h41-grid { grid-template-rows: min(clamp(440px, calc(100vh - 580px), 520px), calc(100vh / 3)) auto }`(+1800px·1000px 규칙도 `min(..., calc(100vh / 3))`) · `.h41-grid:not(.is-custom) > #h41-today/#h41-unsched/#h41-side { max-height: calc(100vh / 3) }` · 커스텀(수동 리사이즈)은 상한 없음 · `.is-compact-h` 달력 축소 규칙.
+  - `.h41-proj-track` 가로 스크롤바(`scrollbar-width: thin` · `::-webkit-scrollbar 6px` · 썸 알약) · `.h41-smart-guide` · `.h41-focus-menu`.
+- `prototype/tests/r41-selftest.html` (76 → **86검사**): iframe 주소에 `isolated=1` · F16 초기화 기대값을 1/3 상한으로 갱신 · **F32–F41** 추가(1/3 상한+내부 스크롤 · 수동 리사이즈 초과 허용/초기화 · 스마트 가이드 자석 정렬 · 전역 플로팅(홈·캔버스·메모·보관함) · 드래그 저장/컨트롤/짧은 클릭 종료/캔버스→홈 복귀 · 캔버스 레일 z·툴바 오른쪽 · 캔버스 알림·설정 팝업 최상단 · 우클릭 캔버스에 올리기 · 프로젝트 가로 스크롤 · 격리 검사).
+- 자산 버전 **`r17-20261231g`** (index.html + src 12개 + r29/r33/r36 셀프테스트 import) · `verification/run_static_checks.py` **815검사**(r29 initialSync 표현 갱신 · r47 검사 11개 추가).
+
+#### 66.3 검증 (로컬 Headless Chromium 1440×900)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` **815 / 815**(대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **86 / 86**(페이지 오류 0).
+- 높이 상한: 1440×900(100vh/3=300)에서 오늘·미정·캘린더 카드 **300px**(이전 440) · 달력 147px(축소) · 다가오는 일정 132px·목록 내부 스크롤 · 오늘 목록 16건 추가해도 카드 300 유지·내부 스크롤 · 수동 리사이즈 ↓70px → 372px 저장(상한 초과 허용) · 레이아웃 초기화 → 300px·저장 제거.
+- 스마트 가이드: ↓4px → 형제 바닥선 459px 에 자석 정렬(300 유지) + 가로 1px `rgb(59,130,246)` 가이드 · 가로 리사이즈 → 미정 카드 오른쪽 선과 일직선 정렬 + 세로 가이드 · pointerup 즉시 `[hidden]`.
+- 전역 플로팅: 홈 링 클릭 → `#tw-mini-float` fixed · z 390 · 172×168(링 148) · 카드 안 링 `visibility:hidden` · 캔버스/메모 드로어(z 380)/보관함 드로어 위에서 elementFromPoint 가 플로팅 링 · 링 드래그(-260,-150) → 위치 저장 `{left,top}` · 재생/초기화 동작 · 짧은 클릭 → 미니 해제·홈 카드 복귀 · 캔버스에서 짧은 클릭 → 홈으로 전환 후 카드 복귀.
+- 캔버스: 레일 z 70 > 고정 레이어 45 · 호버 확장 200px 이 위젯 위(`elementFromPoint` = rail) · 툴바 right 1418(strip right 1440, 여백 22px) · 알림 팝업 body 포털 z 900(좌 210, 레일 200px 고정 유지, 안쪽 `elementFromPoint` = 팝업) · Esc 닫힘 → 잠금 해제 · 설정 팝업 z 950 동일.
+- 우클릭 메뉴: `캔버스에 올리기` → `canvas.workspace.widgets.focus.present=true` + 토스트 · `간단히 보기` → 미니 ON · Esc 닫기.
+- 가로 스크롤: 트랙 978px 에 1,206px 넘침 · `scrollbar-width: thin` · 휠 deltaY 120 → `scrollLeft 120`·`defaultPrevented` · 화살표 유지.
+
+#### 66.4 배포·라이브 검증
+- `main` **`a87aa912773fa38812f26c37ef35b9d107a1eaac`** 푸시 · Pages 배포 완료 · 라이브 자산 버전 `r17-20261231g`.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r47_live_report.json`).
+- 운영 라이브 셀프테스트 **86 / 86** · 페이지 오류 0 (새 브라우저 컨텍스트 · iframe `isolated=1`).
+- 라이브 실측(라이브 배포 페이지 · `?isolated=1` 격리 컨텍스트에서 픽스처 주입 — **실제 동기화 문서에 쓰기 없음**): 다크 홈 카드 today/unsched/side 300px(100vh/3) · 라이트 동일 · 프로젝트 트랙 978→1,206px · 미니 플로팅 메모 드로어 위(z 390>380) · 캔버스 오늘 위젯 위(z 390) · 캔버스 레일 z 70·호버 200px 이 위젯 위 · 툴바 오른쪽 1418/1440 · 알림 팝업 body·z 900·팝업 히트·레일 고정 200px · 설정 팝업 body·z 950.
+- 라이브 캡처: `browser/r47-LIVE-mini-float-canvas.png` · `browser/r47-LIVE-mini-float-memo.png` · `browser/r47-LIVE-canvas-rail-hover-z.png` · `browser/r47-LIVE-canvas-alerts-top.png` · `browser/r47-LIVE-canvas-settings-top.png` · `browser/r47-LIVE-home-cap.png` · `browser/r47-LIVE-light-home.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 66.5 참고·한계
+- **셀프테스트 격리**: `r41-selftest.html` 의 iframe 은 `?r41test=1&isolated=1` 로 열린다 — `ISOLATED_TEST` 이면 자동 동기화 연결 없음·`activateSync` 차단·IndexedDB 도 `life-os-v3-db-selftest` 를 써서 사용자의 실제 로컬 데이터와 동기화 문서를 건드리지 않는다. 이전 라운드에서 실제 동기화 문서에 섞인 셀프테스트 픽스처(`셀프테스트 …`, `r42 …`, `r43 아래추가 …`)는 이번에도 삭제하지 않았다(사용자 확인 필요).
+- 홈 카드 1/3 높이 상한은 기본 배치(`.h41-grid:not(.is-custom)`)에만 적용된다. 카드를 한 번이라도 옮기면 12열 커스텀 배치가 되며 그 시점 DOM 높이(≤1/3)를 px 로 스냅샷한다 — 수동으로 크기를 늘린 카드는 그대로 1/3 을 넘길 수 있고, 초기화하면 상한으로 돌아온다.
+- 다가오는 일정(캘린더 카드)은 1/3 상한에 맞춰 `.is-compact-h` 로 달력 칸(21px)·여백을 줄이고 목록만 내부 스크롤한다. 6행 달(시작 요일이 늦은 달)에서는 목록 영역이 더 좁아질 수 있다.
+- 플로팅 링은 데스크톱 전용이다(`body.mobile-mode` 에서는 숨김) — 모바일 화면은 이번에 손대지 않았다.
+- 플로팅 링의 시간 숫자를 클릭하면 시간 직접 입력, 링 가장자리(빈 부분)를 짧게 클릭하면 전체 카드로 복귀한다(홈 미니 모드와 같은 규칙).
