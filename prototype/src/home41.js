@@ -17,7 +17,7 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-  isProjectOwnedItem,
+  projectAncestorTitle,
 } from './store.js?v=r17-20261231e';
 import { twFocusHtml, initTimeWidgets, twFocusMini } from './timewidgets.js?v=r17-20261231e';
 import { createMemoPanel } from './memo-panel.js?v=r17-20261231e';
@@ -466,7 +466,9 @@ export function createHome41(props) {
     </div>`;
   }
 
-  /* r44: 지난 날 완료 기록 — 그 날 completedAt 이 찍힌 완료 항목만(읽기 전용 · 미래 예정 섞지 않음) */
+  /* r44/r45: 지난 날 완료 기록 — 그 날 completedAt 이 찍힌 완료 항목 전부(읽기 전용 · 미래 예정 섞지 않음).
+     r45: 프로젝트 하위 작업도 그날 실제로 끝낸 기록이므로 포함한다(캡슐 높이와 이 목록이 같은 기준).
+     프로젝트 루트(카테고리 project)는 제외하고, 하위 작업 행에는 프로젝트 이름을 옅게 붙인다. */
   function pastDayHistory(st, dayKey) {
     const list = [];
     for (const it of Object.values(st.items || {})) {
@@ -474,17 +476,17 @@ export function createHome41(props) {
       if (it.status !== 'done' || !it.completedAt) continue;
       if (isProjectItem(it)) continue;
       if (localDateKeyOf(it.completedAt) !== dayKey) continue;
-      if (isProjectOwnedItem(st, it.id)) continue;
       list.push(it);
     }
     list.sort((a, b) => String(b.completedAt || '').localeCompare(String(a.completedAt || '')) || String(a.title).localeCompare(String(b.title)));
     return list;
   }
-  function historyRow(it) {
+  function historyRow(it, projTitle) {
     const t = doneTimeLabel(it.completedAt);
     return `<li class="h41-item is-done is-readonly" data-h41-item="${esc(it.id)}" data-h41-zone="history">
       <span class="h41-check is-on" aria-hidden="true">${IC.check}</span>
       <span class="h41-item-title">${esc(it.title)}</span>
+      ${projTitle ? `<span class="h41-done-proj" title="프로젝트: ${esc(projTitle)}">${esc(projTitle)}</span>` : ''}
       ${it.important ? `<span class="h41-star" title="중요" aria-label="중요">${IC.star}</span>` : ''}
       ${t ? `<span class="h41-done-time">${t}</span>` : ''}
     </li>`;
@@ -500,7 +502,7 @@ export function createHome41(props) {
     const doneN = pastView ? pastList.length : m.todayDone;
     const totalN = pastView ? pastList.length : m.todayTotal;
     const pct = pastView ? (pastList.length ? 100 : 0) : m.pct;
-    const rows = list.map((it) => (pastView ? historyRow(it) : itemRow(it, { zone: 'today', today }))).join('');
+    const rows = list.map((it) => (pastView ? historyRow(it, projectAncestorTitle(st, it.id) || '') : itemRow(it, { zone: 'today', today }))).join('');
     const heading = pastView
       ? `<h2 class="h41-card-title">${dotDate(viewDay)} (${dowKo(viewDay)}) 완료 기록</h2>`
       : '<h2 class="h41-card-title">오늘 할 일</h2>';

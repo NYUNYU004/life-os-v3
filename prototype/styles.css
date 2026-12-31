@@ -18643,6 +18643,7 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .h41-card.is-moving { box-s
 .h41-item.is-readonly .h41-check { cursor: default; }
 .h41-item.is-readonly .h41-item-title { cursor: default; }
 .h41-done-time { flex: 0 0 auto; font-size: 11px; font-weight: 650; color: var(--h41-muted); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+.h41-done-proj { flex: 0 1 auto; min-width: 0; max-width: 110px; font-size: 10.5px; font-weight: 600; color: var(--h41-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 1px 6px; border-radius: 999px; background: var(--h41-chip-bg); }
 
 /* 좁은 화면(<=900px): 자유 배치를 접고 깔끔한 세로 스택으로 폴백(카드가 내용만큼 늘어나고 목록은 스크롤 대신 그대로 펼침) */
 @media (max-width: 900px) {
