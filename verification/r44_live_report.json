@@ -1,0 +1,695 @@
+{
+ "commit": "82fbe1702f7239538eed5a49314eed9c02ec3353",
+ "assetVersion": "r17-20261231d",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "20a3d129fdc101c0",
+   "live": "20a3d129fdc101c0",
+   "match": true
+  },
+  "styles.css": {
+   "local": "ef9ed21acb11ce7c",
+   "live": "ef9ed21acb11ce7c",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "8cc7788213a213ab",
+   "live": "8cc7788213a213ab",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "b832a35ec90433bd",
+   "live": "b832a35ec90433bd",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "eea85694ae2001e1",
+   "live": "eea85694ae2001e1",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "ab5c050de083bb27",
+   "live": "ab5c050de083bb27",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "e15395efa00660e5",
+   "live": "e15395efa00660e5",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "79b1d769a56fe933",
+   "live": "79b1d769a56fe933",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "e82ed015f7fb9d28",
+   "live": "e82ed015f7fb9d28",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "39de671ec9ae0c1a",
+   "live": "39de671ec9ae0c1a",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "beec41c0f57f6889",
+   "live": "beec41c0f57f6889",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "33f0b1d2199ffa5f",
+   "live": "33f0b1d2199ffa5f",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "e2db8e0590b01ce9",
+   "live": "e2db8e0590b01ce9",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "67e40232f4c9fe13",
+   "live": "67e40232f4c9fe13",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "26d208e83ae12b96",
+   "live": "26d208e83ae12b96",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "0da48cbbc799765c",
+   "live": "0da48cbbc799765c",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "selftest": {
+  "passed": 61,
+  "failed": 0,
+  "total": 61,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "checks": {
+  "dark-home": {
+   "overflow": 0,
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231d",
+   "cards": {
+    "h41-today": {
+     "l": 82,
+     "t": 158.8,
+     "r": 754.1,
+     "b": 598.8,
+     "w": 672.1,
+     "h": 440
+    },
+    "h41-unsched": {
+     "l": 770.1,
+     "t": 158.8,
+     "r": 1098,
+     "b": 598.8,
+     "w": 327.9,
+     "h": 440
+    },
+    "h41-side": {
+     "l": 1114,
+     "t": 158.8,
+     "r": 1414,
+     "b": 598.8,
+     "w": 300,
+     "h": 440
+    },
+    "h41-projects": {
+     "l": 82,
+     "t": 614.8,
+     "r": 1098,
+     "b": 800.8,
+     "w": 1016,
+     "h": 186
+    },
+    "h41-focus": {
+     "l": 1114,
+     "t": 614.8,
+     "r": 1414,
+     "b": 800.8,
+     "w": 300,
+     "h": 186
+    }
+   },
+   "gridCls": "h41-grid",
+   "add": {
+    "today": {
+     "l": 707.1,
+     "t": 248.3,
+     "r": 735.1,
+     "b": 276.3,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    },
+    "unsched": {
+     "l": 1051,
+     "t": 282.3,
+     "r": 1079,
+     "b": 310.3,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    },
+    "side": {
+     "l": 1369,
+     "t": 522.8,
+     "r": 1397,
+     "b": 550.8,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    }
+   },
+   "addRowToday": "flex-end",
+   "week": [
+    {
+     "d": "2026-12-28",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 28일 월요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-29",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 29일 화요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-30",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 30일 수요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-31",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": true,
+     "cur": "pointer",
+     "aria": "2026년 12월 31일 목요일 오늘 할 일 보기"
+    },
+    {
+     "d": "2027-01-01",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 1일 금요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    },
+    {
+     "d": "2027-01-02",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 2일 토요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    },
+    {
+     "d": "2027-01-03",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 3일 일요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    }
+   ],
+   "pct": "100%",
+   "sub": "1/1 완료",
+   "head": "오늘 할 일",
+   "grips": 5,
+   "resizes": 5,
+   "resetHidden": true,
+   "ringWrap": {
+    "l": 1206,
+    "t": 672.8,
+    "r": 1322,
+    "b": 788.8,
+    "w": 116,
+    "h": 116
+   },
+   "ringCenter": {
+    "l": 1206,
+    "t": 672.8,
+    "r": 1322,
+    "b": 788.8,
+    "w": 116,
+    "h": 116
+   },
+   "ls": null,
+   "errors": [],
+   "theme": "dark",
+   "viewport": "1440x900"
+  },
+  "dark-custom": {
+   "overflow": 0,
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231d",
+   "cards": {
+    "h41-today": {
+     "l": 82,
+     "t": 158.8,
+     "r": 754.1,
+     "b": 662.8,
+     "w": 672.1,
+     "h": 504
+    },
+    "h41-unsched": {
+     "l": 770.1,
+     "t": 158.8,
+     "r": 1098,
+     "b": 598.8,
+     "w": 327.9,
+     "h": 440
+    },
+    "h41-side": {
+     "l": 1114,
+     "t": 678.8,
+     "r": 1414,
+     "b": 1118.8,
+     "w": 300,
+     "h": 440
+    },
+    "h41-projects": {
+     "l": 82,
+     "t": 678.8,
+     "r": 1098,
+     "b": 864.8,
+     "w": 1016,
+     "h": 186
+    },
+    "h41-focus": {
+     "l": 1114,
+     "t": 158.8,
+     "r": 1414,
+     "b": 344.8,
+     "w": 300,
+     "h": 186
+    }
+   },
+   "gridCls": "h41-grid is-custom",
+   "add": {
+    "today": {
+     "l": 707.1,
+     "t": 248.3,
+     "r": 735.1,
+     "b": 276.3,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    },
+    "unsched": {
+     "l": 1051,
+     "t": 282.3,
+     "r": 1079,
+     "b": 310.3,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    },
+    "side": {
+     "l": 1369,
+     "t": 1042.8,
+     "r": 1397,
+     "b": 1070.8,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    }
+   },
+   "addRowToday": "flex-end",
+   "week": [
+    {
+     "d": "2026-12-28",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 28일 월요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-29",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 29일 화요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-30",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 30일 수요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-31",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": true,
+     "cur": "pointer",
+     "aria": "2026년 12월 31일 목요일 오늘 할 일 보기"
+    },
+    {
+     "d": "2027-01-01",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 1일 금요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    },
+    {
+     "d": "2027-01-02",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 2일 토요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    },
+    {
+     "d": "2027-01-03",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 3일 일요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    }
+   ],
+   "pct": "100%",
+   "sub": "1/1 완료",
+   "head": "오늘 할 일",
+   "grips": 5,
+   "resizes": 5,
+   "resetHidden": false,
+   "ringWrap": {
+    "l": 1206,
+    "t": 216.8,
+    "r": 1322,
+    "b": 332.8,
+    "w": 116,
+    "h": 116
+   },
+   "ringCenter": {
+    "l": 1206,
+    "t": 216.8,
+    "r": 1322,
+    "b": 332.8,
+    "w": 116,
+    "h": 116
+   },
+   "ls": "{\"v\":1,\"cards\":{\"today\":{\"col\":1,\"row\":1,\"w\":1,\"h\":504},\"unsched\":{\"col\":2,\"row\":1,\"w\":1,\"h\":440},\"side\":{\"col\":3,\"row\":2,\"w\":1,\"h\":440},\"projects\":{\"col\":1,\"row\":2,\"w\":2,\"h\":186},\"focus\":{\"col\":3,\"row\":1,\"w\":1,\"h\":186}}}",
+   "errors": [],
+   "theme": "dark",
+   "viewport": "1440x900"
+  },
+  "dark-custom-reload": {
+   "focus": {
+    "l": 1114,
+    "t": 158.8,
+    "r": 1414,
+    "b": 344.8,
+    "w": 300,
+    "h": 186
+   },
+   "side": {
+    "l": 1114,
+    "t": 678.8,
+    "r": 1414,
+    "b": 1118.8,
+    "w": 300,
+    "h": 440
+   },
+   "today": {
+    "l": 82,
+    "t": 158.8,
+    "r": 754.1,
+    "b": 662.8,
+    "w": 672.1,
+    "h": 504
+   },
+   "resetHidden": false,
+   "ls": "{\"v\":1,\"cards\":{\"today\":{\"col\":1,\"row\":1,\"w\":1,\"h\":504},\"unsched\":{\"col\":2,\"row\":1,\"w\":1,\"h\":440},\"side\":{\"col\":3,\"row\":2,\"w\":1,\"h\":440},\"projects\":{\"col\":1,\"row\":2,\"w\":2,\"h\":186},\"focus\":{\"col\":3,\"row\":1,\"w\":1,\"h\":186}}}"
+  },
+  "dark-reset": {
+   "cards": {
+    "h41-today": {
+     "l": 82,
+     "t": 158.8,
+     "r": 754.1,
+     "b": 598.8,
+     "w": 672.1,
+     "h": 440
+    },
+    "h41-unsched": {
+     "l": 770.1,
+     "t": 158.8,
+     "r": 1098,
+     "b": 598.8,
+     "w": 327.9,
+     "h": 440
+    },
+    "h41-side": {
+     "l": 1114,
+     "t": 158.8,
+     "r": 1414,
+     "b": 598.8,
+     "w": 300,
+     "h": 440
+    },
+    "h41-projects": {
+     "l": 82,
+     "t": 614.8,
+     "r": 1098,
+     "b": 800.8,
+     "w": 1016,
+     "h": 186
+    },
+    "h41-focus": {
+     "l": 1114,
+     "t": 614.8,
+     "r": 1414,
+     "b": 800.8,
+     "w": 300,
+     "h": 186
+    }
+   },
+   "resetHidden": true,
+   "ls": null
+  },
+  "light-home": {
+   "overflow": 0,
+   "cssHref": "https://nyunyu004.github.io/life-os-v3/prototype/styles.css?v=r17-20261231d",
+   "cards": {
+    "h41-today": {
+     "l": 82,
+     "t": 158.8,
+     "r": 754.1,
+     "b": 598.8,
+     "w": 672.1,
+     "h": 440
+    },
+    "h41-unsched": {
+     "l": 770.1,
+     "t": 158.8,
+     "r": 1098,
+     "b": 598.8,
+     "w": 327.9,
+     "h": 440
+    },
+    "h41-side": {
+     "l": 1114,
+     "t": 158.8,
+     "r": 1414,
+     "b": 598.8,
+     "w": 300,
+     "h": 440
+    },
+    "h41-projects": {
+     "l": 82,
+     "t": 614.8,
+     "r": 1098,
+     "b": 800.8,
+     "w": 1016,
+     "h": 186
+    },
+    "h41-focus": {
+     "l": 1114,
+     "t": 614.8,
+     "r": 1414,
+     "b": 800.8,
+     "w": 300,
+     "h": 186
+    }
+   },
+   "gridCls": "h41-grid",
+   "add": {
+    "today": {
+     "l": 707.1,
+     "t": 248.3,
+     "r": 735.1,
+     "b": 276.3,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    },
+    "unsched": {
+     "l": 1051,
+     "t": 282.3,
+     "r": 1079,
+     "b": 310.3,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    },
+    "side": {
+     "l": 1369,
+     "t": 522.8,
+     "r": 1397,
+     "b": 550.8,
+     "w": 28,
+     "h": 28,
+     "border": "none 0px",
+     "bg": "rgba(0, 0, 0, 0)"
+    }
+   },
+   "addRowToday": "flex-end",
+   "week": [
+    {
+     "d": "2026-12-28",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 28일 월요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-29",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 29일 화요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-30",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": false,
+     "cur": "pointer",
+     "aria": "2026년 12월 30일 수요일 완료 기록 보기"
+    },
+    {
+     "d": "2026-12-31",
+     "tag": "BUTTON",
+     "dis": false,
+     "today": true,
+     "cur": "pointer",
+     "aria": "2026년 12월 31일 목요일 오늘 할 일 보기"
+    },
+    {
+     "d": "2027-01-01",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 1일 금요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    },
+    {
+     "d": "2027-01-02",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 2일 토요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    },
+    {
+     "d": "2027-01-03",
+     "tag": "BUTTON",
+     "dis": true,
+     "today": false,
+     "cur": "default",
+     "aria": "2027년 1월 3일 일요일 — 예정은 오른쪽 '다가오는 일정'에서 봐요"
+    }
+   ],
+   "pct": "100%",
+   "sub": "1/1 완료",
+   "head": "오늘 할 일",
+   "grips": 5,
+   "resizes": 5,
+   "resetHidden": true,
+   "ringWrap": {
+    "l": 1206,
+    "t": 672.8,
+    "r": 1322,
+    "b": 788.8,
+    "w": 116,
+    "h": 116
+   },
+   "ringCenter": {
+    "l": 1206,
+    "t": 672.8,
+    "r": 1322,
+    "b": 788.8,
+    "w": 116,
+    "h": 116
+   },
+   "ls": null,
+   "errors": [],
+   "theme": "light",
+   "viewport": "1440x900"
+  }
+ },
+ "shots": [
+  "/workspace/browser/r44-LIVE-dark-home.png",
+  "/workspace/browser/r44-LIVE-dark-custom.png",
+  "/workspace/browser/r44-LIVE-light-home.png"
+ ],
+ "sha256_ok": 21,
+ "sha256_total": 21
+}

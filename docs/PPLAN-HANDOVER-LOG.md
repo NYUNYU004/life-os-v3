@@ -2623,3 +2623,52 @@ python3 verification/run_dom_smoke.py
 - 주간 캡슐은 이번 주(월~일) 완료 항목 수 기준이며 `completedAt` 날짜로 집계한다. 0건인 날은 20% 스텁으로 바닥 리듬만 유지한다.
 - 진행률 카드에서 가장 가까운 마감 `D-0` 칩은 제거됐다(마감 정보는 항목 날짜 라벨·다가오는 일정에서 확인).
 - iPad 폭(≤1180)에서는 진행률 카드가 132px로 좁아지고 숫자 30px·캡슐 8px로 축소된다.
+
+---
+
+### 63. r44 — 오른쪽 정렬 무테두리 `+` · 주간 캡슐 완료 기록 보기 · 홈 카드 5개 자유 이동·크기 조절 레이아웃 엔진
+
+#### 63.1 요청 (2026-12-31)
+- 목록 아래 `+` 버튼을 오른쪽 정렬·무테두리로(호버/포커스에만 은은한 알약 틴트).
+- 주간 캡슐(월~일)을 날짜 버튼으로: **지난 날(<오늘) 클릭 → `MM.DD (요일) 완료 기록` 읽기 전용**(그 날 완료된 항목만 · `+` 없음), **오늘은 오늘 할 일**, **미래(>오늘)는 비활성**(예정은 우측 `캘린더 · 다가오는 일정` 소관). 지난 날 기록은 10분(600000ms) 뒤 자동으로 오늘로 복귀, 다른 지난 날을 고르면 재시작, 오늘/같은 캡슐 클릭 시 해지. `"오늘로"` 칩은 두지 않는다.
+- `"타이머랑 시계는 서로 위치 바꿀수있게 이동할수있게 맏늘어줘"` → 1회성 교체 버튼이 아니라 **홈 카드 5개 전부 자유 드래그 이동 + 가로(열 span)·세로(px) 크기 조절**(r43 스킨과 분리된 독립 엔진 · `localStorage` 저장 · 초기화 버튼 · ≤900px 세로 스택 폴백). 기본 상태는 r43과 픽셀 동일.
+
+#### 63.2 변경
+- `prototype/src/home41-layout.js` (신규 · 레이아웃 엔진 분리 모듈, 색·테마 토큰 없음):
+  - `H41_LAYOUT_KEY = 'pplan.h41.layout.v1'` · `H41_DEFAULT_LAYOUT`(today 1,1,1 · unsched 2,1,1 · side 3,1,1 · projects 1,2,2 · focus 3,2,1) · `normalizeLayout` · `isDefaultLayout` · `moveCardInLayout`(빈 자리 이동 · 1카드 충돌 시 자리 교환 · 다중 충돌 시 가까운 빈 자리로) · `resizeCardInLayout`(열 span 1~3 · 높이 px · 카드별 최소 높이).
+  - `createHome41Layout`: Pointer Events(`pointerdown/move/up/cancel`) · 헤더 그립 `[data-h41-grip]` 이동 · 오른쪽 아래 `[data-h41-resize]`(가로 눈금 스냅 `snapSpan` · 세로 연속 px) · 첫 드래그 시 DOM 높이 스냅샷으로 커스텀 진입(화면 튐 없음) · 제자리 드롭이면 커스텀 취소 · `decorate()`가 매 렌더 후 핸들 재부착 + 레이아웃 재적용 · `reset()`/`setLayout()` · ≤900px에서는 인라인 스타일 해제(폴백).
+  - 커스텀일 때만 `.h41-grid`에 `grid-template-rows: none; grid-auto-rows: auto;` 인라인 적용, 기본(저장 없음)은 인라인 0 → r43 CSS 그대로.
+- `prototype/src/home41.js`:
+  - `progressCardHtml`/`weekBarsHtml(pct, doneN, totalN, st, today, viewDay, pastView)`: 캡슐 7일 `<button data-h41-act="week-pick">` + `aria-label`(`YYYY년 M월 D일 X요일 …`) · 미래 `disabled aria-disabled="true" .is-future` · 지난 날 `.is-sel`.
+  - `pastDayHistory(st, dayKey)`(그 날 `completedAt`인 완료 항목만 · 노트/프로젝트 루트/프로젝트 하위 제외) + `historyRow(it)`(읽기 전용 행: 체크·제목·중요 별·완료 시각 `HH:MM` · 버튼/드래그 없음).
+  - `renderToday`: 지난 날 보기면 제목 `MM.DD (요일) 완료 기록` · 목록 `is-history` · `+` 빠른 추가 숨김 · 큰 %/N/M 완료 갱신 · 빈 날 `"이 날은 기록된 할 일이 없어요."`.
+  - `VIEW_DAY_AUTO_RETURN_MS = 600000` · `armViewDayTimer`/`clearViewDayTimer`(같은/다른 지난 날 클릭 시 재시작 · 오늘 복귀·pagehide·beforeunload 시 해지) · `getState()`에 `viewDayKey/viewDayTimerScheduled/viewDayAutoReturnMs/layoutCustom/layout` 노출.
+  - 카드 헤더 그립 `gripHtml(key)`(today·unsched·side·projects + focus는 절대 위치 `.h41-grip-abs`) · `render()` 끝에 `layoutEngine.decorate()` · `act === 'layout-reset'`(되돌리기 토스트) · `renderSide` 달력에 `.is-view`로 보는 지난 날 표시(선택/다가오는 일정 로직 불변).
+- `prototype/styles.css`:
+  - `.h41-add-row { … justify-content: flex-end; }` · `.h41-add-btn.h41-add-below { 28×28; border: none; background: transparent; }` · 호버/포커스 틴트(다크 `rgba(255,255,255,0.08)` / 라이트 `rgba(15,23,42,0.06)`).
+  - `.h41-week-col` 버튼 리셋(appearance none·border 0·transparent·cursor pointer) · `.is-sel:not(.is-today)` 링 · `.is-future, :disabled` cursor default·opacity .72 · `.h41-cal-day.is-view` 은은한 링 · `.h41-list.is-history/.h41-item.is-readonly/.h41-done-time`.
+  - r44 스킨 블록: `.h41-layout-reset`(헤드 우측 · 높이 보정으로 레이아웃 흔들림 0) · `.h41-grip`(평소 opacity 0 · 카드 호버/포커스 1 · `@media (hover:none)` .8) · `.h41-resize`(오른쪽 아래 16px · nwse-resize) · `.is-moving/.is-resizing/.is-swap-target` · `.h41-grid.is-custom` · `.h41-main.is-layout-custom`(overflow-y auto) · `@media (max-width:900px)` 세로 스택 폴백.
+- `prototype/index.html`: `#h41-layout-reset`(`data-h41-act="layout-reset"`, 기본 hidden) · 자산 버전 **`r17-20261231d`** (index.html + src 12개 + r29/r33/r36 셀프테스트 import).
+- `prototype/tests/r41-selftest.html`: **F11~F16** 추가 — 무테두리 오른쪽 `+`(3곳) · 주간 캡슐(미래 비활성 · 지난 날 완료 기록 읽기 전용 · 토글/오늘 캡슐 복귀 · 600000ms 타이머) · 자유 이동 교환(그립 → 타이머 카드) · 높이/폭 리사이즈 · 새로고침 유지 · 초기화 복원 → **61검사**.
+- `verification/run_static_checks.py`(r44 검사 7개 · 버전 d + home41-layout.js 일관성) · `verification/run_dom_smoke.py`(home41-layout.js 합치기) → **794검사**.
+
+#### 63.3 검증 (로컬 Headless Chromium)
+- `run_logic_tests.py` **808 / 808** · `run_static_checks.py` **794 / 794**(WCAG 대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **61 / 61**(페이지 오류 0).
+- 기본 상태 r43과 픽셀 동일: `1440×900` 오늘 `(82, 158.8, 672.1×440)` · 미정 `(770.1, 158.8, 327.9×440)` · 캘린더 `(1114, 158.8, 300×440)` · 프로젝트 `(82, 614.8, 1016×186)` · 타이머 `(1114, 614.8, 300×186)` (r43 실측과 완전 일치) · `1920×1080` `(294, 158.8, 709.8×500)` / `(1382, 158.8, 300×500)` / 2행 186 · `1024×768` r43 일치 · 가로 넘침 0.
+- `+` 3곳: border `none 0px` · 배경 `rgba(0,0,0,0)` · 28×28 · 오른끝 = 목록 오른끝(735 / 1079 / 1397) · `.h41-add-row` justify-content `flex-end`.
+- 캡슐: 7일 모두 BUTTON + aria-label · 미래(01.01~01.03) disabled·cursor default · 지난 날(12.30) 클릭 → `12.30 (수) 완료 기록` · 100% 2/2 완료 · 읽기 전용 완료 행만(버튼 0 · `+` 없음) · 달력 `.is-view` · 타이머 예약/해지/재예약 확인.
+- 자유 배치: 그립 드래그로 타이머↔캘린더 교환(타이머 1행 3열 · 캘린더 2행 3열) · 오늘 카드 높이 440→504(+64) · 프로젝트 폭 1016→672.1(2칸→1칸) · 새로고침 후 그대로 복원 · `레이아웃 초기화`로 r43 기본 픽셀 복원·저장 제거.
+- ≤900px(800): 세로 스택 폴백(오늘 → 미정 → 캘린더 → 타이머 → 프로젝트), 넘침 0, 오류 0 · 1024px 커스텀: 인라인 배치 + `h41-main` 스크롤, 넘침 0.
+
+#### 63.4 배포·라이브 검증
+- `main` **`82fbe1702f7239538eed5a49314eed9c02ec3353`** 푸시 · Pages 배포 완료 · 라이브 자산 버전 `r17-20261231d`.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r44_live_report.json`).
+- 운영 라이브 셀프테스트 **61 / 61** · 페이지 오류 0 · 라이브 실측: 기본 1440 다크/라이트 r43 동일 좌표 · `+` 무테두리 28×28 3곳 · 미래 캡슐 3개 disabled · 라이브 드래그(캘린더→타이머) + 오늘 카드 높이 504 리사이즈 → 새로고침 유지 → 초기화 복원 확인.
+- 라이브 캡처: `browser/r44-LIVE-dark-home.png`, `browser/r44-LIVE-dark-custom.png`(이동+크기 조절), `browser/r44-LIVE-light-home.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 63.5 참고·한계
+- 커스텀 배치는 px 높이와 열 span(1~3)으로 저장한다 — 창 폭이 바뀌면 열 폭은 비율대로 따라가고 높이는 저장값 유지. 900px 이하에서는 저장값을 무시하고 세로 스택으로 폴백(초기화 버튼은 표시).
+- 그립·리사이즈 핸들은 마우스에선 카드 호버/포커스에만 보이고, 터치(`hover: none`)에서는 항상 보인다.
+- 지난 날 완료 기록은 `completedAt`이 그 날인 항목만 보여준다(그 날 마감이던 미완료 항목은 기록에 넣지 않는다). 캡슐 막대 높이는 r43과 동일하게 그 날 완료 수 기준.
+- 완료 프로젝트 루트는 완료 기록 목록에서 제외한다(읽기 전용 목록에서 프로젝트 완료 토글이 일어나지 않게).
