@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {createEmptyState} from '../../prototype/src/store.js';
+import {flattenState,inflateState,rebaseOps,diffRecords} from '../../prototype/src/sync-v2-records.js';
+const wrap=o=>Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value,deleted:false,rev:1}]));
+const original=createEmptyState();original.items.a={id:'a',title:'old'};original.items.b={id:'b',title:'existing'};original.canvas.nodes.n={id:'n',itemId:'a'};original.edges=[{id:'e',from:'a',to:'b',type:'related'}];
+const flat=flattenState(original),base=wrap(flat);
+const round=inflateState(base,createEmptyState(),original);assert.deepEqual(round.items,original.items);assert.deepEqual(round.edges,original.edges);assert.deepEqual(round.canvas.nodes,original.canvas.nodes);
+const local={...flat,'items/c':{id:'c',title:'new'}};const remote={...base,'items/a':{value:null,deleted:true,rev:2}};
+assert.deepEqual(rebaseOps(base,remote,local).ops,[{key:'items/c',action:'put',value:local['items/c']}]);
+const modified={...local,'items/a':{id:'a',title:'edit'}};assert.equal(rebaseOps(base,remote,modified).conflicts[0].reason,'deleted_remote');
+const deleted=inflateState(remote,createEmptyState(),original);assert(!deleted.items.a);assert(!deleted.canvas.nodes.n);assert.equal(deleted.edges.length,0);
+assert(!diffRecords(remote,flat).some(o=>o.key==='items/a'));
+console.log('PASS: round-trip, different-record rebase, tombstone, graph integrity, stale resurrection prevented');
