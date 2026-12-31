@@ -128,7 +128,7 @@ async function runPc() {
   const rail = $('#home-nav', pc);
   const inner = $('.h41-rail-inner', pc);
   add('A1 레일 기본 56px · 내비 4항목(홈·캔버스·메모·보관함 — 프로젝트·할 일 제거) + 하단 3유틸(알림·테마·설정 — 타이머 버튼 제거) + 중복 홈내비 없음',
-    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && !$('.h41-rail-nav [data-h41-nav="projects"]', pc) && !$('.h41-rail-nav [data-h41-nav="tasks"]', pc) && ['alerts', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc) && !$('#home-nav [data-h41-nav="timer"]', pc) && $$('.h41-rail-foot .h41-nav-item', pc).length === 3,
+    Math.round(rail.getBoundingClientRect().width) === 56 && ['home', 'canvas', 'notes', 'archive'].every((k) => !!$(`.h41-rail-nav [data-h41-nav="${k}"]`, pc)) && !$('.h41-rail-nav [data-h41-nav="projects"]', pc) && !$('.h41-rail-nav [data-h41-nav="tasks"]', pc) && ['alerts', 'settings'].every((k) => !!$(`.h41-rail-foot [data-h41-nav="${k}"]`, pc)) && !!$('.h41-rail-foot [data-theme-toggle]', pc) && !$('#home-nav [data-h41-nav="timer"]', pc) && $$('.h41-rail-foot .h41-nav-item', pc).length === 3 && css(pc, $('.h41-rail-nav .h41-nav-label', pc), 'visibility') === 'hidden' && css(pc, $('.h41-rail-nav .h41-nav-label', pc), 'opacity') === '0',
     'w=' + rail.getBoundingClientRect().width + ' foot=' + $$('.h41-rail-foot .h41-nav-item', pc).map((b) => b.dataset.h41Nav || 'theme').join(','));
 
   // 필수 확인 알약 모달이 뜬 상태(진입) 확인

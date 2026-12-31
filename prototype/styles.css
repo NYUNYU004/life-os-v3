@@ -18715,3 +18715,12 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .canvas-mode .cv-nav.is-ope
 
 /* r46: 캔버스 선택 도구 필 — 뷰포트 상단 중앙(툴스트립 아래 · 하단 도킹 위젯을 가리지 않음), 모바일은 기존 하단 그대로 */
 body.canvas-mode #selection-bar.selection-bar { top: 10px; bottom: auto; cursor: default; }
+
+/* r46: 접힌 레일에서는 라벨·워드마크를 완전히 숨긴다(visibility/pointer-events) — 아이콘 옆·레일 가장자리로 글자 조각이 새지 않게 */
+.h41-nav-label { opacity: 0; visibility: hidden; pointer-events: none; }
+.h41-rail:hover .h41-nav-label, .h41-rail.is-open .h41-nav-label, .h41-rail.is-pinned .h41-nav-label { opacity: 1; visibility: visible; }
+.h41-brand-word { visibility: hidden; }
+.h41-rail:hover .h41-brand-word, .h41-rail.is-open .h41-brand-word, .h41-rail.is-pinned .h41-brand-word { visibility: visible; }
+.canvas-mode .cv-nav .cv-nav-label { visibility: hidden; opacity: 0; pointer-events: none; }
+.canvas-mode .cv-nav:hover .cv-nav-label, .canvas-mode .cv-nav.is-open .cv-nav-label { visibility: visible; opacity: 1; }
+.canvas-mode .cv-nav .tv-nav-item { font-size: 0; }
