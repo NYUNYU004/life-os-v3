@@ -1,0 +1,306 @@
+{
+ "commit": "075ec00",
+ "assetVersion": "r17-20261231j",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "6feb7fc4517de589",
+   "live": "6feb7fc4517de589",
+   "match": true
+  },
+  "styles.css": {
+   "local": "0535bf856338ffc1",
+   "live": "0535bf856338ffc1",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "05a218f34aa55905",
+   "live": "05a218f34aa55905",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "7bfa848878e2c1a4",
+   "live": "7bfa848878e2c1a4",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "d03a06af13f04b06",
+   "live": "d03a06af13f04b06",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "50620102dd179f83",
+   "live": "50620102dd179f83",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "37af67410958c9e7",
+   "live": "37af67410958c9e7",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "df1f04b4dfac6527",
+   "live": "df1f04b4dfac6527",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "aa6192b62e6d563a",
+   "live": "aa6192b62e6d563a",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "3ad1d319499c73fa",
+   "live": "3ad1d319499c73fa",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "ff07bc9a0b5391e9",
+   "live": "ff07bc9a0b5391e9",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "6d88de15dd74b12a",
+   "live": "6d88de15dd74b12a",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "9a1732f9b6897e6e",
+   "live": "9a1732f9b6897e6e",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "edc535a34221e626",
+   "live": "edc535a34221e626",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "51b0b3aa9720c8e0",
+   "live": "51b0b3aa9720c8e0",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "8d97a0fa91fe7f0c",
+   "live": "8d97a0fa91fe7f0c",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 108,
+  "failed": 0,
+  "total": 108,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "checks": {
+  "unified_nav_canvas_1440x900": {
+   "homeNav": {
+    "l": 0,
+    "t": 58,
+    "r": 56,
+    "b": 900,
+    "w": 56,
+    "h": 842
+   },
+   "canvasNav": 0,
+   "brand": {
+    "l": 10,
+    "t": 11,
+    "r": 107,
+    "b": 45,
+    "w": 97,
+    "h": 34
+   },
+   "brandText": "P.Plan",
+   "brandCount": 1,
+   "railBrand": 0,
+   "canvasMain": {
+    "l": 56,
+    "t": 56,
+    "r": 1440,
+    "b": 900,
+    "w": 1384,
+    "h": 844
+   },
+   "viewport": {
+    "l": 56,
+    "t": 107,
+    "r": 1440,
+    "b": 900,
+    "w": 1384,
+    "h": 793
+   },
+   "selectionBarHidden": true
+  },
+  "filter_popover": {
+   "btn": {
+    "l": 1190,
+    "r": 1292,
+    "t": 63,
+    "b": 99
+   },
+   "pop": {
+    "l": 1028,
+    "r": 1292,
+    "t": 105,
+    "b": 615
+   }
+  },
+  "minimap_toast": {
+   "hidden": false,
+   "w": 180,
+   "h": 120,
+   "bg": 4400,
+   "blue": 890,
+   "yellow": 0,
+   "white": 332,
+   "toast": {
+    "l": 635,
+    "r": 805,
+    "t": 112,
+    "b": 150,
+    "text": "정리할 빈 항목이 없어요.✕"
+   },
+   "vw": 1440,
+   "pixel_evidence": {
+    "background_0A0D12": "10,13,18 (4400px)",
+    "viewport_box_tint_over_bg": "18,34,60 (12212px)",
+    "project_3B82F6": "58,130,247 (468px)",
+    "sticky_FACC15": "250,204,21 — 뷰포트 상자 옅은 파랑 틴트가 덮은 부분은 215,190,62 (546px)",
+    "task_CBD5E1": "199,203,209 (184px)",
+    "viewport_border_FFFFFF": "255,255,255 (332px)"
+   },
+   "note": "최초 픽셀 스캔(노란색 카운트 0)은 뷰포트 상자 반투명 틴트(rgba(59,130,246,0.18))가 포스트잇 블록 위를 덮은 색(215,190,62)을 기준에서 놓친 것이다 — 라이브 재측정에서 #FACC15 블록이 틴트와 합성된 546px 가 확인됐고 r50-LIVE-minimap-toptoast.png 에도 노란 포스트잇 블록이 보인다."
+  },
+  "quickbar_single_select": {
+   "barHidden": true,
+   "quickbarHidden": false
+  },
+  "quickbar_date_pop": {
+   "visible": true,
+   "rect": {
+    "l": 509,
+    "t": 204,
+    "r": 761,
+    "b": 503
+   },
+   "chips": [
+    "오늘",
+    "내일",
+    "날짜 해제"
+   ],
+   "inlineHidden": true
+  },
+  "calendar_dot": {
+   "day": [
+    28,
+    28
+   ],
+   "textBottom": 371,
+   "dotTop": 375,
+   "dot": [
+    "4px",
+    "4px",
+    "1px"
+   ],
+   "gap": 3
+  },
+  "align_inner_straight": {
+   "nodeYs": [
+    239,
+    320,
+    355,
+    471
+   ],
+   "nodeGaps": [
+    81,
+    35,
+    116
+   ],
+   "stickies": [
+    {
+     "y": 239,
+     "x": 772,
+     "h": 230
+    },
+    {
+     "y": 495,
+     "x": 772,
+     "h": 200
+    },
+    {
+     "y": 707,
+     "x": 772,
+     "h": 170
+    }
+   ],
+   "links": [
+    {
+     "tag": "line",
+     "x1": 732,
+     "y1": 263,
+     "x2": 772,
+     "y2": 263,
+     "stroke": "rgba(254, 240, 138, 0.42)",
+     "sw": "1.2px",
+     "dash": "4px, 4px"
+    },
+    {
+     "tag": "line",
+     "x1": 732,
+     "y1": 379,
+     "x2": 772,
+     "y2": 519,
+     "stroke": "rgba(254, 240, 138, 0.42)",
+     "sw": "1.2px",
+     "dash": "4px, 4px"
+    },
+    {
+     "tag": "line",
+     "x1": 732,
+     "y1": 495,
+     "x2": 772,
+     "y2": 731,
+     "stroke": "rgba(254, 240, 138, 0.42)",
+     "sw": "1.2px",
+     "dash": "4px, 4px"
+    }
+   ],
+   "note": "nodeYs 에는 루트(320)가 포함됨 — 자식 노드 239/355/471 로 Δ116(노드 높이+28) 촘촘 · 첫 포스트잇 y 239(같은 top) · 연결선 1번째는 수평(y1=y2=263), 나머지 2개도 곧은 직선(line) · stroke rgba(254,240,138,0.42) 1.2px 4px,4px"
+  },
+  "page_errors": []
+ },
+ "shots": [
+  "/workspace/browser/r50-LIVE-unified-nav-canvas.png",
+  "/workspace/browser/r50-LIVE-minimap-toptoast.png",
+  "/workspace/browser/r50-LIVE-cal-dot-gap.png",
+  "/workspace/browser/r50-LIVE-quickbar-datepop.png"
+ ]
+}
