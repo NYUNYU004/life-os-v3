@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261231h';
+} from './store.js?v=r17-20261231i';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261231h';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261231h';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231h';
+} from './workspace.js?v=r17-20261231i';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261231i';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231i';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -1469,18 +1469,28 @@ export function createCanvasController({ store, root, ui }) {
       const sy = stEl && stEl.style.top ? parseFloat(stEl.style.top) : st.y;
       const sw = stEl && stEl.offsetWidth ? stEl.offsetWidth : ssz.w;
       const sh = stEl && stEl.offsetHeight ? stEl.offsetHeight : ssz.h;
-      const rail = '0';
-      void rail;
-      const pt = rectEdgePoints({ x: nx, y: ny, w: nsz.w, h: nsz.h }, { x: sx, y: sy, w: sw, h: sh });
-      if (!pt) continue;
-      const c = STICKY_COLORS[st.color] || STICKY_COLORS.lime;
-      const line = svgEl('line', {
-        class: 'sticky-link',
-        x1: Math.round(pt.x1), y1: Math.round(pt.y1), x2: Math.round(pt.x2), y2: Math.round(pt.y2),
-        stroke: c.border,
-        'vector-effect': 'non-scaling-stroke',
-      });
-      stickyLinkLayer.appendChild(line);
+      // r49: 포스트잇이 노드 오른쪽에 있으면 노드 오른쪽 중앙 → 포스트잇 왼쪽 중앙을 잇는 깔끔한 엘보선.
+      //      선 색·굵기·점선 간격은 styles.css(.sticky-link)가 다크/라이트 테마별로 정한다(인라인 stroke 제거).
+      let linkEl;
+      const gapX = sx - (nx + nsz.w);
+      if (gapX >= -2) {
+        const x1 = Math.round(nx + nsz.w), y1 = Math.round(ny + nsz.h / 2);
+        const x2 = Math.round(sx), y2 = Math.round(sy + sh / 2);
+        const midX = Math.round(nx + nsz.w + Math.max(10, gapX / 2));
+        const d = Math.abs(y1 - y2) <= 1
+          ? `M ${x1} ${y1} H ${x2}`
+          : `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`;
+        linkEl = svgEl('path', { class: 'sticky-link', d, 'vector-effect': 'non-scaling-stroke' });
+      } else {
+        const pt = rectEdgePoints({ x: nx, y: ny, w: nsz.w, h: nsz.h }, { x: sx, y: sy, w: sw, h: sh });
+        if (!pt) continue;
+        linkEl = svgEl('line', {
+          class: 'sticky-link',
+          x1: Math.round(pt.x1), y1: Math.round(pt.y1), x2: Math.round(pt.x2), y2: Math.round(pt.y2),
+          'vector-effect': 'non-scaling-stroke',
+        });
+      }
+      stickyLinkLayer.appendChild(linkEl);
     }
   }
 

@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261231h';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261231h';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261231i';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261231i';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -446,6 +446,98 @@ export function isEmptySticky(st, stateObj) {
   const items = Array.isArray(st.items) ? st.items : [];
   if (items.some((it) => it && hasMeaningfulNoteText(it.title))) return false;
   return true;
+}
+/* ---------------------------------------------------------------------------
+ * r49 — 캔버스 '빈 항목 정리' 판별
+ *  - 빈 프로젝트: 제목이 비었거나 기본 플레이스홀더('새 프로젝트'·'제목 없음' 등)이고
+ *    메모·내용 있는 부착 포스트잇·내용 있는 하위 작업이 하나도 없다.
+ *  - 빈 목록/할 일 노드: 제목이 비었거나 플레이스홀더('새 작업'·'새 노드' 등)이고
+ *    메모·내용 있는 부착 포스트잇·내용 있는 하위 작업이 하나도 없다.
+ *  - 빈 포스트잇: 내용이 없는 메모/포스트잇(isEmptyNoteItem·isEmptySticky).
+ *  - 제목이 실제로 적힌 프로젝트·작업은 하위가 없어도 지우지 않는다.
+ * ------------------------------------------------------------------------- */
+const EMPTY_NODE_TITLES = NOTE_EMPTY_TITLES.concat(['새 작업', '새 노드', '새 프로젝트', '새 할 일', '새 목록']);
+export function isEmptyNodeTitle(raw) {
+  return EMPTY_NODE_TITLES.indexOf(String(raw == null ? '' : raw).trim()) !== -1;
+}
+export function findEmptyItems(state) {
+  const s = state || {};
+  const items = s.items || {};
+  const nodes = (s.canvas && s.canvas.nodes) || {};
+  const stickies = s.stickies || {};
+  const active = (it) => !!it && it.status !== 'archived' && it.status !== 'cancelled';
+  const nodeByItem = new Map();
+  for (const n of Object.values(nodes)) if (n && n.itemId) nodeByItem.set(n.itemId, n);
+  const kidsOf = new Map();
+  for (const e of s.edges || []) {
+    if (!e || e.type !== 'parent_child') continue;
+    if (!items[e.from] || !items[e.to]) continue;
+    if (!kidsOf.has(e.from)) kidsOf.set(e.from, []);
+    kidsOf.get(e.from).push(e.to);
+  }
+  // 내용 있는 부착 포스트잇을 가진 노드는 빈 항목이 아니다
+  const nodesWithStickyContent = new Set();
+  for (const st of Object.values(stickies)) {
+    if (!st || !st.attachedNodeId) continue;
+    if (!isEmptySticky(st, s)) nodesWithStickyContent.add(st.attachedNodeId);
+  }
+  const taskEmpty = new Map();
+  const visiting = new Set();
+  const isTaskEmpty = (id) => {
+    if (taskEmpty.has(id)) return taskEmpty.get(id);
+    if (visiting.has(id)) return true;
+    visiting.add(id);
+    let empty = false;
+    const it = items[id];
+    if (it && it.type === 'task' && active(it)) {
+      if (!isEmptyNodeTitle(it.title)) empty = false;
+      else if (hasMeaningfulNoteText(it.memo)) empty = false;
+      else {
+        const n = nodeByItem.get(id);
+        if (n && nodesWithStickyContent.has(n.id)) empty = false;
+        else {
+          const kids = (kidsOf.get(id) || []).filter((cid) => active(items[cid]));
+          empty = !kids.some((cid) => {
+            const c = items[cid];
+            if (!c) return false;
+            if (c.type === 'note') return !isEmptyNoteItem(c);
+            if (c.type === 'task') return !isTaskEmpty(cid);
+            return hasMeaningfulNoteText(c.title) || hasMeaningfulNoteText(c.memo);
+          });
+        }
+      }
+    }
+    visiting.delete(id);
+    taskEmpty.set(id, empty);
+    return empty;
+  };
+  const projectIds = [];
+  const listIds = [];
+  const noteIds = [];
+  const legacyStickyIds = [];
+  for (const it of Object.values(items)) {
+    if (!it || !active(it)) continue;
+    if (it.type === 'note') {
+      if (isEmptyNoteItem(it)) noteIds.push(it.id);
+      continue;
+    }
+    if (it.type === 'task' && isTaskEmpty(it.id)) {
+      if (isProjectItem(it)) projectIds.push(it.id);
+      else listIds.push(it.id);
+    }
+  }
+  const noteSet = new Set(noteIds);
+  for (const st of Object.values(stickies)) {
+    if (!st || noteSet.has(st.id)) continue;
+    if (st.fromNote && items[st.id] && items[st.id].type === 'note') continue;
+    if (isEmptySticky(st, s)) legacyStickyIds.push(st.id);
+  }
+  const stickyIds = noteIds.concat(legacyStickyIds);
+  return {
+    projectIds, listIds, noteIds, legacyStickyIds, stickyIds,
+    counts: { projects: projectIds.length, lists: listIds.length, stickies: stickyIds.length },
+    total: projectIds.length + listIds.length + stickyIds.length,
+  };
 }
 export function isNoteSticky(state, stickyId) {
   const st = state && state.stickies ? state.stickies[stickyId] : null;
@@ -2818,6 +2910,19 @@ export function computeInPlaceLayout(state, layout) {
         }
       }
 
+      // r49: 노드 행 높이 = 노드 높이 vs 자기 부착 포스트잇 더미(세로) 중 큰 값.
+      //      포스트잇은 소유 노드와 같은 top(수평 정렬)에 놓이고, 다음 형제 노드는
+      //      앞 노드의 포스트잇 바닥 아래에서 시작해 포스트잇이 대각선으로 밀리지 않는다.
+      const stickyStackH = (id) => {
+        const d = depth.has(id) ? depth.get(id) : 0;
+        const sl = (stickyCols.get(d) || []).filter((st) => st.attachedNodeId === id);
+        if (!sl.length) return 0;
+        let h = 0;
+        for (const st of sl) h += stickySize(st).h;
+        return h + GAP_Y * (sl.length - 1);
+      };
+      const rowH = (id) => Math.max(size(state.canvas.nodes[id]).h, stickyStackH(id));
+
       // 세로 초기 위치 — 티디 트리(잎은 위→아래, 부모는 자식 세로 중앙), 루트 중심에 맞춤
       const tidyY = new Map();
       const placing = new Set();
@@ -2829,11 +2934,11 @@ export function computeInPlaceLayout(state, layout) {
         const laidKids = activeKids(id).filter((c) => movableSet.has(c) && depth.has(c));
         let y;
         if (laidKids.length) {
-          const centers = laidKids.map((c) => placeY(c) + size(state.canvas.nodes[c]).h / 2);
-          y = centers.reduce((a, b) => a + b, 0) / centers.length - size(state.canvas.nodes[id]).h / 2;
+          const centers = laidKids.map((c) => placeY(c) + rowH(c) / 2);
+          y = centers.reduce((a, b) => a + b, 0) / centers.length - rowH(id) / 2;
         } else {
           y = rowY;
-          rowY += size(state.canvas.nodes[id]).h + GAP_Y;
+          rowY += rowH(id) + GAP_Y;
         }
         placing.delete(id);
         tidyY.set(id, y);
@@ -2843,7 +2948,7 @@ export function computeInPlaceLayout(state, layout) {
       for (const c of rootKids) placeY(c);
       let shiftY = 0;
       if (rootKids.length) {
-        const centers = rootKids.map((c) => tidyY.get(c) + size(state.canvas.nodes[c]).h / 2);
+        const centers = rootKids.map((c) => tidyY.get(c) + rowH(c) / 2);
         shiftY = Math.round(ry + rs.h / 2 - centers.reduce((a, b) => a + b, 0) / centers.length);
       }
       for (const [id, y] of Array.from(tidyY.entries())) tidyY.set(id, Math.round(y + shiftY));
@@ -2901,16 +3006,21 @@ export function computeInPlaceLayout(state, layout) {
       placeStickyCol(0);
       for (let d = 1; d <= maxDepth; d += 1) {
         const list = (nodeCols.get(d) || []).slice().sort((a, b) => (tidyY.get(a) - tidyY.get(b)) || String(a).localeCompare(String(b)));
+        let prevRowBottom = null;
         for (const id of list) {
           const n = state.canvas.nodes[id];
           const s = size(n);
           const pid = parentOf.get(id);
           const pDelta = nodeDelta.has(pid) ? nodeDelta.get(pid) : 0;
           const x = colX.get(d);
-          const y = settleY(x, tidyY.get(id) + pDelta, s.w, s.h);
+          // r49: 앞 행(노드+자기 포스트잇 더미) 바닥 아래에서 시작 — 포스트잇을 노드 top 에 수평으로
+          const base0 = tidyY.get(id) + pDelta;
+          const minY = prevRowBottom == null ? -Infinity : prevRowBottom + GAP_Y;
+          const y = settleY(x, Math.max(base0, minY), s.w, s.h);
           nodePos.set(id, { x, y });
           nodeDelta.set(id, y - tidyY.get(id));
           placed.push({ id, x, y, w: s.w, h: s.h, kind: 'node' });
+          prevRowBottom = y + Math.max(s.h, stickyStackH(id));
         }
         placeStickyCol(d);
       }
@@ -5576,6 +5686,53 @@ export function createStore(options) {
         { label: (meta && meta.label) || '완료 항목 비우기' }
       );
       return { count, changed: count > 0 };
+    },
+    /**
+     * r49: 캔버스 '빈 항목 정리' — 제목·내용이 없는 빈 프로젝트/빈 목록/빈 포스트잇을
+     * 한 번의 클릭(커밋 1회 = Undo 1단계)으로 모두 제거한다. Ctrl+Z 한 번이면 전부 복원.
+     */
+    cleanEmptyItems(meta) {
+      const found = findEmptyItems(state);
+      const counts = found.counts;
+      if (!found.total) return { count: 0, changed: false, projects: 0, lists: 0, stickies: 0 };
+      const removeItemSet = new Set(found.projectIds.concat(found.listIds, found.noteIds));
+      const removeStickyOnly = found.legacyStickyIds.slice();
+      commit(
+        (s) => {
+          const parentIds = new Set();
+          for (const id of removeItemSet) {
+            for (const pid of getParentIds(s, id)) parentIds.add(pid);
+          }
+          for (const id of removeItemSet) {
+            if (!s.items[id]) continue;
+            delete s.items[id];
+            if (s.stickies && s.stickies[id]) delete s.stickies[id];
+          }
+          for (const sid of removeStickyOnly) {
+            if (s.stickies && s.stickies[sid]) delete s.stickies[sid];
+          }
+          if (removeItemSet.size) {
+            s.edges = (s.edges || []).filter((e) => !removeItemSet.has(e.from) && !removeItemSet.has(e.to));
+            for (const n of Object.values(s.canvas.nodes)) {
+              if (removeItemSet.has(n.itemId)) {
+                detachStickiesFromNodeInState(s, n.id);
+                delete s.canvas.nodes[n.id];
+              }
+            }
+            for (const g of s.canvas.groups) g.nodeIds = g.nodeIds.filter((nid) => s.canvas.nodes[nid]);
+            s.canvas.groups = s.canvas.groups.filter((g) => g.nodeIds.length > 0);
+            for (const q of s.questions || []) {
+              if (q.linkedItemId && removeItemSet.has(q.linkedItemId)) q.linkedItemId = null;
+            }
+          }
+          for (const pid of parentIds) {
+            if (s.items[pid]) recomputeAncestorsFrom(pid);
+          }
+          return found.total;
+        },
+        { label: (meta && meta.label) || '빈 항목 정리' }
+      );
+      return { count: found.total, changed: true, projects: counts.projects, lists: counts.lists, stickies: counts.stickies };
     },
     archiveItem(id, meta) {
       return commit(

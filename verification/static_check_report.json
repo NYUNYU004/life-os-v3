@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 17:29:58",
-  "total": 825,
+  "generatedAt": "2026-12-31 17:41:50",
+  "total": 832,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231h",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231i",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231h",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231i",
       "ok": true,
       "detail": ""
     },
@@ -144,7 +144,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (128개 참조)",
+      "name": "DOM id 존재: app.js (129개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -299,7 +299,7 @@
       "detail": ""
     },
     {
-      "name": "r46/r48 자산 버전 r17-20261231h 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
+      "name": "r46/r48 자산 버전 r17-20261231i 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231h'}"
+      "detail": "{'r17-20261231i'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3224,7 +3224,7 @@
       "detail": ""
     },
     {
-      "name": "r28/r48 index.html: 혼합(반반 ◐) 아이콘은 상단바 테마 스위치의 data-theme-opt=\"hybrid\" 버튼 1개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231h",
+      "name": "r28/r48 index.html: 혼합(반반 ◐) 아이콘은 상단바 테마 스위치의 data-theme-opt=\"hybrid\" 버튼 1개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231i",
       "ok": true,
       "detail": ""
     },
@@ -4119,12 +4119,47 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231h) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231i) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
     {
       "name": "r48 도킹 접힘 셀프테스트(F48)·미니 해제 캔버스 유지(F36) — 문서화된 회귀 검사",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 index.html: 캔버스 툴바 정리 그룹에 '빈 항목 정리' 버튼(#btn-clean-empty) — 전체 정렬 다음·보기 설정 앞 · title 에 Ctrl+Z 되돌리기 안내",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 app.js: #btn-clean-empty 클릭 → store.cleanEmptyItems({ label: '빈 항목 정리' }) · 토스트 '빈 항목 N개를 정리했어요 (프로젝트 X · 목록 Y · 포스트잇 Z)' · '정리할 빈 항목이 없어요.' · 되돌리기 액션(Ctrl+Z)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 store.js: findEmptyItems/isEmptyNodeTitle/cleanEmptyItems — 빈 프로젝트·빈 목록·빈 포스트잇 판별(제목 플레이스홀더 '새 프로젝트'·'새 작업'·'새 노드'·'제목 없음' 등 + 메모·하위 작업·내용 있는 부착 포스트잇 없음) · 한 커밋(Undo 1단계) 일괄 삭제 · 실제 제목 있는 프로젝트/작업·내용 있는 노드는 유지",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 store.js computeInPlaceLayout: 부착 포스트잇을 소유 노드 top 에 수평 정렬 — stickyStackH/rowH 로 행 높이 계산 · 다음 형제 노드는 앞 행(노드+포스트잇 더미) 바닥 + GAP_Y 아래에서 시작(prevRowBottom) · 포스트잇은 소유 노드 y 에 놓임",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 canvas.js renderStickyLinks: 포스트잇이 노드 오른쪽이면 노드 오른쪽 중앙 → 포스트잇 왼쪽 중앙 엘보 path(M H V H) · 인라인 stroke 제거(다크/라이트 테마는 styles.css .sticky-link 가 결정)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 styles.css: 포스트잇 연결선 다크 = 앰버 점선 rgba(250,204,21,0.78) 1.8px dasharray 6 4 opacity 1 / 라이트·혼합 = rgba(180,130,10,0.65) 1.8px · 소속 헤더 .sticky-tab = 11px · weight 400 · opacity 0.55",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r49 셀프테스트(F51~F54) — 빈 항목 정리 버튼·토스트·Undo(F51) · 내부 정렬 포스트잇 수평 정렬/겹침 0(F52) · 연결선 엘보 path·다크/라이트 stroke(F53) · 소속 헤더 11px/400/0.55(F54)",
       "ok": true,
       "detail": ""
     }

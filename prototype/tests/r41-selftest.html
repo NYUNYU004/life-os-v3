@@ -1896,6 +1896,108 @@ async function runPc() {
       camOk && noHistOk && itemGone && itemBack, JSON.stringify({ undoBefore, pastLen0, pastLen1, vNow, vAfterUndo, vAfterRedo, itemGone, itemBack }));
   }
 
+  // ================= r49: 빈 항목 정리 버튼 · 내부 정렬 포스트잇 수평 정렬 · 연결선 시인성 · 소속 헤더 연하게 =================
+  // F51: r49 빈 항목 정리 — 툴바 버튼 클릭으로 빈 프로젝트·빈 목록·빈 포스트잇 일괄 삭제(Undo 1회) + 토스트
+  {
+    const stt = ST(pc), doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(520);
+    stt.clearAllData(); await sleep(360);
+    const pe = stt.addItem({ title: '새 프로젝트', type: 'task', category: 'project' }).id;
+    const te = stt.addItem({ title: '새 작업', type: 'task', category: 'life' }).id;
+    const ne = stt.addItem({ title: '메모', memo: '', type: 'note', category: 'idea' }).id;
+    const pk = stt.addItem({ title: '온누리랩', type: 'task', category: 'project' }).id;
+    const tk = stt.addItem({ title: '회의 준비', type: 'task', category: 'life' }).id;
+    const pb = stt.addItem({ title: '', type: 'task', category: 'project' }).id;
+    const tb = stt.addSubtask(pb, '감면 신청서', {}).item.id;
+    stt.placeOnCanvas(pe, 120, 120); stt.placeOnCanvas(te, 120, 280);
+    stt.placeNoteOnCanvas(ne, { x: 120, y: 440, w: 240, h: 180, autoH: false });
+    stt.placeOnCanvas(pk, 520, 120); stt.placeOnCanvas(tk, 520, 280);
+    const npb = stt.placeOnCanvas(pb, 520, 440); stt.placeOnCanvas(tb, 900, 440);
+    await sleep(520);
+    const btn = $('#btn-clean-empty', pc);
+    const btnRect = btn ? btn.getBoundingClientRect() : { width: 0, height: 0, right: 0, left: 0 };
+    const bar = $('#canvas-toolbar', pc);
+    const inToolbar = !!btn && btn.textContent.trim() === '빈 항목 정리' && !!btn.closest('#canvas-toolbar') && btn.parentElement === $('#btn-auto-arrange', pc).parentElement;
+    const visible = btnRect.width > 40 && btnRect.height > 20 && btnRect.right <= win2.innerWidth && btnRect.left >= 0 && bar.scrollWidth <= bar.clientWidth + 1;
+    const beforeN = { items: Object.keys(stt.getState().items).length, nodes: Object.keys(stt.getState().canvas.nodes).length, stickies: Object.keys(stt.getState().stickies).length };
+    btn.click(); await sleep(460);
+    const s1 = stt.getState();
+    const toastMsg = (doc2.querySelector('#toast-container .toast-msg') || {}).textContent || '';
+    const removedOk = !s1.items[pe] && !s1.items[te] && !s1.items[ne] && !s1.stickies[ne] && !Object.values(s1.canvas.nodes).some((n) => n.itemId === pe || n.itemId === te || n.itemId === ne);
+    const keptOk = !!s1.items[pk] && !!s1.items[tk] && !!s1.items[pb] && !!s1.items[tb] && !!s1.canvas.nodes[npb.id];
+    const toastOk = toastMsg.includes('빈 항목 3개를 정리했어요') && toastMsg.includes('프로젝트 1') && toastMsg.includes('목록 1') && toastMsg.includes('포스트잇 1');
+    stt.undo(); await sleep(460);
+    const s2 = stt.getState();
+    const undoOk = Object.keys(s2.items).length === beforeN.items && Object.keys(s2.canvas.nodes).length === beforeN.nodes && Object.keys(s2.stickies).length === beforeN.stickies && !!s2.items[pe] && !!s2.items[te] && !!s2.stickies[ne];
+    btn.click(); await sleep(340);
+    btn.click(); await sleep(380);
+    const toast2 = (doc2.querySelector('#toast-container .toast-msg') || {}).textContent || '';
+    const noneOk = toast2.includes('정리할 빈 항목이 없어요');
+    stt.undo(); await sleep(340);
+    add('F51 r49 빈 항목 정리 버튼: 툴바(전체 정렬 옆)에 #btn-clean-empty "빈 항목 정리" · 화면 안에 안 잘리고 보임 · 한 번 클릭으로 빈 프로젝트·빈 목록·빈 포스트잇 3개 삭제(제목 있는 프로젝트·작업, 하위 있는 빈 제목 프로젝트는 유지) · 토스트 "빈 항목 3개를 정리했어요 (프로젝트 1 · 목록 1 · 포스트잇 1)" · Undo 1회로 전부 복원 · 빈 항목 없으면 "정리할 빈 항목이 없어요."',
+      inToolbar && visible && removedOk && keptOk && toastOk && undoOk && noneOk, JSON.stringify({ inToolbar, visible, btnRect: { w: Math.round(btnRect.width), r: Math.round(btnRect.right), l: Math.round(btnRect.left) }, removedOk, keptOk, toastMsg, undoOk, beforeN, toast2, noneOk }));
+  }
+  // F52: r49 내부 정렬 — 부착 포스트잇이 소유 노드와 같은 top 에 수평 정렬 · 다음 행은 앞 포스트잇 바닥 아래에서 시작
+  {
+    const stt = ST(pc), doc2 = D(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(420);
+    stt.clearAllData(); stt.setView({ zoom: 1, panX: 0, panY: 0 }); await sleep(360);
+    const r = stt.addItem({ title: '연말정산 체크', type: 'task', category: 'project' }).id;
+    const c1 = stt.addSubtask(r, '중소기업 취업자 소득세 감면', {}).item.id;
+    const c2 = stt.addSubtask(r, '월세 세액 공제', {}).item.id;
+    const c3 = stt.addSubtask(r, '병원 보험금', {}).item.id;
+    stt.placeOnCanvas(r, 60, 320);
+    const n1 = stt.placeOnCanvas(c1, 700, 100); const n2 = stt.placeOnCanvas(c2, 700, 300); const n3 = stt.placeOnCanvas(c3, 700, 520);
+    const s1id = stt.addItem({ title: '중소기업 감면 서류', memo: '- [ ] 서류 챙기기', type: 'note', category: 'idea' }).id;
+    const s2id = stt.addItem({ title: '월세 서류', memo: '- [ ] 계약서', type: 'note', category: 'idea' }).id;
+    const s3id = stt.addItem({ title: '병원 보험금 서류', memo: '- [ ] 진단서', type: 'note', category: 'idea' }).id;
+    stt.placeNoteOnCanvas(s1id, { x: 1200, y: 100, w: 260, h: 300, autoH: false, attachedNodeId: n1.id });
+    stt.placeNoteOnCanvas(s2id, { x: 1200, y: 300, w: 260, h: 280, autoH: false, attachedNodeId: n2.id });
+    stt.placeNoteOnCanvas(s3id, { x: 1200, y: 520, w: 260, h: 240, autoH: false, attachedNodeId: n3.id });
+    await sleep(560);
+    $('#btn-align-inner', pc).click(); await sleep(720);
+    const sp = stt.getState();
+    const nOf = (nid) => sp.canvas.nodes[nid];
+    const sOf = (sid) => sp.stickies[sid];
+    const pairs = [[n1.id, s1id], [n2.id, s2id], [n3.id, s3id]];
+    const aligned = pairs.every(([nid, sid]) => sOf(sid).y === nOf(nid).y && sOf(sid).x > nOf(nid).x);
+    const stacked = nOf(n2.id).y >= nOf(n1.id).y + sOf(s1id).h + 20 && nOf(n3.id).y >= nOf(n2.id).y + sOf(s2id).h + 20 && sOf(s2id).y >= sOf(s1id).y + sOf(s1id).h + 20 && sOf(s3id).y >= sOf(s2id).y + sOf(s2id).h + 20;
+    const domOk = pairs.every(([nid, sid]) => {
+      const ne = doc2.querySelector(`.node[data-node-id="${nid}"]`); const se = doc2.querySelector(`.sticky[data-sticky-id="${sid}"]`);
+      if (!ne || !se) return false;
+      const nrct = ne.getBoundingClientRect(), srct = se.getBoundingClientRect();
+      return Math.abs(nrct.top - srct.top) <= 1.5 && srct.left > nrct.right + 4;
+    });
+    add('F52 r49 내부 정렬 포스트잇 수평 정렬: 부착 포스트잇 3장이 각 소유 노드와 같은 top(대각선 드리프트 0 · DOM 실측 top 차이 ≤1.5px · 노드 오른쪽 전용 열) · 포스트잇이 노드보다 길어도 다음 형제 노드·포스트잇은 앞 포스트잇 바닥 아래에서 시작해 겹침 0',
+      aligned && stacked && domOk, JSON.stringify({ aligned, stacked, domOk, pairs: pairs.map(([nid, sid]) => ({ n: { x: nOf(nid).x, y: nOf(nid).y }, s: { x: sOf(sid).x, y: sOf(sid).y, h: sOf(sid).h } })) }));
+
+    // F53: r49 포스트잇 연결선 시인성 — 엘보 path · 다크 앰버 점선 1.8px / 라이트 따뜻한 앰버
+    const links = Array.from(doc2.querySelectorAll('#sticky-link-layer .sticky-link'));
+    const pathOk = links.length === 3 && links.every((l) => l.tagName.toLowerCase() === 'path' && /V/.test(l.getAttribute('d') || ''));
+    const csD = links[0] ? W(pc).getComputedStyle(links[0]) : null;
+    const darkOk = !!csD && csD.strokeWidth === '1.8px' && csD.opacity === '1' && /6px/.test(csD.strokeDasharray) && /4px/.test(csD.strokeDasharray) && /250, 204, 21/.test(csD.stroke) && /0\.78/.test(csD.stroke);
+    stt.setTheme('light'); await sleep(420);
+    const linksL = Array.from(doc2.querySelectorAll('#sticky-link-layer .sticky-link'));
+    const csL = linksL[0] ? W(pc).getComputedStyle(linksL[0]) : null;
+    const lightOk = !!csL && csL.strokeWidth === '1.8px' && /180, 130, 10/.test(csL.stroke);
+    stt.setTheme('dark'); await sleep(360);
+    add('F53 r49 포스트잇 연결선 시인성: 부모 노드 오른쪽 중앙 → 포스트잇 왼쪽 중앙 엘보 path 3개 · 다크 = 앰버 점선 stroke rgba(250,204,21,0.78) 1.8px · dasharray 6 4 · opacity 1 · 라이트 = rgba(180,130,10,0.65) 1.8px',
+      pathOk && darkOk && lightOk, JSON.stringify({ n: links.length, pathOk, dark: csD && { sw: csD.strokeWidth, op: csD.opacity, dash: csD.strokeDasharray, stroke: csD.stroke }, light: csL && { sw: csL.strokeWidth, stroke: csL.stroke } }));
+
+    // F54: r49 포스트잇 상단 소속 헤더(↳ …) 연하게 — 11px · 400 · opacity 0.55
+    const tab = doc2.querySelector(`.sticky[data-sticky-id="${s1id}"] .sticky-tab`);
+    const tabTxt = tab ? tab.textContent : '';
+    const tabCs = tab ? W(pc).getComputedStyle(tab) : null;
+    const tabOk = !!tab && tabTxt.startsWith('↳ ') && tabCs.fontSize === '11px' && tabCs.fontWeight === '400' && parseFloat(tabCs.opacity) <= 0.58 && parseFloat(tabCs.opacity) >= 0.5;
+    stt.setTheme('light'); await sleep(380);
+    const tabL = doc2.querySelector(`.sticky[data-sticky-id="${s1id}"] .sticky-tab`);
+    const tabLCs = tabL ? W(pc).getComputedStyle(tabL) : null;
+    const tabLightOk = !!tabLCs && tabLCs.fontSize === '11px' && parseFloat(tabLCs.opacity) <= 0.58;
+    stt.setTheme('dark'); await sleep(340);
+    add('F54 r49 포스트잇 소속 헤더(↳ …) 연하게: 다크·라이트 모두 11px · weight 400 · opacity 0.55 로 본문과 겹치지 않고 연하게 — 텍스트는 "↳ 부모 제목" 유지',
+      tabOk && tabLightOk, JSON.stringify({ tabTxt, dark: tabCs && { fs: tabCs.fontSize, fw: tabCs.fontWeight, op: tabCs.opacity }, light: tabLCs && { fs: tabLCs.fontSize, op: tabLCs.opacity } }));
+  }
+
 }
 
 function addDaysStr(win, dateStr, n) {

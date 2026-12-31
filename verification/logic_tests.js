@@ -3233,5 +3233,97 @@
     check('시나리오 44 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+  /* ====================================================================== */
+  section('49', '[49] r49 빈 항목 정리(1커밋 Undo) · 내부 정렬 포스트잇 수평 정렬');
+  try {
+    var s49 = freshEmpty();
+    var p49e = s49.addItem({ title: '새 프로젝트', type: 'task', category: 'project' }).id;
+    var t49e = s49.addItem({ title: '새 작업', type: 'task', category: 'life' }).id;
+    var n49e = s49.addItem({ title: '메모', memo: '', type: 'note', category: 'idea' }).id;
+    var p49k = s49.addItem({ title: '온누리랩', type: 'task', category: 'project' }).id;
+    var t49k = s49.addItem({ title: '회의 준비', type: 'task', category: 'life' }).id;
+    var p49b = s49.addItem({ title: '', type: 'task', category: 'project' }).id;
+    var t49b = s49.addSubtask(p49b, '감면 신청서', {}).item.id;
+    var p49s = s49.addItem({ title: '   ', type: 'task', category: 'project' }).id;
+    var n49ok = s49.addItem({ title: '감면 신청서 준비', memo: '', type: 'note', category: 'idea' }).id;
+    var n49pe = s49.placeOnCanvas(p49e, 80, 80);
+    var n49te = s49.placeOnCanvas(t49e, 80, 240);
+    var n49ne = s49.placeNoteOnCanvas(n49e, { x: 80, y: 400, w: 240, h: 180, autoH: false });
+    s49.placeOnCanvas(p49k, 500, 80);
+    s49.placeOnCanvas(t49k, 500, 240);
+    s49.placeOnCanvas(p49b, 500, 400);
+    s49.placeOnCanvas(t49b, 900, 400);
+    var n49ps = s49.placeOnCanvas(p49s, 500, 640);
+    s49.placeNoteOnCanvas(n49ok, { x: 900, y: 640, w: 240, h: 120, autoH: false, attachedNodeId: n49ps.id });
+    var found49 = findEmptyItems(s49.getState());
+    check('49-1 findEmptyItems: 빈 프로젝트 1 · 빈 목록 1 · 빈 포스트잇 1 만 찾는다 — 실제 제목 있는 프로젝트/작업·하위 있는 빈 제목 프로젝트·내용 있는 부착 포스트잇 프로젝트는 유지',
+      found49.counts.projects === 1 && found49.counts.lists === 1 && found49.counts.stickies === 1 && found49.total === 3 &&
+      found49.projectIds.indexOf(p49e) >= 0 && found49.listIds.indexOf(t49e) >= 0 && found49.noteIds.indexOf(n49e) >= 0 &&
+      found49.projectIds.indexOf(p49k) === -1 && found49.listIds.indexOf(t49k) === -1 && found49.projectIds.indexOf(p49b) === -1 && found49.projectIds.indexOf(p49s) === -1,
+      JSON.stringify({ counts: found49.counts, projects: found49.projectIds, lists: found49.listIds, notes: found49.noteIds }));
+    var before49 = JSON.parse(JSON.stringify(s49.getState()));
+    var res49 = s49.cleanEmptyItems();
+    var after49 = s49.getState();
+    check('49-2 cleanEmptyItems: 빈 항목 3개 삭제(항목·노드·포스트잇) · 유지 대상 그대로',
+      res49.count === 3 && res49.projects === 1 && res49.lists === 1 && res49.stickies === 1 &&
+      !after49.items[p49e] && !after49.items[t49e] && !after49.items[n49e] &&
+      !Object.values(after49.canvas.nodes).some(function (n) { return n.itemId === p49e || n.itemId === t49e || n.itemId === n49e; }) &&
+      !after49.stickies[n49e] && !!after49.items[p49k] && !!after49.items[t49k] && !!after49.items[p49b] && !!after49.items[t49b] && !!after49.items[p49s] && !!after49.stickies[n49ok],
+      JSON.stringify({ res: res49, items: Object.keys(after49.items).length, nodes: Object.keys(after49.canvas.nodes).length }));
+    var res49b = s49.cleanEmptyItems();
+    check('49-3 빈 항목이 더 없으면 count 0(변경 없음)', res49b.count === 0 && res49b.changed === false, JSON.stringify(res49b));
+    s49.undo();
+    var undo49 = s49.getState();
+    check('49-4 Undo 1회 → 빈 항목·노드·포스트잇 전부 원상 복구',
+      Object.keys(undo49.items).length === Object.keys(before49.items).length &&
+      Object.keys(undo49.canvas.nodes).length === Object.keys(before49.canvas.nodes).length &&
+      Object.keys(undo49.stickies).length === Object.keys(before49.stickies).length &&
+      !!undo49.items[p49e] && !!undo49.items[t49e] && !!undo49.stickies[n49e] && !!undo49.canvas.nodes[n49pe.id],
+      JSON.stringify({ items: Object.keys(undo49.items).length, nodes: Object.keys(undo49.canvas.nodes).length, stickies: Object.keys(undo49.stickies).length }));
+
+    // r49-5~7: 내부 정렬 — 포스트잇을 소유 노드와 같은 top 에 수평으로, 다음 행은 포스트잇 높이만큼 아래에서 시작
+    var s49b = freshEmpty();
+    var r49 = s49b.addItem({ title: '연말정산 체크', type: 'task', category: 'project' }).id;
+    var c49a = s49b.addSubtask(r49, '중소기업 취업자 소득세 감면', {}).item.id;
+    var c49b = s49b.addSubtask(r49, '월세 세액 공제', {}).item.id;
+    var c49c = s49b.addSubtask(r49, '병원 보험금', {}).item.id;
+    var nr49 = s49b.placeOnCanvas(r49, 60, 320);
+    var nca = s49b.placeOnCanvas(c49a, 700, 100);
+    var ncb = s49b.placeOnCanvas(c49b, 700, 300);
+    var ncc = s49b.placeOnCanvas(c49c, 700, 500);
+    var ta49 = s49b.addItem({ title: '중소기업 감면 서류', memo: '- [ ] 서류 챙기기', type: 'note', category: 'idea' }).id;
+    var tb49 = s49b.addItem({ title: '월세 서류', memo: '- [ ] 계약서', type: 'note', category: 'idea' }).id;
+    var tc49 = s49b.addItem({ title: '병원 보험금 서류', memo: '- [ ] 진단서', type: 'note', category: 'idea' }).id;
+    s49b.placeNoteOnCanvas(ta49, { x: 1200, y: 100, w: 260, h: 300, autoH: false, attachedNodeId: nca.id });
+    s49b.placeNoteOnCanvas(tb49, { x: 1200, y: 300, w: 260, h: 280, autoH: false, attachedNodeId: ncb.id });
+    s49b.placeNoteOnCanvas(tc49, { x: 1200, y: 500, w: 260, h: 240, autoH: false, attachedNodeId: ncc.id });
+    var sizes49 = {}; sizes49[nr49.id] = { w: 300, h: 120 }; sizes49[nca.id] = { w: 280, h: 56 };
+    sizes49[ncb.id] = { w: 280, h: 56 }; sizes49[ncc.id] = { w: 300, h: 130 };
+    var ss49 = {}; ss49[ta49] = { w: 260, h: 300 }; ss49[tb49] = { w: 260, h: 280 }; ss49[tc49] = { w: 260, h: 240 };
+    var snap49 = s49b.getState();
+    var res49c = computeInPlaceLayout(snap49, { sizes: sizes49, stickySizes: ss49 });
+    var nPos = function (nid) { var m = res49c.moved[nid]; var n = snap49.canvas.nodes[nid]; return m ? { x: m.x, y: m.y } : { x: n.x, y: n.y }; };
+    var sPos = function (sid) { var m = res49c.movedStickies[sid]; var st = snap49.stickies[sid]; return m ? { x: m.x, y: m.y } : { x: st.x, y: st.y }; };
+    var pairs49 = [[nca.id, ta49], [ncb.id, tb49], [ncc.id, tc49]];
+    var aligned49 = pairs49.every(function (p) { var np = nPos(p[0]), sp = sPos(p[1]); return sp.y === np.y && sp.x >= np.x + sizes49[p[0]].w + 8; });
+    check('49-5 내부 정렬: 부착 포스트잇 3장이 각 소유 노드와 같은 top(수평 정렬 · 대각선 드리프트 0) · 노드 오른쪽 전용 열',
+      aligned49, JSON.stringify(pairs49.map(function (p) { return { n: nPos(p[0]), s: sPos(p[1]) }; })));
+    var gapOk49 = nPos(ncb.id).y >= nPos(nca.id).y + 300 + 28 && nPos(ncc.id).y >= nPos(ncb.id).y + 280 + 28 &&
+      sPos(tb49).y >= sPos(ta49).y + 300 + 28 && sPos(tc49).y >= sPos(tb49).y + 280 + 28;
+    check('49-6 포스트잇이 노드보다 길어도 다음 형제 노드·포스트잇은 앞 포스트잇 바닥 + GAP_Y(28) 아래에서 시작 — 겹침 0',
+      gapOk49 && nPos(nca.id).x === nPos(ncb.id).x && nPos(ncb.id).x === nPos(ncc.id).x, JSON.stringify({ c1: nPos(nca.id), c2: nPos(ncb.id), c3: nPos(ncc.id), s1: sPos(ta49), s2: sPos(tb49), s3: sPos(tc49) }));
+    var all49 = [];
+    Object.keys(snap49.canvas.nodes).forEach(function (nid) { var p = nPos(nid); all49.push({ x: p.x, y: p.y, w: sizes49[nid].w, h: sizes49[nid].h, k: 'n:' + nid }); });
+    Object.keys(snap49.stickies).forEach(function (sid) { var p = sPos(sid); all49.push({ x: p.x, y: p.y, w: ss49[sid].w, h: ss49[sid].h, k: 's:' + sid }); });
+    var ov49 = [];
+    for (var i49 = 0; i49 < all49.length; i49++) for (var j49 = i49 + 1; j49 < all49.length; j49++) {
+      var a49 = all49[i49], b49 = all49[j49];
+      if (Math.min(a49.x + a49.w, b49.x + b49.w) - Math.max(a49.x, b49.x) > 0.5 && Math.min(a49.y + a49.h, b49.y + b49.h) - Math.max(a49.y, b49.y) > 0.5) ov49.push([a49.k, b49.k]);
+    }
+    check('49-7 정렬 후 노드·포스트잇 전체 겹침 0 · 루트는 제자리(60,320)', ov49.length === 0 && nPos(nr49.id).x === 60 && nPos(nr49.id).y === 320, JSON.stringify({ ov: ov49, root: nPos(nr49.id) }));
+  } catch (e) {
+    check('시나리오 49 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

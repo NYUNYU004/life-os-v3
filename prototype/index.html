@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261231h" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261231i" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -428,6 +428,7 @@
           <div class="tb-group" role="group" aria-label="정리">
             <button type="button" class="tb-btn" id="btn-align-inner" title="내부 정렬 — 루트 위치는 그대로 두고 하위 노드·선만 정리">내부 정렬</button>
             <button type="button" class="tb-btn" id="btn-auto-arrange" title="전체 정렬 — 큰 틀 위치까지 캔버스 전체 정리 (계층 관계 유지 · 잠금 요소 보존 · 줌 유지)">전체 정렬</button>
+            <button type="button" class="tb-btn" id="btn-clean-empty" title="빈 항목 정리 — 제목·내용 없는 빈 프로젝트·목록·포스트잇을 한 번에 삭제 (Ctrl+Z 로 되돌리기)">빈 항목 정리</button>
             <button type="button" class="tb-btn" id="btn-canvas-filter" title="보기 설정 — 완료 표시 · 캔버스 필터" aria-haspopup="dialog" aria-expanded="false">보기 설정</button>
             <button type="button" class="tb-btn" id="btn-multi-select" title="다중 선택 모드 — 터치·iPad에서 Shift 없이 여러 요소를 선택·이동" aria-pressed="false">다중 선택</button>
           </div>
@@ -672,6 +673,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261231h"></script>
+    <script type="module" src="./src/app.js?v=r17-20261231i"></script>
   </body>
 </html>

@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261231h';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231h';
+} from './store.js?v=r17-20261231i';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231i';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261231h';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231h';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231h';
-import { createMobileView } from './mobile.js?v=r17-20261231h';
-import { createHome41 } from './home41.js?v=r17-20261231h';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231h';
+} from './sync.js?v=r17-20261231i';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231i';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231i';
+import { createMobileView } from './mobile.js?v=r17-20261231i';
+import { createHome41 } from './home41.js?v=r17-20261231i';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231i';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -5408,6 +5408,30 @@ $('#btn-auto-arrange').addEventListener('click', () => {
   // 6-6절: 전체 정렬은 현재 줌 배율을 변경하지 않는다(전체 보기와 분리)
   canvas.runAutoArrange();
 });
+// r49: 빈 항목 정리 — 제목·내용이 없는 빈 프로젝트·목록·포스트잇을 한 번에 삭제(Undo 1단계 = Ctrl+Z 한 번)
+const cleanEmptyBtn = $('#btn-clean-empty');
+if (cleanEmptyBtn) {
+  cleanEmptyBtn.addEventListener('click', () => {
+    const res = store.cleanEmptyItems({ label: '빈 항목 정리' });
+    if (!res || !res.count) {
+      toast('정리할 빈 항목이 없어요.');
+      return;
+    }
+    renderAll();
+    canvas.render();
+    toast(`빈 항목 ${res.count}개를 정리했어요 (프로젝트 ${res.projects} · 목록 ${res.lists} · 포스트잇 ${res.stickies})`, 'success', {
+      actionLabel: '되돌리기 (Ctrl+Z)',
+      duration: 6000,
+      onAction: () => {
+        if (store.undo()) {
+          renderAll();
+          canvas.render();
+          toast('빈 항목 정리를 되돌렸어요.');
+        }
+      },
+    });
+  });
+}
 $('#btn-undo').addEventListener('click', () => {
   if (store.undo()) toast('실행 취소했어요.');
 });

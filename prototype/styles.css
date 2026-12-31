@@ -18982,3 +18982,27 @@ body.canvas-mode .cv-dock .ws-widget.is-docked.is-collapsed .ws-w-head::before {
 
 /* r48 커스텀 홈 배치: 절대 위치 좌표가 그리드 컨테이너 기준이 되도록 — 카드별 기본 그리드 영역(#h41-* grid-column/row)을 해제 */
 .h41-grid.is-custom > .h41-card { grid-column: auto !important; grid-row: auto !important; }
+
+/* =========================================================================
+   r49 — 빈 항목 정리 버튼 · 내부 정렬 포스트잇 수평 정렬 · 포스트잇 연결선 시인성 · 소속 헤더 연하게
+   ========================================================================= */
+/* 1) 포스트잇 ↔ 부모 노드 연결선: 다크 = 앰버 점선 1.8px / 라이트·혼합 = 따뜻한 앰버 점선 1.8px */
+.sticky-link-layer .sticky-link {
+  stroke: rgba(250, 204, 21, 0.78);
+  stroke-width: 1.8;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+  opacity: 1;
+  fill: none;
+  pointer-events: none;
+}
+html:is([data-theme="light"], [data-theme="hybrid"]) .sticky-link-layer .sticky-link {
+  stroke: rgba(180, 130, 10, 0.65);
+}
+/* 2) 포스트잇 상단 소속/출처 라벨(↳ …) — 본문과 겹치지 않게 더 작고 연하게 */
+.sticky .sticky-head .sticky-tab {
+  font-size: calc(11px * var(--ui-scale) * var(--zoom-comp, 1));
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  opacity: 0.55;
+}
