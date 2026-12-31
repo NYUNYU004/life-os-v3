@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261231j';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231j';
+} from './store.js?v=r17-20261231k';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231k';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,13 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261231j';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231j';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231j';
-import { createMobileView } from './mobile.js?v=r17-20261231j';
-import { createHome41 } from './home41.js?v=r17-20261231j';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231j';
+} from './sync.js?v=r17-20261231k';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231k';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231k';
+import { createMobileView } from './mobile.js?v=r17-20261231k';
+import { createHome41 } from './home41.js?v=r17-20261231k';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231k';
+import { twSyncMiniAnchor } from './timewidgets.js?v=r17-20261231k';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -2257,6 +2258,9 @@ if (summaryStrip) summaryStrip.addEventListener('click', (e) => {
 
 const appShellEl = $('#app-shell');
 const todayViewEl = $('#today-view');
+// r51: 홈(#today-view)이 #app-shell 밖(body 직속, z 5)에 있어서 앱 셸(고정 스태킹 컨텍스트) 안의 통합 레일(#home-nav z 385)·상단바(z 75)·드로어(z 380)가 홈 화면에서 모두 가려졌다.
+//      홈을 #app-shell 안으로 넣어 레일·상단바·드로어가 홈에서도 정상적으로 위에 뜨게 한다(캔버스·테마 무관).
+if (appShellEl && todayViewEl && todayViewEl.parentElement !== appShellEl) appShellEl.appendChild(todayViewEl);
 const todayKpisEl = $('#today-kpis');
 const todayCardsEl = $('#today-cards');
 const todayDateEl = $('#today-date');
@@ -4521,6 +4525,11 @@ function applyLayout() {
   }
   if (mobileMode) mobile.render();
   if (inlineEditor) positionInlineEditor();
+  // r51: 화면(홈↔캔버스)을 바꾸며 미니 플로팅 링이 켜져 있으면 새 화면의 집중 도구 위젯 자리로 다시 맞춘다(사용자가 끌었으면 유지)
+  if (typeof twSyncMiniAnchor === 'function') {
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => twSyncMiniAnchor());
+    if (typeof setTimeout === 'function') setTimeout(() => twSyncMiniAnchor(), 140);
+  }
 }
 
 leftCollapseBtn.addEventListener('click', () => {

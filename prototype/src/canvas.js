@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261231j';
+} from './store.js?v=r17-20261231k';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261231j';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261231j';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231j';
+} from './workspace.js?v=r17-20261231k';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261231k';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231k';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -4126,6 +4126,8 @@ export function createCanvasController({ store, root, ui }) {
     } finally {
       wsFitting = false;
     }
+    // r51: 위젯 자동 자리 맞춤으로 집중 도구 위젯이 움직이면 미니 플로팅 링도 그 자리로 다시 맞춘다
+    try { syncFocusModeDom(); } catch (e) { /* 무시 */ }
   }
 
   function focusWsInput() {
@@ -6053,7 +6055,8 @@ export function createCanvasController({ store, root, ui }) {
     const wsEl0 = target.closest('.ws-widget');
     if (wsEl0) {
       const wId0 = wsEl0.dataset.widgetId;
-      if (target.closest('[data-tw-act="edit-timer"], [data-tw-act="toggle"], [data-tw-act="reset"], .tw-time-input')) { e.stopPropagation(); return; }
+      // r51: 집중 도구 탭(타이머|스톱워치)·스톱워치 컨트롤도 위젯 드래그/선택/리사이즈로 새지 않고 timewidgets 클릭 핸들러가 받도록 여기서 멈춘다
+      if (target.closest('[data-tw-act="edit-timer"], [data-tw-act="toggle"], [data-tw-act="reset"], [data-tw-act="tab"], .tw-tabs, .tw-tab, .tw-time-input')) { e.stopPropagation(); return; }
       if (target.closest('input, textarea, select, form')) return;
       if (target.closest('[data-ws-act], .ws-item-title, .ws-check, .ws-prev-toggle, .ws-quick-add')) {
         if ((e.shiftKey || multiSelectMode) && !target.closest('input')) {

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 18:36:06",
-  "total": 842,
+  "generatedAt": "2026-12-31 19:58:34",
+  "total": 847,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231j",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231k",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231j",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231k",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231j'}"
+      "detail": "{'r17-20261231k'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231j) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231k) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4164,7 +4164,7 @@
       "detail": ""
     },
     {
-      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20261231j",
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20261231k",
       "ok": true,
       "detail": ""
     },
@@ -4210,6 +4210,31 @@
     },
     {
       "name": "r50 셀프테스트(F55~F63) — 드로어 레일 글라이드 · 상단 중앙 토스트 · 보기 설정 오른쪽 정렬 · 미니맵 색/팬 · 퀵바 미니 달력 · 위젯 회피+자동 줌 · 세로 리사이즈 · 우측 도킹 · 4변 자석 스냅",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r51 styles.css: 위젯 리사이즈 핸들 z 누수 수정(.ws-widget { isolation: isolate; }) · 혼합 홈 라이트 바탕(--h41-bg: #F1F5F9)·상단바 가독성 · 미니 호스트 투명 · 달력 점 bottom 3px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r51 app.js: #today-view 를 #app-shell 안으로 옮겨 레일·상단바·드로어가 홈에서도 위에 뜨게 함 · 화면 전환 시 twSyncMiniAnchor 호출",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r51 timewidgets.js: twFocusHtml 이 현재 탭에 맞게 pane hidden 속성 출력 · 미니 진입 시 위젯 자리(anchorPosFromHost)에 플로팅 링 배치 · 사용자가 끌면 miniUserDragged 로 유지 · twSyncMiniAnchor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r51 canvas.js: 집중 도구 탭 가드([data-tw-act=\"tab\"], .tw-tabs, .tw-tab) · fitWsWidgetsInViewport 뒤 syncFocusModeDom 으로 미니 링 재정렬",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r51 셀프테스트(F64~F67) — 캔버스 탭 클릭·재렌더 유지 · 미니 제자리 고정 · 캔버스→혼합→홈 레일/상단바 · 달력 점 bottom 3px",
       "ok": true,
       "detail": ""
     }

@@ -679,14 +679,14 @@ async function runPc() {
     const todayR = $('#h41-today', pc).getBoundingClientRect();
     const fc = $('#h41-focus', pc), pj = $('#h41-projects', pc);
     const heroTxt = $('#h41-today', pc).innerText;
-    add('F7 r43/r50 레이아웃 · C안: 본문 최대 1440px · 진행률 카드가 오늘 히어로 높이 전체 채움(상·하단 일치) · 큰 숫자 38~42px/800/tabular-nums · 원형 링·D-0 칩 없음 · 세로 캡슐 7개(폭 10~14px 둥근 알약 · 오늘 #3B82F6) · 타이머 독립 카드는 2행과 바닥선 일치 · 16px 간격 · 같은 카드 표면 · 달력 점 4px(bottom 1px)',
+    add('F7 r43/r50 레이아웃 · C안: 본문 최대 1440px · 진행률 카드가 오늘 히어로 높이 전체 채움(상·하단 일치) · 큰 숫자 38~42px/800/tabular-nums · 원형 링·D-0 칩 없음 · 세로 캡슐 7개(폭 10~14px 둥근 알약 · 오늘 #3B82F6) · 타이머 독립 카드는 2행과 바닥선 일치 · 16px 간격 · 같은 카드 표면 · 달력 점 4px(bottom 3px·r51)',
       Math.round(mr.width) <= 1440 && Math.abs(mr.left - mr.right + mr.width) <= 1 && !!pcr && !!bodyR &&
       Math.abs(pcr.top - bodyR.top) <= 1 && Math.abs(pcr.bottom - bodyR.bottom) <= 1 && pcr.height >= bodyR.height - 1 &&
       !!pctCs && pctSize >= 38 && pctSize <= 42 && pctCs.fontWeight === '800' && /tabular-nums/.test(pctCs.fontVariantNumeric) &&
       !$('.h41-ring', pc) && !$('.h41-dday-chip', pc) && !/D[+-]\d/.test(heroTxt) && capOk &&
       Math.abs(side.bottom - todayR.bottom) <= 2 && Math.abs(focus.top - proj.top) <= 2 && Math.abs(focus.bottom - proj.bottom) <= 2 && Math.round(focus.top - side.bottom) === 16 &&
       css(pc, fc, 'backgroundColor') === css(pc, pj, 'backgroundColor') && css(pc, fc, 'borderTopColor') === css(pc, pj, 'borderTopColor') && css(pc, fc, 'borderTopLeftRadius') === css(pc, pj, 'borderTopLeftRadius') &&
-      !!dotCs && dotCs.width === '4px' && dotCs.height === '4px' && dotCs.bottom === '1px',
+      !!dotCs && dotCs.width === '4px' && dotCs.height === '4px' && dotCs.bottom === '3px',
       JSON.stringify({ mainW: Math.round(mr.width), pcH: pcr && Math.round(pcr.height), bodyH: bodyR && Math.round(bodyR.height), pcTop: pcr && Math.round(pcr.top), bodyTop: bodyR && Math.round(bodyR.top), pctSize, weight: pctCs && pctCs.fontWeight, variant: pctCs && pctCs.fontVariantNumeric, caps: capsInfo.map((c) => [c.w, c.h, c.bg]), sideB: Math.round(side.bottom), todayB: Math.round(todayR.bottom), focusT: Math.round(focus.top), focusB: Math.round(focus.bottom), projB: Math.round(proj.bottom), gap: Math.round(focus.top - side.bottom), dot: dotCs && dotCs.width, dotBottom: dotCs && dotCs.bottom }));
   }
   // F8: r43 + 버튼·슬림 입력은 목록 바로 아래(오늘 · 미정은 캔버스에서 정리 위 · 다가오는 일정)
@@ -776,8 +776,8 @@ async function runPc() {
     if (!$('.h41-cal-day.has-items:not(.is-today)', pc)) { $('#h41-side [data-h41-act="cal-next"]', pc).click(); await sleep(180); }
     const otherCsL = snap($('.h41-cal-day.has-items:not(.is-today)', pc));
     st.setTheme('dark'); await sleep(320);
-    const base = (c) => !!c && c.w === '4px' && c.h === '4px' && c.bottom === '1px';
-    add('F10 r43/r50 달력 점: 오늘 칸 포함 전부 파란색(다크 #60A5FA · 오늘 흰 원 위 #3B82F6 / 라이트 #4B49D6 · 오늘 검은 원 위 #93C5FD) · 4px 점을 원 안쪽 bottom 1px 로 내려 숫자와 4px 이상 또렷한 간격',
+    const base = (c) => !!c && c.w === '4px' && c.h === '4px' && c.bottom === '3px';
+    add('F10 r43/r50 달력 점(r51 bottom 3px): 오늘 칸 포함 전부 파란색(다크 #60A5FA · 오늘 흰 원 위 #3B82F6 / 라이트 #4B49D6 · 오늘 검은 원 위 #93C5FD) · 4px 점을 원 안쪽 bottom 3px(중간 지점)에 올려 숫자와 또렷한 간격을 두고 오늘 원 안에 나긋하게 안착',
       base(todayCsD) && todayCsD.bg === 'rgb(59, 130, 246)' && base(otherCsD) && otherCsD.bg === 'rgb(96, 165, 250)' &&
       base(todayCsL) && todayCsL.bg === 'rgb(147, 197, 253)' && base(otherCsL) && otherCsL.bg === 'rgb(75, 73, 214)',
       JSON.stringify({ todayDark: todayCsD && todayCsD.bg, otherDark: otherCsD && otherCsD.bg, todayLight: todayCsL && todayCsL.bg, otherLight: otherCsL && otherCsL.bg, bottom: todayCsD && todayCsD.bottom }));
@@ -2239,6 +2239,126 @@ async function runPc() {
     const offAfter = !$('#snap-guides', pc).classList.contains('is-on');
     add('F63 r50 캔버스 위젯 자석 스냅 + 파란 가이드: 위젯을 ±10px 안에서 끌면 이웃 위젯의 세로·가로 모서리에 자석처럼 스냅되고(끌어도 제자리) · 1px #3B82F6 파란 가이드 선(세로 2 + 가로 1 = 좌·우·위/아래 모서리)이 뜬다 · 손을 떼면 가이드 숨김',
       on && visV >= 2 && visH >= 1 && blueOk && snapOk && offAfter, JSON.stringify({ on, visV, visH, blueOk, y0, y1, snapOk, offAfter }));
+  }
+
+  // F64: r51 캔버스 집중 도구 위젯 탭 전환 — 겹친 다른 위젯의 리사이즈 핸들에 가로채이지 않고 바로 스톱워치/타이머로 바뀐다
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(700);
+    stt.showWidgetOnCanvas('focus'); await sleep(450);
+    stt.setWidgetState('focus', { docked: false, dockSide: null, collapsed: false, present: true, autoH: true, h: 0 }); await sleep(520);
+    // 미니 상태면 먼저 해제(타이머 탭 링 클릭)
+    if (doc2.body.classList.contains('tw-float-on') || doc2.querySelector('.ws-widget[data-widget-id="focus"] .tw-focus.is-mini')) {
+      const fl0 = doc2.getElementById('tw-mini-float');
+      const rw0 = fl0 && !fl0.hidden ? fl0.querySelector('.tw-ring-wrap') : null;
+      if (rw0) { rw0.click(); await sleep(520); }
+    }
+    const fwOf = () => doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    // 타이머 탭부터 시작
+    const tmTabOf = () => fwOf().querySelector('.tw-tab[data-tab="timer"]');
+    const swTabOf = () => fwOf().querySelector('.tw-tab[data-tab="stopwatch"]');
+    tmTabOf().click(); await sleep(320);
+    // 회귀 재현: 예정 위젯의 아래 리사이즈 핸들이 스톱워치 탭 한가운데를 덮도록 겹쳐 놓는다
+    const sw0 = swTabOf().getBoundingClientRect();
+    stt.setWidgetState('scheduled', { x: Math.round(sw0.left - 40), y: Math.round(sw0.top - 100) }); await sleep(520);
+    const swRect = swTabOf().getBoundingClientRect();
+    const cx = swRect.left + swRect.width / 2, cy = swRect.top + swRect.height / 2;
+    const hit = doc2.elementFromPoint(cx, cy);
+    const hitOk = !!(hit && hit.closest && hit.closest('.tw-tab'));
+    const hitInfo = hit ? (hit.className || hit.tagName) : 'null';
+    // 실제 포인터 순서(pointerdown → pointerup → click)로 스톱워치 탭 누르기
+    const pe = (type, target) => target.dispatchEvent(new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 64, pointerType: 'mouse', button: 0, isPrimary: true }));
+    pe('pointerdown', hit || swTabOf()); pe('pointerup', hit || swTabOf()); (hit || swTabOf()).click(); await sleep(380);
+    const fw = fwOf(), tw = fw.querySelector('.tw-focus');
+    const swPane = fw.querySelector('[data-tw-pane="stopwatch"]'), tmPane = fw.querySelector('[data-tw-pane="timer"]');
+    const swText = fw.querySelector('[data-tw-time="stopwatch"]');
+    const swOk = tw.dataset.tab === 'stopwatch' && swTabOf().classList.contains('is-active') && !swPane.hidden && win2.getComputedStyle(swPane).display !== 'none' && tmPane.hidden && Math.round(swText.getBoundingClientRect().width) > 0;
+    // 캔버스 위젯이 다시 그려져도(render) 스톱워치 탭이면 스톱워치 화면이 유지된다
+    LAPI(pc).canvas.render(); await sleep(300);
+    const fwR = fwOf(), twR = fwR.querySelector('.tw-focus');
+    const rebuildOk = twR.dataset.tab === 'stopwatch' && !fwR.querySelector('[data-tw-pane="stopwatch"]').hidden && fwR.querySelector('[data-tw-pane="timer"]').hidden;
+    // 타이머 탭으로 되돌리기
+    const tmR = fwR.querySelector('.tw-tab[data-tab="timer"]').getBoundingClientRect();
+    const tx = tmR.left + tmR.width / 2, ty = tmR.top + tmR.height / 2;
+    const hitT = doc2.elementFromPoint(tx, ty);
+    const pe2 = (type, target) => target.dispatchEvent(new win2.PointerEvent(type, { bubbles: true, cancelable: true, clientX: tx, clientY: ty, pointerId: 65, pointerType: 'mouse', button: 0, isPrimary: true }));
+    pe2('pointerdown', hitT); pe2('pointerup', hitT); hitT.click(); await sleep(360);
+    const fwT = fwOf(), twT = fwT.querySelector('.tw-focus');
+    const backOk = twT.dataset.tab === 'timer' && fwT.querySelector('[data-tw-pane="timer"]').hidden === false && fwT.querySelector('[data-tw-pane="stopwatch"]').hidden === true;
+    add('F64 r51 캔버스 집중 도구 탭 클릭: 다른 위젯(예정)의 아래 리사이즈 핸들이 탭 위에 겹쳐 있어도 elementFromPoint 가 탭을 가리키고(위젯 isolation) · 스톱워치 탭을 누르면 즉시 data-tab="stopwatch"·스톱워치 화면 표시 · 캔버스가 다시 그려져도 유지 · 타이머 탭을 누르면 타이머로 복귀',
+      hitOk && swOk && rebuildOk && backOk, JSON.stringify({ hit: hitInfo, hitOk, swOk, rebuildOk, backOk, tab: twT.dataset.tab }));
+  }
+  // F65: r51 미니(간단히 보기) 진입 시 플로팅 링이 캔버스 위젯 제자리(같은 중심)에 뜨고 · 끌지 않았으면 화면을 옮겨도 그 화면의 위젯 자리로 · 짧은 클릭으로 끄면 홈 이동 없이 제자리에서 전체 카드 복귀
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(700);
+    const fwOf = () => doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    if (doc2.body.classList.contains('tw-float-on')) { const f0 = doc2.getElementById('tw-mini-float'); if (f0 && !f0.hidden) { f0.querySelector('.tw-ring-wrap').click(); await sleep(520); } }
+    fwOf().querySelector('.tw-tab[data-tab="timer"]').click(); await sleep(300);
+    const before = fwOf().getBoundingClientRect();
+    fwOf().querySelector('.tw-pane-timer .tw-ring-wrap').click(); await sleep(620);
+    const f = doc2.getElementById('tw-mini-float');
+    const fr = f && !f.hidden ? f.getBoundingClientRect() : null;
+    const wr = fwOf().getBoundingClientRect();
+    const dcx = fr ? Math.abs(Math.round((fr.left + fr.width / 2) - (before.left + before.width / 2))) : 999;
+    const dcy = fr ? Math.abs(Math.round((fr.top + fr.height / 2) - (before.top + before.height / 2))) : 999;
+    const anchoredOk = !!fr && dcx <= 20 && dcy <= 20 && win2.getComputedStyle(f).position === 'fixed';
+    const hostClear = win2.getComputedStyle(fwOf()).backgroundColor === 'rgba(0, 0, 0, 0)' && fwOf().classList.contains('is-mini');
+    // 화면을 바꾸지 않고 플로팅 링 짧은 클릭 → 미니 해제 · 캔버스 그대로 · 카드가 제자리(중심 유지)에서 펼쳐진다
+    f.querySelector('.tw-ring-wrap').click(); await sleep(620);
+    const after = fwOf().getBoundingClientRect();
+    const offOk = f.hidden && !fwOf().classList.contains('is-mini') && doc2.body.classList.contains('canvas-mode') && !doc2.body.classList.contains('today-mode')
+      && Math.abs(Math.round((after.left + after.width / 2) - (before.left + before.width / 2))) <= 3 && Math.abs(Math.round((after.top + after.height / 2) - (before.top + before.height / 2))) <= 4
+      && win2.getComputedStyle(fwOf().querySelector('.tw-focus')).visibility === 'visible' && win2.getComputedStyle(fwOf().querySelector('.tw-focus-top')).display !== 'none';
+    add('F65 r51 미니 제자리 고정: 캔버스 집중 도구 위젯의 링을 눌러 간단히 보기로 바꾸면 플로팅 링이 기본 구석이 아니라 캔버스 위젯과 같은 중심 자리(±20px)에 뜸 · 위젯 배경·테두리는 투명 · 플로팅 링을 짧게 누르면 홈으로 가지 않고 캔버스 그대로 제자리에서 탭 있는 전체 카드로 복귀',
+      anchoredOk && hostClear && offOk, JSON.stringify({ dcx, dcy, anchoredOk, hostClear, offOk, before: [Math.round(before.left), Math.round(before.top)], after: [Math.round(after.left), Math.round(after.top)], wr: [Math.round(wr.left), Math.round(wr.top)] }));
+  }
+  // F66: r51 캔버스 → 혼합 모드 → 홈: 상단바(+)·통합 레일(#home-nav)이 사라지지 않고 홈 라이트 바탕 위에 제대로 뜬다
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('today'); await sleep(650);
+    LAPI(pc).setPcView('canvas'); await sleep(700);
+    const hy = doc2.querySelector('#topbar-theme-switch [data-theme-opt="hybrid"]');
+    hy.click(); await sleep(380);
+    const homeBtn = doc2.querySelector('#home-nav [data-h41-nav="home"]');
+    homeBtn.click(); await sleep(760);
+    if (!doc2.querySelector('#h41-pill-modal').hidden) { const d = doc2.querySelector('[data-h41-pill-act="dismiss"]'); if (d) d.click(); await sleep(200); }
+    const themeOk = (doc2.documentElement.dataset.theme || 'dark') === 'hybrid';
+    const modeOk = doc2.body.classList.contains('today-mode') && !doc2.body.classList.contains('canvas-mode');
+    const nav = doc2.querySelector('#home-nav');
+    const navR = nav.getBoundingClientRect();
+    const navCs = win2.getComputedStyle(nav);
+    const navHit = doc2.elementFromPoint(navR.left + 20, navR.top + 40);
+    const navOk = navR.width >= 50 && navR.height >= 400 && navCs.display !== 'none' && navCs.visibility === 'visible' && navCs.opacity !== '0' && !!(navHit && navHit.closest && navHit.closest('#home-nav'));
+    const tb = doc2.querySelector('.topbar');
+    const tbCs = win2.getComputedStyle(tb);
+    const swBtn = doc2.querySelector('#topbar-theme-switch .theme-switch-btn.is-active');
+    const swR = swBtn ? swBtn.getBoundingClientRect() : null;
+    const swHit = swR ? doc2.elementFromPoint(swR.left + swR.width / 2, swR.top + swR.height / 2) : null;
+    const topbarOk = tbCs.display !== 'none' && tbCs.visibility === 'visible' && !!swR && swR.width >= 20 && swR.height >= 20 && !!(swHit && swHit.closest && swHit.closest('.topbar'))
+      && win2.getComputedStyle(doc2.querySelector('#brand-home')).display !== 'none' && doc2.querySelector('#brand-home').getBoundingClientRect().width > 40;
+    const tv = doc2.querySelector('#today-view');
+    const tvBg = win2.getComputedStyle(tv).backgroundColor;
+    const bgOk = tvBg === 'rgb(241, 245, 249)' && tv.parentElement && tv.parentElement.id === 'app-shell';
+    stt.setTheme('dark'); await sleep(320);
+    add('F66 r51 캔버스→혼합(hybrid)→홈: 상단바 컨트롤(테마 스위치 등)·P.Plan 로고·통합 레일(#home-nav)이 그대로 보이고(elementFromPoint 도 레일·상단바를 가리킴) · 홈은 라이트 바탕(#F1F5F9) 위 화이트 카드로 찢어짐 없이 표시 · #today-view 가 #app-shell 안에 있어 레일과 같은 스태킹 컨텍스트',
+      themeOk && modeOk && navOk && topbarOk && bgOk, JSON.stringify({ themeOk, modeOk, navOk, topbarOk, bgOk, tvBg, navW: Math.round(navR.width), sw: swR && [Math.round(swR.left), Math.round(swR.top), Math.round(swR.width)] }));
+  }
+  // F67: r51 달력 점 위치 — bottom 3px(중간) · 숫자와 간격 ≥ 2px · 오늘 원 안에 안착
+  {
+    const doc2 = D(pc), win2 = W(pc);
+    LAPI(pc).setPcView('today'); await sleep(650);
+    const day = doc2.querySelector('.h41-cal-day.is-today.has-items') || doc2.querySelector('.h41-cal-day.has-items');
+    const cs = day ? win2.getComputedStyle(day, '::after') : null;
+    const dr = day ? day.getBoundingClientRect() : null;
+    const range = doc2.createRange(); if (day) range.selectNodeContents(day);
+    const tr = range.getBoundingClientRect();
+    const dotH = cs ? parseFloat(cs.height) : 0, dotB = cs ? parseFloat(cs.bottom) : 0;
+    const dotTop = dr ? dr.bottom - dotB - dotH : 0;
+    const gap = dr ? dotTop - tr.bottom : 0;
+    const inside = dr ? dotTop >= dr.top && (dr.bottom - dotB) <= dr.bottom : false;
+    add('F67 r51 달력 일정 점: 4px 점이 bottom 3px(위·아래 균형)에 놓여 숫자 아래 1px 이상 간격(맞닿지 않음)을 두고 · 오늘 원 안쪽에 쏙 들어간다',
+      !!cs && cs.width === '4px' && cs.height === '4px' && cs.bottom === '3px' && gap >= 1 && inside, JSON.stringify({ w: cs && cs.width, h: cs && cs.height, bottom: cs && cs.bottom, gap: Math.round(gap * 10) / 10, inside }));
   }
 
 }

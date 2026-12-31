@@ -19064,7 +19064,7 @@ body.mobile-mode .toast-container { top: 12px; }
 
 /* 4) 캘린더 일정 점 — 숫자와 겹치지 않게 더 아래·4px 아담한 점 + 칸 내용을 살짝 위로 */
 .h41-cal-day { padding: 0 0 2px; }
-.h41-cal-day.has-items::after { bottom: 1px; width: 4px; height: 4px; }
+.h41-cal-day.has-items::after { bottom: 3px; width: 4px; height: 4px; }
 
 /* 5) 미니맵 — 캔버스와 같은 깊은 배경 · 색 구분 블록 · 밝은 뷰포트 상자 */
 .minimap {
@@ -19128,3 +19128,47 @@ body.today-mode .topbar > .brand .brand-name { display: inline !important; font-
 body.today-mode .topbar > .brand .brand-logo { height: 28px; width: auto; }
 html[data-theme="light"] body.today-mode .topbar > .brand .brand-name { color: #2563EB; }
 html[data-theme="hybrid"] body.today-mode .topbar > .brand .brand-name { color: #60A5FA; }
+
+/* =========================================================================
+   r51 — 집중 도구 탭·미니 제자리 고정 · 위젯 리사이즈 핸들 z 누수 수정
+         · 혼합(hybrid) 홈 라이트 바탕/가독성 · 캘린더 일정 점 위치 미세 조정
+   ========================================================================= */
+
+/* 1) 위젯 안 리사이즈 핸들(z 3)이 겹친 다른 위젯 위로 새어 나와 포인터를 가로채던 문제
+      (캔버스 집중 도구 위젯의 타이머|스톱워치 탭 클릭이 안 되던 원인) —
+      위젯마다 독립 스태킹 컨텍스트를 만들어 핸들은 자기 위젯 안에서만 쌓이게 한다 */
+.ws-widget { isolation: isolate; }
+
+/* 2) 혼합(hybrid) 홈 — 어두운 바탕(#0B0F17) 위 흰 카드로 찢어져 보이던 것을
+      라이트 바탕(#F1F5F9) 위 화이트 카드로 통일(혼합 테마 원래 바탕) + 상단바·브랜드 가독성 */
+html[data-theme="hybrid"] { --h41-bg: #F1F5F9; --h41-rail-bg: #0F172A; --h41-rail-border: #1E293B; --h41-canvas-text: #111827; --h41-canvas-muted: #5B6675; }
+html[data-theme="hybrid"] body.today-mode .topbar > .brand { color: #0F172A; }
+html[data-theme="hybrid"] body.today-mode .topbar > .brand .brand-name { color: #1D4ED8; }
+html[data-theme="hybrid"] body.today-mode .topbar > .brand .brand-logo { background: transparent; padding: 0; border-radius: 0; }
+html[data-theme="hybrid"] body.today-mode .topbar .brand-glyph { color: #11131A; }
+html[data-theme="hybrid"] body.today-mode .topbar .brand-glyph .bp-eye { fill: #FFFFFF; }
+html[data-theme="hybrid"] body.today-mode .topbar .topbar-right > .icon-btn,
+html[data-theme="hybrid"] body.today-mode .topbar #search-open,
+html[data-theme="hybrid"] body.today-mode .topbar .history-btn,
+html[data-theme="hybrid"] body.today-mode .topbar .tb-btn {
+  background: #FFFFFF; border: 1px solid #E2E7EF; color: #334155;
+}
+html[data-theme="hybrid"] body.today-mode .topbar .topbar-right > .icon-btn:hover,
+html[data-theme="hybrid"] body.today-mode .topbar #search-open:hover,
+html[data-theme="hybrid"] body.today-mode .topbar .history-btn:hover:not(:disabled),
+html[data-theme="hybrid"] body.today-mode .topbar .tb-btn:hover:not(:disabled) {
+  background: #F1F5F9; border-color: #CBD5E1; color: #1D4ED8;
+}
+html[data-theme="hybrid"] body.today-mode .topbar .history-btn:disabled { opacity: .35; }
+html[data-theme="hybrid"] body.today-mode .topbar .theme-switch { background: rgba(15, 23, 42, .05); border-color: rgba(15, 23, 42, .1); }
+html[data-theme="hybrid"] body.today-mode .topbar .theme-switch-btn { color: #64748B; }
+html[data-theme="hybrid"] body.today-mode .topbar .theme-switch-btn:hover { color: #11131A; background: rgba(15, 23, 42, .06); }
+html[data-theme="hybrid"] body.today-mode .topbar .theme-switch-btn.is-active { background: #11131A; color: #FFFFFF; }
+html[data-theme="hybrid"] body.today-mode .topbar .done-clear-btn { background: #11131A; border: 1px solid #11131A; color: #FFFFFF; }
+
+/* 3) 미니(간단히 보기) — 캔버스 집중 도구 위젯도 제자리에서 배경·테두리만 사라지고 플로팅 링이 그 자리에 뜬다 */
+html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini .ws-w-head,
+html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini .ws-resize-handle,
+html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini .ws-resize-corner { display: none !important; }
+

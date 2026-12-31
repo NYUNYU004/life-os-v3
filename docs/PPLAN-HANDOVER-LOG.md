@@ -3063,3 +3063,37 @@ python3 verification/run_dom_smoke.py
 - 자동 줌인은 zoom<0.75 일 때만 0.85 로 올리고, 이미 0.75 이상이면 줌은 그대로 두고 화면 밖일 때만 팬한다(줌아웃 없음). 위젯 회피는 카메라 이동이 끝난 뒤 화면 기준으로 한 번 더 확인해 밀어낸다.
 - 포스트잇 부채꼴 배치는 같은 top(수평 일직선) 자리가 이미 다른 포스트잇에 막혔을 때만 위/아래 빈자리로 밀린다. 잠긴 노드·포스트잇은 장애물로 남는다.
 - 드로어 레일 글라이드는 마우스 hover(`mouseenter/leave`)와 고정(`rail-pinned`)에 연동된다. 레일이 `z 385` 로 드로어 오버레이(380)보다 위에 있어 드로어가 열려 있어도 레일로 들어갈 수 있다.
+
+### 70. r51 — 캔버스 집중 도구 탭 클릭 수정 · 미니 플로팅 링 제자리 고정 · 혼합 모드 홈에서 사라지던 레일/상단바 스태킹 수정 · 달력 점 위치 — 자산 버전 `r17-20261231k`
+
+#### 70.1 요청 (2026-12-31)
+- `"아니 캔버스에서는 왜 눌러도 스톱워치랑 바꾸는거 안나오냐고"` — 캔버스 집중 도구 위젯의 `타이머 | 스톱워치` 탭이 눌리지 않음.
+- `"그리고 누르면 왜 그 자리에서 배경 없어지는게 아니라 저 멀리 위치함?"` — 미니(간단히 보기) 진입 시 플로팅 링이 제자리가 아니라 기본 구석에 뜸.
+- `"뭐야? 나지금 캔버스에서 혼합모드하고 홈눌렀는데"` · `"네비랑 다 사라짐"` · `"지금 네비 사라져서 아무것도 못하고잇음 빨리 고쳐"` — 캔버스에서 혼합(hybrid) 모드로 바꾼 뒤 홈으로 오면 통합 레일·상단바 컨트롤이 사라지고 바탕이 검게 찢어져 보임.
+- `"점위치 또 너무 멀어짐 하"` — r50 달력 일정 점(bottom 1px)이 너무 아래로 처짐.
+
+#### 70.2 변경
+- `prototype/src/app.js`
+  - 초기화 시 `#today-view` 를 `#app-shell` 안으로 이동(`appShellEl.appendChild(todayViewEl)`) — 실제 DOM 에서 `#today-view` 가 `#app-shell` 밖(body 직속, z 5)에 있어, `position: fixed` 인 `#app-shell`(자체 스태킹 컨텍스트, z auto=0) 안의 통합 레일(`#home-nav` z 385)·상단바(z 75)·드로어(z 380)가 홈 화면에서 **전부 가려지던** 것이 사라짐의 원인이었다.
+  - `applyLayout` 끝에서 `twSyncMiniAnchor()` 호출(rAF + 140ms) — 홈↔캔버스 전환 시 미니 플로팅 링을 새 화면의 집중 도구 위젯 자리로 다시 맞춤.
+- `prototype/src/timewidgets.js`
+  - `twFocusHtml()`: pane 의 `hidden` 속성을 현재 `focusTab` 에 맞춰 출력(타이머/스톱워치) — 캔버스 `renderWidgets` 가 위젯을 다시 그릴 때마다 타이머 화면으로 되돌아가던(탭은 스톱워치인데 화면은 타이머) 문제 수정.
+  - 미니 플로팅 링 제자리 고정: `focusAnchorHost()`/`anchorPosFromHost()` 로 지금 화면의 집중 도구 위젯(`.ws-wf-focus-clean` 또는 `#h41-focus`) 중심에 링을 배치(화면 안 clamp). 미니 진입 순간의 카드 중심을 `miniAnchor` 로 캡처, 사용자가 6px 이상 끌면 `miniUserDragged` 를 세워 드래그 위치를 탭/화면 이동에도 유지. `twSyncMiniAnchor()`(340ms·+500ms 재확인) 추가, 미니 종료 시 앵커 해제. 미니 진입 시 이전 저장 좌표는 버림.
+- `prototype/src/canvas.js`
+  - 위젯 pointerdown 가드에 `[data-tw-act="tab"], .tw-tabs, .tw-tab` 추가.
+  - `fitWsWidgetsInViewport` 끝에서 `syncFocusModeDom()` — 위젯 자동 자리 맞춤 뒤 미니 링 재정렬.
+- `prototype/styles.css` (r51 블록 + 기존 1줄)
+  - `.ws-widget { isolation: isolate; }` — 위젯의 리사이즈 핸들(z 3)이 겹친 **다른 위젯 위로 새어 나와** 포인터를 가로채던 문제(캔버스 집중 도구 탭 클릭이 안 되던 실제 원인: 예정 위젯 아래 핸들이 탭 중심을 덮음) 수정.
+  - 혼합(hybrid) 홈: `--h41-bg: #F1F5F9`(라이트 바탕) · `--h41-rail-bg: #0F172A` · `--h41-canvas-text: #111827` · 홈 상단바 브랜드/테마 스위치/아이콘 버튼 라이트 가독 보정.
+  - 미니 호스트 투명: `html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini { background/border transparent; box-shadow none }` + 헤드/핸들 숨김.
+  - `.h41-cal-day.has-items::after { bottom: 3px; }` (4px 유지, bottom 1px → 3px).
+- 자산 버전 `r17-20261231k` (`index.html`·모든 `src/*.js` import).
+- 테스트: `prototype/tests/r41-selftest.html` F10·F7 달력 점 bottom 3px 반영 + **F64~F67** 추가(**112검사**) · `verification/run_static_checks.py` 버전·마커 갱신 + r51 검사 5건(**847검사**).
+
+#### 70.3 검증 (로컬)
+- `run_logic_tests.py` **815 / 815** · `run_static_checks.py` **847 / 847**(대비 264 / 264) · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **112 / 112**(페이지 오류 0).
+- 실브라우저(1440×900 · `?isolated=1`): 캔버스→혼합→홈 `#today-view` 부모 `app-shell` · 홈 바탕 `rgb(241,245,249)` · `elementFromPoint` 레일/상단바 적중 · 미니 진입 시 플로팅 링 중심 = 캔버스 위젯 중심(Δ0px) · 홈 전환 후 홈 카드 중심(Δ0~1px) · 드래그 후 화면 이동에도 드래그 위치 유지 · 짧은 클릭으로 홈 이동 없이 제자리 복귀.
+- 실브라우저 탭 클릭: 다른 위젯 핸들이 탭을 덮은 겹침 상태에서도 `elementFromPoint` = `.tw-tab`, 실제 마우스 클릭으로 `data-tab="stopwatch"` + 스톱워치 화면 표시, `canvas.render()` 재렌더 후에도 유지, 타이머 탭 복귀 확인.
+
+#### 70.4 배포·라이브 검증
+- (배포 후 갱신)

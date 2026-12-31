@@ -5,7 +5,7 @@
  *  - 캘린더: 날짜 중심 탐색(월 이동 · 일정 있는 날 점/개수 · 날짜 선택 시 그 날 일정 표시 · 날짜에 할 일 추가)
  *  - 두 화면(홈 자유 위젯 · 캔버스 위젯)이 같은 상태를 공유한다. 위치만 각 화면 워크스페이스가 따로 관리.
  */
-import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231j';
+import { buildUnifiedLeftModel, effectiveDueAt } from './store.js?v=r17-20261231k';
 
 export const TIMER_PRESETS = [10, 30, 60]; // r19 확정: 10분 · 30분 · 60분
 export const TIMER_KEY = 'pplan:focus-timer';
@@ -34,6 +34,10 @@ const FLOAT_DRAG_DIST = 6;
 const FLOAT_CLICK_MS = 200;
 /* r48: 미니 해제는 절대 화면을 홈으로 강제 전환하지 않는다 — 캔버스/드로어 등 지금 보던 화면 그대로 제자리에서 전체 카드가 돌아온다 */
 let miniPos = loadMiniPos();
+/* r51: 미니 진입 시에는 저장 좌표(기본 구석)가 아니라 "그 자리에서 배경만 사라지는" 자리 — 지금 보고 있는 집중 도구 위젯의 화면 사각형 — 에 플로팅 링을 놓는다.
+ *      사용자가 이번 미니 세션에서 직접 끌어 옮기면(miniUserDragged) 그 위치를 탭/화면을 옮겨도 유지한다. */
+let miniUserDragged = false;
+let miniAnchor = null; // r51: 미니 진입 순간의 위젯 중심 좌표(미니로 줄어들기 전 카드 자리 그대로)
 let floatEl = null;
 let floatDrag = null;
 let floatSwallowUntil = 0;
@@ -69,15 +73,48 @@ function applyFloatStyle(p) {
   floatEl.style.left = `${Math.round(p.left)}px`;
   floatEl.style.top = `${Math.round(p.top)}px`;
 }
+/* r51: 현재 화면(홈/캔버스)에 보이는 집중 도구 위젯 요소 — 플로팅 링의 기준 자리 */
+function focusAnchorHost() {
+  if (typeof document === 'undefined' || !document.body) return null;
+  const isCanvas = document.body.classList.contains('canvas-mode');
+  if (isCanvas) {
+    const w = document.querySelector('.ws-widget.ws-w-focus-clean');
+    if (w && w.getBoundingClientRect().width > 0) return w;
+    return null;
+  }
+  const card = document.querySelector('#h41-focus');
+  if (card && card.getBoundingClientRect().width > 0) return card;
+  return null;
+}
+/** r51: 위젯 사각형의 한가운데에 플로팅 링이 오도록 좌표 계산(화면 안으로 부드럽게 clamp) */
+function anchorPosFromHost() {
+  const host = focusAnchorHost();
+  if (!host) return null;
+  const r = host.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const w = (floatEl && floatEl.offsetWidth) || 172;
+  const h = (floatEl && floatEl.offsetHeight) || 168;
+  return clampFloatPos(r.left + r.width / 2 - w / 2, r.top + r.height / 2 - h / 2);
+}
 function applyFloatPos() {
   if (!floatEl || floatEl.hidden) return;
-  let p;
-  if (miniPos) p = clampFloatPos(miniPos.left, miniPos.top);
-  else {
-    const { vw, vh } = floatViewport();
-    const w = floatEl.offsetWidth || 172;
-    const h = floatEl.offsetHeight || 168;
-    p = clampFloatPos(vw - w - 28, vh - h - 28);
+  let p = null;
+  if (miniUserDragged && miniPos) {
+    p = clampFloatPos(miniPos.left, miniPos.top);
+  } else {
+    if (miniAnchor) {
+      const w = (floatEl && floatEl.offsetWidth) || 172;
+      const h = (floatEl && floatEl.offsetHeight) || 168;
+      p = clampFloatPos(miniAnchor.cx - w / 2, miniAnchor.cy - h / 2);
+    }
+    if (!p) p = anchorPosFromHost();
+    if (!p && miniPos) p = clampFloatPos(miniPos.left, miniPos.top);
+    if (!p) {
+      const { vw, vh } = floatViewport();
+      const w = floatEl.offsetWidth || 172;
+      const h = floatEl.offsetHeight || 168;
+      p = clampFloatPos(vw - w - 28, vh - h - 28);
+    }
   }
   applyFloatStyle(p);
 }
@@ -151,6 +188,7 @@ function onFloatUp(e) {
   if (floatEl) floatEl.classList.remove('is-dragging');
   if (document.documentElement) document.documentElement.classList.remove('tw-float-dragging');
   if (d.moved) {
+    miniUserDragged = true; // r51: 사용자가 직접 끌어 옮긴 위치 — 탭/화면 이동에도 유지
     saveMiniPos();
     floatSwallowUntil = Date.now() + 350; // 드래그 뒤 따라오는 click 이 미니 종료를 잘못 누르지 않게
     return;
@@ -192,6 +230,25 @@ export function twFocusFloatState() {
 
 /** r20: 간단히(미니) 모드 상태 — 숫자(링 가운데 숫자/스톱워치 큰 숫자)를 클릭하면 토글 */
 export function twFocusMini() { return focusMini; }
+/** r51: 화면(홈↔캔버스)이나 레이아웃이 바뀐 직후 — 사용자가 끌지 않았으면 새 화면의 위젯 자리로 플로팅 링을 다시 맞춘다 */
+let miniAnchorTimer = null;
+export function twSyncMiniAnchor() {
+  if (typeof document === 'undefined' || !document.body) return;
+  if (!shouldFloat()) return;
+  if (miniUserDragged) return;
+  if (miniAnchorTimer) { clearTimeout(miniAnchorTimer); miniAnchorTimer = null; }
+  miniAnchor = null; // 화면(홈↔캔버스)을 옮기면 새 화면의 위젯 자리로 다시 잡는다
+  applyFloatPos();
+  // 화면 전환 페이드/자리 맞춤(높이 자동 맞춤·전환 트랜지션)이 끝난 뒤 한 번 더 맞춘다
+  if (typeof setTimeout === 'function') {
+    miniAnchorTimer = setTimeout(() => {
+      miniAnchorTimer = null;
+      if (!shouldFloat() || miniUserDragged) return;
+      applyFloatPos();
+      miniAnchorTimer = setTimeout(() => { miniAnchorTimer = null; if (shouldFloat() && !miniUserDragged) applyFloatPos(); }, 500);
+    }, 340);
+  }
+}
 /** r20: 위젯 호스트(.hm-widget/.ws-widget)와 .tw-focus 에 미니·컴팩트 클래스를 반영한다
  *  r47: 미니 모드에서는 호스트의 링을 숨기고 전역 플로팅 링(#tw-mini-float)만 보여준다 */
 export function syncFocusModeDom() {
@@ -208,7 +265,23 @@ export function syncFocusModeDom() {
 export function twToggleFocusMini(force) {
   // r21: 미니 모드 전환 직전 — 탭 전환과 마찬가지로 저장된 수동 높이를 무조건 자동 높이로 풀어 내용에 맞게 축소/확대한다
   dispatchFocusHeightReset('mini');
+  const wasMini = focusMini;
   focusMini = force === undefined ? !focusMini : !!force;
+  if (!wasMini && focusMini) {
+    // r51: 미니 진입 — 이전에 끌어 둔 저장 위치를 버리고 지금 화면의 집중 도구 위젯 자리에서 시작한다
+    miniUserDragged = false;
+    miniPos = null;
+    saveMiniPos();
+    // 미니로 줄어들기 직전 카드의 화면 중심을 그대로 기준으로 잡는다(제자리에서 배경만 사라지는 느낌)
+    const hostNow = focusAnchorHost();
+    if (hostNow) {
+      const r = hostNow.getBoundingClientRect();
+      miniAnchor = r.width && r.height ? { cx: r.left + r.width / 2, cy: r.top + r.height / 2 } : null;
+    } else miniAnchor = null;
+  } else if (!focusMini) {
+    miniUserDragged = false;
+    miniAnchor = null;
+  }
   saveFocusMini();
   updateAll();
   syncFocusModeDom();
@@ -575,7 +648,7 @@ export function twFocusHtml() {
         <button type="button" class="tw-tab${focusTab === 'stopwatch' ? ' is-active' : ''}" data-tw-act="tab" data-tab="stopwatch" role="tab" aria-selected="${focusTab === 'stopwatch'}">스톱워치</button>
       </div>
     </div>
-    <div class="tw-pane tw-pane-timer" data-tw-pane="timer">
+    <div class="tw-pane tw-pane-timer" data-tw-pane="timer"${focusTab !== 'timer' ? ' hidden' : ''}>
       <div class="tw-ring-wrap" data-tw-act="mini-toggle">
         <svg class="tw-ring" viewBox="0 0 120 120" aria-hidden="true" focusable="false">
           <circle class="tw-ring-track" cx="60" cy="60" r="52" />
@@ -588,7 +661,7 @@ export function twFocusHtml() {
         <button type="button" class="tw-ring-reset" data-tw-act="reset" aria-label="설정 시간 ${twFmtTimer(timer.minutes * 60000)}으로 초기화" title="설정 시간 ${twFmtTimer(timer.minutes * 60000)}으로 초기화">${IC.reset}</button>
       </div>
     </div>
-    <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch" hidden>
+    <div class="tw-pane tw-pane-stopwatch" data-tw-pane="stopwatch"${focusTab !== 'stopwatch' ? ' hidden' : ''}>
       <span class="tw-time tw-time-lg" data-tw-time="stopwatch" data-tw-act="mini-toggle" role="timer" aria-label="경과 시간">${twFmtStopwatch(swElapsed)}</span>
       <span class="tw-state" data-tw-state aria-live="polite">${stopwatch.running ? '측정 중…' : swElapsed > 0 ? '일시정지' : '경과 시간'}</span>
       <div class="tw-controls">

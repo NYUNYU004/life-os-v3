@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20261231j';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231j';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231j';
-import { createHome41Layout } from './home41-layout.js?v=r17-20261231j';
+} from './store.js?v=r17-20261231k';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231k';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231k';
+import { createHome41Layout } from './home41-layout.js?v=r17-20261231k';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
