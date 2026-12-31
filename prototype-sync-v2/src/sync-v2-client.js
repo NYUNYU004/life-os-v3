@@ -1,5 +1,5 @@
 import {createEmptyState} from '../../prototype/src/store.js?v=r17-20270101e';
-import {flattenState,inflateState,rebaseOps} from './sync-v2-records.js?v=1';
+import {flattenState,inflateState,rebaseOps} from './sync-v2-records.js?v=2';
 const OWNED_SETTINGS=new Set(['uiFontScale','doneDisplay','canvasFilter','todayLayout','homeWorkspace','detailPanelWidth']);
 const manage=k=>!k.startsWith('settings/')||OWNED_SETTINGS.has(decodeURIComponent(k.slice(9)));
 const subset=o=>Object.fromEntries(Object.entries(o).filter(([k])=>manage(k)));
@@ -27,7 +27,14 @@ export function createRecordSync({store,post,token,toast,importAiRows}){
   busy=true;
   try{
    let remote=await post('sync-pull',{},token);
-   if(!base) {applyRemote(remote,true);if(!await store.retrySave())throw Error('local_save_failed');}
+   if(!remote||typeof remote!=='object'||Array.isArray(remote)||!remote.records||typeof remote.records!=='object'||Array.isArray(remote.records)||!Number.isSafeInteger(remote.rev))throw Error('invalid_sync_pull');
+   const recordCount=Object.keys(remote.records).length,itemCount=Object.keys(remote.records).filter(k=>k.startsWith('items/')&&!remote.records[k].deleted).length;
+   console.info('[P.Plan sync-v2] pull rev='+remote.rev+' records='+recordCount+' items='+itemCount);
+   if(!base) {
+    if(recordCount===0&&Object.keys(store.getState().items||{}).length>0){say('동기화 데이터가 비어 있어 로컬 작업을 지우지 않았습니다. 연결 역할을 확인해 주세요.');return;}
+    applyRemote(remote,true);if(!await store.retrySave())throw Error('local_save_failed');
+    toast('동기화 작업 '+itemCount+'개를 불러왔어요.');
+   }
    else {
     const local=flattenState(store.getState()),stamp=snapshot(store.getState());
     const plan=rebaseOps(subset(base.records),subset(remote.records),subset(local));
@@ -39,7 +46,7 @@ export function createRecordSync({store,post,token,toast,importAiRows}){
     }
     // Editing while requests are in flight: keep prior baseline and rebase next tick.
     if(snapshot(store.getState())!==stamp)return;
-    if(remote.rev!==base.rev){applyRemote(remote);if(!await store.retrySave())throw Error('local_save_failed');}
+    if(remote.rev!==base.rev||JSON.stringify(remote.records)!==JSON.stringify(base.records)){applyRemote(remote);if(!await store.retrySave())throw Error('local_save_failed');}
    }
    let a=null, aid=null,total=0;for(let page=0;page<20;page++){
     const r=await post('inbox',{after:a,after_id:aid},token);
