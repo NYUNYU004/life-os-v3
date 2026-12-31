@@ -3096,4 +3096,18 @@ python3 verification/run_dom_smoke.py
 - 실브라우저 탭 클릭: 다른 위젯 핸들이 탭을 덮은 겹침 상태에서도 `elementFromPoint` = `.tw-tab`, 실제 마우스 클릭으로 `data-tab="stopwatch"` + 스톱워치 화면 표시, `canvas.render()` 재렌더 후에도 유지, 타이머 탭 복귀 확인.
 
 #### 70.4 배포·라이브 검증
-- (배포 후 갱신)
+- `main` **`f475877`** 푸시 · Pages `built` 확인 · 라이브 자산 버전 **`r17-20261231k`**.
+- **SHA-256 로컬=라이브 21 / 21 일치**(`verification/r51_live_report.json`) · 운영 라이브 셀프테스트 **112 / 112** · 페이지 오류 0. 모든 브라우저 검증은 `?isolated=1`(실제 동기화 문서 `jenyu_il5EkdWuucIH` 쓰기 0).
+- 라이브 실측(1440×900 · `?isolated=1`):
+  - 캔버스 → 혼합(hybrid) → 홈: `data-theme="hybrid"` · `body.today-mode` · `#today-view` 부모 `app-shell` · 홈 바탕 `rgb(241,245,249)` · `#home-nav` 좌표 (0,58) 56×842 · `elementFromPoint(27,300)` = `h41-rail-inner@NAV` · 상단바 테마 스위치 적중 = `@TOPBAR` · P.Plan 로고 [76,10,84,34] 글씨 `rgb(29,78,216)`.
+  - 캔버스 집중 도구 탭: 스톱워치 탭 중심 `elementFromPoint` = `tw-tab` → 실제 마우스 클릭 → `data-tab="stopwatch"` · 스톱워치 pane `display:flex`(표시) · 타이머 pane 숨김 · `00:00` 표시.
+  - 미니 제자리: 미니 전 캔버스 위젯 [424,708,280,187] 중심 (564,802) → 플로팅 링 `position:fixed` z 390 [478,718,172,168] 중심 (564,802) → **Δ (0,0)px** · 위젯 배경 `rgba(0,0,0,0)`.
+  - 달력 점: `4px` · `bottom: 3px` · 숫자와 gap 1.4px · 오늘 원 안쪽.
+- 라이브 캡처: `browser/r51-LIVE-hybrid-canvas-to-home.png` · `browser/r51-LIVE-canvas-stopwatch.png` · `browser/r51-LIVE-canvas-mini-inplace.png` · `browser/r51-LIVE-calendar-dot.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 70.5 참고·한계
+- 혼합(hybrid) 테마는 원래 라이트 바탕(#F1F5F9) + 화이트 카드 + 딥 네이비 레일 + 플랫 블루 상단 배너 설계(r27/r28)인데, r41 홈 변수 블록이 `--h41-bg` 를 어두운 #0B0F17 로 덮고 있었고 r50 에서 `#today-view` 가 `#app-shell` 밖으로 밀려나면서 홈에서 레일·상단바가 가려진 것이 겹친 회귀였다. r51 에서 둘 다 바로잡았다(홈의 상단바는 r41 홈 설계대로 우측 컨트롤 오버레이).
+- 캔버스 위젯 리사이즈 핸들(z 3)은 이제 각 위젯의 독립 스태킹 컨텍스트 안에서만 쌓인다 — 위젯끼리 겹쳐도 나중에 그려진(위에 보이는) 위젯이 클릭을 받는다.
+- 미니 플로팅 링은 미니 진입 때 위젯 카드 중심, 홈↔캔버스 전환 때 새 화면 위젯 중심으로 다시 맞춘다. 사용자가 링을 6px 이상 끌면 그 세션 동안은 드래그 위치를 유지하며, 미니를 껐다 다시 켜면 다시 위젯 자리에서 시작한다.
+- 달력 점 bottom 3px 에서 숫자와 간격은 약 1.4px(겹침 없음, 맞닿지 않음). 더 올리면 숫자와 붙는다.

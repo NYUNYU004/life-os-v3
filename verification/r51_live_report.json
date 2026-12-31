@@ -1,0 +1,240 @@
+{
+ "commit": "f475877",
+ "assetVersion": "r17-20261231k",
+ "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
+ "deployed": true,
+ "sha256": {
+  "index.html": {
+   "local": "3174510a5c3664ad",
+   "live": "3174510a5c3664ad",
+   "match": true
+  },
+  "styles.css": {
+   "local": "79c6d71bb79541c4",
+   "live": "79c6d71bb79541c4",
+   "match": true
+  },
+  "favicon.svg": {
+   "local": "f1a914422bfb5f79",
+   "live": "f1a914422bfb5f79",
+   "match": true
+  },
+  "assets/pplan-icon.svg": {
+   "local": "032364903ab42ef5",
+   "live": "032364903ab42ef5",
+   "match": true
+  },
+  "assets/pplan-icon-bright.svg": {
+   "local": "381f367475d3b70a",
+   "live": "381f367475d3b70a",
+   "match": true
+  },
+  "src/app.js": {
+   "local": "dd40deaa340dbe0b",
+   "live": "dd40deaa340dbe0b",
+   "match": true
+  },
+  "src/bento.js": {
+   "local": "cf76a9b66d0a965b",
+   "live": "cf76a9b66d0a965b",
+   "match": true
+  },
+  "src/canvas.js": {
+   "local": "c5c570313e6c4b91",
+   "live": "c5c570313e6c4b91",
+   "match": true
+  },
+  "src/home.js": {
+   "local": "bb081d108cbfcd3f",
+   "live": "bb081d108cbfcd3f",
+   "match": true
+  },
+  "src/home41.js": {
+   "local": "d22cae878cefca2d",
+   "live": "d22cae878cefca2d",
+   "match": true
+  },
+  "src/home41-layout.js": {
+   "local": "e47365b6561803fe",
+   "live": "e47365b6561803fe",
+   "match": true
+  },
+  "src/memo-panel.js": {
+   "local": "4b3850bf235e5840",
+   "live": "4b3850bf235e5840",
+   "match": true
+  },
+  "src/mobile.js": {
+   "local": "9b6e950f5bc8554a",
+   "live": "9b6e950f5bc8554a",
+   "match": true
+  },
+  "src/nlp.js": {
+   "local": "3d6d9d1250649192",
+   "live": "3d6d9d1250649192",
+   "match": true
+  },
+  "src/question-generator.js": {
+   "local": "b7f2d75b4444ea74",
+   "live": "b7f2d75b4444ea74",
+   "match": true
+  },
+  "src/store.js": {
+   "local": "40abea23e95a9120",
+   "live": "40abea23e95a9120",
+   "match": true
+  },
+  "src/sync.js": {
+   "local": "015f62cfbfe61a0e",
+   "live": "015f62cfbfe61a0e",
+   "match": true
+  },
+  "src/timewidgets.js": {
+   "local": "a74a5953ca4bd9c8",
+   "live": "a74a5953ca4bd9c8",
+   "match": true
+  },
+  "src/workspace.js": {
+   "local": "51b0b3aa9720c8e0",
+   "live": "51b0b3aa9720c8e0",
+   "match": true
+  },
+  "tests/r41-selftest.html": {
+   "local": "791ce7c03823f154",
+   "live": "791ce7c03823f154",
+   "match": true
+  },
+  "tests/r40-selftest.html": {
+   "local": "a468ba7bd58de25b",
+   "live": "a468ba7bd58de25b",
+   "match": true
+  }
+ },
+ "sha256_ok": 21,
+ "sha256_total": 21,
+ "selftest": {
+  "passed": 112,
+  "failed": 0,
+  "total": 112,
+  "page_errors": [],
+  "failed_results": []
+ },
+ "hybridCanvasToHome": {
+  "theme": "hybrid",
+  "body": "today-mode",
+  "tvParent": "app-shell",
+  "tvBg": "rgb(241, 245, 249)",
+  "topbar": [
+   1018,
+   0,
+   400,
+   48
+  ],
+  "nav": [
+   0,
+   58,
+   56,
+   842
+  ],
+  "navInnerBg": "rgb(15, 23, 42)",
+  "efpNav": "h41-rail-inner@NAV",
+  "efpTheme": "[object SVGAnimatedString]@TOPBAR",
+  "swRect": [
+   1132,
+   11,
+   28,
+   26
+  ],
+  "brand": [
+   76,
+   10,
+   84,
+   34
+  ],
+  "brandNameColor": "rgb(29, 78, 216)"
+ },
+ "canvasTabClick": {
+  "pt": {
+   "x": 596.1484375,
+   "y": 732.5,
+   "rect": [
+    566,
+    721,
+    61,
+    23
+   ]
+  },
+  "elementFromPoint": "tw-tab | TAB",
+  "after": {
+   "tab": "stopwatch",
+   "panes": [
+    [
+     "timer",
+     false,
+     "none"
+    ],
+    [
+     "stopwatch",
+     true,
+     "flex"
+    ]
+   ],
+   "tabs": [
+    [
+     "timer",
+     false
+    ],
+    [
+     "stopwatch",
+     true
+    ]
+   ],
+   "stoppedText": "00:00"
+  }
+ },
+ "canvasMiniInPlace": {
+  "fw": {
+   "l": 424,
+   "t": 708,
+   "w": 280,
+   "h": 142,
+   "cx": 564,
+   "cy": 779
+  },
+  "fwBg": "rgba(0, 0, 0, 0)",
+  "fwCls": "ws-widget ws-w-focus is-autoh ws-w-focus-clean is-screen-fixed is-mini",
+  "float": {
+   "l": 478,
+   "t": 718,
+   "w": 172,
+   "h": 168,
+   "cx": 564,
+   "cy": 802
+  },
+  "floatPos": "fixed",
+  "floatZ": "390",
+  "body": "canvas-mode tw-float-on",
+  "before": {
+   "l": 424,
+   "t": 708,
+   "w": 280,
+   "h": 187,
+   "cx": 564,
+   "cy": 802
+  },
+  "delta": {
+   "dx": 0,
+   "dy": 0
+  }
+ },
+ "calendarDot": {
+  "w": "4px",
+  "h": "4px",
+  "bottom": "3px",
+  "gap": 1.4,
+  "dotTop": 372.75,
+  "cellBottom": 379.75,
+  "insideCircle": true
+ },
+ "page_errors": []
+}
