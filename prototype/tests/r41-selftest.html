@@ -240,9 +240,10 @@ async function runPc() {
   await sleep(250);
   const pickedTitle = $('.h41-side-title', pc).innerText.replace(/\n/g, ' ');
   const pickedRows = $$('#h41-side .h41-item', pc).map((r) => r.querySelector('.h41-item-title').textContent);
-  add('A17 캘린더 다른 날짜 클릭 → 그 날짜 일정으로 목록 갱신 · 선택한 날 표시',
-    !!cell && /01\.03/.test(pickedTitle) && pickedRows.length === 1 && pickedRows[0] === '피플랜 모바일 구상' && /01\.03/.test($('.h41-cal-sel', pc).innerText),
-    pickedTitle + ' | ' + pickedRows.join(','));
+  const pickedSel = $$('.h41-cal-day.is-sel', pc).map((c) => c.dataset.date);
+  add('A17 캘린더 다른 날짜 클릭 → 그 날짜 일정으로 목록 갱신 · 선택한 날 표시(링) · 선택한 날 줄 없음',
+    !!cell && /01\.03/.test(pickedTitle) && pickedRows.length === 1 && pickedRows[0] === '피플랜 모바일 구상' && pickedSel.length === 1 && /01-03$/.test(pickedSel[0]) && !$('.h41-cal-sel', pc),
+    pickedTitle + ' | ' + pickedRows.join(',') + ' | sel=' + pickedSel.join(','));
   const backBtn = $('[data-h41-act="upcoming-back"]', pc);
   if (backBtn) backBtn.click();
   await sleep(200);
@@ -403,44 +404,63 @@ async function runPc() {
     const it = SV(pc).items[id];
     add('D1 오늘 → 미정 드래그: 날짜 해제(dueAt/scheduledAt null) · 미정 목록으로 이동', it && !it.dueAt && !it.scheduledAt && !!$(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc), JSON.stringify({ due: it && it.dueAt, sched: it && it.scheduledAt }));
   }
-  // D2: 미정 → 다가오는 일정: 맨 위 00.00 + 날짜 입력 자동 오픈
+  // D2: 미정 → 다가오는 일정: 맨 위 00.00 · 제목 그대로 · 📅 버튼 눌림 · 미니 달력 팝오버 즉시 열림(r42)
   {
     const id = $$('#h41-unsched .h41-item', pc)[0].dataset.h41Item;
     const src = $(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc);
     fireDrag(pc, src, $('.h41-upcoming', pc));
-    await sleep(400);
+    await sleep(450);
     const firstRow = $('#h41-side .h41-list-upcoming .h41-item', pc);
-    const inp = $('.h41-date-input', pc);
-    add('D2 미정 → 다가오는 일정 드래그: 맨 위에 00.00으로 올라오고 날짜 선택 입력이 즉시 열림(포커스)',
-      !!firstRow && firstRow.dataset.h41Item === id && firstRow.querySelector('.h41-item-date').textContent === '00.00' && !!inp && doc.activeElement === inp,
-      JSON.stringify({ first: firstRow && firstRow.dataset.h41Item === id, label: firstRow && firstRow.querySelector('.h41-item-date').textContent, input: !!inp, focused: !!inp && doc.activeElement === inp }));
-    if (inp) {
-      inp.value = addDaysStr(win, today, 5);
-      inp.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const pop = $('.h41-date-pop', pc);
+    const dbtn = firstRow && firstRow.querySelector('.h41-date-btn');
+    const ttl = firstRow && firstRow.querySelector('.h41-item-title');
+    add('D2 미정 → 다가오는 일정 드래그: 맨 위 00.00 · 제목 그대로 보임 · 📅 버튼 눌림 · 미니 달력 팝오버 즉시 열림(네이티브 날짜입력 없음)',
+      !!firstRow && firstRow.dataset.h41Item === id && firstRow.querySelector('.h41-item-date').textContent === '00.00' && !!ttl && !!ttl.offsetWidth && !!dbtn && dbtn.classList.contains('is-on') && !!pop && !pop.hidden && pop.querySelectorAll('.h41-dp-day').length >= 28 && !$('.h41-date-input', pc),
+      JSON.stringify({ first: firstRow && firstRow.dataset.h41Item === id, title: ttl && ttl.textContent, btnOn: !!(dbtn && dbtn.classList.contains('is-on')), pop: !!pop && !pop.hidden, days: pop && pop.querySelectorAll('.h41-dp-day').length }));
+    let picked = null;
+    if (pop && !pop.hidden) {
+      const want = addDaysStr(win, today, 5);
+      let target = $(`.h41-date-pop .h41-dp-day[data-h41-dp-date="${want}"]`, pc);
+      let tries = 0;
+      while (!target && tries < 2) {
+        const nx = $('.h41-date-pop [data-h41-dp-nav="1"]', pc);
+        if (!nx) break;
+        nx.click(); await sleep(150);
+        target = $(`.h41-date-pop .h41-dp-day[data-h41-dp-date="${want}"]`, pc);
+        tries += 1;
+      }
+      picked = target ? want : null;
+      if (target) target.click();
       await sleep(350);
       const it = SV(pc).items[id];
       const row = $(`#h41-side .h41-item[data-h41-item="${id}"]`, pc);
-      add('D3 날짜 선택 → 00.00 자리에 점 표기 날짜(MM.DD) 반영 · 다가오는 일정으로 확정', it && it.dueAt === addDaysStr(win, today, 5) && !!row && /^\d{2}\.\d{2}$/.test(row.querySelector('.h41-item-date').textContent) && !$('.h41-date-input', pc), JSON.stringify({ due: it && it.dueAt, label: row && row.querySelector('.h41-item-date').textContent }));
+      const mmdd = it && it.dueAt ? it.dueAt.slice(5).replace('-', '.') : '';
+      let dotCell = picked ? $(`.h41-cal-day[data-date="${picked}"].has-items`, pc) : null;
+      if (picked && !dotCell) { const nx = $('#h41-side [data-h41-act="cal-next"]', pc); if (nx) { nx.click(); await sleep(220); dotCell = $(`.h41-cal-day[data-date="${picked}"].has-items`, pc); } }
+      add('D3 미니 달력에서 날짜 클릭 → 그 날짜(MM.DD)로 확정 · 팝오버 닫힘 · 달력에 점 표시',
+        !!picked && it && it.dueAt === picked && !!row && row.querySelector('.h41-item-date').textContent === mmdd && (!$('.h41-date-pop', pc) || $('.h41-date-pop', pc).hidden) && !!dotCell,
+        JSON.stringify({ due: it && it.dueAt, picked, label: row && row.querySelector('.h41-item-date').textContent, dot: !!dotCell }));
       // D4: 다가오는 일정 → 오늘
       const src2 = $(`#h41-side .h41-item[data-h41-item="${id}"]`, pc);
       fireDrag(pc, src2, $('#h41-today', pc));
       await sleep(350);
       const it2 = SV(pc).items[id];
       add('D4 다가오는 일정 → 오늘 드래그: 오늘 날짜로 이동', it2 && it2.dueAt === today && !!$(`#h41-today .h41-item[data-h41-item="${id}"]`, pc), JSON.stringify({ due: it2 && it2.dueAt }));
-    } else add('D3 날짜 선택 → 00.00 자리에 점 표기 날짜(MM.DD) 반영', false, 'no date input');
+    } else add('D3 미니 달력에서 날짜 클릭', false, 'no popover');
   }
-  // D5: 오늘 → 다가오는 일정 (00.00 + 입력)
+  // D5: 오늘 → 다가오는 일정 (00.00 + 📅 미니 달력 팝오버 → Esc 취소)
   {
     const id = $$('#h41-today .h41-item', pc).map((r) => r.dataset.h41Item).find((x) => SV(pc).items[x] && SV(pc).items[x].title === '장덕 광고 예약률 확인');
     const src = $(`#h41-today .h41-item[data-h41-item="${id}"]`, pc);
     fireDrag(pc, src, $('.h41-upcoming', pc));
-    await sleep(400);
+    await sleep(450);
     const firstRow = $('#h41-side .h41-list-upcoming .h41-item', pc);
-    add('D5 오늘 → 다가오는 일정 드래그도 맨 위 00.00 + 날짜 선택 입력 자동 오픈', !!firstRow && firstRow.dataset.h41Item === id && firstRow.querySelector('.h41-item-date').textContent === '00.00' && !!$('.h41-date-input', pc), firstRow && firstRow.querySelector('.h41-item-date').textContent);
-    const inp = $('.h41-date-input', pc);
-    if (inp) { inp.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await sleep(300); }
+    const pop = $('.h41-date-pop', pc);
+    add('D5 오늘 → 다가오는 일정 드래그도 맨 위 00.00 + 📅 눌림 + 미니 달력 팝오버 자동 열림', !!firstRow && firstRow.dataset.h41Item === id && firstRow.querySelector('.h41-item-date').textContent === '00.00' && !!firstRow.querySelector('.h41-date-btn.is-on') && !!pop && !pop.hidden, firstRow && firstRow.querySelector('.h41-item-date').textContent);
+    doc.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await sleep(300);
     const it = SV(pc).items[id];
-    add('D6 날짜 선택 Esc 취소 → 미정으로 복귀(날짜 없음 · 입력 닫힘)', it && !it.dueAt && !!$(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc) && !$('.h41-date-input', pc), JSON.stringify({ due: it && it.dueAt }));
+    add('D6 날짜 선택 Esc 취소 → 미정으로 복귀(날짜 없음 · 팝오버 닫힘)', it && !it.dueAt && !!$(`#h41-unsched .h41-item[data-h41-item="${id}"]`, pc) && (!$('.h41-date-pop', pc) || $('.h41-date-pop', pc).hidden), JSON.stringify({ due: it && it.dueAt }));
   }
 
   /* ================= E. 회귀 보존 ================= */
@@ -518,6 +538,124 @@ async function runPc() {
   }
   // E7: 페이지 오류 0
   add('E7 페이지 오류 0', errs.length === 0, JSON.stringify(errs.slice(0, 3)));
+
+  /* ================= F. r42 추가 검증 ================= */
+  // F1: 레일 로고(공식 P. 캐릭터 SVG) + 호버 시 P.Plan 블루 워드마크
+  {
+    const glyph = $('.h41-brand-glyph', pc);
+    const mark = glyph && glyph.querySelector('.h41-brand-p');
+    const dotc = glyph && glyph.querySelector('.h41-brand-dotc');
+    const ws = $('.h41-brand-word', pc);
+    const gr = glyph ? glyph.getBoundingClientRect() : null;
+    add('F1 레일 로고: 공식 P. 캐릭터 SVG(눈 2개·카운터 홈·아래 점) · 56px 레일 안 잘림 없이 표시 · 펼치면 P.Plan 워드마크',
+      !!glyph && !!mark && !!dotc && glyph.querySelectorAll('.h41-brand-eye').length === 2 && !!gr && gr.width > 14 && gr.height > 20 && gr.left >= 0 && gr.right <= 56 && gr.top >= 0 && gr.bottom <= 56 && !!ws && ws.textContent === 'P.Plan',
+      JSON.stringify({ glyph: !!glyph, eyes: glyph && glyph.querySelectorAll('.h41-brand-eye').length, rect: gr && [Math.round(gr.left), Math.round(gr.top), Math.round(gr.width), Math.round(gr.height)], word: ws && ws.textContent }));
+  }
+  // F2: 다가오는 일정 헤더 + 빠른 추가(내일 날짜)
+  {
+    const addBtn = $('#h41-side .h41-side-head .h41-add-btn', pc);
+    if (addBtn) { addBtn.click(); await sleep(250); }
+    const inp = $('#h41-side .h41-quick-input', pc);
+    const ph = inp ? inp.placeholder : '';
+    if (inp) { inp.value = 'r42 내일 일정 추가'; }
+    const form = $('#h41-side .h41-quick', pc);
+    if (form) form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+    await sleep(400);
+    const created = Object.values(SV(pc).items).find((i) => i.title === 'r42 내일 일정 추가');
+    const tm = addDaysStr(win, today, 1);
+    add('F2 다가오는 일정 헤더 + 빠른 추가: 슬림 입력 → Enter로 내일 날짜 일정 생성 · 입력 닫힘',
+      !!addBtn && !!inp && /내일/.test(ph) && !!created && created.dueAt === tm && created.scheduledAt === tm && !!$(`#h41-side .h41-item[data-h41-item="${created.id}"]`, pc) && !$('#h41-side .h41-quick-input', pc),
+      JSON.stringify({ inp: !!inp, ph, due: created && created.dueAt, expect: tm }));
+  }
+  // F3: 캘린더 날짜 선택 → MM.DD 일정 헤더 + 빠른 추가(그 날짜) · 선택한 날 줄 없음
+  {
+    const nextBtn = $('#h41-side [data-h41-act="cal-next"]', pc);
+    if (nextBtn) nextBtn.click(); await sleep(200);
+    const cells = $$('.h41-cal-day', pc).filter((c) => c.dataset.date && c.dataset.date > today);
+    const cell = cells[Math.min(9, cells.length - 1)];
+    const ds = cell ? cell.dataset.date : '';
+    if (cell) cell.click(); await sleep(250);
+    const hasSelLine = !!$('.h41-cal-sel', pc);
+    const addBtn = $('#h41-side .h41-side-head .h41-add-btn', pc);
+    if (addBtn) addBtn.click(); await sleep(250);
+    const inp = $('#h41-side .h41-quick-input', pc);
+    if (inp) inp.value = 'r42 선택일 일정 추가';
+    const form = $('#h41-side .h41-quick', pc);
+    if (form) form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+    await sleep(400);
+    const created = Object.values(SV(pc).items).find((i) => i.title === 'r42 선택일 일정 추가');
+    add('F3 날짜 선택 → MM.DD 일정 헤더 + 빠른 추가가 그 날짜로 생성 · 달력 점 표시 · "선택한 날" 줄 없음',
+      !!cell && /\d{2}\.\d{2} 일정/.test($('.h41-side-title', pc).innerText) && !hasSelLine && !!created && created.dueAt === ds && created.scheduledAt === ds && !!$(`.h41-cal-day[data-date="${ds}"].has-items`, pc),
+      JSON.stringify({ ds, created: created && created.dueAt, selLine: hasSelLine }));
+  }
+  // F4: 선택한 날짜에 드롭 → 즉시 그 날짜로 (00.00 없이)
+  {
+    const today2 = ST(pc).today();
+    const cells = $$('.h41-cal-day', pc).filter((c) => c.dataset.date && c.dataset.date > today2);
+    const cell = cells[Math.min(4, cells.length - 1)];
+    const ds = cell ? cell.dataset.date : '';
+    if (cell) cell.click(); await sleep(250);
+    const srcRow = $$('#h41-unsched .h41-item', pc)[0];
+    const id = srcRow ? srcRow.dataset.h41Item : null;
+    if (srcRow) fireDrag(pc, srcRow, $('.h41-upcoming', pc));
+    await sleep(400);
+    const it = id ? SV(pc).items[id] : null;
+    add('F4 날짜 선택 상태에서 미정 → 우측 드롭: 00.00 없이 그 날짜로 즉시 이동 · 팝오버 없음',
+      !!it && it.dueAt === ds && !!$(`#h41-side .h41-item[data-h41-item="${id}"]`, pc) && (!$('.h41-date-pop', pc) || $('.h41-date-pop', pc).hidden),
+      JSON.stringify({ ds, due: it && it.dueAt }));
+  }
+  // F5: 달력 날짜 칸에 직접 드롭 → 그 날짜로
+  {
+    const today3 = ST(pc).today();
+    // 선택 해제(다가오는 일정으로 복귀) 후에 셀에 직접 드롭
+    const back = $('#h41-side [data-h41-act="upcoming-back"]', pc);
+    if (back) back.click(); await sleep(250);
+    const calCells = $$('.h41-cal-day', pc).filter((c) => c.dataset.date && c.dataset.date > today3);
+    const dropCell = calCells[Math.min(6, calCells.length - 1)];
+    const srcRow = $$('#h41-unsched .h41-item', pc)[0];
+    const id = srcRow ? srcRow.dataset.h41Item : null;
+    if (srcRow && dropCell) fireDrag(pc, srcRow, dropCell);
+    await sleep(400);
+    const it = id ? SV(pc).items[id] : null;
+    add('F5 미정 → 달력 날짜 칸 직접 드롭: 즉시 그 날짜로 이동 · 점 표시',
+      !!it && !!dropCell && it.dueAt === dropCell.dataset.date && !!$(`#h41-side .h41-item[data-h41-item="${id}"]`, pc) && (!$('.h41-date-pop', pc) || $('.h41-date-pop', pc).hidden),
+      JSON.stringify({ due: it && it.dueAt, expect: dropCell && dropCell.dataset.date }));
+  }
+  // F6: 우측 캘린더 아래 컴팩트 집중 도구 + ⏱ 모달 단일 상태
+  {
+    const w = $('.h41-focus-widget .tw-focus', pc);
+    const play = w && w.querySelector('[data-tw-act="toggle"]');
+    const t0 = w && w.querySelector('[data-tw-time="timer"]').textContent;
+    if (play) play.click();
+    await sleep(1100);
+    const t1 = w && w.querySelector('[data-tw-time="timer"]').textContent;
+    const running = w && w.classList.contains('is-timer-running');
+    $('#home-nav [data-h41-nav="timer"]', pc).click();
+    await sleep(300);
+    const modalOpen = !$('#h41-timer-modal', pc).hidden;
+    const same = modalOpen && $('#h41-timer-modal [data-tw-time="timer"]', pc).textContent === t1;
+    $('#h41-timer-close', pc).click();
+    const stop = w && w.querySelector('[data-tw-act="toggle"]');
+    if (stop) stop.click();
+    await sleep(250);
+    add('F6 우측 캘린더 아래 컴팩트 집중 도구(타이머·스톱워치) 동작 · ⏱ 모달과 같은 상태 공유',
+      !!w && !!play && t0 === '30:00' && running && t1 !== t0 && modalOpen && same && w && !w.classList.contains('is-timer-running'),
+      JSON.stringify({ t0, t1, running, modalOpen, same }));
+  }
+  // F7: 달력 점 시인성(5px) + 레이아웃(본문 최대 1440px 중앙 정렬 · 진행률 카드 컴팩트)
+  {
+    const dot = $('.h41-cal-day.has-items', pc);
+    const dotCs = dot ? win.getComputedStyle(dot, '::after') : null;
+    const main = $('.h41-main', pc);
+    const mr = main.getBoundingClientRect();
+    const pc2 = $('.h41-progress-card', pc);
+    const pcr = pc2 ? pc2.getBoundingClientRect() : null;
+    const side = $('#h41-side', pc).getBoundingClientRect();
+    const proj = $('#h41-projects', pc).getBoundingClientRect();
+    add('F7 r42 레이아웃: 본문 최대 1440px · 진행률 카드 컴팩트(≈214px) · 우측 캘린더가 프로젝트 행과 같은 바닥선 · 달력 점 5px',
+      Math.round(mr.width) <= 1440 && Math.abs(mr.left - mr.right + mr.width) <= 1 && !!pcr && pcr.height <= 240 && Math.abs(side.bottom - proj.bottom) <= 2 && !!dotCs && dotCs.width === '5px' && dotCs.height === '5px',
+      JSON.stringify({ mainW: Math.round(mr.width), pcH: pcr && Math.round(pcr.height), sideB: Math.round(side.bottom), projB: Math.round(proj.bottom), dot: dotCs && dotCs.width }));
+  }
 }
 
 function addDaysStr(win, dateStr, n) {

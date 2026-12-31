@@ -17,9 +17,9 @@ import {
   getProjectProgress,
   getChildrenIds,
   isProjectItem,
-} from './store.js?v=r17-20261231a';
-import { twFocusHtml } from './timewidgets.js?v=r17-20261231a';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231a';
+} from './store.js?v=r17-20261231b';
+import { twFocusHtml, initTimeWidgets } from './timewidgets.js?v=r17-20261231b';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231b';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 
@@ -40,6 +40,7 @@ const IC = {
   close: svg('<path d="M6 6l12 12M18 6 6 18"/>', 16),
   star: svg('<path d="m12 2.5 2.2 6.6 6.8.1-5.5 4 2 6.6L12 15.9 6.5 19.8l2-6.6-5.5-4 6.8-.1L12 2.5Z"/>', 15),
   clock: svg('<circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5"/>', 16),
+  cal: svg('<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', 14),
 };
 
 function pad2(n) { return String(n).padStart(2, '0'); }
@@ -103,6 +104,12 @@ export function createHome41(props) {
     })
     : null;
 
+  /* r42: 집중 도구(타이머·스톱워치) — 우측 캘린더 아래 컴팩트 위젯과 ⏱ 모달이 timewidgets 단일 상태를 공유하도록 초기화 */
+  initTimeWidgets({
+    store,
+    ui: { toast: ui.toast, openInlineEditor: ui.openInlineEditor },
+  });
+
   /* r41: 상단바 자연어 입력 폼을 홈 본문 바로 아래 슬롯으로 이동(같은 DOM · 기존 app.js 제출 핸들러 그대로) */
   const nlpForm = document.getElementById('nlp-form');
   const nlpSlot = document.getElementById('h41-nlp-slot');
@@ -118,7 +125,9 @@ export function createHome41(props) {
   let dragItem = null; // {id, from}
   let dragProj = null; // {id}
   let pendingDate = []; // 미정/오늘 → 다가오는 일정 드롭 직후 00.00 대기 ids
-  let pickerFor = null; // 날짜 선택 입력을 띄울 id
+  let pickerFor = null; // 날짜 선택 미니 달력을 띄울 id
+  let pickerCal = null; // 미니 달력에 보이는 달 {y, m}
+  let datePopEl = null;
   let calView = null; // {y, m}
   let selectedDate = null; // null → 다가오는 일정 목록
   let pillOpen = false;
@@ -289,23 +298,20 @@ export function createHome41(props) {
     const o = opts || {};
     const done = it.status === 'done';
     const due = effectiveDueAt(it);
-    const isPending = o.zone === 'upcoming' && pendingDate.includes(it.id);
+    const isPending = o.zone === 'upcoming' && pendingDate.includes(it.id) && !due;
+    const picked = o.zone === 'upcoming' && pickerFor === it.id;
     const dateLabel = isPending ? '00.00' : (o.showDate && due ? dotDate(due) : '');
     const dateHtml = o.zone === 'upcoming'
-      ? `<button type="button" class="h41-item-date${isPending ? ' is-pending' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" title="날짜 변경">${dateLabel}</button>`
+      ? `<button type="button" class="h41-item-date${isPending ? ' is-pending' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" title="날짜 변경" aria-label="날짜 변경 ${dateLabel}">${dateLabel}</button>${(isPending || picked) ? `<button type="button" class="h41-date-btn${picked ? ' is-on' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" aria-pressed="${picked ? 'true' : 'false'}" aria-label="${isPending ? '날짜 선택' : '날짜 변경'}" title="${isPending ? '날짜 선택' : '날짜 변경'}">${IC.cal}</button>` : ''}`
       : '';
     const titleHtml = hmRename && hmRename.id === it.id
       ? `<input type="text" class="h41-item-rename" data-h41-rename="${esc(it.id)}" value="${esc(it.title)}" aria-label="제목 수정" autocomplete="off" />`
       : `<button type="button" class="h41-item-title" data-h41-act="title" data-id="${esc(it.id)}" title="${esc(it.title)} — 완료 전환">${esc(it.title)}</button>`;
-    const dateInput = isPending && pickerFor === it.id
-      ? `<input type="date" class="h41-date-input" data-h41-date-input="${esc(it.id)}" min="${esc(o.today || '')}" aria-label="날짜 선택" />`
-      : '';
     return `<li class="h41-item${done ? ' is-done' : ''}${isPending ? ' is-pending' : ''}" data-h41-item="${esc(it.id)}" data-h41-zone="${esc(o.zone || 'today')}" draggable="true">
       <button type="button" class="h41-check${done ? ' is-on' : ''}" data-h41-act="check" data-id="${esc(it.id)}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? IC.check : ''}</button>
       ${dateHtml}
       ${titleHtml}
       ${it.important ? `<span class="h41-star" title="중요" aria-label="중요">${IC.star}</span>` : ''}
-      ${dateInput}
       <span class="h41-item-acts">
         <button type="button" class="h41-item-btn" data-h41-act="rename" data-id="${esc(it.id)}" title="제목 수정" aria-label="제목 수정">${IC.edit}</button>
         <button type="button" class="h41-item-btn" data-h41-act="delete" data-id="${esc(it.id)}" title="삭제" aria-label="삭제">${IC.trash}</button>
@@ -315,7 +321,11 @@ export function createHome41(props) {
 
   function quickFormHtml(key) {
     if (quickOpen !== key) return '';
-    const ph = key === 'today' ? '오늘 할 일 추가 후 Enter' : '날짜 없는 할 일 추가 후 Enter';
+    const ph = key === 'today'
+      ? '오늘 할 일 추가 후 Enter'
+      : key === 'side'
+        ? (selectedDate ? `${dotDate(selectedDate)} 일정 추가 후 Enter` : '내일 일정 추가 후 Enter')
+        : '날짜 없는 할 일 추가 후 Enter';
     return `<form class="h41-quick" data-h41-qform="${key}" autocomplete="off">
       <input type="text" class="h41-quick-input" data-h41-qinput="${key}" value="${esc(quickDraft)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off" />
       <button type="submit" class="h41-quick-submit">추가</button>
@@ -444,7 +454,6 @@ export function createHome41(props) {
       const isSel = ds === (selectedDate || today);
       cells.push(`<button type="button" class="h41-cal-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${dateCounts[ds] ? ' has-items' : ''}" data-h41-act="cal-pick" data-date="${ds}" aria-label="${calView.m}월 ${d}일${isToday ? ' (오늘)' : ''}${dateCounts[ds] ? ` · 일정 ${dateCounts[ds]}개` : ''}" aria-pressed="${isSel ? 'true' : 'false'}">${d}</button>`);
     }
-    const selTxt = selectedDate || today;
     const showingDay = !!(selectedDate && selectedDate !== today);
     let listTitle = '다가오는 일정';
     let listCount = m.upcoming.length;
@@ -477,16 +486,23 @@ export function createHome41(props) {
           ${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="h41-cal-dow" role="columnheader">${w}</span>`).join('')}
           ${cells.join('')}
         </div>
-        <div class="h41-cal-sel">선택한 날 · <b>${dotDate(selTxt)}</b></div>
       </div>
       <div class="h41-upcoming" data-h41-zone="upcoming">
         <header class="h41-side-head">
           <h2 class="h41-side-title">${listTitle} <span class="h41-count">${listCount}</span></h2>
-          ${showingDay ? '<button type="button" class="h41-link-btn h41-back-btn" data-h41-act="upcoming-back">다가오는 일정</button>' : ''}
+          <div class="h41-side-acts">
+            ${showingDay ? '<button type="button" class="h41-link-btn h41-back-btn" data-h41-act="upcoming-back">다가오는 일정</button>' : ''}
+            <button type="button" class="h41-add-btn" data-h41-act="quick-open" data-key="side" title="${showingDay ? `${dotDate(selectedDate)} 일정 추가` : '다가오는 일정 추가'}" aria-label="${showingDay ? `${dotDate(selectedDate)} 일정 추가` : '다가오는 일정 추가'}">${IC.plus}</button>
+          </div>
         </header>
+        ${quickFormHtml('side')}
         <ul class="h41-list h41-list-upcoming" data-h41-list="upcoming">${rowsHtml}</ul>
         ${listCount || (!showingDay && pendingDate.length) ? '' : `<div class="h41-empty">${showingDay ? '이 날은 일정이 없어요.' : '다가오는 일정이 없어요.'}</div>`}
+      </div>
+      <div class="h41-focus-widget" data-h41-focus-widget="1" aria-label="집중 도구">
+        ${twFocusHtml()}
       </div>`;
+    syncDatePopover();
   }
 
   /* ------------------------------ 프로젝트 캐러셀 --------------------------- */
@@ -752,6 +768,10 @@ export function createHome41(props) {
     if (key === 'today') {
       store.addItem({ title, dueAt: today, scheduledAt: today, category: 'life', source: 'manual' }, { label: '오늘 할 일 추가' });
       toast(`‘${title}’을(를) 오늘 할 일에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
+    } else if (key === 'side') {
+      const target = selectedDate || addDays(today, 1);
+      store.addItem({ title, dueAt: target, scheduledAt: target, category: 'life', source: 'manual' }, { label: selectedDate ? '일정 추가' : '다가오는 일정 추가' });
+      toast(`‘${title}’을(를) ${dotDate(target)} 일정에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
     } else {
       store.addItem({ title, category: 'life', source: 'manual' }, { label: '미정 할 일 추가' });
       toast(`‘${title}’을(를) 미정에 추가했어요.`, 'success', { actionLabel: '실행 취소', onAction: () => { store.undo(); } });
@@ -907,6 +927,19 @@ export function createHome41(props) {
     projMenu = menu;
   }
 
+  /* 날짜로 바로 이동(r42: 선택한 날짜에 드롭 · 달력 셀에 드롭) */
+  function moveToDate(id, date) {
+    const st = store.getState();
+    const it = st.items[id];
+    if (!it || !date) return;
+    if (effectiveDueAt(it) === date) { pendingDate = pendingDate.filter((x) => x !== id); if (pickerFor === id) pickerFor = null; return; }
+    store.updateItem(id, { dueAt: date, scheduledAt: date }, { label: '날짜 지정' });
+    pendingDate = pendingDate.filter((x) => x !== id);
+    if (pickerFor === id) pickerFor = null;
+    toast(`‘${it.title}’을(를) ${dotDate(date)} 일정으로 옮겼어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+    render();
+  }
+
   /* 날짜 이동: 오늘 · 미정 · 다가오는 일정 */
   function moveToZone(id, zone) {
     const st = store.getState();
@@ -933,13 +966,14 @@ export function createHome41(props) {
       return;
     }
     if (zone === 'upcoming') {
+      // r42: 날짜를 콕 집어 선택한 상태라면 끌어다 놓은 즉시 그 날짜 일정으로 들어간다
+      if (selectedDate) { moveToDate(id, selectedDate); return; }
       if (cur && cur > today) return; // 이미 다가오는 일정
       if (cur) store.updateItem(id, { dueAt: null, scheduledAt: null }, { label: '다가오는 일정으로 이동' });
       pendingDate = [id].concat(pendingDate.filter((x) => x !== id));
       pickerFor = id;
+      pickerCal = null; // r42: 미니 달력은 오늘 달부터
       render();
-      const inp = root.querySelector(`[data-h41-date-input="${id}"]`);
-      if (inp && inp.focus) inp.focus();
       toast(`‘${it.title}’ — 날짜를 선택하면 다가오는 일정에 들어가요.`);
     }
   }
@@ -947,6 +981,7 @@ export function createHome41(props) {
   function applyPendingDate(id, dateStr) {
     pendingDate = pendingDate.filter((x) => x !== id);
     if (pickerFor === id) pickerFor = null;
+    hideDatePopover();
     const today = store.today();
     if (!dateStr) { render(); return; }
     if (dateStr <= today) {
@@ -956,6 +991,77 @@ export function createHome41(props) {
       store.updateItem(id, { dueAt: dateStr, scheduledAt: dateStr }, { label: '날짜 지정' });
     }
     render();
+  }
+
+  /* r42: 미니 달력 팝오버 — 행의 00.00 옆 📅 버튼 아래에 붙는다(제목을 가리지 않는다) */
+  function hideDatePopover() {
+    if (datePopEl) { datePopEl.hidden = true; datePopEl.innerHTML = ''; }
+  }
+  function ensureDatePop() {
+    if (datePopEl) return datePopEl;
+    datePopEl = document.createElement('div');
+    datePopEl.className = 'h41-date-pop';
+    datePopEl.setAttribute('role', 'dialog');
+    datePopEl.setAttribute('aria-label', '날짜 선택');
+    datePopEl.hidden = true;
+    document.body.appendChild(datePopEl);
+    datePopEl.addEventListener('click', (e) => {
+      const nav = e.target && e.target.closest ? e.target.closest('[data-h41-dp-nav]') : null;
+      if (nav) {
+        e.preventDefault();
+        const d = new Date(pickerCal.y, pickerCal.m - 1 + Number(nav.dataset.h41DpNav), 1);
+        pickerCal = { y: d.getFullYear(), m: d.getMonth() + 1 };
+        if (pickerFor) openDatePopover(pickerFor);
+        return;
+      }
+      const day = e.target && e.target.closest ? e.target.closest('[data-h41-dp-date]') : null;
+      if (day) {
+        e.preventDefault();
+        if (pickerFor) applyPendingDate(pickerFor, day.dataset.h41DpDate);
+      }
+    });
+    return datePopEl;
+  }
+  function openDatePopover(id) {
+    const it = store.getState().items[id];
+    const today = store.today();
+    if (!it) { hideDatePopover(); pickerFor = null; return; }
+    const due = effectiveDueAt(it);
+    if (!pickerCal) {
+      const p = String(due || today).split('-').map(Number);
+      pickerCal = { y: p[0], m: p[1] };
+    }
+    const e = ensureDatePop();
+    const first = new Date(pickerCal.y, pickerCal.m - 1, 1);
+    const daysInMonth = new Date(pickerCal.y, pickerCal.m, 0).getDate();
+    const startDow = first.getDay();
+    const cells = [];
+    for (let i = 0; i < startDow; i += 1) cells.push('<span class="h41-dp-blank" aria-hidden="true"></span>');
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const ds = `${pickerCal.y}-${pad2(pickerCal.m)}-${pad2(d)}`;
+      const isToday = ds === today;
+      const isSel = ds === due;
+      cells.push(`<button type="button" class="h41-dp-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${ds < today ? ' is-past' : ''}" data-h41-dp-date="${ds}" aria-label="${pickerCal.m}월 ${d}일${isToday ? ' (오늘)' : ''}"${isSel ? ' aria-pressed="true"' : ''}>${d}</button>`);
+    }
+    e.innerHTML = `<div class="h41-dp-head"><button type="button" class="h41-dp-arrow" data-h41-dp-nav="-1" aria-label="이전 달" title="이전 달">${IC.chevL}</button><b class="h41-dp-title">${pickerCal.y}년 ${pickerCal.m}월</b><button type="button" class="h41-dp-arrow" data-h41-dp-nav="1" aria-label="다음 달" title="다음 달">${IC.chevR}</button></div>
+      <div class="h41-dp-grid">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="h41-dp-dow">${w}</span>`).join('')}${cells.join('')}</div>
+      <div class="h41-dp-foot">날짜를 고르면 바로 적용 · Esc 취소</div>`;
+    e.hidden = false;
+    const anchor = root.querySelector(`.h41-item[data-h41-item="${id}"] .h41-date-btn`) || root.querySelector(`.h41-item[data-h41-item="${id}"] .h41-item-date`);
+    if (anchor) {
+      const r = anchor.getBoundingClientRect();
+      const w = e.offsetWidth || 264;
+      const h = e.offsetHeight || 296;
+      const left = Math.min(Math.max(8, r.left - 12), (window.innerWidth || 1280) - w - 8);
+      let top = r.bottom + 6;
+      if (top + h > (window.innerHeight || 800) - 8) top = Math.max(8, r.top - h - 6);
+      e.style.left = `${left}px`;
+      e.style.top = `${top}px`;
+    }
+  }
+  function syncDatePopover() {
+    if (pickerFor) openDatePopover(pickerFor);
+    else hideDatePopover();
   }
 
   function handleAct(el) {
@@ -1007,12 +1113,17 @@ export function createHome41(props) {
     if (act === 'upcoming-back') { selectedDate = null; renderSide(model, store.getState(), store.today()); return; }
     if (act === 'pick-date') {
       if (!id) return;
+      const it = store.getState().items[id];
+      if (!it) return;
+      const cur = effectiveDueAt(it);
+      const today = store.today();
+      if (pickerFor === id) { applyPendingDate(id, ''); return; }
       pickerFor = id;
-      if (!pendingDate.includes(id)) pendingDate = [id].concat(pendingDate);
-      selectedDate = null;
+      if (!cur && !pendingDate.includes(id)) pendingDate = [id].concat(pendingDate);
+      const base = cur || selectedDate || today;
+      const p = String(base).split('-').map(Number);
+      pickerCal = { y: p[0], m: p[1] };
       render();
-      const inp = root.querySelector(`[data-h41-date-input="${id}"]`);
-      if (inp && inp.focus) inp.focus();
       return;
     }
     if (act === 'archive-put') {
@@ -1047,6 +1158,9 @@ export function createHome41(props) {
   root.addEventListener('click', (e) => {
     const t = e.target;
     if (!t || !t.closest) return;
+    // r42: 우측 컴팩트 집중 도구에서는 링 클릭 미니 전환을 쓰지 않는다(⏱ 모달의 미니 전환은 그대로)
+    const twActEarly = t.closest('[data-tw-act]');
+    if (twActEarly && twActEarly.dataset.twAct === 'mini-toggle' && twActEarly.closest('.h41-focus-widget')) { e.preventDefault(); e.stopPropagation(); return; }
     const pillBtn = t.closest('[data-h41-pill-act]');
     if (pillBtn) { e.preventDefault(); handlePillAct(pillBtn); return; }
     const nav = t.closest('[data-h41-nav]');
@@ -1079,17 +1193,10 @@ export function createHome41(props) {
     const t = e.target;
     if (t && t.classList && t.classList.contains('h41-quick-input')) quickDraft = t.value;
   });
-  root.addEventListener('change', (e) => {
-    const inp = e.target && e.target.closest ? e.target.closest('[data-h41-date-input]') : null;
-    if (inp) { applyPendingDate(inp.dataset.h41DateInput, inp.value); return; }
-  });
   root.addEventListener('keydown', (e) => {
     const t = e.target;
     if (!t || !t.classList) return;
-    if (t.classList.contains('h41-date-input')) {
-      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); applyPendingDate(t.dataset.h41DateInput, ''); }
-      else if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); applyPendingDate(t.dataset.h41DateInput, t.value); }
-    } else if (t.classList.contains('h41-quick-input') && e.key === 'Escape') {
+    if (t.classList.contains('h41-quick-input') && e.key === 'Escape') {
       e.preventDefault(); e.stopPropagation(); quickOpen = null; quickDraft = ''; render();
     } else if (t.classList.contains('h41-proj-card') && (e.key === 'Enter' || e.key === ' ')) {
       e.preventDefault();
@@ -1127,12 +1234,17 @@ export function createHome41(props) {
   }
   function zoneOf(el) {
     if (!el || !el.closest) return null;
+    if (el.closest('.h41-cal-day[data-date]')) return null;
     const z = el.closest('[data-h41-zone]');
-    if (!z) return null;
-    const k = z.dataset.h41Zone;
-    if (k === 'upcoming') return z.classList.contains('h41-upcoming') ? 'upcoming' : null;
-    if (k === 'day') return null;
-    return k;
+    if (z) {
+      const k = z.dataset.h41Zone;
+      if (k === 'upcoming') return z.classList.contains('h41-upcoming') ? 'upcoming' : null;
+      if (k === 'day') return null;
+      return k;
+    }
+    // r42: 우측 캘린더 영역 어디에 놓아도 날짜를 선택했으면 그 날짜로
+    if (el.closest('#h41-side')) return selectedDate ? 'upcoming' : null;
+    return null;
   }
   root.addEventListener('dragstart', (e) => {
     const t = e.target;
@@ -1157,6 +1269,14 @@ export function createHome41(props) {
     const t = e.target;
     if (!t || !t.closest) return;
     if (dragItem) {
+      const calCell = t.closest('.h41-cal-day[data-date]');
+      if (calCell) {
+        e.preventDefault();
+        try { e.dataTransfer.dropEffect = 'move'; } catch (err) { /* noop */ }
+        root.querySelectorAll('.is-drop-target').forEach((n) => n.classList.remove('is-drop-target'));
+        calCell.classList.add('is-drop-target');
+        return;
+      }
       const z = zoneOf(t);
       if (!z) return;
       e.preventDefault();
@@ -1179,6 +1299,15 @@ export function createHome41(props) {
     const t = e.target;
     if (!t || !t.closest) return;
     if (dragItem) {
+      const calCell = t.closest('.h41-cal-day[data-date]');
+      if (calCell) {
+        e.preventDefault();
+        const d = dragItem;
+        dragItem = null;
+        clearDropHi();
+        moveToDate(d.id, calCell.dataset.date);
+        return;
+      }
       const z = zoneOf(t);
       if (!z) return;
       e.preventDefault();
@@ -1234,10 +1363,19 @@ export function createHome41(props) {
 
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
+    if (pickerFor) { applyPendingDate(pickerFor, ''); return; }
     if (pillOpen) { dismissPill(); return; }
     if (timerModalEl && !timerModalEl.hidden) closeTimerModal();
     else if (drawerEl && !drawerEl.hidden) closeDrawer();
   });
+  // r42: 날짜 미니 달력 바깥 클릭 → 날짜 선택 취소(미정 복귀)
+  document.addEventListener('pointerdown', (e) => {
+    if (!pickerFor || !datePopEl || datePopEl.hidden) return;
+    const t = e.target;
+    if (datePopEl.contains(t)) return;
+    if (t && t.closest && t.closest('.h41-date-btn, .h41-item-date')) return;
+    applyPendingDate(pickerFor, '');
+  }, true);
 
   if (projEl) projEl.addEventListener('scroll', updateProjArrows, true);
 

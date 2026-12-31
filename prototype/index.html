@@ -6,7 +6,7 @@
     <meta name="color-scheme" content="dark light" />
     <title>P.Plan · 피플랜</title>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="stylesheet" href="./styles.css?v=r17-20261231a" />
+    <link rel="stylesheet" href="./styles.css?v=r17-20261231b" />
     <script>
       try { var t = window.localStorage && localStorage.getItem('pplan:theme'); if (t === 'light' || t === 'hybrid') document.documentElement.dataset.theme = t; } catch (e) {}
     </script>
@@ -18,7 +18,7 @@
       <!-- 상단바 (P2 미니멀: P.Plan 최종 로고(P. 심볼 + P.Plan 워드마크) + 중앙 둥근 자연어 입력 + 우측 핵심 아이콘) -->
       <header class="topbar" role="banner">
         <button type="button" id="brand-home" class="brand" title="홈으로 이동" aria-label="P.Plan 홈으로 이동">
-          <img class="brand-logo" src="./assets/pplan-icon.svg" alt="" aria-hidden="true" width="23" height="30" />
+          <svg class="brand-logo brand-glyph" viewBox="0 0 444 578" width="23" height="30" aria-hidden="true"><path class="bp-path" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/><circle class="bp-eye" cx="183" cy="85.5" r="27"/><circle class="bp-eye" cx="318" cy="85.5" r="27"/><circle class="bp-dot" cx="267" cy="516" r="62"/></svg>
           <span class="brand-name">P<span class="brand-dot">.</span>Plan</span>
         </button>
 
@@ -160,7 +160,7 @@
           <aside id="home-nav" class="h41-rail" aria-label="홈 내비게이션">
             <div class="h41-rail-inner">
               <div class="h41-rail-brand">
-                <button type="button" class="h41-brand-btn" data-h41-nav="home" title="P.Plan 홈" aria-label="P.Plan 홈"><span class="h41-brand-mark">P<span class="h41-brand-dot">.</span></span></button>
+                                <button type="button" class="h41-brand-btn" data-h41-nav="home" title="P.Plan 홈" aria-label="P.Plan 홈"><svg class="h41-brand-glyph" viewBox="0 0 444 578" width="20" height="26" aria-hidden="true"><path class="h41-brand-p" fill-rule="evenodd" d="M70 0H241A202.75 202.75 0 0 1 241 405.5H156V508A70 70 0 0 1 86 578H70A70 70 0 0 1 0 508V70A70 70 0 0 1 70 0ZM156 133H215.5A71.5 71.5 0 0 1 215.5 276H156ZM183 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54ZM318 58.5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z"/><circle class="h41-brand-eye" cx="183" cy="85.5" r="27"/><circle class="h41-brand-eye" cx="318" cy="85.5" r="27"/><circle class="h41-brand-dotc" cx="267" cy="516" r="62"/></svg><span class="h41-brand-word">P<span class="h41-brand-word-dot">.</span>Plan</span></button>
               </div>
               <nav class="h41-rail-nav" aria-label="주요 메뉴">
                 <button type="button" class="h41-nav-item is-active" data-h41-nav="home" data-hm-nav="home" title="홈" aria-label="홈">
@@ -205,7 +205,7 @@
                   <span class="h41-nav-label nav-theme-label">라이트 모드</span>
                 </button>
                 <button type="button" class="h41-nav-item" data-h41-nav="settings" data-hm-nav="settings" title="설정" aria-label="설정">
-                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></svg>
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.9c.1-.5.6-.9 1.1-.9h2.6c.5 0 1 .4 1.1.9l.2 1.3c.1.4.3.7.6.9l.2.1c.3.2.7.3 1.1.1l1.2-.5c.5-.2 1 0 1.4.5l1.3 2.2c.3.5.2 1.1-.3 1.4l-1 .8c-.3.2-.4.6-.4 1v.3c0 .4.1.7.4 1l1 .8c.4.4.5 1 .3 1.4l-1.3 2.2c-.3.5-.9.6-1.4.5l-1.2-.5c-.3-.1-.8-.1-1.1.1l-.2.1c-.3.2-.6.5-.6.9l-.2 1.3c-.1.5-.6.9-1.1.9h-2.6c-.5 0-1-.4-1.1-.9l-.2-1.3c-.1-.4-.3-.7-.6-.9l-.2-.1c-.3-.2-.7-.3-1.1-.1l-1.2.5c-.5.2-1 0-1.4-.5L3.1 15c-.3-.5-.2-1.1.3-1.4l1-.8c.3-.2.4-.6.4-1v-.3c0-.4-.1-.7-.4-1l-1-.8c-.4-.4-.5-1-.3-1.4l1.3-2.2c.3-.5.9-.6 1.4-.5l1.2.5c.3.1.8.1 1.1-.1l.2-.1c.3-.2.6-.5.6-.9l.2-1.3Z"/><circle cx="12" cy="12" r="3"/></svg>
                   <span class="h41-nav-label">설정</span>
                 </button>
               </div>
@@ -295,7 +295,7 @@
                     <span id="tv-nav-alert-count" class="tv-nav-badge" hidden>0</span>
                   </button>
                   <button type="button" class="tv-nav-item" data-hm-nav="settings" title="환경 설정">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5l1.5 1.5M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/></svg>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.6 3.9c.1-.5.6-.9 1.1-.9h2.6c.5 0 1 .4 1.1.9l.2 1.3c.1.4.3.7.6.9l.2.1c.3.2.7.3 1.1.1l1.2-.5c.5-.2 1 0 1.4.5l1.3 2.2c.3.5.2 1.1-.3 1.4l-1 .8c-.3.2-.4.6-.4 1v.3c0 .4.1.7.4 1l1 .8c.4.4.5 1 .3 1.4l-1.3 2.2c-.3.5-.9.6-1.4.5l-1.2-.5c-.3-.1-.8-.1-1.1.1l-.2.1c-.3.2-.6.5-.6.9l-.2 1.3c-.1.5-.6.9-1.1.9h-2.6c-.5 0-1-.4-1.1-.9l-.2-1.3c-.1-.4-.3-.7-.6-.9l-.2-.1c-.3-.2-.7-.3-1.1-.1l-1.2.5c-.5.2-1 0-1.4-.5L3.1 15c-.3-.5-.2-1.1.3-1.4l1-.8c.3-.2.4-.6.4-1v-.3c0-.4-.1-.7-.4-1l-1-.8c-.4-.4-.5-1-.3-1.4l1.3-2.2c.3-.5.9-.6 1.4-.5l1.2.5c.3.1.8.1 1.1-.1l.2-.1c.3-.2.6-.5.6-.9l.2-1.3Z"/><circle cx="12" cy="12" r="3"/></svg>
                     <span>설정</span>
                   </button>
                 </div>
@@ -695,6 +695,6 @@
     <!-- 토스트 -->
     <div id="toast-container" class="toast-container" role="status" aria-live="polite"></div>
 
-    <script type="module" src="./src/app.js?v=r17-20261231a"></script>
+    <script type="module" src="./src/app.js?v=r17-20261231b"></script>
   </body>
 </html>
