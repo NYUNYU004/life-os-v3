@@ -63,8 +63,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20261231i';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231i';
+} from './store.js?v=r17-20261231j';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20261231j';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -72,12 +72,12 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20261231i';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231i';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231i';
-import { createMobileView } from './mobile.js?v=r17-20261231i';
-import { createHome41 } from './home41.js?v=r17-20261231i';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231i';
+} from './sync.js?v=r17-20261231j';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20261231j';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20261231j';
+import { createMobileView } from './mobile.js?v=r17-20261231j';
+import { createHome41 } from './home41.js?v=r17-20261231j';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231j';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -2007,8 +2007,9 @@ const NAV_PIN_KEY = 'pplan:h41-nav-pin';
 function getNavPinned() { try { return !!(window.localStorage && localStorage.getItem(NAV_PIN_KEY) === '1'); } catch (e) { return false; } }
 function applyNavPinned(pinnedArg) {
   const pinned = pinnedArg !== undefined ? !!pinnedArg : getNavPinned();
-  document.querySelectorAll('#home-nav, #canvas-nav').forEach((nav) => nav.classList.toggle('is-pinned', pinned));
-  document.querySelectorAll('#h41-pin, #cv-pin').forEach((btn) => {
+  document.querySelectorAll('#home-nav').forEach((nav) => nav.classList.toggle('is-pinned', pinned));
+  if (document.body) document.body.classList.toggle('rail-pinned', pinned);
+  document.querySelectorAll('#h41-pin').forEach((btn) => {
     btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
     btn.title = pinned ? '내비게이션 고정 해제' : '내비게이션 고정';
     btn.setAttribute('aria-label', pinned ? '내비게이션 고정 해제' : '내비게이션 고정');
@@ -2022,7 +2023,7 @@ function setNavPinned(pinned) {
   toast(next ? '내비게이션을 고정했어요 — 본문이 오른쪽으로 밀려요.' : '내비게이션 고정을 풀었어요.');
 }
 document.addEventListener('click', (e) => {
-  const btn = e.target && e.target.closest ? e.target.closest('#h41-pin, #cv-pin') : null;
+  const btn = e.target && e.target.closest ? e.target.closest('#h41-pin') : null;
   if (!btn) return;
   e.preventDefault();
   e.stopPropagation();
@@ -2079,12 +2080,33 @@ function toggleCanvasFilterKey(key) {
   f[key] = !f[key];
   store.updateCanvasFilter(f);
 }
+/* r50: 보기 설정 팝오버는 버튼 아래에 버튼 오른쪽 끝을 맞춰 붙는다(화면 안으로 클램프) */
+function positionCanvasFilterPop() {
+  if (!canvasFilterPop || !canvasFilterBtn || canvasFilterPop.hidden) return;
+  const host = canvasFilterPop.offsetParent || canvasFilterPop.parentElement;
+  if (!host) return;
+  const hr = host.getBoundingClientRect();
+  const br = canvasFilterBtn.getBoundingClientRect();
+  const pw = canvasFilterPop.offsetWidth || 240;
+  const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+  let left = br.right - hr.left - pw;
+  left = Math.max(8, Math.min(left, Math.max(8, Math.min(hr.width, vw - hr.left) - pw - 8)));
+  const top = br.bottom - hr.top + 6;
+  canvasFilterPop.style.left = Math.round(left) + 'px';
+  canvasFilterPop.style.top = Math.round(top) + 'px';
+}
+if (typeof window !== 'undefined') window.addEventListener('resize', () => positionCanvasFilterPop());
 if (canvasFilterBtn && canvasFilterPop) {
   canvasFilterBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     canvasFilterPop.hidden = !canvasFilterPop.hidden;
     canvasFilterBtn.setAttribute('aria-expanded', canvasFilterPop.hidden ? 'false' : 'true');
     renderCanvasFilterUi();
+    if (!canvasFilterPop.hidden) {
+      positionCanvasFilterPop();
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(positionCanvasFilterPop);
+      if (typeof setTimeout === 'function') setTimeout(positionCanvasFilterPop, 120);
+    }
   });
   canvasFilterPop.addEventListener('click', (e) => e.stopPropagation());
   canvasFilterPop.addEventListener('change', (e) => {
@@ -3442,18 +3464,17 @@ function handleTvNav(kind, trigger) {
     return;
   }
   if (kind === 'notes') {
-    // r16: 캔버스 내비의 메모 아이콘은 캔버스 메모 패널을 열고 닫는다(캔버스 배율·좌표 유지)
-    if (pcView() === 'canvas') { setCanvasPanel('memo'); return; }
+    // r50: 하나뿐인 공통 레일(#home-nav)의 메모는 홈·캔버스 어디서든 같은 드로어를 연다(레일과 함께 미끄러짐)
     if (homeController && homeController.openNav) homeController.openNav('notes');
+    else if (pcView() === 'canvas') setCanvasPanel('memo');
     return;
   }
   if (kind === 'archive') {
-    if (pcView() !== 'today') setPcView('today');
     if (homeController && homeController.openNav) homeController.openNav('archive');
     return;
   }
   if (kind === 'alerts') {
-    const navBtn = trigger || document.querySelector(`#canvas-nav [data-tvnav="alerts"], #home-nav [data-hm-nav="alerts"]`);
+    const navBtn = trigger || document.querySelector('#home-nav [data-h41-nav="alerts"]');
     if (qPopupOpen) closeQuestionPopup();
     else { questionTab = 'now'; openQuestionPopup(navBtn || null); }
     return;
@@ -4477,14 +4498,7 @@ function applyLayout() {
     listBtn.setAttribute('aria-expanded', String(!!(canvasActive && st.settings.canvasListOpen)));
   }
   // r48: 캔버스 레일도 홈 레일과 같은 4항목(홈·캔버스·메모·보관함) — 캔버스 메모 패널이 열려 있으면 '메모' 항목을 활성으로 표시
-  const cvNotesBtn = document.querySelector('#canvas-nav [data-tvnav="notes"]');
-  if (cvNotesBtn) cvNotesBtn.classList.toggle('is-active', !!(canvasActive && st.settings.canvasMemoOpen));
-  const cvCanvasNav = document.querySelector('#canvas-nav [data-tvnav="canvas"]');
-  if (cvCanvasNav) {
-    cvCanvasNav.classList.toggle('is-active', !!canvasActive);
-    if (canvasActive) cvCanvasNav.setAttribute('aria-current', 'page');
-    else cvCanvasNav.removeAttribute('aria-current');
-  }
+  updateRailActive(view, canvasActive);
   if (canvasActive && st.settings.canvasMemoOpen && canvasMemoPanel) canvasMemoPanel.render();
   if (appShellEl) appShellEl.dataset.pcView = view;
   if (todayViewEl) {
@@ -4518,14 +4532,38 @@ const canvasListBtn = $('#btn-canvas-list');
 if (canvasListBtn) {
   canvasListBtn.addEventListener('click', () => setCanvasPanel('list'));
 }
-const canvasNavEl = $('#canvas-nav');
-if (canvasNavEl) {
-  canvasNavEl.addEventListener('click', (e) => {
-    const nav = e.target && e.target.closest ? e.target.closest('[data-tvnav]') : null;
-    if (!nav) return;
-    e.stopPropagation();
-    handleTvNav(nav.dataset.tvnav, nav);
+/* r50: 하나뿐인 공통 레일(#home-nav) — 홈·캔버스·메모·보관함 어디서든 같은 레일이 남는다.
+ *  레일 클릭은 app.js 의 전역 위임(handleTvNav)이 처리한다. */
+function updateRailActive(viewArg, canvasArg) {
+  const view = viewArg || pcView();
+  const canvasActive = canvasArg != null ? canvasArg : view === 'canvas' && !document.body.classList.contains('mobile-mode');
+  const drawerEl = document.getElementById('h41-drawer');
+  const drawerTitle = document.getElementById('h41-drawer-title');
+  const drawerKind = drawerEl && !drawerEl.hidden ? (drawerTitle && /보관/.test(drawerTitle.textContent) ? 'archive' : 'notes') : null;
+  document.querySelectorAll('#home-nav [data-h41-nav]').forEach((b) => {
+    const k = b.dataset.h41Nav;
+    const on = drawerKind ? k === drawerKind : k === 'canvas' ? canvasActive : k === 'home' ? !canvasActive : false;
+    b.classList.toggle('is-active', on);
+    if (on) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
   });
+}
+document.addEventListener('click', (e) => {
+  const nav = e.target && e.target.closest ? e.target.closest('#home-nav [data-h41-nav]') : null;
+  if (!nav) return;
+  e.preventDefault();
+  e.stopPropagation();
+  handleTvNav(nav.dataset.h41Nav, nav);
+});
+document.addEventListener('pplan:drawer-change', () => updateRailActive());
+{
+  const rail = document.getElementById('home-nav');
+  if (rail) {
+    rail.addEventListener('mouseenter', () => document.body.classList.add('rail-open'));
+    rail.addEventListener('mouseleave', () => document.body.classList.remove('rail-open'));
+    rail.addEventListener('focusin', () => document.body.classList.add('rail-open'));
+    rail.addEventListener('focusout', () => { if (!rail.matches || !rail.matches(':hover')) document.body.classList.remove('rail-open'); });
+  }
 }
 
 let resizing = null;
@@ -4649,14 +4687,13 @@ function updateBell() {
   }
   if (qdueCount) qdueCount.textContent = String(n);
   if (qboxCount) qboxCount.textContent = String(notif.counts.total);
-  const cvCount = document.getElementById('cv-nav-alert-count');
-  if (cvCount) { cvCount.hidden = n === 0; cvCount.textContent = String(n); }
+
   // r17 P3.10: 확인하지 않은 중요 알림(필수 확인=앰버 · 결정 필요=라임)에만 Breathing 글로우
   //  - 알림함을 열어보는 것만으로는 해제되지 않는다(답변·확인·해결 시 due 에서 빠지며 해제)
   const hasReq = notif.due.some((d) => d.category === 'required');
   const hasDec = notif.due.some((d) => d.category === 'decision');
   const glow = hasReq ? 'required' : hasDec ? 'decision' : '';
-  document.querySelectorAll('#home-nav [data-hm-nav="alerts"], #canvas-nav [data-tvnav="alerts"]').forEach((b) => {
+  document.querySelectorAll('#home-nav [data-h41-nav="alerts"]').forEach((b) => {
     b.classList.toggle('is-glow-required', glow === 'required');
     b.classList.toggle('is-glow-decision', glow === 'decision');
     b.dataset.glow = glow;
@@ -4699,7 +4736,7 @@ const RAIL_EXPANDED_W = 200;
 function anchorEdgeRight(anchor) {
   const r = anchor.getBoundingClientRect();
   let right = r.right;
-  const rail = anchor.closest ? anchor.closest('#home-nav, #canvas-nav') : null;
+  const rail = anchor.closest ? anchor.closest('#home-nav') : null;
   if (rail) {
     const rr = rail.getBoundingClientRect();
     right = Math.max(right, rr.left + RAIL_EXPANDED_W);
@@ -4711,7 +4748,7 @@ function anchorEdgeRight(anchor) {
    팝업 자체는 document.body 로 옮겨(포털) 캔버스 위젯·도크(z 45)보다 위(z 900~950)에 그린다. */
 let popupLockedRail = null;
 function lockRailForPopup(anchor) {
-  const rail = anchor && anchor.closest ? anchor.closest('#home-nav, #canvas-nav') : null;
+  const rail = anchor && anchor.closest ? anchor.closest('#home-nav') : null;
   if (popupLockedRail && popupLockedRail !== rail) popupLockedRail.classList.remove('is-popover-locked');
   popupLockedRail = rail || null;
   if (popupLockedRail) popupLockedRail.classList.add('is-popover-locked');

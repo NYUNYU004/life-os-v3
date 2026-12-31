@@ -18,10 +18,10 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20261231i';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231i';
-import { createMemoPanel } from './memo-panel.js?v=r17-20261231i';
-import { createHome41Layout } from './home41-layout.js?v=r17-20261231i';
+} from './store.js?v=r17-20261231j';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20261231j';
+import { createMemoPanel } from './memo-panel.js?v=r17-20261231j';
+import { createHome41Layout } from './home41-layout.js?v=r17-20261231j';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -801,10 +801,14 @@ export function createHome41(props) {
     if (kind === 'notes' && memoPanel) memoPanel.render(true);
     if (kind === 'archive') renderArchive();
     drawerEl.hidden = false;
+    document.body.classList.toggle('rail-drawer-open', true);
+    try { document.dispatchEvent(new CustomEvent('pplan:drawer-change', { detail: { kind } })); } catch (e) { /* noop */ }
   }
   function closeDrawer() {
     if (drawerEl) drawerEl.hidden = true;
     drawerKind = null;
+    document.body.classList.remove('rail-drawer-open');
+    try { document.dispatchEvent(new CustomEvent('pplan:drawer-change', { detail: { kind: null } })); } catch (e) { /* noop */ }
   }
   function renderArchive() {
     if (!archiveEl || !model) return;
@@ -840,8 +844,15 @@ export function createHome41(props) {
       const k = el.dataset.h41List || el.id || 'x';
       const s = snap[k];
       if (!s) return;
+      // r50: 진행 중 프로젝트 가로 스크롤이 체크할 때마다 0으로 튀었다가 smooth 로 되돌아오는 흔들림 방지 —
+      //      복원하는 순간만 scroll-behavior:auto 로 즉시 제자리 복원한다.
+      const prevBehavior = el.style.scrollBehavior;
+      if (s.left) { el.style.scrollBehavior = 'auto'; el.scrollLeft = s.left; }
       if (s.top) el.scrollTop = s.top;
-      if (s.left) el.scrollLeft = s.left;
+      if (s.left) {
+        el.style.scrollBehavior = prevBehavior;
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { if (el.isConnected && Math.abs(el.scrollLeft - s.left) > 1) { const pb = el.style.scrollBehavior; el.style.scrollBehavior = 'auto'; el.scrollLeft = s.left; el.style.scrollBehavior = pb; } });
+      }
     });
   }
 
@@ -1362,6 +1373,20 @@ export function createHome41(props) {
       handleAct(actEl);
       return;
     }
+  });
+
+  /* r50: 메모·보관함 드로어는 공통 레일(#home-nav)과 함께 홈·캔버스 어디서든 뜨도록 #app-shell 로 나왔다.
+     드로어 안의 닫기·바깥 클릭·보관함 버튼(data-h41-act)은 document 위임으로 처리한다. */
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (!t.closest('#h41-drawer')) return;
+    if (t.closest('#h41-drawer-close') || t.id === 'h41-drawer') { closeDrawer(); return; }
+    const actEl = t.closest('[data-h41-act]');
+    if (actEl) { e.preventDefault(); handleAct(actEl); return; }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawerEl && !drawerEl.hidden) closeDrawer();
   });
 
   root.addEventListener('submit', (e) => {

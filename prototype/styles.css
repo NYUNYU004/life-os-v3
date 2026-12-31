@@ -19006,3 +19006,125 @@ html:is([data-theme="light"], [data-theme="hybrid"]) .sticky-link-layer .sticky-
   letter-spacing: 0.01em;
   opacity: 0.55;
 }
+
+/* =========================================================================
+   r50 — 통합 레일(#home-nav 하나) · 상단바 P.Plan 잠금 · 드로어 레일 연동 글라이드
+         · 상단 중앙 토스트 · 보기 설정 팝오버 정렬 · 캘린더 점 간격 · 미니맵 업그레이드
+         · 새 노드/포스트잇 부딪힘 회피 + 자동 팬/줌 · 위젯 4변 자석 스냅 · 우측 도킹
+         · 위젯 세로 리사이즈(위/아래 핸들) · 퀵바 미니 달력 팝오버 · 포스트잇 연결선 일직선
+   ========================================================================= */
+:root { --pplan-rail-w: 56px; --pplan-drawer-left: 56px; }
+body.rail-pinned { --pplan-rail-w: 200px; --pplan-drawer-left: 200px; }
+body.rail-open:not(.rail-pinned) { --pplan-drawer-left: 200px; }
+
+/* 1) 하나뿐인 공통 레일 — 상단바 아래 왼쪽에 남아 홈·캔버스·메모·보관함 어디서든 같은 레일 */
+#home-nav.h41-rail {
+  position: absolute; top: var(--topbar-h, 56px); left: 0; bottom: 0;
+  width: var(--pplan-rail-w, 56px); flex: none; z-index: 385;
+  transition: width .18s ease;
+}
+#home-nav .h41-rail-inner { top: 0; bottom: 0; width: 56px; z-index: 5; }
+#home-nav.is-pinned .h41-rail-inner { width: 200px; box-shadow: none; }
+#home-nav:hover .h41-rail-inner,
+#home-nav.is-open .h41-rail-inner,
+#home-nav.is-pinned .h41-rail-inner,
+#home-nav.is-popover-locked .h41-rail-inner { width: 200px; }
+#home-nav .h41-rail-nav { padding: 10px 8px 0; }
+/* 고정(📌)은 레일 하단(알림·설정 아래)에 아이콘 버튼으로 — 레일 안에 중복 P. 로고가 없으므로 상단을 비워 둔다 */
+#home-nav .h41-pin {
+  position: relative; width: 100%; height: 38px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 10px;
+  opacity: 0; pointer-events: none;
+}
+#home-nav:hover .h41-pin, #home-nav.is-open .h41-pin, #home-nav.is-pinned .h41-pin, #home-nav.is-popover-locked .h41-pin { opacity: 1; pointer-events: auto; }
+#home-nav .h41-pin:hover { background: var(--h41-hover); color: var(--h41-text); }
+#home-nav .h41-pin[aria-pressed="true"] { color: var(--h41-accent); }
+#home-nav .h41-rail-foot .h41-pin { margin-top: 2px; }
+
+/* 레일 폭만큼 홈·캔버스 본문을 비워 둔다(고정 시 200px · 닫힘 56px) */
+.h41-shell { padding-left: var(--pplan-rail-w, 56px); transition: padding-left .18s ease; }
+.workspace { padding-left: var(--pplan-rail-w, 56px); transition: padding-left .18s ease, opacity .24s ease, transform .3s var(--ease-elastic); }
+body.mobile-mode #home-nav { display: none !important; }
+body.mobile-mode .h41-shell, body.mobile-mode .workspace { padding-left: 0; }
+
+/* 2) 메모·보관함 드로어 — 레일을 가리지 않고 레일과 함께 56px ↔ 200px 로 미끄러진다 */
+.h41-drawer-overlay { left: var(--pplan-drawer-left, 56px); transition: left .18s ease; }
+.h41-drawer { margin-left: 0; transition: margin-left .18s ease; }
+
+/* 6) 토스트·팝업 알림 — 하단 대신 상단 중앙(상단바 바로 아래), 위젯·도크를 가리지 않는다 */
+.toast-container { top: 10px; bottom: auto; z-index: 300; }
+body.canvas-mode .toast-container { top: 112px; }
+body.today-mode .toast-container { top: 8px; }
+body.mobile-mode .toast-container { top: 12px; }
+@keyframes toast-in-top {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast { animation: toast-in-top 160ms ease-out; }
+
+/* 4) 캘린더 일정 점 — 숫자와 겹치지 않게 더 아래·4px 아담한 점 + 칸 내용을 살짝 위로 */
+.h41-cal-day { padding: 0 0 2px; }
+.h41-cal-day.has-items::after { bottom: 1px; width: 4px; height: 4px; }
+
+/* 5) 미니맵 — 캔버스와 같은 깊은 배경 · 색 구분 블록 · 밝은 뷰포트 상자 */
+.minimap {
+  background: #0A0D12; border: 1px solid #1C2029; border-radius: 10px;
+  padding: 0; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  cursor: pointer; touch-action: none; overflow: hidden;
+}
+.minimap canvas { border-radius: 7px; display: block; }
+.minimap-label { color: #8E97A6; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .minimap { background: #F8FAFC; border-color: #E6EAF0; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08); }
+html:is([data-theme="light"], [data-theme="hybrid"]) .minimap-label { color: #5B6675; }
+
+/* 7) 보기 설정 팝오버 — 버튼 아래 오른쪽 정렬(JS 가 left/top 계산) */
+body.canvas-mode #canvas-filter-popover { top: auto; left: auto; position: absolute; z-index: 320; }
+
+/* 8) 선택 핸들·포트가 화면 고정 위젯(오늘·예정·미정·집중 도구) 위로 뚫고 보이지 않게 레이어 정리 */
+.widget-fixed-layer { z-index: 45; }
+#widget-layer { z-index: 45; }
+.node-layer, .sticky-layer { z-index: 1; }
+.node .port-out, .node .node-port, .sticky .sticky-resize { z-index: 2; }
+.node.selected, .sticky.selected { z-index: 3; }
+
+/* 11) 스냅 가이드 — 4변 모두 1px #3B82F6 파란 선 */
+.snap-guides.is-on .sg-v, .snap-guides.is-on .sg-h { background: #3B82F6; }
+
+/* 14) 포스트잇 연결선 — 일직선 · 아주 여린 크림/골드 점선 1.2px */
+.sticky-link-layer .sticky-link { stroke: rgba(254, 240, 138, 0.42); stroke-width: 1.2; stroke-dasharray: 4 4; stroke-linecap: round; opacity: 1; fill: none; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .sticky-link-layer .sticky-link { stroke: rgba(161, 136, 70, 0.42); }
+
+/* r50: 위쪽 가장자리 세로 리사이즈 핸들 + 새로 만든 노드·포스트잇 파란 펄스 */
+.ws-rz-top { left: 14px; right: 14px; top: -3px; height: 8px; cursor: ns-resize; }
+.ws-rz-top:hover { background: rgba(59, 130, 246, 0.22); border-radius: 4px; }
+.ws-widget.is-collapsed .ws-rz-top { display: none; }
+@keyframes nodeCreatedPulse {
+  0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.65); }
+  55% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0.18); }
+  100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+.node.node-created-pulse, .sticky.node-created-pulse { animation: nodeCreatedPulse 1.4s ease-out; }
+
+/* r50: 퀵바 📅 미니 달력 팝오버의 빠른 칩(오늘·내일·날짜 해제) */
+.node-date-pop { width: 252px; padding: 10px 10px 8px; }
+.ndp-chips { display: flex; gap: 5px; margin: 0 0 8px; }
+.ndp-chip {
+  flex: 1 1 0; height: 28px; padding: 0 6px; border-radius: 8px;
+  border: 1px solid var(--h41-btn-border, rgba(148, 163, 184, .28));
+  background: var(--h41-btn-bg, rgba(148, 163, 184, .08));
+  color: var(--h41-text, #F3F5F8); font-size: 12px; font-weight: 650; cursor: pointer; white-space: nowrap;
+}
+.ndp-chip:hover { border-color: var(--h41-accent, #3B82F6); color: var(--h41-accent, #7FB0FF); }
+
+
+/* r50: 상단바 P.Plan 잠금 — 홈(today-mode)에서도 왼쪽 위에 항상 보인다(레일 안 중복 로고 제거) */
+body.today-mode .topbar > .brand {
+  display: flex !important; align-items: center; gap: 8px;
+  position: fixed; left: calc(var(--pplan-rail-w, 56px) + 20px); top: 10px;
+  height: 34px; padding: 0; margin: 0; background: transparent; border: 0;
+  z-index: 76; pointer-events: auto;
+}
+body.today-mode .topbar > .brand .brand-name { display: inline !important; font-size: 21px; font-weight: 800; letter-spacing: -0.025em; }
+body.today-mode .topbar > .brand .brand-logo { height: 28px; width: auto; }
+html[data-theme="light"] body.today-mode .topbar > .brand .brand-name { color: #2563EB; }
+html[data-theme="hybrid"] body.today-mode .topbar > .brand .brand-name { color: #60A5FA; }

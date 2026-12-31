@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261231i';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261231i';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20261231j';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20261231j';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -2910,18 +2910,10 @@ export function computeInPlaceLayout(state, layout) {
         }
       }
 
-      // r49: 노드 행 높이 = 노드 높이 vs 자기 부착 포스트잇 더미(세로) 중 큰 값.
-      //      포스트잇은 소유 노드와 같은 top(수평 정렬)에 놓이고, 다음 형제 노드는
-      //      앞 노드의 포스트잇 바닥 아래에서 시작해 포스트잇이 대각선으로 밀리지 않는다.
-      const stickyStackH = (id) => {
-        const d = depth.has(id) ? depth.get(id) : 0;
-        const sl = (stickyCols.get(d) || []).filter((st) => st.attachedNodeId === id);
-        if (!sl.length) return 0;
-        let h = 0;
-        for (const st of sl) h += stickySize(st).h;
-        return h + GAP_Y * (sl.length - 1);
-      };
-      const rowH = (id) => Math.max(size(state.canvas.nodes[id]).h, stickyStackH(id));
+      // r50: 형제 노드는 노드 높이만으로 촘촘하고 고르게 쌓는다(포스트잇이 길다고 아래 빈칸을 벌리지 않는다).
+      //      부착 포스트잇은 노드 옆 빈 공간으로 부채꼴처럼 밀어 내며(오른쪽 일직선 → 위-오른쪽 → 아래-오른쪽)
+      //      어느 노드·포스트잇과도 겹치지 않는 가장 가까운 자리에 놓는다.
+      const rowH = (id) => size(state.canvas.nodes[id]).h;
 
       // 세로 초기 위치 — 티디 트리(잎은 위→아래, 부모는 자식 세로 중앙), 루트 중심에 맞춤
       const tidyY = new Map();
@@ -3002,8 +2994,7 @@ export function computeInPlaceLayout(state, layout) {
           placed.push({ id: st.id, x: sx, y, w: sz.w, h: sz.h, kind: 'sticky' });
         }
       };
-      // 루트(깊이 0)에 연결된 포스트잇도 루트 오른쪽 전용 열에 배치한다
-      placeStickyCol(0);
+      // 노드 배치 — 형제끼리 노드 높이 + GAP_Y 로 촘촘하게(포스트잇 때문에 벌어지지 않는다)
       for (let d = 1; d <= maxDepth; d += 1) {
         const list = (nodeCols.get(d) || []).slice().sort((a, b) => (tidyY.get(a) - tidyY.get(b)) || String(a).localeCompare(String(b)));
         let prevRowBottom = null;
@@ -3013,17 +3004,52 @@ export function computeInPlaceLayout(state, layout) {
           const pid = parentOf.get(id);
           const pDelta = nodeDelta.has(pid) ? nodeDelta.get(pid) : 0;
           const x = colX.get(d);
-          // r49: 앞 행(노드+자기 포스트잇 더미) 바닥 아래에서 시작 — 포스트잇을 노드 top 에 수평으로
           const base0 = tidyY.get(id) + pDelta;
           const minY = prevRowBottom == null ? -Infinity : prevRowBottom + GAP_Y;
           const y = settleY(x, Math.max(base0, minY), s.w, s.h);
           nodePos.set(id, { x, y });
           nodeDelta.set(id, y - tidyY.get(id));
           placed.push({ id, x, y, w: s.w, h: s.h, kind: 'node' });
-          prevRowBottom = y + Math.max(s.h, stickyStackH(id));
+          prevRowBottom = y + s.h;
         }
-        placeStickyCol(d);
       }
+      // r50: 부착 포스트잇을 소유 노드 옆 빈 공간으로 부채꼴 배치 — 일직선 연결이 되도록 같은 top 을 먼저,
+      //      막히면 가장 가까운 위/아래 빈자리로 (노드·다른 포스트잇과 겹침 0)
+      const placeFannedStickies = () => {
+        for (let d = 0; d <= maxDepth; d += 1) {
+          const sx = stickyX.get(d);
+          if (sx == null) continue;
+          const sl = (stickyCols.get(d) || []).slice().sort((a, b) => {
+            const pa = nodePos.get(a.attachedNodeId) || { y: 0 };
+            const pb = nodePos.get(b.attachedNodeId) || { y: 0 };
+            return (pa.y - pb.y) || (Number(a.y) - Number(b.y)) || String(a.id).localeCompare(String(b.id));
+          });
+          for (const st of sl) {
+            const sz = stickySize(st);
+            const pid = st.attachedNodeId;
+            const np = nodePos.get(pid) || { x: rx, y: ry };
+            const ns = state.canvas.nodes[pid] ? size(state.canvas.nodes[pid]) : { w: rs.w, h: rs.h };
+            const base = Math.round(np.y);
+            const gapN = 12;
+            const freeY = (cy) => !placed.some((o) => hitRect({ x: sx, y: cy, w: sz.w, h: sz.h }, o, gapN));
+            const cands = [
+              base,                                             // 오른쪽 일직선(같은 top → 수평 연결선)
+              base - sz.h - GAP_Y,                              // 위-오른쪽
+              base + ns.h + GAP_Y,                              // 아래-오른쪽
+              Math.round(np.y + (ns.h - sz.h) / 2),             // 오른쪽 세로 중앙
+            ];
+            for (let step = 24; step <= 2400; step += 24) {
+              cands.push(base - sz.h - GAP_Y - step);
+              cands.push(base + ns.h + GAP_Y + step);
+            }
+            let y = cands.find((cy) => freeY(cy));
+            if (y == null) y = base;
+            stickyPos.set(st.id, { x: sx, y: Math.round(y) });
+            placed.push({ id: st.id, x: sx, y: Math.round(y), w: sz.w, h: sz.h, kind: 'sticky' });
+          }
+        }
+      };
+      placeFannedStickies();
     }
 
     const items = [];

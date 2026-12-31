@@ -3234,7 +3234,7 @@
   }
 
   /* ====================================================================== */
-  section('49', '[49] r49 빈 항목 정리(1커밋 Undo) · 내부 정렬 포스트잇 수평 정렬');
+  section('49', '[49] r49 빈 항목 정리(1커밋 Undo) · r50 내부 정렬: 촘촘한 형제 노드 + 부채꼴 포스트잇');
   try {
     var s49 = freshEmpty();
     var p49e = s49.addItem({ title: '새 프로젝트', type: 'task', category: 'project' }).id;
@@ -3305,13 +3305,15 @@
     var nPos = function (nid) { var m = res49c.moved[nid]; var n = snap49.canvas.nodes[nid]; return m ? { x: m.x, y: m.y } : { x: n.x, y: n.y }; };
     var sPos = function (sid) { var m = res49c.movedStickies[sid]; var st = snap49.stickies[sid]; return m ? { x: m.x, y: m.y } : { x: st.x, y: st.y }; };
     var pairs49 = [[nca.id, ta49], [ncb.id, tb49], [ncc.id, tc49]];
-    var aligned49 = pairs49.every(function (p) { var np = nPos(p[0]), sp = sPos(p[1]); return sp.y === np.y && sp.x >= np.x + sizes49[p[0]].w + 8; });
-    check('49-5 내부 정렬: 부착 포스트잇 3장이 각 소유 노드와 같은 top(수평 정렬 · 대각선 드리프트 0) · 노드 오른쪽 전용 열',
-      aligned49, JSON.stringify(pairs49.map(function (p) { return { n: nPos(p[0]), s: sPos(p[1]) }; })));
-    var gapOk49 = nPos(ncb.id).y >= nPos(nca.id).y + 300 + 28 && nPos(ncc.id).y >= nPos(ncb.id).y + 280 + 28 &&
-      sPos(tb49).y >= sPos(ta49).y + 300 + 28 && sPos(tc49).y >= sPos(tb49).y + 280 + 28;
-    check('49-6 포스트잇이 노드보다 길어도 다음 형제 노드·포스트잇은 앞 포스트잇 바닥 + GAP_Y(28) 아래에서 시작 — 겹침 0',
-      gapOk49 && nPos(nca.id).x === nPos(ncb.id).x && nPos(ncb.id).x === nPos(ncc.id).x, JSON.stringify({ c1: nPos(nca.id), c2: nPos(ncb.id), c3: nPos(ncc.id), s1: sPos(ta49), s2: sPos(tb49), s3: sPos(tc49) }));
+    // r50: 첫 포스트잇은 소유 노드와 같은 top(일직선 연결), 나머지는 겹치지 않는 가장 가까운 위/아래 빈자리로 부채꼴 배치
+    var aligned49 = sPos(ta49).y === nPos(nca.id).y && pairs49.every(function (p) { var np = nPos(p[0]), sp = sPos(p[1]); return sp.x >= np.x + sizes49[p[0]].w + 8; });
+    check('49-5 내부 정렬: 부착 포스트잇 3장 모두 각 소유 노드 오른쪽 전용 열 · 첫 포스트잇은 노드와 같은 top(수평 일직선 연결)', aligned49, JSON.stringify(pairs49.map(function (p) { return { n: nPos(p[0]), s: sPos(p[1]) }; })));
+    // r50: 형제 노드는 포스트잇 높이와 무관하게 노드 높이 + GAP_Y(28) 로 촘촘히 — 빈 검은 칸을 벌리지 않는다
+    var gapOk49 = nPos(ncb.id).y === nPos(nca.id).y + sizes49[nca.id].h + 28 && nPos(ncc.id).y === nPos(ncb.id).y + sizes49[ncb.id].h + 28 && nPos(nca.id).x === nPos(ncb.id).x && nPos(ncb.id).x === nPos(ncc.id).x;
+    // 세로 포스트잇(300/280/240)이 노드 간격(84)보다 길어 2·3번째는 일직선 자리가 막혀 위/아래 빈자리로 밀린다 — 서로 겹침 0
+    var noOvS = function (y1, h1, y2, h2) { return y1 + h1 <= y2 - 8 || y2 + h2 <= y1 - 8; };
+    var fanOk49 = sPos(tb49).y !== nPos(ncb.id).y && sPos(tc49).y !== nPos(ncc.id).y && noOvS(sPos(ta49).y, 300, sPos(tb49).y, 280) && noOvS(sPos(tb49).y, 280, sPos(tc49).y, 240) && noOvS(sPos(ta49).y, 300, sPos(tc49).y, 240);
+    check('49-6 내부 정렬: 형제 노드가 노드 높이 + GAP_Y(28) 로 촘촘히 쌓이고(포스트잇 때문에 안 벌어짐) · 긴 포스트잇은 겹치지 않는 위/아래 빈자리로 부채꼴 배치', gapOk49 && fanOk49, JSON.stringify({ c1: nPos(nca.id), c2: nPos(ncb.id), c3: nPos(ncc.id), s1: sPos(ta49), s2: sPos(tb49), s3: sPos(tc49) }));
     var all49 = [];
     Object.keys(snap49.canvas.nodes).forEach(function (nid) { var p = nPos(nid); all49.push({ x: p.x, y: p.y, w: sizes49[nid].w, h: sizes49[nid].h, k: 'n:' + nid }); });
     Object.keys(snap49.stickies).forEach(function (sid) { var p = sPos(sid); all49.push({ x: p.x, y: p.y, w: ss49[sid].w, h: ss49[sid].h, k: 's:' + sid }); });

@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261231i';
+} from './store.js?v=r17-20261231j';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261231i';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261231i';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231i';
+} from './workspace.js?v=r17-20261231j';
+import { parseExternalTextLines } from './nlp.js?v=r17-20261231j';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231j';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -1469,18 +1469,20 @@ export function createCanvasController({ store, root, ui }) {
       const sy = stEl && stEl.style.top ? parseFloat(stEl.style.top) : st.y;
       const sw = stEl && stEl.offsetWidth ? stEl.offsetWidth : ssz.w;
       const sh = stEl && stEl.offsetHeight ? stEl.offsetHeight : ssz.h;
-      // r49: 포스트잇이 노드 오른쪽에 있으면 노드 오른쪽 중앙 → 포스트잇 왼쪽 중앙을 잇는 깔끔한 엘보선.
-      //      선 색·굵기·점선 간격은 styles.css(.sticky-link)가 다크/라이트 테마별로 정한다(인라인 stroke 제거).
+      // r50: 꺾인 엘보 없이 언제나 곧은 일직선(line) — 포스트잇이 노드 오른쪽에 있으면
+      //      노드 오른쪽 위쪽(같은 top 기준)에서 포스트잇 왼쪽 같은 높이로 수평 일직선을 긋는다.
+      //      색·굵기·점선은 styles.css(.sticky-link)가 테마별로 정한다(여린 크림/골드 1.2px, 4 4).
       let linkEl;
       const gapX = sx - (nx + nsz.w);
       if (gapX >= -2) {
-        const x1 = Math.round(nx + nsz.w), y1 = Math.round(ny + nsz.h / 2);
-        const x2 = Math.round(sx), y2 = Math.round(sy + sh / 2);
-        const midX = Math.round(nx + nsz.w + Math.max(10, gapX / 2));
-        const d = Math.abs(y1 - y2) <= 1
-          ? `M ${x1} ${y1} H ${x2}`
-          : `M ${x1} ${y1} H ${midX} V ${y2} H ${x2}`;
-        linkEl = svgEl('path', { class: 'sticky-link', d, 'vector-effect': 'non-scaling-stroke' });
+        const off = Math.max(8, Math.min(28, nsz.h / 2, sh / 2));
+        const x1 = Math.round(nx + nsz.w), y1 = Math.round(ny + off);
+        const x2 = Math.round(sx), y2 = Math.round(sy + off);
+        linkEl = svgEl('line', {
+          class: 'sticky-link',
+          x1, y1, x2, y2,
+          'vector-effect': 'non-scaling-stroke',
+        });
       } else {
         const pt = rectEdgePoints({ x: nx, y: ny, w: nsz.w, h: nsz.h }, { x: sx, y: sy, w: sw, h: sh });
         if (!pt) continue;
@@ -2776,24 +2778,27 @@ export function createCanvasController({ store, root, ui }) {
     const ctx = minimapCanvas.getContext('2d');
     const W = minimapCanvas.width;
     const H = minimapCanvas.height;
-    ctx.clearRect(0, 0, W, H);
+    const light = typeof document !== 'undefined' && document.documentElement && (document.documentElement.dataset.theme === 'light' || document.documentElement.dataset.theme === 'hybrid');
     const s = state();
-    const rects = [];
+    const items = [];
     for (const n of Object.values(s.canvas.nodes)) {
       if (isHiddenByGroup(n) || !isRenderedNode(s, n)) continue;
       const r = getNodeRect(n.id);
-      if (r) rects.push({ r, n, sticky: false });
+      if (!r) continue;
+      const it = s.items[n.itemId];
+      const kind = it && isProjectItem(it) ? 'project' : 'task';
+      items.push({ r, kind, selected: selection.nodes.has(n.id), done: !!(it && it.status === 'done') });
     }
-    for (const wr of wsFreeRects()) rects.push({ r: wr, n: null, sticky: false });
+    for (const wr of wsFreeRects()) items.push({ r: wr, kind: 'widget', selected: false });
     for (const st of Object.values(s.stickies || {})) {
       if (isStickyHidden(st)) continue;
-      rects.push({ r: { x: st.x, y: st.y, ...(stickySizes.get(st.id) || { w: st.w, h: st.h }) }, n: null, sticky: true, color: st.color });
+      items.push({ r: { x: st.x, y: st.y, ...(stickySizes.get(st.id) || { w: st.w, h: st.h }) }, kind: 'sticky', selected: selection.stickies.has(st.id) });
     }
     const vw = viewport.clientWidth;
     const vh = viewport.clientHeight;
     const v = currentView();
     const viewRect = { x: -v.panX / v.zoom, y: -v.panY / v.zoom, w: vw / v.zoom, h: vh / v.zoom };
-    const all = rects.map((x) => x.r).concat([viewRect]);
+    const all = items.map((x) => x.r).concat([viewRect]);
     const minX = Math.min(...all.map((r) => r.x)) - 60;
     const minY = Math.min(...all.map((r) => r.y)) - 60;
     const maxX = Math.max(...all.map((r) => r.x + r.w)) + 60;
@@ -2805,24 +2810,39 @@ export function createCanvasController({ store, root, ui }) {
     const oy = (H - bh * scale) / 2 - minY * scale;
     minimapCanvas._transform = { scale, ox, oy, minX, minY };
 
-    for (const { r, n, sticky, color: stickyColor } of rects) {
-      const item = n ? s.items[n.itemId] : null;
-      if (sticky) {
-        ctx.fillStyle = (STICKY_COLORS[stickyColor] || STICKY_COLORS.lime).border;
-      } else if (selection.nodes.has(n.id)) {
-        ctx.fillStyle = '#60A5FA';
-      } else if (item && item.status === 'done') {
-        ctx.fillStyle = '#1D4ED8';
-      } else {
-        ctx.fillStyle = '#5B6B85';
-      }
-      ctx.globalAlpha = 0.9;
-      ctx.fillRect(r.x * scale + ox, r.y * scale + oy, Math.max(2, r.w * scale), Math.max(2, r.h * scale));
+    // r50: 캔버스와 같은 깊은 배경(다크 #0A0D12 / 라이트 #F8FAFC) + 은은한 도트 그리드
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = light ? '#F8FAFC' : '#0A0D12';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = light ? 'rgba(100,116,139,0.22)' : 'rgba(148,163,184,0.16)';
+    for (let gy = 12; gy < H; gy += 24) for (let gx = 12; gx < W; gx += 24) ctx.fillRect(gx, gy, 1, 1);
+
+    // 색 구분 블록 — 프로젝트 #3B82F6 · 작업 #CBD5E1 · 포스트잇 #FACC15
+    for (const { r, kind, selected, done } of items) {
+      let color;
+      if (kind === 'project') color = selected ? '#93C5FD' : '#3B82F6';
+      else if (kind === 'sticky') color = selected ? '#FDE047' : '#FACC15';
+      else if (kind === 'widget') color = light ? '#CBD5E1' : '#334155';
+      else color = selected ? '#FFFFFF' : (light ? '#64748B' : '#CBD5E1');
+      ctx.globalAlpha = done && kind === 'task' ? 0.5 : 1;
+      ctx.fillStyle = color;
+      const x = r.x * scale + ox, y = r.y * scale + oy;
+      const w = Math.max(2.5, r.w * scale), h = Math.max(2.5, r.h * scale);
+      ctx.fillRect(x, y, w, h);
     }
     ctx.globalAlpha = 1;
-    ctx.strokeStyle = '#60A5FA';
+
+    // 밝고 또렷한 뷰포트 상자(현재 보이는 영역) — 옅은 파란 채움 + 밝은 테두리
+    const vx = viewRect.x * scale + ox, vy = viewRect.y * scale + oy;
+    const vwS = Math.max(6, viewRect.w * scale), vhS = Math.max(6, viewRect.h * scale);
+    ctx.fillStyle = light ? 'rgba(59,130,246,0.12)' : 'rgba(59,130,246,0.18)';
+    ctx.fillRect(vx, vy, vwS, vhS);
+    ctx.strokeStyle = light ? '#11131A' : '#FFFFFF';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(vx + 0.5, vy + 0.5, Math.max(1, vwS - 1), Math.max(1, vhS - 1));
+    ctx.strokeStyle = 'rgba(59,130,246,0.85)';
     ctx.lineWidth = 1;
-    ctx.strokeRect(viewRect.x * scale + ox, viewRect.y * scale + oy, viewRect.w * scale, viewRect.h * scale);
+    ctx.strokeRect(vx - 1.5, vy - 1.5, vwS + 3, vhS + 3);
   }
 
   /* --------------------------- toolbar / selection ------------------------ */
@@ -2849,8 +2869,11 @@ export function createCanvasController({ store, root, ui }) {
         : hasNodes ? `노드 ${selection.nodes.size}개 선택` : hasStickies ? `포스트잇 ${selection.stickies.size}개 선택` : hasWidgets ? `위젯 ${WS_WIDGET_TITLE[Array.from(selection.widgets)[0]] || ''} ${selection.widgets.size}개 선택` : hasEdges ? `연결 ${selection.edges.size}개 선택` : '';
     }
     // P2: 선택했을 때만 선택 도구 필을 표시한다(평소 캔버스는 비워 둔다)
+    // r50: 노드 1개만 선택하면 노드 위 #node-quickbar 가 같은 도구를 이미 보여 주므로 중복 필은 숨긴다
+    //      (2개 이상 다중 선택·연결선·포스트잇·위젯 선택 때만 상단 필을 쓴다).
     const selBar = root.querySelector('#selection-bar');
-    if (selBar) selBar.hidden = !(hasNodes || hasEdges || hasStickies || hasWidgets);
+    const singleNodeOnly = hasNodes && selection.nodes.size === 1 && !hasEdges && !hasStickies && !hasWidgets;
+    if (selBar) selBar.hidden = !(hasNodes || hasEdges || hasStickies || hasWidgets) || singleNodeOnly;
     const undoBtn = root.querySelector('#btn-undo');
     const redoBtn = root.querySelector('#btn-redo');
     if (undoBtn) undoBtn.disabled = !store.canUndo();
@@ -3838,6 +3861,7 @@ export function createCanvasController({ store, root, ui }) {
 
     if (!docked) {
       // 자유 위젯 전용: 좌우(너비)·하단(높이)·모서리 리사이즈 핸들 — 호버/선택 시 노출
+      elW.appendChild(el('div', 'ws-resize-handle ws-rz-top', { 'data-ws-resize': 'n', 'aria-hidden': 'true', title: '위쪽 가장자리를 드래그해서 높이 조절(위에서 아래로 줄이기)' }));
       elW.appendChild(el('div', 'ws-resize-handle ws-rz-left', { 'data-ws-resize': 'w', 'aria-hidden': 'true', title: '드래그해서 너비 조절' }));
       elW.appendChild(el('div', 'ws-resize-handle ws-rz-right', { 'data-ws-resize': 'e', 'aria-hidden': 'true', title: '드래그해서 너비 조절' }));
       elW.appendChild(el('div', 'ws-resize-handle ws-rz-bottom', { 'data-ws-resize': 's', 'aria-hidden': 'true', title: '드래그해서 높이 조절 · 더블클릭하면 내용에 맞춤' }));
@@ -4609,7 +4633,12 @@ export function createCanvasController({ store, root, ui }) {
       d.ghostEl.style.left=(e.clientX-d.grabDX+snapped.dx*spaceScale)+'px';
       d.ghostEl.style.top=(e.clientY-d.grabDY+snapped.dy*spaceScale)+'px';
     }
-    if(!single) hideDockPreview();
+    // r50: 자유 위젯을 끌 때도 화면 오른쪽·하단 가장자리 도킹 미리보기를 보여 준다(우측 도킹이 되는지 한눈에)
+    if (single) {
+      const zNow = dockZoneAt(e.clientX, e.clientY, d.widgetId);
+      d.dockPreview = zNow;
+      if (zNow) showDockPreview(zNow); else hideDockPreview();
+    } else hideDockPreview();
   }
 
   function cleanupWidgetDragVisual() {
@@ -4710,6 +4739,11 @@ export function createCanvasController({ store, root, ui }) {
 
   /* ---- 위젯 크기 조절 ---- */
 
+  function widgetResizeMinH(key) {
+    // r50: 오늘·예정·미정 위젯은 헤더+한 줄이 보이는 콤팩트 높이(120px)까지 줄일 수 있다
+    return WS_WIDGET_KEYS.includes(key) ? 120 : WS_WIDGET_DEFAULT.minH;
+  }
+
   function startWidgetResize(e, wEl, dir) {
     const id = wEl.dataset.widgetId;
     const ws = workspaceOf(state());
@@ -4740,22 +4774,30 @@ export function createCanvasController({ store, root, ui }) {
     const dx = (e.clientX - d.startX) / zoom;
     const dy = (e.clientY - d.startY) / zoom;
     const minW = widgetMinWidth(d.widgetId);
-    const minH = WS_WIDGET_DEFAULT.minH;
+    const minH = widgetResizeMinH(d.widgetId);
     let x = d.rect.x, y = d.rect.y, w = d.rect.w, h = d.rect.h;
     const dir = d.dir;
     if (dir === 'e') w = Math.max(minW, d.rect.w + dx);
     else if (dir === 'w') { w = Math.max(minW, d.rect.w - dx); x = d.rect.x + (d.rect.w - w); }
     else if (dir === 's') h = Math.max(minH, d.rect.h + dy);
+    else if (dir === 'n') { h = Math.max(minH, d.rect.h - dy); y = d.rect.y + (d.rect.h - h); }
     else if (dir === 'se') { w = Math.max(minW, d.rect.w + dx); h = Math.max(minH, d.rect.h + dy); }
-    // 스냅(이웃 모서리·중심선·같은 너비/높이·16px 간격)
+    // 스냅(이웃 모서리·중심선·같은 너비/높이·16px 간격) — 위/아래/왼쪽/오른쪽 4변 모두
     const exclude = { nodes: new Set(), stickies: new Set(), widgets: new Set([d.widgetId]) };
     const targets = d.zoomLinked ? wsSnapTargets(exclude, false) : wsSnapTargets(exclude, true);
-    const edge = dir === 'e' ? 'e' : dir === 'w' ? 'w' : dir === 's' ? 's' : 'se';
+    const edge = dir === 'e' ? 'e' : dir === 'w' ? 'w' : dir === 's' ? 's' : dir === 'n' ? 'n' : 'se';
     const snap = computeResizeSnap({ x, y, w, h }, edge, targets, { threshold: WS_WIDGET_DEFAULT.snapPx / zoom, gap: WS_WIDGET_DEFAULT.gap });
     if (edge === 'e' || edge === 'se') w = Math.max(minW, w + snap.dw);
     if (edge === 'w') { const adj = snap.dx; const nx = x + adj; const nw = w - adj; if (nw >= minW) { x = nx; w = nw; } }
     if (edge === 's' || edge === 'se') h = Math.max(minH, h + snap.dh);
-    d.cur = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), manualH: edge === 's' || edge === 'se' };
+    if (edge === 'n') {
+      // 위쪽 변 스냅: 위쪽 변을 옮기되 minH 이하로는 줄이지 않는다
+      const adj = snap.dy;
+      const nh = h - adj; const ny = y + adj;
+      if (nh >= minH) { h = nh; y = ny; } else { const dH = h - minH; y = y + dH; h = minH; }
+    }
+    // r50: 위/아래 어느 쪽으로 줄이든 '수동 높이'로 저장 — 다시 내용 높이로 돌아가지 않는다
+    d.cur = { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), manualH: edge === 's' || edge === 'se' || edge === 'n' };
     d.el.style.left = d.cur.x + 'px';
     d.el.style.top = d.cur.y + 'px';
     d.el.style.width = d.cur.w + 'px';
@@ -7151,7 +7193,8 @@ export function createCanvasController({ store, root, ui }) {
     }
     if (more) more.hidden = true;
     if (act === 'due') {
-      if (ui && ui.openInlineEditor) ui.openInlineEditor(item.id, 'node', nodeId);
+      // r50: 📅 일정 = 상세 패널 대신 콤팩트 미니 달력 팝오버(오늘·내일·날짜 해제 칩 포함)
+      openNodeDatePop(nodeId, btn);
     } else if (act === 'important') {
       store.toggleImportant(item.id);
       if (ui && ui.toast) ui.toast(item.important ? '중요 표시를 꺼졌어요.' : '중요 작업으로 표시했어요.');
@@ -7179,6 +7222,121 @@ export function createCanvasController({ store, root, ui }) {
     } else if (act === 'hide-node') {
       selectionActions().removeNodesFromCanvas();
     }
+  }
+
+  /* r50: 노드 퀵바 📅 일정 — 콤팩트 미니 달력 팝오버(오늘·내일·날짜 해제 칩) */
+  let nodeDatePopEl = null;
+  let nodeDatePop = null; // { nodeId, y, m }
+  function ensureNodeDatePop() {
+    if (nodeDatePopEl) return nodeDatePopEl;
+    if (typeof document === 'undefined' || !document.body) return null;
+    nodeDatePopEl = document.createElement('div');
+    nodeDatePopEl.id = 'node-date-pop';
+    nodeDatePopEl.className = 'h41-date-pop node-date-pop';
+    nodeDatePopEl.setAttribute('role', 'dialog');
+    nodeDatePopEl.setAttribute('aria-label', '일정 날짜 선택');
+    nodeDatePopEl.hidden = true;
+    document.body.appendChild(nodeDatePopEl);
+    nodeDatePopEl.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      e.stopPropagation();
+      if (!nodeDatePop) return;
+      const nav = t.closest('[data-ndp-nav]');
+      if (nav) {
+        const d = new Date(nodeDatePop.y, nodeDatePop.m - 1 + Number(nav.dataset.ndpNav), 1);
+        nodeDatePop.y = d.getFullYear(); nodeDatePop.m = d.getMonth() + 1;
+        nodeDatePop.keepCal = true;
+        openNodeDatePop(nodeDatePop.nodeId, nodeDatePop.anchor);
+        return;
+      }
+      const chip = t.closest('[data-ndp-chip]');
+      if (chip) {
+        const kind = chip.dataset.ndpChip;
+        const node = state().canvas.nodes[nodeDatePop.nodeId];
+        const it = node && state().items[node.itemId];
+        if (!it) return;
+        const today = store.today();
+        if (kind === 'clear') store.updateItem(it.id, { dueAt: null, scheduledAt: null }, { label: '일정 해제' });
+        else {
+          const ds = kind === 'tomorrow' ? addDaysStr(today, 1) : today;
+          store.updateItem(it.id, { dueAt: ds, scheduledAt: ds }, { label: kind === 'tomorrow' ? '일정 내일로' : '일정 오늘로' });
+        }
+        closeNodeDatePop();
+        render();
+        if (ui && ui.toast) ui.toast(kind === 'clear' ? `‘${it.title}’ 일정을 해제했어요.` : `‘${it.title}’ 일정을 ${kind === 'tomorrow' ? '내일' : '오늘'}로 옮겼어요.`, 'success');
+        return;
+      }
+      const day = t.closest('[data-ndp-date]');
+      if (day) {
+        const node = state().canvas.nodes[nodeDatePop.nodeId];
+        const it = node && state().items[node.itemId];
+        if (!it) return;
+        const ds = day.dataset.ndpDate;
+        const today = store.today();
+        const patch = ds <= today ? { dueAt: today, scheduledAt: today } : { dueAt: ds, scheduledAt: ds };
+        store.updateItem(it.id, patch, { label: '일정 변경' });
+        closeNodeDatePop();
+        render();
+      }
+    });
+    document.addEventListener('pointerdown', (e) => {
+      if (!nodeDatePopEl || nodeDatePopEl.hidden) return;
+      const t = e.target;
+      if (nodeDatePopEl.contains(t)) return;
+      if (t && t.closest && (t.closest('#node-quickbar [data-nqb="due"]'))) return;
+      closeNodeDatePop();
+    }, true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNodeDatePop(); });
+    return nodeDatePopEl;
+  }
+  function closeNodeDatePop() {
+    if (nodeDatePopEl) { nodeDatePopEl.hidden = true; nodeDatePopEl.innerHTML = ''; }
+    nodeDatePop = null;
+  }
+  function openNodeDatePop(nodeId, anchor) {
+    const node = state().canvas.nodes[nodeId];
+    const it = node && state().items[node.itemId];
+    const el = ensureNodeDatePop();
+    if (!it || !el) return;
+    const today = store.today();
+    const due = effectiveDueAt(it);
+    const base = due || today;
+    const p = String(base).split('-').map(Number);
+    const keepCal = !!(nodeDatePop && nodeDatePop.nodeId === nodeId && nodeDatePop.keepCal);
+    if (!keepCal) nodeDatePop = { nodeId, anchor, y: p[0], m: p[1] };
+    else { nodeDatePop.anchor = anchor; nodeDatePop.keepCal = false; }
+    const { y, m } = nodeDatePop;
+    const first = new Date(y, m - 1, 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const startDow = first.getDay();
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const cells = [];
+    for (let i = 0; i < startDow; i += 1) cells.push('<span class="h41-dp-blank" aria-hidden="true"></span>');
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const ds = `${y}-${pad2(m)}-${pad2(d)}`;
+      const isToday = ds === today;
+      const isSel = ds === due;
+      cells.push(`<button type="button" class="h41-dp-day${isToday ? ' is-today' : ''}${isSel ? ' is-sel' : ''}${ds < today ? ' is-past' : ''}" data-ndp-date="${ds}" aria-label="${m}월 ${d}일${isToday ? ' (오늘)' : ''}"${isSel ? ' aria-pressed="true"' : ''}>${d}</button>`);
+    }
+    el.innerHTML =
+      `<div class="h41-dp-head"><button type="button" class="h41-dp-arrow" data-ndp-nav="-1" aria-label="이전 달" title="이전 달">‹</button><b class="h41-dp-title">${y}년 ${m}월</b><button type="button" class="h41-dp-arrow" data-ndp-nav="1" aria-label="다음 달" title="다음 달">›</button></div>` +
+      `<div class="ndp-chips"><button type="button" class="ndp-chip" data-ndp-chip="today">오늘</button><button type="button" class="ndp-chip" data-ndp-chip="tomorrow">내일</button><button type="button" class="ndp-chip" data-ndp-chip="clear">날짜 해제</button></div>` +
+      `<div class="h41-dp-grid">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="h41-dp-dow">${w}</span>`).join('')}${cells.join('')}</div>` +
+      `<div class="h41-dp-foot">${due ? `현재 ${due}` : '날짜 없음'} · 고르면 바로 적용</div>`;
+    el.hidden = false;
+    const anchorEl = anchor || root.querySelector('#node-quickbar [data-nqb="due"]');
+    const r = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : { left: 200, bottom: 200, top: 170, right: 260 };
+    const w = el.offsetWidth || 264;
+    const h = el.offsetHeight || 330;
+    const vw = (typeof window !== 'undefined' && window.innerWidth) || 1280;
+    const vh = (typeof window !== 'undefined' && window.innerHeight) || 800;
+    const left = Math.min(Math.max(8, r.left), vw - w - 8);
+    let top = r.bottom + 6;
+    if (top + h > vh - 8) top = Math.max(8, r.top - h - 6);
+    el.style.left = `${Math.round(left)}px`;
+    el.style.top = `${Math.round(top)}px`;
+    if (nodeDatePop) { nodeDatePop.keepCal = false; nodeDatePop.anchor = anchorEl; }
   }
 
   /* ------------------------------------------------------------------ */
@@ -8967,7 +9125,27 @@ export function createCanvasController({ store, root, ui }) {
     else run();
   }
 
-  function findOpenStickyPosition(stateRef, x, y, w, h) {
+  /* r50: 새 노드·포스트잇이 화면 고정 위젯(오늘·예정·미정·집중 도구)·도킹 위젯 뒤에 숨지 않도록
+     현재 화면에 보이는 모든 .ws-widget 의 화면 사각형을 월드 좌표로 바꿔 장애물로 넘긴다. */
+  function widgetObstaclesWorld() {
+    const out = [];
+    if (!viewport || !root.querySelectorAll) return out;
+    const vr = viewport.getBoundingClientRect();
+    const v = currentView();
+    root.querySelectorAll('.ws-widget').forEach((elW) => {
+      if (!elW.getClientRects || !elW.getClientRects().length) return;
+      const r = elW.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return;
+      out.push({
+        x: (r.left - vr.left - v.panX) / v.zoom,
+        y: (r.top - vr.top - v.panY) / v.zoom,
+        w: r.width / v.zoom,
+        h: r.height / v.zoom,
+      });
+    });
+    return out;
+  }
+  function findOpenStickyPosition(stateRef, x, y, w, h, extraRects) {
     const occupied = [];
     for (const n of Object.values(stateRef.canvas.nodes)) {
       const sz = sizes.get(n.id) || { w: 300, h: 140 };
@@ -8976,14 +9154,125 @@ export function createCanvasController({ store, root, ui }) {
     for (const st of Object.values(stateRef.stickies || {})) {
       occupied.push({ x: st.x, y: st.y, w: st.w, h: st.h });
     }
+    for (const r of (extraRects || [])) occupied.push(r);
     let px = Math.round(x);
     let py = Math.round(y);
     const overlaps = (r) => occupied.some((o) => r.x < o.x + o.w + 24 && r.x + r.w + 24 > o.x && r.y < o.y + o.h + 24 && r.y + r.h + 24 > o.y);
-    for (let guard = 0; guard < 60; guard++) {
+    for (let guard = 0; guard < 120; guard++) {
       if (!overlaps({ x: px, y: py, w, h })) break;
       py += 36;
     }
     return { x: px, y: py };
+  }
+  /** r50: 노드도 위젯 장애물을 피해 빈 자리로 — findOpenNodePosition 결과에서 위젯과 겹치면 아래로 민다 */
+  function avoidWidgetsForNode(pos, w, h) {
+    const obstacles = widgetObstaclesWorld();
+    let px = Math.round(pos.x), py = Math.round(pos.y);
+    const overlaps = (r) => obstacles.some((o) => r.x < o.x + o.w + 20 && r.x + r.w + 20 > o.x && r.y < o.y + o.h + 20 && r.y + r.h + 20 > o.y);
+    for (let guard = 0; guard < 120; guard++) {
+      if (!overlaps({ x: px, y: py, w, h })) break;
+      py += 40;
+    }
+    return { x: px, y: py };
+  }
+  /** r50: 새로 만든 노드·포스트잇·프로젝트로 부드럽게 팬 + 살짝 줌인(이미 더 가까우면 줌아웃 없음) + 파란 강조 펄스 */
+  function gentleRevealRect(rect, pulseSelector) {
+    if (!rect || !viewport || !viewport.getBoundingClientRect) return;
+    const vr = viewport.getBoundingClientRect();
+    if (!vr.width || !vr.height) return;
+    const v = currentView();
+    const z0 = v.zoom;
+    const z1 = z0 < 0.75 ? 0.85 : z0;
+    const cx = rect.x + rect.w / 2;
+    const cy = rect.y + rect.h / 2;
+    const targetX = vr.width / 2;
+    const targetY = vr.height * 0.40; // 하단 고정 위젯(오늘·예정·미정)을 피해 화면 위쪽 중앙에 보이게
+    let animated = false;
+    if (z1 > z0 + 0.001) {
+      const to = { zoom: z1, panX: targetX - cx * z1, panY: targetY - cy * z1 };
+      if (typeof animateCamera === 'function') animateCamera(to, 320); else store.setView(to);
+      animated = true;
+    } else {
+      const sx = cx * z0 + v.panX;
+      const sy = cy * z0 + v.panY;
+      if (sx < vr.width * 0.18 || sx > vr.width * 0.82 || sy < vr.height * 0.14 || sy > vr.height * 0.72) {
+        const to = { zoom: z0, panX: targetX - cx * z0, panY: targetY - cy * z0 };
+        if (typeof animateCamera === 'function') animateCamera(to, 280); else store.setView(to);
+        animated = true;
+      }
+    }
+    return animated;
+  }
+  function pulseCreated(pulseSelector) {
+    if (!pulseSelector) return;
+    const elP = root.querySelector(pulseSelector);
+    if (!elP || !elP.classList) return;
+    elP.classList.remove('node-created-pulse');
+    void elP.offsetWidth;
+    elP.classList.add('node-created-pulse');
+    setTimeout(() => { if (elP.classList) elP.classList.remove('node-created-pulse'); }, 1600);
+  }
+  /** r50: 카메라 이동이 끝난 뒤 새 요소가 화면 고정 위젯과 겹치면(줌인 때문에 위치가 바뀜) 위젯을 피해 조용히 자리 조정 */
+  function nudgeRectAwayFromWidgets(rect) {
+    if (!root.querySelectorAll) return { x: rect.x, y: rect.y };
+    const vr = viewport.getBoundingClientRect();
+    const v = currentView();
+    const pad = 12;
+    const ws = [];
+    root.querySelectorAll('.ws-widget').forEach((elW) => {
+      if (!elW.getClientRects || !elW.getClientRects().length) return;
+      const r = elW.getBoundingClientRect();
+      if (r.width < 8 || r.height < 8) return;
+      ws.push({ x: (r.left - vr.left - v.panX) / v.zoom, y: (r.top - vr.top - v.panY) / v.zoom, w: r.width / v.zoom, h: r.height / v.zoom });
+    });
+    if (!ws.length) return { x: rect.x, y: rect.y };
+    let x = rect.x, y = rect.y;
+    const w = rect.w, h = rect.h;
+    for (let iter = 0; iter < 24; iter += 1) {
+      const hits = ws.filter((o) => x < o.x + o.w + pad && x + w + pad > o.x && y < o.y + o.h + pad && y + h + pad > o.y);
+      if (!hits.length) break;
+      const cands = [];
+      for (const o of hits) {
+        cands.push({ dx: 0, dy: o.y - pad - (y + h) });
+        cands.push({ dx: 0, dy: o.y + o.h + pad - y });
+        cands.push({ dx: o.x - pad - (x + w), dy: 0 });
+        cands.push({ dx: o.x + o.w + pad - x, dy: 0 });
+      }
+      cands.sort((a, b) => (Math.abs(a.dx) + Math.abs(a.dy)) - (Math.abs(b.dx) + Math.abs(b.dy)));
+      x += cands[0].dx; y += cands[0].dy;
+    }
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+  function revealCreated(kind, id) {
+    const getRect = () => {
+      const s = state();
+      if (kind === 'sticky') {
+        const st = s.stickies[id]; if (!st) return null;
+        const sz = stickySizes.get(id) || { w: st.w, h: st.h };
+        return { x: st.x, y: st.y, w: sz.w, h: sz.h };
+      }
+      const n = s.canvas.nodes[id]; if (!n) return null;
+      const sz = sizes.get(id) || { w: LAYOUT.nodeW, h: LAYOUT.nodeH };
+      return { x: n.x, y: n.y, w: sz.w, h: sz.h };
+    };
+    const sel = kind === 'sticky' ? `.sticky[data-sticky-id="${id}"]` : `.node[data-node-id="${id}"]`;
+    const r0 = getRect();
+    if (!r0) return;
+    gentleRevealRect(r0, sel);
+    const settle = () => {
+      // 1) 카메라 이동 후 화면 기준으로 위젯과 겹치면 가장 가까운 빈 방향으로 조용히 이동
+      const cur = getRect();
+      if (!cur) return;
+      const nx = nudgeRectAwayFromWidgets(cur);
+      if (nx.x !== cur.x || nx.y !== cur.y) {
+        if (kind === 'sticky') store.updateSticky(id, { x: nx.x, y: nx.y }, { defer: false });
+        else store.moveNodes([{ nodeId: id, x: nx.x, y: nx.y }], { defer: false, manual: false });
+        if (typeof render === 'function') render();
+      }
+      // 2) 파란 펄스(재렌더 뒤에도 살아남도록 잠시 뒤에)
+      pulseCreated(sel);
+    };
+    setTimeout(settle, 380);
   }
 
   /* --------------------------------- events ------------------------------- */
@@ -9327,20 +9616,40 @@ export function createCanvasController({ store, root, ui }) {
     }
   });
 
-  // 미니맵 클릭 → 해당 위치로 팬
+  // r50: 미니맵 클릭 + 드래그 팬 — 누르거나 끌면 그 지점이 뷰포트 중앙으로 온다
+  let minimapDrag = null;
+  function minimapPanTo(e) {
+    const t = minimapCanvas._transform;
+    if (!t) return;
+    const r = minimapCanvas.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    const py = e.clientY - r.top;
+    const wx = (px - t.ox) / t.scale;
+    const wy = (py - t.oy) / t.scale;
+    const vr = viewport.getBoundingClientRect();
+    const v = currentView();
+    store.setView({ panX: vr.width / 2 - wx * v.zoom, panY: vr.height / 2 - wy * v.zoom });
+  }
   if (minimapCanvas) {
-    minimapCanvas.addEventListener('click', (e) => {
-      const t = minimapCanvas._transform;
-      if (!t) return;
-      const r = minimapCanvas.getBoundingClientRect();
-      const px = e.clientX - r.left;
-      const py = e.clientY - r.top;
-      const wx = (px - t.ox) / t.scale;
-      const wy = (py - t.oy) / t.scale;
-      const vr = viewport.getBoundingClientRect();
-      const v = currentView();
-      store.setView({ panX: vr.width / 2 - wx * v.zoom, panY: vr.height / 2 - wy * v.zoom });
+    minimapCanvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      minimapDrag = { pointerId: e.pointerId };
+      try { minimapCanvas.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      minimapPanTo(e);
     });
+    minimapCanvas.addEventListener('pointermove', (e) => {
+      if (!minimapDrag || minimapDrag.pointerId !== e.pointerId) return;
+      e.preventDefault();
+      minimapPanTo(e);
+    });
+    const endMinimapDrag = (e) => {
+      if (!minimapDrag) return;
+      minimapDrag = null;
+      try { minimapCanvas.releasePointerCapture(e.pointerId); } catch (err) { /* noop */ }
+    };
+    minimapCanvas.addEventListener('pointerup', endMinimapDrag);
+    minimapCanvas.addEventListener('pointercancel', endMinimapDrag);
   }
 
   /* --------------------------------- API ---------------------------------- */
@@ -9392,7 +9701,8 @@ export function createCanvasController({ store, root, ui }) {
     /** 지정한 화면 좌표에 새 포스트잇 생성(기본 스틸 블루 · 240×180) — 항목 입력 바로 시작 */
     createStickyAt(clientX, clientY) {
       const w = screenToWorld(clientX, clientY);
-      const pos = findOpenStickyPosition(state(), w.x - STICKY_DEFAULT_SIZE.w / 2, w.y - STICKY_DEFAULT_SIZE.h / 2, STICKY_DEFAULT_SIZE.w, STICKY_DEFAULT_SIZE.h);
+      // r50: 화면 고정 위젯(오늘·예정·미정·집중 도구) 뒤에 숨지 않게 위젯 사각형도 장애물로 피한다
+      const pos = findOpenStickyPosition(state(), w.x - STICKY_DEFAULT_SIZE.w / 2, w.y - STICKY_DEFAULT_SIZE.h / 2, STICKY_DEFAULT_SIZE.w, STICKY_DEFAULT_SIZE.h, widgetObstaclesWorld());
       // r17 P0.1: 캔버스 포스트잇도 메모 항목에서 만든다(사이드바 메모 목록과 같은 원본 · 같은 id)
       store.beginBatch('메모 추가');
       const note = store.addItem({ title: '메모', memo: '', type: 'note', category: 'idea', source: 'canvas', noteColor: 'lime' }, { label: '메모 추가' });
@@ -9406,6 +9716,8 @@ export function createCanvasController({ store, root, ui }) {
       stickyEdit = null;
       noteTextFocus = st.id;
       render();
+      // r50: 새 포스트잇으로 부드럽게 팬 + 살짝 줌인 + 위젯 회피 + 파란 펄스
+      requestAnimationFrame(() => revealCreated('sticky', st.id));
       return st;
     },
 
@@ -9424,7 +9736,9 @@ export function createCanvasController({ store, root, ui }) {
       const w = screenToWorld(clientX, clientY);
       store.beginBatch(o.label || '빈 캔버스에 새 노드');
       const created = store.addItem({ title: o.title || '새 작업', type: 'task', category: o.category || 'life', source: 'canvas' }, { source: 'canvas', label: o.label || '빈 캔버스에 새 노드' });
-      const pos = findOpenNodePosition(state(), w.x - 150, w.y - 28, { sizes });
+      // r50: 화면 고정 위젯 뒤에 숨지 않게 위젯 사각형도 피해 배치
+      const pos0 = findOpenNodePosition(state(), w.x - 150, w.y - 28, { sizes });
+      const pos = avoidWidgetsForNode(pos0, LAYOUT.nodeW, LAYOUT.nodeH);
       const node = store.placeOnCanvas(created.id, pos.x, pos.y, { label: o.label || '빈 캔버스에 새 노드', canvasCard: true });
       if (node) {
         selection.nodes.clear();
@@ -9433,6 +9747,8 @@ export function createCanvasController({ store, root, ui }) {
         selection.nodes.add(node.id);
         editing = { nodeId: node.id, kind: 'title', chain: o.chain !== false, createdNew: true };
         render();
+        // r50: 새 노드·새 프로젝트로 부드럽게 팬 + 살짝 줌인 + 위젯 회피 + 파란 펄스
+        requestAnimationFrame(() => revealCreated('node', node.id));
       } else {
         store.cancelBatch();
       }

@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 17:41:50",
-  "total": 832,
+  "generatedAt": "2026-12-31 18:36:06",
+  "total": 842,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231i",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231j",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231i",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231j",
       "ok": true,
       "detail": ""
     },
@@ -144,7 +144,7 @@
       "detail": "OK"
     },
     {
-      "name": "DOM id 존재: app.js (129개 참조)",
+      "name": "DOM id 존재: app.js (128개 참조)",
       "ok": true,
       "detail": ""
     },
@@ -2599,22 +2599,22 @@
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 좌측 아이콘 레일 내비",
+      "name": "r12 index.html 요소: r50 하나뿐인 공통 레일 내비",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 레일 캔버스 항목",
+      "name": "r12 index.html 요소: 공통 레일 캔버스 항목",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 좌측 내비 메모 항목(홈 내비와 통일)",
+      "name": "r12 index.html 요소: 공통 레일 메모 항목",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r12 index.html 요소: 캔버스 내비 고정 버튼",
+      "name": "r12 index.html 요소: 공통 레일 고정 버튼",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231i'}"
+      "detail": "{'r17-20261231j'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -3884,7 +3884,7 @@
       "detail": ""
     },
     {
-      "name": "r42 index.html: 공식 P. 캐릭터 인라인 SVG(레일 h41-brand-glyph + 상단바 brand-glyph) · 눈 2개·카운터·아래 점 · 펼치면 P.Plan 블루 워드마크 · 설정 아이콘 기어(구 해 모양 제거)",
+      "name": "r42/r50 index.html: 공식 P. 캐릭터 인라인 SVG 는 상단바 P.Plan 잠금 1개뿐(레일 안 중복 로고 0) · 눈 2개·카운터·아래 점 · 설정 아이콘 기어(구 해 모양 제거)",
       "ok": true,
       "detail": ""
     },
@@ -4004,7 +4004,7 @@
       "detail": ""
     },
     {
-      "name": "r46 index.html: 레일 하단 알림·테마·설정만(data-h41-nav=timer 없음) · 캔버스 레일 .cv-nav-inner 감쌈 + cv-nav-label 라벨 유지 · 선택 도구 필 #selection-bar 가 #canvas-viewport 바로 아래로 이동",
+      "name": "r46/r50 index.html: 공통 레일 하단 알림·설정·핀(data-h41-nav=timer 없음) · 중복 #canvas-nav 제거(home-nav 1개) · 선택 도구 필 #selection-bar 가 #canvas-viewport 바로 아래로 이동",
       "ok": true,
       "detail": ""
     },
@@ -4104,7 +4104,7 @@
       "detail": ""
     },
     {
-      "name": "r48 index.html: 캔버스 내비 = 홈 내비와 같은 구성(P.Plan 로고 .cv-nav-brand · 홈·캔버스·메모·보관함 + 알림·설정 · #cv-pin) · 레일 테마 순환 버튼 제거 · 상단바 3단 테마 스위치(.theme-switch-btn 3개: light/hybrid/dark)",
+      "name": "r48/r50 index.html: 하나뿐인 공통 레일(#home-nav)이 홈·캔버스·메모·보관함 + 알림·설정·핀 · 중복 #canvas-nav 없음 · 레일 안 P. 로고 없음 · 상단바 3단 테마 스위치(.theme-switch-btn 3개: light/hybrid/dark)",
       "ok": true,
       "detail": ""
     },
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231i) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231j) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4144,12 +4144,12 @@
       "detail": ""
     },
     {
-      "name": "r49 store.js computeInPlaceLayout: 부착 포스트잇을 소유 노드 top 에 수평 정렬 — stickyStackH/rowH 로 행 높이 계산 · 다음 형제 노드는 앞 행(노드+포스트잇 더미) 바닥 + GAP_Y 아래에서 시작(prevRowBottom) · 포스트잇은 소유 노드 y 에 놓임",
+      "name": "r50 store.js computeInPlaceLayout: 형제 노드는 노드 높이만으로 촘촘히(rowH=노드 높이 · prevRowBottom=y+s.h) · 부착 포스트잇은 소유 노드 옆 부채꼴 빈자리(placeFannedStickies: 같은 top 우선 → 가장 가까운 위/아래 빈자리 · 겹침 0)",
       "ok": true,
       "detail": ""
     },
     {
-      "name": "r49 canvas.js renderStickyLinks: 포스트잇이 노드 오른쪽이면 노드 오른쪽 중앙 → 포스트잇 왼쪽 중앙 엘보 path(M H V H) · 인라인 stroke 제거(다크/라이트 테마는 styles.css .sticky-link 가 결정)",
+      "name": "r50 canvas.js renderStickyLinks: 꺾인 엘보 없이 곧은 일직선(line) — 노드 오른쪽 위쪽에서 포스트잇 왼쪽 같은 높이로 수평(y1≈y2 같은 offset) · 인라인 stroke 제거",
       "ok": true,
       "detail": ""
     },
@@ -4160,6 +4160,56 @@
     },
     {
       "name": "r49 셀프테스트(F51~F54) — 빈 항목 정리 버튼·토스트·Undo(F51) · 내부 정렬 포스트잇 수평 정렬/겹침 0(F52) · 연결선 엘보 path·다크/라이트 stroke(F53) · 소속 헤더 11px/400/0.55(F54)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20261231j",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 app.js: 공통 레일 전역 위임(#home-nav [data-h41-nav] → handleTvNav) · 메모·보관함은 홈·캔버스 어디서든 같은 드로어 · 레일 호버 body.rail-open · updateRailActive(현재 보기·드로어로 활성 탭) · 고정 시 body.rail-pinned",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 app.js: 보기 설정 팝오버 버튼 아래 오른쪽 정렬(positionCanvasFilterPop · right edge = 버튼 right · resize 재배치) · 토스트는 CSS 로 상단 중앙",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 home41.js: 드로어 document 위임(닫기·바깥 클릭·보관함 data-h41-act) · pplan:drawer-change · 진행 중 프로젝트 가로 스크롤 복원 시 순간 scroll-behavior:auto(체크할 때 smooth 왕복 흔들림 제거)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 canvas.js: 단일 노드 선택 시 #selection-bar 숨김(퀵바만) · 퀵바 📅 = 콤팩트 미니 달력(#node-date-pop · 오늘·내일·날짜 해제 칩) · 미니맵 색 구분(#3B82F6/#CBD5E1/#FACC15)+흰 뷰포트 상자+드래그 팬(minimapPanTo)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 canvas.js: 새 포스트잇·노드가 화면 고정 위젯을 피해 배치(widgetObstaclesWorld·avoidWidgetsForNode·nudgeRectAwayFromWidgets) · 부드러운 팬+살짝 줌인(0.75 미만 → 0.85 · 줌아웃 없음) · 파란 펄스(node-created-pulse)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 canvas.js: 위젯 위쪽 리사이즈 핸들(n) · 최소 높이 120px(widgetResizeMinH) · 위/아래 모두 수동 높이 저장 · 자유 위젯 드래그 중에도 도킹 미리보기(우측 도킹)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 workspace.js: 위쪽 변(n) 리사이즈 스냅(computeResizeSnap edge 'n')",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 styles.css: 통합 레일(#home-nav absolute 56px · .h41-shell/.workspace padding-left var --pplan-rail-w) · 드로어 overlay left var(--pplan-drawer-left) transition .18s · 상단바 홈 P.Plan 잠금 · 캘린더 점 4px bottom 1px · 미니맵 어두운/밝은 배경 · 보기 설정 z 320 · 위젯 고정 레이어 z 45 · 위쪽 핸들 .ws-rz-top · 파란 가이드 #3B82F6 · 여린 포스트잇 연결선",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r50 셀프테스트(F55~F63) — 드로어 레일 글라이드 · 상단 중앙 토스트 · 보기 설정 오른쪽 정렬 · 미니맵 색/팬 · 퀵바 미니 달력 · 위젯 회피+자동 줌 · 세로 리사이즈 · 우측 도킹 · 4변 자석 스냅",
       "ok": true,
       "detail": ""
     }

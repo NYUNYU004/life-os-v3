@@ -19,7 +19,7 @@ import {
   uid,
   EDGE_TYPES,
   getProgress,
-} from './store.js?v=r17-20261231i';
+} from './store.js?v=r17-20261231j';
 
 export const NLP_ENGINE = 'rule-based-simulation';
 export const NLP_NOTICE = '규칙 기반 시뮬레이션(실제 LLM 아님) — 정규식·사전으로만 해석합니다.';

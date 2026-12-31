@@ -2978,3 +2978,88 @@ python3 verification/run_dom_smoke.py
 - 내부 정렬에서 잠긴 포스트잇·잠긴 노드는 장애물로 남으므로, 이들과 겹치는 자리에서는 예외적으로 포스트잇이 아래로 밀릴 수 있다(겹침 방지 우선).
 - 연결선 엘보는 포스트잇이 노드 오른쪽에 있을 때 적용되고, 왼쪽·위·아래에 있으면 기존 직선(rectEdgePoints)을 쓴다.
 - 혼합(hybrid) 테마는 캔버스가 라이트 배경이라 라이트 색(`rgba(180,130,10,0.65)`)을 쓴다.
+
+### 69. r50 — 통합 레일·미니맵·상단 토스트·스냅·일정 팝오버 · 촘촘한 내부 정렬/일직선 포스트잇 연결선 — 자산 버전 `r17-20261231j`
+
+#### 69.1 요청 (2026-12-31)
+- `"걍 홈네비 그대로 캔버스에 적용하면 되잖아"` · `"피플랜 로고는 그냥도 보여야하지 않을까?"` — 캔버스에서 P. 로고가 두 개(레일+상단바)로 보이고 레일 높이·모양도 달랐다.
+- `"같이 밀렸다가 네비 들어가면 왼쪽에 안착"` — 메모·보관함 드로어가 펼친 레일과 함께 미끄러지게.
+- `"이거 이렇게 중복해서 보여줄 필요 있어? 저 맨 위에 공통으로 보이는거 삭제해"` — 노드 1개 선택 시 상단 `#selection-bar` 와 `#node-quickbar` 중복.
+- 달력 일정 점이 숫자 아래에 겹침(`1·2·3·7·9·15`).
+- 미니맵이 `"회색 레고 블록만 떠 있어 불편함"` — 색 구분·뷰포트 상자·드래그 팬.
+- `"그리고 팝업 알림들 상단 위에 오게 만들어 아래있으니까 안보여"`.
+- `"보기설정 누르면 왼쪽에 나온다 누른쪽에 나오게해"`.
+- 새 포스트잇이 `예정` 위젯 뒤에 생겨 파란 점만 보임 · 선택 핸들이 위젯 위로 뚫고 보임.
+- `"그리고 새노드나 새 프로젝트 만들때 그쪽으로 조금 줌인해줘 어디에 뭐가 생긴건질 알아야지"`.
+- `"그리고 노드에서 오늘 예정 미정 목록들 이거 위에서 아래로 줄이는거 안되네"`.
+- `"아래 꼭 도킹안해도 아랫면끼리 자석처럼 스냅되게 하고 싶은데"` · `"아래랑 옆에 오른쪽"` · `"오른쪽은 도킹 안되네"`.
+- `"📅 일정"` 을 누르면 상세 패널이 아니라 날짜만 고르는 콤팩트 달력이 열리게.
+- `"그리고 다가오는 일정항목 체크할때마다 왜 진행중인 프로젝트가 움직이지?"`.
+- (진행 중 추가 지시) 포스트잇 연결선: `"누구맘대로 이렇게 진하고 구린 노란색을"` · `"그리고 누가맘대로 선 꺾으래"` · `"최대한 선들은 일직선을 이용해야해 정렬은"` · 참고 시안 `attachments/2026-12-31/photo-c57b370748e04238a518d057ae94dec2.jpg` — `"이렇게가 좋은 시안임"`.
+
+#### 69.2 변경
+- `prototype/index.html`
+  - `#home-nav`(h41-rail)를 `#app-shell` 바로 아래(상단바 다음, `#today-view` 밖)로 옮겨 **홈·캔버스·메모·보관함 공용 단일 레일**로. 레일 안 `.h41-rail-brand`(P. 로고) 삭제, `#h41-pin` 은 레일 하단(`.h41-rail-foot`)으로 이동.
+  - 중복 `#canvas-nav`(cv-nav) 완전 제거.
+  - `#h41-drawer`(메모·보관함 드로어)를 `#today-view` 밖, `#today-view` 앞(중복 id `#hn-notes` 보다 먼저)으로 옮겨 홈·캔버스 공용.
+  - 자산 버전 `r17-20261231j`.
+- `prototype/src/app.js`
+  - 공통 레일 전역 위임: `#home-nav [data-h41-nav]` → `handleTvNav(kind, trigger)` · `updateRailActive()` (현재 보기·드로어로 활성 탭) · `pplan:drawer-change` 수신.
+  - `handleTvNav('notes'/'archive')` → 홈·캔버스 모두 같은 드로어(`homeController.openNav`).
+  - 고정: `applyNavPinned` 가 `#home-nav.is-pinned` + `body.rail-pinned`(CSS 변수 `--pplan-rail-w` 56↔200) · `#h41-pin` 만.
+  - 레일 hover/focus → `body.rail-open`(드로어 왼쪽 56→200 글라이드).
+  - `positionCanvasFilterPop()`: `#canvas-filter-popover` 를 `#btn-canvas-filter` 아래·오른쪽 끝 정렬(화면 안 클램프 · resize 재배치).
+  - `updateBell`·`anchorEdgeRight`·`lockRailForPopup` 의 `#canvas-nav` 참조 제거.
+- `prototype/src/home41.js`
+  - `openDrawer/closeDrawer` → `body.rail-drawer-open` + `pplan:drawer-change` 이벤트.
+  - 드로어 클릭(닫기·바깥·`data-h41-act` 보관함 버튼)·Esc 를 document 위임으로.
+  - `restoreScroll`: 진행 중 프로젝트 가로 스크롤을 복원하는 동안만 `scroll-behavior:auto` → 체크할 때마다 0으로 튀었다 smooth 로 되돌아오던 흔들림 제거(+rAF 재확인).
+- `prototype/src/canvas.js`
+  - `updateToolbarState`: 노드 1개만 선택(`singleNodeOnly`)이면 `#selection-bar` 숨김(2개 이상 다중 선택·연결선·포스트잇·위젯 선택 때만).
+  - `openNodeDatePop/closeNodeDatePop`: 퀵바 `📅 일정` → `#node-date-pop`(h41-date-pop 스킨) 콤팩트 미니 달력 + `오늘 · 내일 · 날짜 해제` 칩. 상세 편집은 `✎`/`⋯`/더블클릭 그대로.
+  - `renderMinimap` 전면 개편: 깊은 배경(다크 `#0A0D12` / 라이트 `#F8FAFC`) + 도트 그리드 · 프로젝트 `#3B82F6` · 작업 `#CBD5E1` · 포스트잇 `#FACC15` · 뷰포트 상자(옅은 파란 채움 + 밝은 흰/잉크 테두리 + 파란 외곽) · `minimapPanTo` 로 클릭+드래그 팬.
+  - `widgetObstaclesWorld()`·`avoidWidgetsForNode()`·`nudgeRectAwayFromWidgets()`: 새 포스트잇/노드가 화면 고정·도킹 위젯과 겹치지 않는 빈 곳에 생긴다(카메라 이동 후에도 화면 기준 재확인).
+  - `gentleRevealRect()`·`revealCreated()`·`pulseCreated()`: 새 노드/포스트잇/프로젝트 생성 시 zoom<0.75 → 0.85 로 살짝 줌인(줌아웃 없음)하며 화면 위쪽 중앙으로 부드럽게 이동 + 파란 펄스(`node-created-pulse` 1.4s).
+  - 위젯 리사이즈: 위쪽 핸들 `data-ws-resize="n"` 추가 · `widgetResizeMinH()` (오늘·예정·미정 120px) · 위/아래 모두 `is-manualh` 저장.
+  - 자유 위젯 드래그 중에도 `dockZoneAt` → `showDockPreview`(우측·하단 미리보기).
+  - `renderStickyLinks`: 엘보 path 제거 → 항상 곧은 `<line>` · 노드 오른쪽 위쪽(offset `min(28, nodeH/2, stickyH/2)`)에서 포스트잇 왼쪽 같은 높이로 수평(y1≈y2).
+- `prototype/src/store.js` `computeInPlaceLayout`
+  - r49 의 `stickyStackH` 제거: 형제 노드 행 높이 = 노드 높이만(`rowH = size.h`, `prevRowBottom = y + s.h`) → 포스트잇이 길어도 노드 사이 빈칸이 벌어지지 않는다.
+  - `placeFannedStickies()`: 부착 포스트잇을 소유 노드 옆 전용 열에서 같은 top(일직선) 우선 → 막히면 가장 가까운 위/아래 빈자리(24px 스캔, 12px 여백으로 겹침 0)에 부채꼴 배치.
+- `prototype/src/workspace.js` `computeResizeSnap`: 위쪽 변(`edge 'n'`) 스냅 추가.
+- `prototype/styles.css` (r50 블록)
+  - `--pplan-rail-w`/`--pplan-drawer-left`: `#home-nav.h41-rail` absolute(상단바 아래, z 385) · `.h41-shell`/`.workspace` padding-left 56↔200 · 드로어 overlay `left` transition .18s.
+  - 홈(today-mode)에서도 상단바 `.brand` 를 왼쪽 위(레일+20px)에 표시(P.Plan 아이콘+블루 워드마크 1개).
+  - 상단 중앙 토스트: 기본 top 10px · 캔버스 top 112px(툴스트립 아래) · 홈 top 8px · `toast-in-top`.
+  - 캘린더 점 `4px` · `bottom:1px` · 칸 `padding-bottom:2px`.
+  - 미니맵 다크/라이트 배경, 보기 설정 팝오버 z 320, 위젯 고정 레이어 z 45, 위쪽 핸들 `.ws-rz-top`, `nodeCreatedPulse`, `.ndp-chip`.
+  - 포스트잇 연결선 r50 오버라이드: 다크 `rgba(254,240,138,0.42)` · 라이트 `rgba(161,136,70,0.42)` · `1.2px` · `dasharray 4 4`.
+- 테스트: `verification/logic_tests.js` 49-5/49-6 r50 반영(**815**) · `verification/run_static_checks.py` r50 검사 10건 추가·기존 마커 갱신(**842**) · `verification/run_dom_smoke.py` 단일 선택 퀵바만(**54**) · `prototype/tests/r41-selftest.html` F1·A10·F7·F10·F27·F37·F38·F44·F45·F52·F53 갱신 + **F55~F63** 추가(**108검사**).
+- `mobile.js` 는 자산 버전 문자열 외 기능 변경 없음.
+
+#### 69.3 검증 (로컬 Headless Chromium · 1440×900 iframe)
+- `run_logic_tests.py` **815 / 815** · `run_static_checks.py` **842 / 842** · `run_dom_smoke.py` **54 / 54** · `tests/r41-selftest.html` **108 / 108**(페이지 오류 0).
+- 실측: 홈 `#home-nav` 56px(left 0, top 58) · 중복 `#canvas-nav` 0 · 레일 안 로고 0 · 상단바 `#brand-home` 1개(홈 왼쪽 위·캔버스 왼쪽 위) · `.h41-main` left 56 / 고정 시 200.
+- 드로어: 캔버스에서 메모 → overlay·drawer left 56 → 레일 hover(200px) → overlay·drawer left 200(레일과 안 겹침) → leave → 56.
+- 토스트: 상단 중앙(1440 기준 container 635..805, 상단바 아래) · 캔버스 top 112(툴스트립 107 아래).
+- 보기 설정: pop right 1292 = 버튼 right 1292 · top 105 = 버튼 bottom 99 + 6.
+- 미니맵: 180×120, 배경 `#0A0D12`, 파랑/노랑/흰 픽셀 확인, 드래그 팬 동작.
+- 퀵바: 단일 노드 선택 → `#selection-bar` hidden · `#node-quickbar` 표시 · 📅 → `#node-date-pop`(252×299, 칩 오늘·내일·날짜 해제) · 내일 → dueAt 내일 · `#inline-editor` hidden.
+- 새 포스트잇/노드: zoom 0.6 → 0.85 · 위젯 겹침 0 · 화면 안 · 펄스 · 새 노드 world (963,1338)/(629..833, 396..444).
+- 리사이즈: 아래 핸들 위로 → 120px · 위 핸들 위로 → 210px(바닥 고정) · 위 핸들 아래로 → 축소.
+- 우측 도킹: 미정 위젯을 오른쪽 가장자리로 → `#dock-preview`(1140..1440) → 도킹 right · `#dock-right` 1140..1440.
+- 스냅: today → scheduled 근처 ±6px 끌면 제자리 · 가이드 sg-v 2 + sg-h 1 · `#3B82F6`.
+- 내부 정렬(F52): 노드 y 239/355/471(Δ116 · DOM 간격 68px 동일) · 포스트잇 239(같은 top) · 567 · -13(부채꼴 · 겹침 0) · 연결선 line 3개 수평(y1=y2=124).
+- 캘린더 점: 칸 28px · 글자 356..371 · 점 375..379 → 4px 간격.
+
+#### 69.4 배포·라이브 검증
+- `main` 커밋 후 Pages `built` 확인 · SHA-256 로컬=라이브 21/21 일치(`verification/r50_live_report.json`) · 라이브 셀프테스트 108/108.
+- 라이브 캡처: `browser/r50-LIVE-unified-nav-canvas.png` · `browser/r50-LIVE-minimap-toptoast.png` · `browser/r50-LIVE-cal-dot-gap.png` · `browser/r50-LIVE-quickbar-datepop.png`.
+- 라이브 URL: `https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH`.
+
+#### 69.5 참고·한계
+- `#canvas-nav` 를 없애면서 캔버스 메모 패널(`#cv-memo-panel`, `canvasMemoOpen`)은 레일에서 직접 열리지 않는다 — 레일의 메모는 홈·캔버스 공용 드로어를 연다. `setCanvasPanel('memo')` 경로와 패널 DOM 은 호환용으로 남아 있다.
+- 캔버스 모드에서 토스트는 툴스트립(상단 56px 바 + 51px 툴스트립) 바로 아래(top 112px)에 뜬다 — 상단바 바로 아래에 두면 툴바 버튼을 가리기 때문이다.
+- 자동 줌인은 zoom<0.75 일 때만 0.85 로 올리고, 이미 0.75 이상이면 줌은 그대로 두고 화면 밖일 때만 팬한다(줌아웃 없음). 위젯 회피는 카메라 이동이 끝난 뒤 화면 기준으로 한 번 더 확인해 밀어낸다.
+- 포스트잇 부채꼴 배치는 같은 top(수평 일직선) 자리가 이미 다른 포스트잇에 막혔을 때만 위/아래 빈자리로 밀린다. 잠긴 노드·포스트잇은 장애물로 남는다.
+- 드로어 레일 글라이드는 마우스 hover(`mouseenter/leave`)와 고정(`rail-pinned`)에 연동된다. 레일이 `z 385` 로 드로어 오버레이(380)보다 위에 있어 드로어가 열려 있어도 레일로 들어갈 수 있다.

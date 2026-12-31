@@ -214,14 +214,19 @@ SMOKE_STEPS = r"""
     renderAll();
     if ($('#sum-overdue').textContent !== '0') throw new Error('overdue count after undo=' + $('#sum-overdue').textContent);
   });
-  step('P2 플로팅 툴바·선택 도구 필: 선택 전에는 숨김, 선택 시 표시', function () {
+  step('P2 플로팅 툴바·선택 도구 필: 선택 전 숨김 · 노드 1개 선택은 퀵바만(상단 중복 필 숨김) · 해제 시 숨김', function () {
     renderAll();
     var bar = document.querySelector('#selection-bar');
     if (bar.hidden !== true) throw new Error('selection bar should be hidden without selection');
-    var nid = Object.keys(store.getState().canvas.nodes)[0];
-    canvas.selectAndFocusNode(nid);
+    var ids = Object.keys(store.getState().canvas.nodes);
+    canvas.selectAndFocusNode(ids[0]);
     canvas.render();
-    if (bar.hidden !== false) throw new Error('selection bar should be shown with selection');
+    var qb = document.querySelector('#node-quickbar');
+    if (bar.hidden !== true) throw new Error('r50: single-node selection should keep only #node-quickbar (selection bar hidden)');
+    if (!qb || qb.hidden) throw new Error('r50: quickbar should be shown for single-node selection');
+    canvas.selectAndFocusNode(ids[1]);
+    canvas.render();
+    if (bar.hidden !== true) throw new Error('single selection again keeps selection bar hidden');
     canvas.clearSelection();
     canvas.render();
     if (bar.hidden !== true) throw new Error('selection bar should hide after clearSelection');

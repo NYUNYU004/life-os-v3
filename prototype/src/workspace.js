@@ -600,6 +600,19 @@ export function computeResizeSnap(rect, edge, others, opts) {
     }
     if (best) { out.dh = best.d; out.hy = [best.guide, rect.y + rect.h + best.d]; }
   }
+  // r50: 위쪽 변(edge 'n') 리사이즈 스냅 — 이웃의 위/아래 모서리·중심선·16px 간격에 자석처럼 붙는다
+  if (edge === 'n') {
+    const top = rect.y;
+    let best = null;
+    for (const r of list) {
+      const cands = [r.y, r.y + r.h / 2, r.y + r.h, r.y + r.h + gap, rect.y + rect.h - r.h];
+      for (const cand of cands) {
+        const d = cand - top;
+        if (Math.abs(d) <= thr && (!best || Math.abs(d) < Math.abs(best.d))) best = { d, guide: cand };
+      }
+    }
+    if (best) { out.dy = best.d; out.dh = -best.d; out.hy = [best.guide, rect.y + best.d]; }
+  }
   return out;
 }
 
