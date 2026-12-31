@@ -1,12 +1,12 @@
 {
- "commit": "1f101c8",
- "assetVersion": "r17-20270101b",
+ "commit": "a92630b",
+ "assetVersion": "r17-20270101c",
  "live_url": "https://nyunyu004.github.io/life-os-v3/prototype/#sync=jenyu_il5EkdWuucIH",
  "deployed": true,
  "sha256": {
   "index.html": {
-   "local": "bbd219d00fce2c8f",
-   "live": "bbd219d00fce2c8f",
+   "local": "e95e553514c0a0e1",
+   "live": "e95e553514c0a0e1",
    "match": true
   },
   "styles.css": {
@@ -30,48 +30,48 @@
    "match": true
   },
   "src/app.js": {
-   "local": "272543438acb4746",
-   "live": "272543438acb4746",
+   "local": "328f601703a6da86",
+   "live": "328f601703a6da86",
    "match": true
   },
   "src/bento.js": {
-   "local": "f8b93cb62cb93e8c",
-   "live": "f8b93cb62cb93e8c",
+   "local": "967e064868e9730a",
+   "live": "967e064868e9730a",
    "match": true
   },
   "src/canvas.js": {
-   "local": "158c08d4fffdc01b",
-   "live": "158c08d4fffdc01b",
+   "local": "4a95759c5735ca48",
+   "live": "4a95759c5735ca48",
    "match": true
   },
   "src/home.js": {
-   "local": "1ec97e0455ef5ebe",
-   "live": "1ec97e0455ef5ebe",
+   "local": "47db9dd22011bcca",
+   "live": "47db9dd22011bcca",
    "match": true
   },
   "src/home41.js": {
-   "local": "4c2f0b796545ca10",
-   "live": "4c2f0b796545ca10",
+   "local": "f8e9f8ba19a9af12",
+   "live": "f8e9f8ba19a9af12",
    "match": true
   },
   "src/home41-layout.js": {
-   "local": "9bd5cb3fe8404d0a",
-   "live": "9bd5cb3fe8404d0a",
+   "local": "1b30b23e2e1b6533",
+   "live": "1b30b23e2e1b6533",
    "match": true
   },
   "src/memo-panel.js": {
-   "local": "6fc75093ccc96ace",
-   "live": "6fc75093ccc96ace",
+   "local": "356caf217fa0e596",
+   "live": "356caf217fa0e596",
    "match": true
   },
   "src/mobile.js": {
-   "local": "5ddf9f3c87542f74",
-   "live": "5ddf9f3c87542f74",
+   "local": "04c5b2584ffc2d72",
+   "live": "04c5b2584ffc2d72",
    "match": true
   },
   "src/nlp.js": {
-   "local": "f31bda5c47b9fd4e",
-   "live": "f31bda5c47b9fd4e",
+   "local": "fb381b5103da5c53",
+   "live": "fb381b5103da5c53",
    "match": true
   },
   "src/question-generator.js": {
@@ -80,18 +80,18 @@
    "match": true
   },
   "src/store.js": {
-   "local": "258fb4b522b9f89e",
-   "live": "258fb4b522b9f89e",
+   "local": "efb185f7108bd159",
+   "live": "efb185f7108bd159",
    "match": true
   },
   "src/sync.js": {
-   "local": "7a49d7025b0f063d",
-   "live": "7a49d7025b0f063d",
+   "local": "8536cff6fe44bd55",
+   "live": "8536cff6fe44bd55",
    "match": true
   },
   "src/timewidgets.js": {
-   "local": "ac5e3fc7ab5fadf3",
-   "live": "ac5e3fc7ab5fadf3",
+   "local": "7d7b06cdcb44f43f",
+   "live": "7d7b06cdcb44f43f",
    "match": true
   },
   "src/workspace.js": {
@@ -100,8 +100,8 @@
    "match": true
   },
   "tests/r41-selftest.html": {
-   "local": "f26cdd6011376db3",
-   "live": "f26cdd6011376db3",
+   "local": "8b283a664f4c469d",
+   "live": "8b283a664f4c469d",
    "match": true
   },
   "tests/r40-selftest.html": {
@@ -854,9 +854,9 @@
   "afterDrag": {
    "sl": 600,
    "thumb": [
-    536,
+    424,
     790,
-    516,
+    527,
     6,
     "rgba(148, 163, 184, 0.55)"
    ]
@@ -867,9 +867,9 @@
   "afterPrev": {
    "sl": 0,
    "thumb": [
-    213,
+    101,
     790,
-    516,
+    527,
     6,
     "rgba(148, 163, 184, 0.35)"
    ]
