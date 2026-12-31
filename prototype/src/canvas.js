@@ -41,7 +41,7 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20261231k';
+} from './store.js?v=r17-20270101a';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +55,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20261231k';
-import { parseExternalTextLines } from './nlp.js?v=r17-20261231k';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20261231k';
+} from './workspace.js?v=r17-20270101a';
+import { parseExternalTextLines } from './nlp.js?v=r17-20270101a';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270101a';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -3871,6 +3871,110 @@ export function createCanvasController({ store, root, ui }) {
   }
 
   let lastWsRenderSig = '';
+  // r52: 캔버스에 새로 올린 홈 위젯(집중 도구·캘린더)을 기존 화면 고정 위젯과 겹치지 않는 빈자리에 놓기 위한 기준
+  let wsSeenPresentKeys = (() => {
+    try { const ws0 = workspaceOf(store.getState()); return new Set(wsPresentFixedKeys(ws0)); } catch (e) { return null; }
+  })();
+  function wsPresentFixedKeys(ws) {
+    return Object.keys(ws.widgets || {}).filter((k) => {
+      const w = ws.widgets[k];
+      return !!w && w.present !== false;
+    });
+  }
+  /** r52: 새로 표시된 집중 도구·캘린더 위젯이 다른 위젯과 겹치거나 화면 밖으로 잘리면
+   *  가장 가까운 빈자리(기본: 위젯 줄 바로 위)로 조용히 옮긴다. 사용자가 직접 옮긴 뒤에는 다시 건드리지 않는다
+   *  (present 목록의 '새로 늘어난 키'일 때 한 번만 실행). */
+  function placeNewlyShownExtraWidgets() {
+    if (!widgetLayer || typeof widgetLayer.querySelector !== 'function') return;
+    if (typeof document === 'undefined' || !document.body || !document.body.classList.contains('canvas-mode')) return;
+    const ws = workspaceOf(state());
+    const present = new Set(wsPresentFixedKeys(ws));
+    if (!wsSeenPresentKeys) { wsSeenPresentKeys = present; return; }
+    const added = Array.from(present).filter((k) => !wsSeenPresentKeys.has(k) && WS_EXTRA_WIDGET_KEYS.indexOf(k) !== -1);
+    for (const k of Array.from(wsSeenPresentKeys)) if (!present.has(k)) wsSeenPresentKeys.delete(k);
+    for (const key of added) {
+      wsSeenPresentKeys.add(key);
+      nudgeExtraWidgetIntoFreeSpot(key, ws);
+    }
+  }
+  function nudgeExtraWidgetIntoFreeSpot(key, ws) {
+    const elW = widgetLayer.querySelector(`.ws-widget[data-widget-id="${key}"]`);
+    if (!elW || typeof elW.getBoundingClientRect !== 'function') return;
+    const layerRect = widgetLayer.getBoundingClientRect ? widgetLayer.getBoundingClientRect() : { left: 0, top: 0 };
+    const r = elW.getBoundingClientRect();
+    if (!(r.width > 1 && r.height > 1)) return;
+    const pad = 8;
+    const gap = 16;
+    const bounds = {
+      l: Math.max(8, layerRect.left + pad),
+      t: Math.max(8, layerRect.top + pad),
+      r: Math.max(0, (typeof window !== 'undefined' && window.innerWidth) || 1440) - pad,
+      b: Math.max(0, (typeof window !== 'undefined' && window.innerHeight) || 900) - pad,
+    };
+    const others = [];
+    const all = widgetLayer.querySelectorAll ? widgetLayer.querySelectorAll('.ws-widget.is-screen-fixed') : [];
+    for (const o of all) {
+      if (o === elW || o.dataset.widgetId === key) continue;
+      if (!o.getBoundingClientRect) continue;
+      const or = o.getBoundingClientRect();
+      if (or.width > 1 && or.height > 1) others.push({ l: or.left, t: or.top, r: or.right, b: or.bottom });
+    }
+    // r52: 빈 캔버스 안내 문구(#canvas-empty 의 글줄)도 가리지 않도록 장애물로 취급한다
+    const emptyHintEl = root.querySelector ? root.querySelector('#canvas-empty') : null;
+    if (emptyHintEl && emptyHintEl.getBoundingClientRect && !emptyHintEl.hidden) {
+      const csHint = typeof window !== 'undefined' && window.getComputedStyle ? window.getComputedStyle(emptyHintEl) : null;
+      const hintVisible = !csHint || (csHint.display !== 'none' && csHint.visibility !== 'hidden' && Number(csHint.opacity) > 0);
+      if (hintVisible && emptyHintEl.children) {
+        for (const ch of emptyHintEl.children) {
+          if (!ch.getBoundingClientRect) continue;
+          const cr = ch.getBoundingClientRect();
+          if (cr.width > 1 && cr.height > 1 && cr.bottom > 0 && cr.top < bounds.b) others.push({ l: cr.left, t: cr.top, r: cr.right, b: cr.bottom });
+        }
+      }
+    }
+    const inside = (c) => c.l >= bounds.l - 0.5 && c.t >= bounds.t - 0.5 && c.l + r.width <= bounds.r + 0.5 && c.t + r.height <= bounds.b + 0.5;
+    const overlaps = (c, margin) => others.some((o) => c.l < o.r + margin && c.l + r.width > o.l - margin && c.t < o.b + margin && c.t + r.height > o.t - margin);
+    const cur = { l: r.left, t: r.top };
+    if (inside(cur) && !overlaps(cur, 0)) return;
+    const cand = [];
+    if (others.length) {
+      const minT = Math.min(...others.map((o) => o.t));
+      const maxB = Math.max(...others.map((o) => o.b));
+      const minL = Math.min(...others.map((o) => o.l));
+      const maxR = Math.max(...others.map((o) => o.r));
+      const cx = Math.max(bounds.l, Math.min(bounds.r - r.width, r.left));
+      const cy = Math.max(bounds.t, Math.min(bounds.b - r.height, r.top));
+      cand.push({ l: cx, t: minT - gap - r.height });
+      cand.push({ l: cx, t: maxB + gap });
+      cand.push({ l: maxR + gap, t: cy });
+      cand.push({ l: minL - gap - r.width, t: cy });
+    }
+    let target = null;
+    for (const c of cand) {
+      if (inside(c) && !overlaps(c, gap)) { target = c; break; }
+    }
+    if (!target && others.length) {
+      const step = 16;
+      for (let ty = bounds.t; ty + r.height <= bounds.b + 0.5 && !target; ty += step) {
+        for (let tx = bounds.l; tx + r.width <= bounds.r + 0.5; tx += step) {
+          const c = { l: tx, t: ty };
+          if (!overlaps(c, gap)) { target = c; break; }
+        }
+      }
+    }
+    if (!target) return;
+    const dx = Math.round(target.l - cur.l);
+    const dy = Math.round(target.t - cur.t);
+    if (!dx && !dy) return;
+    const curLeft = parseFloat(elW.style.left) || 0;
+    const curTop = parseFloat(elW.style.top) || 0;
+    const nx = Math.round(curLeft + dx);
+    const ny = Math.round(curTop + dy);
+    store.setWidgetState(key, { x: nx, y: ny }, { history: false, silent: true, label: '새 위젯이 다른 위젯과 겹치지 않게 배치' });
+    elW.style.left = nx + 'px';
+    elW.style.top = ny + 'px';
+    try { syncFocusModeDom(); } catch (e) { /* 무시 */ }
+  }
   function renderWidgets(force) {
     if (!widgetLayer) return;
     const s = state();
@@ -4053,6 +4157,9 @@ export function createCanvasController({ store, root, ui }) {
     // r35: 내용 높이가 바뀌면 화면 고정 위젯이 뷰포트 아래로 잘리지 않도록 높이·위치를 다시 맞춘다
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => fitWsWidgetsInViewport());
     else fitWsWidgetsInViewport();
+    // r52: 새로 올린 집중 도구·캘린더 위젯은 자리 맞춤 뒤에 겹치지 않는 빈자리로 (별도 rAF — fit 다음 순서)
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => placeNewlyShownExtraWidgets());
+    else placeNewlyShownExtraWidgets();
   }
 
   /**

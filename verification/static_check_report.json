@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-31 19:58:34",
-  "total": 847,
+  "generatedAt": "2027-01-01 01:59:01",
+  "total": 850,
   "failed": 0,
   "checks": [
     {
@@ -64,7 +64,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./styles.css?v=r17-20261231k",
+      "name": "index.html 참조 존재: ./styles.css?v=r17-20270101a",
       "ok": true,
       "detail": ""
     },
@@ -74,7 +74,7 @@
       "detail": ""
     },
     {
-      "name": "index.html 참조 존재: ./src/app.js?v=r17-20261231k",
+      "name": "index.html 참조 존재: ./src/app.js?v=r17-20270101a",
       "ok": true,
       "detail": ""
     },
@@ -2771,7 +2771,7 @@
     {
       "name": "r17 버전 문자열 단일 일치",
       "ok": true,
-      "detail": "{'r17-20261231k'}"
+      "detail": "{'r17-20270101a'}"
     },
     {
       "name": "r15 파일 존재: prototype/src/home.js",
@@ -4119,7 +4119,7 @@
       "detail": ""
     },
     {
-      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231k) — 미니 멈춤·모바일 흐름 손대지 않음",
+      "name": "r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101a) — 미니 멈춤·모바일 흐름 손대지 않음",
       "ok": true,
       "detail": ""
     },
@@ -4164,7 +4164,7 @@
       "detail": ""
     },
     {
-      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20261231k",
+      "name": "r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101a",
       "ok": true,
       "detail": ""
     },
@@ -4235,6 +4235,21 @@
     },
     {
       "name": "r51 셀프테스트(F64~F67) — 캔버스 탭 클릭·재렌더 유지 · 미니 제자리 고정 · 캔버스→혼합→홈 레일/상단바 · 달력 점 bottom 3px",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r52 styles.css: 캔버스 집중 도구 호버 도구줄·탭 겹침 제거(233px 이상 상단 36px 띠) · 접힘 상태 제목 줄 슬림 바(position: relative) · 혼합 홈 P.Plan 점(#1D4ED8) · 미니맵 라벨 대비 · 포스트잇 소속 라벨 opacity .68",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r52 canvas.js: 새로 올린 집중 도구·캘린더 위젯(placeNewlyShownExtraWidgets — present 새 키 1회)을 겹치지 않는 빈자리로 자동 배치(nudgeExtraWidgetIntoFreeSpot) · history:false silent 저장 · 기존 사용자 배치 불간섭(생성 시 present 스냅샷)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "r52 셀프테스트(F68~F71) — 호버 도구줄·탭 겹침 0(280/240px) · 접힘 슬림 바 복원 · 새 위젯 빈자리 자동 배치 · 혼합 홈 P.Plan 점 색 · A17 날짜 동적 계산",
       "ok": true,
       "detail": ""
     }

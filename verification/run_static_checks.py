@@ -201,7 +201,7 @@ def main():
           'padding: 14vh 16px 24px' in r23_css)
     check("r23 실브라우저 셀프테스트 파일 존재 — 홈·캔버스 Ctrl+F · 자동 포커스 · 미리보기 · Enter 추가 · Esc/바깥 클릭 · 입력칸 안 Ctrl+F · 검색 회귀 · 라이트",
           bool(r23_selftest) and all(k in r23_selftest for k in ['B1 홈에서 Ctrl+F', 'B2 모달이 열리면', 'C1 "금요일까지 디자인 수정"', 'D1 Enter 제출', 'E2 홈 "미정"', 'G1 입력 중 Esc', 'H1 패널 내부 클릭', 'I1 상단 자연어 입력칸', 'J1 캔버스 화면에서 Ctrl+F', 'K1 Ctrl+K', 'L1 라이트 테마']))
-    ver_r = 'r17-20261231k'
+    ver_r = 'r17-20270101a'
     ver_files = ["index.html"] + [os.path.join("src", f) for f in ["app.js", "bento.js", "canvas.js", "home.js", "home41.js", "home41-layout.js", "memo-panel.js", "mobile.js", "nlp.js", "store.js", "sync.js", "timewidgets.js"]]
     ver_test_files = ["tests/r29-selftest.html", "tests/r33-selftest.html", "tests/r36-selftest.html"]
     check("r46/r48 자산 버전 r17-20261231i 일관성(index.html + src 12개(home41·home41-layout 포함) + r29/r33/r36 셀프테스트 import · 이전 q~k·r36-timer1·r17-20261231a~e 잔존 0)",
@@ -1389,7 +1389,7 @@ def main():
     check("r27 store: normalizeTheme 가 'dark' | 'light' | 'hybrid' 지원 · setTheme 주석 갱신",
           "return v === 'light' || v === 'hybrid' ? v : 'dark';" in r27_store and "'dark'(기본) | 'light' | 'hybrid'" in r27_store)
     check("r28/r48 index.html: 혼합(반반 ◐) 아이콘은 상단바 테마 스위치의 data-theme-opt=\"hybrid\" 버튼 1개 · 초기 스크립트 light/hybrid 복원 · CSS v=r17-20261231i",
-          'data-theme-opt="hybrid"' in r27html and r27html.count('nav-theme-hybrid') == 0 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20261231k' in r27html)
+          'data-theme-opt="hybrid"' in r27html and r27html.count('nav-theme-hybrid') == 0 and "t === 'light' || t === 'hybrid'" in r27html and 'styles.css?v=r17-20270101a' in r27html)
     check("r28 app: applyUiTheme — hybrid → data-theme=\"hybrid\" · dark → 속성 제거 · 라이트 규칙은 :is(light, hybrid) 공유 · 혼합 프로젝트 카드 딥 네이비",
           "if (theme === 'dark') delete root.dataset.theme;" in r27app and "else root.dataset.theme = theme;" in r27app and
           'html[data-theme="hybrid"] .hm-w-projects .hm-proj-card { background: #1C2330; border: 1px solid #2A3548; color: #F3F6FA; }' in css)
@@ -1878,7 +1878,7 @@ def main():
     r41_selftest = read(os.path.join(PROTO, "tests", "r41-selftest.html")) if os.path.isfile(os.path.join(PROTO, "tests", "r41-selftest.html")) else ""
     r41_css = css[css.index("r41 HOME REDESIGN"):] if "r41 HOME REDESIGN" in css else ""
     check("r41 파일 존재: prototype/src/home41.js · tests/r41-selftest.html", bool(r41_js) and bool(r41_selftest))
-    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20261231k';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
+    check("r41 app.js 연결: createHome41 (home.js 벤토 컨트롤러 대신 r41 홈 렌더) · 홈 렌더 위임 유지", "import { createHome41 } from './home41.js?v=r17-20270101a';" in app_js and "homeController = createHome41({" in app_js and "homeController.render()" in app_js)
     for label, need in [
         ("레일(#home-nav.h41-rail)", 'id="home-nav" class="h41-rail"'),
         ("레일 호버 확장 lnner(.h41-rail-inner)", 'class="h41-rail-inner"'),
@@ -1963,7 +1963,7 @@ def main():
     check("r45 레이아웃 엔진 스킨 분리: home41-layout.js에 색/테마 토큰이 없다(스킨 CSS와 분리 — data-theme·--h41·#3B82F6 미포함 · localStorage 저장·초기화 reset())",
           bool(r44_layout) and all(x not in r44_layout for x in ["data-theme", "--h41", "#3B82F6", "#10141C"]) and all(k in r44_layout for k in ["function reset()", "function setLayout(L)", "isDefaultLayout", "localStorage.setItem(H41_LAYOUT_KEY"]))
     check("r45 home41.js: 레이아웃 엔진 연결(import · createHome41Layout · layoutEngine.decorate() 매 렌더 · layout: layoutEngine 반환 · layout-reset 처리) · 그립(gripHtml/data-h41-grip) 완전 제거 · 레이아웃 초기화 버튼(#h41-layout-reset · 설정 #btn-reset-layout)",
-          "import { createHome41Layout } from './home41-layout.js?v=r17-20261231k';" in r41_js and all(k in r41_js for k in ["const layoutEngine = createHome41Layout({", "layoutEngine.decorate();", "act === 'layout-reset'", "layoutEngine.reset()", "btn-reset-layout"]) and "gripHtml" not in r41_js and "data-h41-grip" not in r41_js and 'id="h41-layout-reset" class="h41-layout-reset" data-h41-act="layout-reset"' in html and 'id="btn-reset-layout"' in html)
+          "import { createHome41Layout } from './home41-layout.js?v=r17-20270101a';" in r41_js and all(k in r41_js for k in ["const layoutEngine = createHome41Layout({", "layoutEngine.decorate();", "act === 'layout-reset'", "layoutEngine.reset()", "btn-reset-layout"]) and "gripHtml" not in r41_js and "data-h41-grip" not in r41_js and 'id="h41-layout-reset" class="h41-layout-reset" data-h41-act="layout-reset"' in html and 'id="btn-reset-layout"' in html)
     check("r45/r46 home41.js: 주간 캡슐 — 실제 완료 기록(pastDayHistory)과 같은 필터로 집계(dayDoneCount) · 과거/오늘/미래 클래스(is-past/is-today/is-future/is-zero) · data-done · 개 완료 라벨 · 캡슐 선택은 달력과 무관(is-view 제거) · 10분 자동 복귀 · 지난 날 기록 행은 체크 해제·편집·삭제 가능(historyRow 버튼·완료 취소 토스트·타이머 재시작)",
           all(k in r41_js for k in ["function dayDoneCount", "pastDayHistory(st, dayKey).length", "function weekBarsHtml", "isPast", "is-zero", "data-done=", "개 완료", "' is-past'", "' is-future'", "' is-sel'", "VIEW_DAY_AUTO_RETURN_MS = 600000", "function armViewDayTimer", "function clearViewDayTimer", "'pagehide'", "'beforeunload'", "act === 'week-pick'", "viewDayKey === ds", "function pastDayHistory", "function historyRow", "h41-item is-done is-history", "class=\"h41-check is-on\" data-h41-act=\"check\"", "data-h41-act=\"rename\"", "data-h41-act=\"delete\"", "h41-item-acts", "완료를 취소했어요", "inHistory", "viewDayTimerResets", "armViewDayTimer();", "완료 기록", "aria-disabled=\"true\"", "viewDayTimerScheduled: !!viewDayTimer", "viewDayAutoReturnMs: VIEW_DAY_AUTO_RETURN_MS", "h41-list-today${pastView ? ' is-history' : ''}"]) and "is-readonly" not in r41_js and "is-view" not in r41_js and "view-today" not in r41_js and "h41-today-pill" not in r41_js and "projectAncestorTitle" in r41_js and "h41-done-proj" in r41_js)
     check("r44 styles.css + 버튼: .h41-add-row justify-content flex-end · .h41-add-btn.h41-add-below 28×28 border none background transparent · 호버/포커스 알약 틴트(다크 rgba(255,255,255,0.08) / 라이트 rgba(15,23,42,0.06))",
@@ -2061,8 +2061,8 @@ def main():
           all(k in css for k in [".h41-rail.is-pinned { flex: 0 0 200px; width: 200px; }", ".canvas-mode .cv-nav.is-pinned { width: 200px; flex: 0 0 200px; }", ".theme-switch-btn.is-active", "body.canvas-mode .ws-widget.ws-w-focus-clean .ws-w-head .ws-w-title,", ".h41-grid.is-custom > .h41-card { grid-column: auto !important; grid-row: auto !important; }", "body.canvas-mode .cv-dock.is-strip-collapsed { padding: 4px 6px;", "body.canvas-mode .cv-dock-bottom .ws-dock-cell > .ws-widget.is-docked.is-collapsed,", "z-index: 55; }"]))
     check("r48 styles.css: 라이트 테마 그림자만 완화(html[data-theme=\\\"light\\\"] 한정 · 다크 규칙은 그대로) · 홈 목록 얇은 스크롤바 · 캔버스 툴바 nowrap 내부 가로 스크롤 · 홈 1행 50vh",
           'html[data-theme="light"] .tw-mini-float { filter:' in css and "body.canvas-mode .canvas-toolstrip { justify-content: flex-end; padding: 7px 22px 7px 12px; max-width: 100%;" in css and "scrollbar-width: thin;" in css and ".h41-grid { grid-template-rows: clamp(300px, 50vh, 580px) auto; }" in css)
-    check("r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20261231k) — 미니 멈춤·모바일 흐름 손대지 않음",
-          read(os.path.join(SRC, "mobile.js")).count("r17-20261231k") >= 1 and "tw-mini-float" not in read(os.path.join(SRC, "mobile.js")))
+    check("r48 mobile.js 는 기능 변경 없음(자산 버전만 r17-20270101a) — 미니 멈춤·모바일 흐름 손대지 않음",
+          read(os.path.join(SRC, "mobile.js")).count("r17-20270101a") >= 1 and "tw-mini-float" not in read(os.path.join(SRC, "mobile.js")))
     check("r48 도킹 접힘 셀프테스트(F48)·미니 해제 캔버스 유지(F36) — 문서화된 회귀 검사", all(k in r41_selftest for k in ["F36 r47/r48 플로팅 링 조작", "F48 r48 도킹 하단 접힘", "F49 r48 커스텀 홈 배치 세로 분리", "F50 r48 되돌리기"]))
 
     # ---- r49: 빈 항목 정리 버튼 · 내부 정렬 포스트잇 수평 정렬 · 포스트잇 연결선 시인성 · 소속 헤더 연하게 ----
@@ -2097,8 +2097,8 @@ def main():
     r50_canvas = read(os.path.join(SRC, "canvas.js"))
     r50_home = read(os.path.join(SRC, "home41.js"))
     r50_store = read(os.path.join(SRC, "store.js"))
-    check("r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20261231k",
-          html.count('id="home-nav"') == 1 and 'id="canvas-nav"' not in html and 'h41-brand-glyph' not in html and html.index('id="home-nav"') < html.index('id="today-view"') and html.index('id="h41-drawer"') < html.index('id="today-view"') and html.count('id="hn-notes"') == 2 and 'r17-20261231k' in html and html.count('class="brand-logo brand-glyph"') == 1)
+    check("r50 index.html: 하나뿐인 공통 레일(#home-nav)이 #app-shell 바로 아래(상단바 다음) · 중복 #canvas-nav 제거 · 레일 안 P. 로고(h41-brand-glyph) 0 · 드로어(#h41-drawer)는 홈·캔버스 공용으로 today-view 밖 · 자산 버전 r17-20270101a",
+          html.count('id="home-nav"') == 1 and 'id="canvas-nav"' not in html and 'h41-brand-glyph' not in html and html.index('id="home-nav"') < html.index('id="today-view"') and html.index('id="h41-drawer"') < html.index('id="today-view"') and html.count('id="hn-notes"') == 2 and 'r17-20270101a' in html and html.count('class="brand-logo brand-glyph"') == 1)
     check("r50 app.js: 공통 레일 전역 위임(#home-nav [data-h41-nav] → handleTvNav) · 메모·보관함은 홈·캔버스 어디서든 같은 드로어 · 레일 호버 body.rail-open · updateRailActive(현재 보기·드로어로 활성 탭) · 고정 시 body.rail-pinned",
           all(k in r50_app for k in ["#home-nav [data-h41-nav]", "function updateRailActive(", "document.body.classList.add('rail-open')", "document.body.classList.remove('rail-open')", "document.body.classList.toggle('rail-pinned', pinned)", "pplan:drawer-change", "homeController.openNav('notes')", "homeController.openNav('archive')"]))
     check("r50 app.js: 보기 설정 팝오버 버튼 아래 오른쪽 정렬(positionCanvasFilterPop · right edge = 버튼 right · resize 재배치) · 토스트는 CSS 로 상단 중앙",
@@ -2124,13 +2124,23 @@ def main():
     check("r51 styles.css: 위젯 리사이즈 핸들 z 누수 수정(.ws-widget { isolation: isolate; }) · 혼합 홈 라이트 바탕(--h41-bg: #F1F5F9)·상단바 가독성 · 미니 호스트 투명 · 달력 점 bottom 3px",
           all(k in r51_css for k in [".ws-widget { isolation: isolate; }", "--h41-bg: #F1F5F9; --h41-rail-bg: #0F172A;", "body.today-mode .topbar > .brand .brand-name { color: #1D4ED8; }", "html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini { background: transparent !important;"]) and ".h41-cal-day.has-items::after { bottom: 3px; width: 4px; height: 4px; }" in css)
     check("r51 app.js: #today-view 를 #app-shell 안으로 옮겨 레일·상단바·드로어가 홈에서도 위에 뜨게 함 · 화면 전환 시 twSyncMiniAnchor 호출",
-          "if (appShellEl && todayViewEl && todayViewEl.parentElement !== appShellEl) appShellEl.appendChild(todayViewEl);" in r50_app and "twSyncMiniAnchor" in r50_app and "from './timewidgets.js?v=r17-20261231k'" in r50_app)
+          "if (appShellEl && todayViewEl && todayViewEl.parentElement !== appShellEl) appShellEl.appendChild(todayViewEl);" in r50_app and "twSyncMiniAnchor" in r50_app and "from './timewidgets.js?v=r17-20270101a'" in r50_app)
     check("r51 timewidgets.js: twFocusHtml 이 현재 탭에 맞게 pane hidden 속성 출력 · 미니 진입 시 위젯 자리(anchorPosFromHost)에 플로팅 링 배치 · 사용자가 끌면 miniUserDragged 로 유지 · twSyncMiniAnchor",
           all(k in r51_tw for k in ["function anchorPosFromHost()", "function focusAnchorHost()", "let miniUserDragged = false;", "export function twSyncMiniAnchor()", "${focusTab !== 'stopwatch' ? ' hidden' : ''}", "miniUserDragged = true;"]))
     check("r51 canvas.js: 집중 도구 탭 가드([data-tw-act=\"tab\"], .tw-tabs, .tw-tab) · fitWsWidgetsInViewport 뒤 syncFocusModeDom 으로 미니 링 재정렬",
           "[data-tw-act=\"tab\"], .tw-tabs, .tw-tab" in r50_canvas and "try { syncFocusModeDom(); } catch (e) { /* 무시 */ }" in r50_canvas)
     check("r51 셀프테스트(F64~F67) — 캔버스 탭 클릭·재렌더 유지 · 미니 제자리 고정 · 캔버스→혼합→홈 레일/상단바 · 달력 점 bottom 3px",
           all(k in r41_selftest for k in ["F64 r51 캔버스 집중 도구 탭 클릭", "F65 r51 미니 제자리 고정", "F66 r51 캔버스→혼합(hybrid)→홈", "F67 r51 달력 일정 점"]))
+
+    # ---- r52 ----
+    r52_css = css[css.index("r52 — 자율 QA 폴리싱"):] if "r52 — 자율 QA 폴리싱" in css else ""
+    r52_canvas = read(os.path.join(SRC, "canvas.js"))
+    check("r52 styles.css: 캔버스 집중 도구 호버 도구줄·탭 겹침 제거(233px 이상 상단 36px 띠) · 접힘 상태 제목 줄 슬림 바(position: relative) · 혼합 홈 P.Plan 점(#1D4ED8) · 미니맵 라벨 대비 · 포스트잇 소속 라벨 opacity .68",
+          all(k in r52_css for k in ["@container (min-width: 233px)", "body.canvas-mode .ws-widget.ws-w-focus-clean .ws-w-body.ws-w-body-extra { padding-top: 36px; padding-bottom: 10px; }", "body.canvas-mode .ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head {", "position: relative; top: auto; right: auto; left: auto;", "html[data-theme=\"hybrid\"] body.today-mode .topbar .brand-dot { color: #1D4ED8; }", "html:is([data-theme=\"light\"], [data-theme=\"hybrid\"]) .minimap-label { color: #344054; }", ".sticky .sticky-head .sticky-tab { opacity: 0.68; }"]))
+    check("r52 canvas.js: 새로 올린 집중 도구·캘린더 위젯(placeNewlyShownExtraWidgets — present 새 키 1회)을 겹치지 않는 빈자리로 자동 배치(nudgeExtraWidgetIntoFreeSpot) · history:false silent 저장 · 기존 사용자 배치 불간섭(생성 시 present 스냅샷)",
+          all(k in r52_canvas for k in ["function placeNewlyShownExtraWidgets()", "function nudgeExtraWidgetIntoFreeSpot(key, ws)", "wsSeenPresentKeys = (() => {", "requestAnimationFrame(() => placeNewlyShownExtraWidgets())", "label: '새 위젯이 다른 위젯과 겹치지 않게 배치'"]))
+    check("r52 셀프테스트(F68~F71) — 호버 도구줄·탭 겹침 0(280/240px) · 접힘 슬림 바 복원 · 새 위젯 빈자리 자동 배치 · 혼합 홈 P.Plan 점 색 · A17 날짜 동적 계산",
+          all(k in r41_selftest for k in ["F68 r52 캔버스 집중 도구 호버 도구줄", "F69 r52 캔버스 집중 도구 접기", "F70 r52 새로 올린 캔버스 집중 도구 위젯", "F71 r52 혼합(hybrid) 홈 상단바 P.Plan 점", "const tgtDate = addDaysStr(W(pc), today, 3);"]))
 
     report = {
         "generatedAt": time.strftime("%Y-%m-%d %H:%M:%S"),

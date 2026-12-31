@@ -19172,3 +19172,40 @@ html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini .ws-w-head,
 html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini .ws-resize-handle,
 html.tw-float-on .ws-widget.ws-w-focus-clean.is-mini .ws-resize-corner { display: none !important; }
 
+
+/* =========================================================================
+   r52 — 자율 QA 폴리싱: 캔버스 집중 도구 호버 도구줄 ↔ 탭 겹침 제거 · 접힘 상태 복원
+         · 혼합 홈 P.Plan 점(dot) 대비 · 미니맵 라벨 가독성 · 포스트잇 소속 라벨 대비
+   ========================================================================= */
+
+/* 1) 캔버스 집중 도구 — 호버 도구(× ⌄ ⋯, 76×26px, top 4)가 타이머|스톱워치 탭(중앙 정렬) 위로
+      겹치던 문제. 탭이 보이는 폭(233px 이상)에서는 본문 위쪽에 도구줄 전용 띠(36px)를 비워 두어
+      도구줄은 탭 위 오른쪽, 탭은 그 아래 중앙에 여유 있게 놓인다(겹침 0 · 클릭 충돌 0). */
+@container (min-width: 233px) {
+  body.canvas-mode .ws-widget.ws-w-focus-clean .ws-w-body.ws-w-body-extra { padding-top: 36px; padding-bottom: 10px; }
+}
+
+/* 2) 캔버스 집중 도구를 접었을 때 2px 막대로 사라지던 문제(헤드가 absolute + 제목 숨김 → 빈 껍데기).
+      접힘 상태에서는 다른 위젯처럼 제목 줄("집중 도구")이 있는 슬림 바로 보이고 펼치기 버튼이 남는다. */
+body.canvas-mode .ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head {
+  position: relative; top: auto; right: auto; left: auto; width: auto; height: auto; min-height: 48px;
+  padding: 10px 10px 10px 12px; gap: 6px; opacity: 1 !important;
+  background: var(--panel-head, #0C0E12) !important; border-bottom: 0; border-radius: 12px;
+}
+body.canvas-mode .ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head::before { display: inline; }
+body.canvas-mode .ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head .ws-w-ico { display: inline-flex; }
+body.canvas-mode .ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head .ws-w-title { display: block; }
+html:is([data-theme="light"], [data-theme="hybrid"]) body.canvas-mode .ws-widget.ws-w-focus-clean.is-collapsed > .ws-w-head {
+  background: var(--panel-head, #F8FAFC) !important;
+}
+
+/* 3) 혼합(hybrid) 홈 — 밝은 상단바에서 P.Plan 점(.)만 옅은 하늘색(#BFDBFE)이라 거의 보이지 않던 문제.
+      옅은 하늘색은 파란 상단바(캔버스)에서만 쓰고, 홈에서는 워드마크와 같은 혼합 블루(#1D4ED8). */
+html[data-theme="hybrid"] body.today-mode .topbar .brand-dot { color: #1D4ED8; }
+
+/* 4) 미니맵 라벨("미니맵") — 라이트/혼합에서 옅은 파란 배경 위 #5B6675(≈3.7:1)로 흐리던 것 보정 */
+.minimap-label { color: #A7B0BF; }
+html:is([data-theme="light"], [data-theme="hybrid"]) .minimap-label { color: #344054; }
+
+/* 5) 포스트잇 소속 라벨(↳ …) — 11px 에 opacity .55(≈3.5:1)로 너무 흐리던 것만 살짝 올려 읽히게 */
+.sticky .sticky-head .sticky-tab { opacity: 0.68; }

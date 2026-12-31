@@ -235,24 +235,29 @@ async function runPc() {
     /^\d{4}년 \d{1,2}월$/.test(calTitle) && !!todayCell && upDates.length === 4 && upDates.every((d) => /^\d{2}\.\d{2}$/.test(d)) && !/\//.test(upText) && $$('#h41-side .h41-item .h41-check', pc).length === 4,
     calTitle + ' | ' + upDates.join(','));
 
-  // 날짜 선택 → 목록 갱신
-  const nextBtn = $('[data-h41-act="cal-next"]', pc);
-  nextBtn.click(); await sleep(200);
-  const cell = $$('.h41-cal-day', pc).find((c) => /-01-03$/.test(c.dataset.date));
+  // 날짜 선택 → 목록 갱신 (r52: 월말에 다음 달로 넘어가는 날짜에 고정돼 있던 하드코딩 제거 — today+3 을 동적으로 계산)
+  const tgtDate = addDaysStr(W(pc), today, 3);
+  const advancedMonth = tgtDate.slice(0, 7) !== today.slice(0, 7);
+  if (advancedMonth) { $('[data-h41-act="cal-next"]', pc).click(); await sleep(200); }
+  const cell = $$('.h41-cal-day', pc).find((c) => c.dataset.date === tgtDate);
   if (cell) cell.click();
   await sleep(250);
   const pickedTitle = $('.h41-side-title', pc).innerText.replace(/\n/g, ' ');
   const pickedRows = $$('#h41-side .h41-item', pc).map((r) => r.querySelector('.h41-item-title').textContent);
   const pickedSel = $$('.h41-cal-day.is-sel', pc).map((c) => c.dataset.date);
+  const tgtLabel = tgtDate.slice(5).replace('-', '.');
   add('A17 캘린더 다른 날짜 클릭 → 그 날짜 일정으로 목록 갱신 · 선택한 날 표시(링) · 선택한 날 줄 없음',
-    !!cell && /01\.03/.test(pickedTitle) && pickedRows.length === 1 && pickedRows[0] === '피플랜 모바일 구상' && pickedSel.length === 1 && /01-03$/.test(pickedSel[0]) && !$('.h41-cal-sel', pc),
-    pickedTitle + ' | ' + pickedRows.join(',') + ' | sel=' + pickedSel.join(','));
+    !!cell && pickedTitle.includes(tgtLabel) && pickedRows.length === 1 && pickedRows[0] === '피플랜 모바일 구상' && pickedSel.length === 1 && pickedSel[0] === tgtDate && !$('.h41-cal-sel', pc),
+    pickedTitle + ' | ' + pickedRows.join(',') + ' | sel=' + pickedSel.join(',') + ' | tgt=' + tgtDate);
   const backBtn = $('[data-h41-act="upcoming-back"]', pc);
   if (backBtn) backBtn.click();
   await sleep(200);
+  // r52: 다음 달로 넘겼을 때만 이전 달로 돌아오고, 이번 달에 머물렀으면 이전 달을 찍었다가 다시 이번 달로 복귀(달력이 항상 오늘 달로 돌아옴)
   $('[data-h41-act="cal-prev"]', pc).click();
-  await sleep(200);
-  add('A18 "다가오는 일정" 복귀 + 이전 달 이동', /다가오는 일정/.test($('.h41-side-title', pc).innerText) && /^\d{4}년 \d{1,2}월$/.test($('.h41-cal-title', pc).textContent), $('.h41-side-title', pc).innerText);
+  await sleep(220);
+  if (!advancedMonth) { $('[data-h41-act="cal-next"]', pc).click(); await sleep(220); }
+  const curMonthTitle = `${today.split('-')[0]}년 ${Number(today.split('-')[1])}월`;
+  add('A18 "다가오는 일정" 복귀 + 이전 달 이동(달력은 오늘 달로 복귀)', /다가오는 일정/.test($('.h41-side-title', pc).innerText) && $('.h41-cal-title', pc).textContent === curMonthTitle, $('.h41-side-title', pc).innerText + ' | ' + $('.h41-cal-title', pc).textContent);
 
   // 프로젝트 캐러셀
   const track = $('#h41-proj-track', pc);
@@ -2009,17 +2014,17 @@ async function runPc() {
     add('F53 r50 포스트잇 연결선: 꺾인 엘보 없이 곧은 일직선(line) 3개 — 첫 연결선은 같은 높이(y1≈y2)로 수평 · 다크 = 여린 크림 점선 rgba(254,240,138,0.42) 1.2px dash 4 4 · 라이트 = rgba(161,136,70,0.42) 1.2px',
       lineOk && !!s1line && darkOk && lightOk, JSON.stringify({ n: links.length, lineOk, s1line, dark: csD && { sw: csD.strokeWidth, dash: csD.strokeDasharray, stroke: csD.stroke }, light: csL && { sw: csL.strokeWidth, stroke: csL.stroke } }));
 
-    // F54: r49 포스트잇 상단 소속 헤더(↳ …) 연하게 — 11px · 400 · opacity 0.55
+    // F54: r49 포스트잇 상단 소속 헤더(↳ …) 연하게 — 11px · 400 · opacity 0.68 (r52: 0.55→0.68 대비 보정)
     const tab = doc2.querySelector(`.sticky[data-sticky-id="${s1id}"] .sticky-tab`);
     const tabTxt = tab ? tab.textContent : '';
     const tabCs = tab ? W(pc).getComputedStyle(tab) : null;
-    const tabOk = !!tab && tabTxt.startsWith('↳ ') && tabCs.fontSize === '11px' && tabCs.fontWeight === '400' && parseFloat(tabCs.opacity) <= 0.58 && parseFloat(tabCs.opacity) >= 0.5;
+    const tabOk = !!tab && tabTxt.startsWith('↳ ') && tabCs.fontSize === '11px' && tabCs.fontWeight === '400' && parseFloat(tabCs.opacity) <= 0.72 && parseFloat(tabCs.opacity) >= 0.6;
     stt.setTheme('light'); await sleep(380);
     const tabL = doc2.querySelector(`.sticky[data-sticky-id="${s1id}"] .sticky-tab`);
     const tabLCs = tabL ? W(pc).getComputedStyle(tabL) : null;
-    const tabLightOk = !!tabLCs && tabLCs.fontSize === '11px' && parseFloat(tabLCs.opacity) <= 0.58;
+    const tabLightOk = !!tabLCs && tabLCs.fontSize === '11px' && parseFloat(tabLCs.opacity) <= 0.72 && parseFloat(tabLCs.opacity) >= 0.6;
     stt.setTheme('dark'); await sleep(340);
-    add('F54 r49 포스트잇 소속 헤더(↳ …) 연하게: 다크·라이트 모두 11px · weight 400 · opacity 0.55 로 본문과 겹치지 않고 연하게 — 텍스트는 "↳ 부모 제목" 유지',
+    add('F54 r49 포스트잇 소속 헤더(↳ …) 연하게: 다크·라이트 모두 11px · weight 400 · opacity 0.68(r52 대비 보정) 로 본문과 겹치지 않고 연하게 — 텍스트는 "↳ 부모 제목" 유지',
       tabOk && tabLightOk, JSON.stringify({ tabTxt, dark: tabCs && { fs: tabCs.fontSize, fw: tabCs.fontWeight, op: tabCs.opacity }, light: tabLCs && { fs: tabLCs.fontSize, op: tabLCs.opacity } }));
   }
 
@@ -2359,6 +2364,91 @@ async function runPc() {
     const inside = dr ? dotTop >= dr.top && (dr.bottom - dotB) <= dr.bottom : false;
     add('F67 r51 달력 일정 점: 4px 점이 bottom 3px(위·아래 균형)에 놓여 숫자 아래 1px 이상 간격(맞닿지 않음)을 두고 · 오늘 원 안쪽에 쏙 들어간다',
       !!cs && cs.width === '4px' && cs.height === '4px' && cs.bottom === '3px' && gap >= 1 && inside, JSON.stringify({ w: cs && cs.width, h: cs && cs.height, bottom: cs && cs.bottom, gap: Math.round(gap * 10) / 10, inside }));
+  }
+
+  // F68: r52 캔버스 집중 도구 — 호버 도구줄(× ⌄ ⋯)이 타이머|스톱워치 탭 위 전용 띠에 놓여 겹침 0 (280px·240px 폭 모두)
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(650);
+    stt.resetWorkspaceLayout(); await sleep(450);
+    stt.showWidgetOnCanvas('focus'); await sleep(500);
+    stt.setWidgetState('focus', { collapsed: false, docked: false, dockSide: null, present: true, autoH: true, h: 0, w: 280 }); await sleep(600);
+    const fl68 = doc2.getElementById('tw-mini-float');
+    if (doc2.body.classList.contains('tw-float-on')) { const rw = fl68 && !fl68.hidden ? fl68.querySelector('.tw-ring-wrap') : null; if (rw) { rw.click(); await sleep(520); } }
+    const measure68 = (keyIdx) => {
+      const fw = doc2.querySelector(`.ws-widget[data-widget-id="${keyIdx}"]`);
+      const head = fw.querySelector('.ws-w-head'), tabs = fw.querySelector('.tw-tabs');
+      const hr = head.getBoundingClientRect(), tr = tabs.getBoundingClientRect();
+      const ov = tr.left < hr.right && tr.right > hr.left && tr.top < hr.bottom && tr.bottom > hr.top;
+      const gapPx = Math.round((tr.top - hr.bottom) * 10) / 10;
+      const sw = fw.querySelector('.tw-tab[data-tab="stopwatch"]').getBoundingClientRect();
+      const hit = doc2.elementFromPoint(sw.left + sw.width / 2, sw.top + sw.height / 2);
+      return { ov, gapPx, hitOk: !!(hit && hit.closest && hit.closest('.tw-tab')), w: Math.round(fw.getBoundingClientRect().width), h: Math.round(fw.getBoundingClientRect().height) };
+    };
+    const m280 = measure68('focus');
+    stt.setWidgetState('focus', { w: 240 }); await sleep(560);
+    const m240 = measure68('focus');
+    stt.setWidgetState('focus', { w: 280 }); await sleep(520);
+    const ok68 = !m280.ov && m280.gapPx >= 4 && m280.hitOk && !m240.ov && m240.gapPx >= 4 && m240.hitOk;
+    add('F68 r52 캔버스 집중 도구 호버 도구줄(× ⌄ ⋯)이 타이머|스톱워치 탭과 겹치지 않고 그 위 전용 띠에 놓임 · 탭과 4px 이상 간격(280px·240px 폭 모두) · 탭 가운데 elementFromPoint = .tw-tab', ok68, JSON.stringify({ m280, m240 }));
+  }
+
+  // F69: r52 캔버스 집중 도구 접기 — 2px 껍데기로 사라지지 않고 제목 줄이 있는 슬림 바로
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(500);
+    stt.showWidgetOnCanvas('focus'); await sleep(450);
+    stt.setWidgetState('focus', { collapsed: false, present: true, docked: false, w: 280 }); await sleep(520);
+    const fl69 = doc2.getElementById('tw-mini-float');
+    if (doc2.body.classList.contains('tw-float-on')) { const rw = fl69 && !fl69.hidden ? fl69.querySelector('.tw-ring-wrap') : null; if (rw) { rw.click(); await sleep(500); } }
+    const fw0 = doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    const cbtn = fw0.querySelector('.ws-w-head [data-ws-act="collapse"]');
+    if (cbtn) cbtn.click(); await sleep(580);
+    const fwC = doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    const rC = fwC.getBoundingClientRect();
+    const headC = fwC.querySelector('.ws-w-head');
+    const titleC = headC.querySelector('.ws-w-title');
+    const headCs = win2.getComputedStyle(headC), titleCs = win2.getComputedStyle(titleC);
+    const ebtn = headC.querySelector('[data-ws-act="collapse"]');
+    const shownOk = fwC.classList.contains('is-collapsed') && rC.height >= 40 && rC.height <= 70 && headCs.position === 'relative' && titleCs.display !== 'none' && titleC.getBoundingClientRect().width > 20 && headCs.opacity === '1' && !!ebtn && ebtn.getAttribute('aria-expanded') === 'false';
+    if (ebtn) ebtn.click(); await sleep(540);
+    const fwE = doc2.querySelector('.ws-widget[data-widget-id="focus"]');
+    const backOk = !!fwE && !fwE.classList.contains('is-collapsed') && !!fwE.querySelector('.tw-tabs') && fwE.getBoundingClientRect().height > 150;
+    add('F69 r52 캔버스 집중 도구 접기: 2px 껍데기로 사라지지 않고 "집중 도구" 제목 줄이 있는 슬림 바(높이 40~70px)로 남아 펼치기 버튼이 보인다 · 펼치면 탭·링이 있는 전체 카드 복귀', shownOk && backOk, JSON.stringify({ shownOk, backOk, h: Math.round(rC.height), pos: headCs.position, titleDisp: titleCs.display, op: headCs.opacity, exp: ebtn && ebtn.getAttribute('aria-expanded') }));
+  }
+
+  // F70: r52 새로 올린 캔버스 집중 도구 위젯 — 기존 위젯과 겹치거나 화면 밖으로 잘리지 않게 빈자리 자동 배치
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('canvas'); await sleep(600);
+    stt.resetWorkspaceLayout(); await sleep(500);
+    stt.showWidgetOnCanvas('focus'); await sleep(450);
+    const fl70 = doc2.getElementById('tw-mini-float');
+    if (doc2.body.classList.contains('tw-float-on')) { const rw = fl70 && !fl70.hidden ? fl70.querySelector('.tw-ring-wrap') : null; if (rw) { rw.click(); await sleep(500); } }
+    stt.hideWidgetFromCanvas('focus'); await sleep(520);
+    stt.showWidgetOnCanvas('focus'); await sleep(1000);
+    const rectOf70 = (e) => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, w: b.width, h: b.height }; };
+    const els70 = Array.from(doc2.querySelectorAll('.ws-widget.is-screen-fixed:not(.is-mini)'));
+    const fw70 = els70.find((e) => e.dataset.widgetId === 'focus');
+    const others70 = els70.filter((e) => e.dataset.widgetId !== 'focus').map(rectOf70);
+    const fr70 = fw70 ? rectOf70(fw70) : null;
+    const ov70 = fr70 ? others70.some((o) => fr70.l < o.r && fr70.r > o.l && fr70.t < o.b && fr70.b > o.t) : true;
+    const inside70 = !!fr70 && fr70.l >= 0 && fr70.t >= 0 && fr70.r <= win2.innerWidth + 1 && fr70.b <= win2.innerHeight + 1;
+    const st70 = stt.getState().canvas.workspace.widgets.focus;
+    const persisted70 = !!fw70 && Math.abs(Math.round(parseFloat(fw70.style.left)) - st70.x) <= 1 && Math.abs(Math.round(parseFloat(fw70.style.top)) - st70.y) <= 1;
+    add('F70 r52 새로 올린 캔버스 집중 도구 위젯이 기존 위젯(오늘·예정·미정)과 겹치거나 화면 밖으로 잘리지 않는 빈자리로 자동 배치(겹침 0 · 화면 안) · 그 자리가 상태에 저장됨', !!fr70 && !ov70 && inside70 && persisted70, JSON.stringify({ fr: fr70 && { l: Math.round(fr70.l), t: Math.round(fr70.t), w: Math.round(fr70.w), h: Math.round(fr70.h) }, ov: ov70, inside: inside70, persisted: persisted70, others: others70.map((o) => ({ l: Math.round(o.l), t: Math.round(o.t), r: Math.round(o.r), b: Math.round(o.b) })) }));
+  }
+
+  // F71: r52 혼합(hybrid) 홈 상단바 P.Plan 점(.) 대비 — 워드마크와 같은 혼합 블루
+  {
+    const doc2 = D(pc), win2 = W(pc), stt = ST(pc);
+    LAPI(pc).setPcView('today'); await sleep(600);
+    stt.setTheme('hybrid'); await sleep(560);
+    const dot = doc2.querySelector('#brand-home .brand-dot'), name = doc2.querySelector('#brand-home .brand-name');
+    const dc = dot ? win2.getComputedStyle(dot).color : null, nc = name ? win2.getComputedStyle(name).color : null;
+    const ok71 = dc === 'rgb(29, 78, 216)' && dc === nc;
+    stt.setTheme('dark'); await sleep(360);
+    add('F71 r52 혼합(hybrid) 홈 상단바 P.Plan 점(.) 이 옅은 하늘색(#BFDBFE)으로 사라지지 않고 워드마크와 같은 혼합 블루(#1D4ED8)로 보인다', ok71, JSON.stringify({ dc, nc }));
   }
 
 }
