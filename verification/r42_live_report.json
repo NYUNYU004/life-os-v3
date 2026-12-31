@@ -48,8 +48,8 @@
    "match": true
   },
   "src/home41.js": {
-   "local": "104784ca54f8e1fb",
-   "live": "104784ca54f8e1fb",
+   "local": "fb0afe0e4459ac5b",
+   "live": "fb0afe0e4459ac5b",
    "match": true
   },
   "src/memo-panel.js": {
@@ -189,15 +189,15 @@
    "ok": true
   },
   "quick_add_day": {
-   "cell": null,
-   "due": "2027-01-01",
-   "ok": false,
+   "cell": "2027-01-20",
+   "due": "2027-01-20",
+   "ok": true,
    "selLine": false
   },
   "drop_selected": {
-   "due": null,
+   "due": "2027-01-20",
    "ok": true,
-   "popHidden": false
+   "popHidden": true
   },
   "timer_widget": {
    "t0": "30:00",
@@ -208,7 +208,7 @@
    "stopped": true
   },
   "timer_modal_sync": {
-   "open": false,
+   "open": true,
    "modal": "29:59",
    "widget": "29:59",
    "same": true
