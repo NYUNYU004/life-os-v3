@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20270102a';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20270102a';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20270102b';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20270102b';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -3899,7 +3899,9 @@ export function createStore(options) {
     const m = meta || {};
     if (m.history !== false) pushHistory(m.label);
     const result = mutator(state);
-    markEdited();
+    // system: 앱이 스스로 한 정리(누락 노드 배치 등)는 '사용자 편집'이 아니다.
+    // 편집 시각을 올리면 오래된 기기가 켜지는 순간 동기화의 최신 데이터를 덮어쓴다.
+    if (m.system !== true) markEdited();
     if (m.silent !== true) emit();
     persist();
     return result;
@@ -5474,7 +5476,7 @@ export function createStore(options) {
           }
           return created.length;
         },
-        { label: o.label || '독립 작업 노드 배치' }
+        { label: o.label || '독립 작업 노드 배치', system: true, history: false }
       );
     },
     setView(view) {

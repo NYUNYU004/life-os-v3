@@ -3363,5 +3363,26 @@
     check('시나리오 56 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ===== r57: 동기화 덮어쓰기 방지 ===== */
+  results.push({ section: true, id: '57', title: 'r57 자동 정리는 편집이 아님 · 양쪽 수정은 병합' });
+  try {
+    var c57 = new Date(2027, 0, 1, 9, 0, 0);
+    var s57 = createStore({ adapter: createMemoryAdapter(), now: function () { return c57; } });
+    s57.clearAllData();
+    s57.addItem({ title: 'A' });
+    var old57 = s57.getState().meta.updatedAt;
+    c57 = new Date(2027, 0, 2, 23, 0, 0);
+    s57.ensureIndependentNodes({ sizes: {} });
+    eq('57-1 누락 노드 자동 배치는 편집 시각을 바꾸지 않음', s57.getState().meta.updatedAt, old57);
+    var rs57 = { items: { b: { id: 'b', title: 'B' } } };
+    var p57 = planInitialJoin({ firstJoin: false, localState: s57.getState(), localUpdatedAtMs: 300, lastSeenRev: 100, remote: { rev: 200, state: rs57 } });
+    check('57-2 마지막 동기화 뒤 양쪽이 바뀌면 병합(원격 B 보존)', p57.action === 'merge' && !!p57.merged.state.items.b && Object.keys(p57.merged.state.items).length === 2, p57.action);
+    eq('57-3 원격만 바뀌면 원격 적용', planInitialJoin({ firstJoin: false, localState: s57.getState(), localUpdatedAtMs: 100, lastSeenRev: 100, remote: { rev: 200, state: rs57 } }).action, 'apply');
+    eq('57-4 로컬만 바뀌면 업로드', planInitialJoin({ firstJoin: false, localState: s57.getState(), localUpdatedAtMs: 300, lastSeenRev: 200, remote: { rev: 200, state: rs57 } }).action, 'push');
+  } catch (e) {
+    check('시나리오 57 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

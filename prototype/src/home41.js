@@ -20,10 +20,10 @@ import {
   projectAncestorTitle,
   isArchivedDone,
   duePeriodLabel,
-} from './store.js?v=r17-20270102a';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270102a';
-import { createMemoPanel } from './memo-panel.js?v=r17-20270102a';
-import { createHome41Layout } from './home41-layout.js?v=r17-20270102a';
+} from './store.js?v=r17-20270102b';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270102b';
+import { createMemoPanel } from './memo-panel.js?v=r17-20270102b';
+import { createHome41Layout } from './home41-layout.js?v=r17-20270102b';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -386,7 +386,7 @@ export function createHome41(props) {
     const dateLabel = isPending ? '00.00' : (o.showDate && due ? duePeriodLabel(it, o.today) || dotDate(due) : '');
     const dateHtml = o.zone === 'upcoming'
       ? `<button type="button" class="h41-item-date${isPending ? ' is-pending' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" title="날짜 변경" aria-label="날짜 변경 ${dateLabel}">${dateLabel}</button>${(isPending || picked) ? `<button type="button" class="h41-date-btn${picked ? ' is-on' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" aria-pressed="${picked ? 'true' : 'false'}" aria-label="${isPending ? '날짜 선택' : '날짜 변경'}" title="${isPending ? '날짜 선택' : '날짜 변경'}">${IC.cal}</button>` : ''}`
-      : '';
+      : (o.zone === 'prior' && due ? `<span class="h41-done-time" title="원래 날짜">${dotDate(due)}</span>` : '');
     const titleHtml = hmRename && hmRename.id === it.id
       ? `<input type="text" class="h41-item-rename" data-h41-rename="${esc(it.id)}" value="${esc(it.title)}" aria-label="제목 수정" autocomplete="off" />`
       : `<button type="button" class="h41-item-title" data-h41-act="title" data-id="${esc(it.id)}" title="${esc(it.title)} — 완료 전환">${esc(it.title)}</button>`;
@@ -512,6 +512,11 @@ export function createHome41(props) {
     </li>`;
   }
 
+  function dayOf(iso) {
+    const d = new Date(iso);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
   /* -------------------------------- 오늘 카드 ------------------------------ */
   function renderToday(m, st, today) {
     const viewDay = currentViewDay(today);
@@ -522,6 +527,10 @@ export function createHome41(props) {
     const doneN = pastView ? pastList.length : m.todayDone;
     const totalN = pastView ? pastList.length : m.todayTotal;
     const pct = pastView ? (pastList.length ? 100 : 0) : m.pct;
+    // 지난 날짜의 할 일은 미완료면 계속, 오늘 완료했으면 당일 동안 흐리게 남긴다(체크하자마자 사라지지 않게).
+    const doneToday = (it) => it.status === 'done' && it.completedAt && dayOf(it.completedAt) === today;
+    const priorRows = pastView ? [] : m.prevIncomplete.concat(Object.values(st.items).filter((it) => it.type !== 'note' && doneToday(it)
+      && effectiveDueAt(it) && effectiveDueAt(it) < today && !list.some((x) => x.id === it.id)));
     const rows = list.map((it) => (pastView ? historyRow(it, projectAncestorTitle(st, it.id) || '') : itemRow(it, { zone: 'today', today }))).join('');
     const heading = pastView
       ? `<h2 class="h41-card-title">${dotDate(viewDay)} (${dowKo(viewDay)}) 완료 기록</h2>`
@@ -538,6 +547,7 @@ export function createHome41(props) {
         ${progressCardHtml(pct, doneN, totalN, st, today, viewDay, pastView)}
         <div class="h41-today-col">
           <ul class="h41-list h41-list-today${pastView ? ' is-history' : ''}" data-h41-list="today">${rows}</ul>
+          ${priorRows.length ? `<div class="h41-prior"><h3 class="h41-prior-head">이전 미완료 ${m.prevIncomplete.length}</h3><ul class="h41-list">${priorRows.map((it) => itemRow(it, { zone: 'prior', today })).join('')}</ul></div>` : ''}
           ${emptyHtml}
           ${pastView ? '' : quickAreaHtml('today', '오늘 할 일 추가')}
         </div>

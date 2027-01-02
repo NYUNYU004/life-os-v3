@@ -1,5 +1,5 @@
 /* Opt-in, isolated P.Plan PoC. No existing sync workspace is read or written. */
-import {findOpenNodePosition} from '../../prototype/src/store.js?v=r17-20270102a';
+import {findOpenNodePosition} from '../../prototype/src/store.js?v=r17-20270102b';
 const BASE='https://ksqjgamilhvnzjlgawnh.supabase.co/functions/v1/ai-bridge';
 const TOKEN_KEY='pplan.ai-poc.reader.v1';
 export function importAiRows(store, rows) {

@@ -1,4 +1,4 @@
-import {createEmptyState} from '../../prototype/src/store.js?v=r17-20270102a';
+import {createEmptyState} from '../../prototype/src/store.js?v=r17-20270102b';
 import {flattenState,inflateState,rebaseOps} from './sync-v2-records.js?v=2';
 const OWNED_SETTINGS=new Set(['uiFontScale','doneDisplay','canvasFilter','todayLayout','homeWorkspace','detailPanelWidth']);
 const manage=k=>!k.startsWith('settings/')||OWNED_SETTINGS.has(decodeURIComponent(k.slice(9)));

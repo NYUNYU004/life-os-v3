@@ -64,8 +64,8 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from '../../prototype/src/store.js?v=r17-20270102a';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from '../../prototype/src/bento.js?v=r17-20270102a';
+} from '../../prototype/src/store.js?v=r17-20270102b';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from '../../prototype/src/bento.js?v=r17-20270102b';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -73,13 +73,13 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from '../../prototype/src/sync.js?v=r17-20270102a';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from '../../prototype/src/nlp.js?v=r17-20270102a';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from '../../prototype/src/canvas.js?v=r17-20270102a';
-import { createMobileView } from '../../prototype/src/mobile.js?v=r17-20270102a';
-import { createHome41 } from '../../prototype/src/home41.js?v=r17-20270102a';
-import { createMemoPanel } from '../../prototype/src/memo-panel.js?v=r17-20270102a';
-import { twSyncMiniAnchor } from '../../prototype/src/timewidgets.js?v=r17-20270102a';
+} from '../../prototype/src/sync.js?v=r17-20270102b';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from '../../prototype/src/nlp.js?v=r17-20270102b';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from '../../prototype/src/canvas.js?v=r17-20270102b';
+import { createMobileView } from '../../prototype/src/mobile.js?v=r17-20270102b';
+import { createHome41 } from '../../prototype/src/home41.js?v=r17-20270102b';
+import { createMemoPanel } from '../../prototype/src/memo-panel.js?v=r17-20270102b';
+import { twSyncMiniAnchor } from '../../prototype/src/timewidgets.js?v=r17-20270102b';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;

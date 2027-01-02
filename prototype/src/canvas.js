@@ -42,7 +42,7 @@ import {
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
   duePeriodLabel,
-} from './store.js?v=r17-20270102a';
+} from './store.js?v=r17-20270102b';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -56,9 +56,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20270102a';
-import { parseExternalTextLines } from './nlp.js?v=r17-20270102a';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270102a';
+} from './workspace.js?v=r17-20270102b';
+import { parseExternalTextLines } from './nlp.js?v=r17-20270102b';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270102b';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {

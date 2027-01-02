@@ -15,7 +15,7 @@
  * - 충돌: 문서 단위 last-write-wins(rev = epoch ms, 단조 증가). 자기 클라이언트의 에코는 무시.
  */
 
-import { VERSION, validateImportedState, clone } from './store.js?v=r17-20270102a';
+import { VERSION, validateImportedState, clone } from './store.js?v=r17-20270102b';
 
 /* 공개 클라이언트 설정 (anon 키는 공개용 — 관리자 비밀 키 아님) */
 export const SUPABASE_URL = 'https://kircwomsiuqncxdrnvcs.supabase.co';
@@ -361,6 +361,11 @@ export function planInitialJoin(options) {
     }
   }
   const localMs = Number(o.localUpdatedAtMs) || 0;
+  // 마지막으로 맞춘 뒤 양쪽이 모두 바뀌었으면 어느 쪽도 버리지 않고 합친다(삭제한 항목이 되살아날 수는 있다).
+  const seen = Number(o.lastSeenRev) || 0;
+  if (seen && o.remote.state && o.remote.rev > seen && localMs > seen) {
+    return { action: 'merge', reason: 'both-changed', merged: mergeSyncStates(o.localState, o.remote.state) };
+  }
   if (localMs > o.remote.rev) return { action: 'push', reason: 'local-newer' };
   return { action: 'apply', reason: 'remote-newer' };
 }
@@ -623,6 +628,7 @@ export function createSyncController(options) {
     setStatus('syncing');
     try {
       await backend.push(myCode, row);
+      writeSeen(myCode, rev);
       pushInFlight = false;
       if (gen !== generation) return { ok: false, reason: 'stale' };
       lastSyncedAt = getNow();
@@ -655,6 +661,7 @@ export function createSyncController(options) {
       store.applyRemoteState(remote.state, { rev: remote.rev, clientId: remote.clientId });
       lastEditStamp = currentEditStamp();
       lastRev = Math.max(lastRev, remote.rev);
+      writeSeen(code, remote.rev);
       lastSyncedAt = getNow();
       lastError = null;
     } finally {
@@ -704,6 +711,15 @@ export function createSyncController(options) {
     }
   }
 
+  /* 이 기기가 마지막으로 원격과 같았던 rev — 다음 연결 때 '양쪽 모두 수정'을 알아보기 위해 저장한다. */
+  const seenKey = (c) => `pplan-sync-seen:${c}`;
+  function readSeen(c) {
+    try { return Number(joinedStorage && joinedStorage.getItem && joinedStorage.getItem(seenKey(c))) || 0; } catch (e) { return 0; }
+  }
+  function writeSeen(c, rev) {
+    try { if (joinedStorage && joinedStorage.setItem) joinedStorage.setItem(seenKey(c), String(rev)); } catch (e) { /* 무시 */ }
+  }
+
   async function pullNow(initial) {
     if (!code || !backend) return { ok: false, reason: 'inactive' };
     const gen = generation;
@@ -733,6 +749,7 @@ export function createSyncController(options) {
           firstJoin: !hasJoined(myCode) && o.mergeOnFirstJoin !== false,
           localState: st,
           localUpdatedAtMs: localMs,
+          lastSeenRev: readSeen(myCode),
           remote,
         });
         if (plan.action === 'merge') {
