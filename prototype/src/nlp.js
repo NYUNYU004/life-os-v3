@@ -19,7 +19,8 @@ import {
   uid,
   EDGE_TYPES,
   getProgress,
-} from './store.js?v=r17-20270101e';
+  duePeriodLabel,
+} from './store.js?v=r17-20270102a';
 
 export const NLP_ENGINE = 'rule-based-simulation';
 export const NLP_NOTICE = '규칙 기반 시뮬레이션(실제 LLM 아님) — 정규식·사전으로만 해석합니다.';
@@ -107,6 +108,7 @@ export function parseWhen(text, todayStr) {
   let matched = '';
   let recurrence = null;
   let bound = null;
+  let period = null; // 'week' | 'month' | 'year' — 특정일이 아니라 '그 기간 안에' 끝낼 일
 
   const rules = [
     // 반복 일정 (가장 먼저 — '매주 월요일'을 일반 월요일로 오인하지 않는다)
@@ -116,7 +118,9 @@ export function parseWhen(text, todayStr) {
     // 명시적 연도
     { re: /(\d{4})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일/, fn: (m) => `${m[1]}-${String(Number(m[2])).padStart(2, '0')}-${String(Number(m[3])).padStart(2, '0')}` },
     // 이번 주 내로/안에/까지 → 이번 주 마지막 날(일요일)
-    { re: /(?:이번\s*주\s*(?:내로|안에|내|까지|중으로)|이번주\s*(?:내로|안에|내|까지)|금주\s*(?:내로|안에|까지))/, fn: () => weekRange(today).end, bound: 'due' },
+    { re: /(?:이번\s*주\s*(?:내로|안에|내|까지|중으로)|이번주\s*(?:내로|안에|내|까지)|금주\s*(?:내로|안에|까지))/, fn: () => weekRange(today).end, bound: 'due', period: 'week' },
+    // 다음 주 안에/까지 → 다음 주 일요일(단독 '다음 주' 월요일 규칙보다 먼저)
+    { re: /(?:다음\s*주|다음주|담\s*주|담주|차주)\s*(?:내로|안에|내(?!일)|까지|중으로|중(?=$|[\s,.]))/, fn: () => addDaysStr(weekRange(today).end, 7), bound: 'due', period: 'week' },
     // 다음 주 + 요일 → 다음 주의 그 요일
     { re: /(?:다음\s*주|다음주|담\s*주|담주|차주)\s*(?:에\s*)?(월|화|수|목|금|토|일)\s*(?:요일|욜)?/, fn: (m) => weekdayInWeek(today, 1, WEEKDAYS[m[1]]) },
     { re: /(?:다음\s*주|다음주|담\s*주|담주|차주)/, fn: () => addDaysStr(mondayOf(today), 7) },
@@ -127,9 +131,9 @@ export function parseWhen(text, todayStr) {
     { re: /(?:다음\s*달|다음달|담\s*달|담달)/, fn: () => dateInMonth(today, 1, 1) },
     { re: /(?:이번\s*달|이번달|이번\s*월)\s*(\d{1,2})\s*일/, fn: (m) => dateInMonth(today, 0, Number(m[1])) },
     // 이번 달 안에/까지 · 월말
-    { re: /(?:이번\s*달\s*(?:안에|내로|까지|중으로)|이번달\s*(?:안에|내로|까지)|이번\s*달까지|월말|월\s*말)/, fn: () => monthEnd(today), bound: 'due' },
+    { re: /(?:이번\s*달\s*(?:안에|내로|까지|중으로)|이번달\s*(?:안에|내로|까지)|이번\s*달까지|월말|월\s*말)/, fn: () => monthEnd(today), bound: 'due', period: 'month' },
     // 올해 안에/까지 · 연말까지 ('연말정산'은 '연말까지'가 아니므로 매칭되지 않는다)
-    { re: /(?:올해\s*(?:안에|내로|까지)|올해까지|연말까지)/, fn: () => `${today.slice(0, 4)}-12-31`, bound: 'due' },
+    { re: /(?:올해\s*(?:안에|내로|까지)|올해까지|연말까지)/, fn: () => `${today.slice(0, 4)}-12-31`, bound: 'due', period: 'year' },
     // 상대 날짜
     { re: /(\d{1,2})\s*일\s*(?:뒤|후)/, fn: (m) => addDaysStr(today, Number(m[1])) },
     { re: /(\d{1,2})\s*주\s*(?:뒤|후)/, fn: (m) => addDaysStr(today, Number(m[1]) * 7) },
@@ -155,7 +159,7 @@ export function parseWhen(text, todayStr) {
     // 일반 요일(요일/욜) — 오늘 포함 가장 가까운 해당 요일
     { re: /(월|화|수|목|금|토|일)\s*(?:요일|욜)/, fn: (m) => upcomingWeekday(today, WEEKDAYS[m[1]]) },
     // 이번 주(단독) → 이번 주 마지막 날 (오늘로 임의 지정하지 않는다)
-    { re: /(?:이번\s*주|이번주|금주)/, fn: () => weekRange(today).end },
+    { re: /(?:이번\s*주|이번주|금주)/, fn: () => weekRange(today).end, period: 'week' },
   ];
 
   for (const p of rules) {
@@ -164,6 +168,7 @@ export function parseWhen(text, todayStr) {
     dateStr = p.fn(m);
     matched = m[0];
     if (p.bound && !recurrence) bound = p.bound;
+    if (p.period && !recurrence) period = p.period;
     if (!recurrence) {
       // 날짜 표현 뒤의 '까지/부터/중으로/내로/안에'를 같은 표현으로 묶는다
       const restAfter = src.slice(m.index + m[0].length);
@@ -191,7 +196,7 @@ export function parseWhen(text, todayStr) {
     if (hh >= 0 && hh < 24 && mm >= 0 && mm < 60) time = { hh, mm, matched: tm[0] };
   }
 
-  return { dateStr, matched, time, hasDate: !!dateStr, bound: recurrence ? null : bound, recurrence };
+  return { dateStr, matched, time, hasDate: !!dateStr, bound: recurrence ? null : bound, period: recurrence || bound === 'start' ? null : period, recurrence };
 }
 
 function isoWithTime(dateStr, hh, mm) {
@@ -279,7 +284,7 @@ export function guessCategory(text) {
   const s = String(text || '');
   if (/(사기|사야|사줘|장보기|장봐|떨어짐|다\s*떨어|없어|부족|쌀|계란|우유|김치|두부|마트|장바구니)/.test(s)) return 'shopping';
   if (/(홈택스|신청|서류|납부|예약|전입신고|정산|행정|비자|여권|보험|세금)/.test(s)) return 'admin';
-  if (/(병원|약|운동|건강|치과|검진|산책|잠|수면)/.test(s)) return 'health';
+  if (/(병원|약(?!속)|운동(?!화)|건강|치과|검진|산책|잠|수면)/.test(s)) return 'health';
   if (/(회의|보고|발표|기획|출시|개발|코드|버그|디자인|프로토타입|문서|작성|배포|마감)/.test(s)) return 'work';
   if (/(공부|책|강의|시험|과제|복습)/.test(s)) return 'study';
   if (/(생일|약속|모임|파티|여행)/.test(s)) return 'life';
@@ -489,6 +494,7 @@ function parseClause(clause, ctx) {
     dueAt,
     remindAt,
     recurrence,
+    duePeriod: dueAt ? w.period || null : null,
     dateBound: w.hasDate ? (w.recurrence ? 'repeat' : w.bound || 'due') : null,
     memo: memoBits.join(' '),
     raw: clause,
@@ -579,6 +585,7 @@ export function applyParsedInput(store, text, nowDate) {
           dueAt: intent.dueAt,
           remindAt: intent.remindAt,
           recurrence: intent.recurrence || null,
+          duePeriod: intent.duePeriod || null,
           memo: intent.memo || '',
           source: 'nlp',
           rawText: intent.raw,
@@ -651,7 +658,7 @@ export function applyParsedInput(store, text, nowDate) {
   for (const a of result.actions) {
     if (a.type === 'add' && a.ok) {
       const it = store.getState().items[a.itemId];
-      const when = it.dueAt ? ` · ${it.dueAt} 마감` : it.scheduledAt ? ` · ${it.scheduledAt} 시작` : ' · 날짜 미정';
+      const when = duePeriodLabel(it, today) ? ` · ${duePeriodLabel(it, today)}에 완료` : it.dueAt ? ` · ${it.dueAt} 마감` : it.scheduledAt ? ` · ${it.scheduledAt} 시작` : ' · 날짜 미정';
       parts.push(`‘${a.title}’${when}`);
     } else if (a.type === 'complete' && a.ok) parts.push(`‘${a.title}’ 완료`);
     else if (a.type === 'reschedule' && a.ok) parts.push(`‘${a.title}’ ${a.fieldLabel} → ${a.value}`);
@@ -687,6 +694,7 @@ export function confirmPending(store, pending, choice) {
         dueAt: it.dueAt,
         remindAt: it.remindAt,
         recurrence: it.recurrence || null,
+        duePeriod: it.duePeriod || null,
         memo: it.memo || '',
         source: 'nlp',
         rawText: it.raw,
@@ -785,6 +793,7 @@ export function applyQuickAddInput(store, cardKey, text, nowDate) {
         dueAt: intent.dueAt,
         remindAt: intent.remindAt,
         recurrence: intent.recurrence || null,
+        duePeriod: intent.duePeriod || null,
         memo: intent.memo || '',
         source: 'nlp',
         rawText: intent.raw,

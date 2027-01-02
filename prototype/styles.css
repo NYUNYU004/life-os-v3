@@ -19388,3 +19388,14 @@ body:not(.mobile-mode) .h41-proj-sb.is-drag .h41-proj-sb-thumb { background: rgb
 html:is([data-theme="light"], [data-theme="hybrid"]) body:not(.mobile-mode) .h41-proj-sb-thumb { background: rgba(15, 23, 42, 0.22); }
 html:is([data-theme="light"], [data-theme="hybrid"]) body:not(.mobile-mode) .h41-proj-sb:hover .h41-proj-sb-thumb,
 html:is([data-theme="light"], [data-theme="hybrid"]) body:not(.mobile-mode) .h41-proj-sb.is-drag .h41-proj-sb-thumb { background: rgba(15, 23, 42, 0.38); }
+
+/* 보관함 — 날짜별 완료 기록 */
+.h41-arch-day { margin: 12px 2px 2px; font-size: 11.5px; font-weight: 700; color: var(--h41-muted); }
+
+/* 빈 상태 — 글만 있는 빈 화면이 되지 않도록 작은 그림(직접 그린 선 아이콘)을 둔다 */
+.h41-empty.is-illust { text-align: center; padding-top: 12px; line-height: 1.7; }
+.h41-empty.is-illust::before {
+  content: ''; display: block; width: 56px; height: 56px; margin: 0 auto 10px; background: var(--h41-accent); opacity: .55;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='10' y='9' width='28' height='33' rx='5'/%3E%3Cpath d='M19 9V6h10v3M17 22l3 3 5-6M17 33h14M29 23h3'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='10' y='9' width='28' height='33' rx='5'/%3E%3Cpath d='M19 9V6h10v3M17 22l3 3 5-6M17 33h14M29 23h3'/%3E%3C/svg%3E") center / contain no-repeat;
+}

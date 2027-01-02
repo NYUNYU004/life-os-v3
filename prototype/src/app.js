@@ -64,8 +64,9 @@ import {
   isDoneHiddenByFilter,
   RECURRENCE_LABEL,
   isNoteSticky,
-} from './store.js?v=r17-20270101e';
-import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20270101e';
+  duePeriodLabel,
+} from './store.js?v=r17-20270102a';
+import { attachBentoDrag, readBentoOrder, writeBentoOrder, readBentoLayout, writeBentoLayout, normalizeBentoLayout } from './bento.js?v=r17-20270102a';
 import {
   createSyncController,
   createSupabaseBackend,
@@ -73,13 +74,13 @@ import {
   extractSyncCode,
   generateSyncCode,
   buildSyncLink,
-} from './sync.js?v=r17-20270101e';
-import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20270101e';
-import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20270101e';
-import { createMobileView } from './mobile.js?v=r17-20270101e';
-import { createHome41 } from './home41.js?v=r17-20270101e';
-import { createMemoPanel } from './memo-panel.js?v=r17-20270101e';
-import { twSyncMiniAnchor } from './timewidgets.js?v=r17-20270101e';
+} from './sync.js?v=r17-20270102a';
+import { applyParsedInput, confirmPending, NLP_EXAMPLES, applyQuickAddInput, parseExternalTextLines, parseKoreanInput } from './nlp.js?v=r17-20270102a';
+import { createCanvasController, SKIP_DELETE_CONFIRM_KEY } from './canvas.js?v=r17-20270102a';
+import { createMobileView } from './mobile.js?v=r17-20270102a';
+import { createHome41 } from './home41.js?v=r17-20270102a';
+import { createMemoPanel } from './memo-panel.js?v=r17-20270102a';
+import { twSyncMiniAnchor } from './timewidgets.js?v=r17-20270102a';
 
 const $ = (sel) => document.querySelector(sel);
 let homeController = null;
@@ -872,7 +873,9 @@ function qiBadge(text, cls) {
   return `<span class="qi-badge${cls ? ' ' + cls : ''}">${esc(text)}</span>`;
 }
 
-function qiDateLabel(dateStr, field) {
+function qiDateLabel(dateStr, field, period) {
+  const periodText = period && duePeriodLabel({ dueAt: dateStr, duePeriod: period }, store.today());
+  if (periodText) return `${periodText}에 완료`;
   const diff = diffDays(store.today(), dateStr);
   const md = shortMonthDay(dateStr);
   let rel = '';
@@ -909,7 +912,7 @@ function qiPreviewHtml(text) {
           if (proj) badges.push(qiBadge(`프로젝트 · ${proj.title}`, 'is-project'));
           else if (intent.category && intent.category !== 'life' && intent.category !== 'shopping' && CATEGORY_LABEL[intent.category]) badges.push(qiBadge(CATEGORY_LABEL[intent.category], ''));
         }
-        if (intent.dueAt) badges.push(qiBadge(qiDateLabel(intent.dueAt, 'due'), 'is-date'));
+        if (intent.dueAt) badges.push(qiBadge(qiDateLabel(intent.dueAt, 'due', intent.duePeriod), 'is-date'));
         if (intent.scheduledAt) badges.push(qiBadge(qiDateLabel(intent.scheduledAt, 'start'), 'is-date'));
         if (intent.remindAt) badges.push(qiBadge(`${shortMonthDay(String(intent.remindAt).slice(0, 10))} 알림`, 'is-date'));
         if (intent.recurrence) badges.push(qiBadge(intent.recurrence === 'weekly' ? '매주 반복' : intent.recurrence === 'monthly' ? '매월 반복' : '매일 반복', ''));
@@ -5684,6 +5687,7 @@ function refreshForNewDay() {
   const day = store.today();
   if (lastRenderedDay === day) return;
   lastRenderedDay = day;
+  store.archiveStaleDone();
   if (store.getState().settings.pcLastOpenDate && store.getState().settings.pcLastOpenDate !== day) store.setSetting('pcLastOpenDate', day);
   renderAll();
   if (pcView() === 'today') renderToday();
@@ -5698,8 +5702,10 @@ function scheduleMidnightRefresh() {
   }, ms);
 }
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) refreshForNewDay();
+  if (document.hidden) store.flush();
+  else refreshForNewDay();
 });
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('pagehide', () => { store.flush(); });
 
 function renderAll() {
   $('#btn-undo').disabled = !store.canUndo();
@@ -5755,6 +5761,7 @@ async function boot() {
   // 22-4절: 마지막 작업 화면(캔버스 위치·줌·화면·사이드바·패널 너비·위젯 배치·필터)을 그대로 복원한다
   const day = store.today(), freshDay = store.getState().settings.pcLastOpenDate !== day;
   if (freshDay) store.setSetting('pcLastOpenDate', day);
+  store.archiveStaleDone(); // 어제 이전에 완료한 독립 작업 자동 보관
   lastRenderedDay = day;
   scheduleMidnightRefresh();
   // 4차 12절: 좌측 목록의 모든 독립 작업이 캔버스의 실제 노드로 확인 가능하도록 누락 노드만 생성·배치(비파괴)

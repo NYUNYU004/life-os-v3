@@ -41,7 +41,8 @@ import {
   addDaysStr,
   buildUnifiedLeftModel,
   keepVisibleByDoneFilter,
-} from './store.js?v=r17-20270101e';
+  duePeriodLabel,
+} from './store.js?v=r17-20270102a';
 import {
   WS_WIDGET_KEYS,
   WS_EXTRA_WIDGET_KEYS,
@@ -55,9 +56,9 @@ import {
   resizeDockTree,
   defaultWidgetCoords,
   widgetMinWidth,
-} from './workspace.js?v=r17-20270101e';
-import { parseExternalTextLines } from './nlp.js?v=r17-20270101e';
-import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270101e';
+} from './workspace.js?v=r17-20270102a';
+import { parseExternalTextLines } from './nlp.js?v=r17-20270102a';
+import { twCalendarHtml, twFocusHtml, twRefreshCalendars, twFocusMini, twToggleFocusMini, syncFocusModeDom } from './timewidgets.js?v=r17-20270102a';
 
 /** The three schedule lanes are not part of any project graph. */
 export function shouldShowCanvasEdge(s, e, today) {
@@ -640,6 +641,8 @@ export function createCanvasController({ store, root, ui }) {
     if (!due) return '';
     const dd = diffDays(today, due);
     const cls = dd < 0 ? 'chip chip-danger' : dd <= 1 ? 'chip chip-warn' : 'chip';
+    const period = duePeriodLabel(item, today);
+    if (period) return `<span class="chip" title="${due}까지">${period}</span>`;
     return `<span class="${cls}" title="마감일">${dd < 0 ? 'D+' + (-dd) : dd === 0 ? 'D-day' : 'D-' + dd} · ${fmtShortDate(due)}</span>`;
   }
 
@@ -649,6 +652,8 @@ export function createCanvasController({ store, root, ui }) {
     if (!due) return '';
     const dd = diffDays(today, due);
     if (dd === null) return '';
+    const period = duePeriodLabel(item, today);
+    if (period) return `<span class="node-date" title="${due}까지">${period}</span>`;
     if (dd < 0) return `<span class="node-date is-overdue" title="기한 초과 · 마감일 ${due}">${fmtShortDate(due)} · D+${-dd}</span>`;
     if (dd === 0) return `<span class="node-date is-today" title="마감일 ${due}">오늘 · ${fmtShortDate(due)}</span>`;
     return `<span class="node-date" title="마감일 ${due}">${fmtShortDate(due)} · D-${dd}</span>`;
@@ -3714,7 +3719,10 @@ export function createCanvasController({ store, root, ui }) {
     const done = it.status === 'done';
     const isNote = it.type === 'note';
     const due = effectiveDueAt(it);
-    const dateHtml = o.showDate && due ? `<span class="ws-item-date">${escapeHtml(wsShortDate(due))}</span>` : '';
+    const period = duePeriodLabel(it, store.today());
+    const dateHtml = period
+      ? `<span class="ws-item-date" title="${due}까지">${period}</span>`
+      : o.showDate && due ? `<span class="ws-item-date">${escapeHtml(wsShortDate(due))}</span>` : '';
     return `<li class="ws-item${done ? ' is-done' : ''}${isNote ? ' is-note' : ''}" data-ws-item="${it.id}" data-ws-item-kind="${o.kind || 'item'}">
       <button type="button" class="ws-item-grip" data-ws-grip="${it.id}" aria-label="작업 이동" title="드래그해서 캔버스로 꺼내기 · 프로젝트 편입 · 다른 위젯으로 옮기기">${lu('grip')}</button>
       ${isNote ? '<span class="ws-note-dot" aria-hidden="true">✎</span>' : `<button type="button" class="ws-check${done ? ' is-on' : ''}" data-ws-act="check" data-item-id="${it.id}" aria-label="${done ? '완료 취소' : '완료 처리'}" title="${done ? '완료 취소' : '완료 처리'}">${done ? '✓' : ''}</button>`}
@@ -5269,6 +5277,51 @@ export function createCanvasController({ store, root, ui }) {
     }
   }
 
+  /** 캔버스 노드를 박스로 되돌린다: 날짜를 박스 기준으로 바꾸고, 연결이 없는 카드는 목록으로 접는다(Undo 1단계). */
+  function returnNodeToWidget(nodeId, itemId, widgetId) {
+    const item = state().items[itemId];
+    if (!item) return;
+    const today = store.today();
+    const title = WS_WIDGET_TITLE[widgetId] || '미정';
+    const apply = (patch) => {
+      store.beginBatch('박스로 되돌리기');
+      try {
+        if (patch) store.updateItemProperties(itemId, patch);
+        const s = state();
+        const linked = s.edges.some((ed) => ed.from === itemId || ed.to === itemId)
+          || Object.values(s.stickies || {}).some((st) => st.attachedNodeId === nodeId);
+        if (!linked && s.canvas.nodes[nodeId] && s.canvas.nodes[nodeId].canvasCard) store.setNodeCanvasCard(nodeId, false);
+      } finally {
+        store.endBatch();
+      }
+      selection.nodes.clear();
+      render();
+      if (ui && ui.toast) {
+        ui.toast(`‘${item.title}’을(를) ${title}(으)로 옮겼어요.`, 'success', {
+          actionLabel: '실행 취소',
+          onAction: () => { store.undo(); render(); },
+        });
+      }
+    };
+    const due = effectiveDueAt(item);
+    if (widgetId === 'today') return apply(due && due <= today ? null : { dueAt: today, scheduledAt: null });
+    if (widgetId === 'unscheduled') return apply(due ? { dueAt: null, scheduledAt: null } : null);
+    if (due && due > today) return apply(null);
+    const def = addDaysStr(today, 1);
+    if (!ui || !ui.confirm) return apply({ dueAt: def, scheduledAt: null });
+    ui.confirm({
+      title: '예정 날짜 선택',
+      message: `‘${item.title}’의 예정 날짜를 선택해 주세요.`,
+      extraHtml: `<label class="confirm-date-label">날짜 <input type="date" id="area-move-date" class="ie-control" min="${def}" value="${def}" /></label>`,
+      confirmLabel: '날짜 적용',
+      onConfirm: () => {
+        const inp = document.querySelector('#area-move-date');
+        const val = inp ? String(inp.value || '') : '';
+        apply({ dueAt: /^\d{4}-\d{2}-\d{2}$/.test(val) && val > today ? val : def, scheduledAt: null });
+      },
+    });
+  }
+
   /* ---- 프로젝트 작업 → 독립 위젯으로 분리 ---- */
 
   function proposeDetachToWidget(node, item, widgetId) {
@@ -6586,8 +6639,14 @@ export function createCanvasController({ store, root, ui }) {
           sEl.classList.add('sticky-drop-target');
         } else if (primaryIndependent) {
           // 5차 04절: 독립 작업 드래그
-          const incTarget = independentProjectTarget(drag,e);
-          if (incTarget) {
+          // 캔버스로 꺼낸 노드를 오늘·예정·미정 박스에 다시 놓으면 그 분류로 되돌린다(박스가 최우선)
+          const wBack = primaryItem.type === 'task' && !isProjectItem(primaryItem) ? wsWidgetAtPoint(e.clientX, e.clientY) : null;
+          const incTarget = wBack ? null : independentProjectTarget(drag,e);
+          if (wBack && ['today', 'scheduled', 'unscheduled'].includes(wBack.id)) {
+            drag.dropKind = 'widget-return';
+            drag.dropWidget = wBack.id;
+            wBack.el.classList.add('ws-drop-target');
+          } else if (incTarget) {
             drag.dropKind = 'incorporate';
             drag.dropTargetId = incTarget.node.id;
             incTarget.el.classList.add('incorporate-target');
@@ -6825,6 +6884,16 @@ export function createCanvasController({ store, root, ui }) {
         renderQuickbar();
         return;
       }
+      if (d.moved && d.dropKind === 'widget-return' && d.dropWidget) {
+        const node = state().canvas.nodes[d.primary];
+        revertNodeDragVisual(d);
+        clearWidgetMarks();
+        renderEdges();
+        renderMinimap();
+        renderQuickbar();
+        if (node) returnNodeToWidget(node.id, node.itemId, d.dropWidget);
+        return;
+      }
       if (d.moved && d.dropKind === 'detach-widget' && d.dropWidget) {
         const node = state().canvas.nodes[d.primary];
         const item = node && state().items[node.itemId];
@@ -6984,6 +7053,8 @@ export function createCanvasController({ store, root, ui }) {
     const w = screenToWorld(e.clientX, e.clientY);
     const inCanvas = e.clientX >= viewport.getBoundingClientRect().left && e.clientY >= viewport.getBoundingClientRect().top;
     if (!inCanvas) return;
+    // 오늘·예정·미정 박스(또는 다른 패널) 위에 놓은 선은 '빈 공간'이 아니다 → 취소
+    if (wsWidgetAtPoint(e.clientX, e.clientY)) return;
     const srcRect = nodeElRect(conn.fromNodeId);
     let nx = w.x - 110;
     let ny = w.y - 20;
@@ -7007,7 +7078,7 @@ export function createCanvasController({ store, root, ui }) {
       selection.nodes.add(node.id);
       editing = { nodeId: node.id, kind: 'title', chain: true, createdNew: true };
       render();
-      if (ui && ui.toast) ui.toast(`새 노드를 만들고 ${EDGE_TYPES[conn.type]}로 연결했어요. 이름을 입력하세요.`);
+      if (ui && ui.toast) ui.toast('새 노드를 만들고 연결했어요. 이름을 입력하세요.');
     } else {
       store.cancelBatch();
     }
@@ -7021,6 +7092,7 @@ export function createCanvasController({ store, root, ui }) {
     nodeLayer.querySelectorAll('.project-drop-target').forEach((n) => n.classList.remove('project-drop-target'));
     stickyLayer.querySelectorAll('.sticky.sticky-drop-target').forEach((n) => n.classList.remove('sticky-drop-target'));
     viewport.classList.remove('checklist-drop-canvas');
+    document.querySelectorAll('.ws-drop-target').forEach((n) => n.classList.remove('ws-drop-target'));
   }
 
   function removeDragGhost(d) {
@@ -7092,6 +7164,14 @@ export function createCanvasController({ store, root, ui }) {
         subDrag.dropMode = 'to-sticky';
         subDrag.targetStickyId = overSticky.dataset.stickyId;
         overSticky.classList.add('sticky-drop-target');
+        return;
+      }
+      // 오늘·예정·미정 박스 위 → 소속 해제 + 박스 기준 날짜(노드 드롭과 같은 확인 창)
+      const boxOver = wsWidgetAtPoint(e.clientX, e.clientY);
+      if (boxOver) {
+        subDrag.dropMode = 'to-widget';
+        subDrag.targetWidgetId = boxOver.id;
+        boxOver.el.classList.add('ws-drop-target');
         return;
       }
       const vr = viewport.getBoundingClientRect();
@@ -7174,6 +7254,11 @@ export function createCanvasController({ store, root, ui }) {
         if (ui && ui.toast) ui.toast(`‘${movedTitle}’을(를) 포스트잇으로 옮겼어요 · 진행률에서 제외됩니다`);
       } else if (ui && ui.toast) ui.toast(r.reason, 'warn');
       render();
+      return;
+    }
+    if (d.dropMode === 'to-widget') {
+      const item = state().items[d.itemId];
+      if (item) proposeDetachToWidget(null, item, d.targetWidgetId);
       return;
     }
     if (d.dropMode === 'to-canvas') {
@@ -9947,10 +10032,18 @@ export function createCanvasController({ store, root, ui }) {
       const occupied = fixedWidgets.map((w) => Object.assign({}, w));
       const fixedPos = {};
       let cursorX = 16, rowBottom = vh - 16, rowH = 0;
+      // 첫 줄에 들어가는 박스들의 최대 높이 — 이 높이를 기준으로 윗선을 통일한다
+      let firstRowW = 16, firstRowH = 0;
+      for (const w of freeFixed) {
+        if (firstRowW > 16 && firstRowW + w.w > vw - 16) break;
+        firstRowH = Math.max(firstRowH, w.h);
+        firstRowW += w.w + 16;
+      }
+      let firstRow = true;
       for (const w of freeFixed) {
         let x = cursorX;
-        let y = rowBottom - w.h;
-        if (x > 16 && x + w.w > vw - 16) { rowBottom = rowBottom - rowH - 16; rowH = 0; x = 16; y = rowBottom - w.h; }
+        if (x > 16 && x + w.w > vw - 16) { rowBottom = rowBottom - (firstRow ? firstRowH : rowH) - 16; rowH = 0; x = 16; firstRow = false; }
+        let y = rowBottom - (firstRow ? firstRowH : w.h);
         for (let guard = 0; guard < 24; guard += 1) {
           const hit = occupied.find((p) => x < p.x + p.w + 16 && x + w.w + 16 > p.x && y < p.y + p.h + 16 && y + w.h + 16 > p.y);
           if (!hit) break;

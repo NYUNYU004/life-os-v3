@@ -10,8 +10,8 @@
  *  - Undo/Redo: 스냅샷 스택(최대 60단계)
  */
 
-import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20270101e';
-import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20270101e';
+import { generateLocalQuestionCandidates, questionCategoryOf } from './question-generator.js?v=r17-20270102a';
+import { WS_WIDGET_KEYS, WS_EXTRA_WIDGET_KEYS, HOME_WIDGET_KEYS, HOME_WIDGET_DEFAULT, WS_WIDGET_DEFAULT, WS_WIDGET_TITLE, defaultWorkspaceState, defaultHomeWorkspace, defaultWidget, normalizeWorkspace, normalizeHomeWorkspace, clampHomeRailWidth, arrangeFreeElements, defaultWidgetCoords, dockLeaves, pruneDockTree, insertDockTree } from './workspace.js?v=r17-20270102a';
 
 export { generateLocalQuestionCandidates, questionCategoryOf };
 export const VERSION = 3;
@@ -727,6 +727,7 @@ function blankItem(partial, clock) {
     category: partial.category || 'life',
     scheduledAt: partial.scheduledAt || null, // 실행 예정일 YYYY-MM-DD
     dueAt: partial.dueAt || null, // 마감일 YYYY-MM-DD
+    duePeriod: DUE_PERIODS.indexOf(partial.duePeriod) !== -1 ? partial.duePeriod : null, // '이번 주 안' 같은 기간형 마감(dueAt = 기간 말일)
     remindAt: partial.remindAt || null, // 알림 시점 ISO datetime (독립)
     createdAt: partial.createdAt || nowIso,
     updatedAt: partial.updatedAt || nowIso,
@@ -875,6 +876,14 @@ export function getParentIds(state, itemId) {
  *  - 자식이 모두 제외 상태(선택/보관/취소)면 빈 배열
  *  - cycle 방어: visited
  */
+/** 완료한 뒤 보관한 작업 — 목록에서는 숨기지만 '끝낸 일'이므로 진행률에는 완료로 남는다. */
+export function isArchivedDone(item) {
+  return !!item && item.status === 'archived' && !!item.completedAt;
+}
+function isProgressExcluded(item) {
+  return isExcludedStatus(item.status) && !isArchivedDone(item);
+}
+
 export function collectLeafIds(state, itemId, visited) {
   const seen = visited || new Set();
   if (seen.has(itemId)) return [];
@@ -882,9 +891,9 @@ export function collectLeafIds(state, itemId, visited) {
   const item = state.items[itemId];
   if (!item || item.type === 'note') return [];
   const rawChildren = getChildrenIds(state, itemId).filter((cid) => !!state.items[cid]);
-  if (rawChildren.length === 0) return item.type === 'note' || isProjectItem(item) || isExcludedStatus(item.status) ? [] : [itemId];
+  if (rawChildren.length === 0) return item.type === 'note' || isProjectItem(item) || isProgressExcluded(item) ? [] : [itemId];
   // 자식이 모두 제외 상태(선택/보관/취소)면 이 항목은 집계에서 빠진다(빈 배열)
-  const children = rawChildren.filter((cid) => !isExcludedStatus(state.items[cid].status));
+  const children = rawChildren.filter((cid) => !isProgressExcluded(state.items[cid]));
   if (children.length === 0) return [];
   const leaves = [];
   for (const c of children) {
@@ -904,15 +913,15 @@ export function getProgress(state, itemId) {
   if (!item) return null;
   const children = getChildrenIds(state, itemId);
   if (children.length === 0) {
-    if (isExcludedStatus(item.status)) {
+    if (isProgressExcluded(item)) {
       return { done: 0, total: 0, pct: null, excluded: true, allExcluded: true, hasChildren: false, leafIds: [] };
     }
-    const done = item.status === 'done' ? 1 : 0;
+    const done = item.status === 'done' || isArchivedDone(item) ? 1 : 0;
     return { done, total: 1, pct: done * 100, excluded: false, allExcluded: false, hasChildren: false, leafIds: [itemId] };
   }
   const leafIds = collectLeafIds(state, itemId);
   const total = leafIds.length;
-  const done = leafIds.filter((id) => state.items[id] && state.items[id].status === 'done').length;
+  const done = leafIds.filter((id) => state.items[id] && (state.items[id].status === 'done' || isArchivedDone(state.items[id]))).length;
   return {
     done,
     total,
@@ -964,6 +973,22 @@ export function isDoneStyle2(state, itemId) {
  * 단일 날짜 기준 — 마감일(dueAt)이 우선이고, 기존 데이터에 실행 예정일(scheduledAt)만 있으면
  * 그 날짜를 마감일처럼 안전하게 폴백한다(데이터는 지우지 않음).
  */
+export const DUE_PERIODS = ['week', 'month', 'year'];
+
+/** 기간형 마감의 표시 문구('이번 주 안' 등). 기간이 지났거나 특정일 마감이면 null → 기존 D-day 표기를 쓴다. */
+export function duePeriodLabel(item, todayStr) {
+  const due = item && item.dueAt;
+  if (!due || !item.duePeriod || !todayStr || due < todayStr) return null;
+  if (item.duePeriod === 'week') {
+    const end = weekRange(todayStr).end;
+    if (due <= end) return '이번 주 안';
+    return due <= addDaysStr(end, 7) ? '다음 주 안' : null;
+  }
+  if (item.duePeriod === 'month') return due.slice(0, 7) === todayStr.slice(0, 7) ? '이번 달 안' : null;
+  if (item.duePeriod === 'year') return due.slice(0, 4) === todayStr.slice(0, 4) ? '올해 안' : null;
+  return null;
+}
+
 export function effectiveDueAt(item) {
   if (!item) return null;
   return item.dueAt || item.scheduledAt || null;
@@ -1211,6 +1236,8 @@ export function leftDateBadge(item, todayStr) {
   if (dd === null) return null;
   if (dd < 0) return { text: `지남 ${shortMonthDay(due)}`, cls: 'overdue', kind: 'due', title: `마감일 ${due} · ${-dd}일 지남` };
   if (dd === 0) return { text: '오늘', cls: 'today', kind: 'due', title: `마감일 ${due}` };
+  const periodText = duePeriodLabel(item, todayStr);
+  if (periodText) return { text: periodText, cls: 'soon', kind: 'due', title: `${periodText}에 완료 · ${due}까지` };
   if (dd <= 7) return { text: `D-${dd}`, cls: 'soon', kind: 'due', title: `마감일 ${due}` };
   return { text: shortMonthDay(due), cls: '', kind: 'due', title: `마감일 ${due}` };
 }
@@ -3845,7 +3872,10 @@ export function createStore(options) {
     if (saveTimer) clearTimeout(saveTimer);
     setSaveStatus('saving');
     if (typeof setTimeout === 'function') {
-      saveTimer = setTimeout(persistNow, 120);
+      saveTimer = setTimeout(() => {
+        saveTimer = null;
+        persistNow();
+      }, 120);
     } else {
       persistNow();
     }
@@ -3922,7 +3952,40 @@ export function createStore(options) {
     }
   }
 
+  /**
+   * 어제 이전에 완료한 '독립 작업'을 보관한다(completedAt 은 보존 → 날짜별 확인·복원).
+   *  - 프로젝트와 그 하위 작업은 진행률·트리 유지를 위해 건드리지 않는다.
+   *  - 사용자의 편집이 아니므로 updatedAt/Undo 기록을 남기지 않는다(동기화에서 오래된 기기가 이기는 것 방지).
+   */
+  function archiveStaleDone() {
+    const today = toDateStr(clock());
+    const linked = new Set();
+    for (const e of state.edges) if (e.type === 'parent_child') { linked.add(e.from); linked.add(e.to); }
+    let count = 0;
+    for (const it of Object.values(state.items)) {
+      if (!it || it.type !== 'task' || it.status !== 'done' || !it.completedAt) continue;
+      if (isProjectItem(it) || linked.has(it.id)) continue;
+      if (toDateStr(new Date(it.completedAt)) >= today) continue;
+      it.status = 'archived';
+      it.archivedAt = clock().toISOString();
+      count += 1;
+    }
+    return count;
+  }
+
   const store = {
+    /** 지연 저장이 남아 있으면 즉시 기록한다(새로고침·탭 닫기 직전). 남은 게 없으면 아무것도 쓰지 않는다. */
+    flush() {
+      if (!saveTimer) return Promise.resolve(true);
+      clearTimeout(saveTimer);
+      saveTimer = null;
+      return persistNow();
+    },
+    archiveStaleDone() {
+      const count = archiveStaleDone();
+      if (count) { emit(); persist(); }
+      return count;
+    },
     /* ---------- 조회 ---------- */
     getState() {
       return state;
@@ -4045,6 +4108,7 @@ export function createStore(options) {
       if (localSettings && Number.isFinite(Number(remoteSettings.detailPanelWidth))) localSettings.detailPanelWidth = Number(remoteSettings.detailPanelWidth);
       state.version = VERSION;
       if (meta && typeof meta.rev === 'number' && state.meta) state.meta.remoteRev = meta.rev;
+      archiveStaleDone();
       persistNow();
       emit();
       return state;
@@ -4271,6 +4335,8 @@ export function createStore(options) {
         (s) => {
           const it = s.items[id];
           if (!it) return null;
+          // 날짜를 새로 정하면 '이번 주 안' 같은 기간 표시는 해제한다
+          if ('dueAt' in patch && !('duePeriod' in patch) && patch.dueAt !== it.dueAt) it.duePeriod = null;
           Object.assign(it, patch, { updatedAt: clock().toISOString() });
           if (it.type === 'note' && 'memo' in patch && !('title' in patch)) applyNoteTitleFromMemo(it);
           return it;
@@ -4364,7 +4430,10 @@ export function createStore(options) {
           if ('important' in clean) it.important = clean.important;
           if ('priority' in clean) it.priority = clean.priority;
           if ('scheduledAt' in clean) it.scheduledAt = clean.scheduledAt;
-          if ('dueAt' in clean) it.dueAt = clean.dueAt;
+          if ('dueAt' in clean) {
+            if (clean.dueAt !== it.dueAt) it.duePeriod = null;
+            it.dueAt = clean.dueAt;
+          }
           if ('recurrence' in clean) it.recurrence = clean.recurrence;
           if ('status' in clean && clean.status !== it.status) {
             const next = clean.status;
@@ -7009,6 +7078,9 @@ export function createIndexedDbAdapter(dbName, storeName) {
   const STORE = storeName || 'kv';
   const KEY = STORAGE_KEY;
 
+  // 연결을 재사용한다: 화면을 닫는 순간(pagehide)의 저장이 open() 을 기다리지 않고 바로 트랜잭션을 걸 수 있어야 한다.
+  let conn = null;
+
   function open() {
     return new Promise((resolve, reject) => {
       if (typeof indexedDB === 'undefined') {
@@ -7020,32 +7092,36 @@ export function createIndexedDbAdapter(dbName, storeName) {
         const db = req.result;
         if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        conn = req.result;
+        conn.onversionchange = () => { conn.close(); conn = null; };
+        resolve(conn);
+      };
       req.onerror = () => reject(req.error);
     });
   }
 
+  function run(db, mode, fn) {
+    return new Promise((resolve, reject) => {
+      const t = db.transaction(STORE, mode);
+      const os = t.objectStore(STORE);
+      const r = fn(os);
+      t.oncomplete = () => resolve(r && r.result !== undefined ? r.result : undefined);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error || new Error('aborted'));
+      if (typeof t.commit === 'function') t.commit(); // 닫히는 중에도 바로 확정
+    });
+  }
+
   function tx(mode, fn) {
-    return open().then(
-      (db) =>
-        new Promise((resolve, reject) => {
-          const t = db.transaction(STORE, mode);
-          const os = t.objectStore(STORE);
-          const r = fn(os);
-          t.oncomplete = () => {
-            db.close();
-            resolve(r && r.result !== undefined ? r.result : undefined);
-          };
-          t.onerror = () => {
-            db.close();
-            reject(t.error);
-          };
-          t.onabort = () => {
-            db.close();
-            reject(t.error || new Error('aborted'));
-          };
-        })
-    );
+    if (conn) {
+      try {
+        return run(conn, mode, fn);
+      } catch (e) {
+        conn = null; // 닫힌 연결 → 다시 연다
+      }
+    }
+    return open().then((db) => run(db, mode, fn));
   }
 
   return {

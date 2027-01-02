@@ -3327,5 +3327,41 @@
     check('시나리오 49 예외 없음', false, e && e.stack ? e.stack : e);
   }
 
+
+  /* ===== r56: 기간형 마감 · 완료 보관 · 진행률 ===== */
+  results.push({ section: true, id: '56', title: 'r56 이번 주 안 · 자동 보관 · 보관 후 진행률' });
+  try {
+    var now56 = new Date(2027, 0, 2, 20, 0, 0); // 토요일
+    var clk56 = now56;
+    var s56 = createStore({ adapter: createMemoryAdapter(), now: function () { return clk56; } });
+    var r56 = applyParsedInput(s56, '이번 주 안에 연말정산 알아보기', now56);
+    var it56 = s56.getState().items[r56.actions[0].itemId];
+    check('56-1 이번 주 안에 → 작업 · 마감=일요일 · duePeriod=week', it56.type === 'task' && it56.dueAt === '2027-01-03' && it56.duePeriod === 'week', JSON.stringify(it56));
+    eq('56-2 표시는 D-day 가 아니라 기간 문구', leftDateBadge(it56, '2027-01-02').text, '이번 주 안');
+    eq('56-3 다음 주 안에 → 다음 주 일요일', parseWhen('다음 주 안에 자료 정리', '2027-01-02').dateStr, '2027-01-10');
+    eq('56-4 다음 주 내일 같은 표현은 기간으로 오인하지 않음', parseWhen('다음주 내일 확인', '2027-01-02').period, null);
+    s56.updateItemProperties(it56.id, { dueAt: '2027-01-08' });
+    check('56-5 날짜를 직접 정하면 기간 표시 해제', s56.getState().items[it56.id].duePeriod === null);
+
+    var p56 = s56.addItem({ title: '프로젝트', category: 'project' });
+    var a56 = s56.addSubtask(p56.id, '하위 A').item;
+    s56.addSubtask(p56.id, '하위 B');
+    var solo56 = s56.addItem({ title: '독립 작업' });
+    s56.toggleDone(a56.id);
+    s56.toggleDone(solo56.id);
+    eq('56-6 완료한 당일에는 보관하지 않음', s56.archiveStaleDone(), 0);
+    clk56 = new Date(2027, 0, 3, 9, 0, 0);
+    var stamp56 = s56.getState().meta.updatedAt;
+    eq('56-7 다음 날: 독립 작업만 보관', s56.archiveStaleDone(), 1);
+    check('56-8 완료 기록 보존 · 프로젝트 하위는 유지', s56.getState().items[solo56.id].status === 'archived' && !!s56.getState().items[solo56.id].completedAt && s56.getState().items[a56.id].status === 'done');
+    eq('56-9 자동 보관은 동기화용 편집 시각을 바꾸지 않음', s56.getState().meta.updatedAt, stamp56);
+    s56.archiveCompletedTasks();
+    eq('56-10 완료 비우기 후에도 프로젝트 진행률 유지', getProjectProgress(s56.getState(), p56.id).pct, 50);
+    s56.restoreArchivedItem(solo56.id);
+    check('56-11 복원 → 할 일', s56.getState().items[solo56.id].status === 'todo');
+  } catch (e) {
+    check('시나리오 56 예외 없음', false, e && e.stack ? e.stack : e);
+  }
+
   return JSON.stringify({ generatedAt: new Date().toISOString(), total: results.filter(function (r) { return !r.section; }).length, failed: failed, results: results });
 })();

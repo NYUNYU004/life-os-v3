@@ -18,10 +18,12 @@ import {
   getChildrenIds,
   isProjectItem,
   projectAncestorTitle,
-} from './store.js?v=r17-20270101e';
-import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270101e';
-import { createMemoPanel } from './memo-panel.js?v=r17-20270101e';
-import { createHome41Layout } from './home41-layout.js?v=r17-20270101e';
+  isArchivedDone,
+  duePeriodLabel,
+} from './store.js?v=r17-20270102a';
+import { twFocusHtml, initTimeWidgets, twFocusMini, twToggleFocusMini } from './timewidgets.js?v=r17-20270102a';
+import { createMemoPanel } from './memo-panel.js?v=r17-20270102a';
+import { createHome41Layout } from './home41-layout.js?v=r17-20270102a';
 
 const PIN_KEY = 'pplan:h41-nav-pin';
 const VIEW_DAY_AUTO_RETURN_MS = 600000; // r44: 지난 날 완료 기록을 보다가 10분 뒤 자동으로 오늘로 복귀
@@ -381,7 +383,7 @@ export function createHome41(props) {
     const due = effectiveDueAt(it);
     const isPending = o.zone === 'upcoming' && pendingDate.includes(it.id) && !due;
     const picked = o.zone === 'upcoming' && pickerFor === it.id;
-    const dateLabel = isPending ? '00.00' : (o.showDate && due ? dotDate(due) : '');
+    const dateLabel = isPending ? '00.00' : (o.showDate && due ? duePeriodLabel(it, o.today) || dotDate(due) : '');
     const dateHtml = o.zone === 'upcoming'
       ? `<button type="button" class="h41-item-date${isPending ? ' is-pending' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" title="날짜 변경" aria-label="날짜 변경 ${dateLabel}">${dateLabel}</button>${(isPending || picked) ? `<button type="button" class="h41-date-btn${picked ? ' is-on' : ''}" data-h41-act="pick-date" data-id="${esc(it.id)}" aria-pressed="${picked ? 'true' : 'false'}" aria-label="${isPending ? '날짜 선택' : '날짜 변경'}" title="${isPending ? '날짜 선택' : '날짜 변경'}">${IC.cal}</button>` : ''}`
       : '';
@@ -480,7 +482,7 @@ export function createHome41(props) {
     const list = [];
     for (const it of Object.values(st.items || {})) {
       if (!it || it.type === 'note' || it.type === 'sticky') continue;
-      if (it.status !== 'done' || !it.completedAt) continue;
+      if (!(it.status === 'done' || isArchivedDone(it)) || !it.completedAt) continue;
       if (isProjectItem(it)) continue;
       if (localDateKeyOf(it.completedAt) !== dayKey) continue;
       list.push(it);
@@ -527,7 +529,7 @@ export function createHome41(props) {
     /* r46: 빠른 추가 입력줄이 열려 있으면 빈 상태 문구는 숨긴다 — 입력줄이 그 자리를 바로 대신한다 */
     const emptyHtml = pastView
       ? (list.length ? '' : '<div class="h41-empty">이 날은 기록된 할 일이 없어요.</div>')
-      : (list.length || quickOpen === 'today' ? '' : '<div class="h41-empty">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>');
+      : (list.length || quickOpen === 'today' ? '' : '<div class="h41-empty is-illust">오늘 할 일이 없어요. 아래 + 로 추가해 보세요.</div>');
     todayEl.innerHTML = `
       <header class="h41-card-head h41-today-head">
         ${heading}
@@ -634,7 +636,7 @@ export function createHome41(props) {
   /* ------------------------------ 프로젝트 캐러셀 --------------------------- */
   function renderProjects(m, today) {
     if (!m.projects.length) {
-      projEl.innerHTML = `<header class="h41-card-head"><h2 class="h41-card-title">진행 중 프로젝트 <span class="h41-count">0</span></h2></header><div class="h41-empty">진행 중 프로젝트가 없어요.</div>`;
+      projEl.innerHTML = `<header class="h41-card-head"><h2 class="h41-card-title">진행 중 프로젝트 <span class="h41-count">0</span></h2></header><div class="h41-empty is-illust">진행 중 프로젝트가 없어요.<br>캔버스에서 우클릭하면 새 프로젝트를 만들 수 있어요.</div>`;
       return;
     }
     const cards = m.projects.map((p) => {
@@ -847,7 +849,21 @@ export function createHome41(props) {
         <span class="h41-arch-meta">완료 100% · ${p.done}/${p.total}</span>
         <button type="button" class="h41-mini-btn" data-h41-act="archive-put" data-id="${esc(p.item.id)}" title="완료 프로젝트 보관하기">보관하기</button>
       </div>`).join('');
-    archiveEl.innerHTML = (rowsDone + rowsArchived) || '<div class="h41-empty">보관된 프로젝트가 없어요.</div>';
+    // 보관한 완료 작업 — 완료한 날짜별로 확인하고 되돌린다(최근 날짜부터)
+    const byDay = new Map();
+    Object.values(st.items || {})
+      .filter((i) => i && i.type === 'task' && !isProjectItem(i) && isArchivedDone(i))
+      .sort((a, b) => String(b.completedAt).localeCompare(String(a.completedAt)))
+      .forEach((i) => {
+        const day = localDateKeyOf(i.completedAt);
+        if (!byDay.has(day)) byDay.set(day, []);
+        byDay.get(day).push(i);
+      });
+    const rowsTasks = Array.from(byDay, ([day, list]) => `<h4 class="h41-arch-day">${esc(fullDateLabel(day))} 완료 ${list.length}</h4>` + list.map((i) => `<div class="h41-arch-row">
+        <span class="h41-arch-title">${esc(i.title)}</span>
+        <button type="button" class="h41-mini-btn" data-h41-act="archive-restore" data-id="${esc(i.id)}" title="할 일로 되돌리기">복원</button>
+      </div>`).join('')).join('');
+    archiveEl.innerHTML = (rowsDone + rowsArchived + rowsTasks) || '<div class="h41-empty">보관한 항목이 없어요.</div>';
   }
 
   /* --------------------------------- render -------------------------------- */
@@ -1262,7 +1278,8 @@ export function createHome41(props) {
         // r46: 지난 날 완료 기록 행의 체크박스는 '완료 취소' — 완료 시각이 지워지고 그날 기록·주간 캡슐에서 빠진다
         const inHistory = !!(el.closest && el.closest('.h41-list.is-history'));
         const cur = inHistory ? store.getState().items[id] : null;
-        const res = store.toggleDone(id);
+        // 이미 보관된 기록은 toggleDone 대상이 아니므로 복원으로 되돌린다
+        const res = inHistory && isArchivedDone(cur) ? store.restoreArchivedItem(id) : store.toggleDone(id);
         if (inHistory && cur && res) toast(`‘${cur.title}’ 완료를 취소했어요.`, 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
       }
       return;
@@ -1322,7 +1339,7 @@ export function createHome41(props) {
     }
     if (act === 'archive-restore') {
       store.restoreArchivedItem(id);
-      toast('보관함에서 프로젝트를 복원했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
+      toast('보관함에서 복원했어요.', 'success', { actionLabel: '되돌리기', onAction: () => { store.undo(); } });
       return;
     }
   }
